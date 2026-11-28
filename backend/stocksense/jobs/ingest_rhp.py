@@ -75,11 +75,16 @@ def fetch_listing(c, since: date = SINCE, pause: float = PAUSE_SECONDS) -> list[
 
 
 def new_listings(issues: list[dict]) -> list[dict]:
-    """NSE mainboard IPOs only: equity, not an FPO or a partly paid rights line (ADANIENPP1)."""
+    """NSE mainboard IPOs only: equity, not an FPO or a partly paid rights line (ADANIENPP1), and not
+    a company listed before the issue opened (Ruchi Soya's 2022 follow-on offer, not called an FPO,
+    carries its 2003 listing date)."""
     out = []
     for i in issues:
         name = i.get("company") or i.get("companyName") or ""
         if i.get("securityType") != "Equity" or _NOT_A_NEW_LISTING.search(name) or re.search(r"PP\d*$", i.get("symbol") or ""):
+            continue
+        start, listed = sebi_offers.nse_day(i.get("ipoStartDate")), sebi_offers.nse_day(i.get("listingDate"))
+        if start and listed and listed < start:
             continue
         out.append(i)
     return out

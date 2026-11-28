@@ -49,13 +49,15 @@ ISSUES = [
     {"symbol": "ADANIENPP1", "company": "Adani Enterprises Limited", "ipoStartDate": "04-SEP-2024", "securityType": "Equity"},
     {"symbol": "SMECO", "company": "Small Co Limited", "ipoStartDate": "01-JAN-2024", "securityType": "SME"},
     {"symbol": "LATE", "company": "Happy Forgings Limited", "ipoStartDate": "01-JUN-2024", "securityType": "Equity"},
+    {"symbol": "OLDCO", "company": "Dr. Agarwal's Healthcare Limited", "ipoStartDate": "29-JAN-2025",
+     "listingDate": "02-JAN-2003", "issuePrice": "34", "securityType": "Equity"},  # listed long before: a follow-on
 ]
 
 
 def test_match_by_name_and_filing_window():
     listing, _ = sebi_offers.parse_listing(AJAX_PAGE)
     got = {m["symbol"]: m for m in ingest_rhp.match(listing, ISSUES)}
-    assert set(got) == {"HAPPYFORGE", "AGARWALEYE"}  # FPO, partly paid, SME out; LATE filed too long before
+    assert set(got) == {"HAPPYFORGE", "AGARWALEYE"}  # FPO, partly paid, SME, follow-on out; LATE filed too long before
     assert got["HAPPYFORGE"]["issue_price"] == 850.0 and got["HAPPYFORGE"]["filed"] == "2023-12-19"
     assert got["AGARWALEYE"]["url"].endswith("dr_2.html")  # the RHP, not the addendum
 
