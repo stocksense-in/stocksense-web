@@ -35,6 +35,7 @@ Jobs
     ingest-results quarterly P&L history since 2005 from NSE filings (default: 20 largest companies)
     ingest-shareholding  promoter holding by quarter + promoter pledges (default: 50 largest; --all)
     ingest-transcripts   earnings-call transcripts filed with NSE: last 4 calls of the 500 largest → lake
+    ingest-annual-reports  annual reports filed with NSE: the latest of the 500 largest → lake
     concall        a company's latest earnings call: results, guidance and what changed, quoted with pages
     concalls-export      every company's latest call, quoted → data/concalls.json  (weekly)
     engine-daily   update every lake source for the last N days, check the data, log the run  (daily)
@@ -195,6 +196,14 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="when NSE stops answering, rest 15 min and resume, up to this many times")
     p.add_argument("--workers", type=int, default=4, help="processes extracting PDF text")
 
+    p = jobs.add_parser("ingest-annual-reports", help="annual reports filed with NSE: the latest of the 500 largest (M3.5)")
+    p.add_argument("--symbols", nargs="+", metavar="SYM", help="these companies")
+    p.add_argument("--top", type=int, default=500, help="how many of the largest companies")
+    p.add_argument("--years", type=int, default=1, help="how many of each company's latest reports")
+    p.add_argument("--rests", type=int, default=0,
+                   help="when NSE stops answering, rest 15 min and resume, up to this many times")
+    p.add_argument("--workers", type=int, default=4, help="processes extracting PDF text")
+
     p = jobs.add_parser("engine-daily", help="update the whole lake and check it")
     p.add_argument("--days", type=int, default=10, help="how many recent days to fetch (catch-up after downtime)")
     p.add_argument("--weekly", action="store_true", help="also corporate actions and the event study")
@@ -214,7 +223,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("question", help="the question, in quotes")
     p.add_argument("-k", type=int, default=5, help="how many pages to show")
     p.add_argument("--calls", action="store_true", help="search the latest earnings-call transcript instead")
-    p.add_argument("--last", type=int, default=1, metavar="N", help="with --calls: search the last N calls")
+    p.add_argument("--reports", action="store_true", help="search the latest annual report instead")
+    p.add_argument("--last", type=int, default=1, metavar="N",
+                   help="with --calls or --reports: search the last N calls or reports")
 
     p = jobs.add_parser("backup", help="copy what's new in the lake to a backup folder, then test a restore")
     p.add_argument("--dest", help="backup folder (default: STOCKSENSE_BACKUP_DIR)")
@@ -339,6 +350,12 @@ def main() -> None:
         from .jobs import ingest_transcripts
 
         ingest_transcripts.run(args.symbols, args.top, calls=args.calls, rests=args.rests, workers=args.workers)
+        return
+
+    if args.job == "ingest-annual-reports":
+        from .jobs import ingest_annual_reports
+
+        ingest_annual_reports.run(args.symbols, args.top, years=args.years, rests=args.rests, workers=args.workers)
         return
 
     if args.job == "ingest-results":
@@ -496,12 +513,16 @@ def main() -> None:
 
         try:
             lake = Lake.from_settings()
-            hits = (filings_qa.ask_calls(lake, args.symbol, args.question, k=args.k, calls=args.last) if args.calls
-                    else filings_qa.ask(lake, args.symbol, args.question, k=args.k))
+            if args.calls:
+                hits = filings_qa.ask_calls(lake, args.symbol, args.question, k=args.k, calls=args.last)
+            elif args.reports:
+                hits = filings_qa.ask_reports(lake, args.symbol, args.question, k=args.k, years=args.last)
+            else:
+                hits = filings_qa.ask(lake, args.symbol, args.question, k=args.k)
         except LookupError as exc:
             raise SystemExit(str(exc)) from None
         for h in hits:
-            where = f"call filed {h.document}, " if h.document else ""
+            where = (f"annual report {h.document}, " if args.reports else f"call filed {h.document}, ") if h.document else ""
             print(f"{where}page {h.page}  (score {h.score:g})\n  {h.snippet}\n")
         if not hits:
             print("No page mentions those words.")

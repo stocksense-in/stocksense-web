@@ -134,17 +134,18 @@ def _extract(pdf: str) -> tuple[str, int, str | None]:
     return pdf, len(pages), None
 
 
-def extract(lake: Lake, workers: int = 4) -> int:
-    todo = [str(p) for p in sorted((lake.raw / SOURCE).glob("*/*.pdf"))
+def extract(lake: Lake, workers: int = 4, source: str = SOURCE) -> int:
+    """Page text of every PDF under raw/<source>/ not yet extracted (annual reports use it too)."""
+    todo = [str(p) for p in sorted((lake.raw / source).glob("*/*.pdf"))
             if not pages_file(p).exists() and not p.with_suffix(".error").exists()]
     if not todo:
         return 0
-    log.info(f"{SOURCE}: extracting text from {len(todo)} transcripts with {workers} workers")
+    log.info(f"{source}: extracting text from {len(todo)} PDFs with {workers} workers")
     failed = 0
     with ProcessPoolExecutor(max_workers=workers) as pool:
         for _, _, error in pool.map(_extract, todo, chunksize=8):
             failed += error is not None
-    log.info(f"{SOURCE}: {len(todo) - failed} extracted, {failed} unreadable (scanned or damaged)")
+    log.info(f"{source}: {len(todo) - failed} extracted, {failed} unreadable (scanned or damaged)")
     return len(todo)
 
 
