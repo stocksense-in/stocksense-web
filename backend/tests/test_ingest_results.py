@@ -174,7 +174,7 @@ def test_recent_mode_skips_the_old_feed(tmp_path, monkeypatch):
     assert ingest_results.fetch(lake, ["TCS"], pause=0, recent=5) == 1
 
 
-def test_an_empty_xbrl_reply_is_not_saved_and_is_retried(tmp_path, monkeypatch):
+def test_an_empty_xbrl_reply_is_not_saved_and_is_asked_for_again(tmp_path, monkeypatch):
     import httpx
     bodies = iter(["", "<xbrl>ok</xbrl>"])
     client = httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(200, text=next(bodies))))
@@ -183,7 +183,7 @@ def test_an_empty_xbrl_reply_is_not_saved_and_is_retried(tmp_path, monkeypatch):
     lake = Lake(tmp_path)
     breaker = ingest_results.Breaker()
     assert ingest_results.fetch_integrated(client, lake, "SOFTTECH", pause=0, breaker=breaker) == 0
-    assert breaker.refused == 1  # counts as unanswered, so a checkpointed run doesn't mark the company done
+    assert (breaker.refused, breaker.in_a_row) == (0, 0)  # NSE answered: not a sign it's refusing us
     assert not list((tmp_path / "raw").rglob("*.json"))
     assert ingest_results.fetch_integrated(client, lake, "SOFTTECH", pause=0) == 1
 

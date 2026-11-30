@@ -73,7 +73,10 @@ class Breaker:
 
 def _answered(exc: Exception) -> bool:
     """A definite answer about one file (404, 410…) rather than NSE refusing or not replying
-    (timeouts, 403, 429, 5xx). On 26 Nov three dead XBRL links for one company stopped a run."""
+    (timeouts, 403, 429, 5xx). On 26 Nov three dead XBRL links for one company stopped a run.
+    An empty file is an answer too: Softtech's was empty three days apart."""
+    if isinstance(exc, nse_integrated.EmptyReply):
+        return True
     if isinstance(exc, httpx.HTTPStatusError):
         status = exc.response.status_code
         return 400 <= status < 500 and status not in (403, 429)
