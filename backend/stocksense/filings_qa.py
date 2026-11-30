@@ -201,6 +201,32 @@ def ask_calls(lake, symbol: str, question: str, k: int = 5, calls: int = CALLS) 
             for h in index.search(question, k)]
 
 
+def ask_reports(lake, symbol: str, question: str, k: int = 5, years: int = 1) -> list[PageHit]:
+    """The pages of the company's latest annual reports most likely to answer the question, each with
+    its financial year (and part, when NSE's file held several PDFs). Uses `ingest-annual-reports`."""
+    from .jobs import ingest_annual_reports as ar
+    from .jobs import ingest_transcripts
+
+    rows = None
+    if "annual_reports" in set(lake.datasets()):
+        rows = lake.query("""select company, from_yr, to_yr, part, member, file, url from annual_reports
+                             where symbol = ? and to_yr in (select distinct to_yr from annual_reports
+                                                            where symbol = ? order by to_yr desc limit ?)
+                             order by to_yr desc, part""", [symbol.upper(), symbol.upper(), years])
+    if rows is None or rows.empty:
+        raise LookupError(f"no annual report for {symbol}: run `python -m stocksense ingest-annual-reports` first")
+    several = rows.groupby("to_yr")["part"].transform("count") > 1
+    pages, where = [], []
+    for r, multi in zip(rows.itertuples(), several):
+        doc = ingest_transcripts.load_pages(ar.pages_path(lake, r.file))
+        label = f"FY{r.from_yr}-{str(r.to_yr)[-2:]}" + (f" {r.member or f'part {r.part}'}" if multi else "")
+        pages += doc
+        where += [(label, n, r.url) for n in range(1, len(doc) + 1)]
+    index = PageIndex(pages, rows["company"].iloc[0])
+    return [PageHit(where[h.page - 1][1], h.score, h.snippet, where[h.page - 1][0], where[h.page - 1][2])
+            for h in index.search(question, k)]
+
+
 def ask(lake, symbol: str, question: str, k: int = 5) -> list[PageHit]:
     """The pages of the company's prospectus most likely to answer the question (best first)."""
     path = pages_file(lake, symbol)
