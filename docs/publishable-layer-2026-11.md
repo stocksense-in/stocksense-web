@@ -46,6 +46,15 @@ Legend: ✅ publishable as is · ⚠️ allowed for now, replace before going pu
    per stock per day, about 2,600 rows a day) to Supabase or a static file the API serves, the
    same way `financials.json` is served today. Intraday ranges (1d, 5d) would then be dropped or
    shown as EOD only.
+   *Done 30 Nov, except where the file is published:* `charts-export` (a daily engine step) writes
+   `backend/data/charts.json` from `eod_adjusted` and NSE's index closes: the last 260 sessions'
+   closes and five years of week-end closes for 3,026 symbols (main-board equity that traded in
+   the last month, plus NIFTY50, BANKNIFTY and INDIAVIX), about 10 MB. The API serves 5d, 1mo,
+   6mo, 1y and 5y from it; only the intraday 1d chart, SENSEX (a BSE index) and symbols the file
+   lacks still go to Yahoo. Checked against Yahoo on 30 Nov for NIFTY50, BANKNIFTY, INDIAVIX and
+   six stocks: the year of daily closes is identical, and so are the weekly closes once Yahoo's
+   week stamps are lined up. The file is kept out of git (rewritten daily); publishing it beside
+   the public API (Supabase storage or the deploy) is part of M4.1.
 4. **IPO data from filings, not NSE's site API.** For production, build open/upcoming issues from
    SEBI's offer documents (the register `ingest-rhp` already reads) and exchange circulars; keep
    live subscription numbers out of the public site until a sanctioned source is found.
@@ -54,7 +63,8 @@ Legend: ✅ publishable as is · ⚠️ allowed for now, replace before going pu
 
 - [ ] No public endpoint serves Upstox data (Change 1)
 - [ ] No public field comes from Screener.in (Change 2)
-- [ ] Yahoo removed from scores (Change 2), quotes (Change 1) and charts (Change 3)
+- [ ] Yahoo removed from scores (Change 2), quotes (Change 1) and charts (Change 3; done but
+      the intraday 1d chart and SENSEX, which need dropping or another source)
 - [ ] IPO pages use filings, or are marked as a prototype (Change 4)
 - [x] Filings, holdings, events, dividends, alerts, economy, geopolitics and news already
       publishable as served (headlines and filings shown as title + link)

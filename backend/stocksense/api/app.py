@@ -18,7 +18,7 @@ from typing import Callable, Literal
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
-from .. import analytics, benchmarks, company_news, geo, ipo, rhp
+from .. import analytics, benchmarks, charts, company_news, geo, ipo, rhp
 from .. import dividends as dividends_mod
 from .. import events as events_mod
 from .. import holders as own
@@ -42,6 +42,7 @@ MAX_CONCURRENT_SCANS = 2  # PDF text extraction is CPU-heavy; don't let a burst 
 ANALOGUES_PATH = DATA_DIR / "geo_analogues.json"  # written by `python -m stocksense event-study`
 VALUATION_PATH = DATA_DIR / "valuation_context.json"  # written by `python -m stocksense valuation-context`
 FINANCIALS_PATH = DATA_DIR / "financials.json"  # written by `python -m stocksense financials-export`
+CHARTS_PATH = DATA_DIR / "charts.json"  # written daily by `python -m stocksense charts-export`
 ALERTS_PATH = DATA_DIR / "alerts.json"  # written daily by `python -m stocksense alerts-export`
 HOLDERS_PATH = DATA_DIR / "holders.json"  # written by `python -m stocksense holders-export`
 DIVIDENDS_PATH = DATA_DIR / "dividends.json"  # written by `python -m stocksense dividends-export`
@@ -116,6 +117,17 @@ def load_analogues(path: Path = ANALOGUES_PATH) -> dict | None:
 def load_valuation(path: Path = VALUATION_PATH) -> dict | None:
     """Sector valuations vs their history (backend/data/valuation_context.json)."""
     return _load_json(path)
+
+
+def load_charts(path: Path = CHARTS_PATH) -> dict | None:
+    """Daily and weekly closes from our own EOD history (backend/data/charts.json)."""
+    return _load_json(path)
+
+
+def eod_history(symbol: str, range_: str) -> list[tuple[int, float]]:
+    """Closing prices from charts.json; Yahoo only for the intraday chart and symbols it lacks."""
+    points = charts.points(load_charts(), symbol, range_)
+    return points if points is not None else chart.history(symbol, range_)
 
 
 def load_financials(path: Path = FINANCIALS_PATH) -> dict | None:
@@ -207,7 +219,7 @@ def create_app(
     app.state.headlines = headlines or news.fetch_headlines
     app.state.company_headlines = company_headlines or news.fetch_company_headlines
     app.state.alerts = alerts or load_alerts
-    app.state.history = history or chart.history
+    app.state.history = history or eod_history
     app.state.cache = TTLCache()
     app.state.nse = nse
     app.state.analogues = analogues or load_analogues

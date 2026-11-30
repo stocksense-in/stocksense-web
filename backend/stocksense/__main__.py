@@ -25,6 +25,7 @@ Jobs
     event-study    what sectors did after past crude spikes, rupee moves, conflict flare-ups…  (weekly)
     valuation-context  each sector's P/E today vs its own history → data/valuation_context.json  (weekly)
     financials-export  quarterly + yearly results from filings → data/financials.json  (weekly)
+    charts-export      daily (1 year) and weekly (5 years) closes for charts → data/charts.json  (daily)
     holders-export     promoter holding over time + pledges → data/holders.json  (weekly)
     alerts-export      alerts over the last 10 sessions, every company → data/alerts.json  (daily)
     events-export      each company's notable announcements + insider trades → data/events.json  (daily)
@@ -155,6 +156,7 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("event-study", help="historical sector reactions to event types")
     jobs.add_parser("valuation-context", help="sector valuations vs their history, for the API")
     jobs.add_parser("financials-export", help="company financials from filings, for the API")
+    jobs.add_parser("charts-export", help="price charts from our EOD history, for the API")
     jobs.add_parser("holders-export", help="promoter holding and pledges, for the API")
     jobs.add_parser("alerts-export", help="alerts over the last 10 sessions, for the API")
     jobs.add_parser("events-export", help="notable announcements and insider trades per company, for the API")
@@ -423,6 +425,14 @@ def main() -> None:
 
         doc = holders.write(Lake.from_settings())
         print(f"Wrote holders for {len(doc['companies'])} companies to {holders.OUTPUT}")
+        return
+
+    if args.job == "charts-export":
+        from . import charts
+        from .lake import Lake
+
+        doc = charts.write(Lake.from_settings())
+        print(f"{len(doc['symbols'])} symbols, closes to {doc['as_of']} -> {charts.OUTPUT}")
         return
 
     if args.job == "financials-export":
