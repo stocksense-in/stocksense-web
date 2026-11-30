@@ -42,8 +42,12 @@ def fetch_filings(c: httpx.Client, symbol: str) -> list[dict]:
 
 
 def fetch_xbrl(c: httpx.Client, filing: dict) -> str:
+    """The filing's XBRL text. An empty reply is an error, not a filing: on 4 Nov 2026 NSE sent
+    Softtech's with no body, it was saved, and no later run fetched it again."""
     resp = c.get(filing["xbrl"])
     resp.raise_for_status()
+    if not resp.text.strip():
+        raise ValueError("empty XBRL reply")
     return resp.text
 
 
