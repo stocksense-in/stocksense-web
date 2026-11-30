@@ -26,7 +26,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
-from .. import alerts, concalls, dividends, eod, events, financials, holders, lake_checks, valuation
+from .. import alerts, charts, concalls, dividends, eod, events, financials, holders, lake_checks, valuation
 from ..lake import Lake
 from ..log import get_logger
 
@@ -75,6 +75,8 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         Step("alerts_export", lambda: alerts.write(lake)),
         Step("events_export", lambda: events.write(lake, today=today)),
         Step("corporate_actions", lambda: ingest_corporate_actions.run(lake=lake, today=today), weekly=True),
+        # after corporate actions, so on Sundays a split in the week is adjusted out of the chart
+        Step("charts_export", lambda: charts.write(lake, today=today)),
         Step("dividends_export", lambda: dividends.write(lake), weekly=True),
         Step("india_macro", lambda: ingest_india_macro.run(lake=lake, today=today), weekly=True),
         Step("event_study", lambda: event_study.run(lake=lake), weekly=True),

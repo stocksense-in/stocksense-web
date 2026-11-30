@@ -63,3 +63,6 @@ backend/upstox_token.json
 
 # Superdesign scratch files
 .superdesign/tmp/
+
+# Charts export: ~10 MB rewritten every day; where it's published is a deploy decision
+backend/data/charts.json
