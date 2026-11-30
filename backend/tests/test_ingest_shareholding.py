@@ -14,6 +14,30 @@ class FakeClient:
         return False
 
 
+def test_a_split_that_does_not_add_up_is_left_out():
+    import pandas as pd
+    h = pd.DataFrame([
+        # adds up: 50 + 20 + 10 + 18 + 2 (government) = 100
+        {"symbol": "GOOD", "promoter_pct": 50.0, "fii_pct": 20.0, "dii_pct": 10.0, "non_institutions_pct": 18.0,
+         "government_pct": 2.0, "employee_trusts_pct": None, "mutual_funds_pct": 6.0, "promoter_pledged_pct": 1.0},
+        # rounding: 100.05 is within tolerance
+        {"symbol": "ROUND", "promoter_pct": 50.03, "fii_pct": 20.01, "dii_pct": 10.01, "non_institutions_pct": 20.0,
+         "government_pct": None, "employee_trusts_pct": 0.0, "mutual_funds_pct": 6.0, "promoter_pledged_pct": 0.0},
+        # BSE-like: no promoters and the split covers 74% of the shares
+        {"symbol": "BSE", "promoter_pct": 0.0, "fii_pct": 12.77, "dii_pct": 1.02, "non_institutions_pct": 59.73,
+         "government_pct": 0.0, "employee_trusts_pct": 0.0, "mutual_funds_pct": 0.5, "promoter_pledged_pct": None},
+        # a summary-only quarter (no split): nothing to check
+        {"symbol": "OLD", "promoter_pct": 60.0, "fii_pct": None, "dii_pct": None, "non_institutions_pct": None,
+         "government_pct": None, "employee_trusts_pct": None, "mutual_funds_pct": None, "promoter_pledged_pct": None},
+    ])
+    out = job.drop_inconsistent_splits(h).set_index("symbol")
+    assert out.loc["GOOD", "fii_pct"] == 20.0 and out.loc["ROUND", "fii_pct"] == 20.01
+    assert out.loc[["BSE"], [c for c in job.SPLIT_COLUMNS if c in out]].isna().all().all()
+    assert out.loc["BSE", "promoter_pct"] == 0.0  # the summary figure stays
+    assert out.loc["GOOD", "promoter_pledged_pct"] == 1.0
+    assert pd.isna(out.loc["OLD", "fii_pct"]) and out.loc["OLD", "promoter_pct"] == 60.0
+
+
 def test_fetch_once_a_day_and_build_both_tables(tmp_path, monkeypatch):
     lake = Lake(tmp_path)
     calls = []
