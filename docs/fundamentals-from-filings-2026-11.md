@@ -145,3 +145,65 @@ Switching writes to Supabase, so it waits for an explicit go-ahead, as does the 
 (`docs/promoter-holding-switch-2026-11.md`). Filing-based growth needs the older quarters:
 a `--all` backfill (without `--recent`) takes several nights at NSE's pace.
 
+## Update, 30 Nov: three-year growth
+
+The full backfill finished on 30 Nov: **165,224 filings for 2,405 companies**, back to 2005 for
+the oldest. Growth now comes from filings for **1,590** of the 2,245 companies with filed inputs.
+Most of the rest are too new: 545 companies' filings start after mid-2023.
+
+Where both sources have a figure (1,588 companies):
+
+| | |
+|---|---:|
+| Within 2 points | 32% |
+| Within 5 points | 63% |
+| Within 10 points | 84% |
+| Median gap | 3.6 points |
+| Rank correlation | 0.86 |
+
+This is looser than margin or ROE because the two figures don't cover the same years:
+
+- **Filed growth** is exactly three years of trailing-twelve-month revenue, to the latest quarter
+  (Sep 2026 for 1,490 companies).
+- **Yahoo's** spans whatever annual statements Yahoo has, usually three or four years, ending at a
+  financial year end (`yahoo.revenue_cagr`).
+
+The two rank companies alike (0.86). Filed growth is higher for 61% of companies, with a median
+of 9.1% against 7.6%, because it includes the two latest quarters. Two examples:
+
+- **Reliance:** 11.2% against 6.4%. Its last two quarters were its largest.
+- **Infosys:** 7.4% against 3.4%. Its filed revenue grew 6.8% a year from FY2023 to FY2026 and
+  10.1% from FY2022, so Yahoo's figure matches neither span.
+
+The largest gaps are tiny companies recovering from almost no revenue (Tikona, Waaree Indosol,
+Regency Ceramics). There any three-year figure is extreme either way, and the score caps growth
+at 300%.
+
+**Excise.** Growth uses reported revenue, because the old feed can't separate excise. When
+excise's share of reported revenue moves, part of that growth is a tax change rather than
+business growth:
+
+- In Feb 2026 a central excise duty replaced the GST cess on cigarettes. ITC's reported revenue
+  then rose about 45% while its net revenue stayed flat, so its filed growth read 11.6% against
+  Yahoo's 3.6%.
+- Filed growth is now left out when excise's share moves by more than 3 points between the first
+  four quarters that separate it (from Mar 2025) and the latest four
+  (`filing_metrics.EXCISE_SHIFT`). Yahoo's figure stays for those companies.
+- The rule catches 10 companies, all in excise industries: tobacco (ITC, Godfrey Phillips, VST),
+  oil refining (IOC, BPCL, Chennai Petroleum) and alcohol and sugar (Som Distilleries, Simbhaoli,
+  Ravi Kumar Distilleries, IFB Agro).
+
+**Score effect** (`rescore --fundamentals filings`, comparison only):
+
+| | Growth only | Margin, growth, ROE, D/E |
+|---|---|---|
+| Companies | 1,523 | 2,137 |
+| Median score move | 1 | 1 |
+| Within 2 points | 84% | 75% |
+| Within 5 points | 98% | 91% |
+| Verdict band changes | 57 (4%) | 120 (6%) |
+| Largest move | 21 | 35 |
+
+Nothing has switched. The same `--apply` command now includes filed growth for 1,590 companies,
+and it still waits for a go-ahead because it writes to Supabase.
+
