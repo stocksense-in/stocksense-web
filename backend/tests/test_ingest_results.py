@@ -174,6 +174,20 @@ def test_recent_mode_skips_the_old_feed(tmp_path, monkeypatch):
     assert ingest_results.fetch(lake, ["TCS"], pause=0, recent=5) == 1
 
 
+def test_an_empty_xbrl_reply_is_not_saved_and_is_retried(tmp_path, monkeypatch):
+    import httpx
+    bodies = iter(["", "<xbrl>ok</xbrl>"])
+    client = httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(200, text=next(bodies))))
+    monkeypatch.setattr(nse_integrated, "fetch_filings", lambda c, s: [
+        {"qe_Date": "30-SEP-2026", "consolidated": "Consolidated", "seq_Id": "9", "xbrl": "https://x.test/a.xml"}])
+    lake = Lake(tmp_path)
+    breaker = ingest_results.Breaker()
+    assert ingest_results.fetch_integrated(client, lake, "SOFTTECH", pause=0, breaker=breaker) == 0
+    assert breaker.refused == 1  # counts as unanswered, so a checkpointed run doesn't mark the company done
+    assert not list((tmp_path / "raw").rglob("*.json"))
+    assert ingest_results.fetch_integrated(client, lake, "SOFTTECH", pause=0) == 1
+
+
 def test_resume_from_a_symbol():
     from stocksense.jobs.ingest_results import resume_from
     assert resume_from(["ABB", "INDIACEM", "INDIAMART", "ZOMATO"], "indiamart") == ["INDIAMART", "ZOMATO"]
