@@ -41,13 +41,17 @@ def fetch_filings(c: httpx.Client, symbol: str) -> list[dict]:
     return data.get("data", []) if isinstance(data, dict) else data
 
 
+class EmptyReply(ValueError):
+    """NSE answered with an empty file (Softtech's Sep 2026 XBRL is empty on NSE's archive)."""
+
+
 def fetch_xbrl(c: httpx.Client, filing: dict) -> str:
-    """The filing's XBRL text. An empty reply is an error, not a filing: on 4 Nov 2026 NSE sent
-    Softtech's with no body, it was saved, and no later run fetched it again."""
+    """The filing's XBRL text. An empty reply is an error, not a filing: saved, it would never be
+    fetched again; raised, it's skipped now and asked for once more on the next run."""
     resp = c.get(filing["xbrl"])
     resp.raise_for_status()
     if not resp.text.strip():
-        raise ValueError("empty XBRL reply")
+        raise EmptyReply("empty XBRL reply")
     return resp.text
 
 
