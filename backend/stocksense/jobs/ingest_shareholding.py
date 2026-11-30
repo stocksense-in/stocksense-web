@@ -46,6 +46,11 @@ SOURCE = "nse_shareholding"
 CATEGORIES = "nse_shp_categories"
 PAUSE_SECONDS = 1.0
 REST_SECONDS = 15 * 60  # NSE throttles long runs for a while, then answers again
+# Who holds the non-promoter shares, from the pattern's XBRL. With the promoters' holding it must
+# add up to 100% (lake_checks applies the same 0.1-point tolerance).
+SPLIT_COLUMNS = ("fii_pct", "dii_pct", "mutual_funds_pct", "insurance_pct", "small_retail_pct",
+                 "non_institutions_pct", "government_pct")
+SPLIT_TOLERANCE = 0.1
 
 
 def _fetch_company(c, lake: Lake, symbol: str, today: date, pause: float, breaker: Breaker) -> bool:
@@ -165,6 +170,27 @@ def fetch(lake: Lake, symbols: Iterable[str], today: date | None = None, pause: 
             time.sleep(rest_seconds)
 
 
+def drop_inconsistent_splits(h: pd.DataFrame) -> pd.DataFrame:
+    """Blank the split for quarters where it doesn't add up to 100% with the promoters' holding:
+    the parser missed or misread a category (BSE's covered 74% of its shares, Bombay Burmah's 108%),
+    so no figure in it can be trusted. The promoter holding and pledges come from elsewhere and stay."""
+    if not {"promoter_pct", "fii_pct", "dii_pct", "non_institutions_pct"} <= set(h.columns):
+        return h
+
+    def col(name: str) -> pd.Series:
+        return h[name].fillna(0) if name in h else pd.Series(0.0, index=h.index)
+
+    total = (h["promoter_pct"] + h["fii_pct"] + h["dii_pct"] + h["non_institutions_pct"]
+             + col("government_pct") + col("employee_trusts_pct"))
+    bad = h["fii_pct"].notna() & total.notna() & ((total - 100).abs() > SPLIT_TOLERANCE)
+    if bad.any():
+        h = h.copy()
+        h.loc[bad, [c for c in SPLIT_COLUMNS if c in h]] = float("nan")
+        log.info(f"shareholding: split left out for {int(bad.sum())} quarters of {h.loc[bad, 'symbol'].nunique()} "
+                 f"companies where it doesn't add to 100%")
+    return h
+
+
 def build(lake: Lake) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Rebuild clean/shareholding and clean/pledges from every raw file."""
     holdings, pledges = [], []
@@ -199,6 +225,7 @@ def build(lake: Lake) -> tuple[pd.DataFrame, pd.DataFrame]:
         if cats:
             h = h.merge(pd.DataFrame(cats).drop_duplicates(["symbol", "quarter_end"], keep="last"),
                         on=["symbol", "quarter_end"], how="left")
+        h = drop_inconsistent_splits(h)
         lake.write_table(h, "shareholding")
     if len(p):
         p = p.sort_values(["symbol", "fetched"]).drop_duplicates(["symbol", "fetched"], keep="last").reset_index(drop=True)
