@@ -30,6 +30,11 @@ FOUR_QUARTERS_DAYS = (260, 290)
 
 BALANCE_SHEET_LAG_DAYS = 200  # use a balance sheet up to two quarters older than the P&L
 
+# Growth uses reported revenue, excise included (the old feed can't separate it). When excise's
+# share of it moves, that growth is partly a tax change: in Feb 2026 a central excise duty replaced
+# the GST cess on cigarettes, and ITC's reported revenue rose ~45% with net revenue flat.
+EXCISE_SHIFT = 0.03  # points of reported revenue, first four integrated quarters vs latest four
+
 COLUMNS = {"net_margin": "net_margin", "cagr": "revenue_cagr_3yr", "roe": "roe", "de": "debt_equity",
            "promoter": "promoter_holding"}
 
@@ -73,6 +78,28 @@ def trailing_twelve_months(df: pd.DataFrame, net: bool = True) -> pd.DataFrame:
     if not out:
         return pd.DataFrame(columns=["symbol", "consolidated", "period_end", "revenue", "net_profit"])
     return pd.concat(out, ignore_index=True)
+
+
+def excise_shifts(df: pd.DataFrame) -> dict[tuple[str, bool], float]:
+    """Per company and basis (not lenders): how far excise's share of reported revenue moved from the
+    first four integrated-filing quarters (Mar 2025 on, the first that separate it) to the latest four."""
+    if not {"source", "revenue", "net_revenue"} <= set(df.columns):
+        return {}
+    d = df.dropna(subset=["period_end", "net_revenue"])
+    d = d[(d["source"] == "nse_integrated") & (d["revenue"] > 0)]
+    if "suspect" in d:
+        d = d[~d["suspect"].fillna(False).astype(bool)]
+    if "kind" in d:  # lenders' net revenue is net interest, not net of excise
+        d = d[~d["kind"].isin(["bank", "finance"])]
+    if "consolidated" not in d:
+        d = d.assign(consolidated=True)
+    d = d.sort_values("period_end").drop_duplicates(["symbol", "consolidated", "period_end"], keep="last")
+    out = {}
+    for key, g in d.groupby(["symbol", "consolidated"]):
+        if len(g) >= 5:
+            share = 1 - g["net_revenue"] / g["revenue"]
+            out[key] = float(share.iloc[-4:].mean() - share.iloc[:4].mean())
+    return out
 
 
 def _cagr(g: pd.DataFrame, end: pd.Timestamp) -> float | None:
@@ -122,6 +149,13 @@ def latest(df: pd.DataFrame) -> pd.DataFrame:
         for key, g in bs.groupby(["symbol", "consolidated"]):
             sheets[key] = g.drop_duplicates("period_end", keep="last").set_index("period_end").sort_index()
     banks = set(prepared.loc[prepared["bank"].fillna(False).astype(bool), "symbol"]) if "bank" in prepared else set()
+    shifts = excise_shifts(df)
+
+    def growth(symbol: str, basis: bool, g: pd.DataFrame, end: pd.Timestamp) -> float | None:
+        if abs(shifts.get((symbol, basis), 0.0)) > EXCISE_SHIFT:
+            return None
+        return _cagr(reported.get((symbol, basis), g), end)
+
     rows = []
     for symbol, s in ttm.groupby("symbol"):
         bases = {c: g.set_index("period_end").sort_index() for c, g in s.groupby("consolidated")}
@@ -130,9 +164,9 @@ def latest(df: pd.DataFrame) -> pd.DataFrame:
         now = bases[basis].loc[end]
         margin = (100 * now["net_profit"] / now["revenue"]
                   if now["revenue"] > 0 and pd.notna(now["net_profit"]) else None)
-        cagr = _cagr(reported.get((symbol, basis), bases[basis]), end)
+        cagr = growth(symbol, basis, bases[basis], end)
         if cagr is None and (not basis) in bases:
-            cagr = _cagr(reported.get((symbol, not basis), bases[not basis]), end)
+            cagr = growth(symbol, not basis, bases[not basis], end)
         rows.append({"symbol": symbol, "as_of": end.date(), "consolidated": bool(basis),
                      "ttm_revenue": round(float(now["revenue"]), 1),
                      "ttm_net_profit": round(float(now["net_profit"]), 1) if pd.notna(now["net_profit"]) else None,

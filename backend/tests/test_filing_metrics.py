@@ -155,6 +155,22 @@ def test_growth_on_reported_revenue_margin_on_net():
     assert m["net_margin"] == pytest.approx(12.5)  # profit / net revenue
 
 
+def test_no_growth_across_a_change_in_excise_share():
+    ends = [date(y, m, d) for y in range(2022, 2027) for m, d in ((3, 31), (6, 30), (9, 30), (12, 31))
+            if date(y, m, d) <= date(2026, 9, 30)]
+    df = quarters(growth=0.05, ends=ends).assign(kind="company", source="nse_results")
+    df["net_revenue"] = df["revenue"]
+    new = df["period_end"] >= date(2025, 3, 31)
+    df.loc[new, "source"] = "nse_integrated"
+    df.loc[new, "net_revenue"] = df.loc[new, "revenue"] * 0.92  # a steady 8% excise: growth stands
+    assert fm.latest(df).iloc[0]["revenue_cagr_3yr"] == pytest.approx(5.0, abs=0.01)
+    taxed = df["period_end"] >= date(2026, 3, 31)  # a new duty: reported revenue up 40%, net flat
+    df.loc[taxed, "revenue"] = df.loc[taxed, "net_revenue"] * 1.4
+    m = fm.latest(df).iloc[0]
+    assert pd.isna(m["revenue_cagr_3yr"]) and m["net_margin"] is not None
+    assert fm.excise_shifts(df.assign(kind="bank")) == {}  # lenders' net revenue isn't net of excise
+
+
 def test_switch_only_selected_metrics():
     metrics = pd.DataFrame([{"symbol": "TCS", "as_of": date(2026, 9, 30), "net_margin": 18.0, "promoter_holding": 71.77}])
     rows = [{"symbol": "TCS", "net_margin": 19.0, "promoter_holding": 72.3}]
