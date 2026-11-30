@@ -222,8 +222,10 @@ command run again.
     every company before it would otherwise be listed again.
   - `ingest-shareholding`: a company's list is fetched once a day, and patterns already read
     by the current parser aren't fetched again.
-  - `ingest-transcripts` and `ingest-rhp`: PDFs already downloaded (or known to be missing),
-    and text already extracted, are skipped.
+  - `ingest-transcripts`, `ingest-rhp` and `ingest-annual-reports`: PDFs already downloaded
+    (or known to be missing), and text already extracted, are skipped. The latest annual
+    report of the 500 largest is `E:\stocksense\scripts\annual_reports.cmd` (Idle priority,
+    log in `E:\stocksense\logs\annual-reports.log`).
   - `backup`: copies only what's new or changed.
 - **The local servers don't restart.** Start them again if needed: `python -m stocksense api
   --port 8000` (127.0.0.1 only) and, in `frontend/`, `npx next dev --hostname 127.0.0.1`.
