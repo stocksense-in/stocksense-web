@@ -87,9 +87,13 @@ def test_download_saves_pdfs_and_zip_parts_marks_dead_links_and_builds(tmp_path,
     for name, text in pages.items():
         day = "2026-03-31" if "2026" in name else "2025-03-31"
         (folder / day / f"{name}.pages.json.gz").write_bytes(gzip.compress(json.dumps(text).encode()))
+    # a symbol with a hyphen in it, in one PDF
+    (folder / "2026-03-31" / "BAJAJ-AUTO_2025_2026.json").write_text(json.dumps(
+        {"symbol": "BAJAJ-AUTO", "from_yr": "2025", "to_yr": "2026", "url": "https://x/AR_BA.pdf", "member": ""}))
+    (folder / "2026-03-31" / "BAJAJ-AUTO_2025_2026.pages.json.gz").write_bytes(gzip.compress(b'["Page one."]'))
     built = job.build(lake)
     assert built[["symbol", "to_yr", "part", "pages"]].values.tolist() == [
-        ["ACME", 2025, 1, 1], ["ACME", 2025, 2, 1], ["ACME", 2026, 1, 2]]
+        ["ACME", 2025, 1, 1], ["ACME", 2025, 2, 1], ["ACME", 2026, 1, 2], ["BAJAJ-AUTO", 2026, 1, 1]]
     assert "annual_reports" in lake.datasets()
 
     hit = fq.ask_reports(lake, "acme", "What dividend does the board recommend?", k=1)[0]

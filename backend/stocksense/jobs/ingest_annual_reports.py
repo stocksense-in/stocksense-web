@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import time
 import zipfile
 from datetime import date
@@ -176,7 +177,7 @@ def build(lake: Lake) -> pd.DataFrame:
         except (OSError, ValueError) as exc:
             log.warning(f"{SOURCE}: could not read {path}: {exc}")
             continue
-        part = int(name.rpartition("-")[2]) if "-" in name else 1
+        part = int(m.group(1)) if (m := re.search(r"_\d{4}-(\d+)$", name)) else 1  # BAJAJ-AUTO_2025_2026
         rows.append({"symbol": meta["symbol"], "company": meta.get("company"), "from_yr": int(meta["from_yr"]),
                      "to_yr": int(meta["to_yr"]), "part": part, "member": meta.get("member") or "",
                      "pages": len(pages), "words": sum(len(p.split()) for p in pages),
