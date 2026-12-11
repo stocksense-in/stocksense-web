@@ -4,6 +4,7 @@
 import React from 'react';
 import type { Page } from '@/lib/types';
 import { fmtRupees } from '@/lib/api';
+import { SipHistory } from '@/components/learn/SipHistory';
 import {
   addGoal, categories, emptyState, INFLATION, KINDS, LOWER_BY, MAX_GOALS, plan, RATES, removeGoal, updateGoal,
   type Goal, type GoalsState, type Risk,
@@ -198,6 +199,7 @@ export function GoalsPage({ onNav }: { onNav: (p: Page) => void }) {
           </div>
         </div>
       )}
+      <SipHistory />
     </div>
   );
 }
