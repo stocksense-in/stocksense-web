@@ -2,6 +2,10 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+// Accounts come with M4.4 (Supabase Auth). Until handleSubmit really signs people in, the page
+// says so instead of showing a form that accepts any password.
+const ACCOUNTS_OPEN = process.env.NEXT_PUBLIC_ACCOUNTS === 'on';
+
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
@@ -190,7 +194,7 @@ export default function LoginPage() {
           <div className="left-hero">
             <div className="left-eyebrow">
               <div className="eyebrow-dot" />
-              India's Geopolitical Intelligence Platform
+              India&apos;s Geopolitical Intelligence Platform
             </div>
             <h1 className="left-h1">
               Institutional<br />
@@ -203,9 +207,9 @@ export default function LoginPage() {
 
             <div className="left-stats">
               {[
-                { icon: '📈', val: '2,847', lbl: 'NSE + BSE Stocks Tracked', bg: 'rgba(0,200,245,.08)', bc: 'rgba(0,200,245,.15)' },
-                { icon: '⚡', val: '<2s', lbl: 'RHP / DRHP Analysis Speed', bg: 'rgba(0,217,126,.07)', bc: 'rgba(0,217,126,.14)' },
-                { icon: '🌐', val: '14', lbl: 'Geopolitical Event Sources', bg: 'rgba(201,153,30,.08)', bc: 'rgba(201,153,30,.15)' },
+                // Facts from the data, not targets: check them against the API before changing.
+                { icon: '📈', val: '2,500+', lbl: 'NSE stocks scored every evening', bg: 'rgba(0,200,245,.08)', bc: 'rgba(0,200,245,.15)' },
+                { icon: '🔎', val: '436', lbl: 'Past IPOs (2016–2026) behind each prospectus red flag', bg: 'rgba(0,217,126,.07)', bc: 'rgba(0,217,126,.14)' },
               ].map(s => (
                 <div key={s.lbl} className="stat-item">
                   <div className="stat-item-icon" style={{ background: s.bg, border: `1px solid ${s.bc}` }}>{s.icon}</div>
@@ -227,6 +231,17 @@ export default function LoginPage() {
         {/* Right: auth form */}
         <div className="login-right">
           <div className="login-card">
+            {!ACCOUNTS_OPEN && (
+              <>
+                <div className="form-heading">Accounts aren&apos;t open yet</div>
+                <div className="form-sub">
+                  Everything works without one. Your watchlist, paper-trading portfolio and investment profile are
+                  saved in this browser, so they stay on this device until accounts arrive.
+                </div>
+                <button className="btn-submit" type="button" onClick={() => router.push('/dashboard')}>Continue to StockSense →</button>
+              </>
+            )}
+            {ACCOUNTS_OPEN && (<>
             {/* Tab switcher */}
             <div className="tab-row">
               <button className={`tab${mode === 'login' ? ' active' : ''}`} onClick={() => { setMode('login'); setError(''); }}>Sign In</button>
@@ -295,10 +310,11 @@ export default function LoginPage() {
               <p className="terms">
                 {mode === 'signup'
                   ? <>By creating an account you agree to our <a>Terms of Service</a> and <a>Privacy Policy</a>.</>
-                  : <>Don't have an account? <a onClick={() => { setMode('signup'); setError(''); }}>Sign up free</a></>
+                  : <>Don&apos;t have an account? <a onClick={() => { setMode('signup'); setError(''); }}>Sign up free</a></>
                 }
               </p>
             </form>
+            </>)}
 
             <a className="back-link" onClick={() => window.history.back()}>
               ← Back to StockSense

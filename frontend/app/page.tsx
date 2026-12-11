@@ -179,8 +179,8 @@ export default function StockSensePage({
               <a onClick={() => enter('paper')}>Paper Trading</a>
             </div>
             <div className="nav-right">
-              <button className="btn-ghost-nav">Sign in</button>
-              <button className="btn-nav-cta" onClick={() => enter('premium')}><span>Get Premium →</span></button>
+              <button className="btn-ghost-nav" onClick={() => router.push('/login')}>Sign in</button>
+              <button className="btn-nav-cta" onClick={() => enter('profile')}><span>Find my stocks →</span></button>
             </div>
           </nav>
 
