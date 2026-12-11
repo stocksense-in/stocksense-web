@@ -26,6 +26,7 @@ Legend: ✅ publishable as is · ⚠️ allowed for now, replace before going pu
 | `/geopolitics`, `/geopolitics/analogues*` | sector signals and past analogues | RSS headlines + GDELT + bhavcopy (`data/geo_analogues.json`) | ✅ | our own analysis |
 | `/learn/metrics` | teaching content | ours | ✅ | |
 | `/ipos` | open and upcoming issues, live subscription | NSE website API (`sources/nse_ipo.py`) | ⚠️ | §4: prototype only. **Change 4** |
+| `/ipos/pipeline` | RHPs filed in the last 45 days, price-band filings, prospectus flags | SEBI's register of red herring documents, PDFs scanned by our rules (`jobs/ipo_pipeline.py`, `data/ipo_pipeline.json`) | ✅ | added 12 Dec: titles, dates and links as filed, plus our own findings |
 | `/ipos/listings` | recent listings and gains | NSE past issues + `live_prices` | ⚠️ | follows Changes 1 and 4 |
 | `/prospectus/rules`, `/prospectus/scan` | rule list; scan of a PDF the user uploads (not stored) | our rules (`rhp.py`) | ✅ | |
 
@@ -58,6 +59,11 @@ Legend: ✅ publishable as is · ⚠️ allowed for now, replace before going pu
 4. **IPO data from filings, not NSE's site API.** For production, build open/upcoming issues from
    SEBI's offer documents (the register `ingest-rhp` already reads) and exchange circulars; keep
    live subscription numbers out of the public site until a sanctioned source is found.
+   *Started 12 Dec: `/ipos/pipeline` lists upcoming mainboard issues from SEBI's register alone (RHP and
+   price-band filings), each prospectus scanned before the issue opens. What remains: opening and
+   closing dates and the price band as numbers (they are in the price-band addendum, not yet parsed),
+   and SME issues, which file with the exchanges. Until then the public site can show the pipeline and
+   drop the NSE board.*
 
 ## Checklist for sign-off
 
