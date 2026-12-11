@@ -48,7 +48,7 @@ export function WatchlistCard() {
       {list.length > 0 && (
         <div style={{ overflowX: 'auto' }}>
           <table className="tbl">
-            <thead><tr><th>Company</th><th style={{ textAlign: 'right' }}>Price</th><th style={{ textAlign: 'right' }}>Today</th><th style={{ textAlign: 'center' }}>Score</th><th /></tr></thead>
+            <thead><tr><th>Company</th><th style={{ textAlign: 'right' }}>Price</th><th style={{ textAlign: 'right' }}>Change</th><th style={{ textAlign: 'center' }}>Score</th><th /></tr></thead>
             <tbody>
               {list.map(sym => {
                 const s = bySymbol.get(sym);

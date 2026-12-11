@@ -5,6 +5,7 @@ import { Page } from '@/lib/types';
 import { supabase } from '@/lib/supabase';
 import type { Geopolitics, IndexQuote, NewsEvent, Overview, StockOut } from '@/lib/api';
 import { api, effectPill, fmtNum, fmtPct, fmtRupees, stockScoreColor, timeAgo } from '@/lib/api';
+import { CLOSE_MIN, OPEN_MIN, ist, parseTime } from '@/lib/market';
 import { WatchlistCard } from '@/components/cards/WatchlistCard';
 import { BigDealsCard } from '@/components/cards/BigDealsCard';
 import { EconomyCard } from '@/components/cards/EconomyCard';
@@ -20,6 +21,16 @@ async function loadIndices(): Promise<IndexQuote[] | null> {
   const { data, error } = await supabase.from('live_prices').select('symbol, price').in('symbol', INDEX_ORDER);
   if (error || !data) return null;
   return (data as { symbol: string; price: number }[]).map(r => ({ symbol: r.symbol, label: INDEX_LABEL[r.symbol] ?? r.symbol, price: r.price, change_pct: null, updated_at: null }));
+}
+
+/** When the latest quote was taken: "close of 11 Dec", or "11 Dec, 10:07 IST" during a session. */
+function pricesTaken(quotes: IndexQuote[] | undefined): string | null {
+  const at = (quotes ?? []).map(q => parseTime(q.updated_at)).reduce<Date | null>((a, b) => (b && (!a || b > a) ? b : a), null);
+  if (!at) return null;
+  const { minutes } = ist(at);
+  const closing = minutes >= CLOSE_MIN || minutes < OPEN_MIN;
+  const when = at.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', ...(closing ? {} : { hour: '2-digit', minute: '2-digit', hour12: false }) });
+  return closing ? `close of ${when}` : `${when} IST`;
 }
 
 export function DashboardPage({ onNav }: { onNav: (p: Page) => void }) {
@@ -48,6 +59,7 @@ export function DashboardPage({ onNav }: { onNav: (p: Page) => void }) {
   const sectors = overview?.sectors ?? [];
   const shownSectors = sectors.length > 8 ? [...sectors.slice(0, 4), ...sectors.slice(-4)] : sectors;
   const maxMove = Math.max(0.5, ...shownSectors.map(s => Math.abs(s.change_pct)));
+  const taken = pricesTaken(overview?.indices);
 
   const breadth = overview?.breadth;
   const total = breadth ? breadth.advancers + breadth.decliners + breadth.unchanged : 0;
@@ -83,7 +95,7 @@ export function DashboardPage({ onNav }: { onNav: (p: Page) => void }) {
           <WatchlistCard />
           <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <div className="ct" style={{ marginBottom: 0 }}>Sector performance · today</div>
+              <div className="ct" style={{ marginBottom: 0 }}>Sector performance{taken ? ` · ${taken}` : ''}</div>
               <span className="pill pill-gold">Best and worst</span>
             </div>
             {shownSectors.length ? (
@@ -102,7 +114,7 @@ export function DashboardPage({ onNav }: { onNav: (p: Page) => void }) {
                 })}
               </div>
             ) : <div style={{ fontSize: 11, color: 'var(--cream-mute)' }}>Market data isn&apos;t available right now.</div>}
-            <p style={{ fontSize: 9, color: 'var(--cream-mute)', marginTop: 12 }}>Average move of the companies in each sector, weighted by size.</p>
+            <p style={{ fontSize: 9, color: 'var(--cream-mute)', marginTop: 12 }}>Each sector&apos;s move on the day, the average of its companies weighted by size.</p>
           </div>
 
           <div className="card">
