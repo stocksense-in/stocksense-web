@@ -21,7 +21,7 @@ export const KINDS: { id: GoalKind; label: string; years: number; target: number
   { id: 'house', label: 'Home down payment', years: 7, target: 2_000_000 },
   { id: 'education', label: "Child's education", years: 12, target: 2_500_000 },
   { id: 'car', label: 'Car', years: 4, target: 800_000 },
-  { id: 'retirement', label: 'Retirement', years: 25, target: 30_000_000 },
+  { id: 'retirement', label: 'Retirement', years: 25, target: 15_000_000 }, // ~25 years of ₹50,000 a month
   { id: 'wealth', label: 'Grow wealth', years: 10, target: 1_000_000 },
   { id: 'other', label: 'Something else', years: 5, target: 500_000 },
 ];
@@ -33,15 +33,16 @@ export const MAX_GOALS = 10;
 
 export interface Mix { equity: number; debt: number; gold: number } // fractions adding to 1
 
-/** Shorter goals hold less equity: shares can fall 30% or more and take years to recover. */
-export function mix(years: number, risk: Risk): Mix {
+/** Shorter goals hold less equity: shares can fall 30% or more and take years to recover. An
+ *  emergency fund is never in shares, however far off it looks: it has to be there on a bad day. */
+export function mix(years: number, risk: Risk, kind?: GoalKind): Mix {
   const r = risk === 'conservative' ? 0 : risk === 'moderate' ? 1 : 2;
   let equity: number;
-  if (years < 3) equity = 0;
+  if (years < 3 || kind === 'emergency') equity = 0;
   else if (years < 5) equity = [0.2, 0.35, 0.5][r];
   else if (years < 8) equity = [0.4, 0.55, 0.7][r];
   else equity = [0.55, 0.7, 0.85][r];
-  const gold = years < 3 ? 0 : equity >= 0.7 ? 0.05 : 0.1;
+  const gold = years < 3 || kind === 'emergency' ? 0 : equity >= 0.7 ? 0.05 : 0.1;
   return { equity, gold, debt: round4(1 - equity - gold) };
 }
 
@@ -77,7 +78,10 @@ export function sipNeeded(target: number, years: number, yearlyRate: number, lum
 export interface Category { name: string; why: string }
 
 /** Kinds of mutual fund that suit the horizon (SEBI category names, so they match AMFI's lists). */
-export function categories(years: number, risk: Risk): { equity: Category[]; debt: Category[]; gold: Category[] } {
+export function categories(years: number, risk: Risk, kind?: GoalKind): { equity: Category[]; debt: Category[]; gold: Category[] } {
+  if (kind === 'emergency') {
+    return { equity: [], gold: [], debt: [{ name: 'Liquid Fund', why: 'An emergency fund must be there any day: very low risk, money back in a day.' }] };
+  }
   const debt: Category[] = years < 1
     ? [{ name: 'Liquid Fund', why: 'Money you may need any day: very low risk, withdrawals in a day.' }]
     : years < 3
@@ -120,7 +124,7 @@ export function directShare(years: number, risk: Risk, equityRupeesNow: number, 
 }
 
 export function plan(goal: Goal, risk: Risk): Plan {
-  const m = mix(goal.years, risk);
+  const m = mix(goal.years, risk, goal.kind);
   const cost = futureCost(goal.target, goal.years);
   const rate = mixRate(m);
   const sip = sipNeeded(cost, goal.years, rate, goal.saved);

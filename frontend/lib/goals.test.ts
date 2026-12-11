@@ -47,6 +47,8 @@ test('fund categories follow the horizon', () => {
   assert.ok(!categories(10, 'conservative').equity.some(c => c.name === 'Mid Cap Fund'));
   assert.ok(categories(10, 'aggressive').equity.some(c => c.name === 'Small Cap Fund'));
   assert.ok(!categories(6, 'aggressive').equity.some(c => c.name === 'Small Cap Fund'));
+  assert.deepEqual(categories(5, 'aggressive', 'emergency').debt.map(c => c.name), ['Liquid Fund']);
+  assert.deepEqual(mix(5, 'aggressive', 'emergency'), { equity: 0, gold: 0, debt: 1 });
 });
 
 test('direct stocks only for long goals with enough money to spread', () => {
