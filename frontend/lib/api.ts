@@ -160,6 +160,45 @@ export interface Economy {
   series: EconomySeries[];
 }
 
+/** One SIP: its first month, its yearly return (XIRR, 0.12 = 12%) and its end value for `amount` a month. */
+export interface SipOutcome {
+  start: string;
+  xirr: number;
+  value: number;
+}
+
+export interface SipPeriod {
+  years: number;
+  months: number;
+  invested: number;
+  count: number;
+  median_xirr: number;
+  p10_xirr: number;
+  p90_xirr: number;
+  median_value: number;
+  p10_value: number;
+  p90_value: number;
+  worst: SipOutcome;
+  best: SipOutcome;
+  beat_fd: number;   // share of start months, 0–1
+  lost: number;      // share of start months, 0–1
+  fd_value: number;
+  windows: SipOutcome[];
+}
+
+/** GET /learn/sip-history: what monthly SIPs into NIFTY 50 returned from every start month. */
+export interface SipHistory {
+  as_of: string | null;
+  index: string;
+  includes_dividends: boolean;
+  dividend_yield: number | null;
+  amount: number;
+  fd_rate: number;
+  first_month: string | null;
+  valued_to: string | null;
+  periods: SipPeriod[];
+}
+
 export interface Announcement {
   at: string;
   group: string;
@@ -400,6 +439,7 @@ export const api = {
   economy: (signal?: AbortSignal) => get<Economy>('/economy', signal),
   news: (q: { topic?: string; sector?: string; limit?: number } = {}, signal?: AbortSignal) => get<NewsEvent[]>(`/news${qs(q)}`, signal),
   learn: (sector = 'general', signal?: AbortSignal) => get<LearnMetrics>(`/learn/metrics?sector=${encodeURIComponent(sector)}`, signal),
+  sipHistory: (signal?: AbortSignal) => get<SipHistory>('/learn/sip-history', signal),
   prospectusRules: (signal?: AbortSignal) => get<ScanRule[]>('/prospectus/rules', signal),
   ipos: (signal?: AbortSignal) => get<IpoBoard>('/ipos', signal),
   listings: (signal?: AbortSignal) => get<Listing[]>('/ipos/listings', signal),
