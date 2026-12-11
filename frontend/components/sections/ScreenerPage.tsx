@@ -1,25 +1,14 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { ScreenPage, ScreenQuery, SectorOption } from '@/lib/api';
 import { API_URL, api, fmtCrore, fmtNum, fmtPct, stockScoreColor } from '@/lib/api';
+import { queries, RULES } from '@/lib/profile';
+import { useProfile } from '@/lib/profileStore';
+import { cleanName, EMPTY, type Filters, fromQuery, MAX_NAME, MAX_SCREENS, profileFilters, type Screen, type Sort, toQuery } from '@/lib/screens';
+import { useScreens } from '@/lib/screensStore';
 
-type Sort = NonNullable<ScreenQuery['sort']>;
-
-interface Filters {
-  sector: string;
-  cap: '' | 'large' | 'mid' | 'small';
-  min_score: string;
-  max_pe: string;
-  min_roe: string;
-  max_de: string;
-  insiders: '' | 'buying';
-  red_flags: '' | 'none';
-  funds: '' | 'buying';
-  pledges: '' | 'none' | 'rising';
-}
-
-const EMPTY: Filters = { sector: '', cap: '', min_score: '', max_pe: '', min_roe: '', max_de: '', insiders: '', red_flags: '', funds: '', pledges: '' };
 const PAGE_SIZE = 25;
 
 // Ready-made screens that teach a way of looking at companies, not a pick list.
@@ -33,15 +22,42 @@ const PRESETS: { label: string; hint: string; f: Partial<Filters> }[] = [
 
 const num = (v: string) => (v.trim() === '' || Number.isNaN(Number(v)) ? undefined : Number(v));
 
+// The address carries the screen (filters and sort), so a screen can be shared as a link.
 export function ScreenerPage() {
+  return <Suspense fallback={null}><Screener /></Suspense>;
+}
+
+const chip = {
+  background: 'var(--s2)', border: '1px solid var(--border)', borderRadius: 5, padding: '4px 10px',
+  cursor: 'pointer', fontFamily: 'inherit', fontSize: 11, color: 'var(--cream-dim)',
+} as const;
+const iconBtn = { background: 'none', border: 'none', cursor: 'pointer', color: 'var(--cream-mute)', fontSize: 11, padding: '0 2px', fontFamily: 'inherit' } as const;
+
+function Screener() {
   const router = useRouter();
+  const pathname = usePathname();
+  const url = fromQuery(useSearchParams());
+  const urlKey = toQuery(url);
+  const { filters: applied, sort, order } = url;
   const [sectors, setSectors] = useState<SectorOption[]>([]);
-  const [draft, setDraft] = useState<Filters>(EMPTY);
-  const [applied, setApplied] = useState<Filters>(EMPTY);
-  const [sort, setSort] = useState<Sort>('score');
-  const [order, setOrder] = useState<'asc' | 'desc' | undefined>(undefined);
+  const [draft, setDraft] = useState<Filters>(url.filters);
+  const [seenUrl, setSeenUrl] = useState(urlKey);
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<{ key: string; data: ScreenPage | null } | null>(null);
+  const { profile } = useProfile();
+  const [profileNotes, setProfileNotes] = useState<string[]>([]);
+  const { screens, add, rename, remove } = useScreens();
+  const [name, setName] = useState('');
+  const [editing, setEditing] = useState<{ from: string; to: string } | null>(null);
+  const [message, setMessage] = useState('');
+
+  // When the address changes (a shared link, back/forward), show the screen it names.
+  // Adjusting state while rendering is React's recommended way to follow a changing input.
+  if (urlKey !== seenUrl) {
+    setSeenUrl(urlKey);
+    setDraft(url.filters);
+    setPage(1);
+  }
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -76,13 +92,45 @@ export function ScreenerPage() {
   const offline = !loading && result !== null && data === null;
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
-  const run = (f: Filters = draft) => { setApplied(f); setPage(1); };
-  const reset = () => { setDraft(EMPTY); run(EMPTY); };
-  const sortBy = (s: Sort) => {
-    if (s === sort) setOrder(o => (o === 'asc' ? 'desc' : o === 'desc' ? 'asc' : (s === 'pe' || s === 'de' || s === 'name' ? 'desc' : 'asc')));
-    else { setSort(s); setOrder(undefined); }
+  const go = (s: Screen) => {
+    const q = toQuery(s);
+    router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
     setPage(1);
+    setProfileNotes([]);
+    setMessage('');
   };
+  const run = (f: Filters = draft) => { setDraft(f); go({ filters: f, sort, order }); };
+  const reset = () => run(EMPTY);
+  const sortBy = (s: Sort) => {
+    if (s !== sort) return go({ filters: applied, sort: s });
+    const flip = order === 'asc' ? 'desc' : order === 'desc' ? 'asc' : (s === 'pe' || s === 'de' || s === 'name' ? 'desc' : 'asc');
+    go({ filters: applied, sort, order: flip });
+  };
+  const applyProfile = () => {
+    if (!profile) return;
+    const p = profileFilters(profile, queries(profile), RULES[profile.risk]);
+    run(p.filters);
+    setProfileNotes(p.notes);
+  };
+  const openScreen = (query: string) => { const s = fromQuery(query); setDraft(s.filters); go(s); };
+  const saveScreen = () => {
+    const r = add(name, toQuery({ filters: draft, sort, order }));
+    if (!r.ok) return setMessage(r.error);
+    run();
+    setName('');
+    setMessage(`Saved “${cleanName(name)}”.`);
+  };
+  const commitRename = () => {
+    if (!editing) return;
+    const r = rename(editing.from, editing.to);
+    setMessage(r.ok ? '' : r.error);
+    if (r.ok) setEditing(null);
+  };
+  const copyLink = () => {
+    navigator.clipboard?.writeText(window.location.href)
+      .then(() => setMessage('Link to this screen copied.'), () => setMessage('Copy the address bar to share this screen.'));
+  };
+  const sectorLabel = (code: string) => sectors.find(s => s.code === code)?.label ?? code;
   const arrow = (s: Sort) => (s !== sort ? '' : order === 'asc' ? ' ▲' : order === 'desc' ? ' ▼' : (s === 'pe' || s === 'de' || s === 'name' ? ' ▲' : ' ▼'));
 
   const field = (k: keyof Filters, label: string, placeholder: string, hint: string) => (
@@ -117,6 +165,57 @@ export function ScreenerPage() {
               <div style={{ fontSize: 9, color: 'var(--cream-mute)', marginTop: 2 }}>{p.hint}</div>
             </button>
           ))}
+          {profile ? (
+            <button onClick={applyProfile}
+              title="Fill the filters from your investment profile: the same score, size, debt, red-flag and pledge rules as Niche Stocks"
+              style={{ background: 'var(--s2)', border: '1px solid var(--gold)', borderRadius: 5, padding: '6px 12px', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}>
+              <div style={{ fontSize: 11, color: 'var(--gold)', fontWeight: 600 }}>Use my profile</div>
+              <div style={{ fontSize: 9, color: 'var(--cream-mute)', marginTop: 2 }}>
+                {RULES[profile.risk].label}{profile.sectors.length ? ` · ${sectorLabel(profile.sectors[0])}` : ''}
+              </div>
+            </button>
+          ) : (
+            <Link href="/profile" title="Set your risk level and sectors once, then screen for them here"
+              style={{ border: '1px dashed var(--border)', borderRadius: 5, padding: '6px 12px', textDecoration: 'none', textAlign: 'left' }}>
+              <div style={{ fontSize: 11, color: 'var(--gold)', fontWeight: 600 }}>Use my profile</div>
+              <div style={{ fontSize: 9, color: 'var(--cream-mute)', marginTop: 2 }}>Set up an investment profile first ↗</div>
+            </Link>
+          )}
+        </div>
+        {profileNotes.length > 0 && (
+          <div style={{ fontSize: 10, color: 'var(--cream-mute)', lineHeight: 1.7, marginTop: -6, marginBottom: 14 }}>
+            {profileNotes.map(n => <div key={n}>{n}</div>)}
+          </div>
+        )}
+
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 }}>
+          <span className="field-label" style={{ marginBottom: 0 }}>Saved screens</span>
+          {screens.length === 0 && <span style={{ fontSize: 10, color: 'var(--cream-mute)' }}>None yet: set filters, name them and save.</span>}
+          {screens.map(s => (
+            editing?.from === s.name ? (
+              <input key={s.name} className="fi" autoFocus maxLength={MAX_NAME} value={editing.to} aria-label={`Rename ${s.name}`}
+                style={{ width: 160, padding: '4px 8px', fontSize: 11 }}
+                onChange={e => setEditing({ from: s.name, to: e.target.value })}
+                onKeyDown={e => { if (e.key === 'Enter') commitRename(); if (e.key === 'Escape') setEditing(null); }}
+                onBlur={() => setEditing(null)} />
+            ) : (
+              <span key={s.name} style={{ ...chip, cursor: 'default', display: 'inline-flex', alignItems: 'center', gap: 6,
+                borderColor: s.query === urlKey ? 'var(--gold)' : 'var(--border)' }}>
+                <button style={{ ...iconBtn, color: s.query === urlKey ? 'var(--gold)' : 'var(--cream-dim)' }} title="Run this screen"
+                  onClick={() => openScreen(s.query)}>{s.name}</button>
+                <button style={iconBtn} title={`Rename ${s.name}`} aria-label={`Rename ${s.name}`}
+                  onClick={() => { setEditing({ from: s.name, to: s.name }); setMessage(''); }}>✎</button>
+                <button style={iconBtn} title={`Delete ${s.name}`} aria-label={`Delete ${s.name}`}
+                  onClick={() => { remove(s.name); setMessage(`Deleted “${s.name}”.`); }}>×</button>
+              </span>
+            )
+          ))}
+          <input className="fi" value={name} maxLength={MAX_NAME} placeholder={screens.length >= MAX_SCREENS ? `${MAX_SCREENS} saved: delete one first` : 'Name this screen'}
+            aria-label="Name for this screen" style={{ width: 170, padding: '4px 8px', fontSize: 11 }}
+            onChange={e => setName(e.target.value)} onKeyDown={e => e.key === 'Enter' && saveScreen()} />
+          <button className="btn-ghost" onClick={saveScreen} title="Run the filters above and keep them under this name (in this browser)">Save</button>
+          <button className="btn-ghost" onClick={copyLink} title="The address holds the filters, so the link opens this screen">Copy link</button>
+          {message && <span style={{ fontSize: 10, color: 'var(--cream-mute)' }}>{message}</span>}
         </div>
 
         <div className="g3" style={{ marginBottom: 12 }}>
