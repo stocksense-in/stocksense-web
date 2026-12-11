@@ -1,0 +1,171 @@
+// An investment profile and the stocks that fit it. Pure functions with no imports, so the rules
+// can be tested with `npm test` (lib/profile.test.ts); the page fetches with the queries made here
+// and passes the results back to `pick`.
+
+export type Horizon = '3m' | '1y' | '3y' | '5y';
+export type Risk = 'conservative' | 'moderate' | 'aggressive';
+
+export interface Profile {
+  version: 1;
+  capital: number;
+  horizon: Horizon;
+  risk: Risk;
+  sectors: string[]; // sector codes from /sectors; empty means any
+}
+
+/** The fields of a stock from the API that the rules read. */
+export interface Candidate {
+  symbol: string;
+  name: string | null;
+  sector: string | null;
+  sector_label: string | null;
+  market_cap: number | null; // ₹ crore
+  price: number | null;
+  pe: number | null;
+  roe: number | null;
+  de: number | null;
+  margin: number | null;
+  promoter: number | null;
+  cagr: number | null;
+  score: number | null;
+}
+
+export interface Query {
+  sector?: string; cap?: 'large' | 'mid' | 'small'; min_score: number; max_de?: number;
+  red_flags: 'none'; pledges?: 'none'; sort: 'score'; page_size: number;
+}
+
+export const HORIZONS: { id: Horizon; label: string }[] = [
+  { id: '3m', label: '3 months' }, { id: '1y', label: '1 year' }, { id: '3y', label: '3 years' }, { id: '5y', label: '5+ years' },
+];
+export const RISKS: Risk[] = ['conservative', 'moderate', 'aggressive'];
+export const MAX_SECTORS = 5;
+export const MIN_POSITION = 10_000; // below this the ₹16 depository charge on a sale is over 0.15%
+// Banks and lenders borrow to lend, so debt to equity says nothing about their risk.
+export const LENDERS = new Set(['bank', 'finance', 'nbfc']);
+
+export function defaultProfile(): Profile {
+  return { version: 1, capital: 100_000, horizon: '3y', risk: 'moderate', sectors: [] };
+}
+
+interface Rules {
+  minCap: number; caps: ('large' | 'mid' | 'small')[]; minScore: number; maxDe: number | null;
+  noPledges: boolean; holdings: number; label: string; desc: string;
+}
+
+export const RULES: Record<Risk, Rules> = {
+  conservative: {
+    minCap: 100_000, caps: ['large'], minScore: 60, maxDe: 0.5, noPledges: true, holdings: 12,
+    label: 'Capital first',
+    desc: 'Large companies only, with little debt, a strong score, no pledged promoter shares and no red-flag filings. '
+      + 'Spread over more stocks so no single one can hurt much.',
+  },
+  moderate: {
+    minCap: 30_000, caps: ['large', 'mid'], minScore: 55, maxDe: 1, noPledges: true, holdings: 10,
+    label: 'Balanced growth',
+    desc: 'Large and mid-sized companies with a good score, manageable debt, no pledged promoter shares and no '
+      + 'red-flag filings.',
+  },
+  aggressive: {
+    minCap: 5_000, caps: ['large', 'mid', 'small'], minScore: 50, maxDe: null, noPledges: false, holdings: 7,
+    label: 'Growth seeker',
+    desc: 'Includes smaller companies (worth ₹5,000 crore or more, so shares trade easily) with a fair score and no '
+      + 'red-flag filings. Fewer, larger positions: bigger swings both ways.',
+  },
+};
+
+/** The screener requests to make: one per chosen sector, or one per size band when any sector will do. */
+export function queries(p: Profile): Query[] {
+  const r = RULES[p.risk];
+  const base = (sector?: string): Query => ({
+    ...(sector ? { sector } : {}),
+    min_score: r.minScore,
+    ...(r.maxDe != null && !(sector && LENDERS.has(sector)) ? { max_de: r.maxDe } : {}),
+    red_flags: 'none',
+    ...(r.noPledges ? { pledges: 'none' as const } : {}),
+    sort: 'score',
+    page_size: sector ? 200 : 50,
+  });
+  if (p.sectors.length) return p.sectors.slice(0, MAX_SECTORS).map(s => base(s));
+  // Without a sector the debt rule would drop every bank, so it is checked per stock in `fits` instead.
+  return r.caps.map(cap => ({ ...base(), cap, max_de: undefined }));
+}
+
+/** Whether a stock passes the profile's rules (the server already applied most; this is the rest). */
+export function fits(s: Candidate, p: Profile): boolean {
+  const r = RULES[p.risk];
+  if (s.price == null || s.score == null || s.score < r.minScore) return false;
+  if (s.market_cap == null || s.market_cap < r.minCap) return false;
+  if (p.sectors.length && (!s.sector || !p.sectors.includes(s.sector))) return false;
+  if (r.maxDe != null && !(s.sector && LENDERS.has(s.sector)) && (s.de == null || s.de > r.maxDe)) return false;
+  return true;
+}
+
+/** How many stocks to hold and how much in each, so each position is worth the charges. */
+export function sizing(p: Profile): { holdings: number; perStock: number } {
+  const holdings = Math.max(1, Math.min(RULES[p.risk].holdings, Math.floor(p.capital / MIN_POSITION)));
+  return { holdings, perStock: Math.floor(p.capital / holdings) };
+}
+
+export interface Match<T extends Candidate> { stock: T; reasons: string[]; shares: number }
+
+/** The best-scoring stocks that fit, taking turns across sectors so one sector can't fill the list. */
+export function pick<T extends Candidate>(results: T[], p: Profile, limit = 12): Match<T>[] {
+  const seen = new Set<string>();
+  const bySector = new Map<string, T[]>();
+  for (const s of [...results].sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || (b.market_cap ?? 0) - (a.market_cap ?? 0))) {
+    if (seen.has(s.symbol) || !fits(s, p)) continue;
+    seen.add(s.symbol);
+    const k = s.sector ?? '';
+    bySector.set(k, [...(bySector.get(k) ?? []), s]);
+  }
+  const queues = [...bySector.values()];
+  const out: T[] = [];
+  for (let i = 0; out.length < limit && queues.some(q => q.length > i); i++) {
+    for (const q of queues) if (q[i] && out.length < limit) out.push(q[i]);
+  }
+  const { perStock } = sizing(p);
+  return out.map(stock => ({ stock, reasons: reasons(stock), shares: stock.price ? Math.floor(perStock / stock.price) : 0 }));
+}
+
+/** Plain reasons from the numbers, strongest first. */
+export function reasons(s: Candidate): string[] {
+  const out: string[] = [];
+  if (s.roe != null && s.roe >= 15) out.push(`Return on equity ${s.roe.toFixed(0)}%`);
+  if (s.cagr != null && s.cagr >= 10) out.push(`Sales up ${s.cagr.toFixed(0)}% a year over 3 years`);
+  if (s.de != null && s.de <= 0.3 && !(s.sector && LENDERS.has(s.sector))) out.push(s.de < 0.05 ? 'Almost no debt' : `Low debt (D/E ${s.de.toFixed(2)})`);
+  if (s.margin != null && s.margin >= 15) out.push(`Net margin ${s.margin.toFixed(0)}%`);
+  if (s.promoter != null && s.promoter >= 50) out.push(`Promoters hold ${s.promoter.toFixed(0)}%`);
+  if (s.pe != null && s.pe > 0 && s.pe <= 20) out.push(`P/E ${s.pe.toFixed(1)}`);
+  return out.slice(0, 3);
+}
+
+/** Things worth saying about the profile itself. */
+export function notes(p: Profile): string[] {
+  const out: string[] = [];
+  if (p.horizon === '3m') {
+    out.push('Three months is short for shares: prices often fall 10–20% and take longer than that to recover. '
+      + 'Money needed within a year usually sits better in a deposit or a liquid fund.');
+  } else if (p.horizon === '1y' && p.risk === 'aggressive') {
+    out.push('Smaller companies can stay down for more than a year after a fall. With a one-year horizon, '
+      + 'a balanced profile is the safer fit.');
+  }
+  if (p.capital < 50_000) {
+    out.push(`With ${p.capital < MIN_POSITION * 2 ? 'this amount' : 'under ₹50,000'}, a NIFTY 50 index fund or ETF `
+      + 'spreads money across 50 companies, which a handful of shares can\'t.');
+  }
+  return out;
+}
+
+export function parse(raw: string | null): Profile | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw);
+    if (v?.version !== 1 || !RISKS.includes(v.risk) || !HORIZONS.some(h => h.id === v.horizon)) return null;
+    if (!Number.isFinite(v.capital) || v.capital <= 0 || !Array.isArray(v.sectors)) return null;
+    return { version: 1, capital: v.capital, horizon: v.horizon, risk: v.risk,
+      sectors: v.sectors.filter((s: unknown) => typeof s === 'string').slice(0, MAX_SECTORS) };
+  } catch {
+    return null;
+  }
+}
