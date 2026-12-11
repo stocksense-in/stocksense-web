@@ -201,6 +201,7 @@ Each milestone: one branch, one PR, acceptance criteria met, tests pass, docs up
 - [ ] **M4.3 Publishable layer only.** EOD/delayed prices, own scores/signals, headlines with links. *Accept:* checklist against §4 signed off.
   *Audit 27 Nov (`docs/publishable-layer-2026-11.md`): every endpoint mapped to its source. Filings, holdings, events, dividends, alerts, economy, geopolitics and news are publishable as served; four changes remain: EOD prices instead of Upstox quotes, fundamentals and promoter holding from filings (retiring Screener.in and Yahoo in scores), charts from our EOD history, and IPO data from filings. The first two write to Supabase, so they wait for the owner. Charts done 30 Nov (`charts-export`, daily): every range but the intraday 1d is served from our adjusted closes, identical to Yahoo's on the stocks checked; the file reaches the public API with the deploy (M4.1).*
 - [ ] **M4.4 Accounts** (Supabase Auth): saved watchlists, paper-trading portfolios. *Accept:* data private per user (RLS tested).
+  *Part done 12 Dec: both features work without accounts, saved in the browser. The watchlist (`lib/watchlist.ts`) since November; paper trading (`lib/paper.ts`, tested with `npm test`) now trades any stock at the latest price with Indian delivery charges, stop losses and a NIFTY 50 comparison, instead of five made-up prices moved by random numbers. Accounts only have to move these two stores into Supabase tables with row-level security.*
 
 ---
 
