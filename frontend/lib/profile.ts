@@ -109,7 +109,8 @@ export function sizing(p: Profile): { holdings: number; perStock: number } {
 
 export interface Match<T extends Candidate> { stock: T; reasons: string[]; shares: number }
 
-/** The best-scoring stocks that fit, taking turns across sectors so one sector can't fill the list. */
+/** The best-scoring stocks that fit, taking turns across sectors so one sector can't fill the list,
+ *  then shown best score first. */
 export function pick<T extends Candidate>(results: T[], p: Profile, limit = 12): Match<T>[] {
   const seen = new Set<string>();
   const bySector = new Map<string, T[]>();
@@ -124,6 +125,7 @@ export function pick<T extends Candidate>(results: T[], p: Profile, limit = 12):
   for (let i = 0; out.length < limit && queues.some(q => q.length > i); i++) {
     for (const q of queues) if (q[i] && out.length < limit) out.push(q[i]);
   }
+  out.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
   const { perStock } = sizing(p);
   return out.map(stock => ({ stock, reasons: reasons(stock), shares: stock.price ? Math.floor(perStock / stock.price) : 0 }));
 }
@@ -132,9 +134,12 @@ export function pick<T extends Candidate>(results: T[], p: Profile, limit = 12):
 export function reasons(s: Candidate): string[] {
   const out: string[] = [];
   if (s.roe != null && s.roe >= 15) out.push(`Return on equity ${s.roe.toFixed(0)}%`);
-  if (s.cagr != null && s.cagr >= 10) out.push(`Sales up ${s.cagr.toFixed(0)}% a year over 3 years`);
+  if (s.cagr != null && s.cagr >= 10) out.push(`Revenue up ${s.cagr.toFixed(0)}% a year over 3 years`);
   if (s.de != null && s.de <= 0.3 && !(s.sector && LENDERS.has(s.sector))) out.push(s.de < 0.05 ? 'Almost no debt' : `Low debt (D/E ${s.de.toFixed(2)})`);
-  if (s.margin != null && s.margin >= 15) out.push(`Net margin ${s.margin.toFixed(0)}%`);
+  // A lender's margin isn't comparable, and over 100% means income from elsewhere (a holding company).
+  if (s.margin != null && s.margin >= 15 && s.margin <= 100 && !(s.sector && LENDERS.has(s.sector))) {
+    out.push(`Net margin ${s.margin.toFixed(0)}%`);
+  }
   if (s.promoter != null && s.promoter >= 50) out.push(`Promoters hold ${s.promoter.toFixed(0)}%`);
   if (s.pe != null && s.pe > 0 && s.pe <= 20) out.push(`P/E ${s.pe.toFixed(1)}`);
   return out.slice(0, 3);
