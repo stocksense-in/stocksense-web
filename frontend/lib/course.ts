@@ -329,7 +329,7 @@ export const LESSONS: Lesson[] = [
         why: 'Both plans hold the same investments. The regular plan’s higher fee pays a distributor, and that difference compounds against you every year.',
       },
     ],
-    tryIt: { label: 'Plan a goal with mutual funds', page: 'mf' },
+    tryIt: { label: 'Plan a goal with mutual funds', page: 'goals' },
   },
   {
     id: 'mistakes',

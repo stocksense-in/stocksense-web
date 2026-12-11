@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  applyStops, benchmarkSince, buy, charges, missions, newPortfolio, parse, sell, stopPrice, valuation,
+  applyStops, benchmarkSince, buy, charges, missions, newPortfolio, parse, sell, stopPrice, tradesCsv, valuation,
+  valueHistory,
 } from './paper.ts';
 
 const T0 = new Date('2026-12-01T05:00:00Z');
@@ -91,6 +92,65 @@ test('NIFTY 50 since the start: from the last close before it', () => {
   assert.equal(benchmarkSince(pts, '2026-12-01T05:00:00Z')!.toFixed(6), '20.000000'); // 30 Nov's close is the base
   assert.equal(benchmarkSince(pts, '2026-11-01T00:00:00Z'), null); // history doesn't reach back
   assert.equal(benchmarkSince(pts, '2026-12-05T12:00:00Z'), null); // nothing has closed since
+});
+
+// Daily bars as the API stamps them: at the 09:15 IST open of the session they close.
+const bar = (d: string, close: number) => ({ t: Date.parse(d + 'T03:45:00Z') / 1000, close });
+const ist = (d: string, hhmm: string) => new Date(`${d}T${hhmm}:00+05:30`);
+
+test('NIFTY 50 since the start counts a day only once it has closed', () => {
+  const pts = [bar('2026-11-30', 100), bar('2026-12-01', 120)];
+  assert.equal(benchmarkSince(pts, ist('2026-12-01', '10:30').toISOString())!.toFixed(6), '20.000000'); // 1 Dec still open
+  assert.equal(benchmarkSince(pts, ist('2026-12-01', '16:00').toISOString()), null); // after 1 Dec's close
+});
+
+test('portfolio value by day, rebuilt from the trade log, beside NIFTY 50', () => {
+  const p1 = must(buy(newPortfolio(ist('2026-12-01', '10:30')), { symbol: 'A', qty: 10, price: 100 }, ist('2026-12-01', '10:30'))).portfolio;
+  const p2 = must(sell(p1, 'A', 10, 105, ist('2026-12-02', '16:00'))).portfolio; // after 2 Dec's close
+  const p3 = must(buy(p2, { symbol: 'B', qty: 5, price: 200 }, ist('2026-12-03', '09:30'))).portfolio;
+  const closes = {
+    A: [bar('2026-11-30', 100), bar('2026-12-01', 110), bar('2026-12-02', 105), bar('2026-12-03', 120)],
+    B: [bar('2026-12-02', 190), bar('2026-12-03', 210)],
+  };
+  const nifty = [bar('2026-11-30', 20_000), bar('2026-12-01', 20_200), bar('2026-12-02', 20_000), bar('2026-12-03', 20_400)];
+  const r2 = (x: number) => Math.round(x * 100) / 100;
+
+  const h = valueHistory(p3, closes, nifty, ist('2026-12-04', '09:00'));
+  assert.deepEqual(h.map(d => d.value), [100_000, r2(p1.cash + 1100), r2(p1.cash + 1050), r2(p3.cash + 1050)]);
+  assert.deepEqual(h.map(d => d.nifty), [100_000, 101_000, 100_000, 102_000]); // base: 30 Nov, the close before the trade
+  assert.equal(h[0].t, ist('2026-12-01', '10:30').getTime() / 1000);
+  assert.equal(h[1].t, ist('2026-12-01', '15:30').getTime() / 1000);
+
+  // 3 Dec hasn't closed yet; before 1 Dec's close there is only the start
+  assert.equal(valueHistory(p3, closes, nifty, ist('2026-12-03', '12:00')).length, 3);
+  assert.equal(valueHistory(p3, closes, nifty, ist('2026-12-01', '12:00')).length, 1);
+  assert.deepEqual(valueHistory(newPortfolio(T0), closes, nifty, later(9)), []);
+
+  // a day with no close for a held stock is left out; no NIFTY history, no comparison
+  const gap = valueHistory(p3, { ...closes, A: closes.A.filter(x => x.close !== 110) }, null, ist('2026-12-04', '09:00'));
+  assert.deepEqual(gap.map(d => d.value), [100_000, r2(p1.cash + 1050), r2(p3.cash + 1050)]);
+  assert.ok(gap.every(d => d.nifty == null));
+
+  // a trimmed log starts from what was held before its oldest trade
+  const trimmed = valueHistory({ ...p3, trades: p3.trades.slice(1) }, closes, nifty, ist('2026-12-04', '09:00'));
+  assert.equal(trimmed.length, 2);
+  assert.ok(Math.abs(trimmed[0].value - (p1.cash + 1050)) < 0.02, String(trimmed[0].value));
+  assert.equal(trimmed[1].value, r2(p3.cash + 1050));
+});
+
+test('the trade log as CSV, escaping commas and quotes', () => {
+  let p = must(buy(newPortfolio(T0), { symbol: 'M&M', qty: 3, price: 2500.5 }, ist('2026-12-01', '10:30'))).portfolio;
+  p = must(sell(p, 'M&M', 3, 2400, ist('2026-12-02', '09:05'), 'stop')).portfolio;
+  const csv = tradesCsv(p.trades);
+  const lines = csv.split('\r\n');
+  assert.equal(lines[0], 'Date (IST),Side,Symbol,Qty,Price (INR),Charges (INR),Profit after charges (INR),Reason');
+  assert.equal(lines[1], `2026-12-01 10:30,BUY,M&M,3,2500.5,${p.trades[0].charges},,Order`);
+  assert.equal(lines[2], `2026-12-02 09:05,SELL,M&M,3,2400,${p.trades[1].charges},${p.trades[1].pnl},Stop loss`);
+  assert.equal(lines[3], '');
+  assert.ok(p.trades[1].pnl! < 0);
+  const odd = tradesCsv([{ ...p.trades[0], symbol: 'A,"B"\nC' }]).split('\r\n')[1];
+  assert.ok(odd.startsWith('2026-12-01 10:30,BUY,"A,""B""\nC",3,'), odd);
+  assert.equal(tradesCsv([]), 'Date (IST),Side,Symbol,Qty,Price (INR),Charges (INR),Profit after charges (INR),Reason\r\n');
 });
 
 test('missions follow the portfolio', () => {

@@ -203,6 +203,25 @@ Each milestone: one branch, one PR, acceptance criteria met, tests pass, docs up
 - [ ] **M4.4 Accounts** (Supabase Auth): saved watchlists, paper-trading portfolios. *Accept:* data private per user (RLS tested).
   *Part done 12 Dec: both features work without accounts, saved in the browser. The watchlist (`lib/watchlist.ts`) since November; paper trading (`lib/paper.ts`, tested with `npm test`) now trades any stock at the latest price with Indian delivery charges, stop losses and a NIFTY 50 comparison, instead of five made-up prices moved by random numbers. Also 12 Dec: the investment profile (`lib/profile.ts`) saves too, and the Niche Stocks page screens for stocks that fit it instead of showing four fixed picks. Accounts only have to move these three stores into Supabase tables with row-level security.*
 
+
+### Phase 5 — Teach people to invest (the product's core, set by the owner 12 Dec)
+
+The point of StockSense is to teach Indian retail investors to invest: how to buy a stock, how to
+plan for goals with mutual funds, and what fits the amount they have. Recommendations are screens
+with their reasons shown, never tips; the site stays educational, not SEBI-registered advice.
+
+- [ ] **M5.1 Learn-to-invest course.** A beginner path from why invest to a first (paper) trade: accounts,
+  orders, charges, reading a company, sizing, SIPs, mistakes, taxes; quizzes and practice tasks; progress saved.
+  *Accept:* every lesson has a quiz and a link to practise on the site.
+- [ ] **M5.2 Goal planner.** Goals with future cost, monthly SIP, a mix by horizon and risk, fund kinds, and when
+  direct stocks fit. *Accept:* the SIP maths tested against worked examples. *Started 12 Dec: `/goals`
+  (`lib/goals.ts`).*
+- [ ] **M5.3 Mutual fund data.** Every scheme from AMFI: NAV history, returns, consistency against its category,
+  drawdown; served at `/mf/*`. *Accept:* returns for well-known funds match their factsheets.
+- [ ] **M5.4 Funds and stocks that fit.** The planner's fund kinds filled with the funds that pass transparent
+  checks (direct plans, age, consistency, cost when available), and the profile's stock screens sized to the
+  amount. *Accept:* every pick shows why it passed and what would remove it.
+
 ---
 
 ## 6. How models are judged
