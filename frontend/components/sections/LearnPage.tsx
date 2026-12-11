@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { LearnMetrics, SectorOption, StockOut } from '@/lib/api';
 import { api, fmtCrore, stockScoreColor } from '@/lib/api';
-import { METRIC_CONTENT } from '@/lib/metricContent';
+import { METRIC_CONTENT, type MetricExplainer } from '@/lib/metricContent';
 
 const STAGE_ORDER = ['steady', 'high growth', 'loss-making'];
 
@@ -68,7 +68,7 @@ export function LearnPage() {
 
       <div className="mc-grid" style={{ alignItems: 'start' }}>
         {data?.metrics.map(m => {
-          const deep = (METRIC_CONTENT as Record<string, { medium: { why: string; risks: string[] } } | undefined>)[m.metric]?.medium;
+          const deep = (METRIC_CONTENT as Record<string, MetricExplainer | undefined>)[m.metric];
           const isOpen = open === m.metric;
           return (
             <div key={m.metric} className={`mc${isOpen ? ' open' : ''}`} onClick={() => setOpen(isOpen ? null : m.metric)} role="button" tabIndex={0}

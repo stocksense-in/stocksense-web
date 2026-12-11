@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { ScoreDetail, ScorePart } from '@/lib/api';
 import { fmtNum, verdictColor, verdictPill } from '@/lib/api';
-import { METRIC_CONTENT } from '@/lib/metricContent';
+import { METRIC_CONTENT, type MetricExplainer } from '@/lib/metricContent';
 
 const UNIT: Record<string, string> = { pe: '×', de: '×', roe: '%', margin: '%', promoter: '%', cagr: '%' };
 
@@ -38,7 +38,7 @@ function PartCard({ part }: { part: ScorePart }) {
   const missing = part.value === null || part.value === undefined;
   const notes = [part.guardrail, part.note, part.stage_note, part.history_note, part.market_note].filter(Boolean) as string[];
   const maxPoints = Math.round(part.weight * 100);
-  const learn = (METRIC_CONTENT as Record<string, { medium: { why: string; risks: string[] } } | undefined>)[part.metric]?.medium;
+  const learn = (METRIC_CONTENT as Record<string, MetricExplainer | undefined>)[part.metric];
   return (
     <div className={`mc${open ? ' open' : ''}`} onClick={() => setOpen(o => !o)} role="button" tabIndex={0}
       onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && setOpen(o => !o)} aria-expanded={open}>
