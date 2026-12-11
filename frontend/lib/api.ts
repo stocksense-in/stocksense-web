@@ -3,6 +3,8 @@
 // Every fetcher returns null when the API is unreachable or has no data, so panels
 // can hide themselves instead of breaking the page.
 
+import { parseTime } from './market';
+
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 
 export interface StockOut {
@@ -467,9 +469,8 @@ export function stockScoreColor(score: number | null | undefined): string {
 
 /** "3h ago" style age for a timestamp; falls back to the date. */
 export function timeAgo(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const t = new Date(iso).getTime();
-  if (Number.isNaN(t)) return '';
+  const t = parseTime(iso)?.getTime(); // quotes are UTC without a zone, which new Date() would read as local
+  if (t === undefined) return '';
   const mins = Math.round((Date.now() - t) / 60000);
   if (mins < 1) return 'just now';
   if (mins < 60) return `${mins}m ago`;
