@@ -1,67 +1,87 @@
 'use client';
-import React, { useState } from 'react';
+// The investment profile: amount, horizon, risk and sectors, saved in this browser. The Niche
+// Stocks page screens for stocks that fit it; the rules are in lib/profile.ts.
+import React, { useEffect, useState } from 'react';
 import { Page } from '@/lib/types';
-import { C } from '@/lib/constants';
-import { formatINR } from '@/lib/utils';
-import { Pill } from '@/components/ui/Pill';
+import { api, fmtRupees, type SectorOption } from '@/lib/api';
+import { defaultProfile, HORIZONS, LENDERS, MAX_SECTORS, notes, RISKS, RULES, sizing, type Profile } from '@/lib/profile';
+import { useProfile } from '@/lib/profileStore';
 import { StatRow } from '@/components/ui/StatRow';
 
+const title = (s: string) => s[0].toUpperCase() + s.slice(1);
+
 export function ProfilePage({ onNav }: { onNav: (p: Page) => void }) {
-  const [capital, setCapital] = useState(100000);
-  const [risk, setRisk] = useState('Moderate');
-  const [sectors, setSectors] = useState(['IT', 'Pharma', 'Auto']);
-  const riskDescs: Record<string, string> = {
-    Conservative: 'Conservative: Protects capital first. Targets 10–14% CAGR. Suitable for 3+ year horizon with low drawdown tolerance.',
-    Moderate: 'Moderate: Accepts 15–20% drawdown for 18–24% CAGR. Best for 1–3 year horizon with quality focus.',
-    Aggressive: 'Aggressive: Tolerates 30%+ drawdown for 30%+ CAGR. High-conviction bets. 3+ year horizon required.',
-  };
+  const { profile, update, clear } = useProfile();
+  const p = profile ?? defaultProfile();
+  const set = (patch: Partial<Profile>) => update({ ...p, ...patch });
+  const [sectors, setSectors] = useState<SectorOption[] | null>(null);
+
+  useEffect(() => {
+    const ctl = new AbortController();
+    api.sectors(ctl.signal).then(s => { if (!ctl.signal.aborted) setSectors(s ?? []); });
+    return () => ctl.abort();
+  }, []);
+
+  const r = RULES[p.risk];
+  const { holdings, perStock } = sizing(p);
+  const warnings = notes(p);
+  const toggle = (code: string) => set({
+    sectors: p.sectors.includes(code) ? p.sectors.filter(x => x !== code) : [...p.sectors, code].slice(-MAX_SECTORS),
+  });
+  const debtRule = r.maxDe == null ? 'Any'
+    : p.sectors.length && p.sectors.every(s => LENDERS.has(s)) ? 'Not used for lenders' : `${r.maxDe} or less (not used for lenders)`;
 
   return (
     <div className="g2">
       <div>
         <div className="profile-step">
           <div className="ps-num">1</div>
-          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10, fontFamily: 'var(--f-body)' }}>Investment Capital</div>
-          <div className="field-label">Available capital (₹)</div>
-          <input type="range" className="range-input" style={{ width: '100%', margin: '10px 0 4px' }}
-            min={10000} max={1000000} step={5000} value={capital} onChange={e => setCapital(Number(e.target.value))} />
+          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10, fontFamily: 'var(--f-body)' }}>Amount to invest</div>
+          <div className="field-label">Money you could put into shares (₹)</div>
+          <input type="range" className="range-input" style={{ width: '100%', margin: '10px 0 4px' }} aria-label="Amount to invest"
+            min={10000} max={1000000} step={5000} value={Math.min(p.capital, 1_000_000)} onChange={e => set({ capital: Number(e.target.value) })} />
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9, color: 'var(--cream-mute)', marginBottom: 6 }}>
             <span>₹10K</span>
-            <span style={{ color: 'var(--gold)', fontWeight: 500, fontFamily: 'var(--f-mono)' }}>{formatINR(capital)}</span>
-            <span>₹10L+</span>
+            <span style={{ color: 'var(--gold)', fontWeight: 500, fontFamily: 'var(--f-mono)' }}>{fmtRupees(p.capital, 0)}</span>
+            <span>₹10L</span>
           </div>
         </div>
 
         <div className="profile-step">
           <div className="ps-num">2</div>
-          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>Investment Horizon</div>
+          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>How long you can leave it</div>
           <div className="seg-row">
-            {['3 Months', '1 Year', '3 Years', '5+ Years'].map(h => (
-              <button key={h} className={`seg-btn${h === '1 Year' ? ' active' : ''}`}>{h}</button>
+            {HORIZONS.map(h => (
+              <button key={h.id} className={`seg-btn${h.id === p.horizon ? ' active' : ''}`} onClick={() => set({ horizon: h.id })}>{h.label}</button>
             ))}
           </div>
         </div>
 
         <div className="profile-step">
           <div className="ps-num">3</div>
-          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>Risk Appetite</div>
+          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>Risk you can live with</div>
           <div className="seg-row">
-            {['Conservative', 'Moderate', 'Aggressive'].map(r => (
-              <button key={r} className={`seg-btn${r === risk ? ' active' : ''}`} onClick={() => setRisk(r)}>{r}</button>
+            {RISKS.map(k => (
+              <button key={k} className={`seg-btn${k === p.risk ? ' active' : ''}`} onClick={() => set({ risk: k })}>{title(k)}</button>
             ))}
           </div>
           <div style={{ marginTop: 10, padding: '9px 12px', background: 'var(--s2)', borderRadius: 5, fontSize: 10, color: 'var(--cream-dim)', lineHeight: 1.6 }}>
-            {riskDescs[risk]}
+            <strong style={{ color: 'var(--cream)' }}>{r.label}.</strong> {r.desc}
           </div>
         </div>
 
         <div className="profile-step">
           <div className="ps-num">4</div>
-          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>Sector Preferences</div>
+          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Sectors you like</div>
+          <div style={{ fontSize: 10, color: 'var(--cream-mute)', marginBottom: 10 }}>
+            Up to {MAX_SECTORS}. Pick none to search every sector.
+          </div>
           <div className="seg-row" style={{ flexWrap: 'wrap' }}>
-            {['IT', 'Banking', 'Pharma', 'FMCG', 'Auto', 'Defence', 'Real Estate'].map(s => (
-              <button key={s} className={`seg-btn${sectors.includes(s) ? ' active' : ''}`}
-                onClick={() => setSectors(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s])}>{s}</button>
+            {sectors === null && <span style={{ fontSize: 10, color: 'var(--cream-mute)' }}>Loading sectors…</span>}
+            {sectors?.length === 0 && <span style={{ fontSize: 10, color: 'var(--red)' }}>Sectors can&apos;t be loaded right now.</span>}
+            {sectors?.map(s => (
+              <button key={s.code} className={`seg-btn${p.sectors.includes(s.code) ? ' active' : ''}`} onClick={() => toggle(s.code)}
+                title={`${s.stocks} listed companies`}>{s.label}</button>
             ))}
           </div>
         </div>
@@ -69,22 +89,37 @@ export function ProfilePage({ onNav }: { onNav: (p: Page) => void }) {
 
       <div>
         <div className="card card-gold" style={{ marginBottom: 10 }}>
-          <div className="ct" style={{ color: 'var(--gold)' }}>Your Investment DNA</div>
-          <div style={{ fontSize: 22, fontWeight: 800, marginBottom: 5, fontFamily: 'var(--f-display)' }}>Balanced Growth</div>
-          <div style={{ fontSize: 11, color: 'var(--cream-dim)', lineHeight: 1.7, marginBottom: 14 }}>Seeks steady compounding with managed downside. Focus on quality mid-caps with strong ROE and low debt. Suitable for 1–3 year horizon.</div>
-          <StatRow label="Suggested allocation" value="60% Equity · 40% Hybrid" valueStyle={{ color: 'var(--gold)' }} />
-          <StatRow label="Expected CAGR (3yr)" value="18–24%" valueStyle={{ color: C.green }} />
-          <StatRow label="Niche matches" value="7 stocks today" valueStyle={{ color: C.gold }} />
+          <div className="ct" style={{ color: 'var(--gold)' }}>Your approach</div>
+          <div style={{ fontSize: 22, fontWeight: 800, marginBottom: 5, fontFamily: 'var(--f-display)' }}>{r.label}</div>
+          <div style={{ fontSize: 11, color: 'var(--cream-dim)', lineHeight: 1.7, marginBottom: 14 }}>
+            {HORIZONS.find(h => h.id === p.horizon)?.label} · {title(p.risk)} risk ·{' '}
+            {p.sectors.length ? p.sectors.map(c => sectors?.find(s => s.code === c)?.label ?? c).join(', ') : 'any sector'}
+          </div>
+          <StatRow label="Stocks to hold" value={String(holdings)} valueStyle={{ color: 'var(--gold)' }} />
+          <StatRow label="About this much in each" value={fmtRupees(perStock, 0)} valueStyle={{ color: 'var(--gold)' }} />
+          <div style={{ fontSize: 9, color: 'var(--cream-mute)', marginTop: 8, lineHeight: 1.6 }}>
+            Equal amounts, each at least ₹10,000 so charges stay small. Spreading money out matters more than any single pick.
+          </div>
         </div>
+
+        {warnings.map(w => (
+          <div key={w} className="nudge" style={{ marginBottom: 10 }}>{w}</div>
+        ))}
+
         <div className="card" style={{ marginBottom: 10 }}>
-          <div className="ct">Geopolitical Risk Overlay</div>
-          <div style={{ fontSize: 11, color: 'var(--cream-dim)', lineHeight: 1.7, marginBottom: 10 }}>Current Middle East tensions have <strong style={{ color: 'var(--gold)' }}>moderate impact</strong> on your sector preferences.</div>
-          <StatRow label="Oil sensitivity" value={<Pill type="g">Low</Pill>} />
-          <StatRow label="USD revenue exposure" value={<Pill type="g">High (IT)</Pill>} />
-          <StatRow label="Defence opportunity" value={<Pill type="g">Yes ↑</Pill>} />
-          <StatRow label="Gold safe-haven relevance" value={<Pill type="gold">Moderate</Pill>} />
+          <div className="ct">What the screen checks</div>
+          <StatRow label="Company size" value={r.minCap >= 100_000 ? 'Large (₹1 lakh crore+)' : `₹${r.minCap.toLocaleString('en-IN')} crore+`} />
+          <StatRow label="StockSense score" value={`${r.minScore} or more`} />
+          <StatRow label="Debt to equity" value={debtRule} />
+          <StatRow label="Pledged promoter shares" value={r.noPledges ? 'None' : 'Allowed'} />
+          <StatRow label="Red-flag filings (past year)" value="None" />
         </div>
-        <button className="btn-gold-main" style={{ width: '100%' }} onClick={() => onNav('premium')}><span>Get My Niche Matches ↗</span></button>
+
+        <button className="btn-gold-main" style={{ width: '100%', marginBottom: 8 }} onClick={() => onNav('premium')}><span>See stocks that fit →</span></button>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 9, color: 'var(--cream-mute)' }}>
+          <span>{profile ? 'Saved in this browser' : 'Change anything to save it in this browser'}</span>
+          {profile && <button className="btn-ghost" style={{ fontSize: 9, padding: '2px 8px' }} onClick={clear}>Reset</button>}
+        </div>
       </div>
     </div>
   );
