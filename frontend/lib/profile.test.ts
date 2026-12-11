@@ -45,9 +45,9 @@ test('pick takes turns across sectors, drops duplicates and sizes each position'
     stock('SMALL', { market_cap: 1_000, score: 99 }),
   ];
   const m = pick(rows, profile({ capital: 100_000 }), 3);
-  assert.deepEqual(m.map(x => x.stock.symbol), ['IT1', 'PH1', 'IT2']);
+  assert.deepEqual(m.map(x => x.stock.symbol), ['IT1', 'IT2', 'PH1']); // IT3 lost its turn to PH1
   assert.equal(m[0].shares, 10); // ₹10,000 a stock at ₹1,000
-  assert.equal(m[1].shares, 3);
+  assert.equal(m[2].shares, 3);
 });
 
 test('sizing keeps each position at ₹10,000 or more', () => {
@@ -57,7 +57,9 @@ test('sizing keeps each position at ₹10,000 or more', () => {
 });
 
 test('reasons come from the numbers', () => {
-  assert.deepEqual(reasons(stock('A', { de: 0 })), ['Return on equity 20%', 'Sales up 12% a year over 3 years', 'Almost no debt']);
+  assert.deepEqual(reasons(stock('A', { de: 0 })), ['Return on equity 20%', 'Revenue up 12% a year over 3 years', 'Almost no debt']);
+  assert.deepEqual(reasons(stock('H', { roe: 5, cagr: 2, de: 2, margin: 949, promoter: 62, pe: 30 })), ['Promoters hold 62%']);
+  assert.deepEqual(reasons(stock('L', { sector: 'bank', roe: 5, cagr: 2, de: 0.1, margin: 53, pe: 30, promoter: 10 })), []);
   assert.deepEqual(reasons(stock('B', { roe: 5, cagr: 2, de: 2, margin: 5, promoter: 30, pe: 12 })), ['P/E 12.0']);
 });
 
