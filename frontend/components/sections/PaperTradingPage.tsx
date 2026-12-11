@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, fmtPct, fmtRupees, type StockOut } from '@/lib/api';
 import {
-  applyStops, benchmarkSince, buy, charges, missions, sell, stopPrice, valuation, type Portfolio,
+  applyStops, benchmarkSince, buy, charges, missions, newPortfolio, sell, stopPrice, valuation, type Portfolio,
 } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 
@@ -150,7 +150,8 @@ export function PaperTradingPage() {
 
   const p = portfolio;
   const v = p ? valuation(p, prices) : null;
-  const ms = missions(p ?? current(), prices, new Date());
+  // Not current(): that reads localStorage, which the server-rendered HTML can't match.
+  const ms = missions(p ?? newPortfolio(new Date()), prices, new Date());
   const recent = (p?.trades ?? []).slice(-15).reverse();
   const benchmark = p ? nifty : null;
   const ahead = v?.returnPct != null && benchmark != null ? v.returnPct - benchmark : null;
