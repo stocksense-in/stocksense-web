@@ -53,6 +53,7 @@ export const PAGE_TITLES: Record<Page, string> = {
   rhp: 'RHP Scanner',
   mf: 'Mutual Funds',
   learn: 'Learn the Metrics',
+  course: 'Start Here: Learn to Invest',
 };
 
 export const NAV_ITEMS: { id: Page; icon: string; label: string; pro?: boolean }[] = [
@@ -63,6 +64,7 @@ export const NAV_ITEMS: { id: Page; icon: string; label: string; pro?: boolean }
   { id: 'geo', icon: '◉', label: 'Geopolitics Engine' },
   { id: 'premium', icon: '★', label: 'Niche Stocks', pro: true },
   { id: 'profile', icon: '⊕', label: 'Investment Profile' },
+  { id: 'course', icon: '▶', label: 'Start Here' },
   { id: 'learn', icon: '◇', label: 'Learn the Metrics' },
   { id: 'paper', icon: '◎', label: 'Paper Trading' },
   { id: 'rhp', icon: '▣', label: 'RHP Scanner' },

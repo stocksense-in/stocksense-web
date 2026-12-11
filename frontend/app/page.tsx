@@ -16,6 +16,7 @@ import { ProfilePage } from '@/components/sections/ProfilePage';
 import { PaperTradingPage } from '@/components/sections/PaperTradingPage';
 import { RHPPage } from '@/components/sections/RHPPage';
 import { LearnPage } from '@/components/sections/LearnPage';
+import { CoursePage } from '@/components/sections/CoursePage';
 import { useRouter } from 'next/navigation';
 import { Constellation } from '@/components/landing/Constellation';
 import { CustomCursor } from '@/components/landing/CustomCursor';
@@ -80,7 +81,7 @@ export default function StockSensePage({
     const routeMap: Record<Page, string> = {
       dashboard: '/dashboard', analysis: '/analysis', ipo: '/ipo',
       paper: '/paper-trading', rhp: '/rhp-analyser', geo: '/geopolitics-engine',
-      screener: '/screener', premium: '/premium', profile: '/profile', mf: '/mf', learn: '/learn',
+      screener: '/screener', premium: '/premium', profile: '/profile', mf: '/mf', learn: '/learn', course: '/course',
     };
     router.push(routeMap[page] + query);
   };
@@ -297,6 +298,7 @@ export default function StockSensePage({
               {activePage === 'paper'      && <PaperTradingPage />}
               {activePage === 'rhp'        && <RHPPage />}
               {activePage === 'learn'      && <LearnPage />}
+              {activePage === 'course'     && <CoursePage onNav={navTo} />}
             </div>
           </div>
         </div>
