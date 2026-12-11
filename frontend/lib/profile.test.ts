@@ -1,0 +1,76 @@
+// node --test lib/profile.test.ts  (Node 23.6+ runs TypeScript directly)
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { type Candidate, defaultProfile, fits, notes, parse, pick, type Profile, queries, reasons, sizing } from './profile.ts';
+
+const profile = (over: Partial<Profile> = {}): Profile => ({ ...defaultProfile(), ...over });
+const stock = (symbol: string, over: Partial<Candidate> = {}): Candidate => ({
+  symbol, name: symbol, sector: 'it', sector_label: 'IT Services', market_cap: 200_000, price: 1000,
+  pe: 25, roe: 20, de: 0.1, margin: 18, promoter: 55, cagr: 12, score: 70, ...over,
+});
+
+test('one query per chosen sector, with the debt rule left off for lenders', () => {
+  const q = queries(profile({ risk: 'conservative', sectors: ['it', 'bank'] }));
+  assert.deepEqual(q.map(x => x.sector), ['it', 'bank']);
+  assert.equal(q[0].max_de, 0.5);
+  assert.equal(q[1].max_de, undefined);
+  assert.ok(q.every(x => x.red_flags === 'none' && x.pledges === 'none' && x.min_score === 60));
+});
+
+test('with any sector, one query per size band the risk allows', () => {
+  assert.deepEqual(queries(profile({ risk: 'conservative' })).map(x => x.cap), ['large']);
+  assert.deepEqual(queries(profile({ risk: 'moderate' })).map(x => x.cap), ['large', 'mid']);
+  const aggressive = queries(profile({ risk: 'aggressive' }));
+  assert.deepEqual(aggressive.map(x => x.cap), ['large', 'mid', 'small']);
+  assert.ok(aggressive.every(x => x.pledges === undefined && x.max_de === undefined));
+});
+
+test('fits checks size, score, debt and sector', () => {
+  const p = profile({ risk: 'moderate' });
+  assert.ok(fits(stock('A'), p));
+  assert.ok(!fits(stock('B', { market_cap: 20_000 }), p)); // below mid-cap
+  assert.ok(!fits(stock('C', { score: 50 }), p));
+  assert.ok(!fits(stock('D', { de: 1.6 }), p));
+  assert.ok(fits(stock('E', { sector: 'bank', de: 8 }), p)); // lenders' debt is their business
+  assert.ok(!fits(stock('F', { price: null }), p));
+  assert.ok(!fits(stock('G', { sector: 'auto' }), profile({ sectors: ['it'] })));
+  assert.ok(fits(stock('H', { market_cap: 6_000, de: 2 }), profile({ risk: 'aggressive' })));
+});
+
+test('pick takes turns across sectors, drops duplicates and sizes each position', () => {
+  const rows = [
+    stock('IT1', { score: 90 }), stock('IT2', { score: 85 }), stock('IT3', { score: 80 }),
+    stock('PH1', { sector: 'pharma', score: 70, price: 3000 }), stock('IT1', { score: 90 }),
+    stock('SMALL', { market_cap: 1_000, score: 99 }),
+  ];
+  const m = pick(rows, profile({ capital: 100_000 }), 3);
+  assert.deepEqual(m.map(x => x.stock.symbol), ['IT1', 'PH1', 'IT2']);
+  assert.equal(m[0].shares, 10); // ₹10,000 a stock at ₹1,000
+  assert.equal(m[1].shares, 3);
+});
+
+test('sizing keeps each position at ₹10,000 or more', () => {
+  assert.deepEqual(sizing(profile({ capital: 100_000, risk: 'conservative' })), { holdings: 10, perStock: 10_000 });
+  assert.deepEqual(sizing(profile({ capital: 500_000, risk: 'aggressive' })), { holdings: 7, perStock: 71_428 });
+  assert.deepEqual(sizing(profile({ capital: 15_000 })), { holdings: 1, perStock: 15_000 });
+});
+
+test('reasons come from the numbers', () => {
+  assert.deepEqual(reasons(stock('A', { de: 0 })), ['Return on equity 20%', 'Sales up 12% a year over 3 years', 'Almost no debt']);
+  assert.deepEqual(reasons(stock('B', { roe: 5, cagr: 2, de: 2, margin: 5, promoter: 30, pe: 12 })), ['P/E 12.0']);
+});
+
+test('notes warn about short horizons and small amounts', () => {
+  assert.equal(notes(profile()).length, 0);
+  assert.match(notes(profile({ horizon: '3m' }))[0], /Three months/);
+  assert.match(notes(profile({ capital: 30_000 }))[0], /index fund/);
+});
+
+test('parse rejects anything malformed', () => {
+  const p = profile({ sectors: ['it', 'pharma'] });
+  assert.deepEqual(parse(JSON.stringify(p)), p);
+  for (const bad of [null, '', '{', '{"version":2}', JSON.stringify({ ...p, risk: 'yolo' }), JSON.stringify({ ...p, capital: -1 })]) {
+    assert.equal(parse(bad), null, String(bad));
+  }
+});
