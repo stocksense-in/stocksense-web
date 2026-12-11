@@ -49,8 +49,8 @@ const STEPS = [
   {
     num: '05', icon: '◎', tag: 'SIMULATION',
     title: 'Paper trade before risking capital',
-    body: 'Start with virtual ₹1,00,000 and trade in simulated market conditions. Set stop-losses, track P&L, and learn position sizing — all without risking a single real rupee. Our coach system guides you through learning missions: execute your first trade, survive a red day, diversify across 3 sectors, and watch a stop-loss trigger. By the time you deploy real capital, you\'ve already built conviction.',
-    features: ['Virtual ₹1,00,000 with realistic brokerage', '6 learning missions with progress tracking', 'AI coach insights on concentration and profit-booking'],
+    body: 'Start with a virtual ₹1,00,000 and trade any NSE stock at its real price, paying the same taxes and charges a real delivery trade pays. Set stop losses, follow your profit and loss, and see how you are doing against NIFTY 50 over the same days, all without risking a rupee. Six missions teach the habits that matter: a stop on every position, three sectors, no single stock over a quarter of the portfolio, and patience.',
+    features: ['Virtual ₹1,00,000, real prices, real charges', '6 learning missions with progress tracking', 'Your return against NIFTY 50 over the same days'],
   },
 ];
 
