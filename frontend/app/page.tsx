@@ -7,6 +7,7 @@ import { AnalysisPage } from '@/components/sections/AnalysisPage';
 import type { CompanyTab } from '@/components/sections/AnalysisPage';
 import { CommandBar } from '@/components/ui/CommandBar';
 import { MarketBadge } from '@/components/ui/MarketBadge';
+import { SidebarFooter } from '@/components/ui/SidebarFooter';
 import { IPOPage } from '@/components/sections/IPOPage';
 import { ScreenerPage } from '@/components/sections/ScreenerPage';
 import { GeoPage } from '@/components/sections/GeoPage';
@@ -270,17 +271,7 @@ export default function StockSensePage({
                 </div>
               ))}
             </div>
-            <div className="sb-bottom">
-              <div className="sb-promo">
-                <div className="sb-promo-t">Upgrade to Sovereign</div>
-                <div className="sb-promo-d">Niche picks, geo-adjusted alerts &amp; IPO intelligence tailored to your profile.</div>
-                <button className="sb-promo-btn" onClick={() => navTo('premium')}>Go Premium ↗</button>
-              </div>
-              <div className="sb-user">
-                <div className="sb-av">VS</div>
-                <div><div className="sb-un">Vikram S.</div><div className="sb-us">Free Member</div></div>
-              </div>
-            </div>
+            <SidebarFooter onNav={navTo} />
           </div>
 
           <div className="main-area">
