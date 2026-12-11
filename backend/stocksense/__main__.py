@@ -26,6 +26,7 @@ Jobs
     valuation-context  each sector's P/E today vs its own history → data/valuation_context.json  (weekly)
     financials-export  quarterly + yearly results from filings → data/financials.json  (weekly)
     charts-export      daily (1 year) and weekly (5 years) closes for charts → data/charts.json  (daily)
+    ipo-pipeline       RHPs filed with SEBI in the last 45 days, scanned → data/ipo_pipeline.json  (daily)
     holders-export     promoter holding over time + pledges → data/holders.json  (weekly)
     alerts-export      alerts over the last 10 sessions, every company → data/alerts.json  (daily)
     events-export      each company's notable announcements + insider trades → data/events.json  (daily)
@@ -157,6 +158,8 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("valuation-context", help="sector valuations vs their history, for the API")
     jobs.add_parser("financials-export", help="company financials from filings, for the API")
     jobs.add_parser("charts-export", help="price charts from our EOD history, for the API")
+    p = jobs.add_parser("ipo-pipeline", help="upcoming IPOs from SEBI's RHP register, each prospectus scanned")
+    p.add_argument("--no-download", action="store_true", help="rescan RHPs already on disk")
     jobs.add_parser("holders-export", help="promoter holding and pledges, for the API")
     jobs.add_parser("alerts-export", help="alerts over the last 10 sessions, for the API")
     jobs.add_parser("events-export", help="notable announcements and insider trades per company, for the API")
@@ -425,6 +428,14 @@ def main() -> None:
 
         doc = holders.write(Lake.from_settings())
         print(f"Wrote holders for {len(doc['companies'])} companies to {holders.OUTPUT}")
+        return
+
+    if args.job == "ipo-pipeline":
+        from .jobs import ipo_pipeline
+
+        doc = ipo_pipeline.run(download_new=not args.no_download)
+        flagged = sum(1 for i in doc["issues"] if i["flags"])
+        print(f"{len(doc['issues'])} RHPs in the last {doc['window_days']} days, {flagged} with flags -> {ipo_pipeline.EXPORT}")
         return
 
     if args.job == "charts-export":
