@@ -33,6 +33,8 @@ Jobs
     economy-export     latest repo rate, inflation, output, reserves, bond yield → data/economy.json  (weekly)
     ingest-india-macro RBI repo rate, CPI, IIP, forex reserves, 10y yield (with release dates) → lake  (weekly)
     dividends-export   dividends by year + splits/bonuses → data/dividends.json  (weekly)
+    ingest-mf          mutual-fund NAVs from AMFI (daily; --backfill-years N: one day a week, N years back) → lake
+    mf-export          direct-plan growth funds: returns, risk, category medians, weekly NAVs → data/mf.json  (daily)
     alerts         what happened to companies on a day: big moves, volume, results, orders, stakes, pledges
     ingest-results quarterly P&L history since 2005 from NSE filings (default: 20 largest companies)
     ingest-shareholding  promoter holding by quarter + promoter pledges (default: 50 largest; --all)
@@ -218,6 +220,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--since", default="2015-06-01", help="oldest filing to list (YYYY-MM-DD)")
     p.add_argument("--no-download", action="store_true", help="rescan the prospectuses already on disk")
     p.add_argument("--workers", type=int, default=6, help="parallel text extraction")
+
+    p = jobs.add_parser("ingest-mf", help="mutual-fund NAVs from AMFI: today's, recent weeks, and a scheme master")
+    p.add_argument("--backfill-years", type=int, metavar="N", help="also one day a week going back N years (resumable)")
+    p.add_argument("--build-only", action="store_true", help="only build clean/ from files already downloaded")
+    p.add_argument("--rebuild", action="store_true", help="rebuild days already in clean/")
+    jobs.add_parser("mf-export", help="fund returns, risk and category medians from the NAV history, for the API")
 
     jobs.add_parser("concalls-export", help="every company's latest earnings call, quoted, for the API")
     p = jobs.add_parser("concall", help="a company's latest earnings call: highlights, guidance, changes (M3.6)")
@@ -493,6 +501,22 @@ def main() -> None:
         from .jobs import ingest_rhp
 
         ingest_rhp.run(since=date.fromisoformat(args.since), download_new=not args.no_download, workers=args.workers)
+        return
+
+    if args.job == "ingest-mf":
+        from .jobs import ingest_mf
+
+        stats = ingest_mf.run(backfill_years=args.backfill_years, build_only=args.build_only, rebuild=args.rebuild)
+        print(f"latest NAVs {stats['latest']}; {stats['weeks']} weeks on disk, {stats['weeks_missing']} without a "
+              f"trading day, {stats['failed']} failed; {stats['built']} day(s) built")
+        return
+
+    if args.job == "mf-export":
+        from . import mf
+        from .lake import Lake
+
+        doc = mf.write(Lake.from_settings())
+        print(f"{len(doc['funds'])} funds in {len(doc['categories'])} categories, NAVs to {doc['as_of']} -> {mf.OUTPUT}")
         return
 
     if args.job == "concalls-export":
