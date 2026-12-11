@@ -102,14 +102,29 @@ test('promoters: a high, steady, unpledged stake passes', () => {
 });
 
 test('promoters: pledges, a falling stake and a small stake are flagged, worst first', () => {
-  assert.equal(promoterCheck(holders([['2026-09-30', 60]], 5), null).status, 'watch');
+  const small = promoterCheck(holders([['2026-09-30', 60]], 5), null);
+  assert.equal(small.status, 'pass');
+  assert.match(small.reason, /with only 5% of it pledged/);
+  assert.equal(promoterCheck(holders([['2026-09-30', 60]], 15), null).status, 'watch');
   assert.equal(promoterCheck(holders([['2026-09-30', 60]], 35), null).status, 'fail');
   assert.equal(promoterCheck(holders([['2025-09-30', 60], ['2026-09-30', 55]]), null).status, 'watch');
   const sold = promoterCheck(holders([['2025-09-30', 60], ['2026-09-30', 45]], 5), null);
   assert.equal(sold.status, 'fail');
   assert.match(sold.reason, /fell from 60% to 45%/);
   assert.equal(promoterCheck(holders([['2026-09-30', 16]]), null).status, 'watch');
-  assert.equal(promoterCheck(holders([['2026-09-30', 60]], 0, { pledge_note: 'Pledges rose.' }), null).reason, 'Pledges rose.');
+  // The API's pledge note can be good news, so it is never read as a warning.
+  assert.equal(promoterCheck(holders([['2026-09-30', 60]], 0, { pledge_note: 'Promoters haven\'t pledged any shares.' }), null).status, 'pass');
+});
+
+test('promoters: more of the stake tied up with lenders over a year is one to watch', () => {
+  const h = holders([['2025-09-30', 60], ['2026-09-30', 60]], 0);
+  h.quarters[0].promoter_encumbered_pct = 0;
+  h.quarters[1].promoter_encumbered_pct = 12;
+  const c = promoterCheck(h, null);
+  assert.equal(c.status, 'watch');
+  assert.match(c.reason, /0% → 12%/);
+  h.quarters[1].promoter_encumbered_pct = 3;
+  assert.equal(promoterCheck(h, null).status, 'pass');
 });
 
 test('promoters: no promoter group is not a failure; no data falls back to the stock figure', () => {
@@ -164,7 +179,7 @@ test('the checklist has seven checks in order, and never tells anyone to buy or 
   assert.deepEqual(cs.map(c => c.id), ['profit', 'debt', 'promoters', 'filings', 'price', 'size', 'score']);
   assert.deepEqual(tally(cs), { pass: 6, watch: 1, fail: 0, na: 0 });
   const bad = checklist(input({ lender: true, fin: fin([[2026, -50]]), events: events({ warning: 1 }), stock: { symbol: 'X', market_cap: 800, pe: null, de: null, promoter: null } }));
-  const promoters = [promoterCheck(holders([['2025-09-30', 60], ['2026-09-30', 45]], 35), null), promoterCheck(holders([['2025-09-30', 60], ['2026-09-30', 56]], 5), null)];
+  const promoters = [promoterCheck(holders([['2025-09-30', 60], ['2026-09-30', 45]], 35), null), promoterCheck(holders([['2025-09-30', 60], ['2026-09-30', 56]], 15), null)];
   for (const c of [...cs, ...bad, ...promoters]) assert.doesNotMatch(`${c.question} ${c.reason}`, /\b(buy|sell)\b/i);
 });
 
