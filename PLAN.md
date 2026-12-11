@@ -210,9 +210,13 @@ The point of StockSense is to teach Indian retail investors to invest: how to bu
 plan for goals with mutual funds, and what fits the amount they have. Recommendations are screens
 with their reasons shown, never tips; the site stays educational, not SEBI-registered advice.
 
-- [ ] **M5.1 Learn-to-invest course.** A beginner path from why invest to a first (paper) trade: accounts,
+- [x] **M5.1 Learn-to-invest course.** A beginner path from why invest to a first (paper) trade: accounts,
   orders, charges, reading a company, sizing, SIPs, mistakes, taxes; quizzes and practice tasks; progress saved.
   *Accept:* every lesson has a quiz and a link to practise on the site.
+  *Done 12 Dec: `/course` ("Start Here"), nine lessons (`lib/course.ts`), each with a 3-question quiz (2 right
+  completes it) and a "Try it" link; progress in this browser (`lib/courseStore.ts`). Lesson 4 quotes the paper
+  simulator's `CHARGES`; taxes are stated as of the 23 Jul 2024 rules. Tests check every quiz has one right answer
+  and the worked rupee figures.*
 - [ ] **M5.2 Goal planner.** Goals with future cost, monthly SIP, a mix by horizon and risk, fund kinds, and when
   direct stocks fit. *Accept:* the SIP maths tested against worked examples. *Started 12 Dec: `/goals`
   (`lib/goals.ts`).*
