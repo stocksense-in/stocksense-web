@@ -20,11 +20,6 @@ export interface StockData {
   ctx: { idealPE: string; avgROE: number; idealDE: string; avgMargin: number; sectorCAGR: number; promoterNote: string; cagr: number; pe: number; margin: number };
 }
 
-export interface Holding {
-  sym: string; qty: number; avgCost: number; ltp: number;
-  sl: number; daysHeld: number; hist: number[];
-}
-
 export interface IPO {
   name: string; sector: string; open: string; size: string;
   score: number; gmp: number; qib: number; retail: number;

@@ -109,12 +109,6 @@ export const NICHE = [
   { name: 'Radico Khaitan', sector: 'Alcobev · FMCG', match: 79, pe: 62, roe: 14, why: 'Premium spirits demand rising. Low geo-risk. Steady cash flows.', risk: 'Low', tag: 'Defensive' },
 ];
 
-export const PT_STOCKS: Record<string, { n: string; vol: number }> = {
-  INFY: { n: 'Infosys', vol: 0.015 }, HDFCBANK: { n: 'HDFC Bank', vol: 0.012 },
-  TATAMOTORS: { n: 'Tata Motors', vol: 0.022 }, ZOMATO: { n: 'Zomato', vol: 0.028 },
-  RELIANCE: { n: 'Reliance', vol: 0.014 },
-};
-
 export const PAGE_TITLES: Record<Page, string> = {
   dashboard: 'Dashboard',
   analysis: 'Stock Analysis',
