@@ -1,0 +1,240 @@
+// "Before you buy": seven plain checks on one company, each pass / watch / fail with the number
+// behind it. Pure functions with only type imports, so `npm test` runs them (lib/checklist.test.ts).
+// They describe the company; they never say whether to buy it.
+import type { CompanyEvents, Financials, Holders, ScoreDetail, StockOut } from './api';
+
+export type Status = 'pass' | 'watch' | 'fail' | 'na';
+
+export interface Check {
+  id: 'profit' | 'debt' | 'promoters' | 'filings' | 'price' | 'size' | 'score';
+  question: string;
+  status: Status;
+  /** One plain sentence on what the number means. */
+  reason: string;
+  /** The number(s) behind it. */
+  figure: string;
+}
+
+export interface ChecklistInput {
+  stock: Pick<StockOut, 'symbol' | 'market_cap' | 'pe' | 'de' | 'promoter'>;
+  score: ScoreDetail;
+  fin: Financials | null;
+  holders: Holders | null;
+  events: CompanyEvents | null;
+  /** Banks and other lenders: debt to equity doesn't apply (LENDERS in lib/profile.ts). */
+  lender: boolean;
+}
+
+const RANK: Record<Status, number> = { fail: 3, watch: 2, pass: 1, na: 0 };
+
+export function crore(v: number): string {
+  const sign = v < 0 ? '-' : '';
+  const a = Math.abs(v);
+  if (a >= 100_000) return `${sign}₹${(a / 100_000).toFixed(2)} L Cr`;
+  return `${sign}₹${Math.round(a).toLocaleString('en-IN')} Cr`;
+}
+
+const fy = (y: number) => `FY${String(y).slice(-2)}`;
+const num = (v: number, digits = 1) => v.toLocaleString('en-IN', { maximumFractionDigits: digits });
+const month = (iso: string) => new Date(iso.slice(0, 10) + 'T00:00:00').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+const part = (score: ScoreDetail, metric: string) => score.breakdown.find(p => p.metric === metric) ?? null;
+
+/** Is the business making money? The last three fiscal years, and the last four quarters. */
+export function profitCheck(fin: Financials | null): Check {
+  const base = { id: 'profit' as const, question: 'Is the business making money?' };
+  const years = (fin?.years ?? []).filter(y => y.net_profit != null).sort((a, b) => a.fiscal_year - b.fiscal_year).slice(-3);
+  if (!years.length) return { ...base, status: 'na', reason: 'Yearly results aren\'t available for this company.', figure: '—' };
+  const profit = (y: (typeof years)[number]) => y.net_profit as number;
+  const figure = years.map(y => `${fy(y.fiscal_year)} ${crore(profit(y))}`).join(' · ');
+  const latest = years[years.length - 1];
+  const losses = years.filter(y => profit(y) < 0).map(y => fy(y.fiscal_year));
+  const quarters = (fin?.quarters ?? []).filter(q => q.net_profit != null).sort((a, b) => a.period_end.localeCompare(b.period_end)).slice(-4);
+  const ttm = quarters.length === 4 ? quarters.reduce((s, q) => s + (q.net_profit as number), 0) : null;
+
+  if (profit(latest) < 0) {
+    return { ...base, status: 'fail', figure, reason: `Lost ${crore(-profit(latest))} in ${fy(latest.fiscal_year)}. A company that loses money has to borrow or raise more to keep going, so its price rests on hopes rather than profits.` };
+  }
+  if (losses.length >= 2) {
+    return { ...base, status: 'fail', figure, reason: `Made a profit in ${fy(latest.fiscal_year)} but lost money in ${list(losses)}. One good year after losses can be a one-off, such as selling an asset.` };
+  }
+  if (losses.length === 1) {
+    return { ...base, status: 'watch', figure, reason: `Profitable lately, but lost money in ${losses[0]}. Check in Financials whether that was a one-off.` };
+  }
+  if (ttm != null && ttm < 0) {
+    return { ...base, status: 'watch', figure: `${figure} · last 4 quarters ${crore(ttm)}`, reason: `Profitable in each of the last ${years.length} years, but the last four quarters add up to a loss of ${crore(-ttm)}.` };
+  }
+  const first = years[0];
+  const grew = years.length > 1 && profit(latest) > profit(first);
+  return {
+    ...base, status: 'pass', figure,
+    reason: `Made a profit in each of the last ${years.length === 1 ? 'year' : `${years.length} years`}${grew ? `, and it grew from ${crore(profit(first))} to ${crore(profit(latest))}` : ''}.`,
+  };
+}
+
+/** Is debt manageable? Debt to equity, against the sector's median. */
+export function debtCheck(i: ChecklistInput): Check {
+  const base = { id: 'debt' as const, question: 'Is debt manageable?' };
+  if (i.lender) {
+    return { ...base, status: 'na', figure: 'Not used for lenders', reason: 'Banks and lenders borrow in order to lend, so debt to equity says little about their risk. For a lender, look at bad loans (NPAs) in its results instead.' };
+  }
+  const de = i.stock.de;
+  if (de == null) return { ...base, status: 'na', figure: '—', reason: 'Debt to equity isn\'t available for this company.' };
+  const median = part(i.score, 'de')?.peers?.median ?? null;
+  const figure = `D/E ${de.toFixed(2)}${median != null ? ` · sector median ${median.toFixed(2)}` : ''}`;
+  const per = `₹${de.toFixed(2)} of debt for every ₹1 of the shareholders' own money`;
+  if (de < 0.05) return { ...base, status: 'pass', figure, reason: 'Almost no debt, so a bad year can\'t push it towards its lenders.' };
+  if (de <= 0.5) return { ...base, status: 'pass', figure, reason: `Borrows little: ${per}.` };
+  if (de <= 1 && (median == null || de <= median)) return { ...base, status: 'pass', figure, reason: `${per[0].toUpperCase()}${per.slice(1)}, no more than is usual in its sector.` };
+  if (de <= 2) {
+    return { ...base, status: 'watch', figure, reason: `${per[0].toUpperCase()}${per.slice(1)}${median != null && de > median ? ', more than most of its sector' : ''}. Interest has to be paid in bad years too.` };
+  }
+  return { ...base, status: 'fail', figure, reason: `Debt is ${num(de)} times the shareholders' own money. A bad year can put a company this indebted in trouble with its lenders.` };
+}
+
+/** Are the promoters committed? Their stake, how it moved over a year, and any pledges. */
+export function promoterCheck(holders: Holders | null, fallback: number | null): Check {
+  const base = { id: 'promoters' as const, question: 'Are the promoters committed?' };
+  const qs = (holders?.quarters ?? []).filter(q => q.promoter_pct != null).sort((a, b) => a.quarter_end.localeCompare(b.quarter_end));
+  const latest = qs[qs.length - 1];
+  const level = latest?.promoter_pct ?? fallback;
+  if (level == null) return { ...base, status: 'na', figure: '—', reason: 'Shareholding isn\'t available for this company.' };
+  if (level < 1) {
+    return { ...base, status: 'na', figure: `Promoters ${num(level, 2)}%`, reason: 'No promoter family or group: it is run by professional managers and owned by many investors. See which funds hold it under Holders.' };
+  }
+  let yearAgo: number | null = null;
+  if (latest) {
+    const cutoff = new Date(Date.parse(latest.quarter_end) - 300 * 86_400_000).toISOString().slice(0, 10);
+    const old = qs.filter(q => q.quarter_end <= cutoff);
+    yearAgo = old.length ? (old[old.length - 1].promoter_pct as number) : null;
+  }
+  const change = yearAgo != null ? level - yearAgo : null;
+  const pledged = holders?.pledge?.pledged_pct_of_promoter ?? latest?.promoter_pledged_pct ?? null;
+
+  const issues: { status: Status; reason: string }[] = [];
+  const pledgeText = `Promoters have pledged ${num(pledged ?? 0)}% of their shares to lenders. If the price falls, lenders can dump them on the market, which pushes it down further.`;
+  if (pledged != null && pledged >= 20) issues.push({ status: 'fail', reason: pledgeText });
+  if (change != null && change <= -10) issues.push({ status: 'fail', reason: `Promoters' stake fell from ${num(yearAgo as number)}% to ${num(level)}% in a year. Find out why in Filings before anything else.` });
+  if (pledged != null && pledged > 0 && pledged < 20) issues.push({ status: 'watch', reason: pledgeText });
+  if (change != null && change <= -3 && change > -10) issues.push({ status: 'watch', reason: `Promoters' stake fell from ${num(yearAgo as number)}% to ${num(level)}% over the past year. When the people who run a company own less of it, it is worth knowing why.` });
+  if (holders?.pledge_note) issues.push({ status: 'watch', reason: holders.pledge_note });
+  if (level < 25) issues.push({ status: 'watch', reason: `Promoters own ${num(level)}%, less than a quarter, so less of their own money rides on the company than at most.` });
+
+  const figure = [
+    `Promoters ${num(level)}%`,
+    yearAgo != null ? `a year ago ${num(yearAgo)}%` : null,
+    pledged != null ? `pledged ${num(pledged)}% of their stake` : null,
+  ].filter(Boolean).join(' · ');
+  if (issues.length) {
+    const worst = issues.reduce((a, b) => (RANK[b.status] > RANK[a.status] ? b : a));
+    return { ...base, status: worst.status, figure, reason: worst.reason };
+  }
+  const trend = change != null && change >= 1 ? `, up from ${num(yearAgo as number)}% a year ago` : '';
+  return { ...base, status: 'pass', figure, reason: `Promoters own ${num(level)}%${trend}${pledged != null ? ' and have pledged none of it' : ''}: their money rises and falls with the other shareholders'.` };
+}
+
+/** Any red-flag filings (defaults, fraud, insolvency, an auditor resigning…) in the past year? */
+export function filingsCheck(events: CompanyEvents | null): Check {
+  const base = { id: 'filings' as const, question: 'Any red-flag filings in the past year?' };
+  if (!events) return { ...base, status: 'na', figure: '—', reason: 'Exchange filings aren\'t available for this company.' };
+  const flags = events.counts.warning ?? 0;
+  const legal = events.counts.legal ?? 0;
+  const since = events.since ? ` since ${month(events.since)}` : ' in the past year';
+  const figure = `Red flags ${flags} · legal ${legal}${events.since ? ` · since ${month(events.since)}` : ''}`;
+  if (flags > 0) {
+    return { ...base, status: 'fail', figure, reason: `${flags} red-flag filing${flags === 1 ? '' : 's'}${since}: things like a default, fraud, insolvency or an auditor resigning. Read ${flags === 1 ? 'it' : 'them'} under Filings first.` };
+  }
+  const extra = legal ? ` ${legal} legal or regulatory filing${legal === 1 ? ' is' : 's are'} worth a skim under Filings.` : '';
+  return { ...base, status: 'pass', figure, reason: `No red-flag filings (defaults, fraud, an auditor resigning)${since}.${extra}` };
+}
+
+/** Is the price stretched? P/E against the median of its sector peers. */
+export function priceCheck(i: ChecklistInput): Check {
+  const base = { id: 'price' as const, question: 'Is the price stretched?' };
+  const pe = i.stock.pe;
+  const p = part(i.score, 'pe');
+  if (pe == null || pe <= 0) {
+    return { ...base, status: 'na', figure: 'No P/E', reason: 'No meaningful P/E: without a profit, the price can\'t be compared with earnings.' };
+  }
+  const median = p?.peers?.median ?? null;
+  if (median == null || median <= 0) return { ...base, status: 'na', figure: `P/E ${num(pe)}`, reason: 'Too few sector peers to compare its P/E with.' };
+  const figure = `P/E ${num(pe)} · sector median ${num(median)}${p?.peers?.peers ? ` (${p.peers.peers} companies)` : ''}`;
+  const r = pe / median;
+  if (p?.verdict === 'unclear' || r < 0.4) {
+    return { ...base, status: 'watch', figure, reason: p?.note ?? `A P/E far below its sector's often means a one-off gain inflated profits, or the market expects trouble.` };
+  }
+  if (r <= 1.25) {
+    return { ...base, status: 'pass', figure, reason: `You pay ${num(pe)} times a year's profit, ${r < 0.9 ? 'less than' : 'about'} the ${num(median)} typical in its sector.` };
+  }
+  if (r <= 2) {
+    return { ...base, status: 'watch', figure, reason: `You pay ${num(pe)} times a year's profit against ${num(median)} for its sector. Investors expect faster growth; if it doesn't come, the price can fall.` };
+  }
+  return { ...base, status: 'fail', figure, reason: `A P/E of ${num(pe)} is ${r.toFixed(1)} times its sector's median: a lot of future growth is already in the price.` };
+}
+
+/** Is it big and liquid enough for a beginner? The market-cap band. */
+export function sizeCheck(marketCap: number | null): Check {
+  const base = { id: 'size' as const, question: 'Is it big and liquid enough for a beginner?' };
+  if (marketCap == null) return { ...base, status: 'na', figure: '—', reason: 'Market value isn\'t available.' };
+  const band = marketCap >= 100_000 ? 'large' : marketCap >= 30_000 ? 'mid-sized' : marketCap >= 5_000 ? 'small' : 'very small';
+  const figure = `Market cap ${crore(marketCap)} · ${band}`;
+  if (marketCap >= 100_000) return { ...base, status: 'pass', figure, reason: 'One of India\'s largest companies: its shares trade easily and the price usually swings less.' };
+  if (marketCap >= 30_000) return { ...base, status: 'pass', figure, reason: 'A mid-sized company: shares trade easily, though the price swings more than the largest.' };
+  if (marketCap >= 5_000) return { ...base, status: 'watch', figure, reason: 'A small company: the price can swing 30–50% in a year, and on some days few shares change hands.' };
+  return { ...base, status: 'fail', figure, reason: 'A very small company: shares can be hard to turn back into cash at a fair price, and its price is easier to push around.' };
+}
+
+/** What the StockSense score says, and its weakest metrics. */
+export function scoreCheck(score: ScoreDetail): Check {
+  const base = { id: 'score' as const, question: 'What the score says' };
+  const v = score.value;
+  if (v == null) return { ...base, status: 'na', figure: `${score.coverage} metrics`, reason: score.coverage_note ?? 'Not enough data to score this company.' };
+  const weak = score.breakdown.filter(p => p.value != null && p.verdict?.toLowerCase() === 'weak').map(p => p.label.toLowerCase());
+  const figure = `${v}/100${score.verdict ? ` (${score.verdict})` : ''} · ${score.coverage} metrics against sector peers`;
+  const weakText = weak.length ? ` Weakest: ${list(weak)}.` : '';
+  if (v >= 65) return { ...base, status: 'pass', figure, reason: `Strong fundamentals against its sector peers.${weakText}` };
+  if (v >= 45) return { ...base, status: 'watch', figure, reason: `Fair: some measures are good, some lag its sector.${weakText}` };
+  return { ...base, status: 'fail', figure, reason: `Weak fundamentals against its sector peers.${weakText}` };
+}
+
+/** All seven checks, in the order a beginner should ask them. */
+export function checklist(i: ChecklistInput): Check[] {
+  return [
+    profitCheck(i.fin),
+    debtCheck(i),
+    promoterCheck(i.holders, i.stock.promoter),
+    filingsCheck(i.events),
+    priceCheck(i),
+    sizeCheck(i.stock.market_cap),
+    scoreCheck(i.score),
+  ];
+}
+
+export function tally(checks: Check[]): Record<Status, number> {
+  const t: Record<Status, number> = { pass: 0, watch: 0, fail: 0, na: 0 };
+  for (const c of checks) t[c.status]++;
+  return t;
+}
+
+/** Whole shares the per-stock amount buys at this price. */
+export function sharesFor(perStock: number, price: number | null): number {
+  return price && price > 0 ? Math.floor(perStock / price) : 0;
+}
+
+export const MAX_PRACTICE_QTY = 100_000;
+const SYMBOL_RE = /^[A-Za-z0-9&_-]{1,20}$/;
+
+/** The Paper Trading link that preselects a stock and quantity. */
+export function practiceHref(symbol: string, qty: number | null): string {
+  const q = qty != null && qty > 0 ? `&q=${Math.min(qty, MAX_PRACTICE_QTY)}` : '';
+  return `/paper-trading?s=${encodeURIComponent(symbol.toUpperCase())}${q}`;
+}
+
+/** Reads ?s=SYMBOL&q=QTY back on the Paper Trading page; anything malformed is ignored. */
+export function practiceParams(params: URLSearchParams): { symbol: string; qty: number | null } | null {
+  const s = params.get('s') ?? '';
+  if (!SYMBOL_RE.test(s)) return null;
+  const raw = params.get('q') ?? '';
+  const q = /^\d{1,6}$/.test(raw) ? Number(raw) : NaN;
+  return { symbol: s.toUpperCase(), qty: q >= 1 && q <= MAX_PRACTICE_QTY ? q : null };
+}
