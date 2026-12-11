@@ -92,6 +92,19 @@ export function debtCheck(i: ChecklistInput): Check {
   return { ...base, status: 'fail', figure, reason: `Debt is ${num(de)} times the shareholders' own money. A bad year can put a company this indebted in trouble with its lenders.` };
 }
 
+// The thresholds backend/stocksense/holders.py uses for its own notes.
+const PLEDGE_WARN = 10; // % of the promoters' stake pledged: worth knowing
+const PLEDGE_HIGH = 25; // a real risk in a falling market
+const PLEDGE_MOVE = 5; // points of the promoters' stake tied up over a year that count as a change
+const STAKE_MOVE = 2; // points of promoter holding over a year that count as a change
+
+/** The latest quarter at least a year before `end` (quarters sorted oldest first). */
+function yearBefore<T extends { quarter_end: string }>(qs: T[], end: string): T | undefined {
+  const cutoff = `${Number(end.slice(0, 4)) - 1}${end.slice(4)}`;
+  const old = qs.filter(q => q.quarter_end <= cutoff);
+  return old[old.length - 1];
+}
+
 /** Are the promoters committed? Their stake, how it moved over a year, and any pledges. */
 export function promoterCheck(holders: Holders | null, fallback: number | null): Check {
   const base = { id: 'promoters' as const, question: 'Are the promoters committed?' };
@@ -102,22 +115,23 @@ export function promoterCheck(holders: Holders | null, fallback: number | null):
   if (level < 1) {
     return { ...base, status: 'na', figure: `Promoters ${num(level, 2)}%`, reason: 'No promoter family or group: it is run by professional managers and owned by many investors. See which funds hold it under Holders.' };
   }
-  let yearAgo: number | null = null;
-  if (latest) {
-    const cutoff = new Date(Date.parse(latest.quarter_end) - 300 * 86_400_000).toISOString().slice(0, 10);
-    const old = qs.filter(q => q.quarter_end <= cutoff);
-    yearAgo = old.length ? (old[old.length - 1].promoter_pct as number) : null;
-  }
+  const yearAgo = latest ? yearBefore(qs, latest.quarter_end)?.promoter_pct ?? null : null;
   const change = yearAgo != null ? level - yearAgo : null;
   const pledged = holders?.pledge?.pledged_pct_of_promoter ?? latest?.promoter_pledged_pct ?? null;
+  // Pledged plus otherwise tied up (non-disposal undertakings…), as % of the promoters' stake, a year apart.
+  const enc = qs.filter(q => q.promoter_encumbered_pct != null);
+  const encNow = enc[enc.length - 1];
+  const encThen = encNow ? yearBefore(enc, encNow.quarter_end) : undefined;
 
   const issues: { status: Status; reason: string }[] = [];
   const pledgeText = `Promoters have pledged ${num(pledged ?? 0)}% of their shares to lenders. If the price falls, lenders can dump them on the market, which pushes it down further.`;
-  if (pledged != null && pledged >= 20) issues.push({ status: 'fail', reason: pledgeText });
+  if (pledged != null && pledged >= PLEDGE_HIGH) issues.push({ status: 'fail', reason: pledgeText });
   if (change != null && change <= -10) issues.push({ status: 'fail', reason: `Promoters' stake fell from ${num(yearAgo as number)}% to ${num(level)}% in a year. Find out why in Filings before anything else.` });
-  if (pledged != null && pledged > 0 && pledged < 20) issues.push({ status: 'watch', reason: pledgeText });
-  if (change != null && change <= -3 && change > -10) issues.push({ status: 'watch', reason: `Promoters' stake fell from ${num(yearAgo as number)}% to ${num(level)}% over the past year. When the people who run a company own less of it, it is worth knowing why.` });
-  if (holders?.pledge_note) issues.push({ status: 'watch', reason: holders.pledge_note });
+  if (pledged != null && pledged >= PLEDGE_WARN && pledged < PLEDGE_HIGH) issues.push({ status: 'watch', reason: pledgeText });
+  if (change != null && change <= -STAKE_MOVE && change > -10) issues.push({ status: 'watch', reason: `Promoters' stake fell from ${num(yearAgo as number)}% to ${num(level)}% over the past year. When the people who run a company own less of it, it is worth knowing why.` });
+  if (encNow && encThen && (encNow.promoter_encumbered_pct as number) - (encThen.promoter_encumbered_pct as number) >= PLEDGE_MOVE) {
+    issues.push({ status: 'watch', reason: `Promoters tied up more of their stake with lenders over the past year (${num(encThen.promoter_encumbered_pct as number)}% → ${num(encNow.promoter_encumbered_pct as number)}%), which usually means they are borrowing against their shares.` });
+  }
   if (level < 25) issues.push({ status: 'watch', reason: `Promoters own ${num(level)}%, less than a quarter, so less of their own money rides on the company than at most.` });
 
   const figure = [
@@ -130,7 +144,7 @@ export function promoterCheck(holders: Holders | null, fallback: number | null):
     return { ...base, status: worst.status, figure, reason: worst.reason };
   }
   const trend = change != null && change >= 1 ? `, up from ${num(yearAgo as number)}% a year ago` : '';
-  return { ...base, status: 'pass', figure, reason: `Promoters own ${num(level)}%${trend}${pledged != null ? ' and have pledged none of it' : ''}: their money rises and falls with the other shareholders'.` };
+  return { ...base, status: 'pass', figure, reason: `Promoters own ${num(level)}%${trend}${pledged === 0 ? ' and have pledged none of it' : pledged != null ? `, with only ${num(pledged)}% of it pledged` : ''}: their money rises and falls with the other shareholders'.` };
 }
 
 /** Any red-flag filings (defaults, fraud, insolvency, an auditor resigning…) in the past year? */

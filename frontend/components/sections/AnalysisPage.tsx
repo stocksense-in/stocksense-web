@@ -5,6 +5,7 @@ import type { Alert, CompanyEvents, CompanyHeadline, Concall, Dividends, Financi
 import { API_URL, api, fmtCrore, fmtPct, fmtRupees, stockScoreColor, verdictPill } from '@/lib/api';
 import { PriceChart } from '@/components/company/PriceChart';
 import { ScoreBreakdown } from '@/components/company/ScoreBreakdown';
+import { BuyChecklist } from '@/components/company/BuyChecklist';
 import { FinancialsPanel } from '@/components/company/FinancialsPanel';
 import { HoldersPanel } from '@/components/company/HoldersPanel';
 import { DividendsPanel } from '@/components/company/DividendsPanel';
@@ -16,9 +17,9 @@ import { AlertsStrip } from '@/components/company/AlertsStrip';
 import { useWatchlist } from '@/lib/watchlist';
 
 type Status = 'loading' | 'ok' | 'notfound' | 'offline';
-export type CompanyTab = 'score' | 'financials' | 'holders' | 'dividends' | 'events' | 'calls' | 'peers' | 'news';
+export type CompanyTab = 'score' | 'checklist' | 'financials' | 'holders' | 'dividends' | 'events' | 'calls' | 'peers' | 'news';
 type Tab = CompanyTab;
-const TABS: Tab[] = ['score', 'financials', 'holders', 'dividends', 'events', 'calls', 'peers', 'news'];
+const TABS: Tab[] = ['score', 'checklist', 'financials', 'holders', 'dividends', 'events', 'calls', 'peers', 'news'];
 
 const QUICK: [string, string][] = [
   ['INFY', 'IT Services'], ['HDFCBANK', 'Banking'], ['MARUTI', 'Auto'], ['ITC', 'FMCG'], ['SUNPHARMA', 'Pharma'],
@@ -44,6 +45,8 @@ interface Company {
   divs: Dividends | null;
   events: CompanyEvents | null;
   call: Concall | null;
+  /** Financials, holders, dividends, filings and the call have answered (with data or without). */
+  extras: boolean;
 }
 
 export function AnalysisPage() {
@@ -82,10 +85,10 @@ export function AnalysisPage() {
       if (!d) {
         const probe = await api.search(symbol, signal);
         if (signal.aborted) return;
-        setCompany({ symbol, status: probe === null ? 'offline' : 'notfound', detail: null, fin: null, holders: null, divs: null, events: null, call: null });
+        setCompany({ symbol, status: probe === null ? 'offline' : 'notfound', detail: null, fin: null, holders: null, divs: null, events: null, call: null, extras: true });
         return;
       }
-      setCompany({ symbol, status: 'ok', detail: d, fin: null, holders: null, divs: null, events: null, call: null });
+      setCompany({ symbol, status: 'ok', detail: d, fin: null, holders: null, divs: null, events: null, call: null, extras: false });
       const [fin, holders, divs, events, call] = await Promise.all([
         d.available.financials ? api.financials(symbol, signal) : Promise.resolve(null),
         d.available.holders ? api.holders(symbol, signal) : Promise.resolve(null),
@@ -94,7 +97,7 @@ export function AnalysisPage() {
         d.available.concall ? api.concall(symbol, signal) : Promise.resolve(null),
       ]);
       if (signal.aborted) return;
-      setCompany(c => (c && c.symbol === symbol ? { ...c, fin, holders, divs, events, call } : c));
+      setCompany(c => (c && c.symbol === symbol ? { ...c, fin, holders, divs, events, call, extras: true } : c));
     })();
     return () => ctl.abort();
   }, [symbol]);
@@ -147,6 +150,7 @@ export function AnalysisPage() {
   const sc = detail?.score;
   const tabs: [Tab, string, boolean][] = [
     ['score', 'Score breakdown', true],
+    ['checklist', 'Before you buy', !!detail],
     ['financials', 'Financials', !!fin],
     ['holders', 'Holders', !!holders],
     ['dividends', 'Dividends', !!divs],
@@ -312,6 +316,14 @@ export function AnalysisPage() {
           </div>
 
           {activeTab === 'score' && <ScoreBreakdown score={sc} />}
+          {activeTab === 'checklist' && (
+            <BuyChecklist stock={s} score={sc} fin={fin} holders={holders} events={events}
+              waiting={{
+                financials: !company?.extras && detail.available.financials,
+                holders: !company?.extras && detail.available.holders,
+                events: !company?.extras && !!detail.available.events,
+              }} />
+          )}
           {activeTab === 'financials' && fin && <FinancialsPanel fin={fin} />}
           {activeTab === 'holders' && holders && <HoldersPanel h={holders} />}
           {activeTab === 'dividends' && divs && <DividendsPanel d={divs} />}
