@@ -5,8 +5,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, fmtPct, fmtRupees, type StockOut } from '@/lib/api';
 import {
-  applyStops, benchmarkSince, buy, charges, missions, newPortfolio, sell, stopPrice, valuation, valueHistory,
-  type Close, type Portfolio,
+  applyStops, benchmarkSince, buy, charges, MAX_TRADES, missions, newPortfolio, sell, stopPrice, tradesCsv, valuation,
+  valueHistory, type Close, type Portfolio,
 } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { PaperValueChart } from '@/components/charts/PaperValueChart';
@@ -149,6 +149,19 @@ export function PaperTradingPage() {
     if (!r.ok) { say(r.error, 'var(--red)'); return; }
     update(r.portfolio);
     say(`Sold ${p.qty} ${symbol} at ${fmtRupees(px)} · ${signed(r.trade.pnl)} after charges`, tone(r.trade.pnl));
+  };
+
+  const downloadTrades = () => {
+    const trades = current().trades;
+    if (!trades.length) return;
+    const url = URL.createObjectURL(new Blob([tradesCsv(trades)], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stocksense-paper-trades-${new Date(Date.now() + 19_800_000).toISOString().slice(0, 10)}.csv`; // IST date
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const startOver = () => {
@@ -314,7 +327,13 @@ export function PaperTradingPage() {
 
       {recent.length > 0 && (
         <div className="card" style={{ marginBottom: 12 }}>
-          <div className="ct">Trades</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+            <div className="ct">Trades{p && p.trades.length > recent.length ? ` · latest ${recent.length} of ${p.trades.length}` : ''}</div>
+            <button className="btn-ghost" style={{ fontSize: 10 }} onClick={downloadTrades}
+              title={`Every trade kept here (up to the last ${MAX_TRADES}): date, side, symbol, quantity, price, charges, profit after charges, reason`}>
+              Download trades (CSV)
+            </button>
+          </div>
           <table className="tbl">
             <thead><tr><th>When</th><th>Order</th><th>Price</th><th>Charges</th><th>Made</th></tr></thead>
             <tbody>
