@@ -1,0 +1,43 @@
+// node --test lib/market.test.ts  (Node 23.6+ runs TypeScript directly)
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { inSession, ist, marketStatus, parseTime } from './market.ts';
+
+test('timestamps without a zone are UTC; ones with a zone keep it', () => {
+  assert.equal(parseTime('2026-12-11T04:37:12')?.toISOString(), '2026-12-11T04:37:12.000Z');
+  assert.equal(parseTime('2026-12-12T00:42:06+05:30')?.toISOString(), '2026-12-11T19:12:06.000Z');
+  assert.equal(parseTime('2026-12-11T18:22:01Z')?.toISOString(), '2026-12-11T18:22:01.000Z');
+  assert.equal(parseTime('2026-12-11')?.toISOString(), '2026-12-11T00:00:00.000Z');
+  assert.equal(parseTime(null), null);
+  assert.equal(parseTime('not a date'), null);
+});
+
+test('India time from UTC', () => {
+  assert.deepEqual(ist(new Date('2026-12-11T20:00:00Z')), { weekday: 6, minutes: 90, date: '2026-12-12' });
+});
+
+test('the session runs 09:15 to 15:30 IST on weekdays', () => {
+  assert.ok(!inSession(new Date('2026-12-11T03:44:00Z'))); // Fri 09:14 IST
+  assert.ok(inSession(new Date('2026-12-11T03:45:00Z'))); // Fri 09:15
+  assert.ok(inSession(new Date('2026-12-11T09:59:00Z'))); // Fri 15:29
+  assert.ok(!inSession(new Date('2026-12-11T10:00:00Z'))); // Fri 15:30
+  assert.ok(!inSession(new Date('2026-12-12T05:00:00Z'))); // Saturday
+});
+
+test('the badge separates closing prices from prices taken during the day', () => {
+  const sat = new Date('2026-12-12T05:00:00Z');
+  const close = marketStatus(sat, '2026-12-11T10:00:00');
+  assert.equal(close.label, 'Market closed');
+  assert.equal(close.prices, 'Close 11 Dec');
+  assert.match(close.title, /closing prices of 11 Dec/);
+
+  const during = marketStatus(new Date('2026-12-11T05:00:00Z'), '2026-12-11T04:37:12');
+  assert.ok(during.open);
+  assert.equal(during.prices, 'Prices 11 Dec, 10:07');
+  assert.doesNotMatch(during.title, /earlier day/);
+
+  const old = marketStatus(new Date('2026-12-14T05:00:00Z'), '2026-12-11T04:37:12');
+  assert.match(old.title, /on an earlier day/);
+  assert.equal(marketStatus(sat, null).prices, '');
+});
