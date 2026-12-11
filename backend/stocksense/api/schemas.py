@@ -491,6 +491,28 @@ class ProspectusFlag(BaseModel):
     summary: str
 
 
+class PipelineFlag(ProspectusFlag):
+    track_record: str | None = Field(None, description="How past IPOs with this flag did after listing")
+
+
+class PipelineIssue(BaseModel):
+    company: str
+    filed: str = Field(description="When the red herring prospectus was filed with SEBI")
+    url: str = Field(description="The filing on SEBI's site")
+    price_band: str | None = Field(description="When a price-band filing followed the RHP, if one has")
+    price_band_url: str | None
+    pages: int = Field(description="Pages read; 0 when the PDF couldn't be fetched or read yet")
+    flags: list[PipelineFlag] = Field(description="Medium and high findings of the prospectus checker")
+    clear: int = Field(description="Checks that found nothing")
+    low: int = Field(description="Low-severity findings, not listed")
+
+
+class IpoPipeline(BaseModel):
+    updated_at: str | None
+    window_days: int
+    issues: list[PipelineIssue]
+
+
 class ListingProspectus(BaseModel):
     url: str = Field(description="The red herring prospectus on SEBI's site")
     flags: list[ProspectusFlag] = Field(description="Medium and high findings of the prospectus checker")

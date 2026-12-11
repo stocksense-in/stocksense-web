@@ -49,6 +49,7 @@ DIVIDENDS_PATH = DATA_DIR / "dividends.json"  # written by `python -m stocksense
 CONCALLS_PATH = DATA_DIR / "concalls.json"  # written weekly by `python -m stocksense concalls-export`
 EVENTS_PATH = DATA_DIR / "events.json"  # written daily by `python -m stocksense events-export`
 IPO_PROSPECTUS_PATH = DATA_DIR / "ipo_prospectus.json"  # written by `python -m stocksense ingest-rhp`
+IPO_PIPELINE_PATH = DATA_DIR / "ipo_pipeline.json"  # written daily by `python -m stocksense ipo-pipeline`
 ECONOMY_PATH = DATA_DIR / "economy.json"  # written weekly by `python -m stocksense ingest-india-macro`
 BENCHMARKS_TTL_SECONDS = 5 * 60  # peer quartiles change only when fundamentals do
 
@@ -170,6 +171,11 @@ def load_ipo_prospectus(path: Path = IPO_PROSPECTUS_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_ipo_pipeline(path: Path = IPO_PIPELINE_PATH) -> dict | None:
+    """RHPs filed with SEBI in recent weeks, scanned (backend/data/ipo_pipeline.json)."""
+    return _load_json(path)
+
+
 def _warm(app: FastAPI) -> None:
     try:
         app.state.market.stocks()
@@ -192,6 +198,7 @@ def create_app(
     events: Callable[[], dict | None] | None = None,
     economy: Callable[[], dict | None] | None = None,
     ipo_prospectus: Callable[[], dict | None] | None = None,
+    ipo_pipeline: Callable[[], dict | None] | None = None,
     concalls: Callable[[], dict | None] | None = None,
 ) -> FastAPI:
     @asynccontextmanager
@@ -230,6 +237,7 @@ def create_app(
     app.state.events = events or load_events
     app.state.economy = economy or load_economy
     app.state.ipo_prospectus = ipo_prospectus or load_ipo_prospectus
+    app.state.ipo_pipeline = ipo_pipeline or load_ipo_pipeline
     app.state.concalls = concalls or load_concalls
     app.state.scan_slots = threading.BoundedSemaphore(MAX_CONCURRENT_SCANS)
 
@@ -647,6 +655,13 @@ def create_app(
             open=[i.to_dict() for i in sorted((i for i in issues if i.status == "open"), key=by_date)],
             upcoming=[i.to_dict() for i in sorted((i for i in issues if i.status == "upcoming"), key=by_date)],
         )
+
+    @app.get("/ipos/pipeline", response_model=schemas.IpoPipeline, tags=["ipos"])
+    def ipo_pipeline(request: Request):
+        """Red herring prospectuses filed with SEBI in recent weeks, newest first, each scanned for red flags.
+        From filings only; empty until `ipo-pipeline` has run."""
+        doc = request.app.state.ipo_pipeline() or {}
+        return {"updated_at": doc.get("generated"), "window_days": doc.get("window_days", 45), "issues": doc.get("issues", [])}
 
     @app.get("/ipos/listings", response_model=list[schemas.Listing], tags=["ipos"])
     def ipo_listings(request: Request, days: int = Query(90, ge=1, le=365), board: Literal["mainboard", "sme"] | None = None):
