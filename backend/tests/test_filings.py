@@ -116,3 +116,32 @@ def test_run_deals_keeps_the_trading_day(tmp_path, monkeypatch):
     # rerun the same day: the partition is replaced, not doubled
     ingest_filings.run_deals(lake, fetch=lambda c, kind: BULK if kind == "bulk" else BLOCK)
     assert lake.query("select count(*) from deals").iloc[0, 0] == 3
+
+
+def test_fii_dii_is_retried_and_a_refusal_still_lets_the_deals_in(tmp_path, monkeypatch):
+    lake = Lake(tmp_path)
+    monkeypatch.setattr(ingest_filings, "PAUSE_SECONDS", 0)
+    monkeypatch.setattr(ingest_filings, "FII_DII_RETRY_SECONDS", 0)
+    monkeypatch.setattr(nse_filings, "client", lambda: _Null())
+    calls = []
+
+    def flaky(c):
+        calls.append(1)
+        if len(calls) < 2:
+            raise RuntimeError("403 Forbidden")
+        return FII
+
+    monkeypatch.setattr(nse_filings, "fetch_fii_dii", flaky)
+    assert len(ingest_filings.run_fii_dii(lake, wait=0)) == 2 and len(calls) == 2  # second session worked
+
+    def refused(c):
+        raise RuntimeError("403 Forbidden")
+
+    monkeypatch.setattr(nse_filings, "fetch_fii_dii", refused)
+    for name in ("run_announcements", "run_insider"):
+        monkeypatch.setattr(ingest_filings, name, lambda *a, **k: 0)
+    deals = []
+    monkeypatch.setattr(ingest_filings, "run_deals", lambda lake: deals.append(1) or pd.DataFrame())
+    with pytest.raises(RuntimeError, match="403"):
+        ingest_filings.run(date(2026, 12, 1), date(2026, 12, 3), lake=lake)
+    assert deals == [1]  # the deals were still fetched before the step failed
