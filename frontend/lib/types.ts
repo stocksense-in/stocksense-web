@@ -8,7 +8,7 @@ export type Page =
   | 'screener'
   | 'premium'
   | 'profile'
-  | 'mf'
+  | 'goals'
   | 'learn';
 
 export type MetricKey = 'pe' | 'roe' | 'de' | 'margin' | 'promoter' | 'cagr';
