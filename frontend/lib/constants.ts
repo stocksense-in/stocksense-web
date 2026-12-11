@@ -53,7 +53,7 @@ export const PAGE_TITLES: Record<Page, string> = {
   rhp: 'RHP Scanner',
   mf: 'Mutual Funds',
   learn: 'Learn the Metrics',
-  course: 'Start Here: Learn to Invest',
+  course: 'Learn to Invest',
 };
 
 export const NAV_ITEMS: { id: Page; icon: string; label: string; pro?: boolean }[] = [
