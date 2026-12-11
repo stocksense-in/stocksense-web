@@ -595,3 +595,40 @@ class EconomySeries(BaseModel):
 class Economy(BaseModel):
     as_of: str | None
     series: list[EconomySeries]
+
+
+class SipOutcome(BaseModel):
+    start: str = Field(description="Month of the first instalment, YYYY-MM")
+    xirr: float = Field(description="Yearly return on the SIP's cash flows (0.12 = 12%)")
+    value: int = Field(description="What the units were worth at the end, for `amount` a month (₹)")
+
+
+class SipPeriod(BaseModel):
+    years: int
+    months: int = Field(description="Instalments: 12 a year")
+    invested: int = Field(description="Total put in for `amount` a month (₹)")
+    count: int = Field(description="Start months with a full period of history")
+    median_xirr: float
+    p10_xirr: float = Field(description="One start month in ten did worse than this")
+    p90_xirr: float = Field(description="One start month in ten did better than this")
+    median_value: int
+    p10_value: int
+    p90_value: int
+    worst: SipOutcome
+    best: SipOutcome
+    beat_fd: float = Field(description="Share of start months whose return beat `fd_rate` (0–1)")
+    lost: float = Field(description="Share of start months that ended below the money put in (0–1)")
+    fd_value: int = Field(description="The same instalments compounding at `fd_rate` a year (₹)")
+    windows: list[SipOutcome] = Field(description="Every start month, oldest first")
+
+
+class SipHistory(BaseModel):
+    as_of: str | None = Field(description="Last index close in the data")
+    index: str = "NIFTY 50"
+    includes_dividends: bool = Field(False, description="False: the price index, so dividends are left out")
+    dividend_yield: float | None = Field(None, description="The index's average dividend yield over the data (0.013 = 1.3%)")
+    amount: int = Field(10_000, description="Monthly instalment the values are for (₹); scale linearly for other amounts")
+    fd_rate: float = Field(0.07, description="Fixed-deposit-like yearly return the outcomes are compared with")
+    first_month: str | None = Field(None, description="Earliest start month, YYYY-MM")
+    valued_to: str | None = Field(None, description="Latest valuation day: the first trading day of this month")
+    periods: list[SipPeriod]
