@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Ipo, IpoBoard, Listing } from '@/lib/api';
 import { api, fmtNum, fmtPct, fmtRupees } from '@/lib/api';
+import { IpoPipeline } from './IpoPipeline';
 
 const DEMAND: Record<string, [string, string]> = {
   strong: ['pill pill-g', 'Strong demand'],
@@ -200,6 +201,8 @@ export function IPOPage() {
           )}
         </div>
       </div>
+
+      {boardFilter !== 'sme' && <IpoPipeline />}
     </div>
   );
 }

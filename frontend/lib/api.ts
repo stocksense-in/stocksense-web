@@ -301,6 +301,14 @@ export interface Listing {
   prospectus?: { url: string; flags: ProspectusFlag[] } | null;
 }
 
+/** RHPs filed with SEBI in recent weeks (newest first), each read by the prospectus checker. */
+export interface PipelineFlag extends ProspectusFlag { track_record: string | null }
+export interface PipelineIssue {
+  company: string; filed: string; url: string; price_band: string | null; price_band_url: string | null;
+  pages: number; flags: PipelineFlag[]; clear: number; low: number;
+}
+export interface IpoPipeline { updated_at: string | null; window_days: number; issues: PipelineIssue[] }
+
 /** `track_record`: how past IPOs with this flag did in the six months after listing (null until studied). */
 export interface ScanRule { id: string; title: string; why: string; track_record?: string | null }
 
@@ -393,6 +401,7 @@ export const api = {
   prospectusRules: (signal?: AbortSignal) => get<ScanRule[]>('/prospectus/rules', signal),
   ipos: (signal?: AbortSignal) => get<IpoBoard>('/ipos', signal),
   listings: (signal?: AbortSignal) => get<Listing[]>('/ipos/listings', signal),
+  pipeline: (signal?: AbortSignal) => get<IpoPipeline>('/ipos/pipeline', signal),
   analogues: (signal?: AbortSignal) => get<Analogues>('/geopolitics/analogues', signal),
   analogue: (code: string, signal?: AbortSignal) => get<AnalogueDetail>(`/geopolitics/analogues/${encodeURIComponent(code)}`, signal),
   geopolitics: (events = 12, signal?: AbortSignal) => get<Geopolitics>(`/geopolitics?events=${events}`, signal),
