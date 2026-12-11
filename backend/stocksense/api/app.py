@@ -22,6 +22,7 @@ from .. import analytics, benchmarks, charts, company_news, geo, ipo, rhp
 from .. import dividends as dividends_mod
 from .. import events as events_mod
 from .. import holders as own
+from .. import mf as mf_mod
 from .. import valuation as valuation_mod
 from ..config import DATA_DIR, get_settings
 from ..log import get_logger
@@ -51,11 +52,14 @@ EVENTS_PATH = DATA_DIR / "events.json"  # written daily by `python -m stocksense
 IPO_PROSPECTUS_PATH = DATA_DIR / "ipo_prospectus.json"  # written by `python -m stocksense ingest-rhp`
 IPO_PIPELINE_PATH = DATA_DIR / "ipo_pipeline.json"  # written daily by `python -m stocksense ipo-pipeline`
 ECONOMY_PATH = DATA_DIR / "economy.json"  # written weekly by `python -m stocksense ingest-india-macro`
+MF_PATH = DATA_DIR / "mf.json"  # written daily by `python -m stocksense mf-export`
 BENCHMARKS_TTL_SECONDS = 5 * 60  # peer quartiles change only when fundamentals do
 
 Range = Literal["1d", "5d", "1mo", "6mo", "1y", "5y"]
 SortField = Literal["score", "market_cap", "change_pct", "pe", "roe", "de", "name"]
 CapBand = Literal["large", "mid", "small"]
+FundSort = Literal["return_1y", "return_3y", "return_5y", "rolling_3y_beat_pct", "volatility", "max_drawdown",
+                   "age_years", "name"]
 
 
 def _stock_out(s: Stock) -> schemas.StockOut:
@@ -176,6 +180,11 @@ def load_ipo_pipeline(path: Path = IPO_PIPELINE_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_mf(path: Path = MF_PATH) -> dict | None:
+    """Direct-plan growth funds: returns, risk, category medians, weekly NAVs (backend/data/mf.json)."""
+    return _load_json(path)
+
+
 def _warm(app: FastAPI) -> None:
     try:
         app.state.market.stocks()
@@ -200,6 +209,7 @@ def create_app(
     ipo_prospectus: Callable[[], dict | None] | None = None,
     ipo_pipeline: Callable[[], dict | None] | None = None,
     concalls: Callable[[], dict | None] | None = None,
+    mutual_funds: Callable[[], dict | None] | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -239,6 +249,7 @@ def create_app(
     app.state.ipo_prospectus = ipo_prospectus or load_ipo_prospectus
     app.state.ipo_pipeline = ipo_pipeline or load_ipo_pipeline
     app.state.concalls = concalls or load_concalls
+    app.state.mutual_funds = mutual_funds or load_mf
     app.state.scan_slots = threading.BoundedSemaphore(MAX_CONCURRENT_SCANS)
 
     def market_of(request: Request) -> MarketData:
@@ -682,6 +693,42 @@ def create_app(
             entry = scanned.get(r["symbol"])
             r["prospectus"] = {"url": entry["url"], "flags": entry["flags"]} if entry else None
         return [r for r in rows if board is None or r["board"] == board]
+
+    # ── mutual funds ────────────────────────────────────────────────────────
+
+    @app.get("/mf/categories", response_model=schemas.FundCategories, tags=["mutual funds"])
+    def mf_categories(request: Request):
+        """SEBI fund categories with how many direct-plan growth funds each has and their median returns and risk.
+        From AMFI's public NAVs; empty until `mf-export` has run."""
+        doc = request.app.state.mutual_funds() or {}
+        return {"as_of": doc.get("as_of"), "notes": doc.get("notes", mf_mod.NOTES), "categories": doc.get("categories", [])}
+
+    @app.get("/mf/funds", response_model=schemas.FundList, tags=["mutual funds"])
+    def mf_funds(
+        request: Request,
+        category: str | None = Query(None, description="A category from /mf/categories, e.g. Flexi Cap"),
+        group: str | None = Query(None, description="Equity, Hybrid, Debt, Index Fund, ..."),
+        q: str | None = Query(None, max_length=80, description="Words in the fund's or AMC's name"),
+        sort: FundSort = "return_3y",
+        order: Literal["asc", "desc"] | None = Query(None, description="Default: best first (largest returns, lowest "
+                                                                        "volatility, smallest drawdown, oldest)"),
+        limit: int = Query(50, ge=1, le=500),
+        offset: int = Query(0, ge=0),
+    ):
+        """Direct-plan growth funds, filtered and sorted; funds without the sort figure (too young) come last.
+        Past figures describe what happened, not what will."""
+        doc = request.app.state.mutual_funds() or {}
+        total, funds = mf_mod.find_funds(doc, category=category, group=group, q=q, sort=sort, order=order,
+                                         limit=limit, offset=offset)
+        return {"as_of": doc.get("as_of"), "total": total, "funds": funds}
+
+    @app.get("/mf/funds/{code}", response_model=schemas.FundDetail, tags=["mutual funds"])
+    def mf_fund(request: Request, code: int):
+        """One fund (AMFI scheme code of its direct growth plan) with its weekly NAVs and its category's medians."""
+        detail = mf_mod.fund_detail(request.app.state.mutual_funds(), code)
+        if detail is None:
+            raise HTTPException(404, f"No current direct-plan growth fund with AMFI code {code}.")
+        return detail
 
     # ── prospectus scanner ──────────────────────────────────────────────────
 
