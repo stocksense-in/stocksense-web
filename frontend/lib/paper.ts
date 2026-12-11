@@ -177,16 +177,118 @@ export function valuation(p: Portfolio, prices: Record<string, number | null | u
   };
 }
 
-/** NIFTY 50's change since the portfolio started, from daily closes ([unix seconds, close]):
- *  from the last close before the start to the latest. Null when the history doesn't reach back,
- *  or no session has closed since the start. */
-export function benchmarkSince(points: { t: number; close: number }[], startedAt: string): number | null {
+export interface Close { t: number; close: number } // one daily bar from the API: unix seconds, close
+
+// A daily bar is stamped with the session's date (the API uses the 09:15 IST open); its close is
+// known from 15:30 IST that day. Times here are unix seconds.
+const IST = 5.5 * 3600;
+const istDay = (t: number) => Math.floor((t + IST) / 86_400);
+const closesAt = (day: number) => day * 86_400 - IST + 15.5 * 3600;
+const closeTime = (t: number) => closesAt(istDay(t));
+
+/** NIFTY 50's change since the portfolio started, from daily closes: from the last close before
+ *  the start to the latest. Null when the history doesn't reach back, or no session has closed
+ *  since the start. */
+export function benchmarkSince(points: Close[], startedAt: string): number | null {
   if (points.length < 2) return null;
   const start = Date.parse(startedAt) / 1000;
-  const before = points.filter(x => x.t <= start);
+  const before = points.filter(x => closeTime(x.t) <= start);
   const base = before.length ? before[before.length - 1] : null;
-  if (!base || points[points.length - 1].t <= start) return null;
+  if (!base || closeTime(points[points.length - 1].t) <= start) return null;
   return (points[points.length - 1].close / base.close - 1) * 100;
+}
+
+export interface DayValue {
+  t: number;            // unix seconds: the first trade, then each day's close
+  value: number;        // cash + shares held × that day's close
+  nifty: number | null; // the same starting money put in NIFTY 50 instead
+}
+
+/** The last close known at time `t` (carried over days a stock didn't trade). */
+function closeAt(points: Close[] | null | undefined, t: number): number | null {
+  let found: number | null = null;
+  for (const x of points ?? []) {
+    if (closeTime(x.t) > t) break;
+    if (x.close > 0) found = x.close;
+  }
+  return found;
+}
+
+/** The portfolio's value at each day's close since its first trade, rebuilt from the trade log and
+ *  each traded stock's daily closes; with NIFTY 50 over the same days, starting from the same money.
+ *  The first point is the moment of the first trade. Days on which a held stock has no close yet are
+ *  left out; a day counts once it has closed (`now`). Fewer than two points: nothing to draw yet. */
+export function valueHistory(p: Portfolio, closes: Record<string, Close[] | null | undefined>,
+                             nifty: Close[] | null | undefined, now: Date): DayValue[] {
+  const trades = [...p.trades].sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id - b.id);
+  if (!trades.length) return [];
+  const flow = (t: Trade) => (t.side === 'BUY' ? -(t.qty * t.price + t.charges) : t.qty * t.price - t.charges);
+  const signedQty = (t: Trade) => (t.side === 'BUY' ? t.qty : -t.qty);
+
+  // Where the logged trades start from. The log keeps the last MAX_TRADES, so after trimming, the
+  // cash and shares before the oldest kept trade are worked back from what is held now.
+  let cash = p.startCash;
+  const held: Record<string, number> = {};
+  if (trades[0].id !== 1) {
+    cash = r2(p.cash - trades.reduce((s, t) => s + flow(t), 0));
+    for (const x of p.positions) held[x.symbol] = x.qty;
+    for (const t of trades) held[t.symbol] = (held[t.symbol] ?? 0) - signedQty(t);
+  }
+
+  const worth = (t: number): number | null => {
+    let total = cash;
+    for (const [s, q] of Object.entries(held)) {
+      if (q <= 0) continue;
+      const c = closeAt(closes[s], t);
+      if (c == null) return null;
+      total += q * c;
+    }
+    return r2(total);
+  };
+
+  const t0 = Date.parse(trades[0].at) / 1000;
+  const start = worth(t0);
+  if (start == null) return [];
+  const niftyBase = closeAt(nifty, t0);
+  const out: DayValue[] = [{ t: t0, value: start, nifty: niftyBase == null ? null : start }];
+
+  const days = new Set<number>();
+  for (const pts of [nifty, ...Object.values(closes)]) for (const x of pts ?? []) days.add(istDay(x.t));
+  const end = now.getTime() / 1000;
+  let next = 0;
+  for (const day of [...days].sort((a, b) => a - b)) {
+    const at = closesAt(day);
+    if (at <= t0 || at > end) continue;
+    for (; next < trades.length && Date.parse(trades[next].at) / 1000 <= at; next++) {
+      const t = trades[next];
+      cash = r2(cash + flow(t));
+      held[t.symbol] = (held[t.symbol] ?? 0) + signedQty(t);
+    }
+    const value = worth(at);
+    if (value == null) continue;
+    const n = niftyBase == null ? null : closeAt(nifty, at);
+    out.push({ t: at, value, nifty: n == null || niftyBase == null ? null : r2(start * n / niftyBase) });
+  }
+  return out;
+}
+
+const CSV_HEAD = ['Date (IST)', 'Side', 'Symbol', 'Qty', 'Price (INR)', 'Charges (INR)', 'Profit after charges (INR)', 'Reason'];
+
+function csvCell(v: string | number | null): string {
+  const s = v == null ? '' : String(v);
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** "2026-12-01 10:30" in Indian time, whatever the browser's time zone. */
+function istStamp(iso: string): string {
+  return new Date(Date.parse(iso) + IST * 1000).toISOString().slice(0, 16).replace('T', ' ');
+}
+
+/** The trade log as CSV (RFC 4180: CRLF lines, quoted where a cell has a comma, quote or newline). */
+export function tradesCsv(trades: Trade[]): string {
+  const rows = trades.map(t => [istStamp(t.at), t.side, t.symbol, t.qty, t.price, t.charges, t.pnl,
+                                t.reason === 'stop' ? 'Stop loss' : 'Order']);
+  return [CSV_HEAD, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 
 export interface Mission { id: string; title: string; desc: string; done: boolean; progress: string }
