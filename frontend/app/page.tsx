@@ -6,6 +6,7 @@ import { DashboardPage } from '@/components/sections/DashboardPage';
 import { AnalysisPage } from '@/components/sections/AnalysisPage';
 import type { CompanyTab } from '@/components/sections/AnalysisPage';
 import { CommandBar } from '@/components/ui/CommandBar';
+import { MarketBadge } from '@/components/ui/MarketBadge';
 import { IPOPage } from '@/components/sections/IPOPage';
 import { ScreenerPage } from '@/components/sections/ScreenerPage';
 import { GeoPage } from '@/components/sections/GeoPage';
@@ -69,7 +70,6 @@ export default function StockSensePage({
   const router = useRouter();
   const [inApp, setInApp] = useState(!!initialPage);
   const [activePage, setActivePage] = useState<Page>(initialPage ?? 'dashboard');
-  const today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
   const [navOpen, setNavOpen] = useState(false);  // the sidebar drawer on phones
 
@@ -291,8 +291,7 @@ export default function StockSensePage({
               </div>
               <CommandBar onPage={p => navTo(p)} onCompany={openCompany} />
               <div className="tb-r">
-                <div className="live-badge"><div className="live-dot" />NSE Live</div>
-                <div className="tb-date">{today}</div>
+                <MarketBadge />
                 <button className="btn-ghost" style={{ padding: '5px 12px', fontSize: 10 }} onClick={() => setInApp(false)}>← Home</button>
               </div>
             </div>
