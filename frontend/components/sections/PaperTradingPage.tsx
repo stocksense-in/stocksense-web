@@ -9,6 +9,7 @@ import {
   valueHistory, type Close, type Portfolio,
 } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
+import { practiceParams } from '@/lib/checklist';
 import { PaperValueChart } from '@/components/charts/PaperValueChart';
 
 const REFRESH_MS = 60_000;
@@ -109,6 +110,23 @@ export function PaperTradingPage() {
     }, 200);
     return () => { ctl.abort(); clearTimeout(t); };
   }, [query, picked]);
+
+  // A link such as /paper-trading?s=INFY&q=8 (from "Before you buy") preselects the stock and quantity.
+  // Read after mount, and state is set only once the stock has loaded, so the server HTML still matches.
+  useEffect(() => {
+    const want = practiceParams(new URLSearchParams(window.location.search));
+    if (!want) return;
+    const ctl = new AbortController();
+    api.stock(want.symbol, ctl.signal).then(d => {
+      const s = d?.stock;
+      if (ctl.signal.aborted || !s || s.price == null) return;
+      setPicked(s);
+      setQuery(s.symbol);
+      setQuotes(q => ({ ...q, [s.symbol]: q[s.symbol] ?? s }));
+      if (want.qty) setQty(String(want.qty));
+    });
+    return () => ctl.abort();
+  }, []);
 
   const choose = (s: StockOut) => {
     setPicked(s);
