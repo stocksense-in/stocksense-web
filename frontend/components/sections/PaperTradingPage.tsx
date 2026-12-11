@@ -5,9 +5,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, fmtPct, fmtRupees, type StockOut } from '@/lib/api';
 import {
-  applyStops, benchmarkSince, buy, charges, missions, newPortfolio, sell, stopPrice, valuation, type Portfolio,
+  applyStops, benchmarkSince, buy, charges, missions, newPortfolio, sell, stopPrice, valuation, valueHistory,
+  type Close, type Portfolio,
 } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
+import { PaperValueChart } from '@/components/charts/PaperValueChart';
 
 const REFRESH_MS = 60_000;
 const mono = { fontFamily: 'var(--f-mono)' } as const;
@@ -28,7 +30,8 @@ export function PaperTradingPage() {
   const [qty, setQty] = useState('1');
   const [stop, setStop] = useState('8');
   const [toast, setToast] = useState<{ msg: string; color: string } | null>(null);
-  const [nifty, setNifty] = useState<number | null>(null);
+  const [niftyCloses, setNiftyCloses] = useState<Close[] | null>(null);
+  const [closes, setCloses] = useState<Record<string, Close[] | null>>({});
   const [offline, setOffline] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -76,16 +79,24 @@ export function PaperTradingPage() {
     () => Object.fromEntries(Object.entries(quotes).map(([s, q]) => [s, q.price])) as Record<string, number | null>,
     [quotes]);
 
-  // NIFTY 50 over the same days, for comparison.
+  // Daily closes since the start, for NIFTY 50 and every stock traded (sold ones too: they were
+  // held on some of those days), to compare with the index and draw the value by day.
   const startedAt = portfolio?.startedAt;
+  const traded = useMemo(() => [...new Set((portfolio?.trades ?? []).map(t => t.symbol))].sort().join(','), [portfolio]);
   useEffect(() => {
     if (!startedAt) return;
     const ctl = new AbortController();
-    api.history('NIFTY50', rangeFor(startedAt), ctl.signal).then(h => {
-      if (!ctl.signal.aborted) setNifty(h ? benchmarkSince(h.points, startedAt) : null);
+    const range = rangeFor(startedAt);
+    const symbols = traded ? traded.split(',') : [];
+    Promise.all([api.history('NIFTY50', range, ctl.signal), ...symbols.map(s => api.history(s, range, ctl.signal))]).then(([n, ...rest]) => {
+      if (ctl.signal.aborted) return;
+      setNiftyCloses(n?.points ?? null);
+      setCloses(Object.fromEntries(symbols.map((s, i) => [s, rest[i]?.points ?? null])));
     });
     return () => ctl.abort();
-  }, [startedAt]);
+  }, [startedAt, traded]);
+  const nifty = useMemo(() => (startedAt && niftyCloses ? benchmarkSince(niftyCloses, startedAt) : null), [startedAt, niftyCloses]);
+  const byDay = useMemo(() => (portfolio ? valueHistory(portfolio, closes, niftyCloses, new Date()) : []), [portfolio, closes, niftyCloses]);
 
   // Stock search
   useEffect(() => {
@@ -143,7 +154,8 @@ export function PaperTradingPage() {
   const startOver = () => {
     if (window.confirm('Start again with ₹1,00,000? Your trades and holdings here will be cleared.')) {
       reset();
-      setNifty(null);
+      setNiftyCloses(null);
+      setCloses({});
       say('New portfolio: ₹1,00,000 to practise with.');
     }
   };
@@ -297,6 +309,8 @@ export function PaperTradingPage() {
           )}
         </div>
       </div>
+
+      {p && byDay.length >= 2 && <PaperValueChart series={byDay} />}
 
       {recent.length > 0 && (
         <div className="card" style={{ marginBottom: 12 }}>
