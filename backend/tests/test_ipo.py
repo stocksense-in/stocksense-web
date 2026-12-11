@@ -172,9 +172,13 @@ def test_pipeline_serves_the_scanned_rhps(market):
         {"company": "Monomark Engineering (India) Limited", "filed": "2026-11-23", "url": "https://www.sebi.gov.in/a.html",
          "price_band": "2026-11-28", "price_band_url": "https://www.sebi.gov.in/b.html", "pages": 412, "clear": 7, "low": 1,
          "flags": [{"id": "losses", "title": "Has been making losses", "severity": "high", "summary": "Losses in 2 of 3 years.",
-                    "track_record": "In 436 IPOs ..."}]}]}
+                    "track_record": "In 436 IPOs ..."}]},
+        {"company": "TCS Ltd", "filed": "2026-11-12", "url": "https://www.sebi.gov.in/c.html", "price_band": None,
+         "price_band_url": None, "pages": 300, "clear": 9, "low": 0, "flags": []}]}
     body = TestClient(create_app(market=market, nse=FakeNse(), ipo_pipeline=lambda: doc)).get("/ipos/pipeline").json()
     assert body["updated_at"] == "2026-12-12T02:00:00+00:00" and body["window_days"] == 45
     assert body["issues"][0]["flags"][0]["track_record"].startswith("In 436")
+    # a company we now track has listed ("TCS Limited" in the fixture); the other hasn't
+    assert [i["symbol"] for i in body["issues"]] == [None, "TCS"]
     empty = TestClient(create_app(market=market, nse=FakeNse(), ipo_pipeline=lambda: None)).get("/ipos/pipeline").json()
     assert empty == {"updated_at": None, "window_days": 45, "issues": []}

@@ -2,17 +2,27 @@
 // Red herring prospectuses filed with SEBI in recent weeks, each read by the prospectus checker
 // before the issue opens. Everything here comes from SEBI's public register (ipo-pipeline job).
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { api, type IpoPipeline as Pipeline, type PipelineIssue } from '@/lib/api';
 
 const day = (s: string | null) => (s ? new Date(s + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '');
 
 function Issue({ i }: { i: PipelineIssue }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const high = i.flags.filter(f => f.severity === 'high').length;
   return (
     <div className="card" style={{ marginBottom: 8, padding: '12px 14px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--cream)' }}>{i.company}</div>
+        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--cream)' }}>
+          {i.company}
+          {i.symbol && (
+            <button className="pill pill-g" style={{ fontSize: 8, marginLeft: 8, cursor: 'pointer', verticalAlign: 'middle' }}
+              onClick={() => router.push(`/analysis?s=${encodeURIComponent(i.symbol ?? '')}`)} title="It has listed: open its analysis">
+              Listed · {i.symbol} →
+            </button>
+          )}
+        </div>
         <div style={{ fontSize: 9.5, color: 'var(--cream-mute)', fontFamily: 'var(--f-mono)' }}>
           RHP {day(i.filed)}
           {i.price_band && <> · <a href={i.price_band_url ?? undefined} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', textDecoration: 'none' }}>price band {day(i.price_band)} ↗</a></>}
@@ -65,6 +75,8 @@ export function IpoPipeline() {
   }, []);
 
   if (!doc || doc.issues.length === 0) return null;
+  const coming = doc.issues.filter(i => !i.symbol);
+  const listed = doc.issues.filter(i => i.symbol);
   return (
     <div style={{ marginTop: 16 }}>
       <div className="ct" style={{ marginBottom: 3 }}>Filed with SEBI · read before they open</div>
@@ -73,7 +85,13 @@ export function IpoPipeline() {
         usually opens within a few weeks of filing, and a price-band filing means it&apos;s days away. Each prospectus has
         been read by the same checker as the RHP scanner.
       </div>
-      {doc.issues.map(i => <Issue key={i.company + i.filed} i={i} />)}
+      {coming.map(i => <Issue key={i.company + i.filed} i={i} />)}
+      {listed.length > 0 && (
+        <>
+          <div className="ct" style={{ margin: '14px 0 8px' }}>Filed in the same weeks, now listed · {listed.length}</div>
+          {listed.map(i => <Issue key={i.company + i.filed} i={i} />)}
+        </>
+      )}
     </div>
   );
 }
