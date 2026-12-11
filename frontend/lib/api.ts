@@ -306,6 +306,8 @@ export interface PipelineFlag extends ProspectusFlag { track_record: string | nu
 export interface PipelineIssue {
   company: string; filed: string; url: string; price_band: string | null; price_band_url: string | null;
   pages: number; flags: PipelineFlag[]; clear: number; low: number;
+  /** NSE symbol once it has listed and StockSense tracks it */
+  symbol?: string | null;
 }
 export interface IpoPipeline { updated_at: string | null; window_days: number; issues: PipelineIssue[] }
 

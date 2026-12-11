@@ -505,6 +505,7 @@ class PipelineIssue(BaseModel):
     flags: list[PipelineFlag] = Field(description="Medium and high findings of the prospectus checker")
     clear: int = Field(description="Checks that found nothing")
     low: int = Field(description="Low-severity findings, not listed")
+    symbol: str | None = Field(None, description="NSE symbol once the company has listed and StockSense tracks it")
 
 
 class IpoPipeline(BaseModel):

@@ -28,7 +28,7 @@ from ..log import get_logger
 from ..market import MarketData, Stock, TTLCache
 from ..scoring import GUIDE, WEIGHTS, healthy_range, score_stock
 from ..sectors import SECTOR_LABELS
-from ..sources import chart, news, nse_ipo
+from ..sources import chart, news, nse_ipo, sebi_offers
 from . import schemas
 
 log = get_logger(__name__)
@@ -661,7 +661,15 @@ def create_app(
         """Red herring prospectuses filed with SEBI in recent weeks, newest first, each scanned for red flags.
         From filings only; empty until `ipo-pipeline` has run."""
         doc = request.app.state.ipo_pipeline() or {}
-        return {"updated_at": doc.get("generated"), "window_days": doc.get("window_days", 45), "issues": doc.get("issues", [])}
+        issues = [dict(i) for i in doc.get("issues", [])]
+        if issues:  # mark the ones that have since listed, by company name
+            try:
+                tracked = {sebi_offers.name_key(s.name): s.symbol for s in market_of(request).stocks() if s.name}
+            except Exception:  # prices unavailable: show the filings without listing status
+                tracked = {}
+            for i in issues:
+                i["symbol"] = tracked.get(sebi_offers.name_key(i["company"]))
+        return {"updated_at": doc.get("generated"), "window_days": doc.get("window_days", 45), "issues": issues}
 
     @app.get("/ipos/listings", response_model=list[schemas.Listing], tags=["ipos"])
     def ipo_listings(request: Request, days: int = Query(90, ge=1, le=365), board: Literal["mainboard", "sme"] | None = None):
