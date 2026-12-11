@@ -80,9 +80,24 @@ def run_insider(lake: Lake, start: date, end: date, pause: float = PAUSE_SECONDS
                  nse_filings.insider_frame, "insider_trades", "disclosed_at", start, end, pause)
 
 
-def run_fii_dii(lake: Lake, today: date | None = None) -> pd.DataFrame:
-    with nse_filings.client() as c:
-        rows = nse_filings.fetch_fii_dii(c)
+FII_DII_ATTEMPTS = 3
+FII_DII_RETRY_SECONDS = 30.0
+
+
+def run_fii_dii(lake: Lake, today: date | None = None, attempts: int = FII_DII_ATTEMPTS,
+                wait: float = FII_DII_RETRY_SECONDS) -> pd.DataFrame:
+    """Today's provisional FII/DII flows. NSE serves only the latest day, so a refusal (403) is
+    retried with a fresh session before giving up: a day not fetched is a day missing for good."""
+    for attempt in range(1, attempts + 1):
+        try:
+            with nse_filings.client() as c:
+                rows = nse_filings.fetch_fii_dii(c)
+            break
+        except Exception as exc:
+            if attempt == attempts:
+                raise
+            log.warning(f"FII/DII: attempt {attempt} failed ({exc}); retrying in {wait:.0f} s")
+            time.sleep(wait)
     folder = lake.raw_dir("nse_fii_dii", today or date.today())
     (folder / "fii_dii.json").write_text(json.dumps(rows), encoding="utf-8")
     df = nse_filings.fii_dii_frame(rows)
@@ -118,13 +133,20 @@ def run(start: date | None = None, end: date | None = None, lake: Lake | None = 
     start, end = start or START, end or date.today()
     log.info(f"announcements: {run_announcements(lake, start, end)} rows written")
     log.info(f"insider trades: {run_insider(lake, start, end)} rows written")
-    df = run_fii_dii(lake)
-    log.info(f"FII/DII: {len(df)} rows for {', '.join(sorted({str(d.date()) for d in df['date']}))}")
+    fii_dii_error = None
+    try:
+        df = run_fii_dii(lake)
+        log.info(f"FII/DII: {len(df)} rows for {', '.join(sorted({str(d.date()) for d in df['date']}))}")
+    except Exception as exc:  # fetch the deals anyway, then fail the step so the lost day shows
+        fii_dii_error = exc
+        log.warning(f"FII/DII: not fetched ({exc}); today's flows are lost")
     try:  # a missing deals file shouldn't fail the announcements already saved
         deals = run_deals(lake)
         log.info(f"deals: {len(deals)} bulk/block deals" + (f" on {deals['date'].max():%Y-%m-%d}" if len(deals) else ""))
     except Exception as exc:
         log.warning(f"deals: not fetched ({exc}); the next run tries again, but that day's deals are lost")
+    if fii_dii_error is not None:
+        raise fii_dii_error
 
 
 def show(symbol: str, since: date | None = None, limit: int = 20, lake: Lake | None = None) -> None:
