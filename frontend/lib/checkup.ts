@@ -371,8 +371,8 @@ export function fundVerdict(held: Fund, kind: FundKind, ranked: FundPick[], show
     if (q.style === 'passive') {
       const best = ranked[0].fund.return_3y;
       detail = idx === 0
-        ? ` Its ${pct(held.return_3y)} a year over 3 years is the best of them; trackers of one index differ mainly in cost.`
-        : ` ${pct(held.return_3y)} a year over 3 years against ${pct(best)} for the best: trackers of one index differ mainly in cost.`;
+        ? ` Its ${pct(held.return_3y, 2)} a year over 3 years is the best of them; trackers of one index differ mainly in cost.`
+        : ` ${pct(held.return_3y, 2)} a year over 3 years against ${pct(best, 2)} for the best: trackers of one index differ mainly in cost.`;
     } else {
       detail = ` ${ranked[idx].reason}.`;
     }
@@ -400,7 +400,7 @@ export function ordinal(n: number): string {
   return `${n}${s}`;
 }
 
-const pct = (v: number | null) => (v == null ? '—' : `${v.toFixed(1)}%`);
+const pct = (v: number | null, d = 1) => (v == null ? '—' : `${v.toFixed(d)}%`);
 
 function round2(x: number): number {
   return Math.round(x * 100) / 100;

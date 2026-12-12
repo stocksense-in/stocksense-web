@@ -252,7 +252,7 @@ test('fund verdicts reuse pickFunds: rank among those that pass, listed when in 
   const ix = fundKind({ group: 'Index Fund', category: 'Index Fund (Equity)', tracks: 'NIFTY 50' }, FUND_QUERIES)!;
   const trackers = [fund(10, { return_3y: 12.1 }), fund(11, { return_3y: 11.6 })];
   const v = fundVerdict(trackers[1], ix, pickFunds(trackers, ix.query, 2), SHOW, MIN_PERIODS);
-  assert.match(v.why, /11\.6% a year over 3 years against 12\.1% for the best/);
+  assert.match(v.why, /11\.60% a year over 3 years against 12\.10% for the best/);
   // A kind the planner doesn't suggest is never "listed".
   const lc = fundKind({ group: 'Equity', category: 'Large Cap', tracks: null }, FUND_QUERIES)!;
   const one = [fund(20, { category: 'Large Cap' })];
