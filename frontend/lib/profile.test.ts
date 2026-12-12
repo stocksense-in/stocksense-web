@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { type Candidate, defaultProfile, fits, notes, parse, pick, type Profile, queries, reasons, sizing } from './profile.ts';
+import { type Candidate, defaultProfile, fits, notes, parse, pick, type Profile, queries, reasons, removal, sizing } from './profile.ts';
 
 const profile = (over: Partial<Profile> = {}): Profile => ({ ...defaultProfile(), ...over });
 const stock = (symbol: string, over: Partial<Candidate> = {}): Candidate => ({
@@ -75,4 +75,17 @@ test('parse rejects anything malformed', () => {
   for (const bad of [null, '', '{', '{"version":2}', JSON.stringify({ ...p, risk: 'yolo' }), JSON.stringify({ ...p, capital: -1 })]) {
     assert.equal(parse(bad), null, String(bad));
   }
+});
+
+test('removal: the nearest check from RULES that would drop a stock, with its figure now', () => {
+  const p = profile({ risk: 'moderate' });
+  const r = removal(stock('A', { score: 62, market_cap: 45_000, de: 0.4 }), p);
+  // Score 62 is 13% above 55, market value 50% above ₹30,000 crore, debt 60% under the 1× line.
+  assert.deepEqual(r.map(x => [x.check, x.now, x.threshold]), [['score', 62, 55], ['market_cap', 45_000, 30_000], ['de', 0.4, 1]]);
+  assert.equal(r[0].rule, 'its score falls below 55 (now 62)');
+  assert.equal(r[1].rule, 'its market value falls below ₹30,000 crore (now ₹45,000 crore)');
+  assert.equal(r[2].rule, 'its debt rises above 1× equity (now 0.40×)');
+  assert.deepEqual(removal(stock('B', { sector: 'bank', de: 8 }), p).map(x => x.check), ['score', 'market_cap']); // lenders: no debt line
+  assert.ok(!removal(stock('C', { de: 3 }), profile({ risk: 'aggressive' })).some(x => x.check === 'de'));
+  assert.equal(pick([stock('D', { score: 62, market_cap: 45_000, de: 0.4 })], p)[0].removal[0].check, 'score');
 });
