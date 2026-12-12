@@ -38,6 +38,8 @@ const fy = (y: number) => `FY${String(y).slice(-2)}`;
 const num = (v: number, digits = 1) => v.toLocaleString('en-IN', { maximumFractionDigits: digits });
 const month = (iso: string) => new Date(iso.slice(0, 10) + 'T00:00:00').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
 const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+/** "Return on equity" → "return on equity", but "P/E ratio" and "(3-yr CAGR)" stay as they are. */
+const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 const part = (score: ScoreDetail, metric: string) => score.breakdown.find(p => p.metric === metric) ?? null;
 
 /** Is the business making money? The last three fiscal years, and the last four quarters. */
@@ -203,7 +205,7 @@ export function scoreCheck(score: ScoreDetail): Check {
   const base = { id: 'score' as const, question: 'What the score says' };
   const v = score.value;
   if (v == null) return { ...base, status: 'na', figure: `${score.coverage} metrics`, reason: score.coverage_note ?? 'Not enough data to score this company.' };
-  const weak = score.breakdown.filter(p => p.value != null && p.verdict?.toLowerCase() === 'weak').map(p => p.label.toLowerCase());
+  const weak = score.breakdown.filter(p => p.value != null && p.verdict?.toLowerCase() === 'weak').map(p => lowerFirst(p.label));
   const figure = `${v}/100${score.verdict ? ` (${score.verdict})` : ''} · ${score.coverage} metrics against sector peers`;
   const weakText = weak.length ? ` Weakest: ${list(weak)}.` : '';
   if (v >= 65) return { ...base, status: 'pass', figure, reason: `Strong fundamentals against its sector peers.${weakText}` };

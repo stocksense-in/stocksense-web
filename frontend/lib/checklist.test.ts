@@ -167,9 +167,11 @@ test('size: bands by market cap', () => {
 
 test('score: bands and the weakest metrics', () => {
   assert.equal(scoreCheck(score({ value: 72 })).status, 'pass');
-  const fair = scoreCheck(score({ breakdown: [scorePart('cagr', 3, 14, { verdict: 'weak' }), scorePart('roe', 30, 12, { verdict: 'strong' })] }));
+  const fair = scoreCheck(score({ breakdown: [scorePart('cagr', 3, 14, { verdict: 'weak', label: 'Revenue growth (3-yr CAGR)' }), scorePart('roe', 30, 12, { verdict: 'strong' })] }));
   assert.equal(fair.status, 'watch');
-  assert.match(fair.reason, /Weakest: revenue growth\./);
+  assert.match(fair.reason, /Weakest: revenue growth \(3-yr CAGR\)\./);
+  const weak = scoreCheck(score({ value: 41, breakdown: [scorePart('pe', 19, 9, { verdict: 'weak' }), scorePart('roe', 11, 13, { verdict: 'weak' })] }));
+  assert.match(weak.reason, /Weakest: P\/E ratio and return on equity\./);
   assert.equal(scoreCheck(score({ value: 41 })).status, 'fail');
   assert.equal(scoreCheck(score({ value: null, coverage_note: 'Not enough data.' })).reason, 'Not enough data.');
 });
