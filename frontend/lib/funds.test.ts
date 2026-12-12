@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { FUND_QUERIES, type Fund, pickFunds, rule } from './funds.ts';
+import { dropOut, FUND_QUERIES, type Fund, nextInLine, pickFunds, rule } from './funds.ts';
 import { categories } from './goals.ts';
 
 const fund = (code: number, over: Partial<Fund> = {}): Fund => ({
@@ -29,7 +29,7 @@ test('managed funds: enough history and periods, then consistency, then 5-year r
     fund(2, { rolling_3y_beat_pct: 70, return_5y: 18 }),
     fund(3, { rolling_3y_beat_pct: 100, rolling_3y_periods: 20 }), // too few periods
     fund(4, { rolling_3y_beat_pct: 100, age_years: 3.9 }),          // too young
-    fund(5, { rolling_3y_beat_pct: 40 }),
+    fund(5, { rolling_3y_beat_pct: 40 }),                           // behind the median more often than not
     fund(6, { rolling_3y_beat_pct: 55 }),
   ], q);
   assert.deepEqual(picks.map(p => p.fund.code), [2, 1, 6]);
@@ -59,4 +59,80 @@ test('debt funds: consistency, then the steadiest', () => {
   assert.deepEqual(tied.map(p => p.fund.code), [2, 1]); // a full tie falls to the 3-year return
   assert.match(rule(FUND_QUERIES['Liquid Fund']), /steadiest/);
   assert.match(rule(FUND_QUERIES['Index Fund (NIFTY 50)']), /mostly cost/);
+});
+
+test('managed and debt funds must beat their category median in more than half of the periods', () => {
+  const q = FUND_QUERIES['Mid Cap Fund'];
+  const picks = pickFunds([fund(1, { rolling_3y_beat_pct: 55 }), fund(2, { rolling_3y_beat_pct: 50 }), fund(3, { rolling_3y_beat_pct: 49 })], q);
+  assert.deepEqual(picks.map(p => p.fund.code), [1]);
+  // Nothing else passes, so the only thing that would remove it is the half-way line itself.
+  assert.equal(picks[0].next, null);
+  assert.deepEqual(picks[0].removal, [{
+    metric: 'rolling_3y_beat_pct', now: 55, threshold: 50,
+    rule: 'it beats the typical Mid Cap fund in half or fewer of its 3-year periods (now 55%)',
+  }]);
+  assert.match(rule(q), /more than half/);
+});
+
+test('what would remove a managed fund: falling behind the next fund in line', () => {
+  const picks = pickFunds([
+    fund(1, { rolling_3y_beat_pct: 98.9, return_5y: 12 }),
+    fund(2, { rolling_3y_beat_pct: 95, return_5y: 14 }),
+    fund(3, { rolling_3y_beat_pct: 90.7, return_5y: 15 }),
+    fund(4, { rolling_3y_beat_pct: 90.7, return_5y: 13.5 }), // next in line: level with 3 on consistency
+    fund(5, { rolling_3y_beat_pct: 70 }),
+  ], FUND_QUERIES['Flexi Cap Fund']);
+  assert.deepEqual(picks.map(p => p.fund.code), [1, 2, 3]);
+  assert.equal(picks[0].next?.code, 4);
+  // Fund 1 leads on the first check, so only that one matters: below 90.7% fund 4 passes it.
+  assert.deepEqual(picks[0].removal.map(r => [r.metric, r.now, r.threshold]), [['rolling_3y_beat_pct', 98.9, 90.7]]);
+  assert.equal(picks[0].removal[0].rule, 'it beats the typical Flexi Cap fund in under 90.7% of its 3-year periods (now 98.9%)');
+  // Fund 3 is level on consistency, so any slip there removes it, and so does a 5-year return under fund 4's.
+  assert.deepEqual(picks[2].removal.map(r => [r.metric, r.now, r.threshold]),
+    [['rolling_3y_beat_pct', 90.7, 90.7], ['return_5y', 15, 13.5]]);
+  assert.equal(picks[2].removal[1].rule, 'its 5-year return falls below 13.5% a year (now 15%)');
+});
+
+test('what would remove a debt fund: consistency, then swings, then 3-year return against the next in line', () => {
+  // Liquid funds today: every leader beats the median in all periods, so steadiness separates them.
+  const picks = pickFunds([
+    fund(1, { rolling_3y_beat_pct: 100, volatility: 0.19, return_3y: 6.95 }),
+    fund(2, { rolling_3y_beat_pct: 100, volatility: 0.21, return_3y: 6.96 }),
+    fund(3, { rolling_3y_beat_pct: 100, volatility: 0.21, return_3y: 6.96 }),
+    fund(4, { rolling_3y_beat_pct: 100, volatility: 0.21, return_3y: 6.94 }),
+  ], FUND_QUERIES['Liquid Fund']);
+  assert.deepEqual(picks.map(p => p.fund.code), [1, 2, 3]);
+  assert.deepEqual(picks[0].removal.map(r => r.rule), [
+    'it beats the typical Liquid fund in under 100% of its 3-year periods (now 100%)',
+    'its swings grow past 0.21% a year (now 0.19%)',
+  ]);
+  assert.deepEqual(picks[2].removal.map(r => [r.metric, r.now, r.threshold]),
+    [['rolling_3y_beat_pct', 100, 100], ['volatility', 0.21, 0.21], ['return_3y', 6.96, 6.94]]);
+  assert.equal(dropOut(picks[0], FUND_QUERIES['Liquid Fund']), 'Would drop out if it beats the typical Liquid fund in under 100% '
+    + 'of its 3-year periods (now 100%); or if its swings grow past 0.21% a year (now 0.19%).');
+  assert.equal(nextInLine(picks[0].next!, FUND_QUERIES['Liquid Fund']),
+    'Next in line: Fund 4, ahead of the typical fund in 100% of 3-year periods.');
+  // Level with the next fund on every figure: the order between them is the data's, so any slip swaps them.
+  const level = pickFunds([fund(1, { rolling_3y_beat_pct: 100, volatility: 0.21, return_3y: 6.96 }),
+    fund(2, { rolling_3y_beat_pct: 100, volatility: 0.21, return_3y: 6.96 })], FUND_QUERIES['Liquid Fund'], 1);
+  assert.equal(level[0].removal.length, 3);
+  assert.match(dropOut(level[0], FUND_QUERIES['Liquid Fund']), /any slip: the next fund in line is level with it on every figure/);
+});
+
+test('what would remove an index tracker: a 3-year return below the next tracker in line', () => {
+  const nifty = (code: number, return_3y: number, age_years = 8) =>
+    fund(code, { tracks: 'NIFTY 50', return_3y, age_years, rolling_3y_beat_pct: 0 });
+  const q = FUND_QUERIES['Index Fund (NIFTY 50)'];
+  const picks = pickFunds([nifty(1, 8.33), nifty(2, 8.32, 12), nifty(3, 8.32), nifty(4, 8.31), nifty(5, 9, 2)], q);
+  assert.deepEqual(picks.map(p => p.fund.code), [1, 2, 3]); // 5 is too young; 2 is older than 3
+  assert.equal(picks[2].next?.code, 4);
+  assert.deepEqual(picks.map(p => p.removal.map(r => [r.metric, r.now, r.threshold])), [
+    [['return_3y', 8.33, 8.31]], [['return_3y', 8.32, 8.31]], [['return_3y', 8.32, 8.31]],
+  ]);
+  assert.equal(picks[2].removal[0].rule, 'its 3-year return falls below 8.31% a year (now 8.32%)');
+  assert.equal(nextInLine(picks[2].next!, q), 'Next in line: Fund 4, 8.31% a year over 3 years.');
+  // With no other tracker old enough, nothing in today's data would replace one.
+  const few = pickFunds([nifty(1, 8.33), nifty(2, 8.32)], q);
+  assert.deepEqual(few.map(p => [p.removal.length, p.next]), [[0, null], [0, null]]);
+  assert.match(dropOut(few[0], q), /^Nothing in line would replace it/);
 });
