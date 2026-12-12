@@ -107,7 +107,30 @@ export function sizing(p: Profile): { holdings: number; perStock: number } {
   return { holdings, perStock: Math.floor(p.capital / holdings) };
 }
 
-export interface Match<T extends Candidate> { stock: T; reasons: string[]; shares: number }
+export interface Match<T extends Candidate> { stock: T; reasons: string[]; shares: number; removal: Removal[] }
+
+/** A check from RULES that would take a listed stock off: its figure now, the line, and how close
+ *  (`room`, the distance as a share of the line). Nearest first. */
+export interface Removal { check: 'score' | 'market_cap' | 'de'; now: number; threshold: number; room: number; rule: string }
+
+export function removal(s: Candidate, p: Profile): Removal[] {
+  const r = RULES[p.risk];
+  const crore = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')} crore`;
+  const out: Removal[] = [];
+  if (s.score != null) {
+    out.push({ check: 'score', now: s.score, threshold: r.minScore, room: (s.score - r.minScore) / r.minScore,
+      rule: `its score falls below ${r.minScore} (now ${s.score})` });
+  }
+  if (s.market_cap != null) {
+    out.push({ check: 'market_cap', now: s.market_cap, threshold: r.minCap, room: (s.market_cap - r.minCap) / r.minCap,
+      rule: `its market value falls below ${crore(r.minCap)} (now ${crore(s.market_cap)})` });
+  }
+  if (r.maxDe != null && s.de != null && !(s.sector && LENDERS.has(s.sector))) {
+    out.push({ check: 'de', now: s.de, threshold: r.maxDe, room: (r.maxDe - s.de) / r.maxDe,
+      rule: `its debt rises above ${r.maxDe}× equity (now ${s.de.toFixed(2)}×)` });
+  }
+  return out.sort((a, b) => a.room - b.room);
+}
 
 /** The best-scoring stocks that fit, taking turns across sectors so one sector can't fill the list,
  *  then shown best score first. */
@@ -127,7 +150,9 @@ export function pick<T extends Candidate>(results: T[], p: Profile, limit = 12):
   }
   out.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
   const { perStock } = sizing(p);
-  return out.map(stock => ({ stock, reasons: reasons(stock), shares: stock.price ? Math.floor(perStock / stock.price) : 0 }));
+  return out.map(stock => ({
+    stock, reasons: reasons(stock), shares: stock.price ? Math.floor(perStock / stock.price) : 0, removal: removal(stock, p),
+  }));
 }
 
 /** Plain reasons from the numbers, strongest first. */

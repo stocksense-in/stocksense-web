@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, fmtRupees } from '@/lib/api';
-import { FUND_QUERIES, pickFunds, rule, type Fund, type FundQuery, type Pick } from '@/lib/funds';
+import { dropOut, FUND_QUERIES, nextInLine, pickFunds, rule, type Fund, type FundQuery, type Pick } from '@/lib/funds';
 
 // One request per kind of fund, shared by every goal card that shows it.
 const cache = new Map<string, Promise<Fund[] | null>>();
@@ -43,7 +43,7 @@ export function FundPicks({ kind }: { kind: string }) {
           {picks === undefined && <div style={{ fontSize: 10, color: 'var(--cream-mute)' }}>Loading funds…</div>}
           {picks === null && <div style={{ fontSize: 10, color: 'var(--red)' }}>Fund data can&apos;t be reached right now.</div>}
           {picks?.length === 0 && <div style={{ fontSize: 10, color: 'var(--cream-mute)' }}>No fund of this kind has enough history yet.</div>}
-          {picks?.map(({ fund: f, reason }) => (
+          {picks?.map(({ fund: f, reason }, i) => (
             <div key={f.code} style={{ background: 'var(--s2)', borderRadius: 5, padding: '7px 10px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', fontSize: 11 }}>
                 <Link href={`/funds?code=${f.code}`} title="Open this fund: NAV chart and every figure explained" style={{ color: 'var(--cream)', fontWeight: 700, textDecoration: 'none' }}>{f.name}</Link>
@@ -55,10 +55,12 @@ export function FundPicks({ kind }: { kind: string }) {
                 {reason}. {f.age_years != null && `${Math.floor(f.age_years)} years old`}
                 {f.min_investment != null && ` · from ${fmtRupees(f.min_investment, 0)}`}
               </div>
+              <div style={{ fontSize: 9.5, color: 'var(--cream-dim)', marginTop: 2, lineHeight: 1.5 }}>{dropOut(picks[i], q)}</div>
             </div>
           ))}
           {picks && picks.length > 0 && (
             <div style={{ fontSize: 9, color: 'var(--cream-mute)', lineHeight: 1.5 }}>
+              {picks[0].next && <>{nextInLine(picks[0].next, q)} </>}
               How these were chosen: {rule(q)} Direct plans, growth option, returns after the fund&apos;s costs; costs
               themselves aren&apos;t listed yet. Past returns don&apos;t promise future ones, and this is not advice to buy.
             </div>

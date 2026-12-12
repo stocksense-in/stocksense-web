@@ -237,8 +237,12 @@ with their reasons shown, never tips; the site stays educational, not SEBI-regis
   amount. *Accept:* every pick shows why it passed and what would remove it.
   *Funds started 12 Dec: each kind of fund on a goal opens the three that pass (`lib/funds.ts`): 5+ years and
   most often ahead of the category median for managed funds, cost-driven 3-year return for index trackers,
-  consistency then steadiness for debt. Still to do: expense ratios (no plain AMFI file yet), and saying what
-  would remove a pick.*
+  consistency then steadiness for debt. 12 Dec: every pick now says what would remove it. Funds: the figure
+  where the next fund in line would overtake it (e.g. "beats the typical Flexi Cap fund in under 90.7% of its
+  3-year periods (now 98.9%)"), with the next fund named; managed and debt funds must also beat the category
+  median in more than half of the periods. Stocks on Niche Stocks: the nearest of the profile's score, size and
+  debt lines (e.g. "score falls below 55 (now 62)") and what the per-stock amount buys at today's price.
+  Still to do: expense ratios (no plain AMFI file yet).*
   *12 Dec: `/invest` turns an amount (once or monthly) into a plan: the emergency fund first, the planner's mix
   over the kinds of fund (index fund as the core), the fund for each part that passes the checks and meets its
   minimum, and direct stocks sized to the amount from the profile's screens (`lib/invest.ts`).*
