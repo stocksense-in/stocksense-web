@@ -199,7 +199,7 @@ export default function StockSensePage({
                 <div className="tw-text">{twDisp}<span className="tw-cursor" /></div>
               </div>
               <div className="btns">
-                <button className="btn-primary" onClick={() => enter('paper')}><span>Start Paper Trading ↗</span></button>
+                <button className="btn-primary" onClick={() => enter('course')}><span>Start here: learn to invest ↗</span></button>
                 <button className="btn-outline" onClick={() => enter('analysis')}><span>Analyse a Stock →</span></button>
               </div>
             </div>
@@ -238,8 +238,8 @@ export default function StockSensePage({
               ))}
 
               <div className="timeline-cta">
-                <button className="btn-primary" onClick={() => enter('analysis')}><span>Start for free →</span></button>
-                <div className="timeline-cta-note">No account needed to analyse your first stock.</div>
+                <button className="btn-primary" onClick={() => enter('course')}><span>Start for free →</span></button>
+                <div className="timeline-cta-note">No account needed: nine short lessons, then plan your goals and practise with virtual money.</div>
               </div>
             </div>
           </section>
