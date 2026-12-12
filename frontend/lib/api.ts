@@ -3,6 +3,7 @@
 // Every fetcher returns null when the API is unreachable or has no data, so panels
 // can hide themselves instead of breaking the page.
 
+import type { FundQuote } from './checkup';
 import type { Fund } from './funds';
 import { parseTime } from './market';
 
@@ -445,8 +446,10 @@ export const api = {
   ipos: (signal?: AbortSignal) => get<IpoBoard>('/ipos', signal),
   listings: (signal?: AbortSignal) => get<Listing[]>('/ipos/listings', signal),
   pipeline: (signal?: AbortSignal) => get<IpoPipeline>('/ipos/pipeline', signal),
-  mfFunds: (q: { category?: string; tracks?: string; sort?: string; order?: 'asc' | 'desc'; limit?: number }, signal?: AbortSignal) =>
+  mfFunds: (q: { category?: string; tracks?: string; q?: string; sort?: string; order?: 'asc' | 'desc'; limit?: number }, signal?: AbortSignal) =>
     get<{ as_of: string; total: number; funds: Fund[] }>(`/mf/funds${qs(q)}`, signal),
+  /** One fund with its latest NAV (the weekly NAVs it also returns aren't typed here). */
+  mfFund: (code: number, signal?: AbortSignal) => get<FundQuote>(`/mf/funds/${encodeURIComponent(String(code))}`, signal),
   analogues: (signal?: AbortSignal) => get<Analogues>('/geopolitics/analogues', signal),
   analogue: (code: string, signal?: AbortSignal) => get<AnalogueDetail>(`/geopolitics/analogues/${encodeURIComponent(code)}`, signal),
   geopolitics: (events = 12, signal?: AbortSignal) => get<Geopolitics>(`/geopolitics?events=${events}`, signal),
