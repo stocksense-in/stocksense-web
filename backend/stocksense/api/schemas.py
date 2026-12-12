@@ -597,6 +597,71 @@ class Economy(BaseModel):
     series: list[EconomySeries]
 
 
+class FundMedians(BaseModel):
+    return_1y: float | None = Field(description="Median 1-year return of the category's current funds, %")
+    return_3y: float | None = Field(description="Median 3-year CAGR, %")
+    return_5y: float | None = Field(description="Median 5-year CAGR, %")
+    rolling_3y_beat_pct: float | None = Field(description="Median share of rolling 3-year periods beating the category median, %")
+    volatility: float | None = Field(description="Median annualised volatility of weekly returns over 3 years, %")
+    max_drawdown: float | None = Field(description="Median worst fall from a peak, % (negative)")
+
+
+class FundCategory(BaseModel):
+    group: str = Field(description="Equity, Hybrid, Debt, Index Fund, Solution Oriented, Fund of Funds or Life Cycle")
+    category: str = Field(description="SEBI category, one name for AMFI's old and new spellings")
+    funds: int = Field(description="Current direct-plan growth funds in it")
+    median: FundMedians
+
+
+class FundCategories(BaseModel):
+    as_of: str | None = Field(description="Latest NAV date")
+    notes: dict[str, str] = Field(description="What each figure means, in plain words")
+    categories: list[FundCategory]
+
+
+class FundSummary(BaseModel):
+    code: int = Field(description="AMFI scheme code of the direct plan's growth option")
+    name: str
+    amc: str | None
+    group: str
+    category: str
+    tracks: str | None = Field(None, description="What a passive fund follows (NIFTY 50, NIFTY Next 50, BSE Sensex, NIFTY 100, "
+                                                 "NIFTY Midcap 150, NIFTY Smallcap 250, NIFTY 500; Gold or Silver for those "
+                                                 "funds of funds); null otherwise")
+    isin: str | None
+    nav: float
+    nav_date: str
+    launched: str | None = Field(description="The scheme's launch date (AMFI scheme master)")
+    history_from: str = Field(description="First NAV StockSense holds for this plan (weekly history goes back ~10 years)")
+    age_years: float = Field(description="Years since launch (or since history_from when the launch date is unknown)")
+    min_investment: float | None = Field(description="Minimum lump-sum investment, ₹ (AMFI scheme master)")
+    return_1y: float | None = Field(description="Return over the last year, %")
+    return_3y: float | None = Field(description="Annualised return (CAGR) over 3 years, %")
+    return_5y: float | None = Field(description="Annualised return (CAGR) over 5 years, %")
+    rolling_3y_beat_pct: float | None = Field(description="Share of weekly rolling 3-year periods in which the fund beat its "
+                                                          "category median, %")
+    rolling_3y_periods: int = Field(description="How many rolling periods that share is over")
+    volatility: float | None = Field(description="Annualised volatility of weekly returns over the last 3 years, %")
+    max_drawdown: float | None = Field(description="Worst fall from a peak in the history held, % (negative)")
+    drawdown_peak: str | None
+    drawdown_trough: str | None
+
+
+class FundList(BaseModel):
+    as_of: str | None
+    total: int = Field(description="Funds matching the filters (before limit/offset)")
+    funds: list[FundSummary]
+
+
+class NavPoint(BaseModel):
+    date: str
+    nav: float
+
+
+class FundDetail(FundSummary):
+    category_median: FundMedians | None
+    category_funds: int
+    weekly: list[NavPoint] = Field(description="Each week's last NAV, oldest first (for a chart)")
 class SipOutcome(BaseModel):
     start: str = Field(description="Month of the first instalment, YYYY-MM")
     xirr: float = Field(description="Yearly return on the SIP's cash flows (0.12 = 12%)")

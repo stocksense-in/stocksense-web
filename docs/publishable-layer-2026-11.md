@@ -28,6 +28,7 @@ Legend: ✅ publishable as is · ⚠️ allowed for now, replace before going pu
 | `/ipos` | open and upcoming issues, live subscription | NSE website API (`sources/nse_ipo.py`) | ⚠️ | §4: prototype only. **Change 4** |
 | `/ipos/pipeline` | RHPs filed in the last 45 days, price-band filings, prospectus flags | SEBI's register of red herring documents, PDFs scanned by our rules (`jobs/ipo_pipeline.py`, `data/ipo_pipeline.json`) | ✅ | added 12 Dec: titles, dates and links as filed, plus our own findings |
 | `/ipos/listings` | recent listings and gains | NSE past issues + `live_prices` | ⚠️ | follows Changes 1 and 4 |
+| `/mf/categories`, `/mf/funds`, `/mf/funds/{code}` | fund categories with medians; direct-plan growth funds with returns, consistency against the category, volatility, drawdown, weekly NAVs | AMFI's public NAV files (`jobs/ingest_mf.py`, `data/mf.json`) | ✅ | added 12 Dec: NAVs as published by AMFI, the figures our own analysis |
 | `/prospectus/rules`, `/prospectus/scan` | rule list; scan of a PDF the user uploads (not stored) | our rules (`rhp.py`) | ✅ | |
 
 ## The four changes before going public
@@ -72,7 +73,7 @@ Legend: ✅ publishable as is · ⚠️ allowed for now, replace before going pu
 - [ ] Yahoo removed from scores (Change 2), quotes (Change 1) and charts (Change 3; done but
       the intraday 1d chart and SENSEX, which need dropping or another source)
 - [ ] IPO pages use filings, or are marked as a prototype (Change 4)
-- [x] Filings, holdings, events, dividends, alerts, economy, geopolitics and news already
+- [x] Filings, holdings, events, dividends, alerts, economy, geopolitics, news and mutual funds (AMFI NAVs) already
       publishable as served (headlines and filings shown as title + link)
 - [x] Nothing behind bot protection is collected (NSE's deals API is skipped for its public
       archive files; BSE's API isn't used)

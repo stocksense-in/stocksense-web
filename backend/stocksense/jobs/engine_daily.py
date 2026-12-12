@@ -27,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
-from .. import alerts, charts, concalls, dividends, eod, events, financials, holders, lake_checks, sip_history, valuation
+from .. import alerts, charts, concalls, dividends, eod, events, financials, holders, lake_checks, mf, sip_history, valuation
 from ..lake import Lake
 from ..log import get_logger
 
@@ -62,7 +62,7 @@ SHAREHOLDING_RESTS = 6  # NSE throttles long runs; rest and resume up to this ma
 
 
 def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
-    from . import (event_study, ingest_bhavcopy, ipo_pipeline, ingest_corporate_actions, ingest_filings, ingest_fno, ingest_india_macro,
+    from . import (event_study, ingest_bhavcopy, ingest_mf, ipo_pipeline, ingest_corporate_actions, ingest_filings, ingest_fno, ingest_india_macro,
                    ingest_gdelt, ingest_market, ingest_results, ingest_shareholding, ingest_transcripts)
 
     start = today - timedelta(days=days)
@@ -80,6 +80,9 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         Step("charts_export", lambda: charts.write(lake, today=today)),
         # A few requests to SEBI a day; each new prospectus is downloaded and scanned once
         Step("ipo_pipeline", lambda: ipo_pipeline.run(lake=lake, today=today)),
+        # AMFI's NAVAll (1.5 MB) and only the history days not on disk yet: a few requests a day
+        Step("mutual_funds", lambda: ingest_mf.run(lake=lake, today=today)),
+        Step("mf_export", lambda: mf.write(lake)),
         Step("dividends_export", lambda: dividends.write(lake), weekly=True),
         Step("india_macro", lambda: ingest_india_macro.run(lake=lake, today=today), weekly=True),
         Step("event_study", lambda: event_study.run(lake=lake), weekly=True),
