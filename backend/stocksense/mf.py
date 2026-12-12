@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -89,6 +90,55 @@ def load(lake: Lake) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 # ── per-fund figures ─────────────────────────────────────────────────────────
+
+REBASE_TOLERANCE = 0.03  # a step this close to x10, x100, x0.1 ... is a face-value change, not a return
+
+
+def unrebase(daily: pd.DataFrame) -> pd.DataFrame:
+    """Undo face-value changes: when a fund's NAV steps by a power of ten between two NAVs (UTI Liquid
+    Fund went from 4,589 to 459 in June 2026), scale its earlier NAVs to the new basis. Real falls
+    and recoveries (a credit fund writing off a bond) are left alone."""
+    out = daily.copy()
+    for code in out.columns:
+        s = out[code].dropna()
+        if len(s) < 2:
+            continue
+        logs = np.log10((s / s.shift()).iloc[1:].to_numpy())
+        power = np.round(logs)
+        steps = np.nonzero((power != 0) & (np.abs(logs - power) < np.log10(1 + REBASE_TOLERANCE)))[0]
+        for i in steps:
+            out.loc[out.index < s.index[i + 1], code] *= 10.0 ** power[i]
+    return out
+
+
+_TRACKS = [  # (label, pattern on the name), first match wins
+    ("NIFTY Next 50", r"next\s*50"),
+    ("NIFTY 50", r"nifty\s*50\b(?!\s*(equal|value|arbitrage|shariah|dividend))"),
+    ("BSE Sensex", r"\bsensex\b(?!\s*next)"),
+    ("NIFTY 100", r"nifty\s*100\b(?!\s*(equal|low|quality|alpha|esg))"),
+    ("NIFTY Midcap 150", r"midcap\s*150\b(?!\s*(momentum|quality|alpha|value))"),
+    ("NIFTY Smallcap 250", r"smallcap\s*250\b(?!\s*(momentum|quality|alpha|value))"),
+    ("NIFTY 500", r"nifty\s*500\b(?!\s*(momentum|quality|value|alpha|equal|multicap|low|shariah|flexicap|multifactor))"),
+]
+# factor versions of an index, and ELSS index funds (a 3-year lock-in): not plain trackers
+_FACTOR = re.compile(r"momentum|quality|value|alpha|low.?vol|equal.?weight|multifactor|dividend|shariah|esg|elss|tax saver", re.I)
+
+
+def tracks(name: str, category: str) -> str | None:
+    """What a passive fund follows, for picking one by index: NIFTY 50, NIFTY Next 50, BSE Sensex,
+    NIFTY 100, NIFTY Midcap 150, NIFTY Smallcap 250, NIFTY 500 (plain, not factor versions) for
+    equity index funds; Gold or Silver for funds of funds holding those ETFs."""
+    if category == "Index Fund (Equity)":
+        if _FACTOR.search(name):
+            return None
+        return next((label for label, pattern in _TRACKS if re.search(pattern, name, re.I)), None)
+    if category == "FoF Domestic":
+        if re.search(r"\bgold\b", name, re.I) and not re.search(r"silver|multi|asset|equity", name, re.I):
+            return "Gold"
+        if re.search(r"\bsilver\b", name, re.I) and not re.search(r"gold|multi|asset|equity", name, re.I):
+            return "Silver"
+    return None
+
 
 def _years_before(day: pd.Timestamp, years: int) -> pd.Timestamp:
     return day - pd.DateOffset(years=years)
@@ -191,7 +241,7 @@ def build(schemes: pd.DataFrame, navs: pd.DataFrame) -> dict:
     if navs.empty or schemes.empty:
         return {"as_of": None, "weeks": [], "categories": [], "funds": [], "notes": NOTES}
     navs = navs.assign(date=pd.to_datetime(navs["date"]))
-    daily = navs.pivot_table(index="date", columns="code", values="nav", aggfunc="last").sort_index()
+    daily = unrebase(navs.pivot_table(index="date", columns="code", values="nav", aggfunc="last").sort_index())
     as_of = daily.index.max()
     weeks, labels = weekly(daily)
     info = schemes.drop_duplicates("code").set_index("code")
@@ -213,7 +263,7 @@ def build(schemes: pd.DataFrame, navs: pd.DataFrame) -> dict:
         b = beat.loc[code] if code in beat.index else None
         funds.append({
             "code": int(code), "name": row["fund"] or row["name"], "amc": row["amc"], "group": row["group"],
-            "category": row["category"], "isin": row["isin_growth"] if isinstance(row["isin_growth"], str) else None,
+            "category": row["category"], "tracks": tracks(row["fund"] or row["name"], row["category"]), "isin": row["isin_growth"] if isinstance(row["isin_growth"], str) else None,
             "nav": _nav(s.iloc[-1]), "nav_date": s.index[-1].date().isoformat(),
             "launched": launched.isoformat() if launched else None,
             "history_from": s.index[0].date().isoformat(),
@@ -269,13 +319,16 @@ def summary(fund: dict) -> dict:
 
 
 def find_funds(doc: dict | None, *, category: str | None = None, group: str | None = None, q: str | None = None,
-               sort: str = "return_3y", order: str | None = None, limit: int = 50, offset: int = 0) -> tuple[int, list[dict]]:
+               tracks: str | None = None, sort: str = "return_3y", order: str | None = None, limit: int = 50,
+               offset: int = 0) -> tuple[int, list[dict]]:
     """(matches, page) of fund summaries; funds without the sort figure come last."""
     funds = (doc or {}).get("funds", [])
     if category:
         funds = [f for f in funds if f["category"].lower() == category.lower()]
     if group:
         funds = [f for f in funds if f["group"].lower() == group.lower()]
+    if tracks:
+        funds = [f for f in funds if (f.get("tracks") or "").lower() == tracks.lower()]
     if q:
         words = q.lower().split()
         funds = [f for f in funds if all(w in f"{f['name']} {f['amc']}".lower() for w in words)]

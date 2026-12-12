@@ -730,6 +730,8 @@ def create_app(
         category: str | None = Query(None, description="A category from /mf/categories, e.g. Flexi Cap"),
         group: str | None = Query(None, description="Equity, Hybrid, Debt, Index Fund, ..."),
         q: str | None = Query(None, max_length=80, description="Words in the fund's or AMC's name"),
+        tracks: str | None = Query(None, description="What a passive fund follows: NIFTY 50, NIFTY Next 50, BSE Sensex, "
+                                                     "NIFTY 100, NIFTY Midcap 150, NIFTY Smallcap 250, NIFTY 500, Gold, Silver"),
         sort: FundSort = "return_3y",
         order: Literal["asc", "desc"] | None = Query(None, description="Default: best first (largest returns, lowest "
                                                                         "volatility, smallest drawdown, oldest)"),
@@ -739,7 +741,7 @@ def create_app(
         """Direct-plan growth funds, filtered and sorted; funds without the sort figure (too young) come last.
         Past figures describe what happened, not what will."""
         doc = request.app.state.mutual_funds() or {}
-        total, funds = mf_mod.find_funds(doc, category=category, group=group, q=q, sort=sort, order=order,
+        total, funds = mf_mod.find_funds(doc, category=category, group=group, q=q, tracks=tracks, sort=sort, order=order,
                                          limit=limit, offset=offset)
         return {"as_of": doc.get("as_of"), "total": total, "funds": funds}
 

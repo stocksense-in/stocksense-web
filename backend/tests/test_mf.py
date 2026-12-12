@@ -105,3 +105,31 @@ def test_find_and_detail(lake_frames):
     assert len(detail["weekly"]) == 30 and detail["weekly"][-1]["date"] == "2026-12-11"
     assert detail["category_funds"] == 1 and detail["category_median"]["return_1y"] is None
     assert mf.fund_detail(doc, 999) is None
+
+
+def test_face_value_changes_are_undone_but_real_falls_kept():
+    days = pd.date_range("2026-06-05", periods=4, freq="W-FRI")
+    daily = pd.DataFrame({1: [4574.73, 4589.12, 459.37, 460.30],   # UTI Liquid, June 2026: face value cut tenfold
+                          2: [7.38, 3.69, 3.70, 3.71]}, index=days)  # a credit fund writing off half its book
+    fixed = mf.unrebase(daily)
+    assert fixed[1].tolist() == pytest.approx([457.473, 458.912, 459.37, 460.30])
+    assert fixed[2].tolist() == daily[2].tolist()
+
+
+@pytest.mark.parametrize("name, category, expected", [
+    ("UTI Nifty 50 Index Fund", "Index Fund (Equity)", "NIFTY 50"),
+    ("HDFC NIFTY 50 Index Fund", "Index Fund (Equity)", "NIFTY 50"),
+    ("ICICI Prudential Nifty Next 50 Index Fund", "Index Fund (Equity)", "NIFTY Next 50"),
+    ("DSP Nifty 50 Equal Weight Index Fund", "Index Fund (Equity)", None),
+    ("360 ONE ELSS Tax Saver Nifty 50 Index Fund", "Index Fund (Equity)", None),  # locked in for 3 years
+    ("UTI Nifty200 Momentum 30 Index Fund", "Index Fund (Equity)", None),
+    ("HDFC BSE Sensex Index Fund", "Index Fund (Equity)", "BSE Sensex"),
+    ("Motilal Oswal Nifty Midcap 150 Index Fund", "Index Fund (Equity)", "NIFTY Midcap 150"),
+    ("Nippon India Nifty Smallcap 250 Index Fund", "Index Fund (Equity)", "NIFTY Smallcap 250"),
+    ("SBI Gold Fund", "FoF Domestic", "Gold"),
+    ("Nippon India Silver ETF FoF", "FoF Domestic", "Silver"),
+    ("ICICI Prudential Passive Multi-Asset Fund of Funds", "FoF Domestic", None),
+    ("Parag Parikh Flexi Cap Fund", "Flexi Cap", None),
+])
+def test_what_a_passive_fund_tracks(name, category, expected):
+    assert mf.tracks(name, category) == expected

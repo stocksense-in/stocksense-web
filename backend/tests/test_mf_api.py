@@ -21,3 +21,17 @@ def test_mf_endpoints(market, lake_frames):  # noqa: F811 (the fixture imported 
     empty = TestClient(create_app(market=market, headlines=lambda: [], mutual_funds=lambda: None))
     assert empty.get("/mf/categories").json()["categories"] == []
     assert empty.get("/mf/funds").json() == {"as_of": None, "total": 0, "funds": []}
+
+
+def test_filter_by_what_a_fund_tracks(market):
+    doc = {"as_of": "2026-12-11", "weeks": [], "categories": [], "funds": [
+        {"code": c, "name": n, "amc": "A", "group": "Index Fund", "category": "Index Fund (Equity)", "tracks": t,
+         "isin": None, "nav": 10.0, "nav_date": "2026-12-11", "launched": None, "history_from": "2020-01-03",
+         "age_years": 7.0, "min_investment": None, "return_1y": r, "return_3y": r, "return_5y": None,
+         "rolling_3y_beat_pct": None, "rolling_3y_periods": 0, "volatility": None, "max_drawdown": None,
+         "drawdown_peak": None, "drawdown_trough": None, "w0": 0, "w": []}
+        for c, n, t, r in [(1, "A Nifty 50 Index Fund", "NIFTY 50", 9.0), (2, "B Nifty Next 50 Index Fund", "NIFTY Next 50", 11.0),
+                           (3, "C Nifty 50 Index Fund", "NIFTY 50", 9.1)]]}
+    c = TestClient(create_app(market=market, headlines=lambda: [], mutual_funds=lambda: doc))
+    got = c.get("/mf/funds", params={"tracks": "nifty 50"}).json()
+    assert got["total"] == 2 and [f["code"] for f in got["funds"]] == [3, 1]

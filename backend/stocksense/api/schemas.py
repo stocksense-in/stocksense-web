@@ -625,6 +625,9 @@ class FundSummary(BaseModel):
     amc: str | None
     group: str
     category: str
+    tracks: str | None = Field(None, description="What a passive fund follows (NIFTY 50, NIFTY Next 50, BSE Sensex, NIFTY 100, "
+                                                 "NIFTY Midcap 150, NIFTY Smallcap 250, NIFTY 500; Gold or Silver for those "
+                                                 "funds of funds); null otherwise")
     isin: str | None
     nav: float
     nav_date: str
