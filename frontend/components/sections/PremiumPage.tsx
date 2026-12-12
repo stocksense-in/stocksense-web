@@ -86,7 +86,7 @@ export function PremiumPage({ onNav }: { onNav: (p: Page) => void }) {
       )}
 
       <div className="g2">
-        {matches.map(({ stock: s, reasons, shares }) => (
+        {matches.map(({ stock: s, reasons, shares, removal }) => (
           <div key={s.symbol} className="niche-card" role="link" tabIndex={0}
             onClick={() => router.push(`/analysis?s=${encodeURIComponent(s.symbol)}`)}
             onKeyDown={e => { if (e.key === 'Enter') router.push(`/analysis?s=${encodeURIComponent(s.symbol)}`); }}>
@@ -100,10 +100,15 @@ export function PremiumPage({ onNav }: { onNav: (p: Page) => void }) {
             <ul style={{ fontSize: 11, color: 'var(--cream-dim)', lineHeight: 1.7, marginBottom: 14, paddingLeft: 16 }}>
               {(reasons.length ? reasons : ['Passes every check for this profile']).map(x => <li key={x}>{x}</li>)}
             </ul>
+            {removal.length > 0 && (
+              <div style={{ fontSize: 10, color: 'var(--cream-mute)', lineHeight: 1.6, marginTop: -8, marginBottom: 12 }}>
+                Would drop out if {removal.slice(0, 2).map(x => x.rule).join(', or if ')}.
+              </div>
+            )}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', paddingTop: 12, borderTop: '1px solid rgba(201,168,76,0.06)' }}>
               <Pill type="gold">{(s.market_cap ?? 0) >= 100_000 ? 'Large cap' : (s.market_cap ?? 0) >= 30_000 ? 'Mid cap' : 'Small cap'}</Pill>
               <span style={{ fontSize: 10, color: 'var(--cream-mute)', fontFamily: 'var(--f-mono)' }}>
-                {shares > 0 ? `${shares} share${shares === 1 ? '' : 's'} ≈ ${fmtRupees(shares * (s.price ?? 0), 0)}` : `One share costs more than ${fmtRupees(perStock, 0)}`}
+                {shares > 0 ? `${fmtRupees(perStock, 0)} buys ${shares} share${shares === 1 ? '' : 's'} = ${fmtRupees(shares * (s.price ?? 0), 0)}` : `One share costs more than ${fmtRupees(perStock, 0)}`}
               </span>
               <span style={{ fontSize: 10, color: 'var(--cream-mute)', marginLeft: 'auto', fontFamily: 'var(--f-mono)', fontWeight: 500 }}>
                 {fmtRupees(s.price)} · P/E {fmtNum(s.pe)}
@@ -114,7 +119,8 @@ export function PremiumPage({ onNav }: { onNav: (p: Page) => void }) {
       </div>
 
       <div style={{ fontSize: 10, color: 'var(--cream-mute)', lineHeight: 1.6, marginTop: 14 }}>
-        These are the stocks that pass a set of checks on reported numbers, not recommendations. A high score says a
+        These are the stocks that pass a set of checks on reported numbers, not recommendations. Any of them also
+        drops out with a red-flag filing{r.noPledges ? ' or pledged promoter shares' : ''}. A high score says a
         company&apos;s recent figures look healthy; it doesn&apos;t say the share price will rise. Open each one and read
         the analysis before deciding, and try them first in Paper Trading if you like.
       </div>
