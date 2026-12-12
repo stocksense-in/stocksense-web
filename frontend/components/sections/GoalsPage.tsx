@@ -12,6 +12,7 @@ import {
 import { defaultProfile, RISKS } from '@/lib/profile';
 import { useGoals } from '@/lib/goalsStore';
 import { useProfile } from '@/lib/profileStore';
+import { FundPicks } from '@/components/learn/FundPicks';
 
 const mono = { fontFamily: 'var(--f-mono)' } as const;
 const rupees = (v: number) => fmtRupees(Math.round(v), 0);
@@ -80,6 +81,7 @@ function GoalCard({ goal, risk, onChange, onRemove, onNav }: {
               .map(([k, c]) => (
                 <div key={c.name} style={{ fontSize: 10.5, lineHeight: 1.5, color: 'var(--cream-dim)', borderLeft: `2px solid ${COLORS[k]}`, paddingLeft: 8 }}>
                   <strong style={{ color: 'var(--cream)' }}>{c.name}</strong> · {c.why}
+                  <FundPicks kind={c.name} />
                 </div>
               ))}
           </div>
