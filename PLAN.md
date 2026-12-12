@@ -243,6 +243,9 @@ with their reasons shown, never tips; the site stays educational, not SEBI-regis
   median in more than half of the periods. Stocks on Niche Stocks: the nearest of the profile's score, size and
   debt lines (e.g. "score falls below 55 (now 62)") and what the per-stock amount buys at today's price.
   Still to do: expense ratios (no plain AMFI file yet).*
+  *12 Dec: `/invest` turns an amount (once or monthly) into a plan: the emergency fund first, the planner's mix
+  over the kinds of fund (index fund as the core), the fund for each part that passes the checks and meets its
+  minimum, and direct stocks sized to the amount from the profile's screens (`lib/invest.ts`).*
 
 ---
 
