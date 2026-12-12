@@ -21,6 +21,8 @@ export const ROUTES: Route[] = [
     description: 'Nine short lessons from why to invest to your first trade: demat accounts, how orders and charges work, reading a company, SIPs, mistakes to avoid and taxes, with quizzes.', priority: 0.9 },
   { path: '/goals', title: 'Goal planner: how much SIP you need',
     description: 'What your goal will cost, the monthly SIP to reach it, the split between shares, bonds and gold for your horizon, and which kinds of mutual fund fit. With what SIPs into NIFTY 50 really returned.', priority: 0.9 },
+  { path: '/invest', title: 'How to invest an amount: funds and stocks for your money',
+    description: 'Enter what you have, once or monthly, and when you need it: emergency fund first, then shares, bonds and gold, real mutual funds that pass clear checks, and stocks sized to your amount.', priority: 0.9 },
   { path: '/funds', title: 'Mutual fund explorer: returns, consistency and risk',
     description: 'Every direct-plan mutual fund by category: 1, 3 and 5-year returns against the typical fund, how consistently each beat it, swings, worst falls and NAV charts.', priority: 0.8 },
   { path: '/paper-trading', title: 'Paper trading on real NSE prices',
