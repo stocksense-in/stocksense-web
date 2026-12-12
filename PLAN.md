@@ -235,6 +235,10 @@ with their reasons shown, never tips; the site stays educational, not SEBI-regis
 - [ ] **M5.4 Funds and stocks that fit.** The planner's fund kinds filled with the funds that pass transparent
   checks (direct plans, age, consistency, cost when available), and the profile's stock screens sized to the
   amount. *Accept:* every pick shows why it passed and what would remove it.
+  *Funds started 12 Dec: each kind of fund on a goal opens the three that pass (`lib/funds.ts`): 5+ years and
+  most often ahead of the category median for managed funds, cost-driven 3-year return for index trackers,
+  consistency then steadiness for debt. Still to do: expense ratios (no plain AMFI file yet), and saying what
+  would remove a pick.*
 
 ---
 
