@@ -239,6 +239,9 @@ with their reasons shown, never tips; the site stays educational, not SEBI-regis
   most often ahead of the category median for managed funds, cost-driven 3-year return for index trackers,
   consistency then steadiness for debt. Still to do: expense ratios (no plain AMFI file yet), and saying what
   would remove a pick.*
+  *12 Dec: `/invest` turns an amount (once or monthly) into a plan: the emergency fund first, the planner's mix
+  over the kinds of fund (index fund as the core), the fund for each part that passes the checks and meets its
+  minimum, and direct stocks sized to the amount from the profile's screens (`lib/invest.ts`).*
 
 ---
 
