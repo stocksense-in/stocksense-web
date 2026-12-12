@@ -1,0 +1,182 @@
+// Goal-based investing: what a goal will cost, the monthly SIP that reaches it, how to split the
+// money by horizon and risk, and which kinds of fund fit. Pure, tested in lib/goals.test.ts.
+// Planning rates are assumptions, not forecasts; the page shows what happens if returns are lower.
+
+export type GoalKind = 'emergency' | 'house' | 'education' | 'car' | 'retirement' | 'wealth' | 'other';
+export type Risk = 'conservative' | 'moderate' | 'aggressive';
+
+export interface Goal {
+  id: number;
+  kind: GoalKind;
+  name: string;
+  target: number;  // in today's rupees
+  years: number;   // until the money is needed
+  saved: number;   // already set aside for it
+}
+
+export interface GoalsState { version: 1; goals: Goal[]; nextId: number; monthlyBudget: number | null }
+
+export const KINDS: { id: GoalKind; label: string; years: number; target: number }[] = [
+  { id: 'emergency', label: 'Emergency fund', years: 1, target: 300_000 },
+  { id: 'house', label: 'Home down payment', years: 7, target: 2_000_000 },
+  { id: 'education', label: "Child's education", years: 12, target: 2_500_000 },
+  { id: 'car', label: 'Car', years: 4, target: 800_000 },
+  { id: 'retirement', label: 'Retirement', years: 25, target: 15_000_000 }, // ~25 years of ₹50,000 a month
+  { id: 'wealth', label: 'Grow wealth', years: 10, target: 1_000_000 },
+  { id: 'other', label: 'Something else', years: 5, target: 500_000 },
+];
+
+export const INFLATION = 0.06;            // long-run consumer inflation in India, roughly
+export const RATES = { equity: 0.11, debt: 0.07, gold: 0.08 }; // planning rates a year
+export const LOWER_BY = 0.02;             // the "if returns are lower" case
+export const MAX_GOALS = 10;
+
+export interface Mix { equity: number; debt: number; gold: number } // fractions adding to 1
+
+/** Shorter goals hold less equity: shares can fall 30% or more and take years to recover. An
+ *  emergency fund is never in shares, however far off it looks: it has to be there on a bad day. */
+export function mix(years: number, risk: Risk, kind?: GoalKind): Mix {
+  const r = risk === 'conservative' ? 0 : risk === 'moderate' ? 1 : 2;
+  let equity: number;
+  if (years < 3 || kind === 'emergency') equity = 0;
+  else if (years < 5) equity = [0.2, 0.35, 0.5][r];
+  else if (years < 8) equity = [0.4, 0.55, 0.7][r];
+  else equity = [0.55, 0.7, 0.85][r];
+  const gold = years < 3 || kind === 'emergency' ? 0 : equity >= 0.7 ? 0.05 : 0.1;
+  return { equity, gold, debt: round4(1 - equity - gold) };
+}
+
+/** Yearly planning return of a mix, with every asset `lowerBy` worse. */
+export function mixRate(m: Mix, lowerBy = 0): number {
+  return m.equity * (RATES.equity - lowerBy) + m.debt * (RATES.debt - lowerBy) + m.gold * (RATES.gold - lowerBy);
+}
+
+/** What `today` rupees will cost in `years`. */
+export function futureCost(today: number, years: number, inflation = INFLATION): number {
+  return today * (1 + inflation) ** years;
+}
+
+const monthly = (yearly: number) => (1 + yearly) ** (1 / 12) - 1;
+
+/** Value after `years` of `sip` a month (paid at the start of each month) plus a lump sum now. */
+export function futureValue(sip: number, years: number, yearlyRate: number, lump = 0): number {
+  const i = monthly(yearlyRate);
+  const n = Math.round(years * 12);
+  const fromLump = lump * (1 + yearlyRate) ** years;
+  const fromSip = i === 0 ? sip * n : sip * (((1 + i) ** n - 1) / i) * (1 + i);
+  return fromLump + fromSip;
+}
+
+/** The monthly SIP that reaches `target` (future rupees) in `years`, after what `lump` grows to. */
+export function sipNeeded(target: number, years: number, yearlyRate: number, lump = 0): number {
+  const gap = target - lump * (1 + yearlyRate) ** years;
+  if (gap <= 0) return 0;
+  const perRupee = futureValue(1, years, yearlyRate);
+  return perRupee > 0 ? gap / perRupee : gap;
+}
+
+export interface Category { name: string; why: string }
+
+/** Kinds of mutual fund that suit the horizon (SEBI category names, so they match AMFI's lists). */
+export function categories(years: number, risk: Risk, kind?: GoalKind): { equity: Category[]; debt: Category[]; gold: Category[] } {
+  if (kind === 'emergency') {
+    return { equity: [], gold: [], debt: [{ name: 'Liquid Fund', why: 'An emergency fund must be there any day: very low risk, money back in a day.' }] };
+  }
+  const debt: Category[] = years < 1
+    ? [{ name: 'Liquid Fund', why: 'Money you may need any day: very low risk, withdrawals in a day.' }]
+    : years < 3
+      ? [{ name: 'Short Duration Fund', why: 'One to three years: steadier than equity, usually ahead of a savings account.' },
+        { name: 'Arbitrage Fund', why: 'Low risk and taxed like equity, which helps if you are in a high tax bracket.' }]
+      : [{ name: 'Corporate Bond Fund', why: 'The steady part of the mix: high-rated company bonds.' },
+        { name: 'Banking and PSU Fund', why: 'Bonds of banks and public sector firms: similar role, a little more conservative.' }];
+  const equity: Category[] = [];
+  if (years >= 3) {
+    equity.push({ name: 'Index Fund (NIFTY 50)', why: 'The 50 largest companies at the lowest cost. A sound core for almost anyone.' });
+    if (years < 5) equity.push({ name: 'Balanced Advantage Fund', why: 'Moves between shares and bonds on its own, which softens falls.' });
+  }
+  if (years >= 5) {
+    equity.push({ name: 'Flexi Cap Fund', why: 'Lets a manager pick across company sizes.' });
+    if (risk !== 'conservative') equity.push({ name: 'Mid Cap Fund', why: 'Faster growth in good years, deeper falls in bad ones: a smaller slice.' });
+  }
+  if (years >= 8 && risk === 'aggressive') {
+    equity.push({ name: 'Small Cap Fund', why: 'The most volatile kind: only for long goals and only a small slice.' });
+  }
+  const gold: Category[] = years >= 3 ? [{ name: 'Gold ETF / Gold Fund', why: 'Often rises when shares fall, so a little steadies the whole.' }] : [];
+  return { equity, debt, gold };
+}
+
+export interface Plan {
+  cost: number;          // in future rupees
+  mix: Mix;
+  rate: number;
+  sip: number;
+  sipIfLower: number;    // if every asset returns LOWER_BY less a year
+  invested: number;      // what you put in, SIPs plus what's saved
+  directStocks: number;  // fraction of the equity part that could go into direct stocks
+}
+
+/** Direct stocks only for long goals and amounts large enough to spread over several companies. */
+export function directShare(years: number, risk: Risk, equityRupeesNow: number, equitySipMonthly: number): number {
+  if (years < 5 || risk === 'conservative') return 0;
+  const sizable = equityRupeesNow >= 100_000 || equitySipMonthly >= 10_000;
+  if (!sizable) return 0;
+  return risk === 'aggressive' ? 0.3 : 0.2;
+}
+
+export function plan(goal: Goal, risk: Risk): Plan {
+  const m = mix(goal.years, risk, goal.kind);
+  const cost = futureCost(goal.target, goal.years);
+  const rate = mixRate(m);
+  const sip = sipNeeded(cost, goal.years, rate, goal.saved);
+  const sipIfLower = sipNeeded(cost, goal.years, mixRate(m, LOWER_BY), goal.saved);
+  return {
+    cost, mix: m, rate, sip, sipIfLower,
+    invested: goal.saved + sip * Math.round(goal.years * 12),
+    directStocks: directShare(goal.years, risk, goal.saved * m.equity, sip * m.equity),
+  };
+}
+
+export function emptyState(): GoalsState {
+  return { version: 1, goals: [], nextId: 1, monthlyBudget: null };
+}
+
+export function addGoal(s: GoalsState, kind: GoalKind): GoalsState {
+  if (s.goals.length >= MAX_GOALS) return s;
+  const k = KINDS.find(x => x.id === kind) ?? KINDS[KINDS.length - 1];
+  const goal: Goal = { id: s.nextId, kind: k.id, name: k.label, target: k.target, years: k.years, saved: 0 };
+  return { ...s, goals: [...s.goals, goal], nextId: s.nextId + 1 };
+}
+
+export function updateGoal(s: GoalsState, id: number, patch: Partial<Omit<Goal, 'id'>>): GoalsState {
+  return { ...s, goals: s.goals.map(g => (g.id === id ? clean({ ...g, ...patch }) : g)) };
+}
+
+export function removeGoal(s: GoalsState, id: number): GoalsState {
+  return { ...s, goals: s.goals.filter(g => g.id !== id) };
+}
+
+function clean(g: Goal): Goal {
+  const num = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo);
+  return { ...g, name: String(g.name).slice(0, 60), target: num(g.target, 0, 1e11), years: num(Math.round(g.years), 1, 50), saved: num(g.saved, 0, 1e11) };
+}
+
+export function parse(raw: string | null): GoalsState | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw);
+    if (v?.version !== 1 || !Array.isArray(v.goals)) return null;
+    const goals: Goal[] = v.goals
+      .filter((g: Goal) => g && Number.isInteger(g.id) && KINDS.some(k => k.id === g.kind))
+      .slice(0, MAX_GOALS)
+      .map((g: Goal) => clean({ id: g.id, kind: g.kind, name: g.name ?? '', target: +g.target, years: +g.years, saved: +g.saved }));
+    const nextId = Math.max(Number.isInteger(v.nextId) ? v.nextId : 1, ...goals.map(g => g.id + 1));
+    const budget = Number.isFinite(v.monthlyBudget) && v.monthlyBudget > 0 ? v.monthlyBudget : null;
+    return { version: 1, goals, nextId, monthlyBudget: budget };
+  } catch {
+    return null;
+  }
+}
+
+function round4(x: number): number {
+  return Math.round(x * 10_000) / 10_000;
+}

@@ -99,7 +99,7 @@ export function RHPPage() {
             <div style={{ fontSize: 44, opacity: 0.12, color: 'var(--gold)' }}>◈</div>
             <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--cream-mute)' }}>{scanning ? `Reading ${file?.name ?? 'the prospectus'}…` : 'Upload a prospectus to scan it'}</div>
             <div style={{ fontSize: 11, color: 'var(--cream-mute)', textAlign: 'center', maxWidth: 320, lineHeight: 1.65, opacity: 0.75 }}>
-              {scanning ? 'Large prospectuses take up to a minute.' : 'You get the warning signs it contains, each with the page and the sentence it came from, so you can check them yourself.'}
+              {scanning ? 'A long prospectus can take a few minutes; keep this page open.' : 'You get the warning signs it contains, each with the page and the sentence it came from, so you can check them yourself.'}
             </div>
           </div>
         )}

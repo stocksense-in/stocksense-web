@@ -5,7 +5,8 @@ scheduler to call once a day (M0.4). Nothing here installs a scheduler.
     python -m stocksense engine-daily              # last 10 days of every daily source (prices, indices,
                                                    # macro, GDELT, F&O)
     python -m stocksense engine-daily --weekly     # also corporate actions, the event study, sector
-                                                   # valuation, new quarterly results, shareholding
+                                                   # valuation, SIP history, new quarterly results,
+                                                   # shareholding
     python -m stocksense engine-daily --days 30    # catch up after the machine was off
 
 Steps run in order; one failing doesn't stop the rest (each source is independent).
@@ -26,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
-from .. import alerts, charts, concalls, dividends, eod, events, financials, holders, lake_checks, mf, valuation
+from .. import alerts, charts, concalls, dividends, eod, events, financials, holders, lake_checks, mf, sip_history, valuation
 from ..lake import Lake
 from ..log import get_logger
 
@@ -86,6 +87,8 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         Step("india_macro", lambda: ingest_india_macro.run(lake=lake, today=today), weekly=True),
         Step("event_study", lambda: event_study.run(lake=lake), weekly=True),
         Step("valuation_context", lambda: valuation.write(lake), weekly=True),
+        # What monthly SIPs into NIFTY 50 returned from every start month; changes once a month
+        Step("sip_history", lambda: sip_history.write(lake), weekly=True),
         # Results arrive quarterly; weekly picks up each company's new filing within days. Every
         # result since Mar 2025 is an integrated filing, so one list request per company finds it.
         Step("results", lambda: ingest_results.run(everything=True, recent=RESULTS_RECENT, by_size=True, lake=lake,

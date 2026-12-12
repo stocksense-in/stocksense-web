@@ -1,7 +1,7 @@
 'use client';
 import React, { Suspense, useState, useEffect, useRef } from 'react';
 import { Page } from '@/lib/types';
-import { PAGE_TITLES, NAV_ITEMS } from '@/lib/constants';
+import { PAGE_TITLES, NAV_ITEMS, NAV_SECTIONS } from '@/lib/constants';
 import { DashboardPage } from '@/components/sections/DashboardPage';
 import { AnalysisPage } from '@/components/sections/AnalysisPage';
 import type { CompanyTab } from '@/components/sections/AnalysisPage';
@@ -13,9 +13,11 @@ import { ScreenerPage } from '@/components/sections/ScreenerPage';
 import { GeoPage } from '@/components/sections/GeoPage';
 import { PremiumPage } from '@/components/sections/PremiumPage';
 import { ProfilePage } from '@/components/sections/ProfilePage';
+import { GoalsPage } from '@/components/sections/GoalsPage';
 import { PaperTradingPage } from '@/components/sections/PaperTradingPage';
 import { RHPPage } from '@/components/sections/RHPPage';
 import { LearnPage } from '@/components/sections/LearnPage';
+import { CoursePage } from '@/components/sections/CoursePage';
 import { useRouter } from 'next/navigation';
 import { Constellation } from '@/components/landing/Constellation';
 import { CustomCursor } from '@/components/landing/CustomCursor';
@@ -80,7 +82,7 @@ export default function StockSensePage({
     const routeMap: Record<Page, string> = {
       dashboard: '/dashboard', analysis: '/analysis', ipo: '/ipo',
       paper: '/paper-trading', rhp: '/rhp-analyser', geo: '/geopolitics-engine',
-      screener: '/screener', premium: '/premium', profile: '/profile', mf: '/mf', learn: '/learn',
+      screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals', learn: '/learn', course: '/course',
     };
     router.push(routeMap[page] + query);
   };
@@ -94,11 +96,7 @@ export default function StockSensePage({
     navTo(page);
   };
 
-  const navSections = [
-    { label: 'Core', items: NAV_ITEMS.slice(0, 4) },
-    { label: 'Intelligence', items: NAV_ITEMS.slice(4, 7) },
-    { label: 'Learning', items: NAV_ITEMS.slice(7) },
-  ];
+  const navSections = NAV_SECTIONS.map(label => ({ label, items: NAV_ITEMS.filter(i => i.section === label) }));
 
   /* ── Typewriter ── */
   const [twCat, setTwCat] = useState(FEATURES[0].cat);
@@ -294,9 +292,11 @@ export default function StockSensePage({
               {activePage === 'geo'        && <GeoPage />}
               {activePage === 'premium'    && <PremiumPage onNav={navTo} />}
               {activePage === 'profile'    && <ProfilePage onNav={navTo} />}
+              {activePage === 'goals'      && <GoalsPage onNav={navTo} />}
               {activePage === 'paper'      && <PaperTradingPage />}
               {activePage === 'rhp'        && <RHPPage />}
               {activePage === 'learn'      && <LearnPage />}
+              {activePage === 'course'     && <CoursePage onNav={navTo} />}
             </div>
           </div>
         </div>
