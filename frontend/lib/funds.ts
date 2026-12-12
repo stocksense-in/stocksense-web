@@ -1,6 +1,7 @@
 // Which real funds to show under each kind of fund the goal planner suggests. Transparent rules,
 // shown on the page: enough history, then consistency for managed funds, and for index trackers the
-// best 3-year return among trackers of the same index (which mostly reflects lower costs).
+// best 3-year return among trackers of the same index (which mostly reflects lower costs). Each pick
+// also says what would take it off the list: the figure where the next fund in line would pass it.
 // Pure, tested in lib/funds.test.ts. Data: /mf/funds (AMFI NAVs, direct plans, growth option).
 
 export interface Fund {
@@ -40,37 +41,108 @@ export const FUND_QUERIES: Record<string, FundQuery> = {
 };
 
 export const MIN_PERIODS = 52; // a year of weekly 3-year windows, so one lucky stretch can't top the list
+export const MIN_BEAT = 50;    // managed and debt funds must beat the category median more often than not
 export const SHOW = 3;
 
-export interface Pick { fund: Fund; reason: string }
+type Metric = 'rolling_3y_beat_pct' | 'volatility' | 'return_3y' | 'return_5y';
+
+/** Something that would take a pick off the list: the fund's figure now and the line it would cross. */
+export interface Removal {
+  metric: Metric;
+  now: number;
+  threshold: number;
+  rule: string; // in words, e.g. 'its 3-year return falls below 8.31% a year (now 8.32%)'
+}
+
+/** `next` is the fund next in line, the first one that passes the checks but isn't shown. */
+export interface Pick { fund: Fund; reason: string; removal: Removal[]; next: Fund | null }
+
+// The order each style lists funds in, best first; `missing` sorts a fund without the figure last.
+interface Key { metric: Metric | 'age_years'; higher: boolean; missing: number }
+const KEYS: Record<Style, Key[]> = {
+  passive: [{ metric: 'return_3y', higher: true, missing: -99 }, { metric: 'age_years', higher: true, missing: 0 }],
+  active: [{ metric: 'rolling_3y_beat_pct', higher: true, missing: 0 }, { metric: 'return_5y', higher: true, missing: -99 }],
+  debt: [{ metric: 'rolling_3y_beat_pct', higher: true, missing: 0 }, { metric: 'volatility', higher: false, missing: 99 },
+    { metric: 'return_3y', higher: true, missing: -99 }],
+};
+
+const order = (keys: Key[]) => (a: Fund, b: Fund) => {
+  for (const k of keys) {
+    const d = (b[k.metric] ?? k.missing) - (a[k.metric] ?? k.missing);
+    if (d) return k.higher ? d : -d;
+  }
+  return 0;
+};
 
 const pct = (v: number | null, d = 1) => (v == null ? '—' : `${v.toFixed(d)}%`);
+const num = (v: number) => String(Number(v.toFixed(2))); // 98.9, 100, 8.31: as precise as the data, no padding
+const exact = (v: number | null) => (v == null ? '—' : `${num(v)}%`);
 
-/** Up to `SHOW` funds that pass the checks for this kind of fund, each with why it is listed. */
+function clause(metric: Metric, now: number, threshold: number, q: FundQuery): Removal {
+  const n = num(now), t = num(threshold);
+  const rule = metric === 'rolling_3y_beat_pct'
+    ? `it beats the typical ${q.category} fund in ${threshold === MIN_BEAT ? 'half or fewer' : `under ${t}%`} of its 3-year periods (now ${n}%)`
+    : metric === 'volatility' ? `its swings grow past ${t}% a year (now ${n}%)`
+    : `its ${metric === 'return_3y' ? 3 : 5}-year return falls below ${t}% a year (now ${n}%)`;
+  return { metric, now, threshold, rule };
+}
+
+/** What would take `f` off the list. The next fund in line overtakes it if `f` falls behind on the first
+ *  figure where they differ, or slips at all on one where they are level (each assumes the rest hold).
+ *  With nobody in line, only the screen's own line can: half of the periods for managed and debt funds. */
+export function removal(f: Fund, next: Fund | null, q: FundQuery): Removal[] {
+  if (!next) {
+    return q.style === 'passive' || f.rolling_3y_beat_pct == null ? [] : [clause('rolling_3y_beat_pct', f.rolling_3y_beat_pct, MIN_BEAT, q)];
+  }
+  const out: Removal[] = [];
+  for (const k of KEYS[q.style]) {
+    if (k.metric === 'age_years') break; // both grow older at the same pace, so age never changes places
+    const a = f[k.metric], b = next[k.metric];
+    if (a == null || b == null) {
+      if (a == null && b == null) continue; // level: neither has the figure
+      break;                                // the next fund has no figure here, so it can't pass on this one
+    }
+    out.push(clause(k.metric, a, b, q));
+    if (a !== b) break;
+  }
+  return out;
+}
+
+/** Up to `SHOW` funds that pass the checks for this kind of fund, each with why it is listed and what
+ *  would remove it. */
 export function pickFunds(funds: Fund[], q: FundQuery, show = SHOW): Pick[] {
   const old = funds.filter(f => f.age_years != null && f.age_years >= q.minAge && f.return_3y != null);
-  if (q.style === 'passive') {
-    return old
-      .sort((a, b) => (b.return_3y ?? 0) - (a.return_3y ?? 0) || (b.age_years ?? 0) - (a.age_years ?? 0))
-      .slice(0, show)
-      .map(f => ({ fund: f, reason: `${pct(f.return_3y)} a year over 3 years, among the best of ${old.length} funds tracking ${q.tracks}; trackers differ mainly in cost` }));
+  const passing = q.style === 'passive' ? old : old.filter(f => f.rolling_3y_beat_pct != null
+    && f.rolling_3y_beat_pct > MIN_BEAT && (f.rolling_3y_periods ?? 0) >= MIN_PERIODS);
+  const ranked = [...passing].sort(order(KEYS[q.style]));
+  const next = ranked[show] ?? null;
+  const why = (f: Fund) => q.style === 'passive'
+    ? `${pct(f.return_3y)} a year over 3 years, among the best of ${old.length} funds tracking ${q.tracks}; trackers differ mainly in cost`
+    : `Beat the typical ${q.category} fund in ${pct(f.rolling_3y_beat_pct, 0)} of 3-year periods; ${pct(f.return_3y)} a year over 3 years`
+      + (q.style === 'debt' ? `, swings ${pct(f.volatility)} a year` : `, worst fall ${pct(f.max_drawdown, 0)}`);
+  return ranked.slice(0, show).map(f => ({ fund: f, reason: why(f), removal: removal(f, next, q), next }));
+}
+
+/** What would remove a pick, as one sentence for the page. */
+export function dropOut(p: Pick, q: FundQuery): string {
+  if (!p.removal.length) return 'Nothing in line would replace it: no other fund of this kind passes the checks yet.';
+  const { fund: f, next } = p;
+  if (next && KEYS[q.style].every(k => f[k.metric] === next[k.metric])) {
+    return 'Would drop out on any slip: the next fund in line is level with it on every figure the list is sorted by.';
   }
-  const steady = old.filter(f => f.rolling_3y_beat_pct != null && (f.rolling_3y_periods ?? 0) >= MIN_PERIODS);
-  const order = q.style === 'debt'
-    ? (a: Fund, b: Fund) => (b.rolling_3y_beat_pct ?? 0) - (a.rolling_3y_beat_pct ?? 0) || (a.volatility ?? 99) - (b.volatility ?? 99)
-        || (b.return_3y ?? -99) - (a.return_3y ?? -99)
-    : (a: Fund, b: Fund) => (b.rolling_3y_beat_pct ?? 0) - (a.rolling_3y_beat_pct ?? 0) || (b.return_5y ?? -99) - (a.return_5y ?? -99);
-  return steady.sort(order).slice(0, show).map(f => ({
-    fund: f,
-    reason: `Beat the typical ${q.category} fund in ${pct(f.rolling_3y_beat_pct, 0)} of 3-year periods; ${pct(f.return_3y)} a year over 3 years`
-      + (q.style === 'debt' ? `, swings ${pct(f.volatility)} a year` : `, worst fall ${pct(f.max_drawdown, 0)}`),
-  }));
+  return `Would drop out if ${p.removal.map(r => r.rule).join('; or if ')}.`;
+}
+
+/** The first fund that passes but isn't shown, with the figure that ranks it. */
+export function nextInLine(next: Fund, q: FundQuery): string {
+  return `Next in line: ${next.name}, `
+    + (q.style === 'passive' ? `${exact(next.return_3y)} a year over 3 years.` : `ahead of the typical fund in ${exact(next.rolling_3y_beat_pct)} of 3-year periods.`);
 }
 
 /** The rule in words, for the page. */
 export function rule(q: FundQuery): string {
   return q.style === 'passive'
     ? `Funds tracking ${q.tracks} for ${q.minAge}+ years, highest 3-year return first: they hold the same things, so the difference is mostly cost.`
-    : `Funds with ${q.minAge}+ years of history, most often ahead of the category's typical fund over rolling 3-year periods first`
+    : `Funds with ${q.minAge}+ years of history that beat the category's typical fund in more than half of rolling 3-year periods, most often ahead first`
       + (q.style === 'debt' ? ', then the steadiest, then the best 3-year return.' : ', then the best 5-year return.');
 }
