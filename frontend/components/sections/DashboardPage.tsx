@@ -7,6 +7,7 @@ import type { Geopolitics, IndexQuote, NewsEvent, Overview, StockOut } from '@/l
 import { api, effectPill, fmtNum, fmtPct, fmtRupees, stockScoreColor, timeAgo } from '@/lib/api';
 import { CLOSE_MIN, OPEN_MIN, ist, parseTime } from '@/lib/market';
 import { WatchlistCard } from '@/components/cards/WatchlistCard';
+import { JourneyCard } from '@/components/ui/JourneyCard';
 import { BigDealsCard } from '@/components/cards/BigDealsCard';
 import { EconomyCard } from '@/components/cards/EconomyCard';
 
@@ -72,6 +73,8 @@ export function DashboardPage({ onNav }: { onNav: (p: Page) => void }) {
 
   return (
     <div>
+      <JourneyCard onNav={onNav} />
+
       {/* Index strip */}
       <div className="idx-strip" style={{ marginBottom: 20 }}>
         {quotes.map(q => {
