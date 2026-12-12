@@ -9,6 +9,7 @@ export type Page =
   | 'premium'
   | 'profile'
   | 'goals'
-  | 'learn';
+  | 'learn'
+  | 'course';
 
 export type MetricKey = 'pe' | 'roe' | 'de' | 'margin' | 'promoter' | 'cagr';

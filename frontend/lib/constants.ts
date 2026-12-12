@@ -12,6 +12,7 @@ export const PAGE_TITLES: Record<Page, string> = {
   rhp: 'RHP Scanner',
   goals: 'Goals & Mutual Funds',
   learn: 'Learn the Metrics',
+  course: 'Learn to Invest',
 };
 
 export type NavSection = 'Core' | 'Plan' | 'Intelligence' | 'Learning';
@@ -28,6 +29,7 @@ export const NAV_ITEMS: { id: Page; icon: string; label: string; section: NavSec
   { id: 'premium', icon: '★', label: 'Niche Stocks', section: 'Plan', pro: true },
   { id: 'geo', icon: '◉', label: 'Geopolitics Engine', section: 'Intelligence' },
   { id: 'rhp', icon: '▣', label: 'RHP Scanner', section: 'Intelligence' },
+  { id: 'course', icon: '▶', label: 'Start Here', section: 'Learning' },
   { id: 'learn', icon: '◇', label: 'Learn the Metrics', section: 'Learning' },
   { id: 'paper', icon: '◎', label: 'Paper Trading', section: 'Learning' },
 ];
