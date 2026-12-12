@@ -11,6 +11,7 @@ export type Page =
   | 'goals'
   | 'learn'
   | 'course'
+  | 'invest'
   | 'checkup';
 
 export type MetricKey = 'pe' | 'roe' | 'de' | 'margin' | 'promoter' | 'cagr';
