@@ -1,0 +1,72 @@
+// Titles, descriptions and the sitemap for every public page, in one place. The site's address
+// comes from NEXT_PUBLIC_SITE_URL once it is deployed (M4.2). Pure, tested in lib/seo.test.ts.
+
+export const SITE_NAME = 'StockSense';
+export const TAGLINE = 'Learn to invest in Indian stocks and mutual funds';
+export const DESCRIPTION =
+  'Learn how to buy your first stock, plan goals with SIPs, and practise with virtual money on real NSE prices. '
+  + 'Every company scored on its own filings, every number explained. Educational, not investment advice.';
+
+export interface Route {
+  path: string;
+  title: string;
+  description: string;
+  priority: number; // sitemap hint, 0 to 1
+  index?: false;    // keep out of search results
+}
+
+export const ROUTES: Route[] = [
+  { path: '/', title: `${SITE_NAME}: ${TAGLINE}`, description: DESCRIPTION, priority: 1 },
+  { path: '/course', title: 'Learn to invest: a free course for beginners',
+    description: 'Nine short lessons from why to invest to your first trade: demat accounts, how orders and charges work, reading a company, SIPs, mistakes to avoid and taxes, with quizzes.', priority: 0.9 },
+  { path: '/goals', title: 'Goal planner: how much SIP you need',
+    description: 'What your goal will cost, the monthly SIP to reach it, the split between shares, bonds and gold for your horizon, and which kinds of mutual fund fit. With what SIPs into NIFTY 50 really returned.', priority: 0.9 },
+  { path: '/paper-trading', title: 'Paper trading on real NSE prices',
+    description: 'Practise buying and selling any NSE stock with a virtual ₹1,00,000: real prices, real Indian delivery charges, stop losses, and your return against NIFTY 50.', priority: 0.8 },
+  { path: '/analysis', title: 'Stock analysis: scores explained from company filings',
+    description: 'Any NSE company: its score against sector peers, results, shareholding and pledges, filings, news and a beginner’s before-you-buy checklist.', priority: 0.8 },
+  { path: '/screener', title: 'Stock screener for NSE',
+    description: 'Filter every NSE stock by score, valuation, returns on equity, debt, size, insider buying, fund buying and red flags. Save screens and share them as links.', priority: 0.7 },
+  { path: '/profile', title: 'Your investment profile',
+    description: 'Set how much you can invest, for how long and how much risk you can live with, and see how many stocks to hold and how much in each.', priority: 0.6 },
+  { path: '/premium', title: 'Stocks that fit your profile',
+    description: 'NSE stocks that pass checks set by your risk level and sectors, each with its reasons, size and how many shares your amount buys.', priority: 0.6 },
+  { path: '/ipo', title: 'IPO analyser: prospectus red flags before you apply',
+    description: 'Upcoming IPOs from SEBI filings with each prospectus read for red flags, how past IPOs with the same flags did, and recent listings.', priority: 0.7 },
+  { path: '/rhp-analyser', title: 'RHP scanner: red flags in an IPO prospectus',
+    description: 'Upload a DRHP or RHP and see its red flags with page-numbered quotes, and how past IPOs with each flag did after listing.', priority: 0.6 },
+  { path: '/learn', title: 'Learn the metrics: P/E, ROE, debt and more',
+    description: 'What P/E, return on equity, debt to equity, margins, promoter holding and growth mean, and what is healthy for each kind of business.', priority: 0.6 },
+  { path: '/geopolitics-engine', title: 'Geopolitics and Indian sectors',
+    description: 'Which sectors today’s world news touches, and what those sectors did after similar events since 2012, with ranges and sample sizes.', priority: 0.5 },
+  { path: '/dashboard', title: 'Market dashboard', description: 'Indices, sector moves, market breadth, the economy and your next step.', priority: 0.5 },
+  { path: '/login', title: 'Sign in', description: DESCRIPTION, priority: 0, index: false },
+];
+
+export function siteUrl(env: string | undefined = process.env.NEXT_PUBLIC_SITE_URL): string {
+  return (env && /^https?:\/\//.test(env) ? env : 'http://localhost:3000').replace(/\/+$/, '');
+}
+
+export function route(path: string): Route {
+  const r = ROUTES.find(x => x.path === path);
+  if (!r) throw new Error(`No SEO entry for ${path}`);
+  return r;
+}
+
+/** Next.js metadata for one page. The home page's title is used as is; others get the site name. */
+export function pageMeta(path: string) {
+  const r = route(path);
+  return {
+    title: path === '/' ? { absolute: r.title } : r.title,
+    description: r.description,
+    alternates: { canonical: path },
+    openGraph: { title: r.title, description: r.description, url: path, siteName: SITE_NAME, type: 'website' as const },
+    ...(r.index === false ? { robots: { index: false, follow: true } } : {}),
+  };
+}
+
+export function sitemapEntries(base = siteUrl(), now = new Date()) {
+  return ROUTES.filter(r => r.index !== false).map(r => ({
+    url: `${base}${r.path === '/' ? '' : r.path}`, lastModified: now, priority: r.priority,
+  }));
+}
