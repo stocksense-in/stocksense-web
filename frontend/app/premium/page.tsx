@@ -1,5 +1,8 @@
 import StockSensePage from '@/app/page'
 import type { Page } from '@/lib/types'
+import { pageMeta } from '@/lib/seo'
+
+export const metadata = pageMeta('/premium')
 
 export default function PremiumRoute() {
   return <StockSensePage initialPage={'premium' as Page} />
