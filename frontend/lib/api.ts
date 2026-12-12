@@ -3,8 +3,7 @@
 // Every fetcher returns null when the API is unreachable or has no data, so panels
 // can hide themselves instead of breaking the page.
 
-import type { FundQuote } from './checkup';
-import type { Fund } from './funds';
+import type { FundCategories, FundDetail, FundList } from './mf';
 import { parseTime } from './market';
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
@@ -446,10 +445,10 @@ export const api = {
   ipos: (signal?: AbortSignal) => get<IpoBoard>('/ipos', signal),
   listings: (signal?: AbortSignal) => get<Listing[]>('/ipos/listings', signal),
   pipeline: (signal?: AbortSignal) => get<IpoPipeline>('/ipos/pipeline', signal),
-  mfFunds: (q: { category?: string; tracks?: string; q?: string; sort?: string; order?: 'asc' | 'desc'; limit?: number }, signal?: AbortSignal) =>
-    get<{ as_of: string; total: number; funds: Fund[] }>(`/mf/funds${qs(q)}`, signal),
-  /** One fund with its latest NAV (the weekly NAVs it also returns aren't typed here). */
-  mfFund: (code: number, signal?: AbortSignal) => get<FundQuote>(`/mf/funds/${encodeURIComponent(String(code))}`, signal),
+  mfCategories: (signal?: AbortSignal) => get<FundCategories>('/mf/categories', signal),
+  mfFunds: (q: { category?: string; group?: string; q?: string; tracks?: string; sort?: string; order?: 'asc' | 'desc'; limit?: number; offset?: number }, signal?: AbortSignal) =>
+    get<FundList>(`/mf/funds${qs(q)}`, signal),
+  mfFund: (code: number, signal?: AbortSignal) => get<FundDetail>(`/mf/funds/${Math.trunc(code)}`, signal),
   analogues: (signal?: AbortSignal) => get<Analogues>('/geopolitics/analogues', signal),
   analogue: (code: string, signal?: AbortSignal) => get<AnalogueDetail>(`/geopolitics/analogues/${encodeURIComponent(code)}`, signal),
   geopolitics: (events = 12, signal?: AbortSignal) => get<Geopolitics>(`/geopolitics?events=${events}`, signal),

@@ -60,7 +60,7 @@ export function CheckupPage() {
     if (!codes) return;
     const ctl = new AbortController();
     Promise.all(codes.split(',').map(c => api.mfFund(Number(c), ctl.signal))).then(list => {
-      if (!ctl.signal.aborted) setFunds(f => ({ ...f, ...Object.fromEntries(list.filter((x): x is FundQuote => !!x).map(x => [x.code, x])) }));
+      if (!ctl.signal.aborted) setFunds(f => ({ ...f, ...Object.fromEntries(list.filter((x): x is NonNullable<typeof x> => !!x).map(x => [x.code, x])) }));
     });
     return () => ctl.abort();
   }, [codes]);
