@@ -34,6 +34,7 @@ REST API (FastAPI) ◄── Supabase, news RSS, NSE IPOs ◄──┘          
 cd frontend
 # .env.local: NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY (anon key only);
 # NEXT_PUBLIC_API_URL if the REST API is not at http://localhost:8000 (company pages read it)
+# NEXT_PUBLIC_SITE_URL once deployed (e.g. https://stocksense.in): canonical links, sitemap, robots
 npm install
 npm run dev
 ```

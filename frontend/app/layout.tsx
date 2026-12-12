@@ -1,9 +1,14 @@
 import type { Metadata } from 'next'
 import './globals.css'
+import { DESCRIPTION, pageMeta, route, SITE_NAME, siteUrl } from '@/lib/seo'
+
+const home = pageMeta('/')
 
 export const metadata: Metadata = {
-  title: 'StockSense — Intelligence, Not Luck',
-  description: 'India Geopolitical Intelligence Platform — Real fundamentals, live geopolitics, institutional tools built for Indian retail investors.',
+  metadataBase: new URL(siteUrl()),
+  title: { default: route('/').title, template: `%s · ${SITE_NAME}` },
+  description: DESCRIPTION,
+  openGraph: home.openGraph,
 }
 
 export default function RootLayout({
