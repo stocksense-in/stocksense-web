@@ -9,6 +9,7 @@ export type Page =
   | 'premium'
   | 'profile'
   | 'goals'
+  | 'funds'
   | 'learn'
   | 'course';
 

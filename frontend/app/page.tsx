@@ -14,6 +14,7 @@ import { GeoPage } from '@/components/sections/GeoPage';
 import { PremiumPage } from '@/components/sections/PremiumPage';
 import { ProfilePage } from '@/components/sections/ProfilePage';
 import { GoalsPage } from '@/components/sections/GoalsPage';
+import { FundsPage } from '@/components/sections/FundsPage';
 import { PaperTradingPage } from '@/components/sections/PaperTradingPage';
 import { RHPPage } from '@/components/sections/RHPPage';
 import { LearnPage } from '@/components/sections/LearnPage';
@@ -82,7 +83,7 @@ export default function StockSensePage({
     const routeMap: Record<Page, string> = {
       dashboard: '/dashboard', analysis: '/analysis', ipo: '/ipo',
       paper: '/paper-trading', rhp: '/rhp-analyser', geo: '/geopolitics-engine',
-      screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals', learn: '/learn', course: '/course',
+      screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals', funds: '/funds', learn: '/learn', course: '/course',
     };
     router.push(routeMap[page] + query);
   };
@@ -293,6 +294,7 @@ export default function StockSensePage({
               {activePage === 'premium'    && <PremiumPage onNav={navTo} />}
               {activePage === 'profile'    && <ProfilePage onNav={navTo} />}
               {activePage === 'goals'      && <GoalsPage onNav={navTo} />}
+              {activePage === 'funds'      && <FundsPage />}
               {activePage === 'paper'      && <PaperTradingPage />}
               {activePage === 'rhp'        && <RHPPage />}
               {activePage === 'learn'      && <LearnPage />}

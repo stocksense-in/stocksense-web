@@ -11,6 +11,7 @@ export const PAGE_TITLES: Record<Page, string> = {
   paper: 'Paper Trading Simulator',
   rhp: 'RHP Scanner',
   goals: 'Goals & Mutual Funds',
+  funds: 'Mutual Funds',
   learn: 'Learn the Metrics',
   course: 'Learn to Invest',
 };
@@ -25,6 +26,7 @@ export const NAV_ITEMS: { id: Page; icon: string; label: string; section: NavSec
   { id: 'ipo', icon: '◆', label: 'IPO Analyser', section: 'Core' },
   { id: 'screener', icon: '≡', label: 'Screener', section: 'Core' },
   { id: 'goals', icon: '◐', label: 'Goals & Mutual Funds', section: 'Plan' },
+  { id: 'funds', icon: '◒', label: 'Mutual Funds', section: 'Plan' },
   { id: 'profile', icon: '⊕', label: 'Investment Profile', section: 'Plan' },
   { id: 'premium', icon: '★', label: 'Niche Stocks', section: 'Plan', pro: true },
   { id: 'geo', icon: '◉', label: 'Geopolitics Engine', section: 'Intelligence' },
