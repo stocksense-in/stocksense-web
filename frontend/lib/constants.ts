@@ -13,6 +13,7 @@ export const PAGE_TITLES: Record<Page, string> = {
   goals: 'Goals & Mutual Funds',
   learn: 'Learn the Metrics',
   course: 'Learn to Invest',
+  checkup: 'Portfolio Check-up',
 };
 
 export type NavSection = 'Core' | 'Plan' | 'Intelligence' | 'Learning';
@@ -26,6 +27,7 @@ export const NAV_ITEMS: { id: Page; icon: string; label: string; section: NavSec
   { id: 'screener', icon: '≡', label: 'Screener', section: 'Core' },
   { id: 'goals', icon: '◐', label: 'Goals & Mutual Funds', section: 'Plan' },
   { id: 'profile', icon: '⊕', label: 'Investment Profile', section: 'Plan' },
+  { id: 'checkup', icon: '✓', label: 'Portfolio Check-up', section: 'Plan' },
   { id: 'premium', icon: '★', label: 'Niche Stocks', section: 'Plan', pro: true },
   { id: 'geo', icon: '◉', label: 'Geopolitics Engine', section: 'Intelligence' },
   { id: 'rhp', icon: '▣', label: 'RHP Scanner', section: 'Intelligence' },

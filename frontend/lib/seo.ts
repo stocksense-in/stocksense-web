@@ -29,6 +29,8 @@ export const ROUTES: Route[] = [
     description: 'Filter every NSE stock by score, valuation, returns on equity, debt, size, insider buying, fund buying and red flags. Save screens and share them as links.', priority: 0.7 },
   { path: '/profile', title: 'Your investment profile',
     description: 'Set how much you can invest, for how long and how much risk you can live with, and see how many stocks to hold and how much in each.', priority: 0.6 },
+  { path: '/checkup', title: 'Portfolio check-up for your stocks and mutual funds',
+    description: 'List the stocks and funds you own and see their value, gains, how much rides on one company or sector, your mix against your profile, and how each holding does on clear checks.', priority: 0.7 },
   { path: '/premium', title: 'Stocks that fit your profile',
     description: 'NSE stocks that pass checks set by your risk level and sectors, each with its reasons, size and how many shares your amount buys.', priority: 0.6 },
   { path: '/ipo', title: 'IPO analyser: prospectus red flags before you apply',
