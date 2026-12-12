@@ -67,6 +67,9 @@ python -m stocksense api --reload        # http://localhost:8000/docs — intera
 | `GET /geopolitics/analogues/{code}` | What each sector did vs NIFTY 50 after past events of that type: mean/median excess return, hit rate, 95% CI, n, latest occurrences with news evidence (`horizon=`, `notable=` filters) |
 | `GET /ipos` | Open and upcoming NSE IPOs with live category-wise subscription and a demand reading |
 | `GET /ipos/listings?days=` | Recent IPOs: return from issue price to today |
+| `GET /mf/categories` | SEBI fund categories: group, current direct-plan growth funds, median 1/3/5-year returns, consistency, volatility and drawdown, plus what each figure means (`data/mf.json`, from `mf-export`) |
+| `GET /mf/funds` | Direct-plan growth funds: `category`, `group`, `q` (name or AMC), `tracks` (NIFTY 50, Gold, ...), `sort` (return_1y/3y/5y, rolling_3y_beat_pct, volatility, max_drawdown, age_years, name), `order`, `limit`, `offset` |
+| `GET /mf/funds/{code}` | One fund by AMFI scheme code: its figures, its category's medians and weekly NAVs for a chart |
 | `GET /prospectus/rules` | What the prospectus scanner checks |
 | `POST /prospectus/scan` | Upload a DRHP/RHP PDF (form field `file`); get red flags with page-numbered quotes |
 
@@ -335,6 +338,23 @@ only if every filing figure is under 200 days old); the default stays Yahoo. Fin
 - Served: `holders-export` writes `data/holders.json` for `GET /stocks/{symbol}/holders`;
   the score breakdown's promoter metric shows the stake's one-year move (or a slow
   multi-year drift) and warns when promoters have pledged 10% or more of their stake.
+
+### Mutual funds (M5.3)
+
+| Dataset | What | Key |
+|---|---|---|
+| `mf_nav` | Every scheme's NAV: one day a week back to Dec 2016, every day from the first daily run, and the days exactly 1/3/5 years before the latest NAV | scheme code, date |
+| `mf_schemes` | One row per AMFI scheme code as last published: name, AMC, open/close/interval, SEBI category and group, plan (direct/regular), option (growth/idcw/bonus), ISINs, side pockets and unclaimed-money plans flagged (`special`), launch date and minimum investment | scheme code |
+
+- `python -m stocksense ingest-mf` (daily in the engine): AMFI's NAVAll, any of the last six weeks not on
+  disk, and the 1/3/5-year anchor days; `--backfill-years N` goes back N years, one request per day with a
+  2-second pause, resumable. Raw files are gzipped under `raw/amfi_nav/<day>/`. Liquid funds publish every
+  calendar day, so a day without equity NAVs is a holiday (marked, not asked again).
+- AMFI lists categories in two spellings while schemes move to SEBI's 2026 names; `sources/amfi.py` maps both
+  to one (old debt names → new, e.g. Low Duration → Ultra Short to Short Term; sectoral and thematic together).
+- `python -m stocksense mf-export` writes `data/mf.json` (`stocksense/mf.py`): direct-plan growth funds only;
+  ETFs left out. Returns are point to point on the same dates as factsheets; a face-value change (NAV stepping
+  by a power of ten) is undone. Expense ratios aren't in AMFI's files.
 
 ### Alerts (M2.4)
 

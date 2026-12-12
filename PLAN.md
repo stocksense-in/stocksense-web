@@ -125,6 +125,7 @@ backend/stocksense/
 | GDELT 2.0 | Global events, themes, tone since 2015 | Public | ✅ | ✅ | 15 min |
 | News RSS (ET, Mint, BS, Google News) | Headlines | Public RSS | ✅ | ✅ (headline + link only) | 15 min |
 | RBI DBIE, MOSPI, data.gov.in | Rates, CPI, IIP, forex, trade | Public | ✅ | ✅ | As released |
+| AMFI NAV files (NAVAll, NAV history report, scheme master) | Every mutual fund scheme's daily NAV, category, launch date, minimum investment | Public download (portal.amfiindia.com) | ✅ | ✅ (NAVs and our analysis) | Daily |
 | Screener.in | Promoter/CAGR fallback | Scraping (light) | ⚠️ gaps only | ❌ | — |
 
 Not allowed: logged-in/paid data from Trendlyne, Moneycontrol Pro, Bloomberg, Refinitiv,
@@ -220,8 +221,17 @@ with their reasons shown, never tips; the site stays educational, not SEBI-regis
 - [ ] **M5.2 Goal planner.** Goals with future cost, monthly SIP, a mix by horizon and risk, fund kinds, and when
   direct stocks fit. *Accept:* the SIP maths tested against worked examples. *Started 12 Dec: `/goals`
   (`lib/goals.ts`).*
-- [ ] **M5.3 Mutual fund data.** Every scheme from AMFI: NAV history, returns, consistency against its category,
+- [x] **M5.3 Mutual fund data.** Every scheme from AMFI: NAV history, returns, consistency against its category,
   drawdown; served at `/mf/*`. *Accept:* returns for well-known funds match their factsheets.
+  *Done 12 Dec: `ingest-mf` (daily in the engine) keeps every scheme's NAV from AMFI's public files: one day a week
+  back to Dec 2016 (521 weeks, none missing), every day from now, the exact days 1/3/5 years back, and a scheme
+  master (22,188 scheme codes; SEBI category, plan, option, launch date, minimum investment). `mf-export` writes
+  `data/mf.json`: 1,753 current direct-plan growth funds in 47 categories with 1/3/5-year returns on factsheet dates,
+  how often each beat its category median over rolling 3-year periods (closed and merged funds count in past
+  medians), volatility, max drawdown, age and weekly NAVs, plus category medians. Factsheet check (30 Nov 2026):
+  Parag Parikh Flexi Cap 2.93/13.43/12.96% against 2.91/13.41/12.95% (1/3/5 years), Parag Parikh ELSS Tax Saver
+  -1.77/10.10/12.66% against -1.76/10.09/12.65%, UTI Nifty 50 Index 3 years 10.12% against 10.11%. Expense ratios
+  aren't in AMFI's files (its TER page loads data by script), so cost waits.*
 - [ ] **M5.4 Funds and stocks that fit.** The planner's fund kinds filled with the funds that pass transparent
   checks (direct plans, age, consistency, cost when available), and the profile's stock screens sized to the
   amount. *Accept:* every pick shows why it passed and what would remove it.
