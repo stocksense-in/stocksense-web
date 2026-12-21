@@ -87,8 +87,8 @@ Merged parts say "Includes your small-cap share: too little for a fund of its ow
 **Direct stocks** sit in their own row, last: "Shares you pick yourself, ₹X · optional". The Sheet opens with "You can leave this in the index fund instead."
 
 **Save this plan** stores it as a goal through `addGoal` and `updateGoal` (kind `wealth`, the years, and the amount as saved), then opens `/goals` on it.
-A one-time plan sets `saved` to the invested part; a monthly plan sets `monthlyBudget` if it is empty. **To settle in the build:** `target` needs a value: use the main growth figure in today's rupees.
-If that proves confusing in testing, drop saving and make **What to do next** the primary action.
+A one-time plan sets `saved` to the invested part; a monthly plan sets `monthlyBudget` if it is empty. **Decided:** `target` is the plan's main growth figure in today's rupees (divide by `(1 + INFLATION) ** years`, since `Goal.target` is in today's rupees). Show it before saving, in a field that can be changed: "Aim for ₹X in today's money".
+If that confuses people in testing, drop saving and make **What to do next** the primary action.
 
 ## States
 
