@@ -49,8 +49,8 @@ export function SidebarFooter({ onNav }: { onNav: (p: Page) => void }) {
           <div className="sb-un">Guest</div>
           <div className="sb-us">{saved.length ? saved.join(' · ') : 'Saved in this browser'}</div>
         </div>
-        <button className="btn-ghost" onClick={() => setUi('next')} title="Switch to the new design. You can come back from its display settings." style={{ marginLeft: 'auto', padding: '4px 8px', fontSize: 10 }}>New look</button>
       </div>
+      <button className="btn-ghost" onClick={() => setUi('next')} title="Come back any time from the new look’s display settings" style={{ display: 'block', width: 'calc(100% - 24px)', margin: '0 12px 12px', padding: '6px 10px' }}>Switch to the new look</button>
     </div>
   );
 }
