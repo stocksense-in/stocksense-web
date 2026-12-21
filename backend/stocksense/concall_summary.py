@@ -1,0 +1,274 @@
+"""
+A written summary of a company's latest earnings call, every sentence backed by quotes (M3.6).
+
+    python -m stocksense concall-summaries --largest 50     # needs the local model server (llm.py)
+
+The model reads the whole transcript with its sentences numbered, and writes three to five sentences:
+results, guidance, what changed and the risks raised. For each it names the numbered sentences it rests
+on. The quotes and pages shown to readers are those source sentences themselves, so they can't be
+misquoted. A sentence is dropped unless
+
+  • the lines it cites were said by the company's people, not by an analyst
+  • every figure in it is in those lines, with the same unit (crore isn't million, bps isn't %)
+  • it gives no advice and no praise
+  • a second look by the model, at the sentence and its quotes alone, agrees they say it
+
+If fewer than three are left the model gets one more try, told what was wrong; after that the call has
+no summary. The rules-only quotes in `concalls.py` are there either way.
+
+Summaries are kept in the lake (raw/llm_runs/concall_summaries/<file>.json, one per transcript), and
+`concalls-export` adds each to its company while that is still the latest call.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+
+from . import concalls as cc
+from .llm import Llm, LlmError
+from .log import get_logger
+
+log = get_logger(__name__)
+
+FOLDER = "llm_runs/concall_summaries"
+VERSION = 1            # of the prompt and checks: a higher one rewrites every summary
+MIN_SENTENCES, MAX_SENTENCES = 3, 5
+MAX_WORDS = 45
+CONTEXT = 40_960       # tokens; the longest transcript is about 30,000 with its numbering
+KINDS = ("results", "guidance", "change", "risk")
+
+SYSTEM = """You summarise an Indian company's earnings call for a beginner investor. Every line of the \
+transcript has a number in brackets, its page and its speaker.
+
+Write 3 to 5 sentences, each about one thing:
+- results: what the company reported for the period (revenue, profit, margin, loans, volumes…). Always include this first.
+- guidance: what management expects or targets, with the period it is for. Leave it out if they gave none.
+- change: something that is different from before: a plan, a target, a business started or closed, a new way of reporting.
+- risk: a problem or uncertainty that management itself talked about.
+
+Rules:
+- `lines`: the numbers of the 1 to 3 lines that say it. Only lines spoken by the company's own people, never an analyst's.
+- `text`: one plain sentence of at most 35 words. Everything in it must be said in those lines. Copy every figure \
+exactly as it is there, with its unit and period. Never convert, add up or calculate, and never carry a figure over from another line.
+- Say what the company said: "Revenue grew 12%", "Management expects…", "Management said…".
+- Explain a hard term in a few words if there is room.
+- No advice, no praise and no opinion: not "strong", "impressive" or "attractive", and nothing about whether to buy or sell."""
+
+CHECK_SYSTEM = """You check a summary against its source. You get one claim and the quotes it rests on. Answer \
+`supported` true only if the quotes say everything in the claim: the same figures for the same thing, the same \
+direction (up or down), the same period, and a plan as a plan, not as something done. If any part isn't in the \
+quotes, answer false and say which part in `problem`."""
+CHECK_SCHEMA = {"type": "object", "properties": {"problem": {"type": "string"}, "supported": {"type": "boolean"}},
+                "required": ["problem", "supported"]}
+
+ADVICE = re.compile(r"\b(buy|sell|invest in|good investment|attractive|undervalued|overvalued|recommend(?:s|ed)? (?:buying|selling)|"
+                    r"multibagger|impressive|excellent|stellar|robust|strong(?:ly|er|est)?|healthy|outstanding|remarkable)\b", re.I)
+# A figure with what it measures. "Q2", "FY27" and "H1" are periods, handled on their own.
+PERIOD = re.compile(r"\b(?:[QH]\s?[1-4](?:\s?FY)?|FY)\s?['’]?\s?\d{0,4}(?:\s?[-–]\s?\d{2,4})?\b", re.I)
+FIGURE = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(%|per\s?cent\b|percentage points?|basis points?|bps\b|lakh crores?|crores?\b|cr\b|lakhs?\b|lacs?\b|"
+                    r"millions?\b|mn\b|billions?\b|bn\b|trillions?\b|tonnes?\b|mtpa\b|mw\b|gw\b|x\b)?", re.I)
+UNIT = [(r"%|per\s?cent", "%"), (r"percentage point|basis|bps", "points"), (r"lakh crore", "lakh crore"), (r"crore|cr$", "crore"),
+        (r"lakh|lac", "lakh"), (r"million|mn", "million"), (r"billion|bn", "billion"), (r"trillion", "trillion"),
+        (r"tonne", "tonnes"), (r"mtpa", "mtpa"), (r"mw", "mw"), (r"gw", "gw"), (r"x", "x")]
+
+
+@dataclass(frozen=True)
+class Draft:
+    kind: str
+    text: str
+    lines: tuple[int, ...]
+
+
+def _unit(unit: str) -> str:
+    return next((name for rx, name in UNIT if unit and re.match(rx, unit.lower())), "")
+
+
+def figures(text: str) -> list[tuple[str, str]]:
+    """(number, unit) for each figure, periods left out: "₹1,250 crore, up 4.0% in Q2 FY27" → 1250 crore, 4 %."""
+    out = []
+    for m in FIGURE.finditer(PERIOD.sub(" ", text)):
+        n = m.group(1).replace(",", "")
+        if "." in n:
+            n = n.rstrip("0").rstrip(".")
+        out.append((n.lstrip("0") or "0", _unit(m.group(2) or "")))
+    return out
+
+
+def figure_problem(text: str, source: str) -> str:
+    """The first figure in the text the source doesn't have with the same unit, or ""."""
+    have: dict[str, set[str]] = {}
+    for n, unit in figures(source):
+        have.setdefault(n, set()).add(unit)
+    for n, unit in figures(text):
+        if n not in have:
+            return f"{n} {unit}".strip() + " isn't in the lines cited"
+        units = have[n] - {""}
+        if unit and units and unit not in units:
+            return f"{n} is in {' or '.join(sorted(units))} in the lines cited, not {unit}"
+        if unit and not units and unit not in ("%", "x"):
+            return f"the lines cited don't say {n} is in {unit}"
+    return ""
+
+
+def periods(text: str) -> set[str]:
+    return {re.sub(r"[^a-z0-9]", "", m.group(0).lower()).replace("fy20", "fy") for m in PERIOD.finditer(text)
+            if re.search(r"\d", m.group(0))}
+
+
+def problem(d: Draft, sents: list[cc.Line], team: set[str] | None, everything: str) -> str:
+    """Why a sentence can't be used, or "" when it passes the checks that need no model."""
+    if d.kind not in KINDS:
+        return f"unknown kind {d.kind}"
+    if not d.lines or any(not 1 <= n <= len(sents) for n in d.lines):
+        return "it cites no line, or one that doesn't exist"
+    cited = [sents[n - 1] for n in d.lines]
+    if team is not None and any(s.speaker is not None and s.speaker not in team for s in cited):
+        return "it cites a line the company's people didn't say"
+    if all(s.text.endswith("?") for s in cited):
+        return "it cites only a question"
+    if len(d.text.split()) > MAX_WORDS:
+        return "it is too long"
+    if m := ADVICE.search(d.text):
+        return f'it gives an opinion ("{m.group(0)}")'
+    source = " ".join(s.text for s in cited)
+    if wrong := figure_problem(d.text, source):
+        return wrong
+    said = periods(everything)
+    if unknown := [p for p in periods(d.text) if not any(p in q or q in p for q in said)]:
+        return f"the call doesn't mention {', '.join(unknown)}"
+    return ""
+
+
+def transcript_text(sents: list[cc.Line]) -> str:
+    """The call with a number on every line; page and speaker only where they change."""
+    out, page, speaker = [], None, None
+    for i, s in enumerate(sents, 1):
+        head = ""
+        if s.page != page or s.speaker != speaker:
+            head = f"\n(page {s.page}, {s.speaker or 'speaker not named'})\n"
+            page, speaker = s.page, s.speaker
+        out.append(f"{head}[{i}] {s.text}")
+    return "\n".join(out)
+
+
+def _schema(n: int) -> dict:
+    item = {"type": "object", "properties": {
+        "kind": {"type": "string", "enum": list(KINDS)},
+        "lines": {"type": "array", "items": {"type": "integer"}, "minItems": 1, "maxItems": 3},
+        "text": {"type": "string"}}, "required": ["kind", "lines", "text"]}
+    return {"type": "object", "required": ["sentences"], "properties": {
+        "sentences": {"type": "array", "items": item, "minItems": MIN_SENTENCES, "maxItems": n}}}
+
+
+def _drafts(data: dict) -> list[Draft]:
+    return [Draft(str(s.get("kind")), re.sub(r"\s+", " ", str(s.get("text", ""))).strip(),
+                  tuple(sorted({int(n) for n in s.get("lines", []) if isinstance(n, int)}))) for s in data["sentences"]]
+
+
+def supported(llm: Llm, d: Draft, sents: list[cc.Line]) -> str:
+    """"" when the quotes alone say the sentence, by the model's second look; else what's missing."""
+    quotes = "\n".join(f"- {sents[n - 1].text}" for n in d.lines)
+    said = llm.ask(CHECK_SYSTEM, f"Quotes:\n{quotes}\n\nClaim: {d.text}", CHECK_SCHEMA, max_tokens=300).data
+    return "" if said["supported"] else (said["problem"] or "the lines cited don't say it")
+
+
+def summarise(llm: Llm, pages: list[str], company: str = "") -> dict:
+    """The summary of one call: its sentences, and what was dropped and why. `sentences` is empty when
+    fewer than three passed."""
+    sents = cc.sentences(pages)
+    if len(sents) < 20:
+        return {"sentences": [], "dropped": [], "why": "too little text in the transcript"}
+    team = cc.management(sents)
+    everything = " ".join(s.text for s in sents)
+    people = f"The company's own people: {', '.join(sorted(team))}.\n" if team else ""
+    prompt = f"Company: {company}\n{people}\nTranscript:\n{transcript_text(sents)}"
+    good: list[Draft] = []
+    dropped: list[dict] = []
+    ask = prompt + "\n\nWrite the summary."
+    for _ in range(2):
+        failed = []
+        for d in _drafts(llm.ask(SYSTEM, ask, _schema(MAX_SENTENCES), max_tokens=1200).data):
+            if len(good) >= MAX_SENTENCES or any(d.text == g.text or d.lines == g.lines for g in good):
+                continue
+            why = problem(d, sents, team, everything) or supported(llm, d, sents)
+            if why:
+                failed.append({"kind": d.kind, "text": d.text, "lines": list(d.lines), "why": why})
+            else:
+                good.append(d)
+        dropped += failed
+        if len(good) >= MIN_SENTENCES and any(g.kind == "results" for g in good):
+            break
+        told = "\n".join(f'- "{f["text"]}": {f["why"]}' for f in failed)
+        ask = (prompt + "\n\nWrite the summary. An earlier try had sentences that failed the check; write others, or "
+               f"write them so that every part is in the lines cited:\n{told}")
+    good.sort(key=lambda d: KINDS.index(d.kind))
+    if len(good) < MIN_SENTENCES:
+        return {"sentences": [], "dropped": dropped, "why": f"only {len(good)} sentences passed the checks"}
+    return {"sentences": [{"kind": d.kind, "text": d.text,
+                           "quotes": [{"page": sents[n - 1].page, "text": sents[n - 1].text} for n in d.lines]} for d in good],
+            "dropped": dropped, "why": ""}
+
+
+def path_for(lake, file: str) -> Path:
+    """Where the summary of a transcript is kept ("2026-10-20/ACME_1.pages.json.gz" → …/2026-10-20/ACME_1.json)."""
+    return lake.raw / FOLDER / (file.removesuffix(".pages.json.gz") + ".json")
+
+
+def saved(lake, file: str) -> dict | None:
+    """The summary of a transcript, if one was written and passed."""
+    path = path_for(lake, file)
+    if not path.exists():
+        return None
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if not doc["sentences"]:
+        return None
+    return {"written": doc["written"], "model": doc["model"], "sentences": doc["sentences"]}
+
+
+def latest_calls(lake, symbols: list[str] | None = None) -> list[tuple[str, str]]:
+    """(symbol, transcript file) for each company's latest call."""
+    rows = lake.query("select symbol, file from transcripts where is_call "
+                      "qualify row_number() over (partition by symbol order by filed desc) = 1 order by symbol")
+    found = dict(zip(rows["symbol"], rows["file"]))
+    return [(s, found[s]) for s in (symbols or found) if s in found]
+
+
+def largest(lake, n: int) -> list[str]:
+    """The n largest companies (by market value) that have a call transcript."""
+    from .jobs.ingest_results import top_symbols
+
+    have = {s for s, _ in latest_calls(lake)}
+    return [s for s in top_symbols(1000) if s in have][:n]
+
+
+def run(lake, llm: Llm, symbols: list[str] | None = None, before_each=None, today: date | None = None) -> dict:
+    """Write the summaries that aren't there yet. Safe to stop and start again: one file per call."""
+    from .jobs import ingest_transcripts
+
+    counts = {"written": 0, "none": 0, "kept": 0, "failed": 0}
+    for symbol, file in latest_calls(lake, symbols):
+        path = path_for(lake, file)
+        if path.exists() and json.loads(path.read_text(encoding="utf-8")).get("version") == VERSION:
+            counts["kept"] += 1
+            continue
+        if before_each:
+            before_each()
+        try:
+            doc = summarise(llm, ingest_transcripts.load_pages(lake.raw / ingest_transcripts.SOURCE / file), symbol)
+        except (LlmError, OSError) as exc:
+            log.warning(f"concall summary: {symbol}: {exc}")
+            counts["failed"] += 1
+            continue
+        doc |= {"symbol": symbol, "file": file, "model": llm.name(), "version": VERSION,
+                "written": (today or date.today()).isoformat()}
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp.replace(path)
+        counts["written" if doc["sentences"] else "none"] += 1
+        log.info(f"concall summary: {symbol}: {len(doc['sentences'])} sentences, {len(doc['dropped'])} dropped")
+    return counts

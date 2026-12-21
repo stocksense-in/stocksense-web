@@ -267,6 +267,12 @@ export interface Concall {
   highlights: CallQuote[];
   guidance: CallQuote[];
   changes: { topic: string; status: 'changed' | 'new' | 'repeated' | 'dropped'; now: CallQuote | null; before: CallQuote | null }[];
+  /** The call in 3 to 5 sentences written by a language model, each with the quotes it rests on. */
+  summary?: {
+    written: string;
+    model: string;
+    sentences: { kind: 'results' | 'guidance' | 'change' | 'risk'; text: string; quotes: { page: number; text: string }[] }[];
+  } | null;
 }
 
 export interface Dividends {
