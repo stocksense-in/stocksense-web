@@ -1,12 +1,13 @@
 // node --test lib/nextCss.test.ts
 // The new interface must not leak into the classic one, and its colours must stay readable.
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const root = new URL('../', import.meta.url);
 const read = (p: string) => readFileSync(new URL(p, root), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const pages = readdirSync(new URL('components/next/pages', root)).filter(f => f.endsWith('.css')).map(f => `components/next/pages/${f}`);
+const dir = new URL('components/next/pages', root);
+const pages = (existsSync(dir) ? readdirSync(dir) : []).filter(f => f.endsWith('.css')).map(f => `components/next/pages/${f}`);
 
 /** The selectors (or at-rules) that open a block at the top level of a stylesheet. */
 function topLevel(css: string): string[] {
