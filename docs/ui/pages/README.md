@@ -17,7 +17,7 @@ Background: [research](../research.md), [audit](../audit.md), [information archi
 
 - Phone (up to 767px): one column, 16px side padding, nothing wider than the screen. Tables become rows (`StockRow`, `FundRow`) or label–value pairs.
 - Desktop (1024px and up): content up to 1120px wide; text no wider than 68 characters. From 768 to 1023px, use the phone layout with wider cards.
-- Body text 16px on phones, 15–16px on desktop; captions 14px; nothing under 13px. Figures use tabular numerals.
+- Body text 16px on phones, 15–16px on desktop; captions 13–14px; nothing under 12px, and 12px only for chart axis labels. Figures use tabular numerals.
 - Headings: one `h1` (the page), `h2` per block, `h3` per item. The `h1` names the page even when the tab already does.
 
 ## States
