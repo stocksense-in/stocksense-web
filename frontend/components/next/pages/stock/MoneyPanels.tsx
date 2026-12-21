@@ -12,6 +12,8 @@ import { Table } from '../../ui/Table';
 import { Segmented } from '../../ui/Tabs';
 import { InfoTip } from '../../ui/Tooltip';
 
+// fmtCrore, shared with the classic look, puts a minus after the rupee sign.
+const crore = (v: number) => (v < 0 ? `−${fmtCrore(-v)}` : fmtCrore(v));
 const axis = (v: number) => `${v < 0 ? '−' : ''}₹${Math.abs(v) >= 100_000 ? `${fmtNum(Math.abs(v) / 100_000, 1)} L` : fmtNum(Math.abs(v), 0)} Cr`;
 const pct = (v: number) => fmtPct(v);
 
@@ -26,7 +28,7 @@ export function FinancialsPanel({ fin, name }: { fin: Financials; name: string }
         <SectionHeader title="Revenue and profit" sub={`${fin.unit}, ${fin.basis}. The dark part is what was left after every cost.`}
           action={<Segmented label="Show" value={view} onChange={setView} options={[{ id: 'quarters', label: 'Quarters' }, { id: 'years', label: 'Years' }]} />} />
         <div className="nx-stack sp">
-          <BarChart key={view} name="Revenue" partName="Net profit" bars={rows.map(r => ({ label: r.label, value: r.revenue, part: r.net_profit }))} format={fmtCrore} formatAxis={axis}
+          <BarChart key={view} name="Revenue" partName="Net profit" bars={rows.map(r => ({ label: r.label, value: r.revenue, part: r.net_profit }))} format={crore} formatAxis={axis}
             detail={i => (rows[i].margin_pct === null ? null : `Margin ${fmtPct(rows[i].margin_pct)}`)} summary={`${name}: revenue and net profit by ${view === 'quarters' ? 'quarter' : 'year'}`} />
           <StatGrid>
             <Stat label="Net margin" value={fmtPct(x.net_margin)} note="Profit kept from ₹100 of sales" />
