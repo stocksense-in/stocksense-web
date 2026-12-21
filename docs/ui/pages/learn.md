@@ -75,7 +75,7 @@ The middle value is an example; ranges are today's from the API.
 
 **Two ranges, explained.** Today a metric shows "typical in IT: 5–20%" and "weak: below 20%" side by side, so an ordinary IT company looks weak. Both are right: one compares with similar companies (70% of the score), the other with a fixed scale for all (30%).
 The new page **leads with similar companies** and puts the fixed scale in a sentence: "Our score also asks…". The labels Strong, Fair and Weak appear only under How the score is made.
-**For the owner:** check whether the fixed scale's cut-offs should be this far above what is typical in a sector. That is a scoring question, not a design one.
+**Decided:** the scoring stays as it is; only the explanation changes. Whether the fixed scale's cut-offs should sit this far above what is typical in a sector is a scoring question for the owner: changing them would move every company's score.
 
 **The questions** are new text in `lib/metricContent.ts` as `question`, with a test that all six have one:
 P/E "How much do you pay for profits?" · ROE "How well does it use its money?" · debt "How much has it borrowed?" · margin "How much of each sale does it keep?" · promoter "Do its owners hold a big share?" · growth "Is it growing?"

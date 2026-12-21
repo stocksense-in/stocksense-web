@@ -84,7 +84,7 @@ Start from an idea:  [Good returns, little debt] [Lower price…] [Healthy…] [
 
 **Groups:** *The basics* (sector, size, score, P/E, ROE, debt) open; *Ownership* (insiders buying, funds buying) and *Warnings* (no red flags, no pledges, pledges rising) closed with a count. Each switch has its explanation as visible text, not a `title`.
 
-**Safety by default.** Ideas apply `red_flags: 'none'` as a visible chip that can be removed, and the two that look for value or insider buying also start at large and mid-sized companies. **To settle in the build:** `cap` takes one size at a time today, so either the API accepts two or those ideas start with large only. Say which in the idea's line.
+**Safety by default.** Ideas apply `red_flags: 'none'` as a visible chip that can be removed, and the two that look for value or insider buying also start with large companies. **Decided:** large only, because `cap` takes one size at a time and no API change is needed: on 22 December that gave 15 and 9 companies. The idea's line says "large companies", and the size is a chip that can be removed or changed.
 Old shared links are untouched: they run exactly the filters in the address.
 
 ## States

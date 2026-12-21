@@ -60,9 +60,10 @@ address, not a state change, so back and sharing work.
 ### For the foundation session
 
 This differs from the interim menus in `lib/nav.ts` (Markets / Plan / Research / Learn, and Home / Stocks / Funds / Learn / More on phones).
-What changes is data, not components: the groups, `TAB_PAGES`, and a second-row list per group. `PATHS` and `NAV_BLURBS` stand. If five
-destinations is too large a step for the first release, ship the interim menus, but put **Plan** in the phone bar in place of Funds: "what do I do with
-my money" is a first-week question and "which fund" comes after it.
+What changes is data, not components: the groups, `TAB_PAGES`, and a second-row list per group. `PATHS` and `NAV_BLURBS` stand.
+
+**Decided:** the foundation ships its interim menus, with `/invest` in the phone bar ("what do I do with my money" is a first-week question). The five
+destinations replace them in one change to that data, with the first group of new pages. Until then nobody waits, and going back is the same small change.
 
 ## Search
 

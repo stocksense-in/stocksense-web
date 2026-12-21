@@ -86,7 +86,7 @@ A holding's failed checks become one finding per company, never one per check.
 **Finding Sheet:** what we found → the range and why it is the range → what people usually do about it, in general terms ("Point new money at the part that is short; selling can mean tax and exit fees") → a link to the holding or `/invest`. Never "sell" or "reduce" as an instruction.
 
 **Adding** is one Sheet: *Shares · Mutual fund · Cash*. After saving, it stays open with "Added Infosys. Add another?" and **Done**. **Bring in my practice portfolio** sits at the end, with "This is virtual money: use it only to try the check-up."
-Those rows carry a "Virtual" Badge while they came from practice. **To settle in the build:** holdings don't record where they came from today; add an optional `from: 'paper'` and accept old saves without it.
+Those rows carry a "Virtual" Badge while they came from practice. **Decided:** holdings don't record where they came from today, so add an optional `from: 'paper'`; old saves without it still load and show no Badge.
 
 **One reminder about funds:** units are valued at the direct plan's price. It shows only once "units" is chosen.
 
