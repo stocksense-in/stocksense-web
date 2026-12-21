@@ -248,7 +248,7 @@ with their reasons shown, never tips; the site stays educational, not SEBI-regis
   *12 Dec: `/invest` turns an amount (once or monthly) into a plan: the emergency fund first, the planner's mix
   over the kinds of fund (index fund as the core), the fund for each part that passes the checks and meets its
   minimum, and direct stocks sized to the amount from the profile's screens (`lib/invest.ts`).*
-- [ ] **M5.6 Investor calendar.** What is coming up for the companies someone follows: results, ex-dates, IPOs and
+- [ ] **M5.5 Investor calendar.** What is coming up for the companies someone follows: results, ex-dates, IPOs and
   RBI decisions, each with what it means and the filing behind it. *Accept:* sampled events match their filings;
   a watchlist sees its own dates.
   *Data and API done 22 Dec: `ingest-calendar` + `calendar-export` (daily), `/calendar`, `lib/calendar.ts`
