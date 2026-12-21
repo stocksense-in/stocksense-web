@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 
 from stocksense import mf
 from stocksense.api.app import create_app
-from test_mf import lake_frames  # noqa: F401  (fixture)
+from test_mf import EXPENSES, lake_frames  # noqa: F401  (lake_frames: fixture)
 
 
 def test_mf_endpoints(market, lake_frames):  # noqa: F811 (the fixture imported above)
@@ -35,3 +35,22 @@ def test_filter_by_what_a_fund_tracks(market):
     c = TestClient(create_app(market=market, headlines=lambda: [], mutual_funds=lambda: doc))
     got = c.get("/mf/funds", params={"tracks": "nifty 50"}).json()
     assert got["total"] == 2 and [f["code"] for f in got["funds"]] == [3, 1]
+
+
+def test_expense_ratio_in_the_api(market, lake_frames):  # noqa: F811
+    def client(doc):
+        return TestClient(create_app(market=market, headlines=lambda: [], mutual_funds=lambda: doc))
+
+    c = client(mf.build(*lake_frames, EXPENSES))
+    funds = c.get("/mf/funds", params={"category": "Flexi Cap", "sort": "expense_ratio"}).json()["funds"]
+    assert [(f["code"], f["expense_ratio"], f["expense_ratio_date"]) for f in funds[:3]] == [
+        (102, 0.35, "2026-11-30"), (101, 0.62, "2026-11-30"), (103, None, None)]
+    assert c.get("/mf/funds/101").json()["expense_ratio"] == 0.62
+    assert "expense_ratio" in c.get("/mf/categories").json()["notes"]
+
+    # A file written before the field existed (today's data/mf.json) is served with nulls.
+    old = mf.build(*lake_frames)
+    for f in old["funds"]:
+        del f["expense_ratio"], f["expense_ratio_date"]
+    r = client(old).get("/mf/funds", params={"sort": "expense_ratio"})
+    assert r.status_code == 200 and {(f["expense_ratio"], f["expense_ratio_date"]) for f in r.json()["funds"]} == {(None, None)}

@@ -21,6 +21,11 @@ Per fund:
     max_drawdown        the largest fall from a peak over the history held, from weekly NAVs, %
                         (negative), with the peak and trough dates
     age_years           since AMFI's launch date for the scheme (else since its first NAV held)
+    expense_ratio       the direct plan's total expense ratio, % a year, as last published, with its
+                        date (expense_ratio_date); null when not known, never estimated. It comes from
+                        the lake dataset EXPENSES_DATASET (one row per scheme code and date, column
+                        expense_ratio), which any source may fill. None does yet: AMFI publishes these
+                        figures, but its terms need the owner's decision first (PLAN.md M5.4)
 
 Per category: fund count and the median of those figures over current funds.
 
@@ -46,6 +51,7 @@ from .config import DATA_DIR
 from .lake import Lake
 
 OUTPUT = DATA_DIR / "mf.json"
+EXPENSES_DATASET = "mf_expense_ratios"
 ALIVE_DAYS = 10
 ANCHOR_SLACK_DAYS = 7      # the start NAV may be this many days before the exact date (holidays)
 ROLL_WEEKS = 156           # 3 years of weeks
@@ -70,6 +76,8 @@ NOTES = {
                   "funds sit around 12-20%, short-term debt funds under 1-2%.",
     "max_drawdown": "The worst fall from a peak to a low in the history we hold: what an investor who bought at the "
                     "top would have seen at the bottom.",
+    "expense_ratio": "What the fund charges each year, as a share of your money (total expense ratio, direct plan). It is "
+                     "already taken out of the NAV, so the returns shown are after it. Empty when we don't have it.",
     "age_years": "Years since the scheme launched. Longer records show how a fund did through more market cycles.",
     "min_investment": "AMFI's minimum lump-sum investment for the scheme, in rupees (SIPs often start lower).",
 }
@@ -87,6 +95,13 @@ def load(lake: Lake) -> tuple[pd.DataFrame, pd.DataFrame]:
     navs = lake.query("select date, code, nav from mf_nav where code in (select code from schemes)",
                       frames={"schemes": schemes[["code"]]})
     return schemes, navs
+
+
+def load_expenses(lake: Lake) -> pd.DataFrame:
+    """Published expense ratios (code, date, expense_ratio); empty until a source fills the dataset."""
+    if EXPENSES_DATASET not in lake.datasets():
+        return pd.DataFrame(columns=["code", "date", "expense_ratio"])
+    return lake.query(f"select code, date, expense_ratio from {EXPENSES_DATASET}")
 
 
 # ── per-fund figures ─────────────────────────────────────────────────────────
@@ -230,6 +245,15 @@ def _date(value) -> date | None:
         return None
 
 
+def latest_expenses(expenses: pd.DataFrame | None) -> dict[int, tuple[float, str]]:
+    """scheme code -> (expense ratio %, its date): the latest one published with a figure."""
+    if expenses is None or expenses.empty:
+        return {}
+    known = expenses.dropna(subset=["expense_ratio"]).assign(date=lambda d: pd.to_datetime(d["date"]))
+    last = known.sort_values("date").drop_duplicates("code", keep="last")
+    return {int(r.code): (round(float(r.expense_ratio), 2), r.date.date().isoformat()) for r in last.itertuples()}
+
+
 def _median(values: list) -> float | None:
     vals = [v for v in values if v is not None]
     return round(float(np.median(vals)), 2) if vals else None
@@ -237,7 +261,7 @@ def _median(values: list) -> float | None:
 
 # ── the document ─────────────────────────────────────────────────────────────
 
-def build(schemes: pd.DataFrame, navs: pd.DataFrame) -> dict:
+def build(schemes: pd.DataFrame, navs: pd.DataFrame, expenses: pd.DataFrame | None = None) -> dict:
     if navs.empty or schemes.empty:
         return {"as_of": None, "weeks": [], "categories": [], "funds": [], "notes": NOTES}
     navs = navs.assign(date=pd.to_datetime(navs["date"]))
@@ -246,6 +270,7 @@ def build(schemes: pd.DataFrame, navs: pd.DataFrame) -> dict:
     weeks, labels = weekly(daily)
     info = schemes.drop_duplicates("code").set_index("code")
     beat = rolling_beat(weeks, info["category"])
+    costs = latest_expenses(expenses)
 
     funds = []
     for code, s in daily.items():
@@ -261,6 +286,7 @@ def build(schemes: pd.DataFrame, navs: pd.DataFrame) -> dict:
         start = launched or s.index[0].date()
         min_inv = row.get("min_investment")
         b = beat.loc[code] if code in beat.index else None
+        cost, cost_date = costs.get(int(code), (None, None))
         funds.append({
             "code": int(code), "name": row["fund"] or row["name"], "amc": row["amc"], "group": row["group"],
             "category": row["category"], "tracks": tracks(row["fund"] or row["name"], row["category"]), "isin": row["isin_growth"] if isinstance(row["isin_growth"], str) else None,
@@ -269,6 +295,7 @@ def build(schemes: pd.DataFrame, navs: pd.DataFrame) -> dict:
             "history_from": s.index[0].date().isoformat(),
             "age_years": round((as_of.date() - start).days / 365.25, 1),
             "min_investment": None if min_inv is None or pd.isna(min_inv) else float(min_inv),
+            "expense_ratio": cost, "expense_ratio_date": cost_date,
             "return_1y": _pct(point_return(s, 1)), "return_3y": _pct(point_return(s, 3)),
             "return_5y": _pct(point_return(s, 5)),
             "rolling_3y_beat_pct": None if b is None or pd.isna(b["beat_pct"]) else round(float(b["beat_pct"]), 1),
@@ -297,7 +324,7 @@ def build(schemes: pd.DataFrame, navs: pd.DataFrame) -> dict:
 
 def write(lake: Lake, output: Path | None = None) -> dict:
     output = OUTPUT if output is None else output
-    doc = build(*load(lake))
+    doc = build(*load(lake), load_expenses(lake))
     output.parent.mkdir(parents=True, exist_ok=True)
     tmp = output.with_suffix(".tmp")
     tmp.write_text(json.dumps(doc, separators=(",", ":"), allow_nan=False), encoding="utf-8")
@@ -310,6 +337,7 @@ def write(lake: Lake, output: Path | None = None) -> dict:
 SORTS = {  # field -> default direction (True: largest first)
     "return_1y": True, "return_3y": True, "return_5y": True, "rolling_3y_beat_pct": True,
     "volatility": False, "max_drawdown": True, "age_years": True, "name": False,
+    "expense_ratio": False,
 }
 
 

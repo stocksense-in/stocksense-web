@@ -60,7 +60,7 @@ Range = Literal["1d", "5d", "1mo", "6mo", "1y", "5y"]
 SortField = Literal["score", "market_cap", "change_pct", "pe", "roe", "de", "name"]
 CapBand = Literal["large", "mid", "small"]
 FundSort = Literal["return_1y", "return_3y", "return_5y", "rolling_3y_beat_pct", "volatility", "max_drawdown",
-                   "age_years", "name"]
+                   "age_years", "expense_ratio", "name"]
 
 
 def _stock_out(s: Stock) -> schemas.StockOut:
@@ -734,11 +734,12 @@ def create_app(
                                                      "NIFTY 100, NIFTY Midcap 150, NIFTY Smallcap 250, NIFTY 500, Gold, Silver"),
         sort: FundSort = "return_3y",
         order: Literal["asc", "desc"] | None = Query(None, description="Default: best first (largest returns, lowest "
-                                                                        "volatility, smallest drawdown, oldest)"),
+                                                                        "volatility, smallest drawdown, oldest, "
+                                                                        "cheapest)"),
         limit: int = Query(50, ge=1, le=500),
         offset: int = Query(0, ge=0),
     ):
-        """Direct-plan growth funds, filtered and sorted; funds without the sort figure (too young) come last.
+        """Direct-plan growth funds, filtered and sorted; funds without the sort figure (too young, or not published) come last.
         Past figures describe what happened, not what will."""
         doc = request.app.state.mutual_funds() or {}
         total, funds = mf_mod.find_funds(doc, category=category, group=group, q=q, tracks=tracks, sort=sort, order=order,

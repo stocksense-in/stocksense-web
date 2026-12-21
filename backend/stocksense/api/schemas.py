@@ -635,6 +635,9 @@ class FundSummary(BaseModel):
     history_from: str = Field(description="First NAV StockSense holds for this plan (weekly history goes back ~10 years)")
     age_years: float = Field(description="Years since launch (or since history_from when the launch date is unknown)")
     min_investment: float | None = Field(description="Minimum lump-sum investment, ₹ (AMFI scheme master)")
+    expense_ratio: float | None = Field(None, description="Total expense ratio of the direct plan, % a year, as last published; "
+                                                          "null when not known (no cleared source yet)")
+    expense_ratio_date: str | None = Field(None, description="The day that expense ratio is for")
     return_1y: float | None = Field(description="Return over the last year, %")
     return_3y: float | None = Field(description="Annualised return (CAGR) over 3 years, %")
     return_5y: float | None = Field(description="Annualised return (CAGR) over 5 years, %")
