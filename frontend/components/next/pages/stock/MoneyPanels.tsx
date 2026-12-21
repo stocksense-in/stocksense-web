@@ -25,7 +25,7 @@ export function FinancialsPanel({ fin, name }: { fin: Financials; name: string }
   return (
     <div className="nx-stack sp">
       <Card>
-        <SectionHeader title="Revenue and profit" sub={`${fin.unit}, ${fin.basis}. The dark part is what was left after every cost.`}
+        <SectionHeader title="Revenue and profit" sub={`${fin.unit}, ${fin.basis}. The part inside each bar is the profit left after every cost.`}
           action={<Segmented label="Show" value={view} onChange={setView} options={[{ id: 'quarters', label: 'Quarters' }, { id: 'years', label: 'Years' }]} />} />
         <div className="nx-stack sp">
           <BarChart key={view} name="Revenue" partName="Net profit" bars={rows.map(r => ({ label: r.label, value: r.revenue, part: r.net_profit }))} format={crore} formatAxis={axis}
