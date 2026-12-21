@@ -19,7 +19,7 @@ export function LevelBadge({ verdict, suffix = '' }: { verdict: string | null | 
   return (
     <span className={`nx-badge nx-level${l.tone}`}>
       <span className="nx-level-bars" aria-hidden="true">{[5, 8, 11].map((h, i) => <i key={h} className={i < l.bars ? 'on' : ''} style={{ height: h }} />)}</span>
-      {verdict}{suffix}
+      {verdict[0].toUpperCase()}{verdict.slice(1)}{suffix}
     </span>
   );
 }

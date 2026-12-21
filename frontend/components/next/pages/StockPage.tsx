@@ -1,0 +1,253 @@
+'use client';
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import type { Alert, CompanyEvents, CompanyHeadline, Concall, Dividends, Financials, History, Holders, StockDetail } from '@/lib/api';
+import { ALERT_LABEL, api, fmtCrore, fmtNum, fmtPct, fmtRupees } from '@/lib/api';
+import { practiceHref } from '@/lib/checklist';
+import { COMPANY_TABS, companyFromParams, companyHref, type CompanyTab } from '@/lib/company';
+import { useWatchlist } from '@/lib/watchlist';
+import { openSearch } from '../shell/Search';
+import { PageHeader } from '../shell/Shell';
+import { Badge, LevelBadge, type BadgeTone } from '../ui/Badge';
+import { Button, ButtonLink } from '../ui/Button';
+import { Card, SectionHeader } from '../ui/Card';
+import { LineChart } from '../ui/LineChart';
+import { Meter } from '../ui/Meter';
+import { Change, Price } from '../ui/Price';
+import { EmptyState, ErrorState, Loading, Skeleton, SkeletonRows } from '../ui/State';
+import { Facts } from '../ui/Stat';
+import { Segmented, TabPanel, Tabs } from '../ui/Tabs';
+import { toast } from '../ui/Toast';
+import { InfoTip } from '../ui/Tooltip';
+import { ChecklistPanel } from './stock/ChecklistPanel';
+import { CallPanel, FilingsPanel, NewsPanel, PeersPanel } from './stock/EventPanels';
+import { DividendsPanel, FinancialsPanel } from './stock/MoneyPanels';
+import { HoldersPanel } from './stock/HoldersPanel';
+import { ScorePanel } from './stock/ScorePanel';
+import './stock.css';
+
+/** undefined while loading, null when it couldn't be loaded. */
+type Loaded<T> = T | null | undefined;
+
+export interface CompanyData { fin: Loaded<Financials>; holders: Loaded<Holders>; divs: Loaded<Dividends>; events: Loaded<CompanyEvents>; call: Loaded<Concall>; news: Loaded<CompanyHeadline[]> }
+const NOTHING: CompanyData = { fin: undefined, holders: undefined, divs: undefined, events: undefined, call: undefined, news: undefined };
+
+export function StockPage() {
+  const params = useSearchParams();
+  const { symbol, tab } = companyFromParams(params);
+  const setTab = useCallback((t: CompanyTab) => window.history.replaceState(window.history.state, '', companyHref(symbol, t)), [symbol]);
+  // Everything below belongs to one company: a new symbol starts afresh.
+  return <Company key={symbol} symbol={symbol} tab={tab} setTab={setTab} example={!params?.get('s')} />;
+}
+
+function Company({ symbol, tab, setTab, example }: { symbol: string; tab: CompanyTab; setTab: (t: CompanyTab) => void; example: boolean }) {
+  const [detail, setDetail] = useState<StockDetail | 'loading' | 'notfound' | 'offline'>('loading');
+  const [data, setData] = useState(NOTHING);
+  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const ctl = new AbortController();
+    const { signal } = ctl;
+    const put = <K extends keyof CompanyData>(k: K, load: Promise<CompanyData[K]>) => load.then(v => { if (!signal.aborted) setData(d => ({ ...d, [k]: v })); });
+    (async () => {
+      const d = await api.stock(symbol, signal);
+      if (signal.aborted) return;
+      if (!d) {
+        // The API gives null both for an unknown symbol and when it is down; a search tells them apart.
+        const probe = await api.search(symbol, signal);
+        if (!signal.aborted) setDetail(probe === null ? 'offline' : 'notfound');
+        return;
+      }
+      setDetail(d);
+      if (d.available.financials) put('fin', api.financials(symbol, signal));
+      if (d.available.holders) put('holders', api.holders(symbol, signal));
+      if (d.available.dividends) put('divs', api.dividends(symbol, signal));
+      if (d.available.events) put('events', api.events(symbol, signal));
+      if (d.available.concall) put('call', api.concall(symbol, signal));
+      api.alerts({ symbols: symbol, days: 10 }, signal).then(a => { if (!signal.aborted) setAlerts(a?.alerts ?? []); });
+    })();
+    return () => ctl.abort();
+  }, [symbol, attempt]);
+
+  // Headlines are fetched the first time their tab is opened.
+  const ready = typeof detail === 'object';
+  const wantsNews = ready && tab === 'news' && data.news === undefined;
+  useEffect(() => {
+    if (!wantsNews) return;
+    let alive = true;
+    api.companyNews(symbol, 20).then(news => { if (alive) setData(d => ({ ...d, news })); });
+    return () => { alive = false; };
+  }, [wantsNews, symbol]);
+
+  const retry = () => { setDetail('loading'); setData(NOTHING); setAttempt(a => a + 1); };
+  const crumbs = [{ label: 'Stock analysis' }];
+
+  if (detail === 'loading') return <LoadingPage symbol={symbol} />;
+  if (detail === 'offline') {
+    return <><PageHeader title={symbol} crumbs={crumbs} /><Card><ErrorState title="Company data didn’t load" onRetry={retry}>The StockSense server isn’t answering. Your watchlist, goals and lessons still work.</ErrorState></Card></>;
+  }
+  if (detail === 'notfound') {
+    return (
+      <>
+        <PageHeader title="No such company" crumbs={crumbs} />
+        <Card>
+          <EmptyState icon="search" title={`Nothing on NSE is listed as “${symbol}”`} actions={<Button size="sm" icon="search" onClick={openSearch}>Find a company</Button>}>
+            Search by the company’s name instead. It may also have changed its symbol, or be listed only on BSE.
+          </EmptyState>
+        </Card>
+      </>
+    );
+  }
+
+  const { stock: s, score, available, peers } = detail;
+  const name = s.name ?? s.symbol;
+  const has: Record<CompanyTab, boolean> = {
+    score: true, checklist: true, financials: available.financials, holders: available.holders, dividends: available.dividends,
+    events: !!available.events, calls: !!available.concall, peers: peers.length > 0, news: true,
+  };
+  const shown = has[tab] ? tab : 'score';
+  const panel = <T,>(what: string, value: Loaded<T>, show: (v: T) => React.ReactNode) =>
+    value === undefined ? <Card><SkeletonRows rows={5} what={what} /></Card>
+      : value === null ? <Card><ErrorState title={`The ${what} didn’t load`} onRetry={retry} /></Card> : show(value);
+
+  return (
+    <>
+      <PageHeader title={name} sub={[`${s.symbol} on NSE`, s.sector_label].filter(Boolean).join(', ')} crumbs={crumbs}
+        action={<div className="nx-row"><WatchButton symbol={s.symbol} /><ButtonLink href={practiceHref(s.symbol, null)} variant="primary">Practise buying</ButtonLink></div>} />
+      <div className="nx-stack sp">
+        {example ? <p className="nx-note sp-example">This is an example company. <button type="button" onClick={openSearch}>Find the one you’re curious about</button></p> : null}
+        <div className="sp-top">
+          <PriceCard symbol={symbol} detail={detail} />
+          <Card aria-labelledby="score-title">
+            <SectionHeader id="score-title" title="StockSense score" tip={<InfoTip term="StockSense score">How the company’s fundamentals compare with others in its sector (70%) and with fixed yardsticks (30%). It describes the business; it doesn’t say whether to buy.</InfoTip>} />
+            {score.value === null ? <EmptyState title="Not scored yet">{score.coverage_note ?? 'Too few of its figures are available.'}</EmptyState> : (
+              <>
+                <p className="sp-score"><strong className="nx-num">{score.value}</strong><span>of 100</span><LevelBadge verdict={score.verdict} suffix=" fundamentals" /></p>
+                <Meter label="Score" value={score.value} min={0} max={100} low={65} high={100} band="Strong, 65 and up" />
+                <p className="nx-note">{score.stage_text ? `${score.stage_text} ` : ''}Built from {score.coverage} of {6 - (score.not_applicable?.length ?? 0)} measures.</p>
+              </>
+            )}
+            <Facts items={[
+              { label: <>Market value<InfoTip term="Market value">The price of one share times the number of shares: what the whole company costs today.</InfoTip></>, value: fmtCrore(s.market_cap) },
+              { label: <>P/E<InfoTip term="P/E">What investors pay for each rupee of a year’s profit.</InfoTip></>, value: s.pe === null ? 'No profit to compare' : `${fmtNum(s.pe)}×` },
+              { label: <>Dividend yield<InfoTip term="Dividend yield">A year’s dividends as a share of today’s price.</InfoTip></>, value: s.dividend_yield === null ? '—' : fmtPct(s.dividend_yield) },
+            ]} />
+            {s.price !== null && s.week52_low !== null && s.week52_high !== null && s.week52_high > s.week52_low ? (
+              <div className="sp-range">
+                <p>Between its lowest and highest price of the past year</p>
+                <Meter label="Price in its 52-week range" value={s.price} min={s.week52_low} max={s.week52_high} format={wholeRupees} />
+              </div>
+            ) : null}
+          </Card>
+        </div>
+        {alerts.length ? <Recent alerts={alerts} /> : null}
+        <Tabs name="company" label={`More about ${name}`} tabs={COMPANY_TABS.filter(t => has[t.id])} value={shown} onChange={setTab} />
+        <TabPanel name="company" value={shown}>
+          {shown === 'score' ? <ScorePanel score={score} /> : null}
+          {shown === 'checklist' ? <ChecklistPanel stock={s} score={score} data={data} available={available} /> : null}
+          {shown === 'financials' ? panel('results', data.fin, v => <FinancialsPanel fin={v} name={name} />) : null}
+          {shown === 'holders' ? panel('shareholding', data.holders, v => <HoldersPanel h={v} />) : null}
+          {shown === 'dividends' ? panel('dividends', data.divs, v => <DividendsPanel d={v} name={name} />) : null}
+          {shown === 'events' ? panel('filings', data.events, v => <FilingsPanel e={v} name={name} />) : null}
+          {shown === 'calls' ? panel('earnings call', data.call, v => <CallPanel c={v} name={name} />) : null}
+          {shown === 'peers' ? <PeersPanel stock={s} peers={peers} /> : null}
+          {shown === 'news' ? panel('headlines', data.news, v => <NewsPanel items={v} name={name} />) : null}
+        </TabPanel>
+      </div>
+    </>
+  );
+}
+
+function LoadingPage({ symbol }: { symbol: string }) {
+  return (
+    <>
+      <PageHeader title={symbol} sub="Loading…" crumbs={[{ label: 'Stock analysis' }]} />
+      <Loading what={symbol}>
+        <div className="sp-top">
+          <Card><Skeleton w={180} h={42} /><div style={{ height: 24 }} /><Skeleton h={280} /></Card>
+          <Card><Skeleton w="60%" h={20} /><div style={{ height: 20 }} /><Skeleton w={120} h={42} /><div style={{ height: 20 }} /><Skeleton h={150} /></Card>
+        </div>
+      </Loading>
+    </>
+  );
+}
+
+function WatchButton({ symbol }: { symbol: string }) {
+  const { has, toggle, full } = useWatchlist();
+  const on = has(symbol);
+  return (
+    <Button icon="star" aria-pressed={on} data-on={on || undefined} disabled={!on && full} title={!on && full ? 'Your watchlist is full' : undefined}
+      onClick={() => { toggle(symbol); toast(on ? `${symbol} removed from your watchlist` : `${symbol} added to your watchlist`, { label: 'Undo', run: () => toggle(symbol) }); }}>
+      {on ? 'Watching' : 'Watch'}
+    </Button>
+  );
+}
+
+const RANGES = [
+  { id: '1mo', label: '1M', name: 'One month', words: 'past month' }, { id: '6mo', label: '6M', name: 'Six months', words: 'past six months' },
+  { id: '1y', label: '1Y', name: 'One year', words: 'past year' }, { id: '5y', label: '5Y', name: 'Five years', words: 'past five years' },
+] as const;
+type Range = typeof RANGES[number]['id'];
+const rupees = (v: number) => fmtRupees(v, 2);
+const wholeRupees = (v: number) => fmtRupees(v, 0);
+const chartDay = (t: string | number, place: 'axis' | 'tip') => new Date(Number(t) * 1000).toLocaleDateString('en-IN', place === 'tip' ? { day: 'numeric', month: 'short', year: 'numeric' } : { month: 'short', year: '2-digit' });
+const chartDayShort = (t: string | number, place: 'axis' | 'tip') => new Date(Number(t) * 1000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(place === 'tip' ? { year: 'numeric' } : {}) });
+
+function PriceCard({ symbol, detail }: { symbol: string; detail: StockDetail }) {
+  const s = detail.stock;
+  const [range, setRange] = useState<Range>('1y');
+  const [got, setGot] = useState<{ range: Range; history: History | null } | null>(null);
+  useEffect(() => {
+    const ctl = new AbortController();
+    api.history(symbol, range, ctl.signal).then(history => { if (!ctl.signal.aborted) setGot({ range, history }); });
+    return () => ctl.abort();
+  }, [symbol, range]);
+
+  const points = got?.history?.points ?? [];
+  const words = RANGES.find(r => r.id === (got?.range ?? range))!.words;
+  const change = points.length > 1 ? (points[points.length - 1].close / points[0].close - 1) * 100 : null;
+  return (
+    <Card aria-label="Price">
+      <div className="sp-price">
+        <div>
+          <p className="sp-price-now"><Price value={s.price} /></p>
+          <p className="sp-price-move"><Change pct={s.change_pct} period="on the day" />{change === null ? null : <Change pct={change} digits={1} period={`over the ${words}`} />}</p>
+          {s.stale ? <p className="nx-note">Not refreshed recently{s.updated_at ? `, last on ${new Date(s.updated_at.slice(0, 10) + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}.</p> : null}
+        </div>
+        <Segmented label="Period" value={range} onChange={setRange} options={RANGES.map(({ id, label, name }) => ({ id, label, name }))} />
+      </div>
+      <div aria-busy={got?.range !== range} className="sp-chart">
+        {!got ? <Loading what="the price chart"><Skeleton h={280} /></Loading>
+          : got.history === null ? <div style={{ minHeight: 280 }}><ErrorState title="The price history didn’t load">Try another period, or come back in a minute.</ErrorState></div>
+          : <LineChart height={280} x={points.map(p => p.t)} series={[{ label: 'Closing price', values: points.map(p => p.close) }]} format={rupees} formatAxis={wholeRupees}
+              formatX={got.range === '1y' || got.range === '5y' ? chartDay : chartDayShort} summary={`Closing price over the ${words}${change === null ? '' : `: ${change < 0 ? 'down' : 'up'} ${Math.abs(change).toFixed(1)}%`}`} />}
+      </div>
+    </Card>
+  );
+}
+
+function alertTone(a: Alert): BadgeTone {
+  if (a.kind === 'price_move' || a.kind === 'big_deal') return (a.value ?? 0) >= 0 ? 'gain' : 'loss';
+  return a.kind === 'pledge_change' && (a.value ?? 0) >= 0 ? 'alert' : 'neutral';
+}
+
+function Recent({ alerts }: { alerts: Alert[] }) {
+  return (
+    <Card>
+      <SectionHeader title="The last two weeks" />
+      <ul className="nx-list sp-recent">
+        {alerts.slice(0, 6).map((a, i) => {
+          const tone = alertTone(a);
+          return (
+            <li key={`${a.date}-${a.kind}-${i}`}>
+              <span className="nx-note">{new Date(a.date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
+              <Badge tone={tone} icon={tone === 'gain' ? 'arrow-up' : tone === 'loss' ? 'arrow-down' : undefined}>{ALERT_LABEL[a.kind] ?? a.kind}</Badge>
+              <span>{a.text}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
