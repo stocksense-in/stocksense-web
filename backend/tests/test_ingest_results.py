@@ -1,3 +1,4 @@
+import json
 from datetime import date
 
 import pytest
@@ -226,3 +227,26 @@ def test_checkpoint_skips_finished_companies_and_leaves_out_refused_ones(tmp_pat
     listed.clear()
     ingest_results.fetch(lake, ["A", "B", "C", "D"], pause=0, checkpoint=checkpoint)
     assert listed == ["C"]
+
+
+def test_an_unreadable_integrated_filing_isnt_saved_and_is_asked_for_again(tmp_path, monkeypatch):
+    """NSE sometimes serves an empty or cut-off file; saved once, it was never fetched again."""
+    from tests.test_nse_integrated import TCS
+
+    lake = Lake(tmp_path)
+    monkeypatch.setattr(nse_integrated, "fetch_filings", lambda c, s: [{"symbol": "TCS", "seq_Id": "1", "qe_Date": "30-SEP-2026", "xbrl": "https://x"}])
+    served = ["", "<a><b>", TCS]
+    monkeypatch.setattr(nse_integrated, "fetch_xbrl", lambda c, f: served.pop(0))
+    assert ingest_results.fetch_integrated(None, lake, "TCS", pause=0) == 0
+    assert ingest_results.fetch_integrated(None, lake, "TCS", pause=0) == 0
+    assert ingest_results.fetch_integrated(None, lake, "TCS", pause=0) == 1
+
+
+def test_a_broken_file_already_saved_is_set_aside(tmp_path):
+    from tests.test_nse_integrated import FILING
+
+    lake = Lake(tmp_path)
+    path = lake.raw_dir(ingest_results.INTEGRATED, date(2026, 9, 30)) / "SOFTTECH_1.json"
+    path.write_text(json.dumps({"filing": FILING, "xml": "<a><b>"}), encoding="utf-8")
+    ingest_results.build(lake)
+    assert not path.exists() and path.with_name("SOFTTECH_1.json.bad").exists()  # the next run fetches it again
