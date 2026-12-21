@@ -28,8 +28,22 @@ Legend: ✅ publishable as is · ⚠️ allowed for now, replace before going pu
 | `/ipos` | open and upcoming issues, live subscription | NSE website API (`sources/nse_ipo.py`) | ⚠️ | §4: prototype only. **Change 4** |
 | `/ipos/pipeline` | RHPs filed in the last 45 days, price-band filings, prospectus flags | SEBI's register of red herring documents, PDFs scanned by our rules (`jobs/ipo_pipeline.py`, `data/ipo_pipeline.json`) | ✅ | added 12 Dec: titles, dates and links as filed, plus our own findings |
 | `/ipos/listings` | recent listings and gains | NSE past issues + `live_prices` | ⚠️ | follows Changes 1 and 4 |
-| `/mf/categories`, `/mf/funds`, `/mf/funds/{code}` | fund categories with medians; direct-plan growth funds with returns, consistency against the category, volatility, drawdown, weekly NAVs | AMFI's public NAV files (`jobs/ingest_mf.py`, `data/mf.json`) | ✅ | added 12 Dec: NAVs as published by AMFI, the figures our own analysis |
+| `/mf/categories`, `/mf/funds`, `/mf/funds/{code}` | fund categories with medians; direct-plan growth funds with returns, consistency against the category, volatility, drawdown, weekly NAVs | AMFI's public NAV files (`jobs/ingest_mf.py`, `data/mf.json`) | ✅ in §4, **in question** | added 12 Dec: NAVs as published by AMFI, the figures our own analysis. AMFI's terms may not allow this: see "Open question" below. `expense_ratio` is null for every fund |
 | `/prospectus/rules`, `/prospectus/scan` | rule list; scan of a PDF the user uploads (not stored) | our rules (`rhp.py`) | ✅ | |
+
+## Open question: AMFI's terms of use (22 Dec 2026)
+
+AMFI's terms (https://www.amfiindia.com/terms-of-use, read 22 Dec 2026) allow personal, non-commercial use only.
+Without written approval they bar publishing the site's content, making derivative works from it, and storing a
+significant part of it.
+
+- **Expense ratios:** not fetched, stored or published. The API's `expense_ratio` stays null until this is settled.
+- **NAVs, already in use:** the same question applies to the AMFI NAV data in `data/mf.json`, which is in this public
+  repository and behind `/mf/*`, and to the NAV history in the lake. It comes from portal.amfiindia.com, where we
+  found no separate terms. The ✅ above was given on access alone (public, no login), without looking at the terms.
+
+The data and its daily ingest are unchanged: what to do is the owner's decision. A permission request covering both
+is drafted in `docs/amfi-permission-request.md`; it has not been sent.
 
 ## The four changes before going public
 
