@@ -53,6 +53,9 @@ class Settings:
     upstox_access_token: str
     # Root of the local data lake (Parquet + DuckDB) on the engine machine. See lake.py.
     lake_dir: str = ""
+    # Local language model (Ollama) on the engine machine. See llm.py.
+    llm_url: str = "http://127.0.0.1:11434"
+    llm_model: str = "qwen3.5:9b-q4_K_M"
 
     @property
     def has_supabase(self) -> bool:
@@ -80,4 +83,6 @@ def get_settings() -> Settings:
         or "http://localhost:8000/callback",
         upstox_access_token=_first_env("UPSTOX_ACCESS_TOKEN", "NEXT_PUBLIC_UPSTOX_ACCESS_TOKEN"),
         lake_dir=_first_env("STOCKSENSE_LAKE_DIR"),
+        llm_url=_first_env("STOCKSENSE_LLM_URL") or Settings.llm_url,
+        llm_model=_first_env("STOCKSENSE_LLM_MODEL") or Settings.llm_model,
     )
