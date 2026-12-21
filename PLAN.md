@@ -117,6 +117,8 @@ backend/stocksense/
 | Shareholding patterns, SAST | Promoter/FII/DII/MF holdings, pledges | Public filings | ✅ | ✅ | Quarterly / event |
 | Insider trading (PIT), bulk & block deals | Who bought/sold | Public disclosures | ✅ | ✅ | Daily |
 | Corporate announcements | Orders, results dates, board meetings | NSE/BSE feeds | ✅ | ✅ (headline + link) | Live |
+| NSE board meetings, holiday list | Results dates, trading and settlement holidays | NSE website API | ✅ | ✅ (date + link) | Daily |
+| RBI policy schedule | Dates of the rate decisions | RBI press release, once a year | ✅ | ✅ | Yearly |
 | FII/DII flows | Daily cash-market flows | NSE reports | ✅ | ✅ | Daily |
 | NSE IPO data | Open/upcoming issues, subscription | NSE website API | ✅ | ⚠️ prototype only; prefer filings/BSE for production | 5 min while open |
 | SEBI DRHP/RHP PDFs | Prospectuses | Public | ✅ | ✅ (our analysis) | Per issue |
@@ -261,6 +263,14 @@ with their reasons shown, never tips; the site stays educational, not SEBI-regis
   *12 Dec: `/invest` turns an amount (once or monthly) into a plan: the emergency fund first, the planner's mix
   over the kinds of fund (index fund as the core), the fund for each part that passes the checks and meets its
   minimum, and direct stocks sized to the amount from the profile's screens (`lib/invest.ts`).*
+- [ ] **M5.6 Investor calendar.** What is coming up for the companies someone follows: results, ex-dates, IPOs and
+  RBI decisions, each with what it means and the filing behind it. *Accept:* sampled events match their filings;
+  a watchlist sees its own dates.
+  *Data and API done 22 Dec: `ingest-calendar` + `calendar-export` (daily), `/calendar`, `lib/calendar.ts`
+  (days, "today / tomorrow / this week", watchlist filter, `.ics`). 29 of 30 sampled events matched their filings
+  and the miss is fixed; replaying October–December, 98.9% of 2,452 results dates had an outcome filed that
+  day or the next. Corporate actions moved from weekly to daily, so a split is adjusted on its ex-date. Still to
+  do: the screen, in the new UI.*
 
 ---
 
