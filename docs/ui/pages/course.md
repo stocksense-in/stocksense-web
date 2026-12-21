@@ -29,7 +29,7 @@ Free. No account.                    5 min
                                       16px, up to 68 characters wide}
 Get ready
  ✓ 1 Why invest at all               What a ₹10,000 trade costs
- ✓ 2 Your options                    Buying ₹12 · Selling ₹27  ▸
+ ✓ 2 Your options                    Buying ₹12 · Selling ₹26  ▸
  ✓ 3 Opening an account
 Buy your first share                 Try it
  → 4 How buying works      5 min     {lesson.tryIt.label}
