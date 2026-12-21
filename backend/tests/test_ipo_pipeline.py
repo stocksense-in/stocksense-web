@@ -3,6 +3,7 @@ import json
 from datetime import date
 
 import httpx
+import pytest
 
 from stocksense.jobs import ingest_rhp, ipo_pipeline
 from stocksense.lake import Lake
@@ -51,7 +52,7 @@ def test_scanned_keeps_medium_and_high_flags_with_track_records():
     assert [f["severity"] for f in out["flags"]] == sorted((f["severity"] for f in out["flags"]), key=lambda s: s != "high")
     assert {"id", "title", "summary", "track_record"} <= set(out["flags"][0])
     assert ipo_pipeline.scanned(item, None) == {**{k: item[k] for k in ("company", "filed", "url", "price_band", "price_band_url")},
-                                                "pages": 0, "flags": [], "clear": 0, "low": 0}
+                                                "opens": None, "closes": None, "pages": 0, "flags": [], "clear": 0, "low": 0}
 
 
 class FakeSebi:
@@ -105,3 +106,16 @@ def _fake_extract(pdf: str):
     with gzip.open(ingest_rhp._pages_file(path), "wt", encoding="utf-8") as f:
         json.dump(["page one", "page two", "page three"], f)
     return pdf, 3, None
+
+
+@pytest.mark.parametrize("text, opens, closes", [
+    ("BID/ISSUE OPENS ON Tuesday, December 22, 2026 BID/ISSUE CLOSES ON** Thursday, December 24, 2026^ ^ UPI", "2026-12-22", "2026-12-24"),
+    ("BID/OFFER OPENS ON THURSDAY, DECEMBER 17, 2026 BID/OFFER CLOSES ON# MONDAY, DECEMBER 21, 2026", "2026-12-17", "2026-12-21"),
+    ("BID/ OFFER PERIOD OPENS AND CLOSES ON* December 16, 2026 BID/ OFFER OPENS ON December 17, 2026 BID/ OFFER CLOSES ON December 21 2026^",
+     "2026-12-17", "2026-12-21"),  # the first date is the anchor investors' day
+    ("BID / OFFER OPENS ON: December 17, 2026 BID / OFFER CLOSES ON: December 21, 2026", "2026-12-17", "2026-12-21"),
+    ("BID/OFFER OPENS ON [●] BID/OFFER CLOSES ON [●]", None, None),
+    ("BID/OFFER OPENS ON December 21, 2026 BID/OFFER CLOSES ON December 17, 2026", None, None),  # unreadable: closes first
+])
+def test_issue_dates_from_the_cover(text, opens, closes):
+    assert ipo_pipeline.issue_dates(["cover " + text, "page two"]) == (opens, closes)
