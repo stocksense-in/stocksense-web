@@ -50,6 +50,8 @@
   --nx-s2: #A97A1A;
   --nx-s3: #C2478A;
   --nx-s4: #6A55C9;
+  /* a whole with a part drawn inside it */
+  --nx-bar: #C3CAD8;
 
   /* type: size / line height. Nothing is smaller than 13px. */
   --nx-font: var(--nx-font-face), "Anek Latin", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -124,6 +126,7 @@
     --nx-s2: #C0902C;
     --nx-s3: #D9609F;
     --nx-s4: #7C62D6;
+    --nx-bar: #465065;
     --nx-float: 0 0 0 1px #2A3241, 0 12px 32px -6px rgb(0 0 0 / .6);
     --nx-over: 0 0 0 1px #2A3241, 0 28px 72px -12px rgb(0 0 0 / .8);
     color-scheme: dark;
@@ -315,6 +318,7 @@
   th[aria-sort="ascending"] .nx-sort svg { transform: rotate(180deg); }
 
   /* ── prices, stats ────────────────────────────────────────────────────── */
+  .nx-table td small { display: block; font-size: var(--nx-t-xs); font-weight: 400; color: var(--nx-ink-3); }
   .nx-change { display: inline-flex; align-items: center; gap: 3px; font-weight: 500; white-space: nowrap; color: var(--nx-ink-3); }
   .nx-change[data-dir="up"] { color: var(--nx-gain); }
   .nx-change[data-dir="down"] { color: var(--nx-loss); }
@@ -383,6 +387,8 @@
     &[data-side="spark"] { grid-template-columns: minmax(0, 1fr) 72px auto; }
   }
   a.nx-item, button.nx-item { transition: background-color var(--nx-fast); &:hover .nx-item-name { text-decoration: underline; text-decoration-color: var(--nx-line-strong); text-underline-offset: 3px; } }
+  .nx-item-wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--nx-2); align-items: center; }
+  .nx-item-note { grid-column: 1 / -1; padding-bottom: var(--nx-3); margin-top: calc(-1 * var(--nx-1)); font-size: var(--nx-t-sm); color: var(--nx-ink-2); .nx-badge { margin-right: var(--nx-2); } }
   .nx-item-name { font-weight: 600; line-height: 1.3; }
   .nx-item-sub { font-size: var(--nx-t-xs); color: var(--nx-ink-3); }
   .nx-item-end { text-align: right; line-height: 1.3; }
@@ -401,6 +407,17 @@
   .nx-chart .nx-chart-reflabel { fill: var(--nx-ink-2); stroke: var(--nx-surface); stroke-width: 5; paint-order: stroke; stroke-linejoin: round; }
   .nx-chart-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .nx-chart-cross { stroke: var(--nx-ink-3); stroke-width: 1; }
+  .nx-chart-zero { stroke: var(--nx-line-strong); stroke-width: 1; }
+  .nx-chart .nx-chart-value { fill: var(--nx-ink); font-weight: 600; }
+  .nx-bars { display: grid; gap: var(--nx-3); small { display: block; font-size: var(--nx-t-xs); color: var(--nx-ink-3); } .nx-row { align-items: baseline; } }
+  .nx-bar { height: 6px; margin-top: 6px; border-radius: var(--nx-r-xs); background: var(--nx-sunken); overflow: hidden; span { display: block; height: 100%; background: var(--nx-ink-3); } }
+  .nx-moves { display: grid; gap: 10px; li { display: grid; grid-template-columns: minmax(0, 190px) minmax(60px, 1fr) 76px; gap: var(--nx-3); align-items: center; font-size: var(--nx-t-sm); } .nx-change { justify-self: end; } }
+  .nx-moves-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nx-moves-track { position: relative; height: 8px; background: linear-gradient(var(--nx-line-strong), var(--nx-line-strong)) center / 1px 100% no-repeat; i { position: absolute; top: 0; height: 8px; } i[data-dir="up"] { left: 50%; background: var(--nx-gain); border-radius: 0 var(--nx-r-xs) var(--nx-r-xs) 0; } i[data-dir="down"] { right: 50%; background: var(--nx-loss); border-radius: var(--nx-r-xs) 0 0 var(--nx-r-xs); } }
+  .nx-more > summary { display: flex; align-items: center; gap: var(--nx-1); width: fit-content; padding: var(--nx-1) 0; font-size: var(--nx-t-sm); font-weight: 500; color: var(--nx-ink-2); cursor: pointer; list-style: none; &::-webkit-details-marker { display: none; } &:hover { color: var(--nx-ink); } > .nx-icon, > svg:last-child { flex-shrink: 0; color: var(--nx-ink-3); transition: transform var(--nx-fast); } }
+  .nx-more[open] > summary > svg:last-child { transform: rotate(180deg); }
+  .nx-more > .nx-more-plain { width: 100%; gap: var(--nx-3); padding: var(--nx-2) 0; font-weight: 400; color: var(--nx-ink); }
+  .nx-more-body { padding: var(--nx-2) 0 var(--nx-3); font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
   .nx-chart-dot { stroke: var(--nx-surface); stroke-width: 2; }
   .nx-chart-tip {
     position: absolute; top: 0; z-index: 2; pointer-events: none; background: var(--nx-surface); border-radius: var(--nx-r-sm); box-shadow: var(--nx-float); padding: var(--nx-2) var(--nx-3); font-size: var(--nx-t-sm); white-space: nowrap;

@@ -14,6 +14,10 @@ import { Icon } from '../ui/Icon';
 interface Hit { id: string; group: string; title: string; sub: string; end?: string; href: string }
 interface Found { term: string; stocks: StockOut[]; funds: FundSummary[]; offline: boolean }
 
+const OPEN = 'stocksense:search';
+/** Opens the shell’s search from anywhere on a page. */
+export const openSearch = () => window.dispatchEvent(new Event(OPEN));
+
 /** Opens search with "/" or Ctrl/Cmd+K from anywhere that isn't a text field. */
 export function useSearchShortcut(open: () => void) {
   useEffect(() => {
@@ -23,7 +27,8 @@ export function useSearchShortcut(open: () => void) {
       if ((e.key === '/' && !typing) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); open(); }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener(OPEN, open);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener(OPEN, open); };
   }, [open]);
 }
 
