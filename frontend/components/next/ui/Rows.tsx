@@ -12,9 +12,9 @@ export function List({ children }: { children: ReactNode }) {
 }
 
 /** One company in a list: name, symbol and sector on the left; price and the day's move on the right. */
-export function StockRow({ stock: s, spark, sub }: { stock: Pick<StockOut, 'symbol' | 'name' | 'price' | 'change_pct' | 'sector_label'>; spark?: number[]; sub?: ReactNode }) {
+export function StockRow({ stock: s, spark, sub, note, end }: { stock: Pick<StockOut, 'symbol' | 'name' | 'price' | 'change_pct' | 'sector_label'>; spark?: number[]; sub?: ReactNode; /** A line under the row, such as its latest news. */ note?: ReactNode; /** A button beside the row. */ end?: ReactNode }) {
   return (
-    <li>
+    <li className={note || end ? 'nx-item-wrap' : undefined}>
       <Link href={companyHref(s.symbol)} className="nx-item" data-side={spark ? 'spark' : undefined}>
         <div style={{ minWidth: 0 }}>
           <div className="nx-item-name nx-clip">{s.name ?? s.symbol}</div>
@@ -23,6 +23,8 @@ export function StockRow({ stock: s, spark, sub }: { stock: Pick<StockOut, 'symb
         {spark ? <Sparkline values={spark} /> : null}
         <div className="nx-item-end"><div><Price value={s.price} /></div><div><Change pct={s.change_pct} /></div></div>
       </Link>
+      {end}
+      {note ? <p className="nx-item-note">{note}</p> : null}
     </li>
   );
 }
