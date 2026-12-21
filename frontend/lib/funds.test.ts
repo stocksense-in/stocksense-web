@@ -136,3 +136,71 @@ test('what would remove an index tracker: a 3-year return below the next tracker
   assert.deepEqual(few.map(p => [p.removal.length, p.next]), [[0, null], [0, null]]);
   assert.match(dropOut(few[0], q), /^Nothing in line would replace it/);
 });
+
+// ── index trackers by cost (made-up costs: no source is cleared yet) ──────────
+
+const NIFTY = FUND_QUERIES['Index Fund (NIFTY 50)'];
+const tracker = (code: number, return_3y: number, expense_ratio?: number | null, over: Partial<Fund> = {}) =>
+  fund(code, { tracks: 'NIFTY 50', return_3y, rolling_3y_beat_pct: 0, expense_ratio, ...over });
+
+test('with no costs known, picks and wording are what they were before costs existed', () => {
+  const returns = [8.33, 8.32, 8.32, 8.31, 8.4];
+  const today = pickFunds(returns.map((r, i) => tracker(i + 1, r)), NIFTY);
+  const nulls = pickFunds(returns.map((r, i) => tracker(i + 1, r, null, { expense_ratio_date: null })), NIFTY);
+  assert.deepEqual(today.map(p => p.fund.code), [5, 1, 2]);
+  for (const picks of [today, nulls]) {
+    assert.deepEqual(picks.map(p => p.fund.code), [5, 1, 2]);
+    assert.deepEqual(Object.keys(picks[0]).sort(), ['fund', 'next', 'reason', 'removal']);
+    assert.equal(picks[0].reason, '8.4% a year over 3 years, among the best of 5 funds tracking NIFTY 50; trackers differ mainly in cost');
+    assert.equal(dropOut(picks[0], NIFTY), 'Would drop out if its 3-year return falls below 8.32% a year (now 8.4%).');
+    assert.equal(nextInLine(picks[0].next!, NIFTY), 'Next in line: Fund 3, 8.32% a year over 3 years.');
+  }
+  assert.equal(rule(NIFTY), 'Funds tracking NIFTY 50 for 3+ years, highest 3-year return first: '
+    + 'they hold the same things, so the difference is mostly cost.');
+});
+
+test('index trackers with known costs: cheapest first, then the 3-year return', () => {
+  const picks = pickFunds([
+    tracker(1, 8.4, 0.3), tracker(2, 8.2, 0.1), tracker(3, 8.3, 0.17), tracker(4, 8.35, 0.17),
+    tracker(5, 8.9, 0.05, { age_years: 2 }), // cheapest, but too young
+  ], NIFTY);
+  assert.deepEqual(picks.map(p => p.fund.code), [2, 4, 3]);
+  assert.equal(picks[0].reason, 'Costs 0.10% a year, among the lowest of 4 funds tracking NIFTY 50 with a known cost; 8.2% a year over 3 years');
+  assert.match(rule(NIFTY, true), /lowest yearly cost first, then the highest 3-year return/);
+});
+
+test('what would remove a tracker ranked by cost: costing more than the next in line', () => {
+  const picks = pickFunds([tracker(1, 8.2, 0.1), tracker(2, 8.35, 0.17), tracker(3, 8.3, 0.2), tracker(4, 8.25, 0.2)], NIFTY);
+  assert.equal(picks[0].next?.code, 4);
+  assert.equal(dropOut(picks[0], NIFTY), 'Would drop out if its cost rises above 0.2% a year (now 0.1%).');
+  // Level on cost with the next in line, so a slip in the 3-year return would do it too.
+  assert.equal(dropOut(picks[2], NIFTY),
+    'Would drop out if its cost rises above 0.2% a year (now 0.2%); or if its 3-year return falls below 8.25% a year (now 8.3%).');
+  assert.equal(nextInLine(picks[0].next!, NIFTY, true), 'Next in line: Fund 4, costs 0.2% a year.');
+});
+
+test('a tracker without a cost comes after those with one, and says so', () => {
+  const funds = [tracker(1, 8.2, 0.1), tracker(2, 8.3, 0.2), tracker(3, 8.1, 0.3), tracker(4, 8.25, 0.4), tracker(5, 9)];
+  const all = pickFunds(funds, NIFTY, 10);
+  assert.deepEqual(all.map(p => p.fund.code), [1, 2, 3, 4, 5]);
+  assert.equal(all[4].reason, 'Cost not known, so listed after the funds tracking NIFTY 50 with a known cost; 9.0% a year over 3 years');
+  const four = pickFunds(funds, NIFTY, 4);
+  assert.deepEqual(four[0].removal, []);
+  assert.equal(dropOut(four[0], NIFTY), 'Nothing in line would replace it on cost: the next fund in line has no known cost to compare.');
+  assert.equal(nextInLine(four[0].next!, NIFTY, true), 'Next in line: Fund 5, cost not known, 9% a year over 3 years.');
+});
+
+test('costs known for too few trackers do not decide the order', () => {
+  // One dear fund's cost is known: ranking on it would put that fund first only because it is known.
+  const picks = pickFunds([tracker(1, 8.4), tracker(2, 8.3), tracker(3, 8.1, 0.9)], NIFTY);
+  assert.deepEqual(picks.map(p => p.fund.code), [1, 2, 3]);
+  assert.match(picks[0].reason, /among the best of 3 funds tracking NIFTY 50/);
+});
+
+test('costs do not touch managed and debt funds', () => {
+  const funds = (cost: (c: number) => number | null) => [1, 2, 3, 4].map(c => fund(c, { rolling_3y_beat_pct: 60 + c, expense_ratio: cost(c) }));
+  for (const kind of ['Flexi Cap Fund', 'Liquid Fund']) {
+    const strip = (c: (n: number) => number | null) => pickFunds(funds(c), FUND_QUERIES[kind]).map(p => [p.fund.code, p.reason, p.removal]);
+    assert.deepEqual(strip(c => c / 10), strip(() => null));
+  }
+});
