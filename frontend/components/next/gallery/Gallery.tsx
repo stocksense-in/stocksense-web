@@ -5,9 +5,12 @@ import type { StockOut } from '@/lib/api';
 import { fmtNum, fmtPct, fmtRupees } from '@/lib/api';
 import { Shell, PageHeader } from '../shell/Shell';
 import { Badge, Chip, LevelBadge } from '../ui/Badge';
+import { BarChart } from '../ui/BarChart';
+import { BarList, MoveBars } from '../ui/BarList';
 import { Button, ButtonLink, IconButton } from '../ui/Button';
 import { Card, SectionHeader } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
+import { Disclosure } from '../ui/Disclosure';
 import { Input, RupeeInput, Select, Slider, Switch } from '../ui/Field';
 import { Icon, ICON_NAMES } from '../ui/Icon';
 import { LineChart } from '../ui/LineChart';
@@ -97,6 +100,20 @@ export function Gallery() {
           <SectionHeader title="Several lines" />
           <LineChart x={DAYS} series={THREE} format={v => fmtNum(v, 1)} formatX={day} summary="Three sample series" height={200} />
         </Card>
+        <Card>
+          <SectionHeader title="Bars" sub="A part can sit inside its whole. A loss drops below the line." />
+          <BarChart name="Revenue" partName="Net profit" height={200} bars={[["Dec 2025", 420, 60], ["Mar 2026", 455, 72], ["Jun 2026", 380, -40], ["Sept 2026", 510, 88]].map(([label, value, part]) => ({ label: String(label), value: Number(value), part: Number(part) }))} format={v => `₹${fmtNum(v, 0)} Cr`} summary="Sample revenue and profit over four quarters" />
+        </Card>
+
+        <div className="nx-cols">
+          <Card><SectionHeader title="Shares of a whole" /><BarList max={100} items={[{ label: "Promoters", note: "The founders and their group", value: 52, shown: "52%" }, { label: "Mutual funds", value: 21, shown: "21%" }]} /></Card>
+          <Card>
+            <SectionHeader title="Moves either side of nothing" />
+            <MoveBars items={[{ label: "IT Services", pct: 1.4, shown: "+1.40%" }, { label: "Real Estate", pct: -0.9, shown: "−0.90%" }]} />
+            <Disclosure summary="What is this?"><p>Detail that most people can skip.</p></Disclosure>
+          </Card>
+        </div>
+
         <Card>
           <SectionHeader title="Table" sub="Sorts by any column; on phones each row becomes a card." />
           <Table flush caption="Sample companies" rows={STOCKS} rowKey={s => s.symbol} current={s => s.symbol === 'SAMPLE'} columns={[

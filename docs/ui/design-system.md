@@ -28,7 +28,7 @@ didn't load and what to do; an empty state says how to start.
 | Brand | `--nx-brass` text, `--nx-brass-fill` marks, `--nx-brass-tint` and `--nx-brass-line` panels |
 | Money | `--nx-gain`, `--nx-loss`, and their `-tint` |
 | Attention | `--nx-alert`, `-tint`, `-line` |
-| Chart series | `--nx-s1` to `--nx-s4`, in that order; a single line is ink |
+| Chart series | `--nx-s1` to `--nx-s4`, in that order; a single line is ink. `--nx-bar` is a whole bar with a part inside it |
 | Type | `--nx-t-xs` 13, `sm` 14, `md` 16, `lg` 18, `xl` 22, `2xl` 28, `3xl` 38. Nothing under 13px |
 | Space | `--nx-1` 4, `2` 8, `3` 12, `4` 16, `5` 20, `6` 24, `8` 32, `10` 40, `14` 56 |
 | Radius | `--nx-r-xs` marks, `sm` controls, `md` cards, `lg` overlays |
@@ -59,10 +59,15 @@ Import each from its own file; there is no index file.
 | `toast()` | `Toast` | confirms something done, with an optional undo. Errors belong on the page |
 | `List`, `StockRow`, `FundRow` | `Rows` | the standard company and fund rows |
 | `LineChart`, `Sparkline` | own files | `summary` says in words what the chart shows |
+| `BarChart` | own file | A `part` is drawn inside its bar (profit inside revenue); `values` prints the figure on each bar |
+| `BarList`, `MoveBars` | `BarList` | Shares of a whole; gains and losses either side of zero |
+| `Disclosure` | own file | Detail most people can skip, as a native `<details>` |
 | `Icon` | `Icon` | add new icons to its `PATHS`: 24px grid, 1.75 stroke |
 
 Layout helpers: `.nx-stack` and `.nx-row` (set `--nx-gap`), `.nx-cols` (two columns that fold), `.nx-prose`,
 `.nx-note`, `.nx-num`, `.nx-sr`.
+
+The search box opens from anywhere with `openSearch()` (`components/next/shell/Search.tsx`).
 
 ## Adding a page
 
@@ -78,3 +83,12 @@ Don't edit the classic components or `globals.css`: the switch back has to bring
 (tag `ui-classic-2026-12-22`).
 
 The landing page (`/`) and `/login` still show classic in both interfaces.
+
+### The two reference pages
+
+`pages/HomePage.tsx` and `pages/StockPage.tsx` (its tabs are in `pages/stock/`) show how the parts go together. Copy how they:
+
+- keep page styles in their own file beside the page (`home.css`, `stock.css`), scoped under `[data-ui="next"]`;
+- show loading, empty and failed as three different things: `undefined` while loading, `null` when it failed;
+- put wording and arithmetic in tested modules (`lib/today.ts`, `lib/indices.ts`), not in the component;
+- change the address with `window.history.replaceState(null, …)`. Passing `history.state` back makes Next.js ignore the change, so the page doesn't update.
