@@ -288,7 +288,7 @@
 
   /* ── tooltip and popover ──────────────────────────────────────────────── */
   .nx-tip {
-    position: absolute; z-index: 60; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: var(--nx-3); border-radius: var(--nx-r-sm);
+    position: fixed; z-index: 60; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: var(--nx-3); border-radius: var(--nx-r-sm);
     background: var(--nx-ink); color: var(--nx-surface); font-size: var(--nx-t-sm); font-weight: 400; line-height: 1.45; white-space: normal; text-align: left;
     strong { display: block; margin-bottom: 2px; font-weight: 600; }
   }
@@ -502,7 +502,7 @@
   .nx-pagehead {
     display: flex; align-items: flex-end; justify-content: space-between; gap: var(--nx-4); flex-wrap: wrap; margin-bottom: var(--nx-6);
     h1 { font-size: var(--nx-t-2xl); letter-spacing: -.01em; overflow-wrap: anywhere; }
-    p { color: var(--nx-ink-2); margin-top: var(--nx-1); max-width: 68ch; }
+    p { color: var(--nx-ink-2); margin-top: var(--nx-1); max-width: none; }
   }
   .nx-crumbs { margin-bottom: var(--nx-2); font-size: var(--nx-t-sm); color: var(--nx-ink-3); ol { display: flex; flex-wrap: wrap; gap: var(--nx-1); } li { display: inline-flex; align-items: center; gap: var(--nx-1); } a:hover { color: var(--nx-ink); text-decoration: underline; } }
   .nx-tabbar { display: none; }

@@ -53,7 +53,7 @@ export function MarketStatusLine() {
   return <span className="nx-market" data-open={s.open || undefined} title={s.title}><i aria-hidden="true" /><span>{s.label}</span>{s.prices ? <small>{s.prices}</small> : null}</span>;
 }
 
-export function Header({ page, onSearch }: { page: Page; onSearch: () => void }) {
+export function Header({ page, onSearch }: { page?: Page; onSearch: () => void }) {
   return (
     <header className="nx-header">
       <div className="nx-header-in">

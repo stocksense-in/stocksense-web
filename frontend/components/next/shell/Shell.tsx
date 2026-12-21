@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useCallback, useState, type ReactNode } from 'react';
 import { PATHS } from '@/lib/nav';
+import { useTheme } from '@/lib/uiStore';
 import type { Page } from '@/lib/types';
 import { Icon } from '../ui/Icon';
 import { Toaster } from '../ui/Toast';
@@ -9,14 +10,26 @@ import { Header } from './Header';
 import { SearchDialog, useSearchShortcut } from './Search';
 import { TabBar } from './TabBar';
 
+/** The browser’s own bar, matched to the header. */
+function ThemeColor() {
+  const [theme] = useTheme();
+  return (
+    <>
+      {theme !== 'dark' ? <meta name="theme-color" content="#FFFFFF" media={theme === 'system' ? '(prefers-color-scheme: light)' : undefined} /> : null}
+      {theme !== 'light' ? <meta name="theme-color" content="#161B26" media={theme === 'system' ? '(prefers-color-scheme: dark)' : undefined} /> : null}
+    </>
+  );
+}
+
 /** The frame around every page of the new interface. */
-export function Shell({ page, children }: { page: Page; children: ReactNode }) {
+export function Shell({ page, children }: { page?: Page; children: ReactNode }) {
   const [search, setSearch] = useState(false);
   const open = useCallback(() => setSearch(true), []);
   const close = useCallback(() => setSearch(false), []);
   useSearchShortcut(open);
   return (
     <div className="nx" data-shell="next">
+      <ThemeColor />
       <a href="#content" className="nx-skip">Skip to content</a>
       <Header page={page} onSearch={open} />
       <main id="content" tabIndex={-1} className="nx-main">{children}</main>

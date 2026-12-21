@@ -48,5 +48,5 @@ export function navGroups(items: NavEntry[], sections: NavSection[], home: Page 
 
 /** The phone tab bar; everything else is one tap away under More. */
 export const TAB_PAGES: { page: Page; label: string }[] = [
-  { page: 'dashboard', label: 'Home' }, { page: 'analysis', label: 'Stocks' }, { page: 'funds', label: 'Funds' }, { page: 'course', label: 'Learn' },
+  { page: 'dashboard', label: 'Home' }, { page: 'analysis', label: 'Stocks' }, { page: 'invest', label: 'Invest' }, { page: 'course', label: 'Learn' },
 ];

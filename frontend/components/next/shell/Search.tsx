@@ -84,7 +84,7 @@ function SearchBox({ onClose }: { onClose: () => void }) {
               const n = (sel + step + hits.length) % hits.length;
               setHi(n);
               document.getElementById(`${list}-${n}`)?.scrollIntoView({ block: 'nearest' });
-            } else if (e.key === 'Enter') { e.preventDefault(); go(hits[sel]); }
+            } else if (e.key === 'Enter') { e.preventDefault(); go(hits[sel]); } else if (e.key === 'Escape') { e.preventDefault(); onClose(); }
           }} />
         <IconButton icon="close" label="Close search" onClick={onClose} />
       </div>

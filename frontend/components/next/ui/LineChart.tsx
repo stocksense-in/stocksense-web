@@ -55,6 +55,12 @@ export function LineChart({ x, series, format, formatAxis = format, formatX, sum
     setAt(Math.max(0, Math.min(n - 1, to)));
   };
   const labels = spread(n, width < 420 ? 3 : axisLabels);
+  // The reference label goes to whichever end of the plot the lines leave clearer.
+  const refRight = reference ? (() => {
+    const y = g.py(reference.value) - 11, reach = Math.min(n, Math.ceil(((reference.label.length * 7 + 16) / (width - g.right)) * n));
+    const gap = (from: number) => Math.min(...series.flatMap(s => s.values.slice(from, from + reach)).map(v => (typeof v === 'number' ? Math.abs(g.py(v) - y) : Infinity)));
+    return gap(n - reach) > gap(0);
+  })() : false;
   const readout = at === null ? '' : `${formatX(x[at], 'tip')}: ${series.map(s => `${series.length > 1 ? `${s.label} ` : ''}${typeof s.values[at] === 'number' ? format(s.values[at]) : 'no figure'}`).join(', ')}`;
   const tipLeft = at !== null && g.px(at) > (width - g.right) / 2;
 
@@ -73,7 +79,7 @@ export function LineChart({ x, series, format, formatAxis = format, formatX, sum
           {labels.map((i, k) => <text key={i} x={g.px(i)} y={height - 4} textAnchor={k === 0 ? 'start' : k === labels.length - 1 ? 'end' : 'middle'}>{formatX(x[i], 'axis')}</text>)}
           {reference ? <line className="nx-chart-ref" x1={0} x2={width - g.right} y1={g.py(reference.value)} y2={g.py(reference.value)} /> : null}
           {g.paths.map((d, i) => <path key={series[i].label} className="nx-chart-line" d={d} style={{ stroke: color(i) }} />)}
-          {reference ? <text className="nx-chart-reflabel" x={8} y={g.py(reference.value) - 7}>{reference.label}</text> : null}
+          {reference ? <text className="nx-chart-reflabel" x={refRight ? width - g.right - 4 : 4} textAnchor={refRight ? 'end' : 'start'} y={g.py(reference.value) - 7}>{reference.label}</text> : null}
           {at !== null ? <line className="nx-chart-cross" x1={g.px(at)} x2={g.px(at)} y1={TOP} y2={height - BOTTOM} /> : null}
           {series.map((s, i) => {
             const k = at ?? n - 1, v = s.values[k];

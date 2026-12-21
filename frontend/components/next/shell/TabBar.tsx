@@ -10,7 +10,7 @@ import { GROUPS, MarketStatusLine } from './Header';
 import { PAGE_ICONS } from './pageIcons';
 
 /** Phones and tablets: the four places people go most, and everything else under More. */
-export function TabBar({ page }: { page: Page }) {
+export function TabBar({ page }: { page?: Page }) {
   const [more, setMore] = useState(false);
   const inBar = TAB_PAGES.some(t => t.page === page);
   return (
@@ -19,7 +19,7 @@ export function TabBar({ page }: { page: Page }) {
         {TAB_PAGES.map(t => (
           <Link key={t.page} href={PATHS[t.page]} aria-current={t.page === page ? 'page' : undefined}><Icon name={PAGE_ICONS[t.page]} size={22} />{t.label}</Link>
         ))}
-        <button type="button" aria-haspopup="dialog" aria-expanded={more} data-current={!inBar || undefined} onClick={() => setMore(true)}><Icon name="more" size={22} />More</button>
+        <button type="button" aria-haspopup="dialog" aria-expanded={more} data-current={(page && !inBar) || undefined} onClick={() => setMore(true)}><Icon name="more" size={22} />More</button>
       </nav>
       <Dialog open={more} onClose={() => setMore(false)} title="All of StockSense" kind="sheet">
         <div className="nx-stack" style={{ '--nx-gap': '20px' } as React.CSSProperties}>

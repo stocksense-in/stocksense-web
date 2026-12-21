@@ -46,7 +46,7 @@ export function Gallery() {
   const [picked, setPicked] = useState('it');
   const [open, setOpen] = useState<'dialog' | 'sheet' | null>(null);
   return (
-    <Shell page="dashboard">
+    <Shell>
       <PageHeader title="Interface gallery" sub="Every building block of the new interface with the states it has to handle. The figures are made up." crumbs={[{ label: 'Interface gallery' }]} />
       <div className="nx-stack" style={{ '--nx-gap': '24px' } as React.CSSProperties}>
         <Card>
