@@ -35,7 +35,7 @@ const NOTHING: CompanyData = { fin: undefined, holders: undefined, divs: undefin
 export function StockPage() {
   const params = useSearchParams();
   const { symbol, tab } = companyFromParams(params);
-  const setTab = useCallback((t: CompanyTab) => window.history.replaceState(window.history.state, '', companyHref(symbol, t)), [symbol]);
+  const setTab = useCallback((t: CompanyTab) => window.history.replaceState(null, '', companyHref(symbol, t)), [symbol]);
   // Everything below belongs to one company: a new symbol starts afresh.
   return <Company key={symbol} symbol={symbol} tab={tab} setTab={setTab} example={!params?.get('s')} />;
 }
