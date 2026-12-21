@@ -1,0 +1,53 @@
+// node --test lib/commands.test.ts
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+import type { StockOut } from './api';
+import { COMPANY_COMMANDS, matchPages, PAGE_COMMANDS, parseCommand, rankCompanies } from './commands.ts';
+import { COMPANY_TABS, companyFromParams, companyHref } from './company.ts';
+import { PATHS } from './nav.ts';
+
+test('every code of the classic command bar works in the new search', () => {
+  const src = readFileSync(new URL('../components/ui/CommandBar.tsx', import.meta.url), 'utf8');
+  const rows = [...src.matchAll(/codes: \[([^\]]*)\], (page|tab): '(\w+)'/g)];
+  assert.ok(rows.length >= 18);
+  for (const [, codes, kind, id] of rows) {
+    const mine = kind === 'page' ? PAGE_COMMANDS.find(p => p.page === id)?.codes : COMPANY_COMMANDS.find(c => c.tab === id)?.codes;
+    for (const c of codes.split(',').map(x => x.trim().replace(/'/g, ''))) assert.ok(mine?.includes(c), `${id}: ${c || '(none)'}`);
+  }
+});
+
+test('every page and every company tab can be searched for', () => {
+  assert.deepEqual(PAGE_COMMANDS.map(p => p.page).sort(), Object.keys(PATHS).sort());
+  assert.deepEqual(COMPANY_COMMANDS.map(c => c.tab), COMPANY_TABS.map(t => t.id));
+  const codes = PAGE_COMMANDS.flatMap(p => p.codes);
+  assert.equal(new Set(codes).size, codes.length);
+});
+
+test('a code after a company opens that page; a two-word name stays a name', () => {
+  assert.deepEqual([parseCommand('infy  fa').term, parseCommand('infy fa').tabs[0].tab], ['INFY', 'financials']);
+  assert.deepEqual([parseCommand('hdfc bank').term, parseCommand('hdfc bank').tabs[0].tab], ['HDFC BANK', 'score']);
+  assert.equal(parseCommand('hdfc bank news').term, 'HDFC BANK');
+  assert.equal(parseCommand('news').term, 'NEWS');
+});
+
+test('pages match by code, name, then description', () => {
+  assert.equal(matchPages('').length, PAGE_COMMANDS.length);
+  assert.equal(matchPages('mutual')[0].page, 'funds');
+  assert.equal(matchPages('sip')[0].page, 'goals');
+  assert.equal(matchPages('practise')[0].page, 'paper');
+  assert.deepEqual(matchPages('zzz'), []);
+});
+
+test('an exact symbol comes first', () => {
+  const s = (symbol: string) => ({ symbol }) as StockOut;
+  assert.deepEqual(rankCompanies([s('ITCHOTELS'), s('ITC')], 'itc').map(x => x.symbol), ['ITC', 'ITCHOTELS']);
+});
+
+test('the stock address is read strictly and written back the same', () => {
+  assert.deepEqual(companyFromParams(new URLSearchParams('s=m%26m&tab=holders')), { symbol: 'M&M', tab: 'holders' });
+  assert.deepEqual(companyFromParams(new URLSearchParams('s=<b>&tab=x')), { symbol: 'INFY', tab: 'score' });
+  assert.equal(companyHref('m&m', 'holders'), '/analysis?s=M%26M&tab=holders');
+  assert.equal(companyHref('ITC'), '/analysis?s=ITC');
+});
