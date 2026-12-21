@@ -12,7 +12,7 @@ import { Table } from '../../ui/Table';
 import { Segmented } from '../../ui/Tabs';
 import { InfoTip } from '../../ui/Tooltip';
 
-const axis = (v: number) => (Math.abs(v) >= 100_000 ? `₹${fmtNum(v / 100_000, 1)} L Cr` : `₹${fmtNum(v, 0)} Cr`);
+const axis = (v: number) => `${v < 0 ? '−' : ''}₹${Math.abs(v) >= 100_000 ? `${fmtNum(Math.abs(v) / 100_000, 1)} L` : fmtNum(Math.abs(v), 0)} Cr`;
 const pct = (v: number) => fmtPct(v);
 
 export function FinancialsPanel({ fin, name }: { fin: Financials; name: string }) {

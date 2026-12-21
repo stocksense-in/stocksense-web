@@ -102,7 +102,7 @@ export function Gallery() {
         </Card>
         <Card>
           <SectionHeader title="Bars" sub="A part can sit inside its whole. A loss drops below the line." />
-          <BarChart name="Revenue" partName="Net profit" height={200} bars={[["Dec 2025", 420, 60], ["Mar 2026", 455, 72], ["Jun 2026", 380, -40], ["Sept 2026", 510, 88]].map(([label, value, part]) => ({ label: String(label), value: Number(value), part: Number(part) }))} format={v => `₹${fmtNum(v, 0)} Cr`} summary="Sample revenue and profit over four quarters" />
+          <BarChart name="Revenue" partName="Net profit" height={200} bars={[["Dec 2025", 420, 60], ["Mar 2026", 455, 72], ["Jun 2026", 380, -40], ["Sept 2026", 510, 88]].map(([label, value, part]) => ({ label: String(label), value: Number(value), part: Number(part) }))} format={v => `${v < 0 ? '−' : ''}₹${fmtNum(Math.abs(v), 0)} Cr`} summary="Sample revenue and profit over four quarters" />
         </Card>
 
         <div className="nx-cols">
