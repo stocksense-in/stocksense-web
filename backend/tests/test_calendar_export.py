@@ -97,6 +97,15 @@ def test_meetings_about_other_things_are_left_out():
     assert results([meeting("AEROFLEX", date(2026, 12, 23), datetime(2026, 12, 18), "Fund Raising", "To consider Fund Raising")]) == []
 
 
+def test_a_creditors_meeting_filed_as_results_is_left_out():
+    """Companies in insolvency file their creditors' committee meetings under "Financial Results"."""
+    day = date(2026, 12, 23)
+    letter = meeting("OSIAHYPER", day, datetime(2026, 12, 14, 21), text="Intimation of the 10th CoC Meeting on the practical difficulties in "
+                     "submission of financial results under the Insolvency and Bankruptcy Code, 2016")
+    form = meeting("OSIAHYPER", day, datetime(2026, 12, 14, 18), "Board Meeting Intimation")
+    assert results([form, letter]) == []
+
+
 def test_a_later_notice_for_the_same_quarter_replaces_the_date():
     [e] = results([meeting("ACME", date(2027, 1, 20), datetime(2027, 1, 5)), meeting("ACME", date(2027, 1, 27), datetime(2027, 1, 18))])
     assert e["date"] == "2027-01-27"
@@ -294,6 +303,15 @@ def test_nses_revision_wording_with_purpose_codes():
 def test_a_filing_nse_never_listed_is_dropped_once_its_date_passes():
     filing = notice("X", datetime(2026, 12, 10), "X has informed the Exchange that Record date for the purpose of Dividend  is 18-Dec-2026.", "Record Date")
     assert actions([], [filing]) == []
+
+
+def test_a_record_date_named_before_the_words_links_its_filing():
+    d = date(2026, 12, 28)
+    filing = _record("CHOICEIN", datetime(2026, 12, 14), "Intimation regarding fixation of Monday, December 28, 2026, as the Record Date for "
+                     "determining the entitlement of eligible equity shareholders to receive Bonus Equity Shares of the Company.")
+    [e] = actions([action("CHOICEIN", d, d, "Bonus 1:1")], [filing])
+    assert e["source_url"] == "https://nse/notice.pdf"
+    assert [(e["date"], e["confirmed"]) for e in actions([], [filing])] == [("2026-12-28", False)]
 
 
 def test_bonus_preference_shares_arent_a_bonus_issue():

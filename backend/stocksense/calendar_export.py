@@ -146,6 +146,7 @@ _RESULTS = re.compile(r"financial\s+results?|(?:un)?-?\s?audited\s+(?:\w+\s+){0,
 _PERIOD = re.compile(rf"(?:ended|ending|quarterly?\s+end\w*)\s+(?:on\s+)?(?:the\s+)?(?:(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?)?{_MONTH}[\s,\-]*(?:\d{{1,2}}(?:st|nd|rd|th)?[\s,]+)?(\d{{4}})", re.I)
 _OFF = re.compile(r"cancel|postpone|re-?schedul|deferr", re.I)
 _BOARD = re.compile(r"board\s+meeting|meeting\s+of\s+(?:the\s+)?board", re.I)
+_CREDITORS = re.compile(r"\bcoc\b|committee of creditors|insolvency and bankruptcy", re.I)  # filed as results by firms in insolvency
 _NOT_THE_BOARD = re.compile(r"analyst|investor|committee of creditors|general meeting", re.I)
 _ALSO = (("dividend", re.compile(r"dividend", re.I)), ("bonus issue", re.compile(r"\bbonus\b", re.I)),
          ("share split", re.compile(r"stock split|share split|sub-?\s?division", re.I)),
@@ -222,7 +223,7 @@ def results_events(meetings: pd.DataFrame, notices: pd.DataFrame | None = None) 
         if off is not None and not ((g["filed_at"] > off) & (g["purpose"] != XBRL_FORM)).any():
             continue  # the form is filed again to report the postponement itself; only a new letter restores the date
         about = g[g["text"].str.contains(_RESULTS)]
-        if about.empty:
+        if about.empty or g["text"].str.contains(_CREDITORS).any():
             continue
         text = " ".join(g["text"])
         quarter, stated = quarter_of(" ".join(about["text"]), day)
@@ -253,6 +254,7 @@ _PURPOSE = re.compile(r"purpose\s+of\s+(.*?)(?=\s+is\s+\d|\s*\.\s*$|\.\s|$)", re
 _CODES = {"DI": "dividend", "BO": "bonus", "SP": "split", "RH": "rights"}
 _PURPOSES = (("bonus", re.compile(r"bonus(?!\s+(?:preference|debenture))", re.I)), ("split", re.compile(r"split|sub-?\s?division", re.I)),
              ("rights", re.compile(r"\brights\b", re.I)), ("dividend", re.compile(r"dividend", re.I)))
+_NAMED_FIRST = re.compile(rf"(?:{_DATE.pattern})\s*,?\s*as\s+(?:the|a)\s+[\"“']?record\s+date", re.I)
 _READ_AS = re.compile(r"(?:read\s+as|revis\w+.{0,60}?\b(?:as|to))\s+(?:\w+day,?\s+)?", re.I | re.S)
 SAME_ACTION_DAYS = 45  # two record dates this close for the same kind of action are one action, moved
 _IF_APPROVED = re.compile(r"if\s+(?:declared|approved|any)|subject\s+to\s+(?:the\s+)?(?:approval|declaration)", re.I)
@@ -266,7 +268,8 @@ def record_filings(filings: pd.DataFrame | None) -> list[dict]:
     for r in filings[filings["category"].str.contains("record date", case=False)].sort_values("broadcast_at").itertuples():
         revised = "revised" in r.category.lower()
         m = (_READ_AS.search(r.summary) if revised else None) or next((m for rx in _RECORD_IS if (m := rx.search(r.summary))), None)
-        days = dates_in(r.summary[m.end():m.end() + 30]) if m else []
+        named = _NAMED_FIRST.search(r.summary)
+        days = dates_in(r.summary[m.end():m.end() + 30]) if m else dates_in(named.group(0)) if named else []
         if not days:
             continue
         purpose = p.group(1) if (p := _PURPOSE.search(r.summary)) else r.summary
