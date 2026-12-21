@@ -68,7 +68,7 @@ python -m stocksense api --reload        # http://localhost:8000/docs — intera
 | `GET /ipos` | Open and upcoming NSE IPOs with live category-wise subscription and a demand reading |
 | `GET /ipos/listings?days=` | Recent IPOs: return from issue price to today |
 | `GET /mf/categories` | SEBI fund categories: group, current direct-plan growth funds, median 1/3/5-year returns, consistency, volatility and drawdown, plus what each figure means (`data/mf.json`, from `mf-export`) |
-| `GET /mf/funds` | Direct-plan growth funds: `category`, `group`, `q` (name or AMC), `tracks` (NIFTY 50, Gold, ...), `sort` (return_1y/3y/5y, rolling_3y_beat_pct, volatility, max_drawdown, age_years, name), `order`, `limit`, `offset` |
+| `GET /mf/funds` | Direct-plan growth funds: `category`, `group`, `q` (name or AMC), `tracks` (NIFTY 50, Gold, ...), `sort` (return_1y/3y/5y, rolling_3y_beat_pct, volatility, max_drawdown, age_years, expense_ratio, name), `order`, `limit`, `offset` |
 | `GET /mf/funds/{code}` | One fund by AMFI scheme code: its figures, its category's medians and weekly NAVs for a chart |
 | `GET /prospectus/rules` | What the prospectus scanner checks |
 | `POST /prospectus/scan` | Upload a DRHP/RHP PDF (form field `file`); get red flags with page-numbered quotes |
@@ -354,7 +354,10 @@ only if every filing figure is under 200 days old); the default stays Yahoo. Fin
   to one (old debt names → new, e.g. Low Duration → Ultra Short to Short Term; sectoral and thematic together).
 - `python -m stocksense mf-export` writes `data/mf.json` (`stocksense/mf.py`): direct-plan growth funds only;
   ETFs left out. Returns are point to point on the same dates as factsheets; a face-value change (NAV stepping
-  by a power of ten) is undone. Expense ratios aren't in AMFI's files.
+  by a power of ten) is undone.
+- `expense_ratio` (% a year, direct plan) and `expense_ratio_date` are null for every fund until a source is cleared
+  for use (PLAN.md M5.4). `mf-export` reads them from the lake dataset `mf_expense_ratios` (`code`, `date`,
+  `expense_ratio`), which doesn't exist yet: a source only has to fill it, one row per scheme code and date.
 
 ### Alerts (M2.4)
 
