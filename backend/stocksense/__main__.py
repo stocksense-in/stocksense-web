@@ -29,6 +29,8 @@ Jobs
     ipo-pipeline       RHPs filed with SEBI in the last 45 days, scanned → data/ipo_pipeline.json  (daily)
     holders-export     promoter holding over time + pledges → data/holders.json  (weekly)
     alerts-export      alerts over the last 10 sessions, every company → data/alerts.json  (daily)
+    ingest-calendar    board meetings, market holidays and IPO dates from NSE → lake  (daily)
+    calendar-export    results, ex-dates, IPOs and RBI decisions, 7 days back to 60 ahead → data/calendar.json  (daily)
     events-export      each company's notable announcements + insider trades → data/events.json  (daily)
     economy-export     latest repo rate, inflation, output, reserves, bond yield → data/economy.json  (weekly)
     ingest-india-macro RBI repo rate, CPI, IIP, forex reserves, 10y yield (with release dates) → lake  (weekly)
@@ -165,6 +167,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-download", action="store_true", help="rescan RHPs already on disk")
     jobs.add_parser("holders-export", help="promoter holding and pledges, for the API")
     jobs.add_parser("alerts-export", help="alerts over the last 10 sessions, for the API")
+    jobs.add_parser("ingest-calendar", help="board meetings, market holidays and IPO dates from NSE")
+    jobs.add_parser("calendar-export", help="what is coming up for companies, for the API")
     jobs.add_parser("events-export", help="notable announcements and insider trades per company, for the API")
     jobs.add_parser("economy-export", help="India macro at a glance, for the API")
     jobs.add_parser("ingest-india-macro", help="RBI repo rate, CPI, IIP, forex reserves, 10y yield, with release dates")
@@ -422,6 +426,20 @@ def main() -> None:
 
         doc = economy.write_from_lake(Lake.from_settings())
         print(f"Wrote {len(doc['series'])} series to {economy.OUTPUT}")
+        return
+
+    if args.job == "ingest-calendar":
+        from .jobs import ingest_calendar
+
+        print(ingest_calendar.run())
+        return
+
+    if args.job == "calendar-export":
+        from . import calendar_export
+        from .lake import Lake
+
+        doc = calendar_export.write(Lake.from_settings())
+        print(f"Wrote {len(doc['events'])} events from {doc['start']} to {doc['end']} to {calendar_export.OUTPUT}")
         return
 
     if args.job == "events-export":
