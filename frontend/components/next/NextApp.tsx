@@ -1,0 +1,53 @@
+'use client';
+// The new interface. A page with no new version yet shows its classic one, recoloured by .nx-legacy.
+import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
+import { Suspense, type ComponentType } from 'react';
+import { NAV_ITEMS } from '@/lib/constants';
+import { NAV_BLURBS, pageHref } from '@/lib/nav';
+import type { Page } from '@/lib/types';
+import { PageHeader, Shell } from './shell/Shell';
+
+export type OnNav = (page: Page, query?: string) => void;
+type PageView = ComponentType<{ onNav: OnNav }>;
+
+/** Pages rebuilt for the new interface. To add one: write components/next/pages/XPage.tsx and name it here. */
+const PAGES: Partial<Record<Page, PageView>> = {
+};
+
+const CLASSIC: Record<Page, PageView> = {
+  dashboard: dynamic(() => import('@/components/sections/DashboardPage').then(m => m.DashboardPage)),
+  analysis: dynamic(() => import('@/components/sections/AnalysisPage').then(m => m.AnalysisPage)),
+  ipo: dynamic(() => import('@/components/sections/IPOPage').then(m => m.IPOPage)),
+  screener: dynamic(() => import('@/components/sections/ScreenerPage').then(m => m.ScreenerPage)),
+  geo: dynamic(() => import('@/components/sections/GeoPage').then(m => m.GeoPage)),
+  premium: dynamic(() => import('@/components/sections/PremiumPage').then(m => m.PremiumPage)),
+  profile: dynamic(() => import('@/components/sections/ProfilePage').then(m => m.ProfilePage)),
+  goals: dynamic(() => import('@/components/sections/GoalsPage').then(m => m.GoalsPage)),
+  invest: dynamic(() => import('@/components/sections/InvestPage').then(m => m.InvestPage)),
+  funds: dynamic(() => import('@/components/sections/FundsPage').then(m => m.FundsPage)),
+  paper: dynamic(() => import('@/components/sections/PaperTradingPage').then(m => m.PaperTradingPage)),
+  rhp: dynamic(() => import('@/components/sections/RHPPage').then(m => m.RHPPage)),
+  learn: dynamic(() => import('@/components/sections/LearnPage').then(m => m.LearnPage)),
+  course: dynamic(() => import('@/components/sections/CoursePage').then(m => m.CoursePage)),
+  checkup: dynamic(() => import('@/components/sections/CheckupPage').then(m => m.CheckupPage)),
+};
+
+export function NextApp({ page }: { page: Page }) {
+  const router = useRouter();
+  const onNav: OnNav = (p, query = '') => router.push(pageHref(p, query));
+  const New = PAGES[page];
+  const Old = CLASSIC[page];
+  return (
+    <Shell page={page}>
+      <Suspense fallback={null}>
+        {New ? <New onNav={onNav} /> : (
+          <>
+            <PageHeader title={page === 'dashboard' ? 'Home' : NAV_ITEMS.find(i => i.id === page)?.label} sub={NAV_BLURBS[page]} />
+            <div className="nx-legacy"><Old onNav={onNav} /></div>
+          </>
+        )}
+      </Suspense>
+    </Shell>
+  );
+}

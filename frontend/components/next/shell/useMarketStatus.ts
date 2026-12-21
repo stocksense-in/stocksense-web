@@ -1,0 +1,40 @@
+'use client';
+import { useEffect, useSyncExternalStore } from 'react';
+import { api } from '@/lib/api';
+import { marketStatus, parseTime, type MarketStatus } from '@/lib/market';
+
+const REFRESH_MS = 5 * 60_000;
+const EVENT = 'stocksense:asof';
+
+// Kept outside React: every page has its own shell, and the time shouldn't blink on each navigation.
+let asOf: string | null = null;
+let fetched = 0;
+
+async function load() {
+  if (Date.now() - fetched < REFRESH_MS) return;
+  fetched = Date.now();
+  const quotes = await api.indices();
+  if (!quotes) { fetched = 0; return; }
+  const time = (s: string | null) => parseTime(s)?.getTime() ?? 0;
+  asOf = quotes.map(q => q.updated_at).reduce<string | null>((a, b) => (time(b) > time(a) ? b : a), null);
+  window.dispatchEvent(new Event(EVENT));
+}
+
+function subscribe(onChange: () => void) {
+  const t = setInterval(onChange, 20_000);
+  window.addEventListener(EVENT, onChange);
+  return () => { clearInterval(t); window.removeEventListener(EVENT, onChange); };
+}
+
+/** Whether NSE is trading and when the prices were taken; null on the server and while hydrating. */
+export function useMarketStatus(): MarketStatus | null {
+  const key = useSyncExternalStore(subscribe, () => `${Math.floor(Date.now() / 60_000)}|${asOf ?? ''}`, () => '');
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 60_000);
+    return () => clearInterval(t);
+  }, []);
+  if (!key) return null;
+  const [minute, at] = key.split('|');
+  return marketStatus(new Date(Number(minute) * 60_000), at || null);
+}

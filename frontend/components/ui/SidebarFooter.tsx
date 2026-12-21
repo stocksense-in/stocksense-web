@@ -5,6 +5,7 @@ import React from 'react';
 import type { Page } from '@/lib/types';
 import { fmtRupees } from '@/lib/api';
 import { HORIZONS, RULES } from '@/lib/profile';
+import { useUiVersion } from '@/lib/uiStore';
 import { useProfile } from '@/lib/profileStore';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { useWatchlist } from '@/lib/watchlist';
@@ -15,6 +16,7 @@ export function SidebarFooter({ onNav }: { onNav: (p: Page) => void }) {
   const { profile } = useProfile();
   const { portfolio } = usePaperPortfolio();
   const { list } = useWatchlist();
+  const [, setUi] = useUiVersion();
 
   const saved = [
     list.length ? count(list.length, 'watched stock') : '',
@@ -47,6 +49,7 @@ export function SidebarFooter({ onNav }: { onNav: (p: Page) => void }) {
           <div className="sb-un">Guest</div>
           <div className="sb-us">{saved.length ? saved.join(' · ') : 'Saved in this browser'}</div>
         </div>
+        <button className="btn-ghost" onClick={() => setUi('next')} title="Switch to the new design. You can come back from its display settings." style={{ marginLeft: 'auto', padding: '4px 8px', fontSize: 10 }}>New look</button>
       </div>
     </div>
   );
