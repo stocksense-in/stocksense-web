@@ -117,3 +117,16 @@ def test_patterns_from_an_older_parser_are_read_again(tmp_path, monkeypatch):
     assert job._save_categories(None, lake, "TCS", row, 0, job.Breaker()) is True
     assert json.loads(old.read_text(encoding="utf-8"))["parser"] == nse_shareholding.PARSER_VERSION
     assert job._save_categories(None, lake, "TCS", row, 0, job.Breaker()) is False  # now complete
+
+
+def test_a_pattern_without_a_file_isnt_requested(tmp_path, monkeypatch):
+    """NSE links a missing XBRL file as ".../corporate/xbrl/-", which answered 404 every week."""
+    lake = Lake(tmp_path)
+    dash = "https://nsearchives.nseindia.in/corporate/xbrl/-"
+    monkeypatch.setattr(nse_shareholding, "client", lambda: FakeClient())
+    monkeypatch.setattr(nse_shareholding, "fetch_master", lambda c, s: [{**r, "xbrl": dash} for r in MASTER])
+    monkeypatch.setattr(nse_shareholding, "fetch_pledges", lambda c, s: PLEDGE)
+    asked = []
+    monkeypatch.setattr(nse_shareholding, "fetch_xbrl", lambda c, url: asked.append(url) or b"x")
+    job.fetch(lake, ["TCS"], today=date(2026, 11, 26), pause=0)
+    assert asked == []
