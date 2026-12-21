@@ -32,7 +32,7 @@ What's normal in  [ IT services  ▾ ]
 │                                  │
 │ Most IT companies                │
 │      5 ▓▓▓▓▓▓▓▓▓ 20%             │
-│ The middle one: 11%              │
+│ The middle one: 12%              │
 │                                  │
 │ Our score also asks: is it high  │
 │ for any company? 35% or more is. │
@@ -53,7 +53,7 @@ Metrics                                   What's normal in [ IT services ▾ ]
 ┌ Six questions (4/12) ──────┐ ┌ How well does it use its money? (8/12) ─────┐
 │ How much do you pay …      │ │ ROE: the profit it makes in a year on each  │
 │▌How well does it use …     │ │ ₹100 its owners have in it.                 │
-│ How much has it borrowed?  │ │ Most IT companies  5 ▓▓▓▓▓▓ 20%  middle 11% │
+│ How much has it borrowed?  │ │ Most IT companies  5 ▓▓▓▓▓▓ 20%  middle 12% │
 │ How much of each sale …    │ │ Watch for · Common traps                    │
 │ Do its owners hold shares? │ │ Try it on: Infosys 31.9% · TCS … · HCL …    │
 │ Is it growing?             │ │                                             │
@@ -105,7 +105,7 @@ P/E "How much do you pay for profits?" · ROE "How well does it use its money?" 
 
 - Metrics are `h2`s with buttons that carry `aria-expanded`; the classic cards wrap everything in one clickable `div`.
 - An address with `#roe` opens the metric and moves focus to it.
-- Meters read "Most are between 5 and 20 percent; the middle company is 11 percent".
+- Meters read "Most are between 5 and 20 percent; the middle company is 12 percent".
 - Changing the sector announces "Ranges for IT services".
 
 ## Dropped from the classic page
