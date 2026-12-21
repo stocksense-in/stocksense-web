@@ -62,3 +62,34 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 ### 7. Left for the owner, even with leave to decide
 - Writing new scores or promoter holdings to Supabase, deploying, sending anything outside, and permanently
   deleting files. These are hard to undo or act in the owner's name, and none of them blocks the current work.
+
+### 8. The new look is what people see first
+- **Chosen:** the new interface is the default. Pages not rebuilt yet show their classic version, recoloured,
+  inside the new frame.
+- **Other options:** keep classic as the default until every page is rebuilt; or hide unfinished pages.
+- **Why:** it can only be judged by using it, nothing goes missing meanwhile, and the site isn't public yet.
+- **To undo:** "Switch to the classic look" in the display settings, or `NEXT_PUBLIC_UI=classic` for everyone
+  who hasn't picked one.
+
+### 9. Five questions as the navigation, in the next round
+- **Chosen:** move to Home, Learn, Plan, Explore and Portfolio (`docs/ui/ia.md`) in one change, before the
+  remaining pages are rebuilt.
+- **Other options:** keep the menus that shipped first (Home, Markets, Plan, Research, Learn; on phones Home, Stocks,
+  Invest, Learn, More).
+- **Why:** beginners arrive with a question, not a page name, and a "More" tab hides pages. Changing it after the
+  pages are built would mean redoing their links. Every address stays the same.
+- **To undo:** the menus are data in `lib/nav.ts`.
+
+### 10. Corporate actions are fetched every night, not weekly
+- **Chosen:** daily, before charts and alerts are built.
+- **Other options:** stay weekly; or a small extra request for the calendar alone.
+- **Why:** the investor calendar needs fresh ex-dates, and prices are adjusted on the day of a split. It costs about
+  95 seconds a night.
+- **To undo:** move the step back and set `weekly=True` in `jobs/engine_daily.py`.
+
+### 11. IPO dates come partly from NSE's website
+- **Chosen:** NSE's dates where it lists the issue, otherwise the prospectus. Dates not yet official are marked as
+  expected.
+- **Other options:** prospectuses only, which miss small-company issues and listing dates.
+- **Why:** complete dates matter more while the site is a prototype, which is what `PLAN.md` §4 allows NSE's site for.
+- **Needs the owner:** a licensed source, or prospectuses only, before a public launch.
