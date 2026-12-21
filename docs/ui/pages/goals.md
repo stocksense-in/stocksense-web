@@ -142,4 +142,4 @@ Rates and percentages in copy are filled from `INFLATION`, `RATES` and `LOWER_BY
 - [ ] Goals saved in the classic look appear unchanged, and the other way round.
 - [ ] Each fund shows why it passes and what would remove it.
 - [ ] The page works with the API down, apart from funds and SIP history.
-- [ ] No text under 13px; every control at least 44px on phones.
+- [ ] No text under 12px; every control at least 44px on phones.

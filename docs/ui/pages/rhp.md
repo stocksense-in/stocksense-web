@@ -17,7 +17,7 @@ IPOs                                 ‹ Check another
 ( Open and coming | Check a          Company-RHP.pdf · 412 pages
   prospectus )                       4 things to read closely,
 Check a prospectus                   2 of them serious.
-We read every page and show the      9 other checks found nothing.
+We read every page and show the      8 other checks found nothing.
 warning signs, with page numbers.
 ┌──────────────────────────────┐     ┌─────────────────────────────┐
 │ [ Choose a PDF ]             │     │ Serious                     │
@@ -30,8 +30,8 @@ Already checked for you              │ How past IPOs with this   ▸ │
  Company name · 2 things       ▸     │ did                         │
  Company name · nothing serious▸     └─────────────────────────────┘
  See all ▸                           ┌ …                           ┐
-                                     Checked and not found (9)     ▸
-What we look for (13)          ▸     Read the pages before deciding.
+                                     Checked and not found (8)     ▸
+What we look for (12)          ▸     Read the pages before deciding.
 ```
 
 ## Wireframe: desktop
@@ -63,7 +63,7 @@ The quote comes straight after the summary: the page number is what makes the re
 - **Wrong file:** "That isn't a PDF. Choose the prospectus as a PDF file."
 - **Too large:** "That file is over 60 MB. Upload only the prospectus, not the annexures."
 - **Couldn't read:** the API's own message, then "Scanned copies often have no readable text. Try the version on SEBI's site."
-- **Nothing found:** "We found nothing in 13 checks of 412 pages. That doesn't prove the company is safe: read the Risk Factors section."
+- **Nothing found:** "We found nothing in 12 checks of 412 pages. That doesn't prove the company is safe: read the Risk Factors section."
 - **Checker offline:** "The checker isn't available right now. You can still see the ones we've already read." **Try again**
 - **Results are not saved:** say so beside the result: "This result isn't saved. Print or copy it if you need it."
 - **Long:** quotes over 300 characters are cut with "Show all".
@@ -79,7 +79,7 @@ The quote comes straight after the summary: the page number is what makes the re
 | Privacy | We don't keep the file. |
 | After | Every company lists risks. What matters is how big they are for this one. |
 
-Counts such as 13 come from the rules and the result, never typed in.
+Counts such as 12 come from the rules and the result, never typed in.
 
 ## Accessibility
 

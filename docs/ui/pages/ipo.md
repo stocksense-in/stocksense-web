@@ -26,7 +26,7 @@ Open now (9)                         ┌─────────────�
 ┌──────────────────────────────┐     │ ! 2 things to read closely  │
 │ Company name                 │     │ Few large customers       ▸ │
 │ Closes tomorrow · ₹512–539   │     │ Owners selling shares     ▸ │
-│ ! 2 things to read closely ▸ │     │ 9 other checks found nothing│
+│ ! 2 things to read closely ▸ │     │ 10 other checks: nothing    │
 ├──────────────────────────────┤     │ [ Read the prospectus ↗ ]   │
 │ Company name         SME     │     └─────────────────────────────┘
 │ Closes 24 Dec · ₹84          │     Price      ₹512–539 a share
