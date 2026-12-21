@@ -92,7 +92,7 @@ If that proves confusing in testing, drop saving and make **What to do next** th
 
 ## States
 
-- **First visit:** question 1 with ₹1,00,000 filled in, so **Next** always works. No empty plan is ever shown.
+- **First visit:** question 1 with ₹1,00,000 filled in, so **Next** always works. Choice questions move on when answered. No empty plan is ever shown.
 - **Returning:** the profile is saved, so open on the plan with "Change answers".
 - **Loading:** the split needs no network, so it shows at once. Fund rows in a Sheet: skeletons.
 - **Error:** in the Sheet: "We couldn't load the funds. Your plan doesn't depend on them." **Try again**.
@@ -137,7 +137,7 @@ If that proves confusing in testing, drop saving and make **What to do next** th
 
 ## Acceptance
 
-- [ ] From `/invest` to a plan in five taps with the filled-in answers.
+- [ ] From `/invest` to a plan in five taps on a phone: Next, Next, then one tap on each choice question.
 - [ ] The same inputs give the same parts and rupees as the classic page.
 - [ ] Emergency fund and costly debt always come before investments, and the sentence says so.
 - [ ] The lower growth figure is as large as the higher one.

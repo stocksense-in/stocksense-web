@@ -55,20 +55,23 @@ out of all of them. Words exclude the shell. Data changes daily, so expect small
 11. **Names don't say what things are.** "Niche Stocks · PRO" is free and mostly lists large companies with good scores. "RHP Scanner", "Geopolitics
     Engine" and "Learn the Metrics" need explaining before you click. The landing page calls IPO Analyser "IPO Scorer".
 
+12. **`/learn` shows two ranges that disagree.** For IT services, ROE is "typical 5–20%" (similar companies) and "weak: below 20%" (the fixed
+    scale for all companies), so a perfectly ordinary IT company reads as weak. Both are right and the page doesn't explain how.
+
 ## Severity 3: accessibility and polish
 
-12. **No headings.** None of the pages measured has a heading element in its content (a lesson has one `h2`). Screen-reader users can't skim or jump.
-13. **Mouse-only controls.** Sidebar items and landing links are `div`s and `a`s without `href`; sortable headers and rows in
+13. **No headings.** None of the pages measured has a heading element in its content (a lesson has one `h2`). Screen-reader users can't skim or jump.
+14. **Mouse-only controls.** Sidebar items and landing links are `div`s and `a`s without `href`; sortable headers and rows in
     `/funds` and `/screener` respond to clicks only (32–33 per page). Company names in the screener aren't links.
-14. **Meaning hidden in `title`.** Filter hints, column meanings and prospectus flag summaries never appear on touch or by keyboard.
-15. **Unlabelled inputs.** Six on `/screener`, three on `/paper-trading`, one each on `/checkup`, `/learn` and `/geopolitics-engine`: a
+15. **Meaning hidden in `title`.** Filter hints, column meanings and prospectus flag summaries never appear on touch or by keyboard.
+16. **Unlabelled inputs.** Six on `/screener`, three on `/paper-trading`, one each on `/checkup`, `/learn` and `/geopolitics-engine`: a
     label is drawn above but not tied to the field.
-16. **Colour does several jobs.** Green means gain, "passes", "strong demand", "low severity" and the emergency fund. Gold means
+17. **Colour does several jobs.** Green means gain, "passes", "strong demand", "low severity" and the emergency fund. Gold means
     brand, "typical", "watch out" and gold the asset. The new rule (green and red only for gain and loss) fixes this.
-17. **Motion can't be turned off.** The landing page's animated background, typewriter and custom cursor don't check
+18. **Motion can't be turned off.** The landing page's animated background, typewriter and custom cursor don't check
     `prefers-reduced-motion`.
-18. **Developer errors.** `/funds` and `/screener` show the API's address when it is down. There is no retry button anywhere.
-19. **Loading jumps.** Blocks appear one at a time with "Loading…" text, so the page shifts while you read.
+19. **Developer errors.** `/funds` and `/screener` show the API's address when it is down. There is no retry button anywhere.
+20. **Loading jumps.** Blocks appear one at a time with "Loading…" text, so the page shifts while you read.
 
 ## What works: keep it
 
