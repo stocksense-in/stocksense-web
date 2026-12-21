@@ -78,7 +78,7 @@ def deals_frame(text: str, kind: str) -> pd.DataFrame:
     try:
         raw = pd.read_csv(io.StringIO(text), dtype=str, skipinitialspace=True)
     except (pd.errors.EmptyDataError, pd.errors.ParserError):
-        return pd.DataFrame(columns=DEAL_COLUMNS)
+        return pd.DataFrame(columns=DEAL_COLUMNS).astype({"date": "datetime64[ns]"})
     cols = {c.strip().lower(): c for c in raw.columns}
 
     def col(prefix: str) -> pd.Series:
@@ -86,7 +86,9 @@ def deals_frame(text: str, kind: str) -> pd.DataFrame:
         return raw[name] if name else pd.Series([None] * len(raw), index=raw.index)
 
     df = pd.DataFrame({
-        "date": [_dt(v, ("%d-%b-%Y",)) for v in col("date")],
+        # A day without deals is one "NO RECORDS" row: keep the column a date even when nothing parses,
+        # or joining it to the other file turns the dates into plain objects.
+        "date": pd.to_datetime([_dt(v, ("%d-%b-%Y",)) for v in col("date")]),
         "kind": kind,
         "symbol": col("symbol").fillna("").str.strip().str.upper(),
         "security": col("security").fillna("").str.strip(),
