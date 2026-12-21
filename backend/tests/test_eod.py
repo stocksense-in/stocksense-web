@@ -192,3 +192,16 @@ def test_adjusted_view_end_to_end(tmp_path):
     assert report["trading_days"] == 3 and report["duplicates"] == 0
     assert report["adjustments"] == {"confirmed": 1, "upcoming": 1}
     assert report["unexplained_moves_over_40pct"] == 0
+
+
+def test_a_cut_short_answer_from_nse_doesnt_replace_the_action_history(tmp_path, monkeypatch):
+    from stocksense.jobs import ingest_corporate_actions as job
+
+    lake = Lake(tmp_path).ensure()
+    row = {"series": "EQ", "comp": "X", "recDate": "02-Dec-2026", "faceVal": "10", "subject": "Dividend - Rs 5 Per Share"}
+    full = [{**row, "symbol": f"S{i}", "exDate": "02-Dec-2026"} for i in range(20)]
+    lake.write_table(nc.actions_frame(full), "corporate_actions")
+    monkeypatch.setattr(nc, "fetch_actions", lambda start, end: full[:3])
+    with pytest.raises(ValueError, match="3 corporate actions"):
+        job.run(lake=lake, today=date(2026, 12, 2))
+    assert lake.query("select count(*) n from corporate_actions")["n"][0] == 20
