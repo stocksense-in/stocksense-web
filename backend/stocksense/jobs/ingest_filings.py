@@ -85,9 +85,10 @@ FII_DII_RETRY_SECONDS = 30.0
 
 
 def run_fii_dii(lake: Lake, today: date | None = None, attempts: int = FII_DII_ATTEMPTS,
-                wait: float = FII_DII_RETRY_SECONDS) -> pd.DataFrame:
+                wait: float | None = None) -> pd.DataFrame:
     """Today's provisional FII/DII flows. NSE serves only the latest day, so a refusal (403) is
     retried with a fresh session before giving up: a day not fetched is a day missing for good."""
+    wait = FII_DII_RETRY_SECONDS if wait is None else wait
     for attempt in range(1, attempts + 1):
         try:
             with nse_filings.client() as c:
