@@ -165,7 +165,7 @@ function LoadingPage({ symbol }: { symbol: string }) {
       <PageHeader title={symbol} sub="Loading…" crumbs={[{ label: 'Stock analysis' }]} />
       <Loading what={symbol}>
         <div className="sp-top">
-          <Card><Skeleton w={180} h={42} /><div style={{ height: 24 }} /><Skeleton h={280} /></Card>
+          <Card><Skeleton w={180} h={42} /><div style={{ height: 24 }} /><Skeleton h={344} /></Card>
           <Card><Skeleton w="60%" h={20} /><div style={{ height: 20 }} /><Skeleton w={120} h={42} /><div style={{ height: 20 }} /><Skeleton h={150} /></Card>
         </div>
       </Loading>
@@ -218,9 +218,9 @@ function PriceCard({ symbol, detail }: { symbol: string; detail: StockDetail }) 
         <Segmented label="Period" value={range} onChange={setRange} options={RANGES.map(({ id, label, name }) => ({ id, label, name }))} />
       </div>
       <div aria-busy={got?.range !== range} className="sp-chart">
-        {!got ? <Loading what="the price chart"><Skeleton h={280} /></Loading>
-          : got.history === null ? <div style={{ minHeight: 280 }}><ErrorState title="The price history didn’t load">Try another period, or come back in a minute.</ErrorState></div>
-          : <LineChart height={280} x={points.map(p => p.t)} series={[{ label: 'Closing price', values: points.map(p => p.close) }]} format={rupees} formatAxis={wholeRupees}
+        {!got ? <Loading what="the price chart"><Skeleton h={344} /></Loading>
+          : got.history === null ? <div style={{ minHeight: 344 }}><ErrorState title="The price history didn’t load">Try another period, or come back in a minute.</ErrorState></div>
+          : <LineChart height={344} x={points.map(p => p.t)} series={[{ label: 'Closing price', values: points.map(p => p.close) }]} format={rupees} formatAxis={wholeRupees}
               formatX={got.range === '1y' || got.range === '5y' ? chartDay : chartDayShort} summary={`Closing price over the ${words}${change === null ? '' : `: ${change < 0 ? 'down' : 'up'} ${Math.abs(change).toFixed(1)}%`}`} />}
       </div>
     </Card>

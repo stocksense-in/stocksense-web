@@ -11,6 +11,7 @@ import { Facts } from '../../ui/Stat';
 import { Table } from '../../ui/Table';
 
 const day = (s: string) => new Date(s.length > 10 ? s : s + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const NewTab = () => <span className="nx-sr"> (opens in a new tab)</span>;
 
 const GROUPS: { id: string; label: string; tone: BadgeTone; means: string }[] = [
@@ -85,7 +86,7 @@ const CHANGE: Record<string, { label: string; tone: BadgeTone; means: string }> 
 };
 
 function Quote({ q, source }: { q: CallQuote; source: string }) {
-  return <figure className="sp-quote"><blockquote>“{q.text}”</blockquote><figcaption>{q.topic ? `${q.topic}, ` : ''}<a href={`${source}#page=${q.page}`} target="_blank" rel="noopener noreferrer">page {q.page}<NewTab /></a></figcaption></figure>;
+  return <figure className="sp-quote"><blockquote>“{q.text}”</blockquote><figcaption>{q.topic ? `${sentence(q.topic)}, ` : ''}<a href={`${source}#page=${q.page}`} target="_blank" rel="noopener noreferrer">page {q.page}<NewTab /></a></figcaption></figure>;
 }
 
 export function CallPanel({ c, name }: { c: Concall; name: string }) {
@@ -112,7 +113,7 @@ export function CallPanel({ c, name }: { c: Concall; name: string }) {
                   const s = CHANGE[x.status] ?? CHANGE.changed;
                   return (
                     <li key={i}>
-                      <div className="nx-row"><Badge tone={s.tone} title={s.means}>{s.label}</Badge><strong>{x.topic}</strong></div>
+                      <div className="nx-row"><Badge tone={s.tone} title={s.means}>{s.label}</Badge><strong>{sentence(x.topic)}</strong></div>
                       {x.before && x.status !== 'repeated' ? <div className="sp-before"><span>Before</span><p>“{x.before.text}” (page {x.before.page})</p></div> : null}
                       {x.now ? <Quote q={x.now} source={c.source} /> : null}
                     </li>
