@@ -1,0 +1,72 @@
+// Global search: companies by name or symbol, pages by name, and the terminal shortcuts of the classic
+// command bar ("INFY FA" opens Infosys's financials). Same codes as components/ui/CommandBar.tsx, which
+// stays as it is; lib/commands.test.ts fails if a code there is missing here. Pure.
+import type { StockOut } from './api';
+import type { CompanyTab } from './company';
+import type { Page } from './types';
+
+export interface PageCommand { page: Page; codes: string[]; label: string; words: string }
+
+export const PAGE_COMMANDS: PageCommand[] = [
+  { page: 'dashboard', codes: ['DASH', 'HOME', 'WL'], label: 'Home', words: 'dashboard market today watchlist indices nifty sensex' },
+  { page: 'analysis', codes: ['ANA', 'STOCK'], label: 'Stock analysis', words: 'company share score' },
+  { page: 'screener', codes: ['EQS', 'SCR'], label: 'Screener', words: 'filter find stocks screen' },
+  { page: 'ipo', codes: ['IPO'], label: 'IPO analyser', words: 'new issue listing subscription' },
+  { page: 'funds', codes: ['MF', 'FUND'], label: 'Mutual funds', words: 'nav index equity debt hybrid elss' },
+  { page: 'goals', codes: ['GOAL', 'SIP'], label: 'Goal planner', words: 'sip retirement education monthly' },
+  { page: 'invest', codes: ['INVEST'], label: 'Invest an amount', words: 'lump sum split allocate money' },
+  { page: 'profile', codes: ['PROF'], label: 'Investment profile', words: 'risk horizon capital' },
+  { page: 'checkup', codes: ['CHECK'], label: 'Portfolio check-up', words: 'holdings own diversification' },
+  { page: 'premium', codes: ['NICHE'], label: 'Niche stocks', words: 'fit profile shortlist' },
+  { page: 'paper', codes: ['PT'], label: 'Paper trading', words: 'practise practice virtual simulator' },
+  { page: 'course', codes: ['COURSE', 'START'], label: 'Learn to invest', words: 'course lessons beginner start' },
+  { page: 'learn', codes: ['LEARN', 'HELP'], label: 'Learn the metrics', words: 'pe roe debt margin healthy range' },
+  { page: 'geo', codes: ['GEO'], label: 'Geopolitics engine', words: 'world news crude oil war rupee' },
+  { page: 'rhp', codes: ['RHP'], label: 'Prospectus scanner', words: 'drhp rhp red flags upload pdf' },
+];
+
+export const COMPANY_COMMANDS: { tab: CompanyTab; codes: string[]; label: string }[] = [
+  { tab: 'score', codes: ['', 'DES', 'SCORE'], label: 'Score breakdown' },
+  { tab: 'checklist', codes: ['BUY'], label: 'Before you buy' },
+  { tab: 'financials', codes: ['FA'], label: 'Financials' },
+  { tab: 'holders', codes: ['HDS'], label: 'Holders' },
+  { tab: 'dividends', codes: ['DVD'], label: 'Dividends' },
+  { tab: 'events', codes: ['EV', 'EVTS'], label: 'Filings and insider trades' },
+  { tab: 'calls', codes: ['CALL', 'CC'], label: 'Earnings call' },
+  { tab: 'peers', codes: ['RV', 'PEERS'], label: 'Peers' },
+  { tab: 'news', codes: ['N', 'NEWS'], label: 'News' },
+];
+
+export interface Parsed {
+  text: string;
+  /** What to ask the company search for. */
+  term: string;
+  /** The company page asked for ("INFY FA"), the first word being the company. */
+  tabs: { tab: CompanyTab; label: string }[];
+}
+
+/** Splits "INFY FA" into a company and a page; "HDFC BANK" stays one name. */
+export function parseCommand(text: string): Parsed {
+  const clean = text.trim().replace(/\s+/g, ' ');
+  const words = clean.toUpperCase().split(' ');
+  const last = words[words.length - 1];
+  const named = words.length > 1 ? COMPANY_COMMANDS.filter(c => c.codes.some(x => x !== '' && x === last)) : [];
+  if (named.length) return { text: clean, term: words.slice(0, -1).join(' '), tabs: named };
+  return { text: clean, term: clean.toUpperCase(), tabs: [COMPANY_COMMANDS[0]] };
+}
+
+/** Pages whose code or name starts with the text, then those it describes. */
+export function matchPages(text: string): PageCommand[] {
+  const q = text.trim().toLowerCase();
+  if (!q) return PAGE_COMMANDS;
+  const starts = (s: string) => s.toLowerCase().split(/[\s-]+/).some(w => w.startsWith(q)) || s.toLowerCase().startsWith(q);
+  const strong = PAGE_COMMANDS.filter(p => p.codes.some(c => c.toLowerCase().startsWith(q)) || starts(p.label));
+  const weak = q.length < 3 ? [] : PAGE_COMMANDS.filter(p => !strong.includes(p) && starts(p.words));
+  return [...strong, ...weak];
+}
+
+/** Companies with an exact symbol first, otherwise in the API's order. */
+export function rankCompanies(found: StockOut[], term: string): StockOut[] {
+  const t = term.toUpperCase();
+  return [...found].sort((a, b) => Number(b.symbol === t) - Number(a.symbol === t));
+}

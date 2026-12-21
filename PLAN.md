@@ -21,6 +21,8 @@
 1. **Keep the golden UI.** The frontend's look (dark, gold `#C9A84C`, green, cream text,
    Playfair Display / DM Sans / JetBrains Mono, constellation landing) is the design.
    Add features inside it; don't restyle. Two redesigns were tried and rejected.
+   *Since 22 Dec this covers the classic interface only (tag `ui-classic-2026-12-22`). The owner asked for a new
+   one, which lives beside it with a switch: `docs/ui/design-system.md`.*
 2. **Branch → PR → review.** Never commit to `main` directly. One milestone per branch
    (`m2-fundamentals-xbrl`, …). PRs list which acceptance criteria they meet.
 3. **No AI attribution** in commits, PRs, READMEs, changelogs or author fields.

@@ -36,5 +36,5 @@ test('site address and sitemap', () => {
   const urls = sitemapEntries('https://x.in', new Date(0)).map(e => e.url);
   assert.equal(urls[0], 'https://x.in');
   assert.ok(urls.includes('https://x.in/course'));
-  assert.ok(!urls.some(u => u.endsWith('/login')));
+  assert.ok(!urls.some(u => u.endsWith('/login') || u.endsWith('/ui-gallery')));
 });

@@ -1,0 +1,80 @@
+# The new interface: design system
+
+The owner asked for a new interface on 22 December 2026. It lives beside the classic one: `data-ui="next"` or
+`"classic"` on `<html>` decides which shows. People switch with "Display settings" (new) or "Switch to the new look"
+(classic sidebar). `NEXT_PUBLIC_UI=classic` makes classic the default for everyone who hasn't chosen.
+
+See every part working, in both themes and on a phone, at `/ui-gallery` (development only, or with
+`NEXT_PUBLIC_UI_GALLERY=on`).
+
+## Principles
+
+1. **Teach, don't tip.** Every figure says what it means, beside it or behind an `InfoTip`. Never "buy X".
+2. **One thing to do first.** One primary button per view; the rest are quiet.
+3. **Green and red are money.** Gain and loss only, always with a sign or arrow. A weak score or a warning is `alert`.
+4. **The rule.** A number with a range sits on a `Meter`: a measured scale, the healthy stretch in brass, a needle.
+   It is the logo and the one decorative idea; keep everything around it plain.
+5. **Space and hairlines before boxes.** One card per group, no cards inside cards, shadows only on what floats.
+
+Writing: sentence case, plain verbs, no all-caps labels, no "·" chains, no arrows typed into text. An error says what
+didn't load and what to do; an empty state says how to start.
+
+## Tokens (`frontend/app/next.css`)
+
+| Kind | Tokens |
+|---|---|
+| Surfaces | `--nx-canvas` page, `--nx-surface` cards, `--nx-sunken` wells, `--nx-line` hairline, `--nx-line-strong` control border |
+| Text | `--nx-ink`, `--nx-ink-2` secondary, `--nx-ink-3` captions |
+| Brand | `--nx-brass` text, `--nx-brass-fill` marks, `--nx-brass-tint` and `--nx-brass-line` panels |
+| Money | `--nx-gain`, `--nx-loss`, and their `-tint` |
+| Attention | `--nx-alert`, `-tint`, `-line` |
+| Chart series | `--nx-s1` to `--nx-s4`, in that order; a single line is ink |
+| Type | `--nx-t-xs` 13, `sm` 14, `md` 16, `lg` 18, `xl` 22, `2xl` 28, `3xl` 38. Nothing under 13px |
+| Space | `--nx-1` 4, `2` 8, `3` 12, `4` 16, `5` 20, `6` 24, `8` 32, `10` 40, `14` 56 |
+| Radius | `--nx-r-xs` marks, `sm` controls, `md` cards, `lg` overlays |
+| Elevation | `--nx-float` menus, `--nx-over` dialogs |
+
+The typeface is Anek Latin (Ek Type, Mumbai): legible small, true tabular figures, and it has the ₹ sign.
+`lib/nextCss.test.ts` checks that every rule is scoped, no type is under 13px, and every text and background pair
+meets WCAG AA in both themes. Add new pairs to it.
+
+## Parts (`frontend/components/next/ui/`)
+
+Import each from its own file; there is no index file.
+
+| Part | From | Use |
+|---|---|---|
+| `Button`, `ButtonLink`, `IconButton` | `Button` | `busy` while saving; `ButtonLink` when it goes somewhere |
+| `Card`, `SectionHeader` | `Card` | `tone="brass"` for the next step, `"alert"` for a warning |
+| `Tabs` + `TabPanel`, `Segmented` | `Tabs` | tabs swap a panel; segmented picks a range or view |
+| `Badge`, `LevelBadge`, `Chip` | `Badge` | `LevelBadge` for Strong, Fair, Weak; `Chip` for filters |
+| `Input`, `RupeeInput`, `Select`, `Slider`, `Switch` | `Field` | all take `label`, `hint`, `error`; `RupeeInput` reads "1.5 lakh" |
+| `InfoTip`, `Tooltip` | `Tooltip` | `InfoTip` explains a term; a tooltip is never the only place something is said |
+| `Table` | `Table` | sortable; each row becomes a card on phones, or `phone="scroll"` |
+| `Price`, `Change` | `Price` | rupees, and a move with arrow, sign and colour |
+| `Stat`, `StatGrid`, `Facts` | `Stat` | a figure with its meaning; short lists of facts |
+| `Meter`, `ProgressBar` | `Meter` | `low` and `high` are the healthy stretch, `mid` the median |
+| `Skeleton`, `SkeletonRows`, `Loading`, `EmptyState`, `ErrorState` | `State` | every section that fetches needs all of loading, empty and error |
+| `Dialog` | `Dialog` | `kind="sheet"` slides in from the right, or up on phones |
+| `toast()` | `Toast` | confirms something done, with an optional undo. Errors belong on the page |
+| `List`, `StockRow`, `FundRow` | `Rows` | the standard company and fund rows |
+| `LineChart`, `Sparkline` | own files | `summary` says in words what the chart shows |
+| `Icon` | `Icon` | add new icons to its `PATHS`: 24px grid, 1.75 stroke |
+
+Layout helpers: `.nx-stack` and `.nx-row` (set `--nx-gap`), `.nx-cols` (two columns that fold), `.nx-prose`,
+`.nx-note`, `.nx-num`, `.nx-sr`.
+
+## Adding a page
+
+1. Write `components/next/pages/<Name>Page.tsx`. It gets `onNav`; start it with `PageHeader` from `shell/Shell`.
+2. Name it in `PAGES` in `components/next/NextApp.tsx`, loaded with `dynamic`. Until then the shell shows the classic
+   page, recoloured by `.nx-legacy` in `next.css`. Delete that block with the last classic page.
+3. Styles only that page needs go in `components/next/pages/<name>.css`, scoped under `[data-ui="next"]`.
+4. Logic stays in `lib/`, shared with classic: never copy it. Useful ones: `companyHref` (`company.ts`), `pageHref`
+   (`nav.ts`), `parseAmount` and `inWords` (`inr.ts`), `sortRows` (`table.ts`), chart geometry (`viz.ts`).
+5. Look at it at 375, 768 and 1440px in light and dark, with the API off, and with a very long company name.
+
+Don't edit the classic components or `globals.css`: the switch back has to bring back exactly what was there
+(tag `ui-classic-2026-12-22`).
+
+The landing page (`/`) and `/login` still show classic in both interfaces.
