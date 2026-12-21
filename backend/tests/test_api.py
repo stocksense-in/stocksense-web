@@ -126,6 +126,41 @@ def test_alerts_filter_by_watchlist_kind_and_days(market):
     assert empty == {"generated_at": None, "days": [], "alerts": []}
 
 
+CALENDAR = {"generated_at": "2026-12-22T14:10:00+00:00", "source": "NSE", "start": "2026-12-15", "end": "2027-02-20", "events": [
+    {"date": day, "kind": kind, "symbol": symbol, "company": symbol, "detail": "…", "amount": amount, "last_day": None,
+     "confirmed": True, "source_url": None}
+    for day, kind, symbol, amount in (("2026-12-28", "dividend", "GAIL", 5.0), ("2027-01-12", "results", "TCS", None),
+                                      ("2027-01-13", "results", "INFY", None), ("2027-02-05", "rbi_policy", None, None))]}
+
+
+def _calendar(market, doc=CALENDAR, **params):
+    c = TestClient(create_app(market=market, headlines=lambda: [], calendar=lambda: doc))
+    return c.get("/calendar", params=params)
+
+
+def test_calendar_filters_by_watchlist_kinds_and_dates(market):
+    def symbols(**params):
+        return [e["symbol"] for e in _calendar(market, **params).json()["events"]]
+
+    assert symbols() == ["GAIL", "TCS", "INFY", None]  # soonest first
+    assert symbols(symbols="tcs, gail") == ["GAIL", "TCS"]
+    assert symbols(kinds="results,rbi_policy") == ["TCS", "INFY", None]
+    assert symbols(**{"from": "2027-01-12", "to": "2027-01-13"}) == ["TCS", "INFY"]
+
+
+def test_calendar_says_when_the_limit_cut_it_short(market):
+    body = _calendar(market, limit=1).json()
+    assert len(body["events"]) == 1 and body["total"] == 4 and body["start"] == "2026-12-15"
+
+
+def test_calendar_is_empty_until_the_export_runs(market):
+    assert _calendar(market, doc=None).json() == {"generated_at": None, "start": None, "end": None, "total": 0, "events": []}
+
+
+def test_calendar_rejects_a_bad_date(market):
+    assert _calendar(market, **{"from": "tomorrow"}).status_code == 422
+
+
 def test_screen_by_symbols_for_a_watchlist(client):
     body = client.get("/stocks", params={"symbols": "tcs, infy,NOPE"}).json()
     assert sorted(r["symbol"] for r in body["results"]) == ["INFY", "TCS"]

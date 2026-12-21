@@ -331,6 +331,26 @@ class Alerts(BaseModel):
     alerts: list[Alert]
 
 
+class CalendarEvent(BaseModel):
+    date: str = Field(description="YYYY-MM-DD, in India")
+    kind: str = Field(description="results | dividend | split | bonus | rights | ipo_open | ipo_close | ipo_listing | rbi_policy")
+    symbol: str | None = Field(description="NSE symbol; null for RBI and for an IPO NSE doesn't list yet")
+    company: str | None
+    detail: str = Field(description="What happens that day, written for a beginner")
+    amount: float | None = Field(description="Rupees a share: the dividend, the rights price, or an IPO's top price")
+    last_day: str | None = Field(description="Dividends, splits, bonuses, rights: the last trading day before the ex-date")
+    confirmed: bool = Field(description="False when the date is worked out from a filing or a usual timetable, not published")
+    source_url: str | None = Field(description="The filing or official page behind it")
+
+
+class Calendar(BaseModel):
+    generated_at: str | None
+    start: str | None = Field(description="First day the calendar covers")
+    end: str | None = Field(description="Last day the calendar covers")
+    total: int = Field(description="Events that match, before `limit`")
+    events: list[CalendarEvent]
+
+
 class CompanyHeadline(BaseModel):
     title: str
     link: str
@@ -501,6 +521,8 @@ class PipelineIssue(BaseModel):
     url: str = Field(description="The filing on SEBI's site")
     price_band: str | None = Field(description="When a price-band filing followed the RHP, if one has")
     price_band_url: str | None
+    opens: str | None = Field(None, description="First day to apply, as printed in the prospectus")
+    closes: str | None = Field(None, description="Last day to apply, as printed in the prospectus")
     pages: int = Field(description="Pages read; 0 when the PDF couldn't be fetched or read yet")
     flags: list[PipelineFlag] = Field(description="Medium and high findings of the prospectus checker")
     clear: int = Field(description="Checks that found nothing")
