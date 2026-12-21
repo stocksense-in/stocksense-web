@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import threading
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Callable, Literal
 
@@ -45,6 +45,7 @@ VALUATION_PATH = DATA_DIR / "valuation_context.json"  # written by `python -m st
 FINANCIALS_PATH = DATA_DIR / "financials.json"  # written by `python -m stocksense financials-export`
 CHARTS_PATH = DATA_DIR / "charts.json"  # written daily by `python -m stocksense charts-export`
 ALERTS_PATH = DATA_DIR / "alerts.json"  # written daily by `python -m stocksense alerts-export`
+CALENDAR_PATH = DATA_DIR / "calendar.json"  # written daily by `python -m stocksense calendar-export`
 HOLDERS_PATH = DATA_DIR / "holders.json"  # written by `python -m stocksense holders-export`
 DIVIDENDS_PATH = DATA_DIR / "dividends.json"  # written by `python -m stocksense dividends-export`
 CONCALLS_PATH = DATA_DIR / "concalls.json"  # written weekly by `python -m stocksense concalls-export`
@@ -151,6 +152,11 @@ def load_alerts(path: Path = ALERTS_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_calendar(path: Path = CALENDAR_PATH) -> dict | None:
+    """What is coming up: results, ex-dates, IPOs, RBI decisions (backend/data/calendar.json)."""
+    return _load_json(path)
+
+
 def load_dividends(path: Path = DIVIDENDS_PATH) -> dict | None:
     """Dividends and capital actions (backend/data/dividends.json)."""
     return _load_json(path)
@@ -211,6 +217,7 @@ def create_app(
     company_headlines: Callable[[str], list[news.Headline]] | None = None,
     alerts: Callable[[], dict | None] | None = None,
     events: Callable[[], dict | None] | None = None,
+    calendar: Callable[[], dict | None] | None = None,
     economy: Callable[[], dict | None] | None = None,
     ipo_prospectus: Callable[[], dict | None] | None = None,
     ipo_pipeline: Callable[[], dict | None] | None = None,
@@ -243,6 +250,7 @@ def create_app(
     app.state.headlines = headlines or news.fetch_headlines
     app.state.company_headlines = company_headlines or news.fetch_company_headlines
     app.state.alerts = alerts or load_alerts
+    app.state.calendar = calendar or load_calendar
     app.state.history = history or eod_history
     app.state.cache = TTLCache()
     app.state.nse = nse
@@ -512,6 +520,28 @@ def create_app(
                 if a.get("date") in keep_days and (wanted is None or a.get("symbol") in wanted) and (kind is None or a.get("kind") == kind)]
         rows.sort(key=lambda a: a.get("date") or "", reverse=True)  # newest day first; rule order kept within a day
         return {"generated_at": doc.get("generated_at"), "days": sorted(keep_days, reverse=True), "alerts": rows[:limit]}
+
+    @app.get("/calendar", response_model=schemas.Calendar, tags=["stocks"])
+    def calendar_events(
+        request: Request,
+        symbols: str | None = Query(None, description="Comma-separated NSE symbols, e.g. a watchlist: INFY,TCS"),
+        kinds: str | None = Query(None, description="Comma-separated: results | dividend | split | bonus | rights | ipo_open | "
+                                                    "ipo_close | ipo_listing | rbi_policy"),
+        start: date | None = Query(None, alias="from", description="First day, YYYY-MM-DD; default a week ago"),
+        end: date | None = Query(None, alias="to", description="Last day, YYYY-MM-DD; default 60 days ahead"),
+        limit: int = Query(200, ge=1, le=1000),
+    ):
+        """What is coming up, soonest first: results dates, ex-dates for dividends, splits, bonuses and rights, IPO dates
+        and RBI's rate decisions. Events that belong to no company (RBI) are left out when `symbols` is given."""
+        doc = request.app.state.calendar() or {}
+        wanted = {s.strip().upper() for s in symbols.split(",") if s.strip()} if symbols else None
+        kept = {k.strip().lower() for k in kinds.split(",") if k.strip()} if kinds else None
+        rows = [e for e in doc.get("events") or []
+                if (wanted is None or e.get("symbol") in wanted) and (kept is None or e.get("kind") in kept)
+                and (start is None or e["date"] >= start.isoformat()) and (end is None or e["date"] <= end.isoformat())]
+        rows.sort(key=lambda e: e["date"])  # the export's order is kept within a day
+        return {"generated_at": doc.get("generated_at"), "start": doc.get("start"), "end": doc.get("end"),
+                "total": len(rows), "events": rows[:limit]}
 
     @app.get("/stocks/{symbol}/news", response_model=list[schemas.CompanyHeadline], tags=["stocks"])
     def stock_news(request: Request, symbol: str, limit: int = Query(20, ge=1, le=50)):
