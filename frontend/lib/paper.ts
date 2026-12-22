@@ -42,6 +42,18 @@ export interface Portfolio {
 export const START_CASH = 100_000;
 export const MAX_TRADES = 500;
 
+/** Three large companies from different sectors for a first practice order. Examples to learn on: a fixed
+ *  list, never chosen by how their shares have done. */
+export const STARTERS = [
+  { symbol: 'INFY', name: 'Infosys', sector: 'IT Services' },
+  { symbol: 'ITC', name: 'ITC', sector: 'FMCG' },
+  { symbol: 'HDFCBANK', name: 'HDFC Bank', sector: 'Banking' },
+];
+
+/** What a new order is filled in with: whole shares for about this much. */
+export const FIRST_ORDER = 10_000;
+export const DEFAULT_STOP = 8;
+
 // Rates as of 2026, equity delivery on NSE. STT both sides; stamp duty on buys; GST on the
 // exchange and SEBI fees; the depository charge once per stock sold on a day.
 export const CHARGES = {
@@ -66,6 +78,14 @@ export function charges(side: Side, value: number): Charges {
   const dp = side === 'SELL' ? CHARGES.dp : 0;
   const parts = { stt: r2(stt), exchange: r2(exchange), sebi: r2(sebi), stamp: r2(stamp), gst: r2(gst), dp };
   return { ...parts, total: r2(stt + exchange + sebi + stamp + gst + dp) };
+}
+
+/** The most whole shares this cash buys at this price, charges included. */
+export function affordable(cash: number, price: number): number {
+  if (!(price > 0) || !(cash > 0)) return 0;
+  let n = Math.floor(cash / price);
+  while (n > 0 && n * price + charges('BUY', n * price).total > cash + 1e-9) n--;
+  return n;
 }
 
 export function newPortfolio(now: Date, cash = START_CASH): Portfolio {
@@ -175,6 +195,20 @@ export function valuation(p: Portfolio, prices: Record<string, number | null | u
     returnPct: total == null ? null : (total / p.startCash - 1) * 100,
     charges: r2(p.trades.reduce((s, t) => s + t.charges, 0)),
   };
+}
+
+/** Cash and the holdings that have a price, with the ones left out named: for when a price is missing and
+ *  `valuation` can't give a total. */
+export function pricedTotal(p: Portfolio, prices: Record<string, number | null | undefined>): { total: number; without: Position[] } {
+  const has = (x: Position) => (prices[x.symbol] ?? 0) > 0;
+  const total = p.positions.filter(has).reduce((s, x) => s + x.qty * (prices[x.symbol] as number), p.cash);
+  return { total: r2(total), without: p.positions.filter(x => !has(x)) };
+}
+
+/** How much price history to ask the API for so that it reaches back before the first trade. */
+export function historyRange(startedAt: string, now: Date): '1mo' | '6mo' | '1y' | '5y' {
+  const days = (now.getTime() - Date.parse(startedAt)) / 86_400_000;
+  return days < 25 ? '1mo' : days < 170 ? '6mo' : days < 350 ? '1y' : '5y';
 }
 
 export interface Close { t: number; close: number } // one daily bar from the API: unix seconds, close
