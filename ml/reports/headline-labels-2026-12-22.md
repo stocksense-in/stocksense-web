@@ -8,6 +8,8 @@
 | Matching a keyword rule | 150 | 74% (0.68) | 84% (0.52) | 71% (0.27) | 35% | 69% of 134 | 4% |
 | Drawn at random | 150 | 75% (0.67) | 91% (0.42) | 53% (0.22) | 17% | 75% of 40 | 0% |
 
+**What this says:** the topic label is usable (two models agree well beyond chance). "Does it affect a sector?" is not: the models agree on 62%, little better than chance, and name the same sectors only 28% of the time. The question needs rewriting, with examples of what counts, before any 50,000-item run. When both name a sector they rarely point it opposite ways (3%). Many headlines were rebuilt from web addresses, so some are cut short or oddly worded.
+
 κ is agreement beyond chance (0 = none, 1 = perfect). Sector overlap is sectors both named over sectors either named.
 
 ## Topics
