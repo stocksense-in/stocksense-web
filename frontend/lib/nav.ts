@@ -6,7 +6,7 @@ import type { Page } from './types';
 export const PATHS: Record<Page, string> = {
   dashboard: '/dashboard', analysis: '/analysis', ipo: '/ipo', paper: '/paper-trading', rhp: '/rhp-analyser',
   geo: '/geopolitics-engine', screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals',
-  funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', order: '/first-order', changes: '/what-changed',
+  funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', order: '/first-order', changes: '/what-changed', themes: '/themes',
 };
 
 /** The address of a page; `query` is a ready query string such as "?s=INFY". */
@@ -32,6 +32,7 @@ export const NAV_BLURBS: Record<Page, string> = {
   crash: 'A real market fall, one decision at a time',
   order: 'A broker’s order screen, rehearsed before it’s real',
   changes: 'What happened to what you own, practise with or watch',
+  themes: 'Defence, water, railways: who really works in them',
   paper: 'Practise with a virtual ₹1,00,000 at real prices',
 };
 
@@ -47,7 +48,7 @@ export const DESTINATIONS: Destination[] = [
   { id: 'learn', label: 'Learn', question: 'How does this work?', opens: 'course', tabs: [one('Course', 'course'), one('Metrics', 'learn'), one('A crash', 'crash'), one('An order', 'order')] },
   { id: 'plan', label: 'Plan', question: 'What do I do with my money?', opens: 'invest', tabs: [one('An amount', 'invest'), one('A goal', 'goals'), one('My profile', 'profile')] },
   { id: 'explore', label: 'Explore', question: 'Is this any good?', opens: 'screener', tabs: [
-    { label: 'Stocks', pages: [{ page: 'screener', label: 'Find by numbers' }, { page: 'premium', label: 'Fits my profile' }, { page: 'compare', label: 'Compare' }], also: ['analysis'] },
+    { label: 'Stocks', pages: [{ page: 'screener', label: 'Find by numbers' }, { page: 'premium', label: 'Fits my profile' }, { page: 'themes', label: 'Themes' }, { page: 'compare', label: 'Compare' }], also: ['analysis'] },
     one('Funds', 'funds'),
     { label: 'IPOs', pages: [{ page: 'ipo', label: 'Open and coming' }, { page: 'rhp', label: 'Check a prospectus' }] },
     one('World news', 'geo'),
