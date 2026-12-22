@@ -893,12 +893,15 @@ def create_app(
                                                                         "cheapest)"),
         limit: int = Query(50, ge=1, le=500),
         offset: int = Query(0, ge=0),
+        regular: bool = Query(False, description="Include each fund's regular plan; left out otherwise, to keep lists small"),
     ):
         """Direct-plan growth funds, filtered and sorted; funds without the sort figure (too young, or not published) come last.
         Past figures describe what happened, not what will."""
         doc = request.app.state.mutual_funds() or {}
         total, funds = mf_mod.find_funds(doc, category=category, group=group, q=q, tracks=tracks, sort=sort, order=order,
                                          limit=limit, offset=offset)
+        if not regular:
+            funds = [{k: v for k, v in f.items() if k != "regular"} for f in funds]
         return {"as_of": doc.get("as_of"), "total": total, "funds": funds}
 
     @app.get("/mf/funds/{code}", response_model=schemas.FundDetail, tags=["mutual funds"])

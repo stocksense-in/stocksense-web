@@ -787,7 +787,8 @@ class FundSummary(BaseModel):
     expense_ratio: float | None = Field(None, description="Total expense ratio of the direct plan, % a year, as last published; "
                                                           "null when not known (no cleared source yet)")
     expense_ratio_date: str | None = Field(None, description="The day that expense ratio is for")
-    regular: RegularPlan | None = Field(None, description="Its regular plan; null when there is none or it couldn't be matched for certain")
+    regular: RegularPlan | None = Field(None, description="Its regular plan; null when there is none, it couldn't be matched for certain, "
+                                                           "or a list wasn't asked for it (regular=true)")
     return_1y: float | None = Field(description="Return over the last year, %")
     return_3y: float | None = Field(description="Annualised return (CAGR) over 3 years, %")
     return_5y: float | None = Field(description="Annualised return (CAGR) over 5 years, %")
