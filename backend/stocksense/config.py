@@ -55,7 +55,7 @@ class Settings:
     lake_dir: str = ""
     # Local language model (Ollama) on the engine machine. See llm.py.
     llm_url: str = "http://127.0.0.1:11434"
-    llm_model: str = "qwen3.5:9b-q4_K_M"
+    llm_model: str = "gemma4:12b-it-q4_K_M"
 
     @property
     def has_supabase(self) -> bool:
