@@ -9,7 +9,7 @@ import { Dialog } from '../../ui/Dialog';
 import { Disclosure } from '../../ui/Disclosure';
 import { FundRow } from '../../ui/Rows';
 import { ErrorState, SkeletonRows } from '../../ui/State';
-import { kindName, rupees, StillLoading } from './parts';
+import { kindName, rupees } from './parts';
 
 export interface FundPart { kind: string; why: string; amount?: number; merged?: string[] }
 
@@ -50,7 +50,7 @@ function Body({ parts, mode }: { parts: FundPart[]; mode?: Mode }) {
           <div className="nx-row nx-row-between"><h3>{kindName(p.kind)}</h3>{p.amount ? <strong className="nx-num">{rupees(p.amount)}{mode === 'monthly' ? ' a month' : ''}</strong> : null}</div>
           <p>{p.why}</p>
           {p.merged?.length ? <p className="nx-note">Includes your share for {p.merged.map(kindName).join(', ')}: too little for a fund of its own.</p> : null}
-          {picks === undefined ? <><SkeletonRows rows={mode ? 1 : 3} what={kindName(p.kind)} /><StillLoading /></> : picks[p.kind] ? <Funds kind={p.kind} picks={picks[p.kind]!} amount={p.amount} mode={mode} /> : null}
+          {picks === undefined ? <SkeletonRows rows={mode ? 1 : 3} what={kindName(p.kind)} /> : picks[p.kind] ? <Funds kind={p.kind} picks={picks[p.kind]!} amount={p.amount} mode={mode} /> : null}
         </section>
       ))}
       <Disclosure summary="How we choose">
