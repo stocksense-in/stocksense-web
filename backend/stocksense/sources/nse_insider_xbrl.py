@@ -16,6 +16,7 @@ clean/insider_trades has to know which feed a row came from. The XBRL words diff
 
 from __future__ import annotations
 
+import math
 import re
 import xml.etree.ElementTree as ET
 from datetime import date, datetime
@@ -103,7 +104,7 @@ MODES = {
     "pledge creation": "Pledge Creation", "pledge release": "Revokation of Pledge",
     "revocation of pledge": "Revokation of Pledge", "revokation of pledge": "Revokation of Pledge",
     "invocation of pledge": "Invocation of pledge", "preferential offer": "Preferential Offer",
-    "allotment": "Preferential Offer", "inheritance": "Others", "conversion of security": "Conversion of security",
+    "allotment": "Preferential Offer", "inheritance": "Others", "buy back": "Others", "conversion of security": "Conversion of security",
 }
 ON_EXCHANGE = {"block deal", "bulk deal"}
 TRANSACTIONS = {"buy": "Buy", "sell": "Sell", "pledge": "Pledge", "pledge revoke": "Pledge Revoke",
@@ -180,7 +181,7 @@ def rows(xml: bytes, f: dict) -> list[dict]:
             found.setdefault(context, {}).setdefault(name, el.text or "")
     out = []
     for d in found.values():
-        if not _key(d.get("person")) and _num(d.get("quantity")) is None:
+        if _num(d.get("quantity")) is None:  # options and futures, described in other fields
             continue
         transaction = _word(d.get("transaction"), TRANSACTIONS)
         security = _word(d.get("security"), SECURITIES)
@@ -289,7 +290,8 @@ def check_values(df: pd.DataFrame, close: pd.Series) -> pd.DataFrame:
         if VALUE_BAND[0] <= value / right <= VALUE_BAND[1]:
             continue
         scales = [(value * UNITS[0], "lakh"), (value * UNITS[1], "crore"), (value * float(df.at[i, "quantity"]), "per share")]
-        fixed = next(((v, name) for v, name in scales if UNIT_BAND[0] <= v / right <= UNIT_BAND[1]), None)
+        nearest = min(scales, key=lambda x: abs(math.log(x[0] / right)) if x[0] > 0 else math.inf)
+        fixed = nearest if UNIT_BAND[0] <= nearest[0] / right <= UNIT_BAND[1] else None
         if fixed is None:
             confirmed = abs(df.at[i, "shares_after"] - df.at[i, "shares_before"]) == df.at[i, "quantity"]
             fixed = (round(right, 2), "estimated") if confirmed else (float("nan"), "dropped")
