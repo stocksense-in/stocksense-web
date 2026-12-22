@@ -18,6 +18,7 @@ export const PAGE_TITLES: Record<Page, string> = {
   checkup: 'Portfolio Check-up',
   compare: 'Compare Companies',
   changes: 'What Changed',
+  themes: 'Themes',
   crash: 'Live Through a Crash',
   order: 'Your First Real Order',
 };

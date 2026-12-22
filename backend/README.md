@@ -52,6 +52,7 @@ python -m stocksense api --reload        # http://localhost:8000/docs — intera
 | `GET /health` | Data source (supabase / snapshot), stock counts, last price update |
 | `GET /market/indices` | NIFTY 50, SENSEX, BANK NIFTY, India VIX |
 | `GET /market/overview` | Indices, breadth, cap-weighted sector moves, gainers/losers, top-scored stocks |
+| `GET /themes`, `GET /themes/{id}` | Niche areas of the market explained, and the companies whose own filings show they work in them: quote, date, link, stated share of sales, today's figures and typical P/E (`data/themes.json`, from `themes-export`) |
 | `GET /sectors` | Sector codes and labels with stock counts (for filter menus) |
 | `GET /stocks` | Screener: `sector`, `cap` (large/mid/small), `min_score`, `max_pe`, `min_roe`, `max_de`, `sort`, `order`, `page`, `page_size` |
 | `GET /stocks/search?q=` | Symbol / company-name search |
@@ -127,6 +128,7 @@ Without Docker: `pip install -r requirements.txt` then
 | `python -m stocksense ingest-corporate-actions` | NSE corporate actions + symbol changes → split/bonus adjustment and the `eod_adjusted` view | Daily, after `ingest-bhavcopy` and before the exports: a split must be known by its ex-date |
 | `python -m stocksense ingest-calendar` | Board meetings, market and settlement holidays, and IPO dates from NSE's public feeds, into the lake (five requests) | Daily |
 | `python -m stocksense calendar-export` | What is coming up for companies, a week back to 60 days ahead → `data/calendar.json` (`/calendar`) | Daily, after `ingest-calendar` |
+| `python -m stocksense themes-export` | Companies by theme, each with the filing that puts it there → `data/themes.json` (`/themes`); rules and checks in `docs/themes-2026-12.md` | Weekly |
 | `python -m stocksense check-eod` | Data checks on the price history: gaps, thin days, duplicates, impossible prices, unexplained jumps | After each ingest |
 | `python -m stocksense ingest-indices` | NSE closing values of every index (sector indices, VIX…), 2012 → today, into the lake | Daily, after ~18:00 IST |
 | `python -m stocksense ingest-macro` | Full daily history of crude, gold, copper, gas, USD/INR, dollar index, US 10-year, S&P 500, VIX | Daily |

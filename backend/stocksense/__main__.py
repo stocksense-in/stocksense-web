@@ -48,6 +48,7 @@ Jobs
     concall        a company's latest earnings call: results, guidance and what changed, quoted with pages
     concall-summaries    the latest calls in 3 to 5 sentences, each quoted (needs the local language model)
     concalls-export      every company's latest call, quoted → data/concalls.json  (weekly)
+    themes-export  companies that work in defence, railways, water…, from their own filings → data/themes.json  (weekly)
     engine-daily   update every lake source for the last N days, check the data, log the run  (daily)
     check-lake     data checks on the index, macro and GDELT datasets
     ingest-fno     NSE futures & options end-of-day file, 2010 → today: OI, put/call ratios  (daily)
@@ -239,6 +240,7 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("mf-export", help="fund returns, risk and category medians from the NAV history, for the API")
 
     jobs.add_parser("concalls-export", help="every company's latest earnings call, quoted, for the API")
+    jobs.add_parser("themes-export", help="companies by theme, each with its own filing as evidence, for the API")
     p = jobs.add_parser("concall-summaries", help="write the latest calls' summaries with the local language model (M3.6)")
     p.add_argument("symbols", nargs="*", help="NSE symbols (default: every company with a call)")
     p.add_argument("--largest", type=int, metavar="N", help="only the N largest companies with a call")
@@ -603,6 +605,16 @@ def main() -> None:
 
         doc = concalls.write(Lake.from_settings())
         print(f"Wrote calls for {len(doc['companies'])} companies to {concalls.OUTPUT}")
+        return
+
+    if args.job == "themes-export":
+        from . import themes
+        from .lake import Lake
+
+        doc = themes.write(Lake.from_settings())
+        for t in doc["themes"]:
+            print(f"{t['name']:32} {len(t['companies']):3} companies")
+        print(f"Wrote {len(doc['themes'])} themes to {themes.OUTPUT}")
         return
 
     if args.job == "concall-summaries":

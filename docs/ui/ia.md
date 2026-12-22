@@ -45,6 +45,7 @@ No address changes, and every query string in use today keeps working (`/analysi
 | `/profile` | Investment Profile | My profile | Plan |
 | `/screener` | Screener | Stocks: Find by numbers | Explore › Stocks |
 | `/premium` | Niche Stocks · PRO | Stocks: Fits my profile | Explore › Stocks |
+| `/themes` | none (new look only) | Stocks: Themes | Explore › Stocks |
 | `/compare` | (new) | Stocks: Compare | Explore › Stocks |
 | `/analysis` | Stock Analysis | the company's name | Explore › Stocks |
 | `/funds` | Mutual Funds | Funds | Explore › Funds |
@@ -56,7 +57,7 @@ No address changes, and every query string in use today keeps working (`/analysi
 | `/what-changed` | none (new look only) | What changed | Portfolio |
 | `/login` | Sign in | Sign in | Settings menu, once accounts exist |
 
-Stocks holds three pages and IPOs two: a `Segmented control` under the tabs switches between them. It is a link to the other
+Stocks holds four pages and IPOs two: a `Segmented control` under the tabs switches between them. It is a link to the other
 address, not a state change, so back and sharing work.
 
 **Drop:** the PRO tag (nothing is paid), the words Engine, Analyser and Scanner, and the section names Core and Intelligence.
