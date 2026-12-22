@@ -13,6 +13,7 @@ Every event from WINDOW_BACK days ago to WINDOW_AHEAD days ahead:
   ipo_open, ipo_close, ipo_listing
                  from the prospectus on SEBI's register, and NSE's issue list for symbols, SME
                  issues and listing dates
+  holiday        a weekday the share market is shut (NSE's list; expected dates for a year it hasn't published)
   rbi_policy     the day RBI announces its interest-rate decision (its published schedule)
 
 `confirmed` is False when the date is our reading rather than a published one: an ex-date worked
@@ -46,9 +47,11 @@ IPO_PIPELINE = DATA_DIR / "ipo_pipeline.json"
 WINDOW_BACK = 7
 WINDOW_AHEAD = 60
 FILINGS_BACK = 120  # days of announcements read for record dates and cancellations
-KINDS = ("results", "dividend", "split", "bonus", "rights", "ipo_open", "ipo_close", "ipo_listing", "rbi_policy")
+KINDS = ("holiday", "results", "dividend", "split", "bonus", "rights", "ipo_open", "ipo_close", "ipo_listing",
+         "rbi_policy")
 
 ACTIONS_PAGE = "https://www.nseindia.com/companies-listing/corporate-filings-actions"
+HOLIDAY_PAGE = "https://www.nseindia.com/products-services/equity-market-timings-holidays"
 IPO_PAGE = "https://www.nseindia.com/market-data/all-upcoming-issues-ipo"
 LISTING_SESSIONS = 3  # SEBI's timetable: shares list three working days after an issue closes
 
@@ -58,7 +61,8 @@ RBI_SCHEDULE_URL = "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?p
 RBI_DECISIONS = (date(2026, 4, 8), date(2026, 6, 5), date(2026, 8, 5), date(2026, 10, 7), date(2026, 12, 4), date(2027, 2, 5))
 
 # Holidays that fall on the same day every year, for a year NSE hasn't published its list for yet
-FIXED_HOLIDAYS = ((1, 26), (5, 1), (8, 15), (10, 2), (12, 25))
+FIXED_HOLIDAYS = {(1, 26): "Republic Day", (5, 1): "Maharashtra Day", (8, 15): "Independence Day",
+                  (10, 2): "Mahatma Gandhi Jayanti", (12, 25): "Christmas"}
 SHARE_SERIES = {"EQ", "BE", "BZ", "SM", "ST", "SZ"}
 TRUST_SERIES = {"IV", "RR"}  # InvITs and REITs pay per unit
 
@@ -429,6 +433,24 @@ def rbi_events() -> list[dict]:
                    "property and car makers often react.", RBI_SCHEDULE_URL) for d in RBI_DECISIONS]
 
 
+def holiday_events(named: dict[date, str], days: TradingDays, start: date, end: date) -> list[dict]:
+    """Weekdays without trading. In a year NSE hasn't listed yet, only the holidays with a fixed date, as expected."""
+    known = {d.year for d in named}
+    dates = dict(named)
+    for year in range(start.year, end.year + 1):
+        if year not in known:
+            dates |= {date(year, m, d): name for (m, d), name in FIXED_HOLIDAYS.items()}
+    out = []
+    for day, name in sorted(dates.items()):
+        if day.weekday() >= 5 or not start <= day <= end:
+            continue
+        opens = days.after(day, 1)
+        out.append(_event(day, "holiday", None, name.strip(" *"),
+                          "The share market is shut all day, so nothing can be bought or sold and prices don't move. "
+                          f"It opens again on {opens:%A} {opens.day} {opens:%B}.", HOLIDAY_PAGE, confirmed=day.year in known))
+    return out
+
+
 # ── the export ──────────────────────────────────────────────────────────────
 
 def build(lake: Lake, today: date, pipeline: dict | None = None) -> dict:
@@ -438,9 +460,11 @@ def build(lake: Lake, today: date, pipeline: dict | None = None) -> dict:
     def table(name: str, sql: str, params: list | None = None) -> pd.DataFrame | None:
         return lake.query(sql, params) if name in present else None
 
-    holidays = table("market_holidays", "select date, trading from market_holidays")
+    holidays = table("market_holidays", "select date, name, trading from market_holidays")
     days = TradingDays() if holidays is None else TradingDays(
         [_as_day(d) for d in holidays.loc[~holidays["trading"], "date"]], [_as_day(d) for d in holidays.loc[holidays["trading"], "date"]])
+    shut = [] if holidays is None else holidays.loc[~holidays["trading"]].itertuples()
+    named = {_as_day(h.date): h.name for h in shut}
     filings = table("announcements", "select symbol, company, category, summary, attachment, broadcast_at from announcements "
                     "where date >= ? and regexp_matches(summary || category, '(?i)record date|cancel|postpone|schedul|deferr')",
                     [today - timedelta(days=FILINGS_BACK)])
@@ -451,7 +475,7 @@ def build(lake: Lake, today: date, pipeline: dict | None = None) -> dict:
     events = (results_events(table("board_meetings", "select * from board_meetings"), filings)
               + action_events(actions, filings, days, today)
               + ipo_events(table("ipo_issues", "select * from ipo_issues where opens >= ?", [start - timedelta(days=60)]), pipeline, days)
-              + rbi_events())
+              + rbi_events() + holiday_events(named, days, start, end))
     events = [e for e in events if start.isoformat() <= e["date"] <= end.isoformat()]
     events.sort(key=lambda e: (e["date"], KINDS.index(e["kind"]), e["symbol"] or "", e["company"] or ""))
     return {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),

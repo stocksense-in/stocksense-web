@@ -364,6 +364,22 @@ def test_the_rbi_decision_comes_on_the_last_day_of_the_meeting():
     assert e["kind"] == "rbi_policy" and e["symbol"] is None and e["source_url"].startswith("https://www.rbi.org.in/")
 
 
+def test_holidays_are_weekdays_named_and_say_when_trading_resumes():
+    named = {date(2026, 11, 8): "Diwali Laxmi Pujan*", date(2026, 11, 10): "Diwali-Balipratipada", date(2026, 12, 25): "Christmas"}
+    days = cal.TradingDays(named)
+    diwali, christmas = cal.holiday_events(named, days, date(2026, 11, 1), date(2026, 12, 31))  # 8 Nov is a Sunday
+    assert (diwali["date"], diwali["company"]) == ("2026-11-10", "Diwali-Balipratipada")
+    assert christmas["kind"] == "holiday" and christmas["symbol"] is None and christmas["confirmed"]
+    assert "Monday 28 December" in christmas["detail"]
+
+
+def test_a_year_nse_hasnt_listed_gets_the_fixed_holidays_as_expected():
+    named = {date(2026, 12, 25): "Christmas"}
+    events = cal.holiday_events(named, cal.TradingDays(named), date(2026, 12, 20), date(2027, 2, 20))
+    assert [(e["date"], e["company"], e["confirmed"]) for e in events] == [
+        ("2026-12-25", "Christmas", True), ("2027-01-26", "Republic Day", False)]
+
+
 # ── the export ──────────────────────────────────────────────────────────────
 
 def test_write_keeps_the_window_sorts_and_survives_missing_tables(tmp_path):
@@ -375,6 +391,7 @@ def test_write_keeps_the_window_sorts_and_survives_missing_tables(tmp_path):
     out = tmp_path / "calendar.json"
     cal.write(lake, today=TODAY, output=out, pipeline=tmp_path / "missing.json")
     doc = json.loads(out.read_text(encoding="utf-8"))
-    assert [(e["date"], e["symbol"]) for e in doc["events"]] == [("2026-12-15", "NEAR"), ("2027-01-12", "TCS"), ("2027-02-05", None)]
+    assert [(e["date"], e["symbol"]) for e in doc["events"]] == [
+        ("2026-12-15", "NEAR"), ("2026-12-25", None), ("2027-01-12", "TCS"), ("2027-01-26", None), ("2027-02-05", None)]
     assert doc["start"] == "2026-12-15" and doc["end"] == "2027-02-20"
     assert set(doc["events"][0]) == {"date", "kind", "symbol", "company", "detail", "amount", "last_day", "confirmed", "source_url"}
