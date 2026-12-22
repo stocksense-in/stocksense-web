@@ -56,6 +56,12 @@
       background: var(--nx-surface); border-top: 1px solid var(--nx-line);
     }
   }
+  /* Between a phone's cards and the full table, so that Sell stays on screen. */
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .pt-holdings :is(th, td):not(:first-child, :last-child) { padding-inline: var(--nx-1); }
+    .pt-holdings th { white-space: normal; }
+    .pt-holdings .pt-acts { flex-direction: column; align-items: stretch; gap: var(--nx-1); }
+  }
   @media (max-width: 767px) {
     .pt, .pt-first, .pt-top { --nx-gap: var(--nx-4); gap: var(--nx-4); }
     .pt-holdings tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
