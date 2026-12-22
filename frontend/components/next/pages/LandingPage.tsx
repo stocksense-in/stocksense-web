@@ -86,21 +86,22 @@ export function LandingPage() {
 
 function Top() {
   const [menu, setMenu] = useState(false);
-  const links = PLACES.map(d => <li key={d.id}><Link href={PATHS[d.opens]}>{d.label}</Link></li>);
   return (
-    <header className="lp-top">
-      <div className="lp-in">
-        <Logo />
-        <nav aria-label="Main"><ul>{links}</ul></nav>
-        <Button variant="quiet" size="sm" aria-haspopup="dialog" onClick={() => setMenu(true)}>Menu</Button>
-      </div>
+    <>
+      <header className="lp-top">
+        <div className="lp-in">
+          <Logo />
+          <nav aria-label="Main"><ul>{PLACES.map(d => <li key={d.id}><Link href={PATHS[d.opens]}>{d.label}</Link></li>)}</ul></nav>
+          <Button variant="quiet" size="sm" aria-haspopup="dialog" onClick={() => setMenu(true)}>Menu</Button>
+        </div>
+      </header>
       <Dialog open={menu} onClose={() => setMenu(false)} title="Menu" kind="sheet">
         <nav aria-label="Pages" className="lp-menu">
           <ul>{PLACES.map(d => <li key={d.id}><Link href={PATHS[d.opens]}><strong>{d.label}</strong><span>{d.question}</span></Link></li>)}</ul>
         </nav>
         <DisplaySettings />
       </Dialog>
-    </header>
+    </>
   );
 }
 
