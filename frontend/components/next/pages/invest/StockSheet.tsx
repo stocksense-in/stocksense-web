@@ -14,7 +14,7 @@ import { Disclosure } from '../../ui/Disclosure';
 import { List, StockRow } from '../../ui/Rows';
 import { Facts } from '../../ui/Stat';
 import { EmptyState, ErrorState, SkeletonRows } from '../../ui/State';
-import { rupees, StillLoading } from '../plan/parts';
+import { rupees } from '../plan/parts';
 
 interface Props { amount: number; mode: Mode; risk: Risk; years: number; sectors: string[] }
 
@@ -59,7 +59,7 @@ function Body({ amount, mode, risk, years, sectors }: Props) {
           ? <>Set <strong>{rupees(amount)}</strong> a month aside. {rhythm.every === 1 ? 'Every month' : `Every ${rhythm.every} months`}, put about <strong>{rupees(rhythm.perBuy)}</strong> into the next company on a list like this, until you hold {holdings}. Smaller buys lose too much to charges.</>
           : <>About <strong>{rupees(perStock)}</strong> in each of {holdings} companies, so no single one can sink the plan. Whole shares only.</>}
       </p>
-      {rows === undefined ? <><SkeletonRows rows={Math.min(5, holdings)} what="companies that pass the checks" /><StillLoading /></>
+      {rows === undefined ? <SkeletonRows rows={Math.min(5, holdings)} what="companies that pass the checks" />
         : rows.missing === rows.asked ? <ErrorState title="We couldn’t load the companies" onRetry={retry}>Your plan doesn’t depend on them. Check your connection and try again.</ErrorState>
         : !matches.length ? <EmptyState icon="funnel" title="Nothing passes every check today">Leave this part in the index fund.</EmptyState>
         : (

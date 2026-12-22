@@ -12,7 +12,7 @@ import { Icon } from '../../ui/Icon';
 import { Facts, Stat, StatGrid } from '../../ui/Stat';
 import { ErrorState, Loading, Skeleton } from '../../ui/State';
 import { Segmented } from '../../ui/Tabs';
-import { rupees, StillLoading, yearsText } from '../plan/parts';
+import { rupees, yearsText } from '../plan/parts';
 
 export function SipOutcomes() {
   const [opened, setOpened] = useState(false);
@@ -35,7 +35,7 @@ function Outcomes() {
     return () => { alive = false; };
   }, [attempt]);
 
-  if (doc === undefined) return <Loading what="past SIP results"><Skeleton w="60%" /><Skeleton h={180} /><StillLoading /></Loading>;
+  if (doc === undefined) return <Loading what="past SIP results"><Skeleton w="60%" /><Skeleton h={180} /></Loading>;
   const p = doc?.periods.find(x => x.years === years) ?? doc?.periods[0];
   if (!doc || !p?.windows.length) return <ErrorState title="We couldn’t load past SIP results" onRetry={() => { setDoc(undefined); setAttempt(a => a + 1); }}>Your goals are saved. Check your connection and try again.</ErrorState>;
 
