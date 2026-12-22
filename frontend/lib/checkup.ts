@@ -14,9 +14,10 @@ import type { Horizon } from './profile';
 /** `from` marks shares brought in from Paper Trading, so virtual holdings can be told from real ones.
  *  Holdings saved before it existed have none, and count as real. `note` is why it was bought: read it with
  *  readNote() (lib/notes.ts), since it is kept here as it was saved. */
-export interface StockHolding { id: number; kind: 'stock'; symbol: string; qty: number; avg: number; from?: 'paper'; note?: BuyNote }
-/** A fund is valued from `units` × the latest NAV when units are known, else from the `value` entered. */
-export interface FundHolding { id: number; kind: 'fund'; code: number; name: string; invested: number; units: number | null; value: number | null }
+export interface StockHolding { id: number; kind: 'stock'; symbol: string; qty: number; avg: number; from?: 'paper'; bought?: string; note?: BuyNote }
+/** `bought` (ISO day) is only there when someone gave it, for the tax sketch: all of it bought that day.
+ *  A fund is valued from `units` × the latest NAV when units are known, else from the `value` entered. */
+export interface FundHolding { id: number; kind: 'fund'; code: number; name: string; invested: number; units: number | null; value: number | null; bought?: string }
 export type Holding = StockHolding | FundHolding;
 
 /** `cashFrom` marks virtual cash the same way; `complete` is set when someone says the list is everything they own. */
@@ -47,7 +48,8 @@ export function addStock(s: HoldingsState, o: { symbol: string; qty: number; avg
   if (held) {
     const qty = held.qty + o.qty;
     const avg = round2((held.qty * held.avg + o.qty * o.avg) / qty);
-    return { ...s, holdings: s.holdings.map(h => (h.id === held.id ? { ...held, qty, avg, ...(o.note && { note: o.note }) } : h)) };
+    // Now bought on more than one day, so the date given no longer holds.
+    return { ...s, holdings: s.holdings.map(h => (h.id === held.id ? { ...undated(held), qty, avg, ...(o.note && { note: o.note }) } : h)) };
   }
   if (s.holdings.length >= MAX_HOLDINGS) return s;
   return { ...s, holdings: [...s.holdings, { id: s.nextId, kind: 'stock', symbol, qty: o.qty, avg: o.avg, ...from }], nextId: s.nextId + 1 };
@@ -65,14 +67,24 @@ export function addFund(s: HoldingsState, o: { code: number; name: string; inves
     const sameUnits = units != null && held.units != null;
     const sameValue = value != null && held.value != null;
     const next: FundHolding = sameUnits || sameValue
-      ? { ...held, name, invested: held.invested + o.invested,
+      ? { ...undated(held), name, invested: held.invested + o.invested,
           units: sameUnits ? (held.units as number) + (units as number) : null,
           value: sameValue ? (held.value as number) + (value as number) : null }
-      : { ...held, name, invested: o.invested, units, value };
+      : { ...undated(held), name, invested: o.invested, units, value };
     return { ...s, holdings: s.holdings.map(h => (h.id === held.id ? next : h)) };
   }
   if (s.holdings.length >= MAX_HOLDINGS) return s;
   return { ...s, holdings: [...s.holdings, { id: s.nextId, kind: 'fund', code: o.code, name, invested: o.invested, units, value }], nextId: s.nextId + 1 };
+}
+
+const undated = <T extends Holding>(h: T): T => { const out = { ...h }; delete out.bought; return out; };
+
+const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= '1950-01-01' && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
+
+/** The day all of a holding was bought, or null to forget it. A day that isn't one changes nothing. */
+export function setBought(s: HoldingsState, id: number, day: string | null): HoldingsState {
+  if (day !== null && !isDay(day)) return s;
+  return { ...s, holdings: s.holdings.map(h => (h.id !== id ? h : day === null ? undated(h) : { ...h, bought: day })) };
 }
 
 /** Writes, replaces or takes away (null) why a holding was bought. */
@@ -133,7 +145,7 @@ export function parse(raw: string | null): HoldingsState | null {
     if (v?.version !== 1 || !Array.isArray(v.holdings)) return null;
     let s: HoldingsState = { ...emptyHoldings(), cash: finite(v.cash, 0, MAX_RUPEES) ? v.cash : 0,
       ...(v.cashFrom === 'paper' && { cashFrom: 'paper' as const }), ...(v.complete === true && { complete: true as const }) };
-    const ids: number[] = [];
+    const ids: number[] = [], days: (string | null)[] = [];
     for (const h of v.holdings.slice(0, MAX_HOLDINGS)) {
       const before = s.holdings.length;
       if (h?.kind === 'stock' && typeof h.symbol === 'string') s = addStock(s, { symbol: h.symbol, qty: h.qty, avg: h.avg, from: h.from, note: typeof h.note === 'object' && h.note ? h.note : undefined });
@@ -141,7 +153,7 @@ export function parse(raw: string | null): HoldingsState | null {
         s = addFund(s, { code: h.code, name: typeof h.name === 'string' ? h.name : '', invested: h.invested,
           units: h.units ?? null, value: h.value ?? null });
       }
-      if (s.holdings.length > before) ids.push(Number.isInteger(h.id) && h.id > 0 ? h.id : 0);
+      if (s.holdings.length > before) { ids.push(Number.isInteger(h.id) && h.id > 0 ? h.id : 0); days.push(isDay(h.bought) ? h.bought : null); }
     }
     // Keep the saved ids (the page keys rows by them); give any missing or repeated one a fresh id.
     const used = new Set<number>();
@@ -149,7 +161,7 @@ export function parse(raw: string | null): HoldingsState | null {
     const holdings = s.holdings.map((h, i) => {
       const id = ids[i] && !used.has(ids[i]) ? ids[i] : next++;
       used.add(id);
-      return { ...h, id };
+      return { ...h, id, ...(days[i] && { bought: days[i] }) };
     });
     return { ...s, holdings, nextId: next };
   } catch {

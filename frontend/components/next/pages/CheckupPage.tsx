@@ -35,6 +35,7 @@ import { useChecks } from './checkup/useChecks';
 import { NOTES_CHECKED, useReadings, type Readings } from './notes/useReadings';
 import { ProfileSheet } from './profile/ProfileSheet';
 import { LessonLink } from './course/LessonLink';
+import { OwnedTaxYear } from './tax/TaxYear';
 import './checkup.css';
 
 type Sheet = { is: 'add'; tab: AddTab } | { is: 'finding'; id: string } | { is: 'all' } | { is: 'holding'; id: number } | { is: 'clear' } | null;
@@ -140,6 +141,7 @@ export function CheckupPage() {
           </div>
 
           <Holdings rs={rs} c={c} s={s} readings={readings} whole={blind ? 0 : t.whole} open={id => setSheet({ is: 'holding', id })} cash={() => add('cash')} clear={() => setSheet({ is: 'clear' })} />
+          {blind ? null : <OwnedTaxYear s={s} update={update} values={rs} waiting={c.pricing} categories={Object.fromEntries(Object.entries(c.funds).map(([k, f]) => [k, f?.category]))} />}
           <LessonLink id="checking" ask="How often should you look?" />
 
           <Card>

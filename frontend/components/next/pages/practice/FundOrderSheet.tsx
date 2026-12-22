@@ -4,6 +4,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, fmtRupees } from '@/lib/api';
 import { fmtDate, type FundSummary } from '@/lib/mf';
+import { fundKey } from '@/lib/tax';
 import {
   buyFund, FIRST_ORDER, fundWorth, MIN_FUND_ORDER, newPortfolio, pricedTotal, sellFund, unitsFor, type FundResult, type FundTrade, type Portfolio, type Side,
 } from '@/lib/paper';
@@ -15,6 +16,7 @@ import { Input, RupeeInput } from '../../ui/Field';
 import { Price } from '../../ui/Price';
 import { Facts } from '../../ui/Stat';
 import { EmptyState, ErrorState, Loading, Skeleton, SkeletonRows } from '../../ui/State';
+import { KeepLine, SellTax } from '../tax/SellTax';
 import { FundsLeftOut, units } from './fundWords';
 import { Gain, navText, paise, signed, Virtual } from './money';
 import type { FundQuotes } from './usePractice';
@@ -176,15 +178,13 @@ function Form({ id, draft, p, nav, set, ready }: { id: string; draft: FundDraft;
         </div>
         {buying && !p.held && min !== null && p.amount !== null && p.amount < min ? <p className="nx-note">A real first purchase of this fund needs {fmtRupees(min)} or more. You can still practise with less.</p> : null}
       </div>
-      {trade && !error ? (
-        <Facts items={buying ? [
+      {trade && !error && !buying ? (
+        <SellTax unit="units" sale={saleOf(p.base, trade)} extra={[{ label: 'You sell', value: units(trade.units) }]} after={paise(p.result.ok ? p.result.portfolio.cash : 0)} />
+      ) : trade && !error ? (
+        <Facts items={[
           { label: 'Stamp duty, inside the amount', value: paise(trade.charges) },
           { label: 'You get', value: units(trade.units) },
           { label: 'Cash left', value: paise(p.result.ok ? p.result.portfolio.cash : 0) },
-        ] : [
-          { label: 'You sell', value: units(trade.units) },
-          { label: 'Made or lost', value: <Gain value={trade.pnl ?? 0} /> },
-          { label: 'Cash after', value: paise(p.result.ok ? p.result.portfolio.cash : 0) },
         ]} />
       ) : null}
       <Disclosure summary="What this leaves out"><FundsLeftOut /></Disclosure>
@@ -202,18 +202,21 @@ function Review({ draft, p, failed }: { draft: FundDraft; p: Plan; failed: strin
         {draft.side === 'BUY' ? <>Put <strong>{paise(t.amount)}</strong> of virtual money into {p.name}: <strong>{units(t.units)}</strong> at {navText(t.nav)}, its value on {fmtDate(t.navDate)}.</>
           : <>Sell <strong>{units(t.units)}</strong> of {p.name} for <strong>{paise(t.amount)}</strong> of virtual money, at {navText(t.nav)}, its value on {fmtDate(t.navDate)}.</>}
       </p>
-      {t.pnl !== null ? <p className="nx-prose">On these units that is <Gain value={t.pnl} />, before any exit load and tax.</p> : <p className="nx-prose">{paise(t.charges)} of it is stamp duty.</p>}
+      {t.pnl !== null ? <p className="nx-prose">On these units that is <Gain value={t.pnl} />, before any exit load.</p> : <p className="nx-prose">{paise(t.charges)} of it is stamp duty.</p>}
+      {t.side === 'SELL' ? <KeepLine sale={saleOf(p.base, t)} /> : null}
       {failed ? <p className="nx-error" role="alert">{failed}</p> : null}
     </>
   );
 }
+
+const saleOf = (on: Portfolio, t: FundTrade) => ({ p: on, id: fundKey(t.code), qty: t.units, price: t.nav, charges: t.charges, got: t.amount, pnl: t.pnl ?? 0 });
 
 function Done({ trade: t, portfolio }: { trade: FundTrade; portfolio: Portfolio | null }) {
   const now = portfolio?.funds?.find(f => f.code === t.code);
   if (t.side === 'SELL') {
     return (
       <div role="status" className="nx-stack">
-        <p className="pt-say">You sold <strong>{units(t.units)}</strong> of {t.name}: <strong className="nx-num">{signed(t.pnl ?? 0)}</strong>, before any exit load and tax.</p>
+        <p className="pt-say">You sold <strong>{units(t.units)}</strong> of {t.name}: <strong className="nx-num">{signed(t.pnl ?? 0)}</strong>, before any exit load and tax. Tax this year, on the Practice page, counts it.</p>
         <p className="nx-prose">{now ? `You still own ${units(now.units)}. ` : ''}The money is back in your practice cash. A real sale takes one to three working days to reach your bank.</p>
       </div>
     );

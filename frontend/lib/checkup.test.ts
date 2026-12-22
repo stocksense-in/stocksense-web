@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import {
   addFund, addStock, allChecks, assetMix, concentration, emptyHoldings, findings, fundKind, fundSplit, fundVerdict, hasVirtual, HORIZON_YEARS, importPaper,
-  level, LIMITS, mixGap, ordinal, parse, removeHolding, replacedByPaper, rows, sectorShares, setCash, setComplete, totals,
+  level, LIMITS, mixGap, ordinal, parse, removeHolding, setBought, replacedByPaper, rows, sectorShares, setCash, setComplete, totals,
   type FundQuote, type HoldingsState, type StockQuote,
 } from './checkup.ts';
 import { FUND_QUERIES, MIN_PERIODS, pickFunds, SHOW, type Fund } from './funds.ts';
@@ -373,4 +373,15 @@ test('a share just past its line never reads as being on it', () => {
   s = addStock(s, { symbol: 'A', qty: 103, avg: 1 });
   s = setComplete(setCash(s, 897), true);
   assert.equal(run(s, { A: quote('A', 1, null) })[0].title, 'One company is 10.3% of everything');
+});
+
+test('a purchase date can be given and taken away, survives a reload, and goes when more is added', () => {
+  let s = addStock(emptyHoldings(), { symbol: 'INFY', qty: 10, avg: 1000 });
+  const id = s.holdings[0].id;
+  s = setBought(s, id, '2025-06-02');
+  assert.equal(parse(JSON.stringify(s))!.holdings[0].bought, '2025-06-02');
+  assert.equal(setBought(s, id, '2025-02-31'), s);
+  assert.ok(!('bought' in setBought(s, id, null).holdings[0]));
+  assert.ok(!('bought' in addStock(s, { symbol: 'INFY', qty: 1, avg: 1200 }).holdings[0]));
+  assert.ok(!('bought' in parse(JSON.stringify({ ...s, holdings: [{ ...s.holdings[0], bought: 'soon' }] }))!.holdings[0]));
 });

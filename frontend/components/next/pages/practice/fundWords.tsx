@@ -9,7 +9,8 @@ export function FundsLeftOut() {
     <>
       <p><strong>The value used.</strong> A fund has one value a day (its NAV), published that night. A practice order uses the latest one StockSense has. A real order gets the value of the day your money reaches the fund, which you can’t know beforehand.</p>
       <p><strong>Counted.</strong> Stamp duty of {FUND_STAMP * 100}% on buying. The fund’s yearly cost is already inside its value.</p>
-      <p><strong>Not counted.</strong> Tax on gains, the small transaction tax (0.001%) on selling funds that hold mostly shares, and any exit load: a fee, often about 1%, that many funds take if you sell early. We don’t have each fund’s exit load, so check its page before a real purchase.</p>
+      <p><strong>Shown, not taken.</strong> Tax on gains: the sell screen and “Tax this year” work it out, and your practice cash stays whole.</p>
+      <p><strong>Not counted.</strong> The small transaction tax (0.001%) on selling funds that hold mostly shares, and any exit load: a fee, often about 1%, that many funds take if you sell early. We don’t have each fund’s exit load, so check its page before a real purchase.</p>
     </>
   );
 }

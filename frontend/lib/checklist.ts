@@ -134,7 +134,7 @@ export function promoterCheck(holders: Holders | null, fallback: number | null):
   if (encNow && encThen && (encNow.promoter_encumbered_pct as number) - (encThen.promoter_encumbered_pct as number) >= PLEDGE_MOVE) {
     issues.push({ status: 'watch', reason: `Promoters tied up more of their stake with lenders over the past year (${num(encThen.promoter_encumbered_pct as number)}% → ${num(encNow.promoter_encumbered_pct as number)}%), which usually means they are borrowing against their shares.` });
   }
-  if (level < 25) issues.push({ status: 'watch', reason: `Promoters own ${num(level)}%, less than a quarter, so less of their own money rides on the company than at most.` });
+  if (level < 25) issues.push({ status: 'watch', reason: `Promoters own ${num(level)}%, less than a quarter, so they have less of their own money in it than most promoters do.` });
 
   const figure = [
     `Promoters ${num(level)}%`,

@@ -17,6 +17,7 @@ import { Facts } from '../../ui/Stat';
 import { EmptyState, ErrorState, Loading, Skeleton, SkeletonRows } from '../../ui/State';
 import { Segmented } from '../../ui/Tabs';
 import { InfoTip } from '../../ui/Tooltip';
+import { KeepLine, SellTax } from '../tax/SellTax';
 import { NoteEditor, NoteRecap, NoteReview, SellNote } from '../notes/Notes';
 import { Gain, pricedAt, shares, signed, Virtual } from './money';
 import type { Quotes } from './usePractice';
@@ -241,12 +242,13 @@ function Form({ id, draft, p, stock, set, offline, onRetry, ready, onReadAgain }
         </div>
       ) : null}
 
-      {trade ? (
+      {trade && !buying ? (
+        <SellTax unit="shares" sale={saleOf(p.base, trade)} extra={[{ label: <>Charges<ChargesTip /></>, value: fmtRupees(trade.charges, 0) }]} after={fmtRupees(after!.cash, 0)} />
+      ) : trade ? (
         <Facts items={[
           { label: <>Charges<ChargesTip /></>, value: fmtRupees(trade.charges, 0) },
-          buying ? { label: 'You pay', value: fmtRupees(trade.qty * trade.price + trade.charges, 0) } : { label: 'You get', value: fmtRupees(trade.qty * trade.price - trade.charges, 0) },
-          ...(buying ? [] : [{ label: 'Made or lost, after all charges', value: <Gain value={trade.pnl ?? 0} /> }]),
-          { label: buying ? 'Cash left' : 'Cash after', value: fmtRupees(after!.cash, 0) },
+          { label: 'You pay', value: fmtRupees(trade.qty * trade.price + trade.charges, 0) },
+          { label: 'Cash left', value: fmtRupees(after!.cash, 0) },
         ]} />
       ) : null}
 
@@ -254,6 +256,8 @@ function Form({ id, draft, p, stock, set, offline, onRetry, ready, onReadAgain }
     </form>
   );
 }
+
+const saleOf = (on: Portfolio, t: Trade) => ({ p: on, id: t.symbol, qty: t.qty, price: t.price, charges: t.charges, got: t.qty * t.price - t.charges, pnl: t.pnl ?? 0 });
 
 function ChargesTip() {
   return <InfoTip term="Charges">Taxes and exchange fees you’d pay on a real buy: STT, stamp duty, exchange and SEBI fees, and GST. Selling adds a depository fee of about ₹16.</InfoTip>;
@@ -273,6 +277,7 @@ function Review({ draft, p, offline, failed }: { draft: Draft; p: Plan; offline:
           : <>Sell <strong>{shares(trade.qty)}</strong> of {p.name} for <strong>{fmtRupees(total - trade.charges, 0)}</strong> of virtual money after charges.</>}
       </p>
       {trade.pnl !== null ? <p className="nx-prose">On these shares that is <Gain value={trade.pnl} /> after every charge, buying and selling.</p> : null}
+      {trade.side === 'SELL' ? <KeepLine sale={saleOf(p.base, trade)} /> : null}
       {draft.side === 'BUY' && !p.note ? <NoteRecap draft={draft.note} reading={p.reading} /> : null}
       <p className="nx-note">The price can move until you place the order; the figures here follow it.</p>
       {offline ? <p className="nx-error" role="alert">{PAUSED}</p> : null}
