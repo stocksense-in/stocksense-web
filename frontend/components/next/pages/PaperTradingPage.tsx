@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react';
 import { fmtRupees } from '@/lib/api';
 import { practiceParams } from '@/lib/checklist';
 import { companyHref } from '@/lib/company';
-import { LESSONS } from '@/lib/course';
+import { LESSONS, lessonQuery } from '@/lib/course';
 import { pricesTaken } from '@/lib/indices';
 import {
   HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, missions, pricedTotal, START_CASH, STARTERS, stopPrice, tradesCsv, valuation,
@@ -114,7 +114,7 @@ function FirstTime({ quotes, offline, onPick, onSearch }: { quotes: Parameters<t
         <Virtual />
         <h2 className="pt-total nx-num">{fmtRupees(START_CASH)}</h2>
         <p className="nx-prose">Yours to practise with. Real prices, real charges, nothing to lose.</p>
-        {buying >= 0 ? <p className="pt-lesson">New to this? <Link href="/course" className="nx-text-link">Lesson {buying + 1}: {LESSONS[buying].title}</Link> ({LESSONS[buying].minutes} min)</p> : null}
+        {buying >= 0 ? <p className="pt-lesson">New to this? <Link href={`/course${lessonQuery(LESSONS[buying].id)}`} className="nx-text-link">Lesson {buying + 1}: {LESSONS[buying].title}</Link> ({LESSONS[buying].minutes} min)</p> : null}
       </Card>
       <Card>
         <SectionHeader title="Try one of these" sub="Well-known names to learn on, not picks." />
