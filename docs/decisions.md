@@ -180,3 +180,14 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   that has passed is not called a result until the filing is there; no price move is given a reason.
 - **Limits:** the first 20 companies and 10 funds are checked in full. Stake changes and big trades go back ten trading
   days, so after a longer break the owners are compared by quarter. A changed check is dated "between then and today".
+
+### 22. Companies' own unit errors are put right only when the filing proves them
+- **Chosen:** a figure filed a power of ten too big or small is corrected when independent evidence names the same power:
+  EPS × shares, the company's usual paid-up capital, its size in nearby quarters, and sums within the filing. The clean
+  table says what was changed and by how much (`corrections`), so the filed figure can always be got back.
+- **Other options:** dropping every odd filing, which loses good quarters; or correcting on size alone, which would have
+  "corrected" real mergers and ten-for-one share issues.
+- **When it can't be proved:** a whole filing that doesn't fit is marked suspect and left out. A profit or EPS that doesn't
+  fit an otherwise sound filing is left blank, and the rest of that filing is still used.
+- **Limits:** ten times out is the hardest case, because real changes can be that large, so it needs a return to normal
+  before and after. Some real ten-times errors stay uncorrected.
