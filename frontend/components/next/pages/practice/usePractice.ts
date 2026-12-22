@@ -4,8 +4,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
 import type { FundDetail } from '@/lib/mf';
-import { applyStops, benchmarkSince, compareSameDay, historyRange, markFunds, valueHistory, type Close, type Portfolio, type Trade } from '@/lib/paper';
+import { benchmarkSince, compareSameDay, historyRange, markFunds, valueHistory, type Applied, type Close, type Portfolio, type Trade } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
+import { settle, type Settled } from '@/lib/practiceActions';
 
 const REFRESH_MS = 60_000;
 
@@ -14,7 +15,7 @@ export type Quotes = Record<string, StockOut | null | undefined>;
 export interface SafetySale { trade: Trade; name: string }
 
 /** Latest prices for these companies, every minute. `offline` is the last attempt having failed. */
-export function useQuotes(symbols: string[], onPrices: (prices: Record<string, number | null>) => void) {
+export function useQuotes(symbols: string[], onPrices: (stocks: StockOut[]) => void) {
   const [quotes, setQuotes] = useState<Quotes>({});
   const [offline, setOffline] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -29,7 +30,7 @@ export function useQuotes(symbols: string[], onPrices: (prices: Record<string, n
       if (!page) return;
       const found = Object.fromEntries(page.results.map(s => [s.symbol, s]));
       setQuotes(q => ({ ...q, ...Object.fromEntries(key.split(',').map(s => [s, null])), ...found }));
-      onPrices(Object.fromEntries(page.results.map(s => [s.symbol, s.price])));
+      onPrices(page.results);
     };
     load();
     const t = setInterval(load, REFRESH_MS);
@@ -69,21 +70,24 @@ export function useFunds(codes: number[]) {
   return { funds, retry };
 }
 
-/** Sells what has fallen to its limit whenever prices arrive, and keeps each sale until it is dismissed. */
+/** Whenever prices arrive: adds the splits, bonuses and dividends that are due, then sells what has fallen to its
+ *  limit. Each is kept to tell the person until it is dismissed. */
 export function useSafetySales() {
   const { current, update } = usePaperPortfolio();
   const [sales, setSales] = useState<SafetySale[]>([]);
-  const check = useCallback((prices: Record<string, number | null>) => {
-    const saved = current();
-    if (!saved.positions.some(p => p.stopPct != null)) return;
-    const { portfolio, hit } = applyStops(saved, prices, new Date());
-    if (!hit.length) return;
-    update(portfolio);
-    setSales(xs => [...xs, ...hit.map(trade => ({ trade, name: saved.positions.find(p => p.symbol === trade.symbol)?.name ?? trade.symbol }))]);
+  const [came, setCame] = useState<Applied[]>([]);
+  const [splitOff, setSplitOff] = useState<Settled['splitOff']>([]);
+  const check = useCallback(async (stocks: StockOut[]) => {
+    const r = await settle(current, update, stocks);
+    if (!r) return;
+    setSplitOff(r.splitOff);
+    if (r.came.length) setCame(xs => [...xs, ...r.came]);
+    if (r.hit.length) setSales(xs => [...xs, ...r.hit.map(trade => ({ trade, name: r.names[trade.symbol] ?? trade.symbol }))]);
   }, [current, update]);
   const dismiss = useCallback((id: number) => setSales(xs => xs.filter(x => x.trade.id !== id)), []);
-  const clear = useCallback(() => setSales([]), []);
-  return { sales, check, dismiss, clear };
+  const seen = useCallback(() => setCame([]), []);
+  const clear = useCallback(() => { setSales([]); setCame([]); setSplitOff([]); }, []);
+  return { sales, came, splitOff, check, dismiss, seen, clear };
 }
 
 /** NIFTY 50 over the same days, and the portfolio's value at each close. `nifty` is null when it didn't load. */

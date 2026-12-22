@@ -172,7 +172,7 @@ test('dates: ahead ones stay, passed ones are said once, unconfirmed ones say so
   assert.deepEqual(again.items.map(i => i.when), ['Ex-date, expected: today', 'Ex-date: 28 Dec']);
   const practice = run({}, { calendar: [event({ kind: 'bonus' })] }, 'practice').items[0];
   assert.equal(practice.nothing, true);
-  assert.match(practice.todo, /Practice doesn’t add the new shares/);
+  assert.match(practice.todo, /Practice adds the new shares/);
 });
 
 test('a dividend found twice is one item, and its announcement isn’t repeated', () => {

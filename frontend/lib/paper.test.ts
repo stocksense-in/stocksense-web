@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  affordable, applyStops, benchmarkSince, buy, buyFund, charges, fundsAsOf, compareSameDay, fundStamp, fundWorth, historyRange,
+  affordable, applyActions, applyStops, dayOf, dividendsOf, benchmarkSince, buy, buyFund, charges, fundsAsOf, compareSameDay, fundStamp, fundWorth, historyRange,
   markFunds, MAX_TRADES, missions, newPortfolio, parse, placeAll, pricedTotal, sell, sellFund, STARTERS, stopPrice, tradeCount,
   tradesCsv, unitsFor, valuation, valueHistory,
 } from './paper.ts';
@@ -399,4 +399,85 @@ test('the CSV lists fund trades among the shares, with the day of the NAV', () =
   assert.equal(lines[0], 'Date (IST),Side,Symbol or fund,Shares or units,Price or NAV (INR),Charges (INR),Profit after charges (INR),Reason,NAV date');
   assert.equal(lines[1], `2026-12-01 10:30,BUY,"An Index Fund, ""Direct""",${p.fundTrades![0].units},181.24,0.05,,Order,2026-11-30`);
   assert.ok(lines[2].endsWith(',,Order,'));
+});
+
+// ── splits, bonuses and dividends ──
+const act = (ex_date: string, x: Partial<{ shares: number; dividend: number; other: string }>) => ({ ex_date, shares: null, dividend: null, other: null, subject: '', ...x });
+const at = (price: number, day: string) => ({ A: { price, day } });
+const tenAt800 = (now = ist('2026-12-14', '16:00')) => must(buy(newPortfolio(now), { symbol: 'A', name: 'A Ltd', qty: 10, price: 800, stopPct: 8, priceDay: '2026-12-14' }, now)).portfolio;
+
+test('a 1:1 bonus doubles the shares, halves what each cost, and is never a safety sale', () => {
+  const p = tenAt800(), bonus = { A: [act('2026-12-18', { shares: 2 })] };
+  assert.equal(applyStops(p, { A: 401 }, later(20)).hit.length, 1); // what used to happen
+  assert.equal(applyActions(p, bonus, at(802, '2026-12-17')).portfolio, p); // the day before: nothing yet
+  const r = applyActions(p, bonus, at(401, '2026-12-18'));
+  assert.deepEqual([r.portfolio.positions[0].qty, r.portfolio.positions[0].avgCost, r.portfolio.cash], [20, 400, p.cash]);
+  assert.deepEqual([r.came[0].before, r.came[0].added, r.came[0].cash], [10, 10, 0]);
+  assert.equal(applyStops(r.portfolio, { A: 401 }, later(20), r.unsure).hit.length, 0);
+  assert.equal(applyActions(r.portfolio, bonus, at(401, '2026-12-21')).portfolio, r.portfolio); // once only
+  assert.deepEqual(parse(JSON.stringify(r.portfolio)), r.portfolio);
+});
+
+test('a part share is paid in cash, and the value is the same before and after', () => {
+  const p = must(buy(newPortfolio(T0), { symbol: 'A', qty: 5, price: 300, priceDay: '2026-12-01' }, T0)).portfolio;
+  const r = applyActions(p, { A: [act('2026-12-10', { shares: 1.5 })] }, at(200, '2026-12-10'));
+  assert.deepEqual([r.portfolio.positions[0].qty, r.came[0].part, r.came[0].cash], [7, 0.5, 100]);
+  assert.equal(valuation(r.portfolio, { A: 200 }).total, valuation(p, { A: 300 }).total);
+  assert.equal(Math.round(r.portfolio.positions[0].avgCost * 100) / 100, 200);
+});
+
+test('shares merged ten into one: fewer whole shares, and none at all from a small holding', () => {
+  const merge = { A: [act('2026-12-18', { shares: 0.1 })] };
+  const one = applyActions(tenAt800(), merge, at(8000, '2026-12-18'));
+  assert.deepEqual([one.portfolio.positions[0].qty, one.came[0].added], [1, -9]);
+  const small = must(sell(tenAt800(), 'A', 5, 800, ist('2026-12-15', '16:00'))).portfolio;
+  const none = applyActions(small, merge, at(8000, '2026-12-18'));
+  assert.deepEqual([none.portfolio.positions.length, none.came[0].cash], [0, 4000]);
+});
+
+test('a dividend is paid on the shares held before the ex-date only', () => {
+  const div = { A: [act('2026-12-18', { dividend: 5 })] };
+  let p = tenAt800();
+  // Bought at 10:00 on the ex-date at the price of the day before: that price still had the dividend in it.
+  p = must(buy(p, { symbol: 'A', qty: 2, price: 800, priceDay: '2026-12-17' }, ist('2026-12-18', '10:00'))).portfolio;
+  p = must(buy(p, { symbol: 'A', qty: 3, price: 795, priceDay: '2026-12-18' }, ist('2026-12-18', '20:00'))).portfolio;
+  const r = applyActions(p, div, at(795, '2026-12-18'));
+  assert.equal(r.came[0].before, 12);
+  assert.equal(r.portfolio.cash, Math.round((p.cash + 60) * 100) / 100);
+  assert.equal(dividendsOf(r.portfolio), 60);
+  assert.equal(applyActions(must(buy(newPortfolio(T0), { symbol: 'A', qty: 3, price: 795, priceDay: '2026-12-18' }, ist('2026-12-18', '20:00'))).portfolio, div, at(795, '2026-12-21')).came.length, 0);
+});
+
+test('trades saved before the price day was kept: a morning order used the last close', () => {
+  const buyAt = (hour: string) => must(buy(newPortfolio(T0), { symbol: 'A', qty: 1, price: 100 }, ist('2026-12-18', hour))).portfolio;
+  const bonus = { A: [act('2026-12-18', { shares: 2 })] };
+  assert.equal(applyActions(buyAt('10:00'), bonus, at(50, '2026-12-18')).came.length, 1);
+  assert.equal(applyActions(buyAt('16:00'), bonus, at(50, '2026-12-18')).came.length, 0);
+});
+
+test('no safety sale while the ex-dates are unknown, or after a business is split off', () => {
+  const p = tenAt800();
+  for (const [r, off] of [[applyActions(p, null, at(400, '2026-12-18')), 0], [applyActions(p, { A: [act('2026-12-18', { other: 'restructuring' })] }, at(400, '2026-12-18')), 1]] as const) {
+    assert.ok(r.unsure.has('A'));
+    assert.equal(r.splitOff.length, off);
+    assert.equal(applyStops(r.portfolio, { A: 400 }, later(20), r.unsure).hit.length, 0);
+  }
+  const rights = applyActions(p, { A: [act('2026-12-18', { other: 'rights' })] }, at(700, '2026-12-18'));
+  assert.equal(applyStops(rights.portfolio, { A: 700 }, later(20), rights.unsure).hit.length, 1);
+});
+
+test('the value by day has no cliff at a bonus, and counts the dividend', () => {
+  const p = tenAt800(ist('2026-12-14', '16:00'));
+  const r = applyActions(p, { A: [act('2026-12-16', { dividend: 5 }), act('2026-12-18', { shares: 2 })] }, at(410, '2026-12-18'));
+  const closes = { A: [bar('2026-12-14', 400), bar('2026-12-15', 400), bar('2026-12-16', 397.5), bar('2026-12-17', 405), bar('2026-12-18', 410)] }; // as adjusted today
+  const h = valueHistory(r.portfolio, closes, null, ist('2026-12-18', '20:00')).map(d => d.value);
+  const c = p.cash;
+  assert.deepEqual(h, [100_000, c + 8000, c + 8000, c + 8150, c + 8250].map(x => Math.round(x * 100) / 100));
+  assert.equal(h.at(-1), valuation(r.portfolio, { A: 410 }).total);
+});
+
+test('the day of an API timestamp is the day in India', () => {
+  assert.equal(dayOf('2026-12-18T10:00:00+00:00'), '2026-12-18');
+  assert.equal(dayOf('2026-12-18T20:24:11'), '2026-12-19'); // no zone: UTC
+  assert.equal(dayOf(null), null);
 });

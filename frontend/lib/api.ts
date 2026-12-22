@@ -5,6 +5,7 @@
 
 import type { FundCategories, FundDetail, FundList } from './mf';
 import { parseTime } from './market';
+import type { ShareAction } from './paper';
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 
@@ -312,6 +313,9 @@ export interface Dividends {
   note: string | null;
 }
 
+/** Splits, bonuses and dividends by ex-date, for each company asked for. */
+export interface ShareActions { as_of: string; since: string; symbols: Record<string, ShareAction[]> }
+
 export interface History {
   symbol: string;
   range: string;
@@ -510,6 +514,7 @@ export const api = {
   alerts: (q: { symbols?: string; kind?: string; days?: number; limit?: number } = {}, signal?: AbortSignal) => get<Alerts>(`/alerts${qs(q)}`, signal),
   calendar: (q: { symbols?: string; kinds?: string; from?: string; to?: string; limit?: number } = {}, signal?: AbortSignal) => get<Calendar>(`/calendar${qs(q)}`, signal),
   companyNews: (s: string, limit = 20, signal?: AbortSignal) => get<CompanyHeadline[]>(`/stocks/${sym(s)}/news?limit=${limit}`, signal),
+  shareActions: (symbols: string[], since: string, signal?: AbortSignal) => get<ShareActions>(`/stocks/actions?symbols=${encodeURIComponent(symbols.join(','))}&since=${since}`, signal),
   history: (s: string, range = '1y', signal?: AbortSignal) => get<History>(`/stocks/${sym(s)}/history?range=${range}`, signal),
 };
 

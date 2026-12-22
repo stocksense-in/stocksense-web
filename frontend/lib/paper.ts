@@ -31,6 +31,29 @@ export interface Trade {
   charges: number;
   reason: 'order' | 'stop';
   pnl: number | null;   // SELL only: what the sale made after all charges on those shares
+  priceDay?: string;    // the day (IST) whose price this was: an order at night, or before the open, fills at an earlier day's
+}
+
+/** What each share held became or received on an ex-date, from the API. */
+export interface ShareAction {
+  ex_date: string;
+  shares: number | null;   // how many shares each one becomes: 2 after a 1:1 bonus
+  dividend: number | null; // ₹ a share
+  other: string | null;    // rights, a demerger, or a split or bonus whose ratio isn't known
+  subject: string;
+}
+
+/** An ex-date already applied to this portfolio. */
+export interface Applied {
+  symbol: string;
+  name: string | null;
+  exDate: string;
+  before: number;       // shares held going into the day
+  shares: number | null; // how many each became
+  added: number;        // whole shares that came (negative when shares were merged)
+  part: number;         // the part of a share that was paid in cash instead
+  dividend: number | null; // ₹ a share
+  cash: number;         // ₹ that came: the dividend, and the part share
 }
 
 /** Units of one mutual fund. `nav` is the newest value of one unit seen, and `navDate` its day: a fund has one
@@ -71,6 +94,7 @@ export interface Portfolio {
   nextId: number;
   funds?: FundPosition[];
   fundTrades?: FundTrade[];
+  applied?: Applied[];  // splits, bonuses and dividends since the shares were bought
 }
 
 export const START_CASH = 100_000;
@@ -141,6 +165,7 @@ export interface Order {
   qty: number;
   price: number;
   stopPct?: number | null;
+  priceDay?: string;
 }
 
 /** Both logs with the oldest entries dropped once they hold more than MAX_TRADES between them, so that
@@ -178,7 +203,7 @@ export function buy(p: Portfolio, o: Order, now: Date): Result {
     : { symbol, name: o.name ?? null, sector: o.sector ?? null, qty: o.qty, avgCost: o.price, buyCharges: c.total,
         stopPct: o.stopPct ?? null, openedAt: now.toISOString().slice(0, 10) };
   const positions = held ? p.positions.map(x => (x.symbol === symbol ? position : x)) : [...p.positions, position];
-  const l = log(p, { at: now.toISOString(), symbol, side: 'BUY', qty: o.qty, price: o.price, charges: c.total, reason: 'order', pnl: null });
+  const l = log(p, { at: now.toISOString(), symbol, side: 'BUY', qty: o.qty, price: o.price, charges: c.total, reason: 'order', pnl: null, ...(o.priceDay && { priceDay: o.priceDay }) });
   return { ok: true, trade: l.trade, portfolio: { ...p, cash: r2(p.cash - value - c.total), positions, ...logged(l) } };
 }
 
@@ -307,18 +332,71 @@ export function stopPrice(pos: Position): number | null {
 
 /** Sell every position whose price has fallen to its stop. A stop is checked against the latest
  *  price, so after a gap down the sale happens below the stop: as it can in a real market. */
-export function applyStops(p: Portfolio, prices: Record<string, number | null | undefined>, now: Date): { portfolio: Portfolio; hit: Trade[] } {
+export function applyStops(p: Portfolio, prices: Record<string, number | null | undefined>, now: Date, unsure: ReadonlySet<string> = new Set()): { portfolio: Portfolio; hit: Trade[] } {
   let out = p;
   const hit: Trade[] = [];
   for (const pos of p.positions) {
     const price = prices[pos.symbol];
     const stop = stopPrice(pos);
-    if (stop == null || price == null || !(price > 0) || price > stop) continue;
+    if (stop == null || price == null || !(price > 0) || price > stop || unsure.has(pos.symbol)) continue;
     const r = sell(out, pos.symbol, pos.qty, price, now, 'stop');
     if (r.ok) { out = r.portfolio; hit.push(r.trade); }
   }
   return { portfolio: out, hit };
 }
+
+// ── splits, bonuses and dividends ───────────────────────────────────────────
+
+/** The day (IST) of an API timestamp; one without a zone is in UTC. */
+export function dayOf(at: string | null | undefined): string | null {
+  const t = at ? Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(at) ? at : `${at}Z`) : NaN;
+  return Number.isNaN(t) ? null : new Date(t + IST * 1000).toISOString().slice(0, 10);
+}
+
+/** The day whose price a trade used. Older trades didn't keep it: before 15:30 the last close was an earlier day's. */
+const tradeDay = (t: Trade) => t.priceDay ?? new Date(Date.parse(t.at) + (IST - 15.5 * 3600) * 1000).toISOString().slice(0, 10);
+
+/** Gives each holding what its ex-dates gave a real holder, once the price shown is from that day or later: a price
+ *  that has halved for a bonus is only right with twice the shares. `unsure` are holdings whose price may have dropped
+ *  for a reason that can't be worked out here, so nothing should be sold on it: the ex-dates didn't load (`actions` null
+ *  or without the symbol), or a business was split off. */
+export function applyActions(p: Portfolio, actions: Record<string, ShareAction[]> | null,
+                             prices: Record<string, { price: number | null; day: string | null } | undefined>):
+                             { portfolio: Portfolio; came: Applied[]; unsure: Set<string>; splitOff: { symbol: string; name: string | null; exDate: string }[] } {
+  let out = p;
+  const came: Applied[] = [], unsure = new Set<string>(), splitOff: { symbol: string; name: string | null; exDate: string }[] = [];
+  for (const start of p.positions) {
+    const s = start.symbol, known = actions?.[s], at = prices[s];
+    if (!known) { unsure.add(s); continue; }
+    if (!at?.day || !((at.price ?? 0) > 0)) continue;
+    for (const a of [...known].sort((x, y) => x.ex_date.localeCompare(y.ex_date))) {
+      if (a.ex_date > at.day || a.ex_date < start.openedAt.slice(0, 10)) continue;
+      if (out.applied?.some(x => x.symbol === s && x.exDate === a.ex_date)) continue;
+      const pos = out.positions.find(x => x.symbol === s)!;
+      const since = out.trades.filter(t => t.symbol === s && tradeDay(t) >= a.ex_date).reduce((n, t) => n + (t.side === 'BUY' ? t.qty : -t.qty), 0);
+      const before = Math.min(pos.qty, pos.qty - since);
+      if (before <= 0) continue; // bought on or after the ex-date, at a price that already allows for it
+      if (a.other && a.other !== 'rights') { unsure.add(s); splitOff.push({ symbol: s, name: pos.name, exDate: a.ex_date }); }
+      if (!a.shares && !a.dividend) continue;
+      const after = before * (a.shares ?? 1), whole = Math.floor(after + 1e-6), part = r6(Math.max(0, after - whole));
+      const qty = pos.qty - before + whole;
+      const cash = r2(before * (a.dividend ?? 0) + part * (at.price as number));
+      const entry: Applied = { symbol: s, name: pos.name, exDate: a.ex_date, before, shares: a.shares, added: whole - before, part, dividend: a.dividend, cash };
+      came.push(entry);
+      out = {
+        ...out, cash: r2(out.cash + cash), applied: [...(out.applied ?? []), entry],
+        // The same money now stands behind more shares; a part share takes its cost with it.
+        positions: qty > 0 ? out.positions.map(x => (x.symbol === s ? { ...x, qty, avgCost: x.avgCost * x.qty / (qty + part) } : x))
+          : out.positions.filter(x => x.symbol !== s),
+      };
+      if (qty <= 0) break;
+    }
+  }
+  return { portfolio: out, came, unsure, splitOff };
+}
+
+/** ₹ of dividends received on practice shares. */
+export const dividendsOf = (p: Portfolio): number => r2((p.applied ?? []).reduce((s, a) => s + a.before * (a.dividend ?? 0), 0));
 
 export interface Valuation {
   invested: number;     // cost of shares and funds held, before charges
@@ -417,6 +495,9 @@ function navPoints(p: Portfolio, navs: Record<number, NavDay[] | null | undefine
     [...days].sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, close]) => ({ t: Date.parse(`${date}T03:45:00Z`) / 1000, close }))]));
 }
 
+/** How many of today's shares one share of this trade has become. */
+const grown = (p: Portfolio, t: Trade) => (p.applied ?? []).reduce((f, a) => (a.symbol === t.symbol && a.shares && a.exDate > tradeDay(t) ? f * a.shares : f), 1);
+
 /** The portfolio's value at each day's close since its first trade, rebuilt from the trade log and
  *  each traded stock's daily closes; with NIFTY 50 over the same days, starting from the same money.
  *  The first point is the moment of the first trade. Days on which a held stock has no close yet are
@@ -428,19 +509,26 @@ export function valueHistory(p: Portfolio, closes: Record<string, Close[] | null
                              navs: Record<number, NavDay[] | null | undefined> = {}): DayValue[] {
   // What each trade did to the cash and to one holding, shares and funds alike.
   const trades = [
-    ...p.trades.map(t => ({ id: t.id, at: t.at, key: t.symbol, qty: t.side === 'BUY' ? t.qty : -t.qty,
+    // In today's shares, because the closes are too: 10 bought before a 1:1 bonus count as 20.
+    ...p.trades.map(t => ({ id: t.id, at: t.at, key: t.symbol, qty: (t.side === 'BUY' ? t.qty : -t.qty) * grown(p, t),
       flow: t.side === 'BUY' ? -(t.qty * t.price + t.charges) : t.qty * t.price - t.charges })),
     ...(p.fundTrades ?? []).map(t => ({ id: t.id, at: t.at, key: fundKey(t.code), qty: t.side === 'BUY' ? t.units : -t.units,
       flow: t.side === 'BUY' ? -t.amount : t.amount })),
   ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id - b.id);
   if (!trades.length) return [];
+  const first = Date.parse(trades[0].at), oldest = trades[0].id;
+  for (const a of p.applied ?? []) {
+    const at = `${a.exDate}T10:00:00.000Z`;
+    if (Date.parse(at) >= first) trades.push({ id: 0, at, key: a.symbol, qty: -a.part, flow: a.cash });
+  }
+  trades.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id - b.id);
   const points: Record<string, Close[] | null | undefined> = { ...closes, ...navPoints(p, navs) };
 
   // Where the logged trades start from. The log keeps the last MAX_TRADES, so after trimming, the
   // cash and shares before the oldest kept trade are worked back from what is held now.
   let cash = p.startCash;
   const held: Record<string, number> = {};
-  if (trades[0].id !== 1) {
+  if (oldest !== 1) {
     cash = r2(p.cash - trades.reduce((s, t) => s + t.flow, 0));
     for (const x of p.positions) held[x.symbol] = x.qty;
     for (const f of p.funds ?? []) held[fundKey(f.code)] = f.units;
@@ -570,6 +658,7 @@ export function parse(raw: string | null): Portfolio | null {
     if (p?.version !== 1 || typeof p.cash !== 'number' || !Array.isArray(p.positions) || !Array.isArray(p.trades)) return null;
     if (p.funds !== undefined && !(Array.isArray(p.funds) && p.funds.every(isFund))) return null;
     if (p.fundTrades !== undefined && !Array.isArray(p.fundTrades)) return null;
+    if (p.applied !== undefined && !Array.isArray(p.applied)) return null;
     return p as Portfolio;
   } catch {
     return null;
