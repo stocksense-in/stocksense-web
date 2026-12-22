@@ -5,14 +5,16 @@
 // repeating their rules. Everything here describes; nothing says to buy or sell.
 import type { Fund, FundQuery, Pick as FundPick } from './funds';
 import type { Mix } from './goals';
+import type { BuyNote } from './notes';
 import type { Portfolio } from './paper';
 import type { Horizon } from './profile';
 
 // ── what is stored ──────────────────────────────────────────────────────────
 
 /** `from` marks shares brought in from Paper Trading, so virtual holdings can be told from real ones.
- *  Holdings saved before it existed have none, and count as real. */
-export interface StockHolding { id: number; kind: 'stock'; symbol: string; qty: number; avg: number; from?: 'paper'; bought?: string }
+ *  Holdings saved before it existed have none, and count as real. `note` is why it was bought: read it with
+ *  readNote() (lib/notes.ts), since it is kept here as it was saved. */
+export interface StockHolding { id: number; kind: 'stock'; symbol: string; qty: number; avg: number; from?: 'paper'; bought?: string; note?: BuyNote }
 /** `bought` (ISO day) is only there when someone gave it, for the tax sketch: all of it bought that day.
  *  A fund is valued from `units` × the latest NAV when units are known, else from the `value` entered. */
 export interface FundHolding { id: number; kind: 'fund'; code: number; name: string; invested: number; units: number | null; value: number | null; bought?: string }
@@ -34,11 +36,11 @@ const finite = (v: unknown, lo: number, hi: number): v is number => typeof v ===
 /** Add shares; a symbol already held becomes one holding with the combined quantity and average price,
  *  the way a broker's holdings page shows it. Real and virtual shares are never added together: the
  *  newer entry takes the place of the other kind. */
-export function addStock(s: HoldingsState, o: { symbol: string; qty: number; avg: number; from?: 'paper' }): HoldingsState {
+export function addStock(s: HoldingsState, o: { symbol: string; qty: number; avg: number; from?: 'paper'; note?: BuyNote }): HoldingsState {
   const symbol = o.symbol.trim().toUpperCase();
   if (!SYMBOL_RE.test(symbol) || !Number.isInteger(o.qty) || o.qty < 1 || !finite(o.avg, 0.01, 1e7)) return s;
   const held = s.holdings.find((h): h is StockHolding => h.kind === 'stock' && h.symbol === symbol);
-  const from = o.from === 'paper' ? { from: o.from } : {};
+  const from: Pick<StockHolding, 'from' | 'note'> = { ...(o.from === 'paper' && { from: o.from }), ...(o.note && { note: o.note }) };
   if (held && held.from !== from.from) {
     const next: StockHolding = { id: held.id, kind: 'stock', symbol, qty: o.qty, avg: o.avg, ...from };
     return { ...s, holdings: s.holdings.map(h => (h.id === held.id ? next : h)) };
@@ -47,7 +49,7 @@ export function addStock(s: HoldingsState, o: { symbol: string; qty: number; avg
     const qty = held.qty + o.qty;
     const avg = round2((held.qty * held.avg + o.qty * o.avg) / qty);
     // Now bought on more than one day, so the date given no longer holds.
-    return { ...s, holdings: s.holdings.map(h => (h.id === held.id ? { ...undated(held), qty, avg } : h)) };
+    return { ...s, holdings: s.holdings.map(h => (h.id === held.id ? { ...undated(held), qty, avg, ...(o.note && { note: o.note }) } : h)) };
   }
   if (s.holdings.length >= MAX_HOLDINGS) return s;
   return { ...s, holdings: [...s.holdings, { id: s.nextId, kind: 'stock', symbol, qty: o.qty, avg: o.avg, ...from }], nextId: s.nextId + 1 };
@@ -85,6 +87,11 @@ export function setBought(s: HoldingsState, id: number, day: string | null): Hol
   return { ...s, holdings: s.holdings.map(h => (h.id !== id ? h : day === null ? undated(h) : { ...h, bought: day })) };
 }
 
+/** Writes, replaces or takes away (null) why a holding was bought. */
+export function setNote(s: HoldingsState, id: number, note: BuyNote | null): HoldingsState {
+  return { ...s, holdings: s.holdings.map(h => { if (h.id !== id || h.kind !== 'stock') return h; const out = { ...h }; delete out.note; return note ? { ...out, note } : out; }) };
+}
+
 export function removeHolding(s: HoldingsState, id: number): HoldingsState {
   return { ...s, holdings: s.holdings.filter(h => h.id !== id) };
 }
@@ -119,9 +126,12 @@ export function importPaper(s: HoldingsState, p: Portfolio): HoldingsState {
     const symbol = pos.symbol.toUpperCase();
     const held = out.holdings.find((h): h is StockHolding => h.kind === 'stock' && h.symbol === symbol);
     if (held) {
-      out = { ...out, holdings: out.holdings.map(h => (h.id === held.id ? { ...undated(held), qty: pos.qty, avg: round2(pos.avgCost), from: 'paper' as const } : h)) };
+      // A note about real shares doesn't pass to the virtual ones that take their place.
+      const note = pos.note ?? (held.from === 'paper' ? held.note : undefined);
+      const next: StockHolding = { id: held.id, kind: 'stock', symbol, qty: pos.qty, avg: round2(pos.avgCost), from: 'paper', ...(note && { note }) };
+      out = { ...out, holdings: out.holdings.map(h => (h.id === held.id ? next : h)) };
     } else {
-      out = addStock(out, { symbol, qty: pos.qty, avg: round2(pos.avgCost), from: 'paper' });
+      out = addStock(out, { symbol, qty: pos.qty, avg: round2(pos.avgCost), from: 'paper', note: pos.note });
     }
   }
   out = setCash(out, p.cash);
@@ -138,7 +148,7 @@ export function parse(raw: string | null): HoldingsState | null {
     const ids: number[] = [], days: (string | null)[] = [];
     for (const h of v.holdings.slice(0, MAX_HOLDINGS)) {
       const before = s.holdings.length;
-      if (h?.kind === 'stock' && typeof h.symbol === 'string') s = addStock(s, { symbol: h.symbol, qty: h.qty, avg: h.avg, from: h.from });
+      if (h?.kind === 'stock' && typeof h.symbol === 'string') s = addStock(s, { symbol: h.symbol, qty: h.qty, avg: h.avg, from: h.from, note: typeof h.note === 'object' && h.note ? h.note : undefined });
       else if (h?.kind === 'fund') {
         s = addFund(s, { code: h.code, name: typeof h.name === 'string' ? h.name : '', invested: h.invested,
           units: h.units ?? null, value: h.value ?? null });

@@ -1,14 +1,16 @@
 'use client';
 // What someone already owns: what it is worth, the few things worth a look, each holding, and how it is
 // spread. Rules and wording of the findings are in lib/checkup.ts. The list stays in this browser.
+import { useSearchParams } from 'next/navigation';
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
-  allChecks, assetMix, emptyHoldings, type Finding, findings, fundSplit, hasVirtual, HORIZON_YEARS, importPaper, judgesSpread, LIMITS, mixGap, removeHolding, type Row, rows,
+  allChecks, assetMix, emptyHoldings, type Finding, findings, fundSplit, hasVirtual, HORIZON_YEARS, importPaper, judgesSpread, LIMITS, mixGap, removeHolding, type Row, rows, setNote,
   sectorShares, setComplete, SPREAD_FROM, totals,
 } from '@/lib/checkup';
 import { mix } from '@/lib/goals';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { useHoldings } from '@/lib/holdingsStore';
+import { due, noteStatus, readNote, review } from '@/lib/notes';
 import { pricesTaken } from '@/lib/indices';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { HORIZONS, RULES } from '@/lib/profile';
@@ -30,6 +32,7 @@ import { AddSheet, type AddTab } from './checkup/AddSheet';
 import { Gain, isVirtual, rupees, share, Status, status, Virtual } from './checkup/shared';
 import { AllBody, FindingBody, FindingRow, HoldingBody } from './checkup/Sheets';
 import { useChecks } from './checkup/useChecks';
+import { NOTES_CHECKED, useReadings, type Readings } from './notes/useReadings';
 import { ProfileSheet } from './profile/ProfileSheet';
 import { LessonLink } from './course/LessonLink';
 import { OwnedTaxYear } from './tax/TaxYear';
@@ -57,10 +60,15 @@ export function CheckupPage() {
   const { profile } = useProfile();
   const s = useMemo(() => state ?? emptyHoldings(), [state]);
   const c = useChecks(s);
-  const [sheet, setSheet] = useState<Sheet>(null);
+  const [picked, setSheet] = useState<Sheet>(null);
   const [asking, setAsking] = useState(false);
   const saving = useSavingWorks();
-  const close = () => setSheet(null);
+  // ?why=INFY, from What changed, opens that holding.
+  const linked = useSearchParams()?.get('why')?.toUpperCase() ?? null;
+  const [left, setLeft] = useState<string | null>(null);
+  const linkedTo = linked && linked !== left ? s.holdings.find(h => h.kind === 'stock' && h.symbol === linked) : undefined;
+  const sheet: Sheet = picked ?? (linkedTo ? { is: 'holding', id: linkedTo.id } : null);
+  const close = () => { setSheet(null); if (linked) { setLeft(linked); window.history.replaceState(null, '', '/checkup'); } };
 
   const priced = useMemo(() => rows(s, nonNull(c.quotes), nonNull(c.funds)), [s, c.quotes, c.funds]);
   const t = totals(priced, s.cash);
@@ -93,6 +101,8 @@ export function CheckupPage() {
   const removeAll = () => { const before = current(); clear(); close(); undoable('Everything removed', before); };
 
   const held = sheet?.is === 'holding' ? s.holdings.find(h => h.id === sheet.id) : undefined;
+  const heldStock = held?.kind === 'stock' ? held.symbol : null;
+  const { readings, retry: readAgain } = useReadings([...s.holdings.flatMap(h => (h.kind === 'stock' && readNote(h.note) ? [h.symbol] : [])).slice(0, NOTES_CHECKED), ...(heldStock ? [heldStock] : [])]);
   const heldRow = held && rs.find(r => r.id === held.id);
   const finding = sheet?.is === 'finding' ? checks.find(f => f.id === sheet.id) : undefined;
   const title = !sheet ? '' : sheet.is === 'add' ? 'Add a holding' : sheet.is === 'all' ? `All checks (${checks.length})` : sheet.is === 'clear' ? 'Remove everything?'
@@ -130,7 +140,7 @@ export function CheckupPage() {
               plan={profile && target ? `Your plan is ${pc(target.equity)} shares, ${pc(target.debt)} bonds and cash and ${pc(target.gold)} gold: ${RULES[profile.risk].label.toLowerCase()}, over ${HORIZONS.find(h => h.id === profile.horizon)?.label}.${profile.horizon === '5y' ? ' We read “5+ years” as five to seven; a longer time allows more in shares.' : ''}` : null} /> : null}
           </div>
 
-          <Holdings rs={rs} c={c} s={s} whole={blind ? 0 : t.whole} open={id => setSheet({ is: 'holding', id })} cash={() => add('cash')} clear={() => setSheet({ is: 'clear' })} />
+          <Holdings rs={rs} c={c} s={s} readings={readings} whole={blind ? 0 : t.whole} open={id => setSheet({ is: 'holding', id })} cash={() => add('cash')} clear={() => setSheet({ is: 'clear' })} />
           {blind ? null : <OwnedTaxYear s={s} update={update} values={rs} waiting={c.pricing} categories={Object.fromEntries(Object.entries(c.funds).map(([k, f]) => [k, f?.category]))} />}
           <LessonLink id="checking" ask="How often should you look?" />
 
@@ -155,7 +165,8 @@ export function CheckupPage() {
               <p>This changes only what’s saved here, not your real shares or funds.</p>
               <div className="nx-row"><Button variant="primary" onClick={removeAll}>Remove all</Button><Button onClick={close}>Keep</Button></div>
             </div>
-          ) : held && heldRow ? <HoldingBody key={held.id} h={held} r={heldRow} c={c} profile={profile} onRemove={() => remove(heldRow)} retry={c.retry} /> : null}
+          ) : held && heldRow ? <HoldingBody key={held.id} h={held} r={heldRow} c={c} profile={profile} onRemove={() => remove(heldRow)} retry={c.retry}
+            reading={heldStock ? readings[heldStock] : undefined} onReadAgain={readAgain} onNote={(n, said) => { update(setNote(current(), held.id, n)); toast(said); }} /> : null}
       </Dialog>
       <ProfileSheet open={asking} onClose={() => setAsking(false)} />
     </>
@@ -248,8 +259,16 @@ function Spread({ rs, m, cash, whole, gaps, plan, loading, c }: {
   );
 }
 
-function Holdings({ rs, c, s, whole, open, cash, clear }: {
-  rs: Row[]; c: ReturnType<typeof useChecks>; s: ReturnType<typeof emptyHoldings>; whole: number; open: (id: number) => void; cash: () => void; clear: () => void;
+/** The shortest true thing about a holding's note; nothing when there isn't one. */
+function noteWords(h: ReturnType<typeof emptyHoldings>['holdings'][number] | undefined, r: Row, readings: Readings): string | null {
+  const note = h?.kind === 'stock' ? readNote(h.note) : null, today = h?.kind === 'stock' ? readings[h.symbol] : null;
+  if (!note) return null;
+  const status = noteStatus(today ? review(note, today, r.gainPct) : null);
+  return `${status === 'Why I bought it' ? 'Has your note' : status}${due(note, today?.facts.quarter ?? null, new Date()) ? '. Time to read it again' : ''}`;
+}
+
+function Holdings({ rs, c, s, readings, whole, open, cash, clear }: {
+  rs: Row[]; c: ReturnType<typeof useChecks>; s: ReturnType<typeof emptyHoldings>; readings: Readings; whole: number; open: (id: number) => void; cash: () => void; clear: () => void;
 }) {
   const [by, setBy] = useState<Sort>('value');
   const [all, setAll] = useState(false);
@@ -265,7 +284,7 @@ function Holdings({ rs, c, s, whole, open, cash, clear }: {
   const lines: Line[] = [...shown.map(r => ({ id: String(r.id), row: r })), ...(s.cash > 0 ? [{ id: 'cash', row: null }] : [])];
   const columns: Column<Line>[] = [
     { key: 'name', label: 'Holding', sort: l => l.row?.label ?? 'Cash', cell: ({ row: r }) => (
-      <button type="button" className="cu-open" onClick={() => (r ? open(r.id) : cash())}><strong>{r ? r.label : 'Cash'}</strong><small>{r ? detail(r) : 'Set aside for investing'}{(r ? isVirtual(held(r)) : s.cashFrom) ? <Virtual /> : null}</small></button>
+      <button type="button" className="cu-open" onClick={() => (r ? open(r.id) : cash())}><strong>{r ? r.label : 'Cash'}</strong><small>{r ? detail(r) : 'Set aside for investing'}{(r ? isVirtual(held(r)) : s.cashFrom) ? <Virtual /> : null}</small>{r && noteWords(held(r), r, readings) ? <small>{noteWords(held(r), r, readings)}</small> : null}</button>
     ) },
     { key: 'put', label: 'Put in', num: true, sort: l => l.row?.invested ?? null, cell: l => (l.row ? rupees(l.row.invested) : '') },
     { key: 'worth', label: 'Worth now', num: true, sort: l => (l.row ? l.row.value : s.cash), cell: l => (l.row ? worth(l.row) : rupees(s.cash)) },
@@ -286,6 +305,7 @@ function Holdings({ rs, c, s, whole, open, cash, clear }: {
                 <span className="nx-item-name">{r.label}</span>
                 <span className="nx-item-sub">{detail(r)}{r.weight == null ? '' : `, ${share(r.weight)} of everything`}</span>
                 {isVirtual(held(r)) ? <Virtual /> : null}
+                {noteWords(held(r), r, readings) ? <span className="nx-item-sub">{noteWords(held(r), r, readings)}</span> : null}
                 <Status r={r} c={c} />
               </span>
               <span className="nx-item-end"><span className="nx-num">{worth(r)}</span><Gain value={r.gain} pct={r.gainPct} /></span>

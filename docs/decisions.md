@@ -247,6 +247,22 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   typical P/E stands beside the market's, because a popular theme's price often already carries the hope.
 - **Limits:** companies that file orders without saying for what are missed. About one in twenty-five may be wrong.
 
+### 27. Why I bought it, written before buying and read beside today's figures later
+- **Chosen:** an optional note on each share in Practice and What I own: reasons to press, each tied to a figure we already show, their own
+  words, and what would make them sell. The figures of that day are saved with it. Later the holding shows both and says what still holds, what
+  changed and what can't be checked. When selling, one tap says what led to it; after three such sales a short record gives counts and rupees.
+- **Other options:** a blank box only, which most people leave empty and nothing can check; making the note compulsory, which teaches people to
+  press anything; scoring the reasons, or saying which kind made money, which a handful of trades can't show.
+- **Why:** writing down why, and checking it, is what separates an investor from someone following tips. A price fall feels like being wrong
+  and a rise like being right; keeping the price apart from the reasons shows that they are different things.
+- **Judged by the site's own checks**, so the note never disagrees with a company's Before you buy tab. A reason that isn't so is said before
+  the order and never blocks it. "Someone told me about it" is offered because it is often the truth, and answered kindly.
+- **Careful with:** a figure that differs with no new results behind it is called a correction, not a change in the company. Different accounts
+  (consolidated or standalone), another sector, and dividends across a split aren't compared. A missing figure never is.
+- **Limits:** a note written after buying has that day's figures, and says so. If our source for a figure changes in the same quarter as new
+  results come out, we can't tell the two apart. Buying more keeps the first note. Funds have none yet.
+- **To undo:** take the parts in `pages/notes/` off the pages; the saved `note` and `why` do no harm where they aren't shown.
+
 ### 28. What you'd keep after tax, shown but never taken from practice cash
 - **What:** selling in Practice leads with what is left after charges and tax, worked out by purchase, and says what waiting for long-term would change. Practice and What I own
   each have one card for the financial year. The rules are in `lib/tax.ts`, with sources in `docs/course-sources.md`.
