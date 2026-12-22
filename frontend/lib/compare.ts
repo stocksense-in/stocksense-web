@@ -113,7 +113,7 @@ export function judge(id: FigureId, sides: Side[]): Verdict {
   if (id === 'de' && sides.some(s => s.lender)) {
     return none(sides.every(s => s.lender) ? 'Not compared: borrowing is a lender’s business.' : 'Not compared: a lender borrows in order to lend.');
   }
-  if (id !== 'pledged' && !sameKind(sides)) return none('Not compared: a lender’s figures work differently.');
+  if (id !== 'pledged' && !sameKind(sides)) return none('Not compared: a financial company’s figures work differently.');
   if ((id === 'margin' || id === 'de' || id === 'pe') && !sameSector(sides)) return none('Not compared: what is normal depends on the kind of business.');
   const known = sides.map((s, i) => ({ s, i, v: value(s, id) })).filter((x): x is { s: Side; i: number; v: number } => x.v !== null);
   if (known.length < 2) return none(known.length ? 'Nothing to compare it with.' : null);
@@ -127,11 +127,12 @@ export function judge(id: FigureId, sides: Side[]): Verdict {
   const gap = id === 'pe' ? GAP.pe * first.v : GAP[id];
   const close = rest.filter(k => Math.abs(k.v - first.v) < gap);
   if (!close.length) return { ahead: first.i, word: word(id, first.v), note: null };
-  return none(close.length === rest.length ? 'Too close to call.' : `${and([first, ...close].map(k => k.s.name))} are too close to call.`);
+  if (close.length < rest.length) return none(`${and([first, ...close].map(k => k.s.name))} are about the same.`);
+  return none(rest.every(k => k.v === first.v) ? null : 'About the same.');
 }
 
 const FIGURES: FigureId[] = ['margin', 'roe', 'growth', 'de', 'pe', 'pledged'];
-const one = (v: number) => v.toLocaleString('en-IN', { maximumFractionDigits: 1 });
+const one = (v: number) => Number(v.toFixed(1)).toLocaleString('en-IN'); // rounded as fmtPct does, so a sentence and its table agree
 const crore = (v: number) => (v >= 100_000 ? `₹${(v / 100_000).toFixed(2)} lakh crore` : v < 10 ? `₹${one(v)} crore` : `₹${Math.round(v).toLocaleString('en-IN')} crore`);
 const times = (r: number) => { const step = r < 20 ? 1 : 10 ** (Math.floor(Math.log10(r)) - 1); return (Math.round(r / step) * step).toLocaleString('en-IN'); };
 const possessive = (name: string) => `${name}’s`;
@@ -149,19 +150,25 @@ function clause(id: FigureId, who: string, whose: string, mine: number, next: nu
   }
 }
 
+/** A profit or loss many times what the whole company is worth: a collapse, or a slip in the filing's units. Either way, not for a headline. */
+export const doubtful = (s: Side): boolean => s.profit !== null && s.marketCap !== null && Math.abs(s.profit.value) > 5 * s.marketCap;
+
 /** What sets them apart, in at most two sentences built from the figures. Never who is better. */
 export function difference(sides: Side[]): string[] {
   if (sides.length < 2) return [];
   const out: string[] = [];
   const lenders = sides.filter(s => s.lender), others = sides.filter(s => !s.lender);
   if (lenders.length && others.length) {
-    out.push(`${and(lenders.map(s => s.name))} ${lenders.length > 1 ? 'work' : 'works'} with borrowed money and ${and(others.map(s => s.name))} ${others.length > 1 ? 'don’t' : 'doesn’t'} in the same way, so most of their figures can’t be weighed against each other.`);
+    out.push(`${and(lenders.map(s => s.name))} ${lenders.length > 1 ? 'are financial companies' : 'is a financial company'} and ${and(others.map(s => s.name))} ${others.length > 1 ? 'aren’t' : 'isn’t'}, so most of their figures can’t be weighed against each other.`);
   } else if (!sameSector(sides)) {
     const labels = sides.map(s => (s.sectorLabel && s.sector !== 'general' ? `${s.name} (${s.sectorLabel})` : s.name));
     out.push(`${and(labels)} are in different kinds of business, so what is normal for one may not be for ${sides.length > 2 ? 'the others' : 'the other'}.`);
   }
 
-  const lost = sides.filter(s => s.profit && s.profit.value < 0), made = sides.filter(s => s.profit && s.profit.value > 0);
+  // Results from about the same time only: a loss four years ago isn't news beside last year's profit.
+  const newest = Math.max(...sides.map(s => s.profit?.year ?? 0));
+  const recent = sides.filter(s => s.profit && s.profit.year >= newest - 1 && !doubtful(s));
+  const lost = recent.filter(s => s.profit!.value < 0), made = recent.filter(s => s.profit!.value > 0);
   const fy = (y: number) => `FY${String(y).slice(-2)}`;
   if (lost.length && made.length) {
     const say = (s: Side, verb: string) => `${s.name} ${verb} ${crore(Math.abs(s.profit!.value))} in ${fy(s.profit!.year)}`;
@@ -190,7 +197,7 @@ export function difference(sides: Side[]): string[] {
     const other = gaps.find(g => g.at !== gaps[0].at), more = gaps[1];
     out.push(`${say(gaps[0])}${other ? `, while ${say(other)}` : more ? `, and ${say(more, true)}` : ''}.`);
   } else if (!out.length) {
-    const close = FIGURES.some(id => id !== 'pledged' && /too close/i.test(judge(id, sides).note ?? ''));
+    const close = FIGURES.some(id => id !== 'pledged' && sides.filter(s => value(s, id) !== null).length > 1 && !/^Not compared/.test(judge(id, sides).note ?? ''));
     out.push(close ? 'On the figures that can be compared, there is little between them.' : 'Too few of their figures are reported to say what sets them apart.');
   }
   return out.slice(0, 2);

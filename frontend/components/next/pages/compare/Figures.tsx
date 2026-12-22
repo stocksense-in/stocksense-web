@@ -2,7 +2,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { fmtCrore, fmtNum, fmtPct } from '@/lib/api';
 import type { Check, Status } from '@/lib/checklist';
-import { judge, type FigureId } from '@/lib/compare';
+import { doubtful, judge, type FigureId } from '@/lib/compare';
 import { METRIC_CONTENT } from '@/lib/metricContent';
 import type { MetricKey } from '@/lib/types';
 import { SIZE_WORDS, sizeOf } from '@/lib/screens';
@@ -12,6 +12,8 @@ import { Card, SectionHeader } from '../../ui/Card';
 import { InfoTip } from '../../ui/Tooltip';
 import { LOOK } from '../stock/ChecklistPanel';
 import type { Company, Part } from './useCompare';
+
+const money = (v: number | null) => (v !== null && v < 0 ? `−${fmtCrore(-v)}` : fmtCrore(v));
 
 interface Row { id: string; label: ReactNode; /** What the figure is, in a line. */ hint?: string; /** Judged by lib/compare.ts; the others are only shown. */ figure?: FigureId; cell: (c: Company) => ReactNode }
 
@@ -65,7 +67,7 @@ const SECTIONS: { id: string; title: string; sub: string; rows: Row[] }[] = [
     { id: 'sales', label: 'Sales in a year', cell: c => { const y = latest((c.fin?.years ?? []).filter(x => x.revenue !== null)); return y ? <Figure sub={`${fy(y.fiscal_year)}${c.side.lender ? `, ${c.fin!.revenue_means}` : ''}`}>{fmtCrore(y.revenue)}</Figure> : <Missing c={c} from="results" />; } },
   ] },
   { id: 'profit', title: 'Is it making money?', sub: 'A larger company makes a larger profit. The two figures under it are what can be compared.', rows: [
-    { id: 'net', label: 'Profit in a year', hint: 'After every cost and tax.', cell: c => (c.side.profit ? <Figure sub={`${fy(c.side.profit.year)}${c.side.profit.value < 0 ? ', a loss' : ''}`}>{fmtCrore(c.side.profit.value)}</Figure> : <Missing c={c} from="results" />) },
+    { id: 'net', label: 'Profit in a year', hint: 'After every cost and tax.', cell: c => (c.side.profit ? <Figure sub={`${fy(c.side.profit.year)}${c.side.profit.value < 0 ? ', a loss' : ''}${doubtful(c.side) ? '. Many times what the company is worth: check the filing' : ''}`}>{money(c.side.profit.value)}</Figure> : <Missing c={c} from="results" />) },
     { id: 'margin', figure: 'margin', label: term('margin'), hint: METRIC_CONTENT.margin.meaning, cell: c => (c.side.margin === null ? <Missing /> : <Figure sub={typical(c, 'margin', v => fmtPct(v))}>{fmtPct(c.side.margin)}</Figure>) },
     { id: 'roe', figure: 'roe', label: term('roe'), hint: METRIC_CONTENT.roe.meaning, cell: c => (c.side.roe === null ? <Missing /> : <Figure sub={typical(c, 'roe', v => fmtPct(v))}>{fmtPct(c.side.roe)}</Figure>) },
   ] },
@@ -75,7 +77,7 @@ const SECTIONS: { id: string; title: string; sub: string; rows: Row[] }[] = [
     { id: 'then', label: 'Profit, then and now', hint: 'One unusual year at either end can mislead.', cell: c => {
       const ys = (c.fin?.years ?? []).filter(y => y.net_profit !== null).sort((a, b) => a.fiscal_year - b.fiscal_year), now = ys[ys.length - 1];
       const then = now && ys.filter(y => y.fiscal_year >= now.fiscal_year - 3 && y !== now)[0];
-      return then ? <Figure sub={`${fy(then.fiscal_year)} to ${fy(now.fiscal_year)}`}>{fmtCrore(then.net_profit)} to {fmtCrore(now.net_profit)}</Figure> : <Missing c={c} from="results" />;
+      return then ? <Figure sub={`${fy(then.fiscal_year)} to ${fy(now.fiscal_year)}`}>{money(then.net_profit)} to {money(now.net_profit)}</Figure> : <Missing c={c} from="results" />;
     } },
   ] },
   { id: 'debt', title: 'Does it owe much?', sub: 'Interest is due in bad years too.', rows: [
@@ -89,7 +91,7 @@ const SECTIONS: { id: string; title: string; sub: string; rows: Row[] }[] = [
     { id: 'promoters', label: term('promoter', 'Promoters hold'), hint: METRIC_CONTENT.promoter.meaning, cell: c => { const p = promoters(c); return p === null ? <Missing c={c} from="shareholding" /> : p < 1 ? <Figure sub="Run by professional managers">No promoter group</Figure> : <Figure>{fmtPct(p)}</Figure>; } },
     { id: 'pledged', figure: 'pledged', label: <>Pledged by promoters<InfoTip term="Pledged shares">Shares the promoters have given lenders as security for loans. If the price falls, the lenders can sell them, which pushes it down further.</InfoTip></>, hint: 'The part of their own stake given as security for loans.',
       cell: c => { const p = promoters(c); return p !== null && p < 1 ? <Missing>Doesn’t apply</Missing> : c.side.pledged === null ? <Missing c={c} from="shareholding" /> : <Figure>{c.side.pledged === 0 ? 'None' : fmtPct(c.side.pledged)}</Figure>; } },
-    { id: 'funds', label: 'Mutual funds hold', cell: c => { const q = quarter(c); return q?.mutual_funds_pct == null ? <Missing c={c} from="shareholding" /> : <Figure>{fmtPct(q.mutual_funds_pct)}</Figure>; } },
+    { id: 'funds', label: 'Mutual funds hold', cell: c => { const q = quarter(c); return q?.mutual_funds_pct == null ? <Missing c={c} from="shareholding" /> : <Figure>{q.mutual_funds_pct === 0 ? 'None' : fmtPct(q.mutual_funds_pct)}</Figure>; } },
   ] },
 ];
 

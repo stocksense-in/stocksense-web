@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { StockOut } from './api';
-import { compareHref, difference, growthOf, judge, parseCompare, sameDates, shortName, sideOf, suggest, type Side } from './compare.ts';
+import { compareHref, difference, doubtful, growthOf, judge, parseCompare, sameDates, shortName, sideOf, suggest, type Side } from './compare.ts';
 
 const side = (o: Partial<Side>): Side => ({
   symbol: 'A', name: 'A', sector: 'it', sectorLabel: 'IT Services', lender: false, marketCap: 200_000, profit: { year: 2026, value: 1000 },
   growth: { pct: 10, from: 2023, to: 2026 }, margin: 15, roe: 20, de: 0.1, pe: 20, pledged: 0, odd: [], ...o,
 });
 const infy = side({ symbol: 'INFY', name: 'Infosys', marketCap: 445_127, margin: 16.2, roe: 30, pe: 14.6 });
-const tcs = side({ symbol: 'TCS', name: 'TCS', marketCap: 954_741, margin: 18.2, roe: 45.6, pe: 17.8 });
+const tcs = side({ symbol: 'TCS', name: 'TCS', marketCap: 954_741, margin: 18.2, roe: 45.6, de: 0.12, pe: 17.8 });
 const bank = side({ symbol: 'HDFCBANK', name: 'HDFC Bank', sector: 'bank', sectorLabel: 'Banking', lender: true, marketCap: 1_352_905, margin: 26.5, roe: 11, de: null, pe: 19 });
 const steel = side({ symbol: 'TATASTEEL', name: 'Tata Steel', sector: 'materials', sectorLabel: 'Metals & Materials', margin: 4.7, roe: 11.7, de: 0.97, pe: 17 });
 const at = (q: string) => parseCompare(new URLSearchParams(q));
@@ -41,13 +41,17 @@ test('growth comes from filed results over exactly three years, or the ready-mad
   assert.equal(growthOf(null, null), null);
 });
 
+test('equal figures need no remark', () => {
+  assert.deepEqual(judge('pledged', [side({ pledged: 0 }), side({ pledged: 0 })]), { ahead: null, word: '', note: null });
+});
+
 test('ahead only when the gap is real', () => {
   assert.deepEqual(judge('roe', [infy, tcs]), { ahead: 1, word: 'Earns more', note: null });
   assert.deepEqual(judge('pe', [infy, tcs]), { ahead: 0, word: 'Costs less', note: null });
-  assert.equal(judge('de', [infy, tcs]).note, 'Too close to call.');
+  assert.equal(judge('de', [infy, tcs]).note, 'About the same.');
   assert.equal(judge('growth', [side({ growth: { pct: -5, from: 2023, to: 2026 } }), side({ growth: { pct: -1, from: 2023, to: 2026 } })]).word, 'Shrinking less');
   const three = judge('roe', [side({ name: 'A', roe: 30 }), side({ name: 'B', roe: 29 }), side({ name: 'C', roe: 5 })]);
-  assert.deepEqual([three.ahead, three.note], [null, 'A and B are too close to call.']);
+  assert.deepEqual([three.ahead, three.note], [null, 'A and B are about the same.']);
 });
 
 test('a bank and a factory are never ranked on debt, margin, price, return or growth', () => {
@@ -100,7 +104,7 @@ test('the difference is a trade-off, in at most two sentences', () => {
 
 test('a bank beside a factory: says why they can’t be weighed', () => {
   const said = difference([bank, steel]);
-  assert.match(said[0], /HDFC Bank works with borrowed money and Tata Steel doesn’t/);
+  assert.match(said[0], /^HDFC Bank is a financial company and Tata Steel isn’t, so/);
   assert.match(said[1], /about 7 times the size/);
 });
 
@@ -110,6 +114,14 @@ test('a tiny company beside a giant: the size, and what it asks of you', () => {
   const loss = difference([side({ name: 'Tiny', marketCap: 25, profit: { year: 2026, value: -4.2 } }), tcs]);
   assert.match(loss[0], /^Tiny lost ₹4\.2 crore in FY26, while TCS made a profit of ₹1,000 crore in FY26\.$/);
   assert.equal(loss.length, 2);
+});
+
+test('an old or impossible loss is not a headline', () => {
+  const old = side({ name: 'Old', sector: 'energy', profit: { year: 2022, value: -40 } });
+  const huge = side({ name: 'Huge', sector: 'energy', marketCap: 43, profit: { year: 2026, value: -18_236 } });
+  assert.equal(doubtful(huge), true);
+  assert.equal(doubtful(infy), false);
+  for (const s of [old, huge]) assert.doesNotMatch(difference([s, infy]).join(' '), /lost/);
 });
 
 test('little between them, or too little known', () => {

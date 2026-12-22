@@ -58,7 +58,7 @@ export function PriceTogether({ companies }: { companies: Company[] }) {
             <>
               <LineChart height={300} x={same.t} series={shown.map(s => ({ label: s.c.side.name, values: s.values, color: s.color }))} format={v => v.toFixed(1)} formatAxis={whole} formatX={day}
                 reference={{ value: 100, label: 'Start' }} summary={`Prices from ${full(same.t[0])}, each starting at 100. ${shown.map(s => `${s.c.side.name} ${end(s.values) < 0 ? 'down' : 'up'} ${Math.abs(end(s.values)).toFixed(1)}%`).join(', ')}`} />
-              <ul className="cp-ends">{shown.map(s => <li key={s.c.side.symbol}><span>{s.c.side.name}</span><Change pct={end(s.values)} digits={1} period={`since ${full(same.t[0])}`} /></li>)}</ul>
+              <ul className="cp-ends" aria-label={`Since ${full(same.t[0])}`}>{shown.map(s => <li key={s.c.side.symbol}><span>{s.c.side.name}</span><Change pct={end(s.values)} digits={1} /></li>)}<li className="nx-note">since {full(same.t[0])}</li></ul>
               {same.late !== null ? <p className="nx-note">{companies[same.late].side.name} has prices only from {full(same.t[0])} in this period, so all of them start there.</p> : null}
             </>
           )}

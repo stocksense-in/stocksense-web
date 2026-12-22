@@ -40,7 +40,7 @@
   .cp-reason { flex-basis: 100%; font-size: var(--nx-t-sm); color: var(--nx-ink-2); text-wrap: pretty; }
 
   .cp-chart { margin-top: var(--nx-4); transition: opacity var(--nx-fast); &[aria-busy="true"] { opacity: .55; } > .nx-note { margin-top: var(--nx-3); } }
-  .cp-ends { display: flex; flex-wrap: wrap; gap: var(--nx-2) var(--nx-6); margin-top: var(--nx-3); font-size: var(--nx-t-sm); li { display: flex; flex-wrap: wrap; gap: 0 var(--nx-2); } li > :first-child { font-weight: 600; } }
+  .cp-ends { display: flex; flex-wrap: wrap; gap: var(--nx-2) var(--nx-6); margin-top: var(--nx-3); font-size: var(--nx-t-sm); li { display: flex; flex-wrap: wrap; gap: 0 var(--nx-2); } li > span:first-child { font-weight: 600; } }
 
   .cp-money {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--nx-5); margin: var(--nx-4) 0;
