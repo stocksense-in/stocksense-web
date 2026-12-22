@@ -7,6 +7,7 @@ import { compareHref } from '@/lib/compare';
 import { LENDERS } from '@/lib/profile';
 import { firstOrder, rowFigures, type Screen, SIZE_WORDS, sizeOf, type Sort } from '@/lib/screens';
 import { scoreVerdict } from '@/lib/today';
+import { InsolvencyTag } from '../stock/Insolvency';
 import { LevelBadge } from '../../ui/Badge';
 import { Icon } from '../../ui/Icon';
 import { Price } from '../../ui/Price';
@@ -45,6 +46,7 @@ export function CompanyRows({ rows, screen }: Props) {
           <li key={s.symbol} className="sc-row">
             <div>
               <Link href={companyHref(s.symbol)} className="sc-name">{s.name ?? s.symbol}</Link>
+              <InsolvencyTag stock={s} />
               <p className="nx-item-sub">{[s.sector_label, size && SIZE_WORDS[size]].filter(Boolean).join(', ')}{s.price === null ? null : <>, <Price value={s.price} /></>}</p>
               <p className="sc-figures">{figures.map(k => <span key={k}>{FIGURES[k].label} <strong className="nx-num">{FIGURES[k].show(s) ?? why(s, k).toLowerCase()}</strong></span>)}</p>
               <Compare stock={s} />
@@ -86,7 +88,7 @@ export function CompanyTable({ rows, screen, caption, typical, onSort }: Props) 
             const size = sizeOf(s.market_cap);
             return (
               <tr key={s.symbol} data-link>
-                <td><Link href={companyHref(s.symbol)} className="sc-name">{s.name ?? s.symbol}</Link><small>{[s.symbol, s.sector_label].filter(Boolean).join(', ')}</small><Compare stock={s} /></td>
+                <td><Link href={companyHref(s.symbol)} className="sc-name">{s.name ?? s.symbol}</Link><small>{[s.symbol, s.sector_label].filter(Boolean).join(', ')}</small><InsolvencyTag stock={s} /><Compare stock={s} /></td>
                 <td className="nx-td-num"><Score stock={s} /></td>
                 <td className="nx-td-num">{size ? <>{SIZE_WORDS[size]}<small>{fmtCrore(s.market_cap)}</small></> : <Missing>Not reported</Missing>}</td>
                 <td className="nx-td-num">{s.price === null ? <Missing>No price</Missing> : <Price value={s.price} />}</td>

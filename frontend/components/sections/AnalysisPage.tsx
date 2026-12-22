@@ -15,6 +15,7 @@ import { EventsPanel } from '@/components/company/EventsPanel';
 import { ConcallPanel } from '@/components/company/ConcallPanel';
 import { AlertsStrip } from '@/components/company/AlertsStrip';
 import { useWatchlist } from '@/lib/watchlist';
+import { caseDay, caseWords } from '@/lib/insolvency';
 
 type Status = 'loading' | 'ok' | 'notfound' | 'offline';
 export type CompanyTab = 'score' | 'checklist' | 'financials' | 'holders' | 'dividends' | 'events' | 'calls' | 'peers' | 'news';
@@ -259,6 +260,16 @@ export function AnalysisPage() {
 
       {s && sc && detail && status !== 'notfound' && status !== 'offline' && (
         <div style={{ opacity: status === 'loading' ? 0.55 : 1, transition: 'opacity .2s' }}>
+          {caseWords(s.insolvency) && s.insolvency ? (
+            <div className="geo-alert" role="note" style={{ padding: '14px 16px', marginBottom: 14, fontSize: 12, lineHeight: 1.7, color: 'var(--cream-dim)' }}>
+             <div>
+              <strong style={{ color: s.insolvency.level === 'note' ? 'var(--cream)' : 'var(--red)' }}>{caseWords(s.insolvency)!.head}. </strong>{caseWords(s.insolvency)!.text}
+              <div style={{ marginTop: 4, color: 'var(--cream-mute)', fontSize: 11 }}>Its filing of {caseDay(s.insolvency.date)}: “{s.insolvency.quote}”{' '}
+                {s.insolvency.link ? <a href={s.insolvency.link} target="_blank" rel="noreferrer" style={{ color: 'var(--gold)' }}>Open the filing</a> : null}
+              </div>
+             </div>
+            </div>
+          ) : null}
           {/* Hero */}
           <div style={{ background: 'var(--s1)', border: '1px solid var(--border)', borderRadius: 8, padding: '20px 24px', marginBottom: 14, position: 'relative', overflow: 'hidden' }}>
             <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, background: `linear-gradient(90deg,transparent,${stockScoreColor(sc.value)},transparent)` }} />

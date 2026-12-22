@@ -17,6 +17,7 @@ import { Facts } from '../../ui/Stat';
 import { EmptyState, ErrorState, Loading, Skeleton, SkeletonRows } from '../../ui/State';
 import { Segmented } from '../../ui/Tabs';
 import { InfoTip } from '../../ui/Tooltip';
+import { InsolvencyWarning } from '../stock/Insolvency';
 import { KeepLine, SellTax } from '../tax/SellTax';
 import { NoteEditor, NoteRecap, NoteReview, SellNote } from '../notes/Notes';
 import { Gain, pricedAt, shares, signed, Virtual } from './money';
@@ -116,7 +117,7 @@ export function OrderSheet({ draft, onDraft, onClose, quotes, offline, onRetry, 
                 An order needs a price. New listings and companies that trade rarely may not have one here.
               </EmptyState>
             ) : draft.step === 'form' ? <Form id={formId} draft={draft} p={p} stock={stock} set={set} offline={offline} onRetry={onRetry} ready={ready} onReadAgain={onReadAgain} />
-            : <Review draft={draft} p={p} offline={offline} failed={failed} />}
+            : <>{draft.side === 'BUY' ? <InsolvencyWarning stock={stock} /> : null}<Review draft={draft} p={p} offline={offline} failed={failed} /></>}
         </div>
       ) : null}
     </Dialog>
@@ -213,6 +214,7 @@ function Form({ id, draft, p, stock, set, offline, onRetry, ready, onReadAgain }
         <p className="nx-note">{pricedAt(stock.price_at ?? stock.updated_at)}{p.held ? `. You own ${shares(p.held.qty)}` : ''}.</p>
         {inSession(new Date()) ? null : <p className="nx-note">The market is closed. This order uses the last price.</p>}
       </div>
+      {buying ? <InsolvencyWarning stock={stock} /> : null}
       {offline ? <ErrorState title="Orders are paused" onRetry={onRetry}>{PAUSED}</ErrorState> : null}
 
       <div className="nx-stack pt-tight">

@@ -5,6 +5,7 @@
 
 import type { FundCategories, FundDetail, FundList } from './mf';
 import { parseTime } from './market';
+import type { InsolvencyCase } from './insolvency';
 import type { ShareAction } from './paper';
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
@@ -32,6 +33,7 @@ export interface StockOut {
   updated_at: string | null; // when its fundamentals were read
   price_at?: string | null; // when `price` was taken
   stale: boolean;
+  insolvency?: InsolvencyCase | null; // only for companies with a case of their own to mention
 }
 
 export interface PeerStanding {
@@ -487,6 +489,7 @@ export interface ScreenQuery {
   sort?: 'score' | 'market_cap' | 'change_pct' | 'pe' | 'roe' | 'de' | 'name'; order?: 'asc' | 'desc'; page?: number; page_size?: number;
   symbols?: string;
   insiders?: 'buying'; red_flags?: 'none'; funds?: 'buying'; pledges?: 'none' | 'rising';
+  ideas?: boolean; // leave out companies in insolvency or with an open case
 }
 
 function qs(params: object): string {

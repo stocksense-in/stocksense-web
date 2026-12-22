@@ -22,6 +22,7 @@ import { Icon } from '../ui/Icon';
 import { Change } from '../ui/Price';
 import { EmptyState, ErrorState, SkeletonRows } from '../ui/State';
 import { FULL_COMPANIES, FULL_FUNDS, useChanges, type ChangesState } from './changes/useChanges';
+import { InsolvencyNotices } from './stock/Insolvency';
 import './changes.css';
 
 const SHOWN_MS = 1500;
@@ -57,6 +58,7 @@ export function ChangesPage() {
     <>
       <PageHeader title="What changed" sub={span && !down ? `What happened to what you own, practise with and watch ${span}.${through ? ` Filings and trades up to ${shortDay(through, today)}.` : ''}` : 'What happened to what you own, practise with and watch.'} />
       <div className="nx-stack chg">
+        <InsolvencyNotices stocks={got?.stocks ?? []} />
         {!mounted ? <Card><SkeletonRows rows={5} what="what changed" /></Card>
           : empty ? <Nothing />
           : !view ? <Card><SkeletonRows rows={6} what="what changed" /></Card>

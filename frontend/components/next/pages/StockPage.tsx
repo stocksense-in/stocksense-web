@@ -29,6 +29,7 @@ import { ChecklistPanel } from './stock/ChecklistPanel';
 import { CallPanel, FilingsPanel, NewsPanel, PeersPanel } from './stock/EventPanels';
 import { DividendsPanel, FinancialsPanel } from './stock/MoneyPanels';
 import { HoldersPanel } from './stock/HoldersPanel';
+import { InsolvencyBanner } from './stock/Insolvency';
 import { ScorePanel } from './stock/ScorePanel';
 import './stock.css';
 
@@ -122,13 +123,14 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
       <PageHeader title={name} sub={[`${s.symbol} on NSE`, s.sector_label].filter(Boolean).join(', ')}
         action={<div className="nx-row sp-actions"><WatchButton symbol={s.symbol} /><ButtonLink href={compareHref([s.symbol])} icon="swap">Compare</ButtonLink><ButtonLink href={practiceHref(s.symbol, profile ? sharesFor(sizing(profile).perStock, s.price) : null)} variant="primary">Practise buying</ButtonLink></div>} />
       <div className="nx-stack sp">
+        <InsolvencyBanner stock={s} />
         {detail.themes?.length ? <p className="nx-note sp-themes">Part of: {detail.themes.map((t, i) => <span key={t.id}>{i ? ', ' : ''}<Link href={themeHref(t.id)} className="nx-text-link">{t.name}</Link></span>)}</p> : null}
         {example ? <p className="nx-note sp-example">This is an example company. <button type="button" onClick={openSearch}>Find the one you’re curious about</button></p> : null}
         <div className="sp-top">
           <PriceCard symbol={symbol} detail={detail} />
           <Card aria-labelledby="score-title">
             <SectionHeader id="score-title" title="StockSense score" tip={<InfoTip term="StockSense score">How the company’s fundamentals compare with others in its sector (70%) and with fixed yardsticks (30%). It describes the business; it doesn’t say whether to buy.</InfoTip>} />
-            {score.value === null ? <EmptyState title="Not scored yet">{score.coverage_note ?? 'Too few of its figures are available.'}</EmptyState> : (
+            {score.value === null ? <EmptyState title={s.insolvency?.level === 'stop' ? 'No score while it is in insolvency' : 'Not scored yet'}>{score.coverage_note ?? 'Too few of its figures are available.'}</EmptyState> : (
               <>
                 <p className="sp-score"><strong className="nx-num">{score.value}</strong><span>of 100</span><LevelBadge verdict={score.verdict} suffix=" fundamentals" /></p>
                 <Meter label="Score" value={score.value} min={0} max={100} low={65} high={100} band="Strong, 65 and up" />
@@ -198,7 +200,8 @@ const RANGES = [
 ] as const;
 type Range = typeof RANGES[number]['id'];
 const rupees = (v: number) => fmtRupees(v, 2);
-const wholeRupees = (v: number) => fmtRupees(v, 0);
+// Whole rupees, except on very cheap shares, where every label would read the same.
+const wholeRupees = (v: number) => fmtRupees(v, Math.abs(v) < 20 ? 2 : 0);
 const chartDay = (t: string | number, place: 'axis' | 'tip') => new Date(Number(t) * 1000).toLocaleDateString('en-IN', place === 'tip' ? { day: 'numeric', month: 'short', year: 'numeric' } : { month: 'short', year: '2-digit' });
 const chartDayShort = (t: string | number, place: 'axis' | 'tip') => new Date(Number(t) * 1000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(place === 'tip' ? { year: 'numeric' } : {}) });
 

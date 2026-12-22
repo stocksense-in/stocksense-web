@@ -35,6 +35,7 @@ and how many are small, and the typical P/E, with the market's under it. "How a 
 
 ## Rules (`lib/themes.ts`, tested)
 
+- **In insolvency, or with an open case:** a separate group at the end, never among the others (`lib/insolvency.ts`).
 - **Order is only an order.** Companies go by market value and the page says that isn't a ranking. No "best", "top" or "recommended".
 - **Share of sales** is "at least" from an annual report, "about" from a call, and "not stated" otherwise. Never guessed.
 - **Small** means under ₹30,000 crore, as in the screener.

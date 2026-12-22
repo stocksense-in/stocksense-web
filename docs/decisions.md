@@ -274,3 +274,18 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Not guessed:** funds whose tax depends on what they hold, holdings with trades missing from the log, and splits or bonuses saved before the kind was kept (filled in
   when the ex-dates load again). What I own needs a purchase date, and works out nothing without one.
 - **Limits:** no surcharge, exit loads, losses from earlier years or unused tax-free income. Shares that came from a demerger keep their old cost, as in the rest of Practice.
+
+### 29. Companies in insolvency say so first, by their own filings
+- **Chosen:** a company whose filings show an insolvency manager or its lenders' committee at work carries a warning above everything else on its
+  page, with the filing, and a mark on every list. It isn't in "Fits my profile", the plan's shares or a theme's main list. In Practice the
+  warning comes before the order and doesn't block it. The screener and search still find it.
+- **No score in insolvency:** it is withheld with the reason. The score reads past profits and debts, which no longer decide what the shares are
+  worth. Gensol had 44 of 100, "weak" but ordinary. The other option, showing it under the warning, puts a number next to the thing it can't see.
+- **Other options:** trust NSE's insolvency category, which would have marked Polycab and Vikram Solar; keep a list by hand, which
+  goes stale; or hide such companies, which leaves their owners uninformed.
+- **Why:** shareholders are paid last and often get nothing. A false warning on a sound company is worse than a late one, so every doubt
+  is shown as what was filed and never as a verdict.
+- **Careful with:** cases on hold, reported but not yet running, or gone quiet are called an open case and kept out of suggestions too. A
+  company that has recovered without saying so in words (probably Gayatri Projects) stays there until it does or the case is three years old.
+- **Limits:** only the filings' short texts are read, not the attachments. Read by hand: no false "in insolvency" in 39, two probably
+  understated (`docs/insolvency-2026-12.md`). Trading suspensions aren't covered.
