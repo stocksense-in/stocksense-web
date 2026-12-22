@@ -3,6 +3,7 @@
 // Every fetcher returns null when the API is unreachable or has no data, so panels
 // can hide themselves instead of breaking the page.
 
+import { sharing } from './flights';
 import type { FundCategories, FundDetail, FundList } from './mf';
 import { parseTime } from './market';
 import type { InsolvencyCase } from './insolvency';
@@ -514,15 +515,14 @@ function qs(params: object): string {
   return parts.length ? `?${parts.join('&')}` : '';
 }
 
-async function get<T>(path: string, signal?: AbortSignal): Promise<T | null> {
+const get = sharing(async (path, signal) => {
   try {
     const res = await fetch(`${API_URL}${path}`, { signal, headers: { Accept: 'application/json' } });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
+    return res.ok ? await res.json() : null;
   } catch {
     return null;
   }
-}
+});
 
 const sym = (s: string) => encodeURIComponent(s.trim().toUpperCase());
 
