@@ -2,7 +2,9 @@
 Ownership job — promoter holding and 3-year revenue CAGR, then re-scores the stock.
 
 Each metric tries, in order: Yahoo Finance → Screener.in → the hardcoded
-large-cap table in sources/fallbacks.py. Slower than `fundamentals` (one
+large-cap table in sources/fallbacks.py. Where Yahoo's accounts aren't in rupees
+(Infosys, HCL Technologies), growth comes from the company's own filings instead,
+then Screener.in, and is otherwise left missing. Slower than `fundamentals` (one
 Screener page per gap), so run it daily rather than intraday.
 
 Replaces the old fetch_nse.py.
@@ -12,9 +14,14 @@ Replaces the old fetch_nse.py.
 
 from __future__ import annotations
 
+import json
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+from pathlib import Path
 
+from .. import filing_metrics
+from ..config import DATA_DIR
 from ..db import Store, now_iso
 from ..log import get_logger
 from ..scoring import score_row
@@ -25,6 +32,19 @@ from ..symbols import Symbol, chunks, select
 log = get_logger(__name__)
 
 
+FINANCIALS = DATA_DIR / "financials.json"  # published by financials-export, so there is no lake to need
+
+
+def filed_growth(symbol: str, today: date | None = None, path: Path = FINANCIALS) -> float | None:
+    """3-year revenue growth from the company's own filings, in rupees, if they are recent enough."""
+    try:
+        metrics = json.loads(path.read_text(encoding="utf-8"))["companies"][symbol]["metrics"]
+        age = ((today or date.today()) - date.fromisoformat(metrics["as_of"])).days
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return metrics.get("revenue_cagr_3yr") if age <= filing_metrics.MAX_AGE_DAYS else None
+
+
 def _ownership(sym: Symbol, stored: dict) -> dict:
     promoter = stored.get("promoter_holding")  # fundamentals job already tried Yahoo
     if promoter is None:
@@ -32,13 +52,28 @@ def _ownership(sym: Symbol, stored: dict) -> dict:
     if promoter is None:
         promoter = FALLBACKS.get(sym.symbol, {}).get("promoter")
 
-    cagr = yahoo.revenue_cagr(sym)
+    cagr, currency = yahoo.revenue_growth(sym)
+    foreign = currency is not None and currency != yahoo.RUPEE
+    if foreign:
+        log.info(f"  {sym.symbol}: Yahoo's accounts are in {currency}; growth taken from its filings")
+        cagr = filed_growth(sym.symbol)
     if cagr is None:
         cagr = screener.sales_cagr_3yr(sym.symbol)
-    if cagr is None:
+    if cagr is None and not foreign:
         cagr = FALLBACKS.get(sym.symbol, {}).get("cagr")
 
-    return {"promoter_holding": promoter, "revenue_cagr_3yr": cagr}
+    return {"promoter_holding": promoter, "revenue_cagr_3yr": cagr, "foreign": foreign}
+
+
+def _merged(base: dict, found: dict) -> dict:
+    """The stored row with what was found. A gap keeps the stored value, except growth where the
+    accounts are in another currency: the stored one may be in that currency, so it goes."""
+    found = dict(found)
+    foreign = found.pop("foreign", False)
+    row = {**base, **{k: v for k, v in found.items() if v is not None}}
+    if foreign:
+        row["revenue_cagr_3yr"] = found["revenue_cagr_3yr"]
+    return row
 
 
 def run(
@@ -61,7 +96,7 @@ def run(
         rows = []
         for sym, found in zip(batch, results):
             base = stored.get(sym.symbol, {"symbol": sym.symbol, "name": sym.name})
-            row = {**base, **{k: v for k, v in found.items() if v is not None}}
+            row = _merged(base, found)
             score = score_row(row)  # provisional (fixed curves); _rescore_all sets the published blend
             row["composite_score"] = score.composite
             row["score_coverage"] = score.coverage
