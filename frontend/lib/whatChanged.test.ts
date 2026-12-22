@@ -194,9 +194,9 @@ test('a split resets the price, so price checks wait', () => {
 test('stakes, pledges and big deals say what the source says and no reason', () => {
   const c = run({}, { alerts: [
     alert('promoter_stake', { value: -8.5, text: 'Promoters cut their stake in INFY from 59.9% to 51.4%.' }),
-    alert('pledge_change', { value: 5.53, text: 'Promoters of INFY had pledged or tied up 12.4% of their stake at the end of Sep 2026, 5.5 points more than a quarter earlier (shareholding pattern filed today).' }),
+    alert('pledge_change', { value: 5.53, text: 'Promoters of INFY had pledged or tied up 12.4% of their stake at the end of Sep 2026, 5.5 points more than in the filing before (shareholding pattern filed on 17 Oct 2026).' }),
     alert('big_deal', { value: -12.7, text: 'A Fund sold ₹12.7 cr of INFY in a bulk deal (15.8 lakh shares at ₹80.33).' }),
-    alert('price_move', { value: -9, text: 'INFY fell 9.0% today (NIFTY 50 -0.6%).' }), alert('unusual_volume', { value: 5 }),
+    alert('price_move', { value: -9, text: 'INFY fell 9.0% on 21 Dec (NIFTY 50 -0.6%).' }), alert('unusual_volume', { value: 5 }),
   ] });
   assert.deepEqual(c.items.map(i => i.what).sort(), [
     'A Fund sold ₹12.7 cr of Infosys in a bulk deal (15.8 lakh shares at ₹80.33).',

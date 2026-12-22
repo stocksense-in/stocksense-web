@@ -537,7 +537,7 @@ export function fmtNum(v: number | null | undefined, digits = 1): string {
 
 export function fmtPct(v: number | null | undefined, digits = 1, signed = false): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '—';
-  const s = v.toFixed(digits);
+  const s = v.toFixed(digits).replace(/^-(?=[0.]*$)/, '').replace('-', '−'); // a real minus sign, and never "−0.0%"
   return `${signed && v > 0 ? '+' : ''}${s}%`;
 }
 
