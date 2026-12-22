@@ -5,6 +5,20 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 "Needs the owner" marks what only the owner can settle.
 
+## 23 December 2026
+
+### 31. No "How has our score done?" page: the test can't be made fair yet
+- **Chosen:** a written study (`ml/reports/score-track-record-2026-12.md`) and the command that repeats it, and no page on the site.
+- **What it found:** among companies still listed, Strong and Weak did about the same: +1.5 points over one year and −3.5 over three, neither clear of
+  zero. None of the three profile screens did clearly better than taking every company of its size.
+- **Why no page:** the lake has results only for companies listed today. About one tradable share in eleven has left since, and none can be scored.
+  Counted as Strong or as Weak, they turn the answer round. A rule set before any return was looked at said not to publish in that case.
+- **Other options:** show it with warnings. But every group, Weak included, appears to beat the NIFTY 500, and that is what a beginner would
+  remember. Or say on the site only that we can't tell; that belongs beside the score itself, and is suggested in the report.
+- **Limits:** return on equity and debt weren't on file before March 2025, so past scores use the other four figures. Where both exist they agree well.
+- **To undo:** collect results for the companies that left (379), run `python -m stocksense track-record` again with the same rules, and
+  build the page if the answer keeps its sign.
+
 ## 22 December 2026
 
 ### 1. The new interface is built beside the classic one, not over it
