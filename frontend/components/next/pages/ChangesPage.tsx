@@ -6,7 +6,10 @@ import { useEffect, useState } from 'react';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { savedLook, saveLook } from '@/lib/changesStore';
 import { companyHref } from '@/lib/company';
+import { useHoldings } from '@/lib/holdingsStore';
 import { PATHS } from '@/lib/nav';
+import { due, readNote } from '@/lib/notes';
+import { usePaperPortfolio } from '@/lib/paperStore';
 import { dayIST, fundKey, GROUPS, isBehind, priceLine, priceNote, remember, shortDay, spanWords, WHO_LABEL, type Group, type Item } from '@/lib/whatChanged';
 import { openSearch } from '../shell/Search';
 import { PageHeader } from '../shell/Shell';
@@ -92,6 +95,7 @@ function Found({ state, view, today, through }: { state: ChangesState; view: Non
           </div>
         </div>
         <Prices view={view} today={today} />
+        <DueNotes state={state} />
         {span.first ? <p className="nx-note chg-gap">This is your first look, so it covers the last 30 days. {saving ? 'From tomorrow it starts from the last day you looked, and tells you if a check comes out differently.' : 'This browser isn’t saving anything, so it will always cover 30 days.'}</p> : null}
       </Card>
       <Gaps state={state} through={through} today={today} />
@@ -105,6 +109,18 @@ function Found({ state, view, today, through }: { state: ChangesState; view: Non
       </Card>
     </>
   );
+}
+
+/** One line to the first "Why I bought it" note that is due to be read again. */
+function DueNotes({ state: { got, mine } }: { state: ChangesState }) {
+  const { portfolio } = usePaperPortfolio(), { state: owned } = useHoldings();
+  if (!got) return null;
+  const held = [...(owned?.holdings ?? []).flatMap(h => (h.kind === 'stock' ? [{ symbol: h.symbol, note: h.note, page: PATHS.checkup }] : [])), ...(portfolio?.positions ?? []).map(x => ({ symbol: x.symbol, note: x.note, page: PATHS.paper }))];
+  const ready = held.filter(h => { const n = readNote(h.note); return n && due(n, got.companies[h.symbol]?.fin?.quarters.map(q => q.period_end).sort().pop() ?? null, got.now); });
+  const first = ready[0], more = new Set(ready.map(h => h.symbol)).size - 1;
+  if (!first) return null;
+  const name = got.names?.[first.symbol] ?? mine.companies.find(c => c.symbol === first.symbol)?.name ?? first.symbol;
+  return <p className="chg-gap">You wrote down why you bought {name}{more > 0 ? ` and ${more} ${more === 1 ? 'other' : 'others'}` : ''} a while ago. <Link className="nx-text-link" href={`${first.page}?why=${encodeURIComponent(first.symbol)}`}>See what still holds</Link></p>;
 }
 
 /** Ordinary price moves: one line, with each company behind a tap. */
