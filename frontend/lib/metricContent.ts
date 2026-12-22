@@ -1,14 +1,21 @@
-import { MetricKey } from './types';
+import type { MetricKey } from './types';
 
 /** Plain-language background for each scored metric: why it matters, and traps to look out for.
  * General teaching only — every figure on the site comes from the API, never from here. */
 export interface MetricExplainer {
+  /** The metric asked as a question, its usual name, and what it measures in one line. */
+  question: string;
+  name: string;
+  meaning: string;
   why: string;
   risks: string[];
 }
 
 export const METRIC_CONTENT: Record<MetricKey, MetricExplainer> = {
   pe: {
+    question: 'How much do you pay for profits?',
+    name: 'P/E',
+    meaning: 'What you pay for each ₹1 of the profit it makes in a year.',
     why: "P/E compares a share's price with the company's profit per share over the last year: it is what the market pays for today's profits. A high P/E means buyers expect profits to grow; a low one means they expect little growth, or some trouble. The number alone can't tell you whether those expectations are right — the company's growth and its sector can.",
     risks: [
       'A high P/E leaves little room for disappointment: if profits grow more slowly than hoped, the price can fall even while profits rise.',
@@ -18,6 +25,9 @@ export const METRIC_CONTENT: Record<MetricKey, MetricExplainer> = {
   },
 
   roe: {
+    question: 'How well does it use its money?',
+    name: 'Return on equity (ROE)',
+    meaning: 'The profit it makes in a year on each ₹100 its owners have in it.',
     why: 'Return on equity is the profit a company earns on the money its shareholders have put in and left in the business. A company that keeps a high ROE for years can fund its growth from its own profits, without borrowing much or issuing new shares. One good year says much less than a steady record.',
     risks: [
       "In cyclical sectors a peak year can show an ROE the business won't repeat. Look at several years, not one.",
@@ -26,6 +36,9 @@ export const METRIC_CONTENT: Record<MetricKey, MetricExplainer> = {
   },
 
   de: {
+    question: 'How much has it borrowed?',
+    name: 'Debt to equity',
+    meaning: 'What it has borrowed for each ₹1 its owners have in it.',
     why: "Debt to equity shows how much of the business is paid for with borrowed money rather than the owners' money. Interest and repayments are due whether sales are good or bad, so a heavily borrowed company has less room to get through a bad year, and higher interest rates cost it more. Debt that funds growth can be fine; what matters is whether profits cover the interest comfortably.",
     risks: [
       'The ratio shows the size of the debt, not the ability to pay it: a company with steady cash flows can carry more than one whose profits swing.',
@@ -35,6 +48,9 @@ export const METRIC_CONTENT: Record<MetricKey, MetricExplainer> = {
   },
 
   margin: {
+    question: 'How much of each sale does it keep?',
+    name: 'Net profit margin',
+    meaning: 'What is left from each ₹100 of sales after every cost and tax.',
     why: 'Net margin is the share of each sale left as profit after every cost, interest and tax. A company that holds its margin while it grows usually has some pricing power: customers keep paying even when its costs rise. If sales grow but margins keep shrinking, profits grow more slowly than sales, or not at all.',
     risks: [
       'Raw-material prices, such as crude oil or steel, can squeeze margins for a few quarters before a company is able to raise its own prices.',
@@ -44,6 +60,9 @@ export const METRIC_CONTENT: Record<MetricKey, MetricExplainer> = {
   },
 
   promoter: {
+    question: 'Do its owners hold a big share?',
+    name: 'Promoter holding',
+    meaning: 'The part of the company its founders or parent company own.',
     why: "Promoter holding is the share owned by the founders or the parent company. A large stake means the people running the company gain or lose along with other shareholders. It says something about alignment, not about how good the business is, and the way it changes over time says more than today's level.",
     risks: [
       'Pledged shares are a risk: if the price falls, lenders can sell them, which can push the price down further.',
@@ -53,6 +72,9 @@ export const METRIC_CONTENT: Record<MetricKey, MetricExplainer> = {
   },
 
   cagr: {
+    question: 'Is it growing?',
+    name: 'Revenue growth',
+    meaning: 'How much its sales have grown each year over the last three years.',
     why: 'Revenue growth shows whether the business is getting bigger. Margins can only improve so far, so lasting profit growth needs sales growth underneath it. Growth that comes with steady margins and a good ROE is worth more than growth bought with discounts or borrowed money.',
     risks: [
       'Three years is a short window: one unusual year at either end can make the growth rate look better or worse than the trend.',
@@ -61,3 +83,30 @@ export const METRIC_CONTENT: Record<MetricKey, MetricExplainer> = {
     ],
   },
 };
+
+/** The order they are taught in. */
+export const METRIC_KEYS: MetricKey[] = ['pe', 'roe', 'de', 'margin', 'promoter', 'cagr'];
+
+/** "#roe" → 'roe': the metric an address points at. */
+export const metricFromHash = (hash: string): MetricKey | null => METRIC_KEYS.find(k => `#${k}` === hash) ?? null;
+
+/** A metric's figure with its unit: 31.9%, 0.44. */
+export function metricValue(k: MetricKey, v: number): string {
+  const n = v.toLocaleString('en-IN', { maximumFractionDigits: k === 'de' ? 2 : 1 });
+  return k === 'pe' || k === 'de' ? n : `${n}%`;
+}
+
+/** The API's typical range as shown: "0.0–0.4" reads better as "0–0.4". */
+export const rangeText = (typical: string): string => typical.replace(/\b0\.0(?=–|$|%)/g, '0');
+
+/** The API's fixed scale ("Strong: 35% or more · Fair: 20–35% · Weak: below 20%") in its three parts. */
+export function fixedScale(text: string | null): { strong: string; fair: string; weak: string } | null {
+  const m = /^Strong: (.+) · Fair: (.+) · Weak: (.+)$/.exec(text ?? '');
+  return m ? { strong: m[1], fair: m[2], weak: m[3] } : null;
+}
+
+/** Why our score can be low for a company that is ordinary for its sector, in one sentence. */
+export function fixedScaleSentence(text: string | null, higherIsBetter: boolean): string | null {
+  const s = fixedScale(text);
+  return s && `Our score also asks: is it ${higherIsBetter ? 'high' : 'low'} on a fixed scale? ${s.strong} is.`;
+}
