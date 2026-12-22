@@ -127,3 +127,12 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** screenshots of the product; or the usual rows of features, user counts and testimonials.
 - **Why:** it shows the product's idea in one look, and we have no user counts or testimonials to show honestly.
 - **To undo:** "Switch to the classic look" brings the old front page back.
+
+### 17. A second course, beside the first and not after a lock
+- **Chosen:** "After your first buy", seven lessons on results, reviewing, selling, funds, small companies, IPOs and scams.
+  Anyone can open it. It moves to the top of the Course page once the first is finished. Each course keeps its own
+  progress, and "the course" on the home and front pages still means the first nine.
+- **Other options:** one course of sixteen lessons, which would have un-finished it for people who had finished; or
+  locking the second.
+- **Why:** nobody loses progress, and someone who already owns shares can start where they need to.
+- **Facts:** every rule and figure is listed with its source in `docs/course-sources.md`.

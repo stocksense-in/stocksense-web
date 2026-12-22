@@ -18,7 +18,7 @@ export interface Route {
 export const ROUTES: Route[] = [
   { path: '/', title: `${SITE_NAME}: ${TAGLINE}`, description: DESCRIPTION, priority: 1 },
   { path: '/course', title: 'Learn to invest: a free course for beginners',
-    description: 'Nine short lessons from why to invest to your first trade: demat accounts, how orders and charges work, reading a company, SIPs, mistakes to avoid and taxes, with quizzes.', priority: 0.9 },
+    description: 'Nine short lessons from why to invest to your first trade: demat accounts, how orders and charges work, reading a company, SIPs, mistakes to avoid and taxes, with quizzes. Then seven more for after your first buy.', priority: 0.9 },
   { path: '/goals', title: 'Goal planner: how much SIP you need',
     description: 'What your goal will cost, the monthly SIP to reach it, the split between shares, bonds and gold for your horizon, and which kinds of mutual fund fit. With what SIPs into NIFTY 50 really returned.', priority: 0.9 },
   { path: '/invest', title: 'How to invest an amount: funds and stocks for your money',
