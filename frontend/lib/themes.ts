@@ -35,7 +35,7 @@ export function shareWords(m: Pick<ThemeCompany, 'share' | 'near' | 'evidence'> 
     // An annual report lists products line by line, and only lines that are clearly the theme are added up.
     const report = !m.evidence.some(e => e.kind === 'share' && e.source.startsWith('Earnings call'));
     return report
-      ? { main: `At least ${pct(m.share)} of sales`, sub: 'From the products it lists in its annual report' }
+      ? { main: `At least ${pct(m.share)} of sales`, sub: 'Products its annual report names for this. More may be listed under other names' }
       : { main: `About ${pct(m.share)} of sales`, sub: 'Said in an earnings call, for the period it covers' };
   }
   const industry = m.stock.industry;

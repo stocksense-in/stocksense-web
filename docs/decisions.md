@@ -233,7 +233,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** no brokerage, no broker's fee for selling intraday shares, and no closing auction in the rehearsal. Pay later is
   explained, not offered.
 
-### Themes list companies by their own filings, not by a label
+### 26. Themes list companies by their own filings, not by a label
 - **Chosen:** nine themes, each explained with what usually goes wrong. A company is in one only when its own filing shows
   work won or done there, or states the share of sales. The page quotes, dates and links it. Smallest come first, which is
   said to be an order and not a ranking, and the risks stand above the small companies (decision 14).
