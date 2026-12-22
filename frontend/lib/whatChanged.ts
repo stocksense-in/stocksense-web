@@ -325,12 +325,12 @@ function checkItems(c: Company, snap: Snap | undefined, checks: Check[] | undefi
 /** What a date means, and what an owner might do about it. */
 function dateWords(kind: string, who: Who[], past: boolean): { means: string; todo: string; nothing: boolean } {
   const own = who.includes('own'), practice = who.includes('practice');
-  const free = practice ? ' Practice doesn’t add the new shares, so your practice position will look as if it fell.' : '';
+  const free = practice ? ' Practice adds the new shares for you.' : '';
   switch (kind) {
     case 'dividend': return {
       means: 'The ex-date decides who is paid: people who held the share before it. The price usually starts that day lower by about the dividend, so it isn’t extra money.',
       todo: own ? (past ? 'Nothing to do. If you held it before that day, the company pays into the bank account linked to your demat account.' : 'Nothing to do. If you already hold it, the money comes by itself.')
-        : practice ? 'Nothing to do. Practice doesn’t add dividends to your cash.' : NOTHING,
+        : practice ? 'Nothing to do. Practice adds it to your virtual cash if you held the share before that day.' : NOTHING,
       nothing: true,
     };
     case 'bonus': case 'split': return {
