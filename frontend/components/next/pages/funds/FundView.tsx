@@ -149,7 +149,7 @@ function Measures({ f, median, tracker }: { f: FundDetail; median: Medians | nul
             <h2>{x.label}<InfoTip term={x.label}>{x.means}{x.reading.text ? <><br /><br />{minus(x.reading.text)}</> : null}</InfoTip></h2>
             <p className="fd-value">{value == null ? missing(f, x.needs) : show(value)}{value != null && x.per ? <span> {x.per}</span> : null}</p>
             {value != null && s ? <Meter label={`${x.label}${typical === null ? '' : `, typical fund ${show(typical)}`}`} value={value} {...s} format={v => minus(pct(v, Math.abs(v) % 1 ? x.digits || 1 : 0))} /> : null}
-            <p>{inShort(x.m, x.reading.tone) ?? (value == null ? 'It needs a longer record.' : tracker ? 'No typical figure for this index' : 'Nothing to compare it with')}{typical === null ? '' : <span className="fd-typical"> Typical fund: {show(typical)}</span>}</p>
+            <p>{inShort(x.m, x.reading.tone) ?? (value == null ? 'It needs a longer record.' : x.m === 'max_drawdown' && typical !== null ? 'Barely falls, like others of its kind' : tracker ? 'No typical figure for this index' : 'Nothing to compare it with')}{typical === null ? '' : <span className="fd-typical"> Typical fund: {show(typical)}</span>}</p>
             {x.more ? <p className="nx-note">{x.more}</p> : null}
           </div>
         );

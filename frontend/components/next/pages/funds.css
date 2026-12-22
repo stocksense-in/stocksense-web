@@ -3,6 +3,7 @@
   .fp { --nx-gap: var(--nx-5); }
   .fp-search { max-width: 560px; }
   .fp-back { margin-bottom: var(--nx-2); font-size: var(--nx-t-sm); color: var(--nx-ink-2); a { display: inline-flex; align-items: center; gap: var(--nx-1); min-height: 28px; &:hover { color: var(--nx-ink); text-decoration: underline; text-underline-offset: 3px; } svg { rotate: 180deg; margin-left: -4px; flex-shrink: 0; } } }
+  .fp-back + .nx-pagehead { flex-wrap: nowrap; align-items: flex-start; }
   .fp-title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .fp-prev svg { rotate: 180deg; }
   .fp-h2 { margin-bottom: var(--nx-3); font-size: var(--nx-t-lg); }

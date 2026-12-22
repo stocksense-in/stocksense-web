@@ -66,16 +66,16 @@ export function FundsPage() {
   // Old rows stay, dimmed, while the same list is sorted or paged.
   const rows = result && (!listing || (result.data && sameList(result.key, lkey))) ? result.data : undefined;
 
-  // The open fund, or the one pinned on top of the list it is compared in.
+  // The open fund, or the one pinned on top of the list it is compared in. Kept, so going back finds the pinned one in place.
   const wanted = view.code ?? view.with;
-  const [loaded, setLoaded] = useState<{ code: number; data: FundDetail | 'unknown' | null } | null>(null);
+  const [loaded, setLoaded] = useState<Record<number, FundDetail | 'unknown' | null>>({});
   useEffect(() => {
     if (!wanted) return;
     const ctl = new AbortController();
-    loadFund(wanted, ctl.signal).then(data => { if (!ctl.signal.aborted) setLoaded({ code: wanted, data }); });
+    loadFund(wanted, ctl.signal).then(data => { if (!ctl.signal.aborted) setLoaded(all => ({ ...all, [wanted]: data })); });
     return () => ctl.abort();
   }, [wanted, attempt]);
-  const got = loaded?.code === wanted ? loaded?.data : undefined;
+  const got = wanted ? loaded[wanted] : undefined;
   const fund = got && got !== 'unknown' ? got : null;
 
   const go = useCallback((v: OpenView, how: 'push' | 'replace') => router[how](at(v), { scroll: false }), [router]);
@@ -144,7 +144,7 @@ export function FundsPage() {
               sub={known ? `${known.category}, direct plan, growth option` : undefined}
               action={known ? <IconButton icon="share" label="Share this fund" onClick={() => share(known.name)} /> : undefined} />
             {fund ? <FundView key={fund.code} fund={fund} compareHref={at(compare)} />
-              : got === null ? <Card><ErrorState title="We couldn’t load this fund" onRetry={() => { setLoaded(null); retry(); }}>Your saved data is safe. Check your connection and try again.</ErrorState></Card>
+              : got === null ? <Card><ErrorState title="We couldn’t load this fund" onRetry={() => { setLoaded({}); retry(); }}>Your saved data is safe. Check your connection and try again.</ErrorState></Card>
               : <FundSkeleton />}
           </>
         )}

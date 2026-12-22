@@ -20,8 +20,8 @@ export const SORT_NAMES: Record<Sort, string> = {
 /** One-year returns mislead, so they are offered only when a link already asks for them. */
 export const SORT_CHOICES: Sort[] = ['rolling_3y_beat_pct', 'return_3y', 'return_5y', 'max_drawdown', 'volatility', 'age_years', 'name'];
 
-/** Signs as real minus signs, for figures read next to words. */
-export const minus = (s: string) => s.replace('-', '−');
+/** Signs as real minus signs, for figures read next to words; a fall that rounds to nothing has no sign. */
+export const minus = (s: string) => s.replace(/^-(?=0(\.0+)?%)/, '').replace(/-(?=[\d.])/g, '−');
 
 /** What to say when a figure is missing: too short a history, or simply not in the data. */
 export function missing(f: Pick<FundSummary, 'age_years'>, needsYears: number): string {
