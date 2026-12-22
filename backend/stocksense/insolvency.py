@@ -232,6 +232,9 @@ def decide(filings: list[Filing], today: date) -> dict | None:
         elif s == "petition" and not open_ and state != "plan":
             state, by = "petition", f
     age = (today - by.day).days if by else None
+    # A case that was read as ended and then went on, or one before it: the start we have isn't the first word of it.
+    if since and any(f.day < since and f.signal in ("running", "admitted", "liquidation") for f in filings):
+        since = None
 
     def out(status: str, level: str, why: str | None, f: Filing, start: date | None = None) -> dict:
         return {"status": status, "level": level, "why": why, "since": start.isoformat() if start else None,

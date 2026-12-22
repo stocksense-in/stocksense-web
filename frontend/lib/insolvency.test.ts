@@ -9,9 +9,9 @@ const c = (o: Partial<InsolvencyCase>): InsolvencyCase => ({ status: 'in_insolve
 test('insolvency says who runs it, since when, and where shareholders stand', () => {
   const w = caseWords(c({}))!;
   assert.equal(w.tag, 'In insolvency');
-  assert.match(w.text, /first told the exchange on 18 June 2025/);
+  assert.match(w.text, /first filing we found about it is from 18 June 2025/);
   assert.match(w.text, /often get little or nothing/);
-  assert.doesNotMatch(caseWords(c({ since: null }))!.text, /first told/);
+  assert.doesNotMatch(caseWords(c({ since: null }))!.text, /first filing/);
 });
 
 test('only a running case or liquidation is stated as a fact', () => {

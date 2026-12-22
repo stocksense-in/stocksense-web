@@ -22,7 +22,7 @@ const ASK = 'Someone it owes money to can ask a tribunal to start insolvency.';
 /** The words for one case, or null when there is nothing to say. */
 export function caseWords(c: InsolvencyCase | null | undefined): CaseWords | null {
   if (!c) return null;
-  const first = c.since ? ` It first told the exchange on ${caseDay(c.since)}.` : '';
+  const first = c.since ? ` The first filing we found about it is from ${caseDay(c.since)}.` : '';
   const on = caseDay(c.date);
   switch (c.status) {
     case 'in_insolvency':

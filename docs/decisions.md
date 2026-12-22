@@ -275,7 +275,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   when the ex-dates load again). What I own needs a purchase date, and works out nothing without one.
 - **Limits:** no surcharge, exit loads, losses from earlier years or unused tax-free income. Shares that came from a demerger keep their old cost, as in the rest of Practice.
 
-### Companies in insolvency say so first, by their own filings
+### 29. Companies in insolvency say so first, by their own filings
 - **Chosen:** a company whose filings show an insolvency manager or its lenders' committee at work carries a warning above everything else on its
   page, with the filing, and a mark on every list. It isn't in "Fits my profile", the plan's shares or a theme's main list. In Practice the
   warning comes before the order and doesn't block it. The screener and search still find it.

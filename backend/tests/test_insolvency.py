@@ -150,3 +150,14 @@ def test_a_note_changes_nothing_but_the_line():
     c = _client("note", "petition")
     assert c.get("/stocks/INFY").json()["score"]["value"] is not None
     assert "INFY" in [s["symbol"] for s in c.get("/stocks", params={"ideas": True, "page_size": 200}).json()["results"]]
+
+
+def test_no_start_date_when_an_earlier_filing_already_spoke_of_the_case():
+    def at(day, signal):
+        return ins.Filing(date.fromisoformat(day), signal, "Meeting of the Committee of Creditors", None)
+    fresh = [at("2026-05-01", "running"), at("2026-12-01", "running")]
+    today = date(2026, 12, 22)
+    assert ins.decide(fresh, today)["since"] == "2026-05-01"
+    # Educomp: the lenders met from 2017, one filing read as an ending, and then the case went on.
+    found = ins.decide([at("2017-11-01", "running"), at("2020-01-10", "ended"), *fresh], today)
+    assert found["status"] == "in_insolvency" and found["since"] is None
