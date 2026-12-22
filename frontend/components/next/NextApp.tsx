@@ -29,6 +29,7 @@ const PAGES: Record<Page, PageView> = {
   compare: dynamic(() => import('./pages/ComparePage').then(m => m.ComparePage)),
   changes: dynamic(() => import('./pages/ChangesPage').then(m => m.ChangesPage)),
   crash: dynamic(() => import('./pages/CrashPage').then(m => m.CrashPage)),
+  order: dynamic(() => import('./pages/FirstOrderPage').then(m => m.FirstOrderPage)),
   geo: dynamic(() => import('./pages/GeoPage').then(m => m.GeoPage)),
 };
 

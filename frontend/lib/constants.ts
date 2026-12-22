@@ -19,6 +19,7 @@ export const PAGE_TITLES: Record<Page, string> = {
   compare: 'Compare Companies',
   changes: 'What Changed',
   crash: 'Live Through a Crash',
+  order: 'Your First Real Order',
 };
 
 export type NavSection = 'Core' | 'Plan' | 'Intelligence' | 'Learning';

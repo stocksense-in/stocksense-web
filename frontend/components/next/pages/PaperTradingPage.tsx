@@ -102,6 +102,7 @@ export function PaperTradingPage() {
             </Card>
           </>
         ) : <FirstTime quotes={quotes} offline={offline} onPick={s => setDraft(newDraft('BUY', s))} onSearch={buyMore} onFund={buyFund} />}
+        <p className="pt-lesson">Thinking of real money? <Link href="/first-order" className="nx-text-link">Rehearse a broker’s order screen</Link> first.</p>
       </div>
       <div className="pt-bar"><Button onClick={buyFund}>Buy a fund</Button><Button variant="primary" disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div>
 

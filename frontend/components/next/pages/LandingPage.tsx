@@ -7,6 +7,7 @@ import { LESSONS, totalMinutes } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
 import { INFLATION, plan, RATES, type Goal } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
+import { useFirstOrder } from '@/lib/firstOrderStore';
 import { useHoldings } from '@/lib/holdingsStore';
 import { inWords } from '@/lib/inr';
 import { next, steps } from '@/lib/journey';
@@ -35,9 +36,10 @@ function useReturning(): { step: ReturnType<typeof next> } | null {
   const { portfolio } = usePaperPortfolio();
   const { state: holdings } = useHoldings();
   const { list } = useWatchlist();
+  const [order] = useFirstOrder();
   const all = steps({
     lessonsDone: progress.done.length, lessonsTotal: LESSONS.length, goals: goals?.goals.length ?? 0,
-    profile: profile !== null, paperTrades: tradeCount(portfolio), watched: list.length,
+    profile: profile !== null, paperTrades: tradeCount(portfolio), watched: list.length, rehearsals: order?.tries ?? 0,
   });
   const saved = progress.done.length > 0 || goals !== null || profile !== null || portfolio !== null || holdings !== null || list.length > 0;
   return saved ? { step: next(all) } : null;

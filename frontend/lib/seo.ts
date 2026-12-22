@@ -49,6 +49,8 @@ export const ROUTES: Route[] = [
     description: 'What P/E, return on equity, debt to equity, margins, promoter holding and growth mean, and what is healthy for each kind of business.', priority: 0.6 },
   { path: '/crash', title: 'Live through a stock market crash',
     description: 'Put an amount into a real fall in Indian shares and decide at each step whether to hold, sell or add, without knowing what comes next. Then see what your choices cost or made.', priority: 0.8 },
+  { path: '/first-order', title: 'Your first real share order, rehearsed',
+    description: 'Practise on a broker’s order screen: market or limit, delivery or intraday. See what each choice costs in rupees, when the shares arrive and what the contract note says.', priority: 0.8 },
   { path: '/geopolitics-engine', title: 'Geopolitics and Indian sectors',
     description: 'Which sectors today’s world news touches, and what those sectors did after similar events since 2012, with ranges and sample sizes.', priority: 0.5 },
   { path: '/dashboard', title: 'Market dashboard', description: 'Indices, sector moves, market breadth, the economy and your next step.', priority: 0.5 },

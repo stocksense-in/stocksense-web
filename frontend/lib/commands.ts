@@ -25,6 +25,7 @@ export const PAGE_COMMANDS: PageCommand[] = [
   { page: 'course', codes: ['COURSE', 'START'], label: 'Learn to invest', words: 'course lessons beginner start' },
   { page: 'learn', codes: ['LEARN', 'HELP'], label: 'Learn the metrics', words: 'pe roe debt margin healthy range' },
   { page: 'crash', codes: ['CRASH'], label: 'Live through a crash', words: 'fall panic selling simulator market history hold' },
+  { page: 'order', codes: ['ORDER'], label: 'Your first real order', words: 'broker buy share market limit delivery intraday demat contract note rehearse' },
   { page: 'geo', codes: ['GEO'], label: 'World news', words: 'geopolitics engine crude oil war rupee' },
   { page: 'rhp', codes: ['RHP'], label: 'Check a prospectus', words: 'scanner drhp rhp red flags upload pdf' },
 ];

@@ -6,6 +6,7 @@ import { ALERT_LABEL, api, fmtCrore, fmtNum, timeAgo } from '@/lib/api';
 import { companyHref } from '@/lib/company';
 import { LESSONS } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
+import { useFirstOrder } from '@/lib/firstOrderStore';
 import { useGoals } from '@/lib/goalsStore';
 import { INDICES, loadIndices, pricesTaken } from '@/lib/indices';
 import { doneCount, next, steps } from '@/lib/journey';
@@ -96,16 +97,17 @@ function NextStep() {
   const { profile } = useProfile();
   const { portfolio } = usePaperPortfolio();
   const { list } = useWatchlist();
+  const [order] = useFirstOrder();
   const all = steps({
     lessonsDone: progress.done.length, lessonsTotal: LESSONS.length, goals: goals?.goals.length ?? 0,
-    profile: profile !== null, paperTrades: tradeCount(portfolio), watched: list.length,
+    profile: profile !== null, paperTrades: tradeCount(portfolio), watched: list.length, rehearsals: order?.tries ?? 0,
   });
   const now = next(all);
   return (
     <Card tone="brass" aria-labelledby="next-step">
       <div className="hp-next">
         <div>
-          <p className="hp-next-count">{now ? `Your next step, ${doneCount(all)} of ${all.length} done` : 'All five steps done'}</p>
+          <p className="hp-next-count">{now ? `Your next step, ${doneCount(all)} of ${all.length} done` : `All ${all.length} steps done`}</p>
           <h2 id="next-step">{now ? now.title : 'You’re set up'}</h2>
           <p>{now ? now.why : 'Keep practising, look at your goals once a month, and read a company’s analysis before every real purchase.'}</p>
           {now ? <ButtonLink href={PATHS[now.page]} variant="primary" iconEnd="arrow-right">{now.action}</ButtonLink> : null}
