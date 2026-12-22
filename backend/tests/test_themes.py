@@ -1,0 +1,218 @@
+"""Which filings put a company in a theme, and which only look as if they do. Most cases are real NSE summaries."""
+import gzip
+import json
+from datetime import date
+
+import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
+
+from conftest import PRICES, ROWS
+from stocksense import themes as th
+from stocksense.api import create_app
+from stocksense.lake import Lake
+from stocksense.market import MarketData
+
+TODAY = date(2026, 12, 22)
+
+
+def kind(theme: str, text: str, industry: str, *names: str) -> str | None:
+    found = th.judge(th.BY_ID[theme], th.words(text), industry, th.name_mask(*names))
+    return found[0] if found else None
+
+
+@pytest.mark.parametrize(("theme", "text", "industry", "expected"), [
+    ("defence", "ACE Limited has informed the Exchange regarding a press release dated February 20, 2025, titled \"ACE Ltd Secures Rs. 420 Crore Contract from Ministry of Defence\".",
+     "Farm & Heavy Construction Machinery", "order"),
+    ("railways", "receipt of order worth Rs. 3.65 Crores (incl. taxes) from West Central Railway", "Railroads", "order"),
+    ("power-grid", "Capacity addition of Medium Power Transformers", "Electrical Equipment & Parts", "making"),
+    ("solar-wind", "Commissioning of 400 MW Solar Photovoltaic Cell facility at Maheeshwaram, Telangana", "Solar", "making"),
+    ("ev-batteries", "Bagging of order for 2,400 Electric Buses", "Farm & Heavy Construction Machinery", "order"),
+    ("data-centres", "Receipt of Significant Order for Supply of dry-type Shunt Reactors for a hyperscale data centre project in Finland", "Electrical Equipment & Parts", "order"),
+    ("water", "Water Infrastructure contract: wins Rs.2,917 Cr order for water supply in JV", "Engineering & Construction", "order"),
+    ("contract-pharma", "Inaugurates Large-Scale Biologics Contract Manufacturing Facility", "Drug Manufacturers - General", "making"),  # not a contract won
+    ("cables", "Production Commencement of Low Tension Power Cables", "Aluminum", "making"),
+])
+def test_work_won_or_done_counts(theme, text, industry, expected):
+    assert kind(theme, text, industry) == expected
+
+
+@pytest.mark.parametrize(("theme", "text", "industry"), [
+    ("defence", "press release titled \"TCS Expands Partnership with SPARSH, India's Pension System for Defence Personnel, wins contract\"", "Information Technology Services"),
+    ("defence", "Mamaearth strengthens offline presence through supply to canteens under Ministry of Defence nationwide", "Household & Personal Products"),
+    ("defence", "Execution of Contract with HAL Offshore Limited for Charter Hire of Vessel", "Marine Shipping"),
+    ("defence", "GST demand order passed on supplies to Ministry of Defence", "Aerospace & Defense"),
+    ("railways", "Bags an Order of 2.58 MW Solar Rooftop Project from South Eastern Railway", "Electrical Equipment & Parts"),
+    ("railways", "Exclusive advertising rights contract for key metro stations", "Advertising Agencies"),
+    ("solar-wind", "Commissioned a captive solar power plant of 5 MW", "Electrical Equipment & Parts"),
+    ("solar-wind", "Commissions 4.8 MW Solar Power Plant to Cut Energy Costs", "Metal Fabrication"),
+    ("solar-wind", "The company has received Purchase orders worth Rs. 15,38,34,500 from INOX Solar Limited", "Electrical Equipment & Parts"),
+    ("ev-batteries", "Signs MoU to set up a lithium-ion battery plant", "Auto Parts"),
+    ("ev-batteries", "EV/EBITDA multiple and production update", "Auto Parts"),
+    ("ev-batteries", "Letter of Award for Energy Storage Capacity from Pumped Hydro Storage Plant", "Utilities - Renewable"),
+    ("data-centres", "Launches AI Platform to Optimize Power Generation Amid Surging Demand from Data Centers", "Specialty Industrial Machinery"),
+    ("water", "L-1 bidder for Gauge conversion of track including water supply arrangement", "Engineering & Construction"),
+    ("cables", "receives fresh order for construction and supply of Cable Stayed Bridge", "Electrical Equipment & Parts"),
+])
+def test_the_word_alone_does_not(theme, text, industry):
+    assert kind(theme, text, industry) is None
+
+
+def test_a_companys_own_name_is_not_a_subject():
+    names = "Texmaco Rail & Engineering Limited"
+    assert kind("railways", "Texmaco Rail & Engineering Limited wins an order for steel bridges", "Railroads", names) is None
+    assert kind("railways", "Texmaco Rail & Engineering Limited wins an order for 200 wagons", "Railroads", names) == "order"
+
+
+def test_words_drops_the_exchanges_wrapping():
+    assert th.words("KEC International Limited has informed the Exchange regarding a press release dated November 18, 2026, titled \"KEC wins Orders of &#8377;2,872 crore\".") == "KEC wins Orders of ₹2,872 crore"
+    assert th.words(None) == ""
+
+
+BRSR = """business activities (accounting for 90% of the turnover)
+17. Products/Services sold by the entity (accounting for 90% of the entity's Turnover):
+S. No. Product/Service NIC Code % of total Turnover contributed
+1. Dozers/ Dump Trucks/ Excavators 28243 41%
+2. Metro Cars/ Maintenance equipment 30202 24%
+3. Motors, Drives, Railway Signalling, Compressors 27103 35%
+III. Operations
+18. Number of locations where plants are situated: 12 45%
+"""
+
+
+def test_share_of_sales_from_the_annual_report():
+    rows = th.product_table(BRSR)
+    assert [p for _, p in rows] == [41, 24, 35]
+    # The third line lumps signalling with more of other things, so its 35% isn't claimed for railways
+    assert th.share_in_report(th.BY_ID["railways"], rows) == (24, "Metro Cars/ Maintenance equipment: 24% of turnover")
+    assert th.share_in_report(th.BY_ID["water"], rows) is None
+    assert th.product_table(BRSR.replace("41%", "91%")) == []  # doesn't add up: misread, so not used
+    assert th.product_table("Our products and services") == []
+
+
+def test_what_a_call_says():
+    def call(text, industry="Drug Manufacturers - General"):
+        return th.from_call("X", industry, ["Moderator: Good day.", text], TODAY, "l")
+
+    e = call("Thank you. The CRDMO business contributed 81.5% of the revenues. Next slide.")["contract-pharma"]
+    assert (e.kind, e.share, e.source) == ("share", 81.5, "Earnings call, page 2")
+    assert call("About 21% of our revenue came from aerospace and defence.", "Specialty Industrial Machinery")["defence"].share == 21
+    assert call("Our CDMO business grew 20% this quarter.")["contract-pharma"].kind == "says"
+    assert call("We expect the CDMO business will be 50% of our revenue by FY30.") == {}
+    assert call("Will your CDMO business be 50% of our revenue?") == {}
+
+
+def ev(kind="order", day=date(2026, 5, 1), share=None, vague=False, quote="q"):
+    return th.Evidence(kind, day, quote, "l", "Filing with NSE", share, vague)
+
+
+def test_how_much_evidence_is_enough():
+    rail = th.BY_ID["railways"]
+    assert th.belongs(rail, [ev()], "Railroads")                                  # the industry is the theme
+    assert th.belongs(rail, [ev()], "Engineering & Construction")                 # a neighbour, with an order
+    assert not th.belongs(rail, [ev(vague=True)], "Engineering & Construction")   # only the customer is a railway
+    assert not th.belongs(rail, [ev()], "Conglomerates")                          # anyone else needs two
+    assert th.belongs(rail, [ev(), ev(day=date(2026, 6, 1))], "Conglomerates")
+    assert th.belongs(rail, [ev("share", share=24)], "Conglomerates")
+    assert not th.belongs(rail, [ev("share", share=1.5)], "Conglomerates")
+    assert not th.belongs(rail, [ev(), ev(day=date(2026, 6, 1))], "Banks - Regional")
+    assert not th.belongs(rail, [], "Railroads")
+
+
+def test_show_puts_the_stated_share_first_and_keeps_two():
+    shown = th.show([ev("says"), ev("order", quote="wins ₹12 crore order"), ev("making"), ev("share", share=24)])
+    assert [e.kind for e in shown] == ["share", "order"]
+
+
+def test_typical_pe_leaves_out_losses_and_small_groups():
+    assert th.typical_pe([10, 20, 30, 40, 50, None, -5]) == {"median": 30, "counted": 5, "without": 2}
+    assert th.typical_pe([10, 20, None])["median"] is None
+
+
+STOCKS = {"JWAGON": {"name": "Jupiter Wagons Limited", "industry": "Railroads"}, "BANKCO": {"name": "Bank Co Limited", "industry": "Banks - Regional"},
+          "PARENT": {"name": "Parent Telecom Limited", "industry": "Telecom Services"}, "CHILD": {"name": "Child Telecom Limited", "industry": "Telecom Services"}}
+
+
+def test_write_from_the_lake(tmp_path):
+    lake = Lake(tmp_path / "lake").ensure()
+    lake.write_parquet(pd.DataFrame([
+        {"symbol": s, "company": c, "category": cat, "summary": text, "attachment": "https://nsearchives.nseindia.com/corporate/a.pdf", "date": pd.Timestamp(d)}
+        for s, c, cat, text, d in [
+            ("OLDWAGON", "Jupiter Wagons Limited", "Press Release", "Jupiter Wagons secures order for 2,583 wagons from the Ministry of Railways", "2026-10-29"),
+            ("JWAGON", "Jupiter Wagons Limited", "Copy of Newspaper Publication", "Order for wagons from Indian Railways", "2026-10-30"),
+            ("BANKCO", "Bank Co Limited", "Press Release", "Bank wins contract for salary accounts of Indian Railways", "2026-10-29"),
+        ]]), "announcements", date_col="date")
+    lake.write_table(pd.DataFrame([{"traded_symbol": "OLDWAGON", "current_symbol": "JWAGON"}]), "symbol_map")
+    calls = []
+    for symbol in ("PARENT", "CHILD"):  # one call, filed by both
+        path = lake.raw / "nse_transcripts" / "2026-11-12" / f"{symbol}_1.pages.json.gz"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with gzip.open(path, "wt", encoding="utf-8") as f:
+            json.dump(["Our data center business grew 40% this year."], f)
+        calls.append({"symbol": symbol, "file": f"2026-11-12/{path.name}", "filed": pd.Timestamp("2026-11-12"), "attachment": "u", "is_call": True})
+    lake.write_table(pd.DataFrame(calls), "transcripts")
+
+    doc = th.write(lake, tmp_path / "themes.json", TODAY, STOCKS)
+    assert json.loads((tmp_path / "themes.json").read_text(encoding="utf-8")) == doc
+    members = {t["id"]: t["companies"] for t in doc["themes"]}
+    assert [c["symbol"] for c in members["railways"]] == ["JWAGON"] and members["railways"][0]["filings"] == 1  # renamed; newspaper copy not read
+    assert members["railways"][0]["evidence"][0]["link"] == "a.pdf"
+    assert members["data-centres"] == []  # whose business is it? The transcript doesn't say
+
+
+def test_refuses_the_small_snapshot(monkeypatch):
+    monkeypatch.setattr(MarketData, "stocks", lambda self: [])
+    with pytest.raises(RuntimeError, match="database wasn't reached"):
+        th.stock_index()
+
+
+def member(symbol, share=None):
+    return {"symbol": symbol, "near": False, "filings": 1, "latest": "2026-05-01", "share": share,
+            "evidence": [{"kind": "order", "date": "2026-05-01", "quote": "wins order", "source": "Filing with NSE", "link": "a.pdf"}]}
+
+
+DOC = {"generated_at": "2026-12-22T10:00:00+00:00", "since": "2023-12-23", "source": "Filings", "left_out": [{"name": "Chips", "why": "Plans only"}],
+       "themes": [{"id": "railways", "name": "Railways", "line": "l", "what": "w", "why": "y", "wrong": [{"title": "t", "text": "x"}], "counts": "c",
+                   "companies": [member("INFY", 24), member("GONE"), member("NOPRICE"), member("TINYCO"), member("NOTLISTED")]}]}
+
+
+@pytest.fixture
+def client():
+    events = {"companies": {"TINYCO": {"counts": {"warning": 2}}}}
+    return TestClient(create_app(market=MarketData(rows=ROWS, price_rows=PRICES), headlines=lambda: [], themes=lambda: DOC, events=lambda: events))
+
+
+def test_themes_api(client):
+    body = client.get("/themes").json()
+    theme = body["themes"][0]
+    assert (theme["companies"], theme["stated"]) == (3, 1)  # stale and unknown symbols are left out
+    assert theme["smaller"] >= 1 and theme["pe"]["median"] is None  # too few to call typical
+    assert body["market_pe"]["median"] and body["left_out"][0]["name"] == "Chips"
+
+
+def test_theme_detail_puts_smaller_companies_first(client):
+    body = client.get("/themes/railways").json()
+    symbols = [m["stock"]["symbol"] for m in body["members"]]
+    assert symbols.index("TINYCO") < symbols.index("INFY") and "GONE" not in symbols
+    tiny = body["members"][symbols.index("TINYCO")]
+    assert tiny["red_flags"] == 2 and tiny["evidence"][0]["link"].startswith("https://nsearchives.nseindia.com/")
+    assert client.get("/themes/nope").status_code == 404
+    assert client.get("/stocks/INFY").json()["themes"] == [{"id": "railways", "name": "Railways"}]
+    assert client.get("/stocks/TCS").json()["themes"] == []
+
+
+def test_themes_api_without_the_file():
+    c = TestClient(create_app(market=MarketData(rows=ROWS, price_rows=PRICES), headlines=lambda: [], themes=lambda: None))
+    assert c.get("/themes").json()["themes"] == [] and c.get("/themes/railways").status_code == 404
+
+
+def test_the_published_file():
+    """backend/data/themes.json: every company has evidence with a date and a link, and every theme its words."""
+    doc = json.loads(th.OUTPUT.read_text(encoding="utf-8"))
+    assert [t["id"] for t in doc["themes"]] == [t.id for t in th.THEMES] and th.OUTPUT.stat().st_size < 400_000
+    for t in doc["themes"]:
+        assert len(t["companies"]) >= 8 and t["what"] and t["why"] and len(t["wrong"]) == 3
+        for c in t["companies"]:
+            assert 1 <= len(c["evidence"]) <= 2 and all(e["date"] and e["quote"] and e["link"] for e in c["evidence"]), (t["id"], c["symbol"])
+        text = " ".join([t["name"], t["line"], t["what"], t["why"], t["counts"]]).lower()
+        assert not any(w in text for w in ("best ", "recommended", "top pick"))
