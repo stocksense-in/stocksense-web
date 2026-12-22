@@ -135,4 +135,5 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** a points total or a "winner"; or bare figures with no reading at all.
 - **Why:** a total hides that a bank's figures and a factory's don't measure the same thing, and reads like a tip.
 - **Also:** sales growth is worked out from the results each company filed, in rupees. The ready-made figure behind the
-  score is in dollars for companies such as Infosys (3.4% a year against 6.8%), which would have put the wrong one ahead.
+  score comes from Yahoo and can be far off (Infosys 3.4% a year against 6.8% filed, most likely from its dollar accounts),
+  which would have put the wrong company ahead.
