@@ -223,7 +223,7 @@ function Spread({ rs, m, cash, whole, gaps, plan, loading, c }: {
     { part: 'equity', name: 'Shares', have: m.stocks + m.equityFunds }, { part: 'debt', name: 'Bonds and cash', have: m.debtFunds + m.cash }, { part: 'gold', name: 'Gold', have: m.gold },
   ].map(p => ({ ...p, share: p.have / whole, gap: gaps.find(g => g.part === p.part) })).filter(p => p.have > 0 || p.gap?.target);
   const sector = sectorShares(rs, whole)[0];
-  const notes = rs.flatMap(r => { const f = r.kind === 'fund' ? c.funds[Number(r.key)] : null; const n = f && fundSplit(f).note; return n ? [{ name: r.label, note: n }] : []; });
+  const notes = rs.flatMap(r => { const f = r.kind === 'fund' ? c.funds[Number(r.key)] : null; const n = f ? fundSplit(f).note : f === null && r.value != null ? 'Its details didn’t load, so it’s counted as half shares and half bonds.' : null; return n ? [{ name: r.label, note: n }] : []; });
   return (
     <Card className="cu-spread">
       <SectionHeader title="How it’s spread" />
