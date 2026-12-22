@@ -44,6 +44,9 @@ OUTPUT = DATA_DIR / "events.json"
 WINDOW_DAYS = 365        # announcements kept from the past year
 PER_COMPANY = 8          # announcements per company (warnings always make the cut)
 INSIDER_DAYS = 730       # insider trades over two years
+# Bought or sold on the exchange too, but no sign of what insiders think of the share: Bajaj Finance's
+# debentures at Rs 1 lakh each came to a "purchase" of Rs 300 crore. Units of a REIT or InvIT are its shares.
+NOT_SHARES = r"(?i)debenture|bond|preference|warrant|rights|government|loan"
 INSIDER_TRADES = 6       # most recent insider trades listed
 TITLE_CHARS = 160
 RUPEES_PER_CRORE = 1e7
@@ -172,6 +175,8 @@ def insider_trades(df: pd.DataFrame) -> tuple[dict[str, dict], str | None]:
     last = df["day"].max()
     df = df[df["person_category"].isin(INSIDERS) & df["mode"].isin(SIDES) & df["symbol"].notna()
             & (df["day"] > last - pd.Timedelta(days=INSIDER_DAYS))]
+    if "security_type" in df:
+        df = df[~df["security_type"].fillna("").str.contains(NOT_SHARES)]
     df["side"] = df["mode"].map(SIDES)
     df = df.sort_values("day", ascending=False)
     out = {}
@@ -284,7 +289,7 @@ def write(lake, output: Path = OUTPUT, today: date | None = None) -> dict:
     if "symbol_map" in present:
         symbol = "coalesce(m.current_symbol, i.symbol)"
         renames = "left join symbol_map m on m.traded_symbol = i.symbol and i.date >= m.valid_from and i.date < m.until "
-    ins = (lake.query(f"select {symbol} as symbol, person, person_category, mode, value, pct_after, i.date from insider_trades i {renames}"
+    ins = (lake.query(f"select {symbol} as symbol, person, person_category, security_type, mode, value, pct_after, i.date from insider_trades i {renames}"
                       f"where i.date >= (select max(date) from insider_trades) - interval {INSIDER_DAYS} day")
            if "insider_trades" in present else pd.DataFrame())
     deals = (lake.query("select date, kind, symbol, client, side, quantity, price, value_cr from deals "

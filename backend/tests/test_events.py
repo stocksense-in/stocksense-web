@@ -135,10 +135,18 @@ def test_deals_join_the_company_events():
 
 def test_trades_follow_a_company_to_its_new_symbol(tmp_path):
     lake = Lake(tmp_path)
-    trade = {"person": "A Promoter", "person_category": "Promoters", "mode": "Market Purchase", "value": 1e7, "pct_after": 50.0}
+    trade = {"person": "A Promoter", "person_category": "Promoters", "security_type": "Equity Shares", "mode": "Market Purchase", "value": 1e7, "pct_after": 50.0}
     lake.write_parquet(pd.DataFrame([{**trade, "symbol": "OLDNAME"}]), "insider_trades", day="2026-03-02")
     lake.write_parquet(pd.DataFrame([{**trade, "symbol": "NEWNAME"}]), "insider_trades", day="2026-09-01")
     lake.write_table(pd.DataFrame([{"traded_symbol": "OLDNAME", "valid_from": date(1900, 1, 1), "until": date(2026, 6, 1),
                                     "current_symbol": "NEWNAME"}]), "symbol_map")
     doc = ev.write(lake, tmp_path / "events.json", TODAY)
     assert list(doc["companies"]) == ["NEWNAME"] and doc["companies"]["NEWNAME"]["insiders"]["buys"] == 2
+
+
+def test_debentures_and_warrants_are_not_buying_the_share():
+    kinds = ["Equity Shares", "Debentures", "Warrants", "Convertible preference shares", "Units (REIT)", ""]
+    df = pd.DataFrame([{"symbol": "BAJFINANCE", "person": "A Promoter", "person_category": "Promoters", "security_type": k,
+                        "mode": "Market Purchase", "value": 1e7, "pct_after": 50.0, "date": date(2026, 10, 1)} for k in kinds])
+    trades, _ = ev.insider_trades(df)
+    assert trades["BAJFINANCE"]["buys"] == 3 and trades["BAJFINANCE"]["bought_cr"] == 3.0
