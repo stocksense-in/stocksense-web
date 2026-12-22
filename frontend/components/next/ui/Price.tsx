@@ -16,7 +16,7 @@ export function Change({ pct, digits = 2, period, plain }: {
   return (
     <span className="nx-change" data-dir={plain ? undefined : dir}>
       {flat ? null : <Icon name={dir === 'up' ? 'arrow-up' : 'arrow-down'} size={13} />}
-      <span className="nx-num">{fmtPct(pct, digits, true).replace('-', '−')}</span>
+      <span className="nx-num">{fmtPct(pct, digits, true)}</span>
       {period ? <span style={{ color: 'var(--nx-ink-3)', fontWeight: 400 }}>&nbsp;{period}</span> : null}
     </span>
   );

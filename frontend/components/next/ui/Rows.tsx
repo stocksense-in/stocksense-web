@@ -36,7 +36,7 @@ export function FundRow({ fund: f, years = 3 }: { fund: Pick<FundSummary, 'code'
     <li>
       <Link href={`/funds?code=${f.code}`} className="nx-item">
         <div style={{ minWidth: 0 }}><div className="nx-item-name nx-clip">{f.name}</div><div className="nx-item-sub nx-clip">{f.category}</div></div>
-        <div className="nx-item-end"><div className="nx-num">{fmtPct(r, 1, true).replace('-', '−')}</div><div className="nx-item-sub">{years === 1 ? 'past year' : `a year, ${years} years`}</div></div>
+        <div className="nx-item-end"><div className="nx-num">{fmtPct(r, 1, true)}</div><div className="nx-item-sub">{years === 1 ? 'past year' : `a year, ${years} years`}</div></div>
       </Link>
     </li>
   );

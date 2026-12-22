@@ -14,7 +14,7 @@ export const navText = (v: number) => `₹${v.toLocaleString('en-IN', { minimumF
 /** "+₹150" or "−₹939". */
 export const signed = (v: number) => `${v < 0 ? '−' : '+'}${fmtRupees(Math.abs(v), 0)}`;
 /** "+1.3%" with a real minus sign; small moves keep a second decimal so they don't read as "−0.0%". */
-export const pct = (v: number) => fmtPct(v, Math.abs(v) < 0.1 ? 2 : 1, true).replace('-', '−');
+export const pct = (v: number) => fmtPct(v, Math.abs(v) < 0.1 ? 2 : 1, true);
 
 /** Rupees made or lost, with the arrow, sign and word that colour alone would leave out. */
 export function Gain({ value, percent }: { value: number; percent?: number | null }) {
