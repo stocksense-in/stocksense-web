@@ -81,16 +81,15 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
   }, [wantsNews, symbol]);
 
   const retry = () => { setDetail('loading'); setData(NOTHING); setAttempt(a => a + 1); };
-  const crumbs = [{ label: 'Stock analysis' }];
 
   if (detail === 'loading') return <LoadingPage symbol={symbol} />;
   if (detail === 'offline') {
-    return <><PageHeader title={symbol} crumbs={crumbs} /><Card><ErrorState title="Company data didn’t load" onRetry={retry}>The StockSense server isn’t answering. Your watchlist, goals and lessons still work.</ErrorState></Card></>;
+    return <><PageHeader title={symbol} /><Card><ErrorState title="Company data didn’t load" onRetry={retry}>The StockSense server isn’t answering. Your watchlist, goals and lessons still work.</ErrorState></Card></>;
   }
   if (detail === 'notfound') {
     return (
       <>
-        <PageHeader title="No such company" crumbs={crumbs} />
+        <PageHeader title="No such company" />
         <Card>
           <EmptyState icon="search" title={`Nothing on NSE is listed as “${symbol}”`} actions={<Button size="sm" icon="search" onClick={openSearch}>Find a company</Button>}>
             Search by the company’s name instead. It may also have changed its symbol, or be listed only on BSE.
@@ -113,7 +112,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
 
   return (
     <>
-      <PageHeader title={name} sub={[`${s.symbol} on NSE`, s.sector_label].filter(Boolean).join(', ')} crumbs={crumbs}
+      <PageHeader title={name} sub={[`${s.symbol} on NSE`, s.sector_label].filter(Boolean).join(', ')}
         action={<div className="nx-row"><WatchButton symbol={s.symbol} /><ButtonLink href={practiceHref(s.symbol, null)} variant="primary">Practise buying</ButtonLink></div>} />
       <div className="nx-stack sp">
         {example ? <p className="nx-note sp-example">This is an example company. <button type="button" onClick={openSearch}>Find the one you’re curious about</button></p> : null}
@@ -162,7 +161,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
 function LoadingPage({ symbol }: { symbol: string }) {
   return (
     <>
-      <PageHeader title={symbol} sub="Loading…" crumbs={[{ label: 'Stock analysis' }]} />
+      <PageHeader title={symbol} sub="Loading…" />
       <Loading what={symbol}>
         <div className="sp-top">
           <Card><Skeleton w={180} h={42} /><div style={{ height: 24 }} /><Skeleton h={344} /></Card>

@@ -1,10 +1,12 @@
 // node --test lib/nav.test.ts
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { NAV_BLURBS, navGroups, pageHref, PATHS, TAB_PAGES, type NavEntry } from './nav.ts';
+import { DESTINATIONS, NAV_BLURBS, pageHref, PATHS, placeOf } from './nav.ts';
 import { ROUTES } from './seo.ts';
+import type { Page } from './types';
+
+const PAGES = Object.keys(PATHS) as Page[];
 
 test('every page has an address the site serves', () => {
   const served = new Set(ROUTES.map(r => r.path));
@@ -12,18 +14,32 @@ test('every page has an address the site serves', () => {
   assert.equal(pageHref('analysis', '?s=INFY'), '/analysis?s=INFY');
 });
 
-test('every page in the classic sidebar is in the new menus or on the home link', () => {
-  const src = readFileSync(new URL('./constants.ts', import.meta.url), 'utf8');
-  const items = [...src.matchAll(/\{ id: '(\w+)', icon: '[^']+', label: '([^']+)', section: '(\w+)'/g)]
-    .map(m => ({ id: m[1], label: m[2], section: m[3] }) as NavEntry);
-  assert.ok(items.length >= 15);
-  const groups = navGroups(items, ['Core', 'Plan', 'Intelligence', 'Learning']);
-  const shown = groups.flatMap(g => g.items.map(i => i.id));
-  assert.deepEqual([...shown, 'dashboard'].sort(), items.map(i => i.id).sort());
-  assert.deepEqual(groups.map(g => g.label), ['Markets', 'Plan', 'Research', 'Learn']);
+test('every page has exactly one place, so nothing is unreachable or listed twice', () => {
+  const placed = DESTINATIONS.flatMap(d => d.tabs.flatMap(t => [...t.pages.map(p => p.page), ...(t.also ?? [])]));
+  assert.deepEqual([...placed].sort(), [...PAGES].sort());
+  for (const p of PAGES) assert.ok(placeOf(p), p);
 });
 
-test('menu lines stay short enough for one or two lines', () => {
+test('a destination opens a page of its own', () => {
+  assert.equal(DESTINATIONS.length, 5);
+  for (const d of DESTINATIONS) assert.equal(placeOf(d.opens)?.destination.id, d.id);
+});
+
+test('placeOf finds the tab and the pages that share it', () => {
+  const rhp = placeOf('rhp');
+  assert.equal(rhp?.destination.label, 'Explore');
+  assert.equal(rhp?.tab.label, 'IPOs');
+  assert.deepEqual(rhp?.siblings.map(s => s.page), ['ipo', 'rhp']);
+  assert.equal(placeOf('analysis')?.tab.label, 'Stocks');
+  assert.deepEqual(placeOf('analysis')?.siblings, []); // a company page is not one of the two ways to find one
+  assert.deepEqual(placeOf('funds')?.siblings, []);
+  assert.equal(placeOf(undefined), null);
+});
+
+test('labels are short enough for a phone and blurbs for two lines', () => {
+  for (const d of DESTINATIONS) {
+    assert.ok(d.label.length <= 9, d.label);
+    for (const t of d.tabs) assert.ok(t.label.length <= 10, t.label);
+  }
   for (const [p, b] of Object.entries(NAV_BLURBS)) assert.ok(b.length <= 60, `${p}: ${b.length}`);
-  assert.equal(new Set(TAB_PAGES.map(t => t.page)).size, 4);
 });
