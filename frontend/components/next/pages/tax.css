@@ -3,5 +3,7 @@
   .tx-keep { font-size: var(--nx-t-lg); strong { font-size: var(--nx-t-xl); } }
   .tx-wait { padding: var(--nx-4); border-radius: var(--nx-r-md); background: var(--nx-sunken); p + p { margin-top: var(--nx-2); } }
   .tx-free { max-width: 420px; .nx-progress { margin-block: var(--nx-2); } }
+  .tx-year { --nx-gap: var(--nx-4); gap: var(--nx-4); > * { margin: 0; } }
+  .tx-rules { margin-top: var(--nx-4); }
   .tx-dates { display: grid; gap: var(--nx-4); }
 }

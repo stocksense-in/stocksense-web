@@ -139,3 +139,8 @@ Those rows carry a "Virtual" Badge while they came from practice. **Decided:** h
 - [ ] No text tells anyone to buy or sell.
 - [ ] Totals, shares and levels equal `lib/checkup.ts`; holdings saved in the classic look open unchanged.
 - [ ] Virtual holdings are marked wherever they appear.
+
+## Added after this spec: tax if you sold
+
+One card after the holdings, for real holdings only (practice ones have theirs on Practice). It asks for the day each was bought, in one
+sheet, and works out nothing for a holding without one. Adding more shares to a holding forgets its date, because it no longer has one.

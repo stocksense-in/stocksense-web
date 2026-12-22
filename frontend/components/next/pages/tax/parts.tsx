@@ -17,17 +17,17 @@ export function SlabSelect({ value, onChange }: { value: number; onChange: (v: n
 }
 
 /** One row for each purchase. Names are for a list of several holdings. */
-export function LotTable({ rows, caption }: { rows: (Part & { name?: string; key: string })[]; caption: string }) {
+export function LotTable({ rows, caption }: { rows: (Part & { name?: string; key: string; sold?: true; whole?: boolean })[]; caption: string }) {
   const named = rows.some(r => r.name);
   return (
     <Table caption={caption} rows={rows} rowKey={r => r.key} tall={rows.length > 10}
       columns={[
         ...(named ? [{ key: 'name', label: 'What', cell: (r: Part & { name?: string }) => r.name }] : []),
         { key: 'bought', label: 'Bought', cell: r => <>{fmtDate(r.bought)}{r.free ? <small className="nx-note"> (bonus, cost ₹0)</small> : null}</> },
-        { key: 'qty', label: 'How many', num: true, cell: r => amount(r.qty) },
+        { key: 'qty', label: 'How many', num: true, cell: r => (r.whole ? 'All' : amount(r.qty)) },
         { key: 'gain', label: 'Gain or loss', num: true, cell: r => <Gain value={r.gain} /> },
         { key: 'term', label: 'Counts as', cell: r => TERMS[r.term] },
-        { key: 'from', label: 'Long-term from', cell: r => (r.term === 'long' ? 'Now' : r.longFrom ? fmtDate(r.longFrom) : 'Never') },
+        { key: 'from', label: 'Long-term from', cell: r => (r.sold ? 'Sold' : r.term === 'long' ? 'Now' : r.longFrom ? fmtDate(r.longFrom) : 'Never') },
       ]} />
   );
 }
@@ -41,7 +41,7 @@ export function Rates({ parts, slab }: { parts: Part[]; slab: number }) {
       {has('other') ? <p><strong>Gold, overseas and evenly mixed funds.</strong> Sold within 24 months, the gain is taxed like your income ({slab}% here). After that, {RULES.long * 100}%, with no free part.</p> : null}
       {has('debt') ? <p><strong>Bond funds.</strong> Units bought since April 2023 are taxed like your income ({slab}% here), however long you keep them.</p> : null}
       <p><strong>Also counted.</strong> The oldest shares or units are sold first. Charges lower the gain, except STT. Cess of {RULES.cess * 100}% is added to the tax. Losses are set against gains where the law allows it.</p>
-      <p><strong>Not counted.</strong> Losses from earlier years, any unused part of your tax-free income, the surcharge on very high incomes, and exit loads. We checked the rules on {fmtDate(RULES.checked)}; a Budget can change them.</p>
+      <p><strong>Not counted.</strong> Losses from earlier years, any unused part of your tax-free income, the surcharge on very high incomes, and exit loads on funds. We checked the rules on {fmtDate(RULES.checked)}; a Budget can change them.</p>
     </>
   );
 }

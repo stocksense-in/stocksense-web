@@ -70,3 +70,37 @@ reaches shares without derivatives, change "When the market is open".
 
 Only the tax lesson was checked again. Its rates, the 12-month line, the ₹1.25 lakh exemption and the eight-year carry-forward (s. 111)
 still stand. One sentence was added: the new Income-tax Act, in force since 1 April 2026, kept them.
+
+## What you'd keep after tax
+
+The rules in `frontend/lib/tax.ts`, for the financial year 2026-27, checked on 22 December 2026. incometaxindia.gov.in and indiabudget.gov.in refuse
+our reader, so their rows are search text. "Read" rows are documents whose text we read ourselves. The scheme document is a fund house's own
+account of the law, filed with AMFI: it isn't the law.
+
+SAI: *Statement of Additional Information*, TRUST Mutual Fund, 10 Dec 2026, https://portal.amfiindia.com/spages/sai72.pdf.
+Act: *Income-tax Act 2025 as amended by the Finance Act 2026*, https://www.incometaxindia.gov.in/documents/d/guest/income_tax_act_2025_as_amended_by_fa_act_2026-pdf.
+
+| Rule | What it says | Source | How |
+|---|---|---|---|
+| Listed shares and equity funds, up to 12 months | 20% (s. 196), when STT was paid | SAI; PIB, *FAQs on FIIs exemption*, Jun 2026, https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/jun/doc202665884001.pdf (about foreign investors, but it states the rates of s. 196 and s. 198) | Read |
+| The same, longer | 12.5% above ₹1,25,000 a year, no indexation (s. 198) | SAI; the same PIB document | Read |
+| No change by Budget 2026 | The rates and the exemption stay for 2026-27; buybacks became capital gains | Act, s. 196 and s. 198; news reports | Search text |
+| How long is long | More than 12 months for equity funds, 24 for other funds (s. 2(101)) | SAI | Read |
+| How long, for listed shares | More than 12 months | Act and the department's page on short-term gains; the PIB document says it of listed government securities | Search text |
+| Debt funds | Bought since 1 Apr 2023, more than 65% in debt: always short-term, at the slab rate (s. 76) | SAI | Read |
+| Gold and overseas funds | Not covered by s. 76 since 2025-26, so 24 months, then 12.5%; slab rate before that | SAI, from the 65% definition and its rates for "other than equity oriented" funds | Read; that gold funds fall there is our reading |
+| Oldest first | Demat shares: cost and holding period by first in, first out | Act (the depository rule) | Search text |
+| Oldest first, fund units | Units allotted first are redeemed first | SAI | Read |
+| Bonus shares | Cost nil; the holding period starts on allotment | Income Tax Department, *Special provision for sale of shares*, https://www.incometaxindia.gov.in (describes the 1961 Act); commentary says the 2025 Act kept it | Search text; not seen in the new Act |
+| Splits | The cost is spread over the new shares, and the first purchase date stays | Commentary only | Search text |
+| STT | Can't be deducted (s. 72(3)); other costs of the sale can | SAI | Read |
+| Losses | Short-term against any gain, long-term only against long-term (s. 108); eight years (s. 111), with a return on time (s. 121) | incometaxindia.gov.in, section pages | Search text |
+| Rebate | Doesn't cover gains taxed at special rates in the new regime, nor s. 198 in either | PIB, *No income tax up to ₹12 lakh*, PRID 2098406; s. 198 text | Search text |
+| Cess | 4% on the tax | SAI | Read |
+| Unused basic exemption | A resident's unused tax-free income can lower long-term gains | SAI | Read; not counted, and said so |
+
+**Our choices where the sources are silent or differ.** Long-term starts the day after the 12 or 24 months end, the careful reading of "more than". A bonus share's
+clock starts on the ex-date, a few days before allotment. Balanced advantage, multi asset, retirement, life cycle and most domestic funds of funds aren't worked out:
+how they're taxed depends on what they hold. **Not confirmed:** whether the old rule for shares bought before February 2018 is unchanged; it is left out, and the page says so.
+
+The tax lesson, the selling lesson and the arbitrage note in the goal planner were checked against these. None needed changing.

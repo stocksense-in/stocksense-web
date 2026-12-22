@@ -17,7 +17,8 @@ import { LotTable, Rates, rs, SlabSelect } from './parts';
 import '../tax.css';
 
 type Sold = ReturnType<typeof soldIn>;
-type Now = ReturnType<typeof heldNow>;
+/** `whole`: only its value is known, not how many units. */
+type Now = Omit<ReturnType<typeof heldNow>, 'holdings'> & { holdings: (Holding & { whole?: boolean })[] };
 const names = (list: string[]) => list.length > 3 ? `${list.slice(0, 3).join(', ')} and ${list.length - 3} more` : list.join(', ');
 
 /** A financial year's gains and tax in one card: a sketch to learn from, never something to file. */
@@ -26,15 +27,16 @@ function Sketch({ title, sold, now, waiting, children }: { title: string; sold?:
   const year = yearOf(dayInIndia(new Date()));
   const done = (sold?.sales ?? []).flatMap(s => s.parts), held = now.holdings.flatMap(h => h.parts);
   const soFar = yearTax(done, slab), all = yearTax([...done, ...held], slab);
+  const free = sold ? soFar : all; // real sales aren't known here, only what selling now would use
   const unrealised = yearTax(held, slab), shown = [...done, ...held];
   const why = (w: string) => now.unknown.filter(u => u.why === w).map(u => u.name);
   const kind = why('kind'), history = [...new Set([...why('history'), ...(sold?.unknown ?? [])])].filter(n => !kind.includes(n)), price = why('price');
   const rows = [
-    ...(sold?.sales ?? []).flatMap(s => s.parts.map((x, i) => ({ ...x, key: `s${s.id}-${i}`, name: `${s.name}, sold ${fmtDate(s.day)}` }))),
-    ...now.holdings.flatMap(h => h.parts.map((x, i) => ({ ...x, key: `${h.key}-${i}`, name: h.name }))),
+    ...(sold?.sales ?? []).flatMap(s => s.parts.map((x, i) => ({ ...x, key: `s${s.id}-${i}`, name: `${s.name}, sold ${fmtDate(s.day)}`, sold: true as const }))),
+    ...now.holdings.flatMap(h => h.parts.map((x, i) => ({ ...x, key: `${h.key}-${i}`, name: h.name, whole: h.whole }))),
   ];
   return (
-    <Card className="tx-year">
+    <Card className="tx-year nx-stack">
       <SectionHeader title={title} sub={`April ${year.start.slice(0, 4)} to March ${year.end.slice(0, 4)}. A sketch to learn from, not a tax return or tax advice.`} />
       {waiting ? <Skeleton h={90} /> : !shown.length ? null : (
         <>
@@ -43,8 +45,9 @@ function Sketch({ title, sold, now, waiting, children }: { title: string; sold?:
             <Stat label={sold ? 'Tax if you also sold everything today' : 'Tax if you sold everything today'} value={rs(all.tax)} note={held.length ? <>Short-term <Gain value={unrealised.short} />, long-term <Gain value={unrealised.long} />, on paper</> : 'Nothing held'} />
           </StatGrid>
           <div className="tx-free">
-            <p>Free long-term gains this year: <strong className="nx-num">{rs(soFar.exemptUsed)}</strong> used, <strong className="nx-num">{rs(soFar.exemptLeft)}</strong> left.</p>
-            <ProgressBar value={soFar.exemptUsed} max={RULES.exempt} label="Free long-term gains used this year" />
+            {sold ? <p>Free long-term gains this year: <strong className="nx-num">{rs(soFar.exemptUsed)}</strong> used, <strong className="nx-num">{rs(soFar.exemptLeft)}</strong> left.</p>
+              : <p>Selling it all would use <strong className="nx-num">{rs(free.exemptUsed)}</strong> of this year’s {rs(RULES.exempt)} of free long-term gains, if you’ve sold nothing else.</p>}
+            <ProgressBar value={free.exemptUsed} max={RULES.exempt} label="Free long-term gains used this year" />
             <p className="nx-note">Only for listed shares and share funds. What isn’t used by 31 March doesn’t carry over.</p>
           </div>
           {soFar.carry.short + soFar.carry.long >= 1 ? <p>Losses not yet set against a gain: {rs(soFar.carry.short + soFar.carry.long)}. With a return filed on time, they can be used in the next eight years.</p> : null}
@@ -58,8 +61,8 @@ function Sketch({ title, sold, now, waiting, children }: { title: string; sold?:
       {children}
       {!waiting && shown.length ? (
         <Disclosure summary="How this is worked out">
-          <div className="nx-stack nx-prose">
-            <LotTable caption="Gains by purchase" rows={rows} />
+          <LotTable caption="Gains by purchase" rows={rows} />
+          <div className="nx-stack nx-prose tx-rules">
             <Rates parts={shown} slab={slab} />
             <p>What’s on paper leaves out the charges of selling. {sold ? 'Practice never takes tax from your cash: in real life you’d set it aside and pay it yourself.' : ''}</p>
           </div>
@@ -97,7 +100,8 @@ export function OwnedTaxYear({ s, update, values, categories, waiting }: {
     if (v.value !== null) price.set(key, v.value / qty);
     history.push({ key, name: v.label, kind: h.kind === 'stock' ? 'equity' : waiting ? 'equity' : fundKind(categories[h.code], h.name), sales: [], lots: [{ day: h.bought, qty, cost: v.invested / qty, fees: 0 }] });
   }
-  const now: Now = heldNow(history, k => price.get(k) ?? null, today);
+  const got = heldNow(history, k => price.get(k) ?? null, today);
+  const now: Now = { ...got, holdings: got.holdings.map(h => ({ ...h, whole: real.some(x => String(x.id) === h.key && x.kind === 'fund' && x.units === null) })) };
   const undated = real.length - history.length;
   const old = now.holdings.some((h: Holding) => h.parts.some(x => x.bought < '2018-02-01'));
   return (
