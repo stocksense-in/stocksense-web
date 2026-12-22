@@ -25,6 +25,7 @@ def signal(text, company="Asha Mills Limited", category=CIRP):
     ("Post Facto Intimation about 10th CoC Meeting held on 16.12.2026 in matter of Asha Mills Limited in CIRP", "running"),
     ("Public announcement has been made by IRP in form A on 16", "running"),
     ("Copy of Newspaper Published for Unaudited Standalone Financial Results of the Asha Mills Limited (Under CIRP)", "running"),
+    ("replacement of the Resolution Professional and appointment of M/s. Waterfall Insolvency Professional Private Limited as the Resolution Professional", "running"),
     ("List of creditors as on 31.08.2026", "running"),
     ("'Admission of the Insolvency Petition filed by the Operational Creditor - Copy of Order of Hon ble NCLT'.", "admitted"),
     ("Corporate Insolvency Resolution Process- Admission of petition filed by Financial Creditor and Appointment of Interim Resolution Professional.", "running"),

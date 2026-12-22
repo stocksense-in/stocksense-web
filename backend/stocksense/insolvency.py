@@ -132,7 +132,7 @@ def _own(name: str, company: str) -> bool:
 def about_other(text: str, company: str) -> bool:
     if OTHER.search(text):
         return True
-    named = [m.group(1) for m in _NAMED.finditer(text)]
+    named = [m.group(1) for m in _NAMED.finditer(text) if "insolvency profession" not in m.group(1).lower()]  # the manager's own firm
     return bool(named) and not any(_own(n, company) for n in named) and not re.search(r"\bcompany\b|\bcorporate debtor\b", _drop(text, named), re.I)
 
 
