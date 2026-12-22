@@ -19,6 +19,7 @@ import { Table } from '../ui/Table';
 import { Segmented } from '../ui/Tabs';
 import { IpoDetail, priceText, type CheckState } from './ipo/IpoDetail';
 import { useLoaded } from './ipo/useLoaded';
+import { LessonLink } from './course/LessonLink';
 import './ipo.css';
 
 type Board = 'all' | 'mainboard' | 'sme';
@@ -58,6 +59,7 @@ export function IPOPage() {
     <div className="ip" data-one={id ? true : undefined}>
       <PageHeader title="IPOs" sub="Companies selling shares to the public for the first time." action={<Segmented label="Which board" value={on} onChange={setOn} options={BOARDS} />} />
       <div className="nx-stack ip-all">
+        <LessonLink id="ipos" ask="Thinking of applying?" />
         <div className="ip-split">
           <Card className="ip-list">
             {loading ? <SkeletonRows rows={6} what="IPOs" /> : (
@@ -182,7 +184,7 @@ function HowItWorks({ pipeline }: { pipeline: IpoPipeline | null }) {
           <p><strong>What an IPO is.</strong> A company, or its owners, sells shares to the public for the first time. Afterwards the shares trade on the exchange.</p>
           <p><strong>The prospectus check.</strong> Each main board prospectus filed with SEBI{pipeline ? ` in the last ${pipeline.window_days} days` : ''} is read by a program that looks for a fixed list of warning signs. It can miss things, and a warning sign isn’t a verdict.</p>
           <p><strong>Matching.</strong> Dates and bids come from NSE, prospectuses from SEBI. They are joined only when the company’s name is the same in both. Otherwise the row says “Prospectus not checked”.</p>
-          <p><strong>SME board.</strong> Smaller companies with lighter rules. You often need over ₹1 lakh to apply, and prices can swing hard after listing.</p>
+          <p><strong>SME board.</strong> Smaller companies with lighter rules. You need over ₹2 lakh to apply, and prices can swing hard after listing.</p>
         </div>
       </Disclosure>
     </div>

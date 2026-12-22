@@ -3,6 +3,7 @@
 // stays as it is; lib/commands.test.ts fails if a code there is missing here. Pure.
 import type { StockOut } from './api';
 import type { CompanyTab } from './company';
+import type { Lesson } from './course';
 import type { Page } from './types';
 
 export interface PageCommand { page: Page; codes: string[]; label: string; words: string }
@@ -64,6 +65,15 @@ export function matchPages(text: string): PageCommand[] {
   const strong = PAGE_COMMANDS.filter(p => p.codes.some(c => c.toLowerCase().startsWith(q)) || starts(p.label));
   const weak = q.length < 3 ? [] : PAGE_COMMANDS.filter(p => !strong.includes(p) && starts(p.words));
   return [...strong, ...weak];
+}
+
+/** Lessons with every word typed in their title or their search words ("when to sell", "exit load"), titles first. */
+export function matchLessons(text: string, lessons: Lesson[]): Lesson[] {
+  const asked = text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  if (asked.join('').length < 3) return [];
+  const has = (s: string) => { const words = s.toLowerCase().split(/[^a-z0-9]+/); return asked.every(a => words.some(w => w.startsWith(a))); };
+  const named = lessons.filter(l => has(l.title));
+  return [...named, ...lessons.filter(l => !named.includes(l) && has(`${l.title} ${l.words ?? ''}`))];
 }
 
 /** Companies with an exact symbol first, otherwise in the API's order. */

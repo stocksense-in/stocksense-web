@@ -31,6 +31,7 @@ import { Gain, isVirtual, rupees, share, Status, status, Virtual } from './check
 import { AllBody, FindingBody, FindingRow, HoldingBody } from './checkup/Sheets';
 import { useChecks } from './checkup/useChecks';
 import { ProfileSheet } from './profile/ProfileSheet';
+import { LessonLink } from './course/LessonLink';
 import './checkup.css';
 
 type Sheet = { is: 'add'; tab: AddTab } | { is: 'finding'; id: string } | { is: 'all' } | { is: 'holding'; id: number } | { is: 'clear' } | null;
@@ -129,6 +130,7 @@ export function CheckupPage() {
           </div>
 
           <Holdings rs={rs} c={c} s={s} whole={blind ? 0 : t.whole} open={id => setSheet({ is: 'holding', id })} cash={() => add('cash')} clear={() => setSheet({ is: 'clear' })} />
+          <LessonLink id="checking" ask="How often should you look?" />
 
           <Card>
             <Disclosure summary="How this works">

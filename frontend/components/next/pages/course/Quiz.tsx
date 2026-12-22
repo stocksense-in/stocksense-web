@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { nextLesson, PASS, passed, score, lessonQuery, type Lesson, type Progress } from '@/lib/course';
+import { courseOf, nextLesson, PASS, passed, score, lessonQuery, type Lesson, type Progress } from '@/lib/course';
 import { pageHref } from '@/lib/nav';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
@@ -16,7 +16,7 @@ export function Quiz({ lesson, progress, onResult }: { lesson: Lesson; progress:
   const outcome = useRef<HTMLDivElement>(null);
   const tries = useRef(0);
   const correct = score(lesson, answers);
-  const next = nextLesson(progress);
+  const next = nextLesson(progress, courseOf(lesson));
 
   const focusQuestion = (i: number) => root.current?.querySelectorAll('fieldset')[i]?.querySelector('input')?.focus();
   // After checking, on to the result; after "Try again", back to the first question.

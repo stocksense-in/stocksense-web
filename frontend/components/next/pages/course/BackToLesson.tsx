@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { cameFromLesson, LESSONS, lessonQuery, numberOf } from '@/lib/course';
+import { cameFromLesson, courseOf, lessonQuery, numberOf } from '@/lib/course';
 import { pageHref } from '@/lib/nav';
 import { IconButton } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -17,7 +17,7 @@ function Bar() {
   if (!lesson) return null;
   return (
     <nav className="cp-return" aria-label="Back to the course">
-      <span>Lesson {numberOf(lesson)} of {LESSONS.length}</span>
+      <span>Lesson {numberOf(lesson)} of {courseOf(lesson).lessons.length}</span>
       <Link href={pageHref('course', lessonQuery(lesson.id))}><Icon name="chevron-right" size={18} />Back to the lesson</Link>
       <IconButton icon="close" label="Hide this bar" onClick={() => setLesson(null)} />
     </nav>
