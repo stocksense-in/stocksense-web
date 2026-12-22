@@ -41,6 +41,7 @@
 
   /* sheets */
   .cu-sheet { h3 { font-size: var(--nx-t-md); font-weight: 600; margin-bottom: var(--nx-1); } section p { color: var(--nx-ink-2); + p { margin-top: var(--nx-2); } } }
+  .cu-write { margin-top: var(--nx-2); }
   .cu-checks { li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--nx-3); padding: var(--nx-2) 0; } strong { font-weight: 500; } .cu-mark { margin-top: 3px; } .cu-word { font-size: var(--nx-t-sm); color: var(--nx-ink-3); } p { font-size: var(--nx-t-sm); } }
   .cu-add form { --nx-gap: var(--nx-4); }
   .cu-added { display: flex; align-items: center; gap: var(--nx-2); padding: var(--nx-3); border-radius: var(--nx-r-sm); background: var(--nx-brass-tint); font-weight: 500; &[hidden] { display: none; } svg { flex-shrink: 0; color: var(--nx-brass); } }

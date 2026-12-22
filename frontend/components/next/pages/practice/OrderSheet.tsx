@@ -7,6 +7,7 @@ import { inSession } from '@/lib/market';
 import {
   affordable, buy, dayOf, DEFAULT_STOP, FIRST_ORDER, newPortfolio, pricedTotal, sell, STARTERS, stopPrice, type Portfolio, type Side, type Trade,
 } from '@/lib/paper';
+import { EMPTY_NOTE, makeNote, readNote, withWhy, type NoteDraft, type Reading, type SaleWhy } from '@/lib/notes';
 import { Badge, Chip } from '../../ui/Badge';
 import { Button, ButtonLink, IconButton } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
@@ -17,6 +18,8 @@ import { EmptyState, ErrorState, Loading, Skeleton, SkeletonRows } from '../../u
 import { Segmented } from '../../ui/Tabs';
 import { InfoTip } from '../../ui/Tooltip';
 import { InsolvencyWarning } from '../stock/Insolvency';
+import { KeepLine, SellTax } from '../tax/SellTax';
+import { NoteEditor, NoteRecap, NoteReview, SellNote } from '../notes/Notes';
 import { Gain, pricedAt, shares, signed, Virtual } from './money';
 import type { Quotes } from './usePractice';
 
@@ -30,10 +33,13 @@ export interface Draft {
   stop: Stop | null;
   otherStop: string;
   trade?: Trade;
+  /** Buying: why, and what would make them sell. Selling: what did. */
+  note: NoteDraft;
+  why: SaleWhy | null;
 }
 
 export const newDraft = (side: Side, symbol: string | null, qty: number | null = null): Draft =>
-  ({ side, symbol, step: symbol ? 'form' : 'pick', qty: qty === null ? null : String(qty), stop: null, otherStop: '' });
+  ({ side, symbol, step: symbol ? 'form' : 'pick', qty: qty === null ? null : String(qty), stop: null, otherStop: '', note: EMPTY_NOTE, why: null });
 
 export const PAUSED = 'Prices aren’t loading, so orders and safety sales are paused. Your portfolio is saved.';
 const AMOUNTS = [5_000, 10_000, 20_000];
@@ -43,7 +49,7 @@ export function SafetyTip() {
 }
 
 /** Works out an order from what is on the form, with the same buy() and sell() that will place it. */
-function plan(d: Draft, quotes: Quotes, portfolio: Portfolio | null) {
+function plan(d: Draft, quotes: Quotes, portfolio: Portfolio | null, reading: Reading | null | undefined) {
   const stock = d.symbol ? quotes[d.symbol] : undefined;
   const base = portfolio ?? newPortfolio(new Date());
   const held = base.positions.find(p => p.symbol === d.symbol);
@@ -57,19 +63,21 @@ function plan(d: Draft, quotes: Quotes, portfolio: Portfolio | null) {
   const stopPct = stop === 'none' ? null : stop === 'usual' ? DEFAULT_STOP : otherStop.trim() === '' ? NaN : Number(otherStop);
   const name = stock?.name ?? held?.name ?? STARTERS.find(s => s.symbol === d.symbol)?.name ?? d.symbol ?? '';
   const place = (on: Portfolio, now: Date) => d.side === 'BUY'
-    ? buy(on, { symbol: d.symbol ?? '', name: stock?.name, sector: stock?.sector_label ?? stock?.sector, qty, price: price ?? 0, stopPct, priceDay: dayOf(stock?.price_at ?? stock?.updated_at) ?? undefined }, now)
-    : sell(on, d.symbol ?? '', qty, price ?? 0, now);
+    ? buy(on, { symbol: d.symbol ?? '', name: stock?.name, sector: stock?.sector_label ?? stock?.sector, qty, price: price ?? 0, stopPct, priceDay: dayOf(stock?.price_at ?? stock?.updated_at) ?? undefined, note: readNote(held?.note) ? undefined : makeNote(d.note, reading?.facts ?? null, now) }, now)
+    : withWhy(sell(on, d.symbol ?? '', qty, price ?? 0, now), d.why);
   const result = place(base, new Date());
+  const note = readNote(held?.note);
   const worth = pricedTotal(base, Object.fromEntries(Object.entries(quotes).map(([s, q]) => [s, q?.price]))).total;
   const can = price === null ? 0 : affordable(base.cash, price);
   const short = d.side === 'BUY' && price !== null && qty > can;
-  return { base, held, price, text, qty, stop, otherStop, stopPct, name, place, result, worth, can, short };
+  return { base, held, price, text, qty, stop, otherStop, stopPct, name, place, result, worth, can, short, note, reading, gainPct: held && price !== null ? (price / held.avgCost - 1) * 100 : null };
 }
 type Plan = ReturnType<typeof plan>;
 
-export function OrderSheet({ draft, onDraft, onClose, quotes, offline, onRetry, portfolio, onPlace }: {
+export function OrderSheet({ draft, onDraft, onClose, quotes, offline, onRetry, portfolio, onPlace, reading, onReadAgain }: {
   draft: Draft | null; onDraft: (d: Draft) => void; onClose: () => void; quotes: Quotes; offline: boolean; onRetry: () => void;
   portfolio: Portfolio | null; onPlace: (place: Plan['place']) => { trade: Trade } | { error: string };
+  /** Today's figures behind the reasons to buy; undefined while they load. */ reading: Reading | null | undefined; onReadAgain: () => void;
 }) {
   const formId = useId();
   const body = useRef<HTMLDivElement>(null);
@@ -79,7 +87,7 @@ export function OrderSheet({ draft, onDraft, onClose, quotes, offline, onRetry, 
   useEffect(() => { if (step) body.current?.focus(); }, [step]);
 
   const stock = draft?.symbol ? quotes[draft.symbol] : undefined;
-  const p = draft ? plan(draft, quotes, portfolio) : null;
+  const p = draft ? plan(draft, quotes, portfolio, reading) : null;
   const set = (change: Partial<Draft>) => { setFailed(null); if (draft) onDraft({ ...draft, ...change }); };
   const verb = draft?.side === 'SELL' ? 'Sell' : 'Buy';
   const title = !draft || !p ? '' : draft.step === 'pick' ? 'Choose a company' : draft.step === 'form' ? `${verb} ${p.name}` : draft.step === 'review' ? 'Review your order' : 'Done';
@@ -108,7 +116,7 @@ export function OrderSheet({ draft, onDraft, onClose, quotes, offline, onRetry, 
               <EmptyState icon="search" title={`No price yet for ${p.name}`} actions={draft.side === 'BUY' ? <Button size="sm" onClick={() => set({ symbol: null, step: 'pick', qty: null })}>Choose another company</Button> : undefined}>
                 An order needs a price. New listings and companies that trade rarely may not have one here.
               </EmptyState>
-            ) : draft.step === 'form' ? <Form id={formId} draft={draft} p={p} stock={stock} set={set} offline={offline} onRetry={onRetry} ready={ready} />
+            ) : draft.step === 'form' ? <Form id={formId} draft={draft} p={p} stock={stock} set={set} offline={offline} onRetry={onRetry} ready={ready} onReadAgain={onReadAgain} />
             : <>{draft.side === 'BUY' ? <InsolvencyWarning stock={stock} /> : null}<Review draft={draft} p={p} offline={offline} failed={failed} /></>}
         </div>
       ) : null}
@@ -183,8 +191,8 @@ function Announce({ text }: { text: string }) {
   return <p className="nx-sr" aria-live="polite">{said}</p>;
 }
 
-function Form({ id, draft, p, stock, set, offline, onRetry, ready }: {
-  id: string; draft: Draft; p: Plan; stock: StockOut; set: (d: Partial<Draft>) => void; offline: boolean; onRetry: () => void; ready: boolean;
+function Form({ id, draft, p, stock, set, offline, onRetry, ready, onReadAgain }: {
+  id: string; draft: Draft; p: Plan; stock: StockOut; set: (d: Partial<Draft>) => void; offline: boolean; onRetry: () => void; ready: boolean; onReadAgain: () => void;
 }) {
   const buying = draft.side === 'BUY';
   const price = p.price as number;
@@ -224,6 +232,9 @@ function Form({ id, draft, p, stock, set, offline, onRetry, ready }: {
         <Announce text={value === null ? '' : `${shares(p.qty)}, ${fmtRupees(value, 0)}`} />
       </div>
 
+      {!buying ? null : p.note ? <section className="nt-sell nx-stack" aria-label="Why you bought it before"><h3>Why you bought it before</h3><NoteReview symbol={stock.symbol} note={p.note} reading={p.reading} gainPct={p.gainPct} onRetry={onReadAgain} links={false} /></section>
+        : <NoteEditor draft={draft.note} onChange={note => set({ note })} reading={p.reading} onRetry={onReadAgain} />}
+
       {buying ? (
         <div className="nx-stack pt-tight">
           <span className="nx-label">Sell if it falls by<SafetyTip /></span>
@@ -233,17 +244,22 @@ function Form({ id, draft, p, stock, set, offline, onRetry, ready }: {
         </div>
       ) : null}
 
-      {trade ? (
+      {trade && !buying ? (
+        <SellTax unit="shares" sale={saleOf(p.base, trade)} extra={[{ label: <>Charges<ChargesTip /></>, value: fmtRupees(trade.charges, 0) }]} after={fmtRupees(after!.cash, 0)} />
+      ) : trade ? (
         <Facts items={[
           { label: <>Charges<ChargesTip /></>, value: fmtRupees(trade.charges, 0) },
-          buying ? { label: 'You pay', value: fmtRupees(trade.qty * trade.price + trade.charges, 0) } : { label: 'You get', value: fmtRupees(trade.qty * trade.price - trade.charges, 0) },
-          ...(buying ? [] : [{ label: 'Made or lost, after all charges', value: <Gain value={trade.pnl ?? 0} /> }]),
-          { label: buying ? 'Cash left' : 'Cash after', value: fmtRupees(after!.cash, 0) },
+          { label: 'You pay', value: fmtRupees(trade.qty * trade.price + trade.charges, 0) },
+          { label: 'Cash left', value: fmtRupees(after!.cash, 0) },
         ]} />
       ) : null}
+
+      {!buying && p.note ? <SellNote symbol={stock.symbol} note={p.note} reading={p.reading} gainPct={p.gainPct} why={draft.why} onWhy={why => set({ why })} onRetry={onReadAgain} /> : null}
     </form>
   );
 }
+
+const saleOf = (on: Portfolio, t: Trade) => ({ p: on, id: t.symbol, qty: t.qty, price: t.price, charges: t.charges, got: t.qty * t.price - t.charges, pnl: t.pnl ?? 0 });
 
 function ChargesTip() {
   return <InfoTip term="Charges">Taxes and exchange fees you’d pay on a real buy: STT, stamp duty, exchange and SEBI fees, and GST. Selling adds a depository fee of about ₹16.</InfoTip>;
@@ -263,6 +279,8 @@ function Review({ draft, p, offline, failed }: { draft: Draft; p: Plan; offline:
           : <>Sell <strong>{shares(trade.qty)}</strong> of {p.name} for <strong>{fmtRupees(total - trade.charges, 0)}</strong> of virtual money after charges.</>}
       </p>
       {trade.pnl !== null ? <p className="nx-prose">On these shares that is <Gain value={trade.pnl} /> after every charge, buying and selling.</p> : null}
+      {trade.side === 'SELL' ? <KeepLine sale={saleOf(p.base, trade)} /> : null}
+      {draft.side === 'BUY' && !p.note ? <NoteRecap draft={draft.note} reading={p.reading} /> : null}
       <p className="nx-note">The price can move until you place the order; the figures here follow it.</p>
       {offline ? <p className="nx-error" role="alert">{PAUSED}</p> : null}
       {failed ? <p className="nx-error" role="alert">{failed}</p> : null}
@@ -284,6 +302,7 @@ function Done({ trade, name, portfolio }: { trade: Trade; name: string; portfoli
     <div role="status" className="nx-stack">
       <p className="pt-say">You own <strong>{shares(now?.qty ?? trade.qty)}</strong> of {name}.</p>
       <p className="nx-prose">The price will move every day; that’s normal.{portfolio?.positions.length === 1 ? ' Next: hold a second company from another sector.' : ''}</p>
+      {readNote(now?.note) ? <p className="nx-prose">Your reasons are saved beside it. We’ll ask you to read them again when new results come out, or in about three months.</p> : null}
       <div><Badge icon="check">Practice order placed</Badge></div>
     </div>
   );

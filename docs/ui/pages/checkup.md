@@ -90,6 +90,10 @@ Those rows carry a "Virtual" Badge while they came from practice. **Decided:** h
 
 **One reminder about funds:** units are valued at the direct plan's price. It shows only once "units" is chosen.
 
+**Why I bought it** (added after this spec): each company's sheet has the note described in [Practice](paper-trading.md), or **Write it down**. The figures saved are from the day
+it is written, which the sheet says, because we don't have those from the day of the purchase. The row says when a reason has changed or it is time to read the note again. Stored as `note` on the
+holding; bringing in the practice portfolio brings its notes, and a note about real shares doesn't pass to virtual ones. After a split or bonus the gain isn't set beside the reasons, because the price typed in doesn't follow it.
+
 ## States
 
 - **Empty:** *"See how your investments hold together."* "Add your first share or fund. It takes about a minute, and it stays in this browser." **Add a holding**. Below, closed: "Where to find these numbers": broker's holdings page; the statement (CAS) from CAMS or KFintech for funds.
@@ -139,3 +143,8 @@ Those rows carry a "Virtual" Badge while they came from practice. **Decided:** h
 - [ ] No text tells anyone to buy or sell.
 - [ ] Totals, shares and levels equal `lib/checkup.ts`; holdings saved in the classic look open unchanged.
 - [ ] Virtual holdings are marked wherever they appear.
+
+## Added after this spec: tax if you sold
+
+One card after the holdings, for real holdings only (practice ones have theirs on Practice). It asks for the day each was bought, in one
+sheet, and works out nothing for a holding without one. Adding more shares to a holding forgets its date, because it no longer has one.

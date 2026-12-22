@@ -6,10 +6,11 @@ import { fmtRupees } from '@/lib/api';
 import { practiceFund, practiceParams } from '@/lib/checklist';
 import { companyHref } from '@/lib/company';
 import { LESSONS, lessonQuery } from '@/lib/course';
+import { due, noteStatus, ownRecord, readNote, review, type RecordRow } from '@/lib/notes';
 import { pricesTaken } from '@/lib/indices';
 import { fmtDate } from '@/lib/mf';
 import {
-  dividendsOf, fundsAsOf, fundWorth, HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, missions, pricedTotal, START_CASH, STARTERS, stopPrice, tradeCount,
+  dividendsOf, fundsAsOf, fundWorth, HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, missions, pricedTotal, setNote, START_CASH, STARTERS, stopPrice, tradeCount,
   tradesCsv, valuation, type DayValue, type FundPosition, type FundTrade, type Mission, type Portfolio, type Position, type Trade, type Applied,
 } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
@@ -26,13 +27,17 @@ import { Price } from '../ui/Price';
 import { Stat, StatGrid } from '../ui/Stat';
 import { EmptyState, ErrorState, Loading, Skeleton } from '../ui/State';
 import { Table } from '../ui/Table';
+import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
+import { HoldingNote } from './notes/Notes';
+import { NOTES_CHECKED, useReadings, type Readings } from './notes/useReadings';
 import { FundOrderSheet, newFundDraft, type FundDraft } from './practice/FundOrderSheet';
 import { FundsLeftOut, units } from './practice/fundWords';
 import { newDraft, OrderSheet, SafetyTip, Starters, type Draft } from './practice/OrderSheet';
 import { InsolvencyNotices } from './stock/Insolvency';
 import { Gain, paise, pct, shares, signed, Virtual } from './practice/money';
 import { useFunds, useHistory, useQuotes, useSafetySales, type SafetySale } from './practice/usePractice';
+import { PracticeTaxYear } from './tax/TaxYear';
 import './practice.css';
 
 const day = (at: string | number) => new Date(typeof at === 'number' ? at * 1000 : at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
@@ -48,6 +53,7 @@ export function PaperTradingPage() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [fundDraft, setFundDraft] = useState<FundDraft | null>(null);
   const [asking, setAsking] = useState(false);
+  const [noteOf, setNoteOf] = useState<string | null>(null);
 
   // A link such as /paper-trading?s=INFY&q=8, or ?fund=120716, opens that order. `closed` keeps it shut while the address catches up.
   const query = params?.toString() ?? '';
@@ -57,10 +63,14 @@ export function PaperTradingPage() {
   const order = draft ?? (linked && !fundDraft ? newDraft('BUY', linked.symbol, linked.qty) : null);
   const linkedFund = query && closed === null && !linked ? practiceFund(new URLSearchParams(query)) : null;
   const fundOrder = fundDraft ?? (linkedFund !== null && !draft ? newFundDraft('BUY', linkedFund) : null);
+  // ?why=INFY, from What changed, opens the note on that holding.
+  const linkedNote = query && closed === null && !linked && linkedFund === null ? new URLSearchParams(query).get('why')?.toUpperCase() : undefined;
+  const noted = p?.positions.find(x => x.symbol === (noteOf ?? (draft || fundDraft ? undefined : linkedNote)));
+  const leave = () => { if (query) { setClosed(query); window.history.replaceState(null, '', '/paper-trading'); } };
   const close = () => {
     setDraft(null);
     setFundDraft(null);
-    if (query) { setClosed(query); window.history.replaceState(null, '', '/paper-trading'); }
+    leave();
     // The browser gives focus back to what opened the order; after a first order that button is gone.
     setTimeout(() => { if (document.activeElement === document.body) document.getElementById('content')?.focus({ preventScroll: true }); });
   };
@@ -72,6 +82,9 @@ export function PaperTradingPage() {
   const { funds, retry: retryFunds } = useFunds([...(p?.funds ?? []), ...(p?.fundTrades ?? [])].map(f => f.code).concat(fundOrder?.code ?? []));
   const history = useHistory(p, historyTry, funds);
   const again = useCallback(() => { retry(); setHistoryTry(n => n + 1); }, [retry]);
+
+  // The figures behind each note, and for the company being ordered.
+  const { readings, retry: readAgain } = useReadings([...(p?.positions ?? []).filter(x => readNote(x.note)).slice(0, NOTES_CHECKED).map(x => x.symbol), ...(order?.symbol ? [order.symbol] : []), ...(noted ? [noted.symbol] : [])]);
 
   const prices = Object.fromEntries(Object.entries(quotes).map(([s, q]) => [s, q?.price ?? null]));
   const waiting = !!p && !offline && p.positions.some(x => quotes[x.symbol] === undefined);
@@ -96,8 +109,10 @@ export function PaperTradingPage() {
               <Total p={p} prices={prices} waiting={waiting} history={history} />
               <Habits p={p} prices={prices} />
             </div>
-            <Holdings p={p} quotes={quotes} offline={offline} onOrder={(side, symbol) => setDraft(newDraft(side, symbol))} onFund={(side, code) => setFundDraft(newFundDraft(side, code))} onBuy={buyMore} />
+            <Holdings p={p} quotes={quotes} offline={offline} readings={readings} onNote={setNoteOf} onOrder={(side, symbol) => setDraft(newDraft(side, symbol))} onFund={(side, code) => setFundDraft(newFundDraft(side, code))} onBuy={buyMore} />
+            <PracticeTaxYear p={p} prices={prices} waiting={waiting} />
             <Card>
+              <Record p={p} />
               <Trades p={p} />
               <HowItWorks />
               <Button variant="quiet" size="sm" className="pt-reset" onClick={() => setAsking(true)}>Start again with {fmtRupees(START_CASH)}</Button>
@@ -108,7 +123,7 @@ export function PaperTradingPage() {
       </div>
       <div className="pt-bar"><Button onClick={buyFund}>Buy a fund</Button><Button variant="primary" disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div>
 
-      <OrderSheet draft={order} onDraft={setDraft} onClose={close} quotes={quotes} offline={offline} onRetry={again} portfolio={p}
+      <OrderSheet draft={order} onDraft={setDraft} onClose={close} quotes={quotes} offline={offline} onRetry={again} portfolio={p} reading={order?.symbol ? readings[order.symbol] : undefined} onReadAgain={readAgain}
         onPlace={place => {
           const r = place(current(), new Date());
           if (!r.ok) return { error: r.error };
@@ -122,6 +137,10 @@ export function PaperTradingPage() {
           update(r.portfolio);
           return { trade: r.trade };
         }} />
+      <Dialog open={!!noted} onClose={() => { setNoteOf(null); leave(); }} kind="sheet" title={noted ? `Why I bought ${noted.name ?? noted.symbol}` : ''}>
+        {noted ? <HoldingNote key={noted.symbol} symbol={noted.symbol} note={readNote(noted.note)} reading={readings[noted.symbol]} gainPct={gainOf(noted, prices[noted.symbol])} boughtOn={noted.openedAt} onRetry={readAgain}
+          onSave={(n, said) => { update(setNote(current(), noted.symbol, n)); toast(said); }} /> : null}
+      </Dialog>
       <Dialog open={asking} onClose={() => setAsking(false)} title={`Start again with ${fmtRupees(START_CASH)}?`}
         foot={<><Button onClick={() => setAsking(false)}>Keep my portfolio</Button><Button variant="primary" onClick={() => { reset(); clear(); setAsking(false); }}>Clear and start again</Button></>}>
         <p className="nx-prose">Your practice holdings and trades will be cleared. This can’t be undone.</p>
@@ -130,6 +149,7 @@ export function PaperTradingPage() {
   );
 }
 
+const gainOf = (x: Position, price: number | null | undefined) => price == null ? null : (price / x.avgCost - 1) * 100;
 const buying = LESSONS.findIndex(l => l.id === 'buying');
 
 function FirstTime({ quotes, offline, onPick, onSearch, onFund }: { quotes: Parameters<typeof Starters>[0]['quotes']; offline: boolean; onPick: (s: string) => void; onSearch: () => void; onFund: () => void }) {
@@ -301,8 +321,22 @@ function Habits({ p, prices }: { p: Portfolio; prices: Record<string, number | n
 
 type Held = { is: 'shares'; x: Position } | { is: 'fund'; x: FundPosition };
 
-function Holdings({ p, quotes, offline, onOrder, onFund, onBuy }: {
-  p: Portfolio; quotes: Parameters<typeof Starters>[0]['quotes']; offline: boolean; onOrder: (side: 'BUY' | 'SELL', symbol: string) => void;
+/** Opens a holding's note, and says the shortest true thing about it. */
+function NoteLink({ x, readings, price, onNote }: { x: Position; readings: Readings; price: number | null | undefined; onNote: (symbol: string) => void }) {
+  const note = readNote(x.note), today = readings[x.symbol];
+  const status = noteStatus(note && today ? review(note, today, gainOf(x, price)) : null);
+  const again = note && due(note, today?.facts.quarter ?? null, new Date());
+  const tone = /changed$/.test(status) ? 'look' : again ? 'due' : undefined;
+  return (
+    <button type="button" className="nt-open" data-tone={tone} onClick={() => onNote(x.symbol)}>
+      {tone ? <Icon name={tone === 'look' ? 'alert' : 'info'} size={16} /> : null}
+      {!note ? 'Write down why I bought it' : `${status}${again ? '. Time to read it again' : ''}`}<span className="nx-sr">: {x.name ?? x.symbol}</span>
+    </button>
+  );
+}
+
+function Holdings({ p, quotes, offline, readings, onNote, onOrder, onFund, onBuy }: {
+  p: Portfolio; quotes: Parameters<typeof Starters>[0]['quotes']; offline: boolean; readings: Readings; onNote: (symbol: string) => void; onOrder: (side: 'BUY' | 'SELL', symbol: string) => void;
   onFund: (side: 'BUY' | 'SELL', code: number) => void; onBuy: () => void;
 }) {
   const [all, setAll] = useState(false);
@@ -321,7 +355,7 @@ function Holdings({ p, quotes, offline, onOrder, onFund, onBuy }: {
       <div className="pt-holdings">
         <Table<Held> caption="Practice holdings" flush rows={rows} rowKey={h => h.is === 'fund' ? `fund-${h.x.code}` : h.x.symbol}
           columns={[
-            { key: 'name', label: funds ? 'Company or fund' : 'Company', cell: h => <Link href={h.is === 'fund' ? `/funds?code=${h.x.code}` : companyHref(h.x.symbol)} title={name(h)}><strong className="pt-two">{name(h)}</strong><small>{h.is === 'fund' ? h.x.category?.includes('Fund') ? h.x.category : ['Fund', h.x.category].filter(Boolean).join(', ') : [h.x.symbol, h.x.sector].filter(Boolean).join(', ')}</small></Link> },
+            { key: 'name', label: funds ? 'Company or fund' : 'Company', cell: h => <><Link href={h.is === 'fund' ? `/funds?code=${h.x.code}` : companyHref(h.x.symbol)} title={name(h)}><strong className="pt-two">{name(h)}</strong><small>{h.is === 'fund' ? h.x.category?.includes('Fund') ? h.x.category : ['Fund', h.x.category].filter(Boolean).join(', ') : [h.x.symbol, h.x.sector].filter(Boolean).join(', ')}</small></Link>{h.is === 'shares' ? <NoteLink x={h.x} readings={readings} price={quotes[h.x.symbol]?.price} onNote={onNote} /> : null}</> },
             { key: 'qty', label: funds ? 'Shares or units' : 'Shares', num: true, cell: h => h.is === 'fund' ? h.x.units.toLocaleString('en-IN', { maximumFractionDigits: 3 }) : h.x.qty.toLocaleString('en-IN') },
             { key: 'paid', label: funds ? 'Paid for each' : 'Paid', num: true, cell: h => <Price value={h.is === 'fund' ? h.x.cost / h.x.units : h.x.avgCost} /> },
             { key: 'now', label: 'Now', num: true, cell: h => waiting(h) ? <Skeleton w={64} /> : price(h) === null ? 'No price yet' : <><Price value={price(h)} />{h.is === 'fund' ? <small>{day(h.x.navDate)}</small> : null}</> },
@@ -356,6 +390,29 @@ function download(p: Portfolio) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Their own closed sales that had a note: counts and rupees. Shown once there are a few. */
+function Record({ p }: { p: Portfolio }) {
+  const r = ownRecord(p.trades);
+  if (!r) return null;
+  const rows = (title: string, xs: RecordRow[]) => xs.length ? (
+    <div>
+      <h3>{title}</h3>
+      <ul className="nx-list">{xs.map(x => <li key={x.label} className="nx-item"><span className="nx-item-name">{x.label}</span><span className="nx-item-end"><Gain value={x.total} /></span><span className="nx-item-sub">{x.count === 1 ? `1 sale, ${x.made ? 'which made money' : 'which didn’t make money'}` : `${x.count} sales, ${x.made} made money`}</span></li>)}</ul>
+    </div>
+  ) : null;
+  return (
+    <Disclosure summary={<h2 className="pt-sum">Your notes and your sales ({r.count})</h2>}>
+      <div className="nx-stack pt-record">
+        <p className="nx-prose">Of {r.count} sales with a note, {r.made} made money after charges. Together: <Gain value={r.total} /></p>
+        <p className="nx-prose">{r.note}</p>
+        {rows('Why you sold', r.sales)}
+        {rows('Why you had bought', r.reasons)}
+        <p className="nx-note">Rupees are after charges. A sale counts under every reason you gave for buying, so those can add up to more than the total.</p>
+      </div>
+    </Disclosure>
+  );
+}
+
 function Trades({ p }: { p: Portfolio }) {
   // Newest first, shares and funds together: their ids come from one count.
   const recent = [...p.trades, ...(p.fundTrades ?? [])].sort((a, b) => b.id - a.id).slice(0, TRADES_SHOWN);
@@ -387,6 +444,7 @@ function HowItWorks() {
         <p><strong>Safety sales.</strong> They are checked each time prices arrive while this page is open, about once a minute. After a sudden fall the sale can happen below your limit, as it can in a real market.</p>
         <p><strong>Dividends, bonuses and splits.</strong> Added on the ex-date to the shares you held before it. Real dividends reach your bank a few weeks later and are taxed with your income; that tax isn’t counted here. If a company splits off a business or offers new shares at a lower price, Practice can’t copy it.</p>
         <p><strong>Charges.</strong> An estimate for buying shares and keeping them past the day, with a broker that charges no brokerage.</p>
+        <p><strong>Tax.</strong> Shown when you sell and under “Tax this year”, never taken from your practice cash. A broker doesn’t take it from a real sale either: you’d pay it yourself later.</p>
         <h3>Mutual funds</h3>
         <FundsLeftOut />
         <p><strong>Where it’s kept.</strong> In this browser only. Clearing its data clears your practice portfolio.</p>

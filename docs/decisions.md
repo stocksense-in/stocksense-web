@@ -247,6 +247,34 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   typical P/E stands beside the market's, because a popular theme's price often already carries the hope.
 - **Limits:** companies that file orders without saying for what are missed. About one in twenty-five may be wrong.
 
+### 27. Why I bought it, written before buying and read beside today's figures later
+- **Chosen:** an optional note on each share in Practice and What I own: reasons to press, each tied to a figure we already show, their own
+  words, and what would make them sell. The figures of that day are saved with it. Later the holding shows both and says what still holds, what
+  changed and what can't be checked. When selling, one tap says what led to it; after three such sales a short record gives counts and rupees.
+- **Other options:** a blank box only, which most people leave empty and nothing can check; making the note compulsory, which teaches people to
+  press anything; scoring the reasons, or saying which kind made money, which a handful of trades can't show.
+- **Why:** writing down why, and checking it, is what separates an investor from someone following tips. A price fall feels like being wrong
+  and a rise like being right; keeping the price apart from the reasons shows that they are different things.
+- **Judged by the site's own checks**, so the note never disagrees with a company's Before you buy tab. A reason that isn't so is said before
+  the order and never blocks it. "Someone told me about it" is offered because it is often the truth, and answered kindly.
+- **Careful with:** a figure that differs with no new results behind it is called a correction, not a change in the company. Different accounts
+  (consolidated or standalone), another sector, and dividends across a split aren't compared. A missing figure never is.
+- **Limits:** a note written after buying has that day's figures, and says so. If our source for a figure changes in the same quarter as new
+  results come out, we can't tell the two apart. Buying more keeps the first note. Funds have none yet.
+- **To undo:** take the parts in `pages/notes/` off the pages; the saved `note` and `why` do no harm where they aren't shown.
+
+### 28. What you'd keep after tax, shown but never taken from practice cash
+- **What:** selling in Practice leads with what is left after charges and tax, worked out by purchase, and says what waiting for long-term would change. Practice and What I own
+  each have one card for the financial year. The rules are in `lib/tax.ts`, with sources in `docs/course-sources.md`.
+- **Other options:** take the tax from practice cash at each sale; keep a separate "set aside" balance; one flat tax rate; a tax calculator page.
+- **Why:** nobody takes this tax at a real sale: people pay it later, often after forgetting it. Taking it would teach the opposite, and would change the totals of
+  portfolios people already have. A separate balance is one more thing to explain. A flat rate hides the one lesson that matters, the purchase date.
+- **Careful with:** waiting is always shown beside the fall in price that would cost as much, and the text says tax isn't a reason to stay. A loss shows no saving as cash.
+- **The slab:** asked only when something is taxed at it. It starts at 30%, the highest, so a guess never makes the tax look too small.
+- **Not guessed:** funds whose tax depends on what they hold, holdings with trades missing from the log, and splits or bonuses saved before the kind was kept (filled in
+  when the ex-dates load again). What I own needs a purchase date, and works out nothing without one.
+- **Limits:** no surcharge, exit loads, losses from earlier years or unused tax-free income. Shares that came from a demerger keep their old cost, as in the rest of Practice.
+
 ### Companies in insolvency say so first, by their own filings
 - **Chosen:** a company whose filings show an insolvency manager or its lenders' committee at work carries a warning above everything else on its
   page, with the filing, and a mark on every list. It isn't in "Fits my profile", the plan's shares or a theme's main list. In Practice the
