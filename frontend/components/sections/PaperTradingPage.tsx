@@ -302,9 +302,12 @@ export function PaperTradingPage() {
 
         <div className="card">
           <div className="ct">Holdings</div>
+          {p?.funds?.length && v ? (<div style={{ fontSize: 11, color: 'var(--cream-mute)', paddingBottom: 8 }}>
+            You also hold {p.funds.length} mutual fund{p.funds.length === 1 ? '' : 's'}, worth {fmtRupees(v.funds, 0)}. Switch to the new look to see or sell {p.funds.length === 1 ? 'it' : 'them'}.
+          </div>) : null}
           {positions.length === 0 ? (
             <div style={{ fontSize: 11, color: 'var(--cream-mute)', padding: '16px 0', textAlign: 'center' }}>
-              No holdings yet. Search for a stock and buy a few shares to begin.
+              {p?.funds?.length ? 'No shares yet.' : 'No holdings yet.'} Search for a stock and buy a few shares to begin.
             </div>
           ) : (
             <table className="tbl">
