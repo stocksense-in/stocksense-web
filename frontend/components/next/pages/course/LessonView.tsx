@@ -1,0 +1,97 @@
+'use client';
+import Link from 'next/link';
+import { useEffect } from 'react';
+import { fromLessonQuery, LESSONS, lessonQuery, numberOf, splitLead, TRY_LABEL, type Lesson } from '@/lib/course';
+import { useCourse } from '@/lib/courseStore';
+import { pageHref } from '@/lib/nav';
+import { useSavingWorks } from '@/lib/browserStorage';
+import { Badge } from '../../ui/Badge';
+import { ButtonLink } from '../../ui/Button';
+import { Card } from '../../ui/Card';
+import { Icon } from '../../ui/Icon';
+import { ProgressBar } from '../../ui/Meter';
+import { ChargesTable } from './ChargesTable';
+import { Quiz } from './Quiz';
+
+const href = (l: Lesson) => pageHref('course', lessonQuery(l.id));
+
+export function LessonView({ lesson }: { lesson: Lesson }) {
+  const { progress, open, result } = useCourse();
+  const saving = useSavingWorks();
+  const n = numberOf(lesson);
+  const done = progress.done.includes(lesson.id);
+  const [prev, next] = [LESSONS[n - 2], LESSONS[n]];
+
+  // Remembered as the lesson to continue with.
+  useEffect(() => { open(lesson.id); }, [open, lesson.id]);
+
+  return (
+    <div className="cp-lesson">
+      <div className="cp-top">
+        <div className="nx-row nx-row-between">
+          <Link href={pageHref('course')} className="cp-back"><Icon name="chevron-right" size={18} />All lessons</Link>
+          <span className="cp-at">{n} of {LESSONS.length}</span>
+        </div>
+        <ProgressBar value={n} max={LESSONS.length} label="Place in the course" />
+      </div>
+
+      <nav className="cp-side" aria-label="Lessons">
+        <ol>
+          {LESSONS.map((l, i) => {
+            const isDone = progress.done.includes(l.id);
+            return (
+              <li key={l.id}>
+                <Link href={href(l)} aria-current={l.id === lesson.id ? 'page' : undefined}>
+                  <span className="cp-side-n">{isDone ? <Icon name="check" size={16} /> : i + 1}</span>
+                  <span>{l.title}{isDone ? <span className="nx-sr">, done</span> : null}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+
+      <article className="nx-stack cp-article">
+        <header>
+          <h1 tabIndex={-1}>{lesson.title}</h1>
+          <p className="nx-row cp-meta">{lesson.minutes} min{done ? <Badge icon="check">Done, {progress.best[lesson.id] ?? 3} of 3</Badge> : null}</p>
+          {saving ? null : <p className="nx-note">Your browser isn’t saving progress.</p>}
+        </header>
+
+        <Card tone="brass" as="div">
+          <h2 className="cp-short">In short</h2>
+          <p className="cp-takeaway">{lesson.takeaway}</p>
+        </Card>
+
+        <div className="cp-body">
+          {lesson.body.map(text => {
+            const [lead, rest] = splitLead(text);
+            return <p key={text}>{lead ? <strong>{lead}</strong> : null}{rest}</p>;
+          })}
+        </div>
+        {lesson.charges ? <ChargesTable /> : null}
+
+        <Card as="section" aria-labelledby="cp-try" className="cp-try">
+          <div>
+            <h2 id="cp-try">Try it</h2>
+            <p>{lesson.tryIt.label}.</p>
+          </div>
+          <ButtonLink href={pageHref(lesson.tryIt.page, fromLessonQuery(lesson.id))} iconEnd="arrow-right">{TRY_LABEL[lesson.tryIt.page] ?? 'Open it'}</ButtonLink>
+        </Card>
+
+        <Quiz lesson={lesson} progress={progress} onResult={c => result(lesson.id, c)} />
+
+        {lesson.links ? (
+          <p className="cp-links">Read more: {lesson.links.map((l, i) => (
+            <span key={l.page}>{i ? ', ' : ''}<Link className="cp-link" href={pageHref(l.page, fromLessonQuery(lesson.id))}>{l.label}</Link></span>
+          ))}</p>
+        ) : null}
+
+        <nav className="cp-ends" aria-label="Other lessons">
+          {prev ? <Link href={href(prev)}><small>Lesson {n - 1}</small>{prev.title}</Link> : <span />}
+          {next ? <Link href={href(next)}><small>Lesson {n + 1}</small>{next.title}</Link> : <Link href={pageHref('course')}><small>The end</small>All lessons</Link>}
+        </nav>
+      </article>
+    </div>
+  );
+}

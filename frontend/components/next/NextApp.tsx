@@ -18,6 +18,13 @@ const PAGES: Partial<Record<Page, PageView>> = {
   paper: dynamic(() => import('./pages/PaperTradingPage').then(m => m.PaperTradingPage)),
   ipo: dynamic(() => import('./pages/IPOPage').then(m => m.IPOPage)),
   rhp: dynamic(() => import('./pages/RHPPage').then(m => m.RHPPage)),
+  invest: dynamic(() => import('./pages/InvestPage').then(m => m.InvestPage)),
+  goals: dynamic(() => import('./pages/GoalsPage').then(m => m.GoalsPage)),
+  screener: dynamic(() => import('./pages/ScreenerPage').then(m => m.ScreenerPage)),
+  premium: dynamic(() => import('./pages/PremiumPage').then(m => m.PremiumPage)),
+  course: dynamic(() => import('./pages/CoursePage').then(m => m.CoursePage)),
+  profile: dynamic(() => import('./pages/ProfilePage').then(m => m.ProfilePage)),
+  learn: dynamic(() => import('./pages/LearnPage').then(m => m.LearnPage)),
 };
 
 const CLASSIC: Record<Page, PageView> = {

@@ -1,0 +1,15 @@
+[data-ui="next"] {
+  .cal-days {
+    display: grid; gap: var(--nx-4);
+    h3 { font-size: var(--nx-t-sm); font-weight: 600; color: var(--nx-ink-2); }
+  }
+  .cal-event { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: var(--nx-3); min-width: 0; }
+  .cal-name {
+    min-width: 0; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere;
+    small { display: block; font-size: var(--nx-t-xs); font-weight: 400; color: var(--nx-ink-3); }
+  }
+  .cal-actions {
+    flex-wrap: wrap; margin-top: var(--nx-3); font-size: var(--nx-t-sm);
+    a { padding: var(--nx-1) 0; text-decoration: underline; text-underline-offset: 3px; }
+  }
+}

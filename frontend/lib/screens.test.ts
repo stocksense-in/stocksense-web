@@ -4,8 +4,8 @@ import { test } from 'node:test';
 
 import { defaultProfile, type Profile, queries, RULES } from './profile.ts';
 import {
-  addScreen, cleanName, EMPTY, fromQuery, MAX_SCREENS, parseScreens, profileFilters, removeScreen, renameScreen,
-  type SavedScreen, toQuery,
+  addScreen, cleanName, EMPTY, filterChips, filterCount, fromQuery, IDEAS, MAX_SCREENS, pageRange, parseScreens, pressSort,
+  profileFilters, removeScreen, renameScreen, rowFigures, type SavedScreen, shownScreen, sizeOf, sortWords, toQuery, typedNumber,
 } from './screens.ts';
 
 const profile = (over: Partial<Profile> = {}): Profile => ({ ...defaultProfile(), ...over });
@@ -120,4 +120,58 @@ test('an aggressive profile takes every size and allows pledges', () => {
 test('profile filters make a valid address', () => {
   const { filters } = fill(profile({ risk: 'conservative', sectors: ['it'] }));
   assert.equal(toQuery({ filters, sort: 'score' }), 'sector=it&cap=large&min_score=60&max_de=0.5&red_flags=none&pledges=none');
+});
+
+test('nothing chosen shows the largest companies, never everything by score', () => {
+  for (const q of ['', '?', 'utm_source=x', 'page=2']) assert.deepEqual(shownScreen(q), { screen: { filters: EMPTY, sort: 'market_cap' }, chosen: false });
+});
+
+test('a classic link shows exactly the screen it names', () => {
+  for (const q of ['max_pe=15&min_roe=12', 'insiders=buying&red_flags=none', 'sort=roe&order=asc', 'sort=score', 'order=asc']) {
+    assert.deepEqual(shownScreen(q), { screen: fromQuery(q), chosen: true });
+  }
+});
+
+test('every idea can be shared, and leaves out red flags where people can see it', () => {
+  for (const i of IDEAS) {
+    assert.deepEqual(fromQuery(toQuery(i.screen)), i.screen);
+    assert.equal(i.screen.filters.red_flags, 'none');
+    if (i.screen.filters.cap) assert.match(i.hint, /large companies|lakh crore/i);
+  }
+});
+
+test('filters read as words, in the order of the link', () => {
+  const f = { ...EMPTY, sector: 'it', min_roe: '18', max_de: '0.5', pledges: 'rising' as const };
+  assert.deepEqual(filterChips(f, () => 'IT Services').map(c => c.label), ['IT Services', 'ROE 18% or more', 'Debt 0.5 or less', 'Pledges rising']);
+  assert.equal(filterCount(f), 4);
+  assert.deepEqual(filterChips(EMPTY, String), []);
+});
+
+test('typed numbers accept a percent sign and refuse what the filter cannot use', () => {
+  assert.equal(typedNumber(' 18 %'), '18');
+  assert.equal(typedNumber('0.50'), '0.5');
+  assert.equal(typedNumber('  '), '');
+  assert.equal(typedNumber('abc'), null);
+  assert.equal(typedNumber('101', 0, 100), null);
+});
+
+test('pressing a column sorts by it, then turns it round and back', () => {
+  const s = { filters: EMPTY, sort: 'score' as const };
+  assert.deepEqual(pressSort(s, 'pe'), { sort: 'pe' });
+  assert.deepEqual(pressSort({ ...s, sort: 'pe' }, 'pe'), { sort: 'pe', order: 'desc' });
+  assert.deepEqual(pressSort({ ...s, sort: 'pe', order: 'desc' }, 'pe'), { sort: 'pe' });
+  assert.equal(sortWords('pe'), 'Lowest P/E');
+  assert.equal(sortWords('roe', 'asc'), 'Lowest ROE');
+});
+
+test('a row shows what was filtered or sorted on', () => {
+  assert.deepEqual(rowFigures(fromQuery('min_roe=18&max_de=0.5')), ['roe', 'de']);
+  assert.deepEqual(rowFigures(fromQuery('sort=pe')), ['pe']);
+  assert.deepEqual(rowFigures(fromQuery('cap=large')), ['pe', 'roe']);
+});
+
+test('sizes and page ranges', () => {
+  assert.deepEqual([100_000, 99_999, 30_000, 10, null].map(sizeOf), ['large', 'mid', 'mid', 'small', null]);
+  assert.equal(pageRange(1, 25, 86), '1–25 of 86');
+  assert.equal(pageRange(4, 25, 86), '76–86 of 86');
 });
