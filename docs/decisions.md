@@ -71,14 +71,14 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **To undo:** "Switch to the classic look" in the display settings, or `NEXT_PUBLIC_UI=classic` for everyone
   who hasn't picked one.
 
-### 9. Five questions as the navigation, in the next round
-- **Chosen:** move to Home, Learn, Plan, Explore and Portfolio (`docs/ui/ia.md`) in one change, before the
-  remaining pages are rebuilt.
-- **Other options:** keep the menus that shipped first (Home, Markets, Plan, Research, Learn; on phones Home, Stocks,
-  Invest, Learn, More).
+### 9. Five questions as the navigation
+- **Chosen:** Home, Learn, Plan, Explore and Portfolio (`docs/ui/ia.md`), the same five on desktop and phones, with
+  the pages of each always visible in a second row. Done before the remaining pages are rebuilt.
+- **Other options:** keep the drop-down menus that shipped first (Home, Markets, Plan, Research, Learn; on phones
+  Home, Stocks, Invest, Learn, More).
 - **Why:** beginners arrive with a question, not a page name, and a "More" tab hides pages. Changing it after the
-  pages are built would mean redoing their links. Every address stays the same.
-- **To undo:** the menus are data in `lib/nav.ts`.
+  pages are built would mean redoing their links. Every address stays the same, and search still finds the old names.
+- **To undo:** revert the pull request; the places themselves are data in `lib/nav.ts`.
 
 ### 10. Corporate actions are fetched every night, not weekly
 - **Chosen:** daily, before charts and alerts are built.
