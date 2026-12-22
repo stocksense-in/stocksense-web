@@ -72,8 +72,9 @@ class Stock:
     promoter: float | None
     cagr: float | None
     score: int | None
-    updated_at: str | None
+    updated_at: str | None  # when its fundamentals were read
     stale: bool = False
+    price_at: str | None = None  # when `price` was taken; often newer than updated_at
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -112,6 +113,7 @@ def stock_from_row(row: dict, stale: bool = False) -> Stock:
         score=int(score) if score is not None else None,
         updated_at=row.get("last_updated"),
         stale=stale,
+        price_at=row.get("last_updated") if _num(row.get("price")) is not None else None,
     )
 
 
@@ -139,7 +141,8 @@ def with_quote(stock: Stock, quote: Quote | None) -> Stock:
         return stock
     if stock.price is not None and _timestamp(stock.updated_at) > _timestamp(quote.updated_at):
         return stock
-    return Stock(**{**stock.to_dict(), "price": quote.price, "change_pct": quote.change_pct if quote.change_pct is not None else stock.change_pct})
+    return Stock(**{**stock.to_dict(), "price": quote.price, "price_at": quote.updated_at,
+                    "change_pct": quote.change_pct if quote.change_pct is not None else stock.change_pct})
 
 
 class TTLCache:
