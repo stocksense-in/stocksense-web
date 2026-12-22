@@ -44,7 +44,7 @@ test('index trackers: highest 3-year return first, because they hold the same in
     fund(3, { tracks: 'NIFTY 50', return_3y: 12, age_years: 2 }),
   ], q);
   assert.deepEqual(picks.map(p => p.fund.code), [2, 1]);
-  assert.match(picks[0].reason, /among the best of 2 funds tracking NIFTY 50/);
+  assert.match(picks[0].reason, /among the highest of 2 funds tracking NIFTY 50/);
 });
 
 test('debt funds: consistency, then the steadiest', () => {
@@ -151,7 +151,7 @@ test('with no costs known, picks and wording are what they were before costs exi
   for (const picks of [today, nulls]) {
     assert.deepEqual(picks.map(p => p.fund.code), [5, 1, 2]);
     assert.deepEqual(Object.keys(picks[0]).sort(), ['fund', 'next', 'reason', 'removal']);
-    assert.equal(picks[0].reason, '8.4% a year over 3 years, among the best of 5 funds tracking NIFTY 50; trackers differ mainly in cost');
+    assert.equal(picks[0].reason, '8.4% a year over 3 years, among the highest of 5 funds tracking NIFTY 50; trackers differ mainly in cost');
     assert.equal(dropOut(picks[0], NIFTY), 'Would drop out if its 3-year return falls below 8.32% a year (now 8.4%).');
     assert.equal(nextInLine(picks[0].next!, NIFTY), 'Next in line: Fund 3, 8.32% a year over 3 years.');
   }
@@ -194,7 +194,7 @@ test('costs known for too few trackers do not decide the order', () => {
   // One dear fund's cost is known: ranking on it would put that fund first only because it is known.
   const picks = pickFunds([tracker(1, 8.4), tracker(2, 8.3), tracker(3, 8.1, 0.9)], NIFTY);
   assert.deepEqual(picks.map(p => p.fund.code), [1, 2, 3]);
-  assert.match(picks[0].reason, /among the best of 3 funds tracking NIFTY 50/);
+  assert.match(picks[0].reason, /among the highest of 3 funds tracking NIFTY 50/);
 });
 
 test('costs do not touch managed and debt funds', () => {

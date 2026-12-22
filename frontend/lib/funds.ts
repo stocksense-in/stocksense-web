@@ -135,7 +135,7 @@ export function pickFunds(funds: Fund[], q: FundQuery, show = SHOW): Pick[] {
       : `Costs ${pct(f.expense_ratio, 2)} a year, among the lowest of ${costed} funds tracking ${q.tracks} with a known cost`)
       + `; ${pct(f.return_3y)} a year over 3 years`
     : q.style === 'passive'
-    ? `${pct(f.return_3y)} a year over 3 years, among the best of ${old.length} funds tracking ${q.tracks}; trackers differ mainly in cost`
+    ? `${pct(f.return_3y)} a year over 3 years, among the highest of ${old.length} funds tracking ${q.tracks}; trackers differ mainly in cost`
     : `Beat the typical ${q.category} fund in ${pct(f.rolling_3y_beat_pct, 0)} of 3-year periods; ${pct(f.return_3y)} a year over 3 years`
       + (q.style === 'debt' ? `, swings ${pct(f.volatility)} a year` : `, worst fall ${pct(f.max_drawdown, 0)}`);
   return ranked.slice(0, show).map(f => ({ fund: f, reason: why(f), removal: removal(f, next, q, byCost), next, ...(byCost && { byCost }) }));
@@ -173,5 +173,5 @@ export function rule(q: FundQuery, byCost = false): string {
   return q.style === 'passive'
     ? `Funds tracking ${q.tracks} for ${q.minAge}+ years, highest 3-year return first: they hold the same things, so the difference is mostly cost.`
     : `Funds with ${q.minAge}+ years of history that beat the category's typical fund in more than half of rolling 3-year periods, most often ahead first`
-      + (q.style === 'debt' ? ', then the steadiest, then the best 3-year return.' : ', then the best 5-year return.');
+      + (q.style === 'debt' ? ', then the steadiest, then the highest 3-year return.' : ', then the highest 5-year return.');
 }

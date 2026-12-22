@@ -13,9 +13,6 @@ import { kindName, rupees, StillLoading } from './parts';
 
 export interface FundPart { kind: string; why: string; amount?: number; merged?: string[] }
 
-/** The shared wording, without words that would rank a fund or claim a cost we don't know. */
-const plain = (text: string) => text.replace('among the best of', 'among the highest of').replaceAll('the best', 'the highest').replace('at the lowest cost', 'at a low cost');
-
 export function FundSheet({ open, onClose, title, parts, mode }: {
   open: boolean; onClose: () => void; title: string; parts: FundPart[];
   /** With a mode each part shows one fund that fits its amount, and the rest to compare; without, up to three. */
@@ -51,14 +48,14 @@ function Body({ parts, mode }: { parts: FundPart[]; mode?: Mode }) {
       {parts.map(p => (
         <section key={p.kind} className="pl-kind">
           <div className="nx-row nx-row-between"><h3>{kindName(p.kind)}</h3>{p.amount ? <strong className="nx-num">{rupees(p.amount)}{mode === 'monthly' ? ' a month' : ''}</strong> : null}</div>
-          <p>{plain(p.why)}</p>
+          <p>{p.why}</p>
           {p.merged?.length ? <p className="nx-note">Includes your share for {p.merged.map(kindName).join(', ')}: too little for a fund of its own.</p> : null}
           {picks === undefined ? <><SkeletonRows rows={mode ? 1 : 3} what={kindName(p.kind)} /><StillLoading /></> : picks[p.kind] ? <Funds kind={p.kind} picks={picks[p.kind]!} amount={p.amount} mode={mode} /> : null}
         </section>
       ))}
       <Disclosure summary="How we choose">
         <ul className="pl-bullets">
-          {parts.map(p => FUND_QUERIES[p.kind] ? <li key={p.kind}><strong>{kindName(p.kind)}.</strong> {plain(rule(FUND_QUERIES[p.kind], picks?.[p.kind]?.[0]?.byCost))}</li> : null)}
+          {parts.map(p => FUND_QUERIES[p.kind] ? <li key={p.kind}><strong>{kindName(p.kind)}.</strong> {rule(FUND_QUERIES[p.kind], picks?.[p.kind]?.[0]?.byCost)}</li> : null)}
         </ul>
         <p>Only direct plans are listed. Past returns don’t promise future ones.</p>
       </Disclosure>
@@ -91,7 +88,7 @@ function Fund({ pick: p, kind }: { pick: Pick; kind: string }) {
   return (
     <div className="pl-fund">
       <ul><FundRow fund={p.fund} /></ul>
-      <p>Passes because: {plain(p.reason)}.{p.fund.min_investment == null ? '' : ` Minimum first investment ${rupees(p.fund.min_investment)}.`}</p>
+      <p>Passes because: {p.reason}.{p.fund.min_investment == null ? '' : ` Minimum first investment ${rupees(p.fund.min_investment)}.`}</p>
       <Disclosure summary="What would remove it"><p>{dropOut(p, FUND_QUERIES[kind])}</p></Disclosure>
     </div>
   );
