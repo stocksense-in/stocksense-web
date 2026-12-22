@@ -268,6 +268,13 @@ export function headline(c: Course, t: Track, money: Money): string {
 /** A few words for a list. */
 export const SHORT: Record<CourseState, string> = { early: 'Too early to tell', behind: 'Behind the plan', on: 'On course', ahead: 'Ahead of the plan', past: 'The date has passed' };
 
+/** The same for one goal, or null when it isn't followed. */
+export function inShort(g: Goal, now: string, p: Planner): string | null {
+  if (!g.track) return null;
+  const c = course(g.track, g.kind, now, p);
+  return c ? SHORT[c.state] : now >= g.track.by ? SHORT.past : 'No update yet';
+}
+
 /** How far to trust the answer. */
 export function sureness(c: Course): string {
   if (c.steady) return 'Fairly sure: the plan now keeps this money out of shares, so its value moves little.';
