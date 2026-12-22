@@ -2,7 +2,7 @@
 // Loads what "What changed" is worked out from. The quick look (Home) makes three requests for everything at once.
 // The full page adds each company's own data, for a bounded number of companies, a few at a time.
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { api, type Alerts, type Calendar, type History } from '@/lib/api';
+import { api, type Alerts, type Calendar, type History, type StockOut } from '@/lib/api';
 import { useSavedLook } from '@/lib/changesStore';
 import { useHoldings } from '@/lib/holdingsStore';
 import type { NavPoint } from '@/lib/mf';
@@ -19,6 +19,7 @@ interface FundLoaded extends FundData { weekly: NavPoint[]; navDate: string }
 interface Got {
   key: string; now: Date;
   names: Record<string, string> | null;
+  stocks: StockOut[];
   alerts: Alerts | null; calendar: Calendar | null; nifty: History | null;
   companies: Record<string, CompanyData & { closes: Close[] }>; funds: Record<number, FundLoaded>;
   unknown: string[]; failed: string[]; noPrices: string[];
@@ -32,12 +33,13 @@ async function few<T>(xs: T[], each: (x: T) => Promise<void>): Promise<void> {
 
 async function load(mine: Mine, full: boolean, key: string, signal: AbortSignal): Promise<Got> {
   const now = new Date(), today = dayIST(now), symbols = mine.companies.map(c => c.symbol).join(',');
-  const got: Got = { key, now, names: null, alerts: null, calendar: null, nifty: null, companies: {}, funds: {}, unknown: [], failed: [], noPrices: [] };
+  const got: Got = { key, now, names: null, stocks: [], alerts: null, calendar: null, nifty: null, companies: {}, funds: {}, unknown: [], failed: [], noPrices: [] };
   const bulk = symbols ? Promise.all([
     api.alerts({ symbols, days: 30, limit: 1000 }, signal), api.calendar({ symbols, from: addDays(today, -MAX_DAYS), to: addDays(today, AHEAD_DAYS), limit: 1000 }, signal),
     api.screen({ symbols, page_size: 100 }, signal), full ? api.history('NIFTY50', '6mo', signal) : null,
   ]).then(([alerts, calendar, page, nifty]) => {
     Object.assign(got, { alerts, calendar, nifty });
+    if (page) got.stocks = page.results;
     if (page) got.names = Object.fromEntries(page.results.flatMap(s => (s.name ? [[s.symbol, s.name]] : [])));
   }) : null;
   if (!full) { await bulk; return got; }

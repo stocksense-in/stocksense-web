@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api, type ThemeDetail } from '@/lib/api';
 import { todayIST } from '@/lib/calendar';
+import { apart } from '@/lib/insolvency';
 import { SMALL_RISKS } from '@/lib/matches';
 import { sizing } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
@@ -49,6 +50,7 @@ export function ThemeView({ id }: { id: string }) {
   const price = priceWords(data.pe, data.market_pe);
   const perStock = profile ? sizing(profile).perStock : null;
   const today = todayIST();
+  const { usual, closed } = apart(data.members, m => m.stock.insolvency);
   return (
     <>
       <PageHeader title={data.name} sub={data.line} crumbs={[{ label: 'Themes', href: themeHref() }, { label: data.name }]} />
@@ -88,7 +90,7 @@ export function ThemeView({ id }: { id: string }) {
         </section>
 
         {!data.members.length ? <Card><EmptyState icon="funnel" title="No companies to show today" actions={<ButtonLink size="sm" href={themeHref()}>See all themes</ButtonLink>}>Their figures aren’t available right now.</EmptyState></Card> : null}
-        {sizeGroups(data.members).map(g => (
+        {sizeGroups(usual).map(g => (
           <Companies key={g.size} title={GROUP_WORDS[g.size].title} sub={GROUP_WORDS[g.size].sub} members={g.members} perStock={perStock} today={today}>
             {g.size === 'small' ? (
               <div className="pf-risks">
@@ -99,6 +101,8 @@ export function ThemeView({ id }: { id: string }) {
             ) : null}
           </Companies>
         ))}
+
+        {closed.length ? <Companies key="closed" title="In insolvency, or with an open case" sub="They work in this theme too, but shareholders of such companies often lose most or all of their money." members={closed} perStock={null} today={today} /> : null}
 
         <p className="nx-note">A filing shows that a company works in this theme. It says nothing about whether its shares are worth buying.</p>
         <Card>

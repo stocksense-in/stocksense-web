@@ -30,6 +30,7 @@ import { AddSheet, type AddTab } from './checkup/AddSheet';
 import { Gain, isVirtual, rupees, share, Status, status, Virtual } from './checkup/shared';
 import { AllBody, FindingBody, FindingRow, HoldingBody } from './checkup/Sheets';
 import { useChecks } from './checkup/useChecks';
+import { InsolvencyNotices } from './stock/Insolvency';
 import { ProfileSheet } from './profile/ProfileSheet';
 import { LessonLink } from './course/LessonLink';
 import './checkup.css';
@@ -106,6 +107,7 @@ export function CheckupPage() {
         action={empty ? undefined : <span className="cu-desk"><Button variant="primary" icon="plus" onClick={() => add()}>Add a holding</Button></span>} />
       {!read ? <Card><SkeletonRows rows={5} what="your list" /></Card> : empty ? <Empty add={() => add()} /> : (
         <div className="nx-stack cu">
+          <InsolvencyNotices stocks={quotes} />
           {c.failed && !c.pricing ? <Card><ErrorState title="We couldn’t load prices" onRetry={c.retry}>Your list is safe in this browser. Check your connection and try again.</ErrorState></Card> : null}
           <Card className="cu-worth" aria-label="Worth now">
             <div>

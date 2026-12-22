@@ -28,11 +28,12 @@ export interface Candidate {
   promoter: number | null;
   cagr: number | null;
   score: number | null;
+  insolvency?: { level: string } | null;
 }
 
 export interface Query {
   sector?: string; cap?: 'large' | 'mid' | 'small'; min_score: number; max_de?: number;
-  red_flags: 'none'; pledges?: 'none'; sort: 'score'; page_size: number;
+  red_flags: 'none'; pledges?: 'none'; sort: 'score'; page_size: number; ideas: true;
 }
 
 export const HORIZONS: { id: Horizon; label: string }[] = [
@@ -85,6 +86,7 @@ export function queries(p: Profile): Query[] {
     ...(r.noPledges ? { pledges: 'none' as const } : {}),
     sort: 'score',
     page_size: sector ? 200 : 50,
+    ideas: true, // none in insolvency
   });
   if (p.sectors.length) return p.sectors.slice(0, MAX_SECTORS).map(s => base(s));
   // Without a sector the debt rule would drop every bank, so it is checked per stock in `fits` instead.
@@ -94,6 +96,7 @@ export function queries(p: Profile): Query[] {
 /** Whether a stock passes the profile's rules (the server already applied most; this is the rest). */
 export function fits(s: Candidate, p: Profile): boolean {
   const r = RULES[p.risk];
+  if (s.insolvency && s.insolvency.level !== 'note') return false;
   if (s.price == null || s.score == null || s.score < r.minScore) return false;
   if (s.market_cap == null || s.market_cap < r.minCap) return false;
   if (p.sectors.length && (!s.sector || !p.sectors.includes(s.sector))) return false;

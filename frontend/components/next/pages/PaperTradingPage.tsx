@@ -30,6 +30,7 @@ import { InfoTip } from '../ui/Tooltip';
 import { FundOrderSheet, newFundDraft, type FundDraft } from './practice/FundOrderSheet';
 import { FundsLeftOut, units } from './practice/fundWords';
 import { newDraft, OrderSheet, SafetyTip, Starters, type Draft } from './practice/OrderSheet';
+import { InsolvencyNotices } from './stock/Insolvency';
 import { Gain, paise, pct, shares, signed, Virtual } from './practice/money';
 import { useFunds, useHistory, useQuotes, useSafetySales, type SafetySale } from './practice/usePractice';
 import './practice.css';
@@ -84,6 +85,7 @@ export function PaperTradingPage() {
       <PageHeader title="Practice" sub={p ? (asOf ? `Real prices from the ${asOf}, with virtual money.`.replace(/the (\d)/, '$1') : 'Real prices, virtual money. Saved in this browser.') + (navs ? ` Funds are at their value ${navDays(navs)}.` : '') : 'What it’s like to buy a share or a fund, with nothing to lose.'}
         action={p ? <div className="nx-row pt-wide"><Button onClick={buyFund}>Buy a fund</Button><Button variant="primary" disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div> : undefined} />
       <div className="nx-stack pt">
+        <InsolvencyNotices stocks={(p?.positions ?? []).map(x => quotes[x.symbol])} />
         {came.length ? <CameNotice came={came} onClose={seen} /> : null}
         {splitOff.map(x => <Card key={x.symbol + x.exDate} className="pt-notice" role="status"><Icon name="info" /><p>{x.name ?? x.symbol} changed its shares on {fmtDate(x.exDate)} in a way Practice can’t copy, such as splitting off a business. Its price may have dropped for that reason, so its safety sale is paused.</p></Card>)}
         {sales.map(s => <SafetySaleNotice key={s.trade.id} sale={s} onClose={() => dismiss(s.trade.id)} />)}

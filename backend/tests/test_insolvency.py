@@ -130,7 +130,7 @@ def test_write_reads_the_lake(tmp_path):
 
 def _client(level, status="in_insolvency"):
     doc = {"companies": {"INFY": {"status": status, "level": level, "why": None, "since": "2026-01-05", "date": "2026-12-01", "quote": "CoC meeting", "link": "a.pdf"}}}
-    return TestClient(create_app(market=MarketData(rows=ROWS, prices=PRICES), headlines=lambda: [], insolvency=lambda: doc))
+    return TestClient(create_app(market=MarketData(rows=ROWS, price_rows=PRICES), headlines=lambda: [], insolvency=lambda: doc))
 
 
 def test_the_api_marks_the_company_and_withholds_its_score():
