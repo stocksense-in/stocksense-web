@@ -353,7 +353,8 @@
 
   /* ── loading, empty, error ────────────────────────────────────────────── */
   .nx-skel { display: block; border-radius: 6px; background: var(--nx-sunken); animation: nx-pulse 1.4s ease-in-out infinite; }
-  .nx-state { display: flex; gap: var(--nx-4); align-items: flex-start; padding: var(--nx-2) 0; :is(h2, h3) { font-size: var(--nx-t-md); } p { color: var(--nx-ink-2); font-size: var(--nx-t-sm); margin-top: 2px; max-width: 56ch; text-wrap: pretty; } }
+  .nx-state { display: flex; gap: var(--nx-4); align-items: flex-start; padding: var(--nx-2) 0; :is(h2, h3, .nx-state-title) { font-size: var(--nx-t-md); } p { color: var(--nx-ink-2); font-size: var(--nx-t-sm); margin-top: 2px; max-width: 56ch; text-wrap: pretty; } }
+  .nx-state-title { display: block; font-weight: 600; line-height: 1.2; text-wrap: balance; }
   .nx-state-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--nx-sunken); color: var(--nx-ink-2); flex-shrink: 0; }
   .nx-state-error .nx-state-icon { background: var(--nx-alert-tint); color: var(--nx-alert); }
   .nx-state-actions { display: flex; gap: var(--nx-2); flex-wrap: wrap; margin-top: var(--nx-3); }
@@ -442,7 +443,7 @@
     .nx-card .nx-table-flush { margin: 0 calc(-1 * var(--nx-4)); .nx-table :is(th, td):first-child { padding-left: var(--nx-4); } .nx-table :is(th, td):last-child { padding-right: var(--nx-4); } }
     .nx-dialog-head { padding-left: var(--nx-4); }
     .nx-dialog-body { padding: 0 var(--nx-4) calc(var(--nx-6) + env(safe-area-inset-bottom)); }
-    .nx-sheet { margin: auto 0 0; width: 100vw; max-width: 100vw; height: auto; max-height: 88dvh; border-radius: var(--nx-r-lg) var(--nx-r-lg) 0 0; &[open] { animation-name: nx-slide-up; } }
+    .nx-sheet { margin: auto 0 0; width: 100vw; max-width: 100vw; height: fit-content; max-height: 88dvh; border-radius: var(--nx-r-lg) var(--nx-r-lg) 0 0; &[open] { animation-name: nx-slide-up; } }
     .nx-dialog-search { margin: 0; width: 100vw; max-width: 100vw; height: 100dvh; max-height: none; border-radius: 0; }
     .nx-toasts { bottom: calc(var(--nx-tabbar) + 16px + env(safe-area-inset-bottom)); }
     .nx-tabs { margin-inline: calc(-1 * var(--nx-gutter)); padding-inline: var(--nx-gutter); }
@@ -510,7 +511,8 @@
     small { font-size: inherit; font-weight: 400; color: var(--nx-ink-3); }
   }
   .nx-only-phone { display: none; }
-  .nx-main { flex: 1; width: 100%; max-width: calc(var(--nx-page) + 2 * var(--nx-gutter)); margin: 0 auto; padding: var(--nx-8) var(--nx-gutter) var(--nx-14); outline: none; }
+  /* At least a screen high, so that the footer isn't in view and then pushed away while a page loads. */
+  .nx-main { flex: 1; min-height: calc(100dvh - var(--nx-header)); width: 100%; max-width: calc(var(--nx-page) + 2 * var(--nx-gutter)); margin: 0 auto; padding: var(--nx-8) var(--nx-gutter) var(--nx-14); outline: none; }
   .nx-foot { border-top: 1px solid var(--nx-line); p { max-width: calc(var(--nx-page) + 2 * var(--nx-gutter)); margin: 0 auto; padding: var(--nx-5) var(--nx-gutter); font-size: var(--nx-t-sm); color: var(--nx-ink-3); } }
   .nx-pagehead {
     display: flex; align-items: flex-end; justify-content: space-between; gap: var(--nx-4); flex-wrap: wrap; margin-bottom: var(--nx-6);
