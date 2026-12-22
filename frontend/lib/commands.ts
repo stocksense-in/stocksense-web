@@ -10,19 +10,19 @@ export interface PageCommand { page: Page; codes: string[]; label: string; words
 export const PAGE_COMMANDS: PageCommand[] = [
   { page: 'dashboard', codes: ['DASH', 'HOME', 'WL'], label: 'Home', words: 'dashboard market today watchlist indices nifty sensex' },
   { page: 'analysis', codes: ['ANA', 'STOCK'], label: 'Stock analysis', words: 'company share score' },
-  { page: 'screener', codes: ['EQS', 'SCR'], label: 'Screener', words: 'filter find stocks screen' },
-  { page: 'ipo', codes: ['IPO'], label: 'IPO analyser', words: 'new issue listing subscription' },
+  { page: 'screener', codes: ['EQS', 'SCR'], label: 'Find stocks by numbers', words: 'screener filter stocks screen explore' },
+  { page: 'ipo', codes: ['IPO'], label: 'IPOs open and coming', words: 'analyser new issue listing subscription' },
   { page: 'funds', codes: ['MF', 'FUND'], label: 'Mutual funds', words: 'nav index equity debt hybrid elss' },
-  { page: 'goals', codes: ['GOAL', 'SIP'], label: 'Goal planner', words: 'sip retirement education monthly' },
+  { page: 'goals', codes: ['GOAL', 'SIP'], label: 'Plan for a goal', words: 'goals planner sip retirement education monthly' },
   { page: 'invest', codes: ['INVEST'], label: 'Invest an amount', words: 'lump sum split allocate money' },
-  { page: 'profile', codes: ['PROF'], label: 'Investment profile', words: 'risk horizon capital' },
-  { page: 'checkup', codes: ['CHECK'], label: 'Portfolio check-up', words: 'holdings own diversification' },
-  { page: 'premium', codes: ['NICHE'], label: 'Niche stocks', words: 'fit profile shortlist' },
-  { page: 'paper', codes: ['PT'], label: 'Paper trading', words: 'practise practice virtual simulator' },
+  { page: 'profile', codes: ['PROF'], label: 'My profile', words: 'investment risk horizon capital' },
+  { page: 'checkup', codes: ['CHECK'], label: 'What I own', words: 'portfolio check-up checkup holdings diversification' },
+  { page: 'premium', codes: ['NICHE'], label: 'Stocks that fit my profile', words: 'niche shortlist premium' },
+  { page: 'paper', codes: ['PT'], label: 'Practice trading', words: 'paper practise portfolio virtual simulator' },
   { page: 'course', codes: ['COURSE', 'START'], label: 'Learn to invest', words: 'course lessons beginner start' },
   { page: 'learn', codes: ['LEARN', 'HELP'], label: 'Learn the metrics', words: 'pe roe debt margin healthy range' },
-  { page: 'geo', codes: ['GEO'], label: 'Geopolitics engine', words: 'world news crude oil war rupee' },
-  { page: 'rhp', codes: ['RHP'], label: 'Prospectus scanner', words: 'drhp rhp red flags upload pdf' },
+  { page: 'geo', codes: ['GEO'], label: 'World news', words: 'geopolitics engine crude oil war rupee' },
+  { page: 'rhp', codes: ['RHP'], label: 'Check a prospectus', words: 'scanner drhp rhp red flags upload pdf' },
 ];
 
 export const COMPANY_COMMANDS: { tab: CompanyTab; codes: string[]; label: string }[] = [
