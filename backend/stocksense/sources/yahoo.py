@@ -12,6 +12,7 @@ from __future__ import annotations
 import math
 import threading
 import time
+from datetime import date
 
 import yfinance as yf
 from yfinance.exceptions import YFRateLimitError
@@ -157,9 +158,10 @@ def index_quotes(tickers: list[str]) -> dict[str, tuple[float, float]]:
     return result
 
 
-def latest_prices(tickers: list[str]) -> dict[str, tuple[float, float]]:
+def latest_prices(tickers: list[str]) -> dict[str, tuple[float, float, date]]:
     """
-    {yahoo_ticker: (last_close, change_pct)} for many tickers in one request.
+    {yahoo_ticker: (last_close, change_pct, its day)} for many tickers in one request. The day matters:
+    Yahoo can be a session behind, even hours after the close.
     Uses 5 days of daily candles so the previous close is always available.
     """
     if not tickers:
@@ -177,7 +179,7 @@ def latest_prices(tickers: list[str]) -> dict[str, tuple[float, float]]:
         log.error(f"Batch price download failed: {exc}")
         return {}
 
-    result: dict[str, tuple[float, float]] = {}
+    result: dict[str, tuple[float, float, date]] = {}
     for ticker in tickers:
         try:
             bars = frame[ticker] if len(tickers) > 1 else frame
@@ -194,5 +196,5 @@ def latest_prices(tickers: list[str]) -> dict[str, tuple[float, float]]:
         last = float(closes.iloc[-1])
         prev = float(closes.iloc[-2]) if len(closes) > 1 else last
         change = (last - prev) / prev * 100 if prev else 0.0
-        result[ticker] = (round(last, 2), round(change, 2))
+        result[ticker] = (round(last, 2), round(change, 2), closes.index[-1].date())
     return result
