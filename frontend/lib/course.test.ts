@@ -3,20 +3,24 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  cameFromLesson, chargesExplained, compound, emptyProgress, finished, fromLessonQuery, GROUPS, LESSONS, lessonById,
+  AFTER, AFTER_LESSONS, cameFromLesson, chargesExplained, compound, courseOf, COURSES, emptyProgress, finished, fromLessonQuery, GROUPS, LESSONS, lessonById,
   lessonFromParams, lessonQuery, nextLesson, numberOf, parseProgress, passed, percentDone, record, rupees, score, sipValue,
-  splitLead, started, totalMinutes, TRY_LABEL, visit,
+  splitLead, START, started, totalMinutes, TRY_LABEL, visit,
 } from './course.ts';
+import { LIMITS } from './checkup.ts';
 import { CHARGES } from './paper.ts';
+
+const ALL = COURSES.flatMap(c => c.lessons);
 
 const lesson = LESSONS[0];
 const right = (i: number) => lesson.quiz[i].options.findIndex(o => o.correct);
 const wrong = (i: number) => lesson.quiz[i].options.findIndex(o => !o.correct);
 
-test('nine lessons, each with unique ids, body, takeaway and a page to try', () => {
+test('nine lessons and then seven, each with unique ids, body, takeaway and a page to try', () => {
   assert.equal(LESSONS.length, 9);
-  assert.equal(new Set(LESSONS.map(l => l.id)).size, LESSONS.length);
-  for (const l of LESSONS) {
+  assert.equal(AFTER_LESSONS.length, 7);
+  assert.equal(new Set(ALL.map(l => l.id)).size, ALL.length);
+  for (const l of ALL) {
     assert.ok(l.body.length >= 3 && l.body.length <= 6, `${l.id}: ${l.body.length} paragraphs`);
     assert.ok(l.takeaway.length > 0, l.id);
     assert.ok(l.tryIt.label && l.tryIt.page, l.id);
@@ -24,7 +28,7 @@ test('nine lessons, each with unique ids, body, takeaway and a page to try', () 
 });
 
 test('every lesson has 3 questions, each with exactly one correct answer and an explanation', () => {
-  for (const l of LESSONS) {
+  for (const l of ALL) {
     assert.equal(l.quiz.length, 3, l.id);
     for (const q of l.quiz) {
       assert.equal(q.options.filter(o => o.correct).length, 1, `${l.id}: ${q.q}`);
@@ -117,12 +121,17 @@ test('lesson 4 quotes the simulator’s own charge rates', () => {
 
 test('every lesson is in exactly one group, in course order', () => {
   assert.deepEqual(GROUPS.flatMap(g => g.ids), LESSONS.map(l => l.id));
+  assert.deepEqual(AFTER.groups.flatMap(g => g.ids), AFTER_LESSONS.map(l => l.id));
   assert.equal(totalMinutes, 40);
+  assert.equal(AFTER.minutes, 34);
   assert.equal(numberOf(lessonById('buying')!), 4);
+  assert.equal(numberOf(lessonById('selling')!), 3, 'numbered within its own course');
+  assert.equal(courseOf(lessonById('selling')!), AFTER);
+  assert.equal(courseOf(lessonById('taxes')!), START);
 });
 
 test('every page a lesson sends people to has a button label', () => {
-  for (const l of LESSONS) assert.ok(TRY_LABEL[l.tryIt.page], `${l.id}: ${l.tryIt.page}`);
+  for (const l of ALL) assert.ok(TRY_LABEL[l.tryIt.page], `${l.id}: ${l.tryIt.page}`);
 });
 
 test('a lesson has an address; an unknown one is the list', () => {
@@ -141,11 +150,62 @@ test('only a page opened from a lesson offers the way back', () => {
 test('splitLead sets a paragraph’s opening term apart and never loses text', () => {
   assert.deepEqual(splitLead('Net margin: profit kept.'), ['Net margin:', ' profit kept.']);
   assert.deepEqual(splitLead('Prices rise. That is inflation: slow.'), ['', 'Prices rise. That is inflation: slow.']);
-  for (const l of LESSONS) for (const b of l.body) assert.equal(splitLead(b).join(''), b);
+  for (const l of ALL) for (const b of l.body) assert.equal(splitLead(b).join(''), b);
 });
 
 test('started: false only for a browser that has done nothing', () => {
   assert.ok(!started(emptyProgress()));
   assert.ok(started(visit(emptyProgress(), 'demat')));
   assert.ok(started(record(emptyProgress(), 'demat', 0)));
+});
+
+test('the second course keeps its own progress, and the first is complete at its own nine lessons', () => {
+  let first = emptyProgress();
+  for (const l of LESSONS) first = record(first, l.id, 3);
+  assert.ok(finished(first));
+  assert.equal(first.done.length, LESSONS.length);
+  assert.equal(record(first, 'selling', 3), first, 'a lesson of the other course changes nothing');
+  assert.equal(visit(first, 'selling'), first);
+
+  let second = visit(emptyProgress(), 'results', AFTER);
+  assert.equal(nextLesson(second, AFTER)?.id, 'results');
+  second = record(second, 'results', 2, AFTER);
+  assert.equal(nextLesson(second, AFTER)?.id, 'checking');
+  assert.equal(percentDone(second, AFTER), 14);
+  assert.deepEqual(parseProgress(JSON.stringify(second), AFTER), second);
+  assert.deepEqual(parseProgress(JSON.stringify(second)), emptyProgress(), 'read as the first course, it counts for nothing');
+  for (const l of AFTER_LESSONS) second = record(second, l.id, 3, AFTER);
+  assert.ok(finished(second, AFTER));
+  assert.equal(nextLesson(second, AFTER), null);
+});
+
+test('the second course’s lessons have addresses, and “Try it” can open a tab', () => {
+  assert.equal(lessonFromParams(new URLSearchParams(lessonQuery('ipos')))?.id, 'ipos');
+  const q = new URLSearchParams(fromLessonQuery('results', lessonById('results')!.tryIt.query));
+  assert.equal(cameFromLesson(q)?.id, 'results');
+  assert.equal(q.get('tab'), 'financials');
+});
+
+test('the worked numbers in the second course add up', () => {
+  const text = (id: string) => lessonById(id)!.body.join(' ');
+  const has = (id: string, ...parts: string[]) => { for (const p of parts) assert.ok(text(id).includes(p), `${id}: ${p}`); };
+
+  has('choosing-fund', rupees(compound(100_000, 10.7, 20)), rupees(compound(100_000, 9.5, 20)), rupees(0.01 * 50_000));
+  assert.equal(Math.round((compound(100_000, 10.7, 20) - compound(100_000, 9.5, 20)) / 10_000), 15, 'about ₹1.5 lakh apart');
+
+  const shares = 70_000 * 1.3, fd = 30_000 * 1.06, whole = shares + fd;
+  has('checking', rupees(shares), rupees(fd), rupees(whole), `${Math.round(100 * shares / whole)}%`, rupees(shares - 0.7 * whole));
+  has('checking', `more than ${100 * LIMITS.mix.ok} percentage points`);
+
+  has('selling', `${100 * (1 / 0.8 - 1)}%`, rupees(0.2 * 40_000));
+  assert.equal(rupees(compound(10_000, 2, 52)), '₹28,003');
+  has('tips', 'about ₹28,000', rupees(1_000 * 25), rupees(1_000 * 8));
+  has('results', `₹${25 - 14} crore`, `${100 * 10.8 / 120}%`);
+  has('small-companies', rupees(10_000 / 2));
+  has('ipos', rupees(150 * 100));
+  assert.equal(200_000 / 50_000, 4, 'one in four');
+});
+
+test('no lesson tells anyone what to buy', () => {
+  for (const l of ALL) assert.doesNotMatch(JSON.stringify(l), /top pick|must[- ]buy|we recommend|sure to rise/i, l.id);
 });
