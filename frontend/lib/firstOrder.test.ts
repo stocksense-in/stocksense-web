@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import {
   average, band, BOOKS, breakEven, buildBook, CHECKS, count, emptySaved, extra, lastOf, LEVELS, limitProblem, maxQty, MAX_AMOUNT, move, onTick, parseSaved, play, problem,
-  sameDayCharges, sameDayResult, SCENES, screen, start, statusOf, sweep, tickSize, toTick, verdict, ways, worth, type Day, type Scene, type Ticket,
+  sameDayCharges, sameDayResult, SCENES, screen, start, statusOf, sweep, tickSize, timeline, toTick, verdict, ways, worth, type Day, type Scene, type Ticket,
 } from './firstOrder.ts';
 import { CHARGES, charges } from './paper.ts';
 
@@ -96,6 +96,12 @@ test('for any order: nothing above the limit, nothing lost or made up, and the s
   }
 });
 
+test('your own order is always among the ways compared, once', () => {
+  assert.deepEqual(ways(1115, 'busy', 'up', market(8)).map(w => [w.id, w.yours]), [['market', true], ['ask', false], ['last', false], ['below', false]]);
+  assert.deepEqual(ways(1115, 'busy', 'up', limit(8, 1110)).filter(w => w.yours).map(w => w.label), ['Limit at ₹1,110']);
+  assert.equal(ways(1115, 'busy', 'up', limit(8, 1115)).filter(w => w.yours).length, 1);
+});
+
 test('an evening order meets the opening price, not the one on the screen', () => {
   const up = play(1115, 'evening', 'up', market(8));
   assert.deepEqual([up.open, up.bought], [1121.7, [{ price: 1121.7, qty: 8, at: '9:15 am' }]]);
@@ -104,6 +110,14 @@ test('an evening order meets the opening price, not the one on the screen', () =
   // A limit at last evening's price isn't dragged up by the opening.
   assert.equal(play(1115, 'evening', 'up', limit(8, 1115)).bought[0].price, 1115);
   assert.equal(play(1115, 'evening', 'up', limit(8, 1130)).bought[0].price, 1121.7);
+});
+
+test('the day is told in order, and gives nothing away before it is over', () => {
+  const t = limit(8, 1115), o = play(1115, 'evening', 'up', t);
+  assert.equal(timeline('evening', t, o, false).length, 1);
+  assert.deepEqual(timeline('evening', t, o, true).map(r => r.at), ['The evening before', '9:15 am', '1:00 pm', '3:30 pm']);
+  const day = { ...limit(8, 1115), product: 'intraday' as const }, part = play(1115, 'quiet', 'up', day);
+  assert.deepEqual(timeline('quiet', day, part, true).slice(1).map(r => r.text), ['Bought 2 at ₹1,115.', 'The other 6 were cancelled.', 'The broker sold 2 at ₹1,121.70.', 'The share ended the day at ₹1,126.20.']);
 });
 
 test('at the day’s limit there are only buyers', () => {

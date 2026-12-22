@@ -193,7 +193,7 @@ export function breakEven(qty: number, paid: number, sellCharges: (value: number
 
 /* ── The same order, placed other ways ── */
 
-export interface Way { id: 'market' | 'last' | 'ask' | 'below'; label: string; ticket: Ticket; outcome: Outcome }
+export interface Way { id: 'market' | 'last' | 'ask' | 'below' | 'yours'; label: string; /** The order as it was really placed. */ yours: boolean; ticket: Ticket; outcome: Outcome }
 
 export function ways(base: number, scene: Scene, day: Day, t: Ticket): Way[] {
   const last = lastOf(base, scene), ask = screen(base, scene).asks[0]?.price, tick = tickSize(base);
@@ -202,9 +202,10 @@ export function ways(base: number, scene: Scene, day: Day, t: Ticket): Way[] {
   list.push(['last', `Limit at the last price, ${inr(last)}`, last]);
   const below = toTick(last * 0.99, tick, 'floor');
   if (below >= band(base).low && below < last) list.push(['below', `Limit 1% below it, ${inr(below)}`, below]);
+  if (t.limit !== null && !list.some(x => x[2] === t.limit)) list.push(['yours', `Limit at ${inr(t.limit)}`, t.limit]);
   return list.map(([id, label, limit]) => {
     const ticket: Ticket = { ...t, kind: limit === null ? 'market' : 'limit', limit };
-    return { id, label, ticket, outcome: play(base, scene, day, ticket) };
+    return { id, label, yours: limit === t.limit, ticket, outcome: play(base, scene, day, ticket) };
   });
 }
 
@@ -261,6 +262,19 @@ export function verdict(scene: Scene, t: Ticket, o: Outcome): Verdict {
     text.push(`In all it cost ${against} at the last price on the screen. ${waited && o.close < t.limit! ? `The share then kept falling, to ${inr(o.close)}: a low limit fills when the price is coming down.` : 'A limit doesn’t promise a purchase, but it does promise the most you’ll pay.'}`);
   }
   return { title, text };
+}
+
+/** The day as a broker's order history would list it. Until the day is over, only what is known so far. */
+export function timeline(scene: Scene, t: Ticket, o: Outcome, closed: boolean): { at: string; text: string }[] {
+  const evening = scene === 'evening', sameDay = t.product === 'intraday';
+  const rows = [{ at: evening ? 'The evening before' : PLACED, text: `You asked for ${shares(t.qty)}, ${t.limit === null ? 'at the market price' : `at ${inr(t.limit)} or less`}.` }];
+  if (evening && closed) rows.push({ at: OPENED, text: `The market opened at ${inr(o.open!)}.` });
+  for (const f of closed ? o.bought : evening ? [] : o.first) rows.push({ at: f.at, text: `Bought ${f.qty.toLocaleString('en-IN')} at ${inr(f.price)}.` });
+  if (!closed) return rows;
+  if (o.left > 0) rows.push({ at: sameDay ? SOLD_AT : 'The close', text: `${o.bought.length ? `The other ${o.left.toLocaleString('en-IN')}` : 'The order'} ${o.bought.length && o.left > 1 ? 'were' : 'was'} cancelled.` });
+  for (const f of o.sold) rows.push({ at: f.at, text: `The broker sold ${f.qty.toLocaleString('en-IN')} at ${inr(f.price)}.` });
+  if (scene !== 'limit') rows.push({ at: '3:30 pm', text: `The share ended the day at ${inr(o.close)}.` });
+  return rows;
 }
 
 /** Intraday: what the broker's sale before the close made or lost, after charges on both sides. */
