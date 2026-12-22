@@ -72,8 +72,7 @@ The search box opens from anywhere with `openSearch()` (`components/next/shell/S
 ## Adding a page
 
 1. Write `components/next/pages/<Name>Page.tsx`. It gets `onNav`; start it with `PageHeader` from `shell/Shell`.
-2. Name it in `PAGES` in `components/next/NextApp.tsx`, loaded with `dynamic`. Until then the shell shows the classic
-   page, recoloured by `.nx-legacy` in `next.css`. Delete that block with the last classic page.
+2. Name it in `PAGES` in `components/next/NextApp.tsx`, loaded with `dynamic`.
 3. Styles only that page needs go in `components/next/pages/<name>.css`, scoped under `[data-ui="next"]`.
 4. Logic stays in `lib/`, shared with classic: never copy it. Useful ones: `companyHref` (`company.ts`), `pageHref`
    (`nav.ts`), `parseAmount` and `inWords` (`inr.ts`), `sortRows` (`table.ts`), chart geometry (`viz.ts`).

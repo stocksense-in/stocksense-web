@@ -514,7 +514,6 @@
     p { color: var(--nx-ink-2); margin-top: var(--nx-1); max-width: none; }
   }
   .nx-crumbs { margin-bottom: var(--nx-2); font-size: var(--nx-t-sm); color: var(--nx-ink-3); ol { display: flex; flex-wrap: wrap; gap: var(--nx-1); } li { display: inline-flex; align-items: center; gap: var(--nx-1); } a:hover { color: var(--nx-ink); text-decoration: underline; } }
-  .nx-legacy .ipo-card { position: relative; } /* keeps its selected marker inside the card */
   .nx-subnav { background: var(--nx-surface); border-bottom: 1px solid var(--nx-line); }
   .nx-subnav .nx-tabs, .nx-sibnav { width: 100%; max-width: calc(var(--nx-page) + 2 * var(--nx-gutter)); margin: 0 auto; padding: 0 var(--nx-gutter); }
   .nx-subnav .nx-tabs { border-bottom: 0; }
@@ -551,36 +550,4 @@
   }
   @media (max-width: 359px) { .nx-header .nx-market { display: none; } .nx-only-phone { margin-left: auto; } }
   @media (max-width: 767px) { .nx-search-keys { display: none; } .nx-search-foot:has(.nx-search-keys) { display: none; } }
-
-  /* ── a classic page inside the new shell ──────────────────────────────────
-     Its own components, untouched: the classic variables point at the new tokens, and small type is
-     brought up to size. Delete this block when the last page has a new version. */
-  .nx-legacy {
-    --bg: var(--nx-surface); --s1: var(--nx-surface); --s2: var(--nx-canvas); --s3: var(--nx-sunken);
-    --gold: var(--nx-brass); --gold-bright: var(--nx-brass); --green: var(--nx-gain); --red: var(--nx-loss);
-    --cream: var(--nx-ink); --cream-dim: var(--nx-ink-2); --cream-mute: var(--nx-ink-3);
-    --border: var(--nx-line); --border-bright: var(--nx-line-strong);
-    --f-display: var(--nx-font); --f-body: var(--nx-font); --f-mono: var(--nx-font);
-    font-size: 13px; zoom: 1.16; min-width: 0;
-
-    * { letter-spacing: normal !important; }
-    :is([style*="font-size: 7"], [style*="font-size: 8"], [style*="font-size: 9"], [style*="font-size: 10"]) { font-size: 11.5px !important; }
-    :is(.ct, .field-label, .tbl th, .idx-name, .mc-name, .sec-div span, .pill, .sim-badge, .stat-r .sl, .stat-r .sv, .mc-plain, .exp-body, .exp-rule, .ideal-bar-lbl, .idx-chg, .nudge, .btn-ghost, .btn-destruct, .seg-btn, .rhp-risk-item) { font-size: 12px; text-transform: none; }
-    :is([style*="text-transform"]) { text-transform: none !important; }
-    .ct { font-size: 14px; font-weight: 600; color: var(--nx-ink); }
-    .pill { font-weight: 500; border-color: transparent; border-radius: 5px; }
-    .pill-g { background: var(--nx-gain-tint); color: var(--nx-gain); }
-    .pill-r { background: var(--nx-loss-tint); color: var(--nx-loss); }
-    :is(.pill-gold, .pill-b) { background: var(--nx-brass-tint); color: var(--nx-brass); }
-    :is(.btn-gold-main, .btn-primary, .sb-promo-btn) { background: var(--nx-ink); color: var(--nx-surface); border-color: var(--nx-ink); border-radius: var(--nx-r-sm); font-size: 13px; font-weight: 600; text-transform: none; padding: 9px 18px; &::before { content: none; } &:hover { background: var(--nx-ink-2); color: var(--nx-surface); transform: none; } }
-    .seg-btn.active { background: var(--nx-ink); color: var(--nx-surface); border-color: var(--nx-ink); }
-    :is(.card, .idx-card, .mc, .niche-card, .ipo-card, .event-card, .mission-card, .profile-step) { border-color: var(--nx-line); border-radius: 10px; }
-    :is(.card-gold, .niche-card)::before { content: none; }
-    .card-gold { background: var(--nx-brass-tint); border-color: var(--nx-brass-line); }
-    :is(.bar-track, .ideal-track) { background: var(--nx-line); }
-    .geo-alert, .card-alert { background: var(--nx-alert-tint); border-left-color: var(--nx-alert); }
-    .fi { font-size: 14px; border-color: var(--nx-line-strong); }
-    :is(.tbl td, .stat-r) { border-bottom-color: var(--nx-line); }
-    :focus-visible { outline: 2px solid var(--nx-ink); outline-offset: 2px; }
-  }
 }
