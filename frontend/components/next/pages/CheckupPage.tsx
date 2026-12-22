@@ -57,12 +57,15 @@ export function CheckupPage() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const close = () => setSheet(null);
 
-  const rs = useMemo(() => rows(s, nonNull(c.quotes), nonNull(c.funds)), [s, c.quotes, c.funds]);
-  const t = totals(rs, s.cash);
+  const priced = useMemo(() => rows(s, nonNull(c.quotes), nonNull(c.funds)), [s, c.quotes, c.funds]);
+  const t = totals(priced, s.cash);
+  // Prices didn't load: a total, shares or a mix worked out from what is left would be wrong, so none is shown.
+  const blind = c.failed && t.missing.length > 0;
+  const rs = useMemo(() => (blind ? priced.map(r => ({ ...r, weight: null })) : priced), [priced, blind]);
   const m = assetMix(rs, s.cash);
   const target = profile ? mix(HORIZON_YEARS[profile.horizon], profile.risk) : null;
   const gaps = target ? mixGap(m, target) : [];
-  const checks = c.pricing ? [] : allChecks({ rows: rs, whole: t.whole, gaps, complete: s.complete, stocks: c.stocks, funds: c.fundResults });
+  const checks = c.pricing || blind ? [] : allChecks({ rows: rs, whole: t.whole, gaps, complete: s.complete, stocks: c.stocks, funds: c.fundResults });
   const found = findings(checks);
   const spread = judgesSpread(rs.length, s.complete);
   const empty = s.holdings.length === 0 && s.cash === 0;
@@ -103,26 +106,26 @@ export function CheckupPage() {
           <Card className="cu-worth" aria-label="Worth now">
             <div>
               <p className="cu-label">Worth now{hasVirtual(s) ? <Badge>Includes virtual money</Badge> : null}</p>
-              {c.pricing ? <Skeleton w={190} h={40} /> : <p className="cu-total nx-num">{t.whole > 0 || !t.missing.length ? rupees(t.whole) : '–'}</p>}
+              {c.pricing ? <Skeleton w={190} h={40} /> : <p className="cu-total nx-num">{!blind && (t.whole > 0 || !t.missing.length) ? rupees(t.whole) : '–'}</p>}
             </div>
             <div className="cu-gain">
-              {c.pricing ? <Skeleton w={170} h={20} /> : t.value > 0 ? <Gain value={t.gain} pct={t.gainPct} period="in total" /> : null}
+              {c.pricing ? <Skeleton w={170} h={20} /> : t.value > 0 && !blind ? <Gain value={t.gain} pct={t.gainPct} period="in total" /> : null}
               <p className="cu-label">
-                {c.pricing ? <Skeleton w={130} h={16} /> : <>{t.value > 0 ? `Put in ${rupees(t.invested)}` : ''}{t.value > 0 && t.cash > 0 ? ', ' : ''}{t.cash > 0 ? `${t.value > 0 ? 'plus' : ''} ${rupees(t.cash)} in cash` : ''}</>}
+                {c.pricing ? <Skeleton w={130} h={16} /> : <>{[t.value > 0 && !blind ? `Put in ${rupees(t.invested)}` : '', t.cash > 0 ? `${t.value > 0 && !blind ? 'plus ' : ''}${rupees(t.cash)} in cash` : ''].filter(Boolean).join(', ')}</>}
                 <InfoTip term="Gain">On paper until you sell, and taxed then. Over a year or more, compare it with a fixed deposit (about 7% a year) or the Nifty 50. Over a few months it says little.</InfoTip>
               </p>
             </div>
-            {!c.pricing && t.missing.length ? <p className="cu-missing">No price yet for {list(t.missing)}. {t.missing.length === 1 ? 'It’s' : 'They’re'} left out of the total.</p> : null}
+            {!c.pricing && !blind && t.missing.length ? <p className="cu-missing">No price yet for {list(t.missing)}. {t.missing.length === 1 ? 'It’s' : 'They’re'} left out of the total.</p> : null}
           </Card>
 
           <div className="cu-split">
-            <Look c={c} found={found} checks={checks} spread={spread} count={s.holdings.length} profile={!!profile} mixKnown={gaps.length > 0}
+            <Look c={c} blind={blind} found={found} checks={checks} spread={spread} count={s.holdings.length} profile={!!profile} mixKnown={gaps.length > 0}
               open={id => setSheet({ is: 'finding', id })} all={() => setSheet({ is: 'all' })} add={() => add()} everything={() => update(setComplete(current(), true))} />
-            {spread || !s.holdings.length ? <Spread rs={rs} m={m} cash={s.cash} whole={t.whole} gaps={gaps} loading={c.pricing} c={c}
+            {!blind && (spread || !s.holdings.length) ? <Spread rs={rs} m={m} cash={s.cash} whole={t.whole} gaps={gaps} loading={c.pricing} c={c}
               plan={profile && target ? `Your plan is ${pc(target.equity)} shares, ${pc(target.debt)} bonds and cash and ${pc(target.gold)} gold: ${RULES[profile.risk].label.toLowerCase()}, over ${HORIZONS.find(h => h.id === profile.horizon)?.label}.${profile.horizon === '5y' ? ' We read “5+ years” as five to seven; a longer time allows more in shares.' : ''}` : null} /> : null}
           </div>
 
-          <Holdings rs={rs} c={c} s={s} whole={t.whole} open={id => setSheet({ is: 'holding', id })} cash={() => add('cash')} clear={() => setSheet({ is: 'clear' })} />
+          <Holdings rs={rs} c={c} s={s} whole={blind ? 0 : t.whole} open={id => setSheet({ is: 'holding', id })} cash={() => add('cash')} clear={() => setSheet({ is: 'clear' })} />
 
           <Card>
             <Disclosure summary="How this works">
@@ -173,19 +176,19 @@ function Empty({ add }: { add: () => void }) {
   );
 }
 
-function Look({ c, found, checks, spread, count, profile, mixKnown, open, all, add, everything }: {
-  c: ReturnType<typeof useChecks>; found: Finding[]; checks: Finding[]; spread: boolean; count: number; profile: boolean; mixKnown: boolean;
+function Look({ c, blind, found, checks, spread, count, profile, mixKnown, open, all, add, everything }: {
+  c: ReturnType<typeof useChecks>; blind: boolean; found: Finding[]; checks: Finding[]; spread: boolean; count: number; profile: boolean; mixKnown: boolean;
   open: (id: string) => void; all: () => void; add: () => void; everything: () => void;
 }) {
   const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'} worth a look`;
   const holdings = (n: number) => `${n} ${n === 1 ? 'holding' : 'holdings'}`;
-  const settled = !c.pricing && !c.checking;
+  const settled = !c.pricing && !c.checking && !blind;
   const company = checks.find(f => f.id === 'company' && f.level === 'ok'), close = checks.some(f => f.id === 'mix' && f.level === 'ok');
   return (
     <Card className="cu-look">
       <SectionHeader title={`Worth a look${!c.pricing && found.length ? ` (${found.length})` : ''}`} />
       <p className="nx-sr" role="status">{settled && count ? (found.length ? things(found.length) : 'Nothing stands out') : ''}</p>
-      {c.pricing ? <><p className="cu-wait">Checking {holdings(count)}…</p><SkeletonRows rows={2} what="the checks" /></> : (
+      {c.pricing ? <><p className="cu-wait">Checking {holdings(count)}…</p><SkeletonRows rows={2} what="the checks" /></> : blind ? <p>We check your holdings once their prices load.</p> : (
         <>
           {found.length ? <ul className="nx-list cu-findings">{found.slice(0, TOP).map(f => <FindingRow key={f.id} f={f} onOpen={open} />)}</ul>
             : settled && checks.length ? <p><strong>Nothing stands out.</strong>{company ? ` ${company.title}${close ? ', and your mix is close to your plan' : ''}.` : ''}{spread ? ' Come back in a few months.' : ''}</p>
@@ -282,7 +285,7 @@ function Holdings({ rs, c, s, whole, open, cash, clear }: {
           </li>
         ))}
         {s.cash > 0 ? (
-          <li><button type="button" className="nx-item cu-row" onClick={cash}><span><span className="nx-item-name">Cash</span><span className="nx-item-sub">{c.pricing ? 'Set aside for investing' : `${share(cashShare)} of everything`}</span>{s.cashFrom ? <Virtual /> : null}</span><span className="nx-item-end"><span className="nx-num">{rupees(s.cash)}</span></span></button></li>
+          <li><button type="button" className="nx-item cu-row" onClick={cash}><span><span className="nx-item-name">Cash</span><span className="nx-item-sub">{c.pricing || cashShare === null ? 'Set aside for investing' : `${share(cashShare)} of everything`}</span>{s.cashFrom ? <Virtual /> : null}</span><span className="nx-item-end"><span className="nx-num">{rupees(s.cash)}</span></span></button></li>
         ) : null}
       </ul>
       <div className="cu-foot">
