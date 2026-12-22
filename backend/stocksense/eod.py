@@ -252,6 +252,29 @@ def infer_splits(jumps: pd.DataFrame, known: pd.DataFrame, within_days: int = 10
                        price_only=False, status="inferred")[cols].reset_index(drop=True)
 
 
+def infer_consolidations(steps: pd.DataFrame, known: pd.DataFrame, within_days: int = 45) -> pd.DataFrame:
+    """
+    Share consolidations missing from NSE's feed (CCAVENUE 10 into 1, Oct 2026; KAUSHALYA 100 into 1, Feb 2024).
+    Trading stops for some days, and here, unlike for splits, NSE does restate prev_close on the first day back: a
+    whole number of times the last close. Trading must also resume near it: RASOYPR's was restated 20 times higher in
+    2018 and its price never moved. Longer gaps are companies listed again after years, at a new price.
+    `steps`: symbol (current), ex_date, last_close, prev_close, open. `known`: symbol, ex_date of recorded actions.
+    """
+    cols = ["symbol", "ex_date", "parsed", "observed", "subject", "price_only", "status", "multiplier"]
+    if steps.empty:
+        return pd.DataFrame(columns=cols)
+    ratio = steps["prev_close"] / steps["last_close"]
+    whole = ratio.round()
+    cand = steps.assign(times=whole, observed=steps["last_close"] / steps["open"])[
+        (whole >= 2) & ((ratio / whole - 1).abs() <= 0.002) & (steps["open"] / steps["prev_close"]).between(1 / 1.5, 1.5)]
+    recorded = {s: pd.to_datetime(g) for s, g in known.groupby("symbol")["ex_date"]} if not known.empty else {}
+    apart = pd.Timedelta(days=within_days)
+    new = [not (s in recorded and ((recorded[s] - pd.Timestamp(d)).abs() <= apart).any()) for s, d in zip(cand["symbol"], cand["ex_date"])]
+    cand = cand[new]
+    return cand.assign(parsed=np.nan, multiplier=1 / cand["times"], price_only=False, status="inferred",
+                       subject="(share consolidation inferred from NSE's restated previous close: no action in its feed)")[cols].reset_index(drop=True)
+
+
 def factor_ranges(adjustments: pd.DataFrame) -> pd.DataFrame:
     """
     Used multipliers → (symbol, valid_from, valid_to, factor, volume_factor): a price
@@ -356,7 +379,21 @@ def build_adjustments(lake: Lake, actions: pd.DataFrame, changes: pd.DataFrame) 
         jumps["symbol"] = map_symbols(jumps["symbol"], jumps["ex_date"], relevant)
         inferred = infer_splits(jumps, acts[["symbol", "ex_date"]])
         inferred["traded_symbol"] = inferred["symbol"]
-        acts = pd.concat([acts, inferred], ignore_index=True)
+        steps = lake.query(f"""
+            with r as (
+              select symbol, date, open, prev_close, lag(close) over w as last_close, lag(date) over w as last_date
+              from eod_prices where series in {EQUITY_SERIES}
+              window w as (partition by symbol order by date)
+            )
+            select symbol, date as ex_date, last_close, prev_close, open from r
+            where open > 0 and last_close > 0 and prev_close / last_close > 1.8 and datediff('day', last_date, date) <= 45
+        """)
+        steps["ex_date"] = pd.to_datetime(steps["ex_date"]).dt.date
+        steps["traded_symbol"] = steps["symbol"]
+        steps["symbol"] = map_symbols(steps["symbol"], steps["ex_date"], symbol_map[symbol_map["traded_symbol"].isin(set(steps["symbol"]))])
+        merged = infer_consolidations(steps, acts.loc[acts["multiplier"].notna(), ["symbol", "ex_date"]])
+        merged["traded_symbol"] = merged["symbol"]
+        acts = pd.concat([acts, inferred, merged], ignore_index=True)
     if last_day is not None:
         # Announced ahead: not in effect until its ex-date is in the price history.
         upcoming = pd.to_datetime(acts["ex_date"]) > pd.Timestamp(last_day)
