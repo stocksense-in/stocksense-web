@@ -6,7 +6,7 @@ import { THEMES } from '@/lib/uiVersion';
 
 const THEME_ICON = { light: 'sun', dark: 'moon', system: 'monitor' } as const;
 
-/** Theme, and the way back to the classic look. Shown in the display menu and in More on phones. */
+/** Theme, and the way back to the classic look. Shown in the settings menu, a sheet on phones. */
 export function DisplaySettings() {
   const [theme, setTheme] = useTheme();
   const [, setUi] = useUiVersion();

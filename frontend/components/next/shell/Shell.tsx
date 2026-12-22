@@ -8,6 +8,7 @@ import { Icon } from '../ui/Icon';
 import { Toaster } from '../ui/Toast';
 import { Header } from './Header';
 import { SearchDialog, useSearchShortcut } from './Search';
+import { SubNav } from './SubNav';
 import { TabBar } from './TabBar';
 
 /** The browser’s own bar, matched to the header. */
@@ -32,6 +33,7 @@ export function Shell({ page, children }: { page?: Page; children: ReactNode }) 
       <ThemeColor />
       <a href="#content" className="nx-skip">Skip to content</a>
       <Header page={page} onSearch={open} />
+      <SubNav page={page} />
       <main id="content" tabIndex={-1} className="nx-main">{children}</main>
       <footer className="nx-foot">
         <p>StockSense teaches; it doesn’t advise. Scores and checks describe companies and funds, they are not recommendations to buy or sell, and StockSense is not a SEBI-registered adviser.</p>

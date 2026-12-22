@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { Suspense, type ComponentType } from 'react';
-import { NAV_ITEMS } from '@/lib/constants';
+import { PAGE_COMMANDS } from '@/lib/commands';
 import { NAV_BLURBS, pageHref } from '@/lib/nav';
 import type { Page } from '@/lib/types';
 import { PageHeader, Shell } from './shell/Shell';
@@ -45,7 +45,7 @@ export function NextApp({ page }: { page: Page }) {
       <Suspense fallback={null}>
         {New ? <New onNav={onNav} /> : (
           <>
-            <PageHeader title={page === 'dashboard' ? 'Home' : NAV_ITEMS.find(i => i.id === page)?.label} sub={NAV_BLURBS[page]} />
+            <PageHeader title={PAGE_COMMANDS.find(p => p.page === page)?.label} sub={NAV_BLURBS[page]} />
             <div className="nx-legacy"><Old onNav={onNav} /></div>
           </>
         )}
