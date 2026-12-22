@@ -448,8 +448,8 @@ class Alerts(BaseModel):
 
 class CalendarEvent(BaseModel):
     date: str = Field(description="YYYY-MM-DD, in India")
-    kind: str = Field(description="results | dividend | split | bonus | rights | ipo_open | ipo_close | ipo_listing | rbi_policy")
-    symbol: str | None = Field(description="NSE symbol; null for RBI and for an IPO NSE doesn't list yet")
+    kind: str = Field(description="results | dividend | split | bonus | rights | ipo_open | ipo_close | ipo_listing | rbi_policy | holiday")
+    symbol: str | None = Field(description="NSE symbol; null for RBI, for a holiday and for an IPO NSE doesn't list yet")
     company: str | None
     detail: str = Field(description="What happens that day, written for a beginner")
     amount: float | None = Field(description="Rupees a share: the dividend, the rights price, or an IPO's top price")

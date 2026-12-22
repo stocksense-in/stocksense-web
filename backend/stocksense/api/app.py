@@ -648,13 +648,13 @@ def create_app(
         request: Request,
         symbols: str | None = Query(None, description="Comma-separated NSE symbols, e.g. a watchlist: INFY,TCS"),
         kinds: str | None = Query(None, description="Comma-separated: results | dividend | split | bonus | rights | ipo_open | "
-                                                    "ipo_close | ipo_listing | rbi_policy"),
+                                                    "ipo_close | ipo_listing | rbi_policy | holiday"),
         start: date | None = Query(None, alias="from", description="First day, YYYY-MM-DD; default a week ago"),
         end: date | None = Query(None, alias="to", description="Last day, YYYY-MM-DD; default 60 days ahead"),
         limit: int = Query(200, ge=1, le=1000),
     ):
-        """What is coming up, soonest first: results dates, ex-dates for dividends, splits, bonuses and rights, IPO dates
-        and RBI's rate decisions. Events that belong to no company (RBI) are left out when `symbols` is given."""
+        """What is coming up, soonest first: results dates, ex-dates for dividends, splits, bonuses and rights, IPO dates,
+        RBI's rate decisions and market holidays. Events that belong to no company (RBI, holidays) are left out when `symbols` is given."""
         doc = request.app.state.calendar() or {}
         wanted = {s.strip().upper() for s in symbols.split(",") if s.strip()} if symbols else None
         kept = {k.strip().lower() for k in kinds.split(",") if k.strip()} if kinds else None
