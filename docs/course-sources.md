@@ -108,3 +108,30 @@ clock starts on the ex-date, a few days before allotment. Balanced advantage, mu
 how they're taxed depends on what they hold. **Not confirmed:** whether the old rule for shares bought before February 2018 is unchanged; it is left out, and the page says so.
 
 The tax lesson, the selling lesson and the arbitrage note in the goal planner were checked against these. None needed changing.
+
+## Check a tip (`/tip-check`)
+
+Checked on **23 December 2026**. Every address the page links to was opened that day.
+
+| What the page says | Source | How |
+|---|---|---|
+| Groups where some members post false profits and praise the "expert" | SEBI press release 65/2026, 22 Oct 2026, https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792675550417.pdf | Read |
+| People posing as registered firms, money sent to other people's accounts, fake apps | SEBI press release 76/2026, 23 Nov 2026, https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1795578311073.pdf | Read |
+| No honest firm promises a sure return; report fraud to 1930 | SEBI investor site, *Pump and Dump*, https://investor.sebi.gov.in/pdf/Pump%20and%20Dump%20Scam%20final.pdf | Read |
+| Brokers may not promise returns; keep passwords and OTPs to yourself | SEBI, *FAQs on Stock Broker*, Q23 (see "Your first real order") | Read |
+| Trading on news that isn't public is against the rules, however it reached you | SEBI (Prohibition of Insider Trading) Regulations 2015, as amended to 12 Mar 2025, reg. 2(1)(g) and 4(1), https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1786963663321.pdf | Read |
+| Pushing a price is banned | SEBI (PFUTP) Regulations 2003, reg. 4(2)(a) and (e), https://www.sebi.gov.in/acts/pfutpregu.pdf | Search text |
+| A listed company must tell the exchange about important orders | SEBI circular of 13 July 2023 on LODR reg. 30, https://www.sebi.gov.in/sebi_data/attachdocs/jul-2023/1689245602256.pdf | Read |
+| The same for deals and bonuses | LODR reg. 30 and Schedule III | Search text |
+| Series BE and BZ | NSE, *Legend of series*, https://www.nseindia.com/static/market-data/legend-of-series | Search text |
+| NSE publishes lists of shares under extra watch (ASM, GSM) | NSE's website. We don't have the lists | Search text |
+| Results are due 45 days after a quarter, 60 after the year | See "After your first buy" | Search text |
+
+| Place | Address | How |
+|---|---|---|
+| Registered advisers and research analysts | https://www.sebi.gov.in/sebiweb/other/OtherAction.do?doRecognised=yes | Read; both are listed |
+| SEBI Check, for UPI IDs and bank accounts | https://siportal.sebi.gov.in/intermediary/sebi-check | Opens; described in press release 76/2026 |
+| Apps of registered brokers | https://investor.sebi.gov.in/Investor-support.html | Opens; described in both press releases |
+| SCORES, for complaints about a registered firm or a listed company | https://scores.sebi.gov.in/ | Opens; its FAQs read |
+| Telling SEBI about suspected price pushing or leaks | https://mi.sebi.gov.in/ | Read. SCORES' FAQs still print miportal.sebi.gov.in, which no longer opens |
+| Online fraud | https://cybercrime.gov.in/ and 1930 | Opens |
