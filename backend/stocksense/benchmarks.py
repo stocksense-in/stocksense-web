@@ -142,7 +142,7 @@ def peer_context(metric: str, value: float | None, sector: str, benchmarks: Benc
 
 def stage(stock) -> str:
     """'loss-making', 'high growth', 'steady' or 'unknown' — how to read the other metrics."""
-    if (stock.pe is not None and stock.pe <= 0) or (stock.margin is not None and stock.margin < 0):
+    if getattr(stock, "pe_from", None) == "loss" or (stock.pe is not None and stock.pe <= 0) or (stock.margin is not None and stock.margin < 0):
         return "loss-making"
     if stock.cagr is None:
         return "unknown"
