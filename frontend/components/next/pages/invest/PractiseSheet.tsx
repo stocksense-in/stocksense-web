@@ -46,6 +46,9 @@ function Sheet({ onClose, slices, mode, answers }: { onClose: () => void } & Pro
   const cash = portfolio?.cash ?? START_CASH;
   const room = fits(slices, cash, MIN_FUND_ORDER, apportion);
   const short = whole > cash;
+  const month = mode === 'monthly';
+  // A monthly plan needs cash for the months after this one: a new portfolio for it holds a year of it.
+  const fresh = month ? whole * 12 : whole;
   // Someone with no practice portfolio has nothing to lose by starting at the plan's own size.
   const where: Where = !short ? 'mine' : picked ?? (room > 0 && portfolio ? 'mine' : 'fresh');
   const size = where === 'fresh' ? whole : room;
@@ -70,19 +73,18 @@ function Sheet({ onClose, slices, mode, answers }: { onClose: () => void } & Pro
   }
   const r = reviewPlan(mine, found, tools);
   const orders = r.orders.length;
-  const after = (where === 'fresh' ? whole : cash) - (r.total - r.kept);
+  const after = (where === 'fresh' ? fresh : cash) - (r.total - r.kept);
   const retry = () => { if (fundsFailed) retryFunds(); if (stocks.failed || stocks.partial) stocks.retry(); };
 
   const place = () => {
     const now = new Date();
-    const result = placeAll(where === 'fresh' ? newPortfolio(now, whole) : current(), r.orders, now);
+    const result = placeAll(where === 'fresh' ? newPortfolio(now, fresh) : current(), r.orders, now);
     if (!result.ok) { setFailed(result.error); setStep('review'); return; }
     update(result.portfolio);
     setPlaced({ funds: r.lines.filter(l => l.is === 'fund').length, companies: r.lines.filter(l => l.is === 'shares').length, cash: result.portfolio.cash });
     setStep('done');
   };
   const wipes = where === 'fresh' && portfolio !== null;
-  const month = mode === 'monthly';
 
   const title = step === 'done' ? 'Done' : step === 'clear' ? 'Clear your practice portfolio?' : month ? 'Practise one month of this plan' : 'Practise this plan';
   const foot = step === 'done' ? <><Button onClick={onClose}>Back to my plan</Button><ButtonLink variant="primary" href={PATHS.paper}>See it in Practice</ButtonLink></>
@@ -92,11 +94,11 @@ function Sheet({ onClose, slices, mode, answers }: { onClose: () => void } & Pro
   return (
     <Dialog open onClose={onClose} title={title} kind="sheet" foot={foot}>
       <div ref={body} tabIndex={-1} className="nx-stack pl-sheet iv-practise">
-        {step === 'done' && placed ? <Done {...placed} month={month} /> : step === 'clear' && portfolio ? <Clear portfolio={portfolio} amount={whole} /> : (
+        {step === 'done' && placed ? <Done {...placed} month={month} /> : step === 'clear' && portfolio ? <Clear portfolio={portfolio} amount={fresh} /> : (
           <>
             <div><Virtual /></div>
             <p className="nx-prose">{month ? 'The first month’s orders, placed today' : 'Every part of the plan, placed today'} at real prices. Nothing is bought for real.</p>
-            {short ? <Size whole={whole} room={room} cash={cash} portfolio={portfolio} where={where} onPick={w => { setPicked(w); setFailed(null); }} /> : null}
+            {short ? <Size fresh={fresh} month={month} room={room} cash={cash} portfolio={portfolio} where={where} onPick={w => { setPicked(w); setFailed(null); }} /> : null}
             {r.failed ? <ErrorState title="Part of this didn’t load" onRetry={retry}>You can try again, or practise the rest: the money for the missing part stays in cash.</ErrorState> : null}
             {failed ? <p className="nx-error" role="alert">{failed}</p> : null}
             <Lines lines={r.lines} month={month} every={stocks.rhythm?.every ?? 1} />
@@ -110,13 +112,13 @@ function Sheet({ onClose, slices, mode, answers }: { onClose: () => void } & Pro
                   { label: 'Stays in cash', value: paise(r.kept) },
                   { label: <strong>In all</strong>, value: <strong>{paise(r.total)}</strong> },
                 ]} />
-                <p className="nx-note">Your practice cash goes from {paise(where === 'fresh' ? whole : cash)} to {paise(after)}.</p>
+                <p className="nx-note">Your practice cash goes from {paise(where === 'fresh' ? fresh : cash)} to {paise(after)}.</p>
               </section>
             )}
             <Disclosure summary="What this leaves out">
               <FundsLeftOut />
               {inStocks > 0 ? <p>Shares are bought without a safety sale: a plan for years has to sit through falls. {month ? '' : 'What is left because only whole shares can be bought stays in cash.'}</p> : null}
-              {month ? <p>Later months aren’t placed for you. Come back when the next one is due and practise it again: the funds you hold are added to.</p> : null}
+              {month ? <p>Later months aren’t placed for you. Come back when the next one is due and practise it again, for as long as your practice cash lasts: the funds you hold are added to.</p> : null}
             </Disclosure>
           </>
         )}
@@ -126,16 +128,17 @@ function Sheet({ onClose, slices, mode, answers }: { onClose: () => void } & Pro
 }
 
 /** The plan is larger than the practice cash: a smaller one, or a new portfolio of its own size. */
-function Size({ whole, room, cash, portfolio, where, onPick }: { whole: number; room: number; cash: number; portfolio: Portfolio | null; where: Where; onPick: (w: Where) => void }) {
+function Size({ fresh, month, room, cash, portfolio, where, onPick }: { fresh: number; month: boolean; room: number; cash: number; portfolio: Portfolio | null; where: Where; onPick: (w: Where) => void }) {
+  const year = month ? ', enough for a year of it' : '';
   return (
     <section className="iv-size">
-      <h3 id="practise-size">This plan is larger than your practice cash of {rupees(cash)}</h3>
+      <h3 id="practise-size">{month ? 'One month of this' : 'This plan'} is larger than your practice cash of {rupees(cash)}</h3>
       {room > 0 ? (
         <Choice<Where> labelledBy="practise-size" value={where} onChange={onPick} options={[
           { id: 'mine', label: `Practise it at ${rupees(room)}, in the same proportions` },
-          { id: 'fresh', label: portfolio ? `Start a new practice portfolio with ${rupees(whole)}` : `Practise with ${rupees(whole)} of virtual money` },
+          { id: 'fresh', label: portfolio ? `Start a new practice portfolio with ${rupees(fresh)}${year}` : `Practise with ${rupees(fresh)} of virtual money${year}` },
         ]} />
-      ) : <p>That’s too little to practise it smaller, so this starts a new practice portfolio with {rupees(whole)}.</p>}
+      ) : <p>That’s too little to practise it smaller, so this starts a new practice portfolio with {rupees(fresh)}{year}.</p>}
       {where === 'fresh' && portfolio ? <p className="nx-note">This clears the practice portfolio you have. You’ll be asked once more first.</p> : null}
     </section>
   );
@@ -172,7 +175,7 @@ function Lines({ lines, month, every }: { lines: PlanLine[]; month: boolean; eve
               <small>{l.is === 'fund' ? `${kindName(l.kind)}: ${units(l.units)} at ${navText(l.order.nav)}, its value on ${fmtDate(l.order.navDate)}`
                 : l.is === 'shares' ? `${count(l.order.qty, 'share')} at ${paise(l.order.price)}` : l.passed ? `Stays in cash: only ${l.passed.n} of ${l.passed.of} companies pass today, and only whole shares can be bought` : WHY[l.why](every)}</small>
               {l.is === 'cash' && l.dear ? <small>One share of {l.dear.names.join(', ')} costs more than its part of {rupees(l.dear.each)}.</small> : null}
-              {l.is === 'fund' && l.belowMin ? <small>A real first purchase needs {rupees(l.belowMin)} or more.</small> : null}
+              {l.is === 'fund' && l.belowMin ? <small>{month ? `A one-time first purchase needs ${rupees(l.belowMin)} or more; a SIP can often start lower.` : `A real first purchase needs ${rupees(l.belowMin)} or more.`}</small> : null}
             </span>
             <span className="nx-item-end"><strong className="nx-num">{paise(l.amount)}</strong>{l.charges ? <small>with {paise(l.charges)} charges</small> : null}</span>
           </li>
