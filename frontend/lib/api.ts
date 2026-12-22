@@ -23,6 +23,8 @@ export interface StockOut {
   week52_high: number | null;
   week52_low: number | null;
   pe: number | null;
+  pe_from?: 'filings' | 'continuing' | 'yahoo' | 'loss' | 'unclear' | null; // where it comes from, or why there is none
+  pe_to?: string | null; // the last of the four quarters behind it
   pb: number | null;
   roe: number | null;
   de: number | null;
@@ -84,6 +86,7 @@ export interface ScoreDetail {
 export interface StockDetail {
   stock: StockOut;
   score: ScoreDetail;
+  pe_note?: string | null; // where the P/E comes from, or why there is none
   peers: StockOut[];
   available: { financials: boolean; holders: boolean; dividends: boolean; events?: boolean; concall?: boolean; trading?: boolean };
   /** Missing from an older API. */

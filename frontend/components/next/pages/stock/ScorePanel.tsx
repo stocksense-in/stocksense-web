@@ -10,36 +10,38 @@ import { Facts } from '../../ui/Stat';
 const UNIT: Record<string, string> = { pe: '×', de: '×', roe: '%', margin: '%', promoter: '%', cagr: '%' };
 
 /** Every measure behind the score: the figure, where it stands among peers, and what to make of it. */
-export function ScorePanel({ score }: { score: ScoreDetail }) {
+export function ScorePanel({ score, peNote }: { score: ScoreDetail; peNote?: string | null }) {
   return (
     <Card>
       <SectionHeader title="What the score is made of" sub={['Each measure is set against companies in the same sector (70%) and a fixed yardstick (30%).', score.coverage_note].filter(Boolean).join(' ')} />
-      <div className="sp-parts">{score.breakdown.map(p => <Part key={p.metric} part={p} />)}</div>
+      <div className="sp-parts">{score.breakdown.map(p => <Part key={p.metric} part={p} source={p.metric === 'pe' ? peNote : null} />)}</div>
     </Card>
   );
 }
 
-function Part({ part: p }: { part: ScorePart }) {
+function Part({ part: p, source }: { part: ScorePart; source?: string | null }) {
   const missing = p.value === null || p.value === undefined;
+  const loss = missing && !!p.verdict; // a P/E there can't be, scored 0: known, not a gap
   const learn = (METRIC_CONTENT as Record<string, MetricExplainer | undefined>)[p.metric];
   const notes = [p.note, p.stage_note, p.history_note, p.market_note].filter((n): n is string => !!n && n !== p.guardrail);
   const better = p.peers?.better_than_pct;
   return (
     <section className="sp-part">
-      <div className="nx-row nx-row-between"><h3>{p.label}</h3>{missing ? null : <LevelBadge verdict={p.verdict} />}</div>
-      <p className="sp-part-value nx-num">{missing ? <span>Not available</span> : `${fmtNum(p.value, p.metric === 'de' ? 2 : 1)}${UNIT[p.metric] ?? ''}`}</p>
+      <div className="nx-row nx-row-between"><h3>{p.label}</h3>{missing && !loss ? null : <LevelBadge verdict={p.verdict} />}</div>
+      <p className="sp-part-value nx-num">{missing ? <span>{loss ? 'No profit to compare' : 'Not available'}</span> : `${fmtNum(p.value, p.metric === 'de' ? 2 : 1)}${UNIT[p.metric] ?? ''}`}</p>
       <p className="nx-note">{p.measures[0].toUpperCase()}{p.measures.slice(1)}.</p>
       {!missing && better !== null && better !== undefined
         ? <Meter label={`${p.label} among its peers`} value={better} min={0} max={100} low={25} high={75} band="Middle half of peers" ends={['Weakest', 'Strongest']} format={v => `ahead of ${Math.round(v)}%`} /> : null}
       {!missing && p.peers?.text ? <p>{p.peers.text}</p> : null}
+      {source ? <p>{source}</p> : null}
       {p.guardrail ? <p>{p.guardrail}</p> : null}
       <Disclosure summary={<>Healthy range and what to watch<span className="nx-sr"> for {p.label}</span></>}>
         <Facts items={[
           ...(p.healthy_range ? [{ label: 'Healthy for any company', value: p.healthy_range }] : []),
           ...(p.peers?.typical_range ? [{ label: `Typical in ${p.peers.group}`, value: p.peers.typical_range }] : []),
-          { label: 'Points in the score', value: missing ? '—' : `${fmtNum(p.points, 1)} of ${Math.round(p.weight * 100)}` },
+          { label: 'Points in the score', value: missing && !loss ? '—' : `${fmtNum(p.points, 1)} of ${Math.round(p.weight * 100)}` },
         ]} />
-        {missing ? <p>There is no figure for this yet, so the score is built from the others.</p> : null}
+        {missing && !loss ? <p>There is no figure for this yet, so the score is built from the others.</p> : null}
         {notes.map(n => <p key={n}>{n}</p>)}
         {learn ? <><h4>Why it matters</h4><p>{learn.why}</p><h4>Watch out for</h4><ul>{learn.risks.map(r => <li key={r}>{r}</li>)}</ul></> : null}
       </Disclosure>

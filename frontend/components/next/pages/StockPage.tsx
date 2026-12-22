@@ -32,6 +32,7 @@ import { DividendsPanel, FinancialsPanel } from './stock/MoneyPanels';
 import { HoldersPanel } from './stock/HoldersPanel';
 import { InsolvencyBanner } from './stock/Insolvency';
 import { ScorePanel } from './stock/ScorePanel';
+import { noPe } from '@/lib/pe';
 import './stock.css';
 
 /** undefined while loading, null when it couldn't be loaded. */
@@ -144,7 +145,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
             )}
             <Facts items={[
               { label: <>Market value<InfoTip term="Market value">The price of one share times the number of shares: what the whole company costs today.</InfoTip></>, value: fmtCrore(s.market_cap) },
-              { label: <>P/E<InfoTip term="P/E">What investors pay for each rupee of a year’s profit.</InfoTip></>, value: s.pe === null ? 'No profit to compare' : `${fmtNum(s.pe)}×` },
+              { label: <>P/E<InfoTip term="P/E">What investors pay for each rupee of a year’s profit.{detail.pe_note ? ` ${detail.pe_note}` : ''}</InfoTip></>, value: s.pe === null ? noPe(s) : `${fmtNum(s.pe)}×` },
               { label: <>Dividend yield<InfoTip term="Dividend yield">A year’s dividends as a share of today’s price.</InfoTip></>, value: s.dividend_yield === null ? '—' : fmtPct(s.dividend_yield) },
             ]} />
             {s.price !== null && s.week52_low !== null && s.week52_high !== null && s.week52_high > s.week52_low ? (
@@ -160,7 +161,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
         <p className="nx-note">Did someone tell you to buy it? <Link href={tipHref(symbol)} className="nx-text-link">Check the tip</Link> first.</p>
         <Tabs name="company" label={`More about ${name}`} tabs={COMPANY_TABS.filter(t => has[t.id])} value={shown} onChange={setTab} />
         <TabPanel name="company" value={shown}>
-          {shown === 'score' ? <ScorePanel score={score} /> : null}
+          {shown === 'score' ? <ScorePanel score={score} peNote={detail.pe_note} /> : null}
           {shown === 'checklist' ? <ChecklistPanel stock={s} score={score} data={data} available={available} /> : null}
           {shown === 'financials' ? panel('results', data.fin, v => <FinancialsPanel fin={v} name={name} />) : null}
           {shown === 'holders' ? panel('shareholding', data.holders, v => <HoldersPanel h={v} />) : null}
