@@ -1,0 +1,65 @@
+/* The practice page. Scoped like app/next.css; its tokens and parts come from there. */
+[data-ui="next"] {
+  .pt { --nx-gap: var(--nx-5); }
+  .pt-first { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--nx-5); align-items: start; > .nx-more { grid-column: 1 / -1; } }
+  .pt-top { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--nx-5); align-items: start; }
+  .pt-total { margin: var(--nx-1) 0; font-size: var(--nx-t-3xl); font-weight: 600; line-height: 1.2; font-variant-numeric: normal; }
+  .pt-lesson { margin-top: var(--nx-4); font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
+  .pt-search { margin-top: var(--nx-3); }
+  .pt-since { color: var(--nx-ink-2); .nx-change { font-weight: 600; } }
+  .pt-nifty { margin-top: var(--nx-2); max-width: 68ch; font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
+  .pt-chart { margin-top: var(--nx-5); }
+  .pt-stats { margin-top: var(--nx-5); padding-top: var(--nx-4); border-top: 1px solid var(--nx-line); }
+
+  .pt-stats .nx-stats { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
+
+  .pt-habit {
+    h2 { margin: 2px 0 var(--nx-2); font-size: var(--nx-t-lg); }
+    > p { color: var(--nx-ink-2); }
+    .nx-progress { margin: var(--nx-3) 0 var(--nx-1); }
+    > .nx-btn { margin-top: var(--nx-4); }
+  }
+  .pt-habits {
+    li { padding: var(--nx-4) 0; }
+    h3 { display: flex; align-items: center; gap: var(--nx-2); font-size: var(--nx-t-md); }
+    p { color: var(--nx-ink-2); }
+  }
+
+  .pt-notice { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--nx-3); align-items: center; > .nx-icon, > svg { color: var(--nx-alert); } }
+  .pt-two { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; white-space: normal; }
+  .pt-acts { display: flex; justify-content: flex-end; gap: var(--nx-1); }
+  .pt-sum { font-size: var(--nx-t-md); font-weight: 600; color: var(--nx-ink); }
+  .pt-csv { margin-top: var(--nx-3); }
+  .pt-reset { margin: var(--nx-2) 0 0 calc(-1 * var(--nx-3)); }
+
+  .pt-sheet { --nx-gap: var(--nx-5); outline: none; > form { --nx-gap: var(--nx-5); } }
+  .pt-tight { --nx-gap: var(--nx-3); }
+  .pt-price { display: flex; align-items: center; gap: var(--nx-3); font-size: var(--nx-t-xl); font-weight: 600; }
+  .pt-say { font-size: var(--nx-t-lg); line-height: 1.45; overflow-wrap: anywhere; strong { font-weight: 600; } }
+  .pt-company { width: 100%; }
+  .pt-company > :first-child > * { display: block; }
+  .pt-company .pt-two { display: -webkit-box; }
+  .pt-qty {
+    display: grid; grid-template-columns: minmax(0, 1fr) 46px 46px; gap: 0 var(--nx-2); align-items: start;
+    .nx-iconbtn { width: 46px; height: 46px; margin-top: 27px; border: 1px solid var(--nx-line-strong); }
+  }
+  .pt-chips { --nx-gap: var(--nx-2); }
+
+  /* The main button, always in reach where the tab bar shows. */
+  .pt-bar { display: none; }
+  @media (max-width: 1023px) {
+    .pt-first, .pt-top { grid-template-columns: minmax(0, 1fr); }
+    .pt-wide { display: none; }
+    .pt { padding-bottom: 72px; }
+    .pt-bar {
+      display: block; position: fixed; z-index: 30; inset: auto 0 calc(var(--nx-tabbar) + env(safe-area-inset-bottom)); padding: var(--nx-3) var(--nx-gutter);
+      background: var(--nx-surface); border-top: 1px solid var(--nx-line);
+    }
+  }
+  @media (max-width: 767px) {
+    .pt, .pt-first, .pt-top { --nx-gap: var(--nx-4); gap: var(--nx-4); }
+    .pt-holdings td:last-child { grid-column: 1 / -1; margin-top: var(--nx-2); &::before { content: none; } }
+    .pt-acts { width: 100%; .nx-btn { flex: 1; min-height: 44px; border-color: var(--nx-line-strong); } }
+    .pt-chips .nx-chip { min-height: 44px; }
+  }
+}

@@ -1,0 +1,288 @@
+'use client';
+// One practice order, start to finish: choose a company, set it up, review, done. Nothing is placed without the review.
+import { useEffect, useId, useRef, useState } from 'react';
+import { api, fmtRupees, type StockOut } from '@/lib/api';
+import { MAX_PRACTICE_QTY, sharesFor } from '@/lib/checklist';
+import { inSession } from '@/lib/market';
+import {
+  affordable, buy, DEFAULT_STOP, FIRST_ORDER, newPortfolio, pricedTotal, sell, STARTERS, stopPrice, type Portfolio, type Side, type Trade,
+} from '@/lib/paper';
+import { Badge, Chip } from '../../ui/Badge';
+import { Button, ButtonLink, IconButton } from '../../ui/Button';
+import { Dialog } from '../../ui/Dialog';
+import { Input } from '../../ui/Field';
+import { Price } from '../../ui/Price';
+import { Facts } from '../../ui/Stat';
+import { EmptyState, ErrorState, Loading, Skeleton, SkeletonRows } from '../../ui/State';
+import { Segmented } from '../../ui/Tabs';
+import { InfoTip } from '../../ui/Tooltip';
+import { Gain, pricedAt, shares, signed, Virtual } from './money';
+import type { Quotes } from './usePractice';
+
+type Stop = 'none' | 'usual' | 'other';
+export interface Draft {
+  side: Side;
+  symbol: string | null;
+  step: 'pick' | 'form' | 'review' | 'done';
+  /** What was typed; null until then, so the starting quantity can wait for the price. */
+  qty: string | null;
+  stop: Stop | null;
+  otherStop: string;
+  trade?: Trade;
+}
+
+export const newDraft = (side: Side, symbol: string | null, qty: number | null = null): Draft =>
+  ({ side, symbol, step: symbol ? 'form' : 'pick', qty: qty === null ? null : String(qty), stop: null, otherStop: '' });
+
+export const PAUSED = 'Prices aren’t loading, so orders and safety sales are paused. Your portfolio is saved.';
+const AMOUNTS = [5_000, 10_000, 20_000];
+
+export function SafetyTip() {
+  return <InfoTip term="Safety sale">Also called a stop loss. If the price drops this far, your shares are sold for you. After a sudden fall the sale can happen lower.</InfoTip>;
+}
+
+/** Works out an order from what is on the form, with the same buy() and sell() that will place it. */
+function plan(d: Draft, quotes: Quotes, portfolio: Portfolio | null) {
+  const stock = d.symbol ? quotes[d.symbol] : undefined;
+  const base = portfolio ?? newPortfolio(new Date());
+  const held = base.positions.find(p => p.symbol === d.symbol);
+  const price = stock?.price ?? null;
+  const start = d.side === 'SELL' ? held?.qty ?? 0 : price === null ? 0 : Math.max(1, Math.min(sharesFor(FIRST_ORDER, price), affordable(base.cash, price)));
+  const text = d.qty ?? (start ? String(start) : '');
+  const qty = /^\d+$/.test(text.trim()) ? Number(text) : NaN;
+  // Adding to a company already held starts from the limit it has.
+  const stop: Stop = d.stop ?? (!held ? 'usual' : held.stopPct === null ? 'none' : held.stopPct === DEFAULT_STOP ? 'usual' : 'other');
+  const otherStop = d.otherStop || (d.stop === null && held?.stopPct ? String(held.stopPct) : '');
+  const stopPct = stop === 'none' ? null : stop === 'usual' ? DEFAULT_STOP : otherStop.trim() === '' ? NaN : Number(otherStop);
+  const name = stock?.name ?? held?.name ?? STARTERS.find(s => s.symbol === d.symbol)?.name ?? d.symbol ?? '';
+  const place = (on: Portfolio, now: Date) => d.side === 'BUY'
+    ? buy(on, { symbol: d.symbol ?? '', name: stock?.name, sector: stock?.sector_label ?? stock?.sector, qty, price: price ?? 0, stopPct }, now)
+    : sell(on, d.symbol ?? '', qty, price ?? 0, now);
+  const result = place(base, new Date());
+  const worth = pricedTotal(base, Object.fromEntries(Object.entries(quotes).map(([s, q]) => [s, q?.price]))).total;
+  const can = price === null ? 0 : affordable(base.cash, price);
+  const short = d.side === 'BUY' && price !== null && qty > can;
+  return { base, held, price, text, qty, stop, otherStop, stopPct, name, place, result, worth, can, short };
+}
+type Plan = ReturnType<typeof plan>;
+
+export function OrderSheet({ draft, onDraft, onClose, quotes, offline, onRetry, portfolio, onPlace }: {
+  draft: Draft | null; onDraft: (d: Draft) => void; onClose: () => void; quotes: Quotes; offline: boolean; onRetry: () => void;
+  portfolio: Portfolio | null; onPlace: (place: Plan['place']) => { trade: Trade } | { error: string };
+}) {
+  const formId = useId();
+  const body = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const step = draft?.step;
+  // Each step starts at its top, for the eye and for screen readers.
+  useEffect(() => { if (step) body.current?.focus(); }, [step]);
+
+  const stock = draft?.symbol ? quotes[draft.symbol] : undefined;
+  const p = draft ? plan(draft, quotes, portfolio) : null;
+  const set = (change: Partial<Draft>) => { setFailed(null); if (draft) onDraft({ ...draft, ...change }); };
+  const verb = draft?.side === 'SELL' ? 'Sell' : 'Buy';
+  const title = !draft || !p ? '' : draft.step === 'pick' ? 'Choose a company' : draft.step === 'form' ? `${verb} ${p.name}` : draft.step === 'review' ? 'Review your order' : 'Done';
+
+  const ready = !!p && p.result.ok && !offline;
+  const place = () => {
+    if (!p) return;
+    const r = onPlace(p.place);
+    if ('error' in r) setFailed(r.error); else set({ step: 'done', trade: r.trade });
+  };
+
+  const foot = !draft || !p || draft.step === 'pick' || (draft.step === 'form' && !p.price) ? undefined
+    : draft.step === 'form' ? <Button type="submit" form={formId} variant="primary" block disabled={!ready}>Review order</Button>
+    : draft.step === 'review' ? <><Button onClick={() => set({ step: 'form' })}>Change</Button><Button variant="primary" onClick={place} disabled={!ready}>Place practice order</Button></>
+    : <><ButtonLink href="/course">Next lesson</ButtonLink><Button variant="primary" onClick={onClose}>See my portfolio</Button></>;
+
+  return (
+    <Dialog open={!!draft} onClose={onClose} title={title} kind="sheet" foot={foot}>
+      {draft && p ? (
+        <div ref={body} tabIndex={-1} className="pt-sheet nx-stack">
+          {draft.step === 'pick' ? <Pick onPick={s => set({ symbol: s, step: 'form' })} quotes={quotes} />
+            : draft.step === 'done' && draft.trade ? <Done trade={draft.trade} name={p.name} portfolio={portfolio} />
+            : stock === undefined && !offline ? <Loading what={`${p.name}’s price`}><Skeleton w="50%" h={24} /><Skeleton h={46} /><Skeleton h={90} /></Loading>
+            : stock === undefined ? <ErrorState title="The price didn’t load" onRetry={onRetry}>{PAUSED}</ErrorState>
+            : p.price === null || !stock ? (
+              <EmptyState icon="search" title={`No price yet for ${p.name}`} actions={draft.side === 'BUY' ? <Button size="sm" onClick={() => set({ symbol: null, step: 'pick', qty: null })}>Choose another company</Button> : undefined}>
+                An order needs a price. New listings and companies that trade rarely may not have one here.
+              </EmptyState>
+            ) : draft.step === 'form' ? <Form id={formId} draft={draft} p={p} stock={stock} set={set} offline={offline} onRetry={onRetry} ready={ready} />
+            : <Review draft={draft} p={p} offline={offline} failed={failed} />}
+        </div>
+      ) : null}
+    </Dialog>
+  );
+}
+
+function Pick({ onPick, quotes }: { onPick: (symbol: string) => void; quotes: Quotes }) {
+  const [query, setQuery] = useState('');
+  const [hits, setHits] = useState<{ q: string; list: StockOut[] | null } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const q = query.trim();
+  useEffect(() => {
+    if (q.length < 2) return;
+    const ctl = new AbortController();
+    const t = setTimeout(async () => {
+      const list = await api.search(q, ctl.signal);
+      if (!ctl.signal.aborted) setHits({ q, list: list && list.filter(s => s.price !== null).slice(0, 8) });
+    }, 200);
+    return () => { ctl.abort(); clearTimeout(t); };
+  }, [q, attempt]);
+  const waiting = q.length >= 2 && hits?.q !== q;
+  return (
+    <>
+      <Input label="Company name or symbol" icon="search" type="search" placeholder="Infosys" value={query} onChange={e => setQuery(e.target.value)} />
+      {q.length < 2 ? (
+        <div>
+          <p className="nx-note">Or start with one of these. Well-known names to learn on, not picks.</p>
+          <Starters quotes={quotes} onPick={onPick} />
+        </div>
+      ) : waiting && !hits ? <SkeletonRows rows={4} what="companies" />
+        : hits?.list === null ? <ErrorState title="The search didn’t work" onRetry={() => { setHits(null); setAttempt(a => a + 1); }}>Check your connection and try again.</ErrorState>
+        : !hits?.list?.length ? <EmptyState icon="search" title={`No company with a price matches “${q}”`}>Try the company’s full name, or its NSE symbol.</EmptyState>
+        : (
+          <ul className="nx-list" aria-busy={waiting} style={{ opacity: waiting ? .6 : 1 }}>
+            {hits.list.map(s => <CompanyButton key={s.symbol} symbol={s.symbol} name={s.name ?? s.symbol} sector={s.sector_label} price={s.price} onPick={onPick} />)}
+          </ul>
+        )}
+    </>
+  );
+}
+
+function CompanyButton({ symbol, name, sector, price, onPick }: { symbol: string; name: string; sector: string | null; price: number | null | undefined; onPick: (symbol: string) => void }) {
+  return (
+    <li>
+      <button type="button" className="nx-item pt-company" onClick={() => onPick(symbol)}>
+        <span style={{ minWidth: 0 }}><span className="nx-item-name pt-two">{name}</span><span className="nx-item-sub nx-clip">{[symbol, sector].filter(Boolean).join(', ')}</span></span>
+        <span className="nx-item-end">{price === undefined ? <Skeleton w={64} /> : price === null ? <span className="nx-item-sub">No price yet</span> : <Price value={price} />}</span>
+      </button>
+    </li>
+  );
+}
+
+export function Starters({ quotes, onPick, offline }: { quotes: Quotes; onPick: (symbol: string) => void; offline?: boolean }) {
+  return (
+    <ul className="nx-list">
+      {STARTERS.map(s => {
+        const q = quotes[s.symbol];
+        return <CompanyButton key={s.symbol} {...s} price={q === undefined && !offline ? undefined : q?.price ?? null} onPick={onPick} />;
+      })}
+    </ul>
+  );
+}
+
+/** Says a changing figure once it has settled, rather than on every press. */
+function Announce({ text }: { text: string }) {
+  const [said, setSaid] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setSaid(text), 700);
+    return () => clearTimeout(t);
+  }, [text]);
+  return <p className="nx-sr" aria-live="polite">{said}</p>;
+}
+
+function Form({ id, draft, p, stock, set, offline, onRetry, ready }: {
+  id: string; draft: Draft; p: Plan; stock: StockOut; set: (d: Partial<Draft>) => void; offline: boolean; onRetry: () => void; ready: boolean;
+}) {
+  const buying = draft.side === 'BUY';
+  const price = p.price as number;
+  const value = Number.isNaN(p.qty) ? null : p.qty * price;
+  const trade = p.result.ok ? p.result.trade : null;
+  const after = p.result.ok ? p.result.portfolio : null;
+  const share = value === null ? null : (value / p.worth) * 100;
+  const stopBad = buying && p.stop === 'other' && !(p.stopPct! > 0 && p.stopPct! < 100);
+  const limit = after && buying ? stopPrice(after.positions.find(x => x.symbol === stock.symbol)!) : null;
+  const qtyError = p.short ? (p.can ? `You have ${fmtRupees(p.base.cash, 0)}. That buys ${shares(p.can)}.` : `You have ${fmtRupees(p.base.cash, 0)}, which doesn’t cover one share.`)
+    : !buying && p.held && p.qty > p.held.qty ? `You have ${shares(p.held.qty)}.`
+    : !buying && !p.held ? 'You no longer own this company.'
+    : Number.isNaN(p.qty) || p.qty < 1 ? 'Type a whole number of shares, 1 or more.' : null;
+  const step = (by: number) => set({ qty: String(Math.min(MAX_PRACTICE_QTY, Math.max(1, (Number.isNaN(p.qty) ? 0 : p.qty) + by))) });
+  return (
+    <form id={id} className="nx-stack" onSubmit={e => { e.preventDefault(); if (ready) set({ step: 'review', qty: String(p.qty) }); }}>
+      <div>
+        <p className="pt-price"><Price value={price} /><Virtual /></p>
+        <p className="nx-note">{pricedAt(stock.updated_at)}{p.held ? `. You own ${shares(p.held.qty)}` : ''}.</p>
+        {inSession(new Date()) ? null : <p className="nx-note">The market is closed. This order uses the last price.</p>}
+      </div>
+      {offline ? <ErrorState title="Orders are paused" onRetry={onRetry}>{PAUSED}</ErrorState> : null}
+
+      <div className="nx-stack pt-tight">
+        <div className="pt-qty">
+          <Input label="How many shares?" inputMode="numeric" value={p.text} maxLength={6} onChange={e => set({ qty: e.target.value })}
+            error={qtyError} hint={value === null ? undefined : `${fmtRupees(value, 0)}${buying && share !== null ? `, ${share < 1 ? 'under 1' : Math.round(share)}% of your money` : ''}`} />
+          <IconButton icon="minus" label="One share fewer" onClick={() => step(-1)} disabled={!(p.qty > 1)} />
+          <IconButton icon="plus" label="One share more" onClick={() => step(1)} />
+        </div>
+        {p.short && p.can ? <div><Button size="sm" onClick={() => set({ qty: String(p.can) })}>{buying ? 'Buy' : 'Sell'} {p.can.toLocaleString('en-IN')} instead</Button></div> : null}
+        <div className="nx-row nx-wrap pt-chips" role="group" aria-label={buying ? 'Shares for about this much' : 'How much of what you own'}>
+          {buying ? AMOUNTS.map(a => <Chip key={a} onClick={() => set({ qty: String(Math.max(1, sharesFor(a, price))) })}><span className="nx-sr">About </span>{fmtRupees(a)}</Chip>)
+            : p.held && p.held.qty > 1 ? <><Chip onClick={() => set({ qty: String(Math.max(1, Math.floor(p.held!.qty / 2))) })}>Half</Chip><Chip onClick={() => set({ qty: String(p.held!.qty) })}>All {p.held.qty.toLocaleString('en-IN')}</Chip></> : null}
+        </div>
+        <Announce text={value === null ? '' : `${shares(p.qty)}, ${fmtRupees(value, 0)}`} />
+      </div>
+
+      {buying ? (
+        <div className="nx-stack pt-tight">
+          <span className="nx-label">Sell if it falls by<SafetyTip /></span>
+          <div><Segmented<Stop> label="Sell if it falls by" value={p.stop} onChange={stop => set({ stop })} options={[{ id: 'none', label: 'None', name: 'No safety sale' }, { id: 'usual', label: `${DEFAULT_STOP}%` }, { id: 'other', label: 'Other' }]} /></div>
+          {p.stop === 'other' ? <Input label="Fall, in %" inputMode="decimal" value={p.otherStop} onChange={e => set({ stop: 'other', otherStop: e.target.value })} error={stopBad ? 'Type a number above 0 and below 100.' : null} /> : null}
+          {limit !== null ? <p className="nx-note">Sells at about {fmtRupees(limit, 0)}{p.held ? ', measured from the average you paid' : ''}.</p> : p.stop === 'none' ? <p className="nx-note">You’d decide when to sell, however far it falls.</p> : null}
+        </div>
+      ) : null}
+
+      {trade ? (
+        <Facts items={[
+          { label: <>Charges<ChargesTip /></>, value: fmtRupees(trade.charges, 0) },
+          buying ? { label: 'You pay', value: fmtRupees(trade.qty * trade.price + trade.charges, 0) } : { label: 'You get', value: fmtRupees(trade.qty * trade.price - trade.charges, 0) },
+          ...(buying ? [] : [{ label: 'Made or lost, after all charges', value: <Gain value={trade.pnl ?? 0} /> }]),
+          { label: buying ? 'Cash left' : 'Cash after', value: fmtRupees(after!.cash, 0) },
+        ]} />
+      ) : null}
+    </form>
+  );
+}
+
+function ChargesTip() {
+  return <InfoTip term="Charges">Taxes and exchange fees you’d pay on a real buy: STT, stamp duty, exchange and SEBI fees, and GST. Selling adds a depository fee of about ₹16.</InfoTip>;
+}
+
+function Review({ draft, p, offline, failed }: { draft: Draft; p: Plan; offline: boolean; failed: string | null }) {
+  if (!p.result.ok) return <p className="nx-error" role="alert">{p.result.error}</p>;
+  const { trade, portfolio } = p.result;
+  const limit = draft.side === 'BUY' ? stopPrice(portfolio.positions.find(x => x.symbol === trade.symbol)!) : null;
+  const total = trade.qty * trade.price;
+  return (
+    <>
+      <div><Virtual /></div>
+      <p className="pt-say">
+        {draft.side === 'BUY'
+          ? <>Buy <strong>{shares(trade.qty)}</strong> of {p.name} for <strong>{fmtRupees(total + trade.charges, 0)}</strong> of virtual money{limit === null ? ', with no safety sale.' : <>, and sell if the price falls to about <strong>{fmtRupees(limit, 0)}</strong>.</>}</>
+          : <>Sell <strong>{shares(trade.qty)}</strong> of {p.name} for <strong>{fmtRupees(total - trade.charges, 0)}</strong> of virtual money after charges.</>}
+      </p>
+      {trade.pnl !== null ? <p className="nx-prose">On these shares that is <Gain value={trade.pnl} /> after every charge, buying and selling.</p> : null}
+      <p className="nx-note">The price can move until you place the order; the figures here follow it.</p>
+      {offline ? <p className="nx-error" role="alert">{PAUSED}</p> : null}
+      {failed ? <p className="nx-error" role="alert">{failed}</p> : null}
+    </>
+  );
+}
+
+function Done({ trade, name, portfolio }: { trade: Trade; name: string; portfolio: Portfolio | null }) {
+  const now = portfolio?.positions.find(x => x.symbol === trade.symbol);
+  if (trade.side === 'SELL') {
+    return (
+      <div role="status" className="nx-stack">
+        <p className="pt-say">You sold <strong>{shares(trade.qty)}</strong> of {name} at {fmtRupees(trade.price)}: <strong className="nx-num">{signed(trade.pnl ?? 0)}</strong> after charges.</p>
+        <p className="nx-prose">{now ? `You still own ${shares(now.qty)}. ` : ''}The money is back in your practice cash.</p>
+      </div>
+    );
+  }
+  return (
+    <div role="status" className="nx-stack">
+      <p className="pt-say">You own <strong>{shares(now?.qty ?? trade.qty)}</strong> of {name}.</p>
+      <p className="nx-prose">The price will move every day; that’s normal.{portfolio?.positions.length === 1 ? ' Next: hold a second company from another sector.' : ''}</p>
+      <div><Badge icon="check">Practice order placed</Badge></div>
+    </div>
+  );
+}
