@@ -127,3 +127,12 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** screenshots of the product; or the usual rows of features, user counts and testimonials.
 - **Why:** it shows the product's idea in one look, and we have no user counts or testimonials to show honestly.
 - **To undo:** "Switch to the classic look" brings the old front page back.
+
+### Comparing companies never names a winner
+- **Chosen:** `/compare` marks a company as ahead on one figure at a time, and only where that figure means the same for
+  all of them: margins, debt and P/E within a sector, return on equity and sales growth outside lenders or among them.
+  There is no total, a missing figure is left out, and one or two sentences say what the real trade-off is.
+- **Other options:** a points total or a "winner"; or bare figures with no reading at all.
+- **Why:** a total hides that a bank's figures and a factory's don't measure the same thing, and reads like a tip.
+- **Also:** sales growth is worked out from the results each company filed, in rupees. The ready-made figure behind the
+  score is in dollars for companies such as Infosys (3.4% a year against 6.8%), which would have put the wrong one ahead.

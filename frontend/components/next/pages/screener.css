@@ -52,6 +52,7 @@
     .sc-bar { display: flex; justify-content: center; position: sticky; z-index: 20; bottom: calc(var(--nx-tabbar) + env(safe-area-inset-bottom) + var(--nx-3)); pointer-events: none; .nx-btn { pointer-events: auto; padding: 0 var(--nx-6); border-radius: var(--nx-r-full); box-shadow: var(--nx-float); } }
   }
   @media (max-width: 767px) {
+    .sc-compare { padding: 12px 12px 11px 0; margin-bottom: -10px; }
     .sc { --nx-gap: var(--nx-4); }
     .sc-ideas { grid-template-columns: 1fr 1fr; gap: var(--nx-2); }
     .sc-idea { padding: var(--nx-3); }

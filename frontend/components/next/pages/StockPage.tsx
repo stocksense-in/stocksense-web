@@ -118,7 +118,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
   return (
     <>
       <PageHeader title={name} sub={[`${s.symbol} on NSE`, s.sector_label].filter(Boolean).join(', ')}
-        action={<div className="nx-row"><WatchButton symbol={s.symbol} /><ButtonLink href={compareHref([s.symbol])} icon="swap">Compare</ButtonLink><ButtonLink href={practiceHref(s.symbol, profile ? sharesFor(sizing(profile).perStock, s.price) : null)} variant="primary">Practise buying</ButtonLink></div>} />
+        action={<div className="nx-row sp-actions"><WatchButton symbol={s.symbol} /><ButtonLink href={compareHref([s.symbol])} icon="swap">Compare</ButtonLink><ButtonLink href={practiceHref(s.symbol, profile ? sharesFor(sizing(profile).perStock, s.price) : null)} variant="primary">Practise buying</ButtonLink></div>} />
       <div className="nx-stack sp">
         {example ? <p className="nx-note sp-example">This is an example company. <button type="button" onClick={openSearch}>Find the one you’re curious about</button></p> : null}
         <div className="sp-top">
