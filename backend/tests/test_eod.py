@@ -163,6 +163,20 @@ def test_infer_splits_only_round_ratios_without_a_recorded_action():
     assert out["status"].tolist() == ["inferred"]
 
 
+def test_a_consolidation_missing_from_the_feed_is_read_from_the_restated_previous_close():
+    steps = pd.DataFrame([
+        ("CCAVENUE", date(2026, 10, 19), 13.83, 138.30, 136.0),   # ten into one, after a week without trading
+        ("GLFL", date(2013, 4, 12), 1.85, 78.0, 1.85),            # not a whole number: a mistake in the file
+        ("RASOYPR", date(2018, 3, 5), 0.5, 10.0, 0.5),            # restated, but it went on trading at the old price
+        ("KNOWN", date(2020, 1, 10), 5.0, 50.0, 50.0),            # NSE listed it
+    ], columns=["symbol", "ex_date", "last_close", "prev_close", "open"])
+    got = eod.infer_consolidations(steps, pd.DataFrame({"symbol": ["KNOWN"], "ex_date": [date(2020, 1, 8)]}))
+    assert list(got["symbol"]) == ["CCAVENUE"] and got["multiplier"].iloc[0] == pytest.approx(0.1)
+    ranges = eod.factor_ranges(got)
+    assert 13.83 / ranges["factor"].iloc[0] == pytest.approx(138.3)  # old prices rise to today's shares
+    assert eod.infer_consolidations(steps.iloc[:0], steps.iloc[:0]).empty
+
+
 def test_adjusted_view_end_to_end(tmp_path):
     lake = Lake(tmp_path)
     # TCS 1:1 bonus, ex 31 May 2018; traded under an old name until 2018-01-01.
