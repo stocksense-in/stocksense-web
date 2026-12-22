@@ -75,15 +75,22 @@ def margin_note(entry: dict | None) -> str | None:
     return text
 
 
+def _doubtful(rows: pd.DataFrame) -> list[list[str]]:
+    """Per filing, the figures that don't fit the rest of it and couldn't be put right (filing_units)."""
+    if "doubtful" not in rows:
+        return [[]] * len(rows)
+    return [str(d).split(";") if pd.notna(d) else [] for d in rows["doubtful"]]
+
+
 def company(rows: pd.DataFrame, latest: dict) -> dict:
     """One company's published financials, on the basis its latest metrics use."""
     basis = bool(latest["consolidated"])
     q = rows[rows["consolidated"] == basis].sort_values("period_end")
     quarters = [{"period_end": r.period_end.isoformat(), "revenue": _num(r.net_revenue),
-                 "net_profit": _num(r.net_profit), "eps": _num(r.eps, 2),
+                 "net_profit": _num(r.net_profit), "eps": None if "eps" in doubtful else _num(r.eps, 2),
                  "margin_pct": _num(100 * r.net_profit / r.net_revenue) if r.net_revenue and r.net_revenue > 0
                  and pd.notna(r.net_profit) else None}
-                for r in q.tail(QUARTERS).itertuples()]
+                for r, doubtful in zip(q.tail(QUARTERS).itertuples(), _doubtful(q.tail(QUARTERS)))]
     q = q.assign(fy=q["period_end"].map(_fiscal_year))
     years = []
     for fy, g in q.groupby("fy"):
