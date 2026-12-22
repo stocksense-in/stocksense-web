@@ -5,7 +5,7 @@ export const SITE_NAME = 'StockSense';
 export const TAGLINE = 'Learn to invest in Indian stocks and mutual funds';
 export const DESCRIPTION =
   'Learn how to buy your first stock, plan goals with SIPs, and practise with virtual money on real NSE prices. '
-  + 'Every company scored on its own filings, every number explained. Educational, not investment advice.';
+  + 'Every company compared with similar ones, every number explained. Educational, not investment advice.';
 
 export interface Route {
   path: string;
@@ -27,7 +27,7 @@ export const ROUTES: Route[] = [
     description: 'Every direct-plan mutual fund by category: 1, 3 and 5-year returns against the typical fund, how consistently each beat it, swings, worst falls and NAV charts.', priority: 0.8 },
   { path: '/paper-trading', title: 'Paper trading on real NSE prices',
     description: 'Practise buying and selling any NSE stock with a virtual ₹1,00,000: real prices, real Indian delivery charges, stop losses, and your return against NIFTY 50.', priority: 0.8 },
-  { path: '/analysis', title: 'Stock analysis: scores explained from company filings',
+  { path: '/analysis', title: 'Stock analysis: every score explained',
     description: 'Any NSE company: its score against sector peers, results, shareholding and pledges, filings, news and a beginner’s before-you-buy checklist.', priority: 0.8 },
   { path: '/screener', title: 'Stock screener for NSE',
     description: 'Filter every NSE stock by score, valuation, returns on equity, debt, size, insider buying, fund buying and red flags. Save screens and share them as links.', priority: 0.7 },
