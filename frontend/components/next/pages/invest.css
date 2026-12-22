@@ -40,7 +40,8 @@
 
   @media (max-width: 1023px) {
     .iv { grid-template-columns: minmax(0, 1fr); }
-    .iv[data-view="ask"] .iv-plan, .iv[data-view="plan"] .iv-ask, .iv-wide { display: none; }
+    .iv[data-view="ask"] .iv-plan, .iv[data-view="plan"] .iv-ask { display: none; }
+    .iv-answers { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .iv-ask { position: static; display: flex; flex-direction: column; min-height: calc(100dvh - 330px); }
     .iv-questions { max-height: none; overflow: visible; }
     .iv-ask .pl-action { margin-top: auto; }

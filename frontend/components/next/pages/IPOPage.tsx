@@ -72,8 +72,8 @@ export function IPOPage() {
                     <Group title="Coming up" list={coming} {...{ today, check, current: entry?.id }} />
                   </>
                 )}
-                <Group title="Filed, no dates here yet" list={filed} {...{ today, check, current: entry?.id }}
-                  sub={listings ? 'The prospectus is with SEBI. An issue often opens within weeks.' : 'The prospectus is with SEBI. Some of these may have listed already.'} />
+                <Group title="Filed with SEBI" list={filed} {...{ today, check, current: entry?.id }}
+                  sub={listings ? 'NSE doesn’t list these yet. An issue often opens within weeks of filing.' : 'NSE doesn’t list these yet. Some may have listed already.'} />
                 {check === 'failed' && board ? <ErrorState title="The prospectus check didn’t load" onRetry={retryPipeline}>Dates and prices are still here.</ErrorState> : null}
               </>
             )}

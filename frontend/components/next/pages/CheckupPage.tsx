@@ -186,7 +186,7 @@ function Empty({ add }: { add: () => void }) {
   return (
     <div className="nx-stack cu">
       <Card>
-        <EmptyState icon="pie" title="See how your investments hold together" actions={<Button variant="primary" icon="plus" onClick={add}>Add a holding</Button>}>
+        <EmptyState h="h2" icon="pie" title="See how your investments hold together" actions={<Button variant="primary" icon="plus" onClick={add}>Add a holding</Button>}>
           Add your first share or fund. It takes about a minute, and it stays in this browser.
         </EmptyState>
       </Card>

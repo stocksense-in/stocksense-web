@@ -24,11 +24,11 @@ export function SkeletonRows({ rows = 4, what }: { rows?: number; what: string }
 }
 
 /** Nothing here yet: says what will be, and how to start. */
-export function EmptyState({ icon = 'info', title, children, actions }: { icon?: IconName; title: string; children?: ReactNode; actions?: ReactNode }) {
+export function EmptyState({ icon = 'info', title, children, actions, h: H = 'h3' }: { icon?: IconName; title: string; children?: ReactNode; actions?: ReactNode; /** 'h2' when it is all the page has under its title. */ h?: 'h2' | 'h3' }) {
   return (
     <div className="nx-state">
       <span className="nx-state-icon"><Icon name={icon} /></span>
-      <div><h3>{title}</h3>{children ? <p>{children}</p> : null}{actions ? <div className="nx-state-actions">{actions}</div> : null}</div>
+      <div><H>{title}</H>{children ? <p>{children}</p> : null}{actions ? <div className="nx-state-actions">{actions}</div> : null}</div>
     </div>
   );
 }
