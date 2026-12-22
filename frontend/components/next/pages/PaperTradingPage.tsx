@@ -32,6 +32,7 @@ import { FundsLeftOut, units } from './practice/fundWords';
 import { newDraft, OrderSheet, SafetyTip, Starters, type Draft } from './practice/OrderSheet';
 import { Gain, paise, pct, shares, signed, Virtual } from './practice/money';
 import { useFunds, useHistory, useQuotes, useSafetySales, type SafetySale } from './practice/usePractice';
+import { PracticeTaxYear } from './tax/TaxYear';
 import './practice.css';
 
 const day = (at: string | number) => new Date(typeof at === 'number' ? at * 1000 : at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
@@ -95,6 +96,7 @@ export function PaperTradingPage() {
               <Habits p={p} prices={prices} />
             </div>
             <Holdings p={p} quotes={quotes} offline={offline} onOrder={(side, symbol) => setDraft(newDraft(side, symbol))} onFund={(side, code) => setFundDraft(newFundDraft(side, code))} onBuy={buyMore} />
+            <PracticeTaxYear p={p} prices={prices} waiting={waiting} />
             <Card>
               <Trades p={p} />
               <HowItWorks />
@@ -385,6 +387,7 @@ function HowItWorks() {
         <p><strong>Safety sales.</strong> They are checked each time prices arrive while this page is open, about once a minute. After a sudden fall the sale can happen below your limit, as it can in a real market.</p>
         <p><strong>Dividends, bonuses and splits.</strong> Added on the ex-date to the shares you held before it. Real dividends reach your bank a few weeks later and are taxed with your income; that tax isn’t counted here. If a company splits off a business or offers new shares at a lower price, Practice can’t copy it.</p>
         <p><strong>Charges.</strong> An estimate for buying shares and keeping them past the day, with a broker that charges no brokerage.</p>
+        <p><strong>Tax.</strong> Shown when you sell and under “Tax this year”, never taken from your practice cash. A broker doesn’t take it from a real sale either: you’d pay it yourself later.</p>
         <h3>Mutual funds</h3>
         <FundsLeftOut />
         <p><strong>Where it’s kept.</strong> In this browser only. Clearing its data clears your practice portfolio.</p>
