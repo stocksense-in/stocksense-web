@@ -64,7 +64,7 @@ export function LineChart({ x, series, format, formatAxis = format, formatX, sum
     const gap = (from: number) => Math.min(...series.flatMap(s => s.values.slice(from, from + reach)).map(v => (typeof v === 'number' ? Math.abs(g.py(v) - y) : Infinity)));
     return gap(n - reach) > gap(0);
   })() : false;
-  const readout = at === null ? '' : `${formatX(x[at], 'tip')}: ${series.map(s => `${series.length > 1 ? `${s.label} ` : ''}${typeof s.values[at] === 'number' ? format(s.values[at]) : 'no figure'}`).join(', ')}${band ? `, ${band.label} ${format(band.low[at])} to ${format(band.high[at])}` : ''}`;
+  const readout = at === null ? '' : `${formatX(x[at], 'tip')}: ${series.filter(s => !s.sparse || typeof s.values[at] === 'number').map(s => `${series.length > 1 || band ? `${s.label} ` : ''}${typeof s.values[at] === 'number' ? format(s.values[at]) : 'no figure'}`).concat(band ? `${band.label} ${format(band.low[at])} to ${format(band.high[at])}` : []).join(', ')}`;
   const tipLeft = at !== null && g.px(at) > (width - g.right) / 2;
 
   return (
