@@ -26,6 +26,7 @@ from .. import insolvency as insolvency_mod
 from .. import holders as own
 from .. import mf as mf_mod
 from .. import themes as themes_mod
+from .. import trading as trading_mod
 from .. import valuation as valuation_mod
 from ..config import DATA_DIR, get_settings
 from ..log import get_logger
@@ -52,6 +53,7 @@ CALENDAR_PATH = DATA_DIR / "calendar.json"  # written daily by `python -m stocks
 HOLDERS_PATH = DATA_DIR / "holders.json"  # written by `python -m stocksense holders-export`
 DIVIDENDS_PATH = DATA_DIR / "dividends.json"  # written by `python -m stocksense dividends-export`
 SHARE_ACTIONS_PATH = DATA_DIR / "share_actions.json"  # written daily by `python -m stocksense share-actions-export`
+TRADING_PATH = DATA_DIR / "trading.json"  # written daily by `python -m stocksense trading-export`
 CONCALLS_PATH = DATA_DIR / "concalls.json"  # written weekly by `python -m stocksense concalls-export`
 THEMES_PATH = DATA_DIR / "themes.json"  # written weekly by `python -m stocksense themes-export`
 INSOLVENCY_PATH = DATA_DIR / "insolvency.json"  # written daily by `python -m stocksense insolvency-export`
@@ -182,6 +184,11 @@ def load_share_actions(path: Path = SHARE_ACTIONS_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_trading(path: Path = TRADING_PATH) -> dict | None:
+    """Traded value, past moves, and how often shares rose by how much (backend/data/trading.json)."""
+    return _load_json(path)
+
+
 def load_dividends(path: Path = DIVIDENDS_PATH) -> dict | None:
     """Dividends and capital actions (backend/data/dividends.json)."""
     return _load_json(path)
@@ -268,6 +275,7 @@ def create_app(
     crash_replay: Callable[[], dict | None] | None = None,
     themes: Callable[[], dict | None] | None = None,
     insolvency: Callable[[], dict | None] | None = None,
+    trading: Callable[[], dict | None] | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -314,6 +322,7 @@ def create_app(
     app.state.crash_replay = crash_replay or load_crash_replay
     app.state.themes = themes or load_themes
     app.state.insolvency = insolvency or load_insolvency
+    app.state.trading = trading or load_trading
     app.state.scan_slots = threading.BoundedSemaphore(MAX_CONCURRENT_SCANS)
 
     def market_of(request: Request) -> MarketData:
@@ -538,6 +547,15 @@ def create_app(
         return {"symbol": symbol.upper(), "source": request.app.state.dividends()["source"], **entry,
                 "note": dividends_mod.note(entry, stock.price if stock else None)}
 
+    @app.get("/stocks/{symbol}/trading", response_model=schemas.Trading, tags=["stocks"])
+    def stock_trading(request: Request, symbol: str):
+        """How much of the share is traded in rupees, how far it moved beside the market, its worst fall, and how often
+        shares traded about as much rose by a given amount in a given time, counting those later delisted."""
+        entry = trading_mod.for_company(request.app.state.trading(), symbol)
+        if entry is None:
+            raise HTTPException(404, f"No recent trading for {symbol.upper()}")
+        return entry
+
     def _holders_of(request: Request, symbol: str) -> dict | None:
         return ((request.app.state.holders() or {}).get("companies") or {}).get(symbol.upper())
 
@@ -727,7 +745,8 @@ def create_app(
             available=schemas.Available(financials=financials is not None, holders=holders is not None,
                                         dividends=_dividends_of(request, stock.symbol) is not None,
                                         events=_events_of(request, stock.symbol) is not None,
-                                        concall=_concall_of(request, stock.symbol) is not None),
+                                        concall=_concall_of(request, stock.symbol) is not None,
+                                        trading=trading_mod.has(request.app.state.trading(), stock.symbol)),
             themes=themes_mod.of_company(request.app.state.themes(), stock.symbol),
         )
 
