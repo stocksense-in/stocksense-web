@@ -23,6 +23,12 @@ import { useOwned } from './useOwned';
 /** A sum years away isn't known to the rupee. */
 const about = (v: number) => rupees(Math.round(v / (v >= 100_000 ? 1000 : 100)) * (v >= 100_000 ? 1000 : 100));
 const axis = (v: number) => `₹${inWords(v) || Math.round(v)}`;
+/** "₹5.3 to 5.38 lakh": short enough for a phone's table. */
+const range = (low: number, high: number) => {
+  const [unit, word] = high >= 1e7 ? [1e7, ' crore'] : high >= 1e5 ? [1e5, ' lakh'] : [1, ''];
+  const say = (v: number) => (v / unit).toLocaleString('en-IN', { maximumFractionDigits: unit > 1 ? 2 : 0 });
+  return `₹${say(low)} to ${say(high)}${word}`;
+};
 const PARTS = ['equity', 'debt', 'gold'] as const;
 const mixText = (m: Mix) => {
   const pct = apportion(PARTS.map(a => m[a]), 100);
@@ -93,7 +99,7 @@ export function Following({ goal: g, risk, state, current, update }: { goal: Fol
       ) : null}
 
       <Chart g={g} now={now} />
-      <MixAhead g={g} now={now} value={c?.value ?? t.lump} actual={t.holds.length && own.rows ? held(own.state, own.rows, t.holds).mix : null} onOpen={setAsset} />
+      <MixAhead g={g} now={now} value={c?.value ?? t.lump} actual={t.holds.length && own.rows ? held(own.state, own.rows, t.holds).mix : null} unpriced={t.holds.length > 0 && own.failed} onOpen={setAsset} />
 
       {t.updates.length ? (
         <Disclosure summary={`Your updates (${t.updates.length})`}>
@@ -144,9 +150,9 @@ function Chart({ g, now }: { g: Followed; now: string }) {
         {d.whole && view === 'far' ? null : <Segmented label="How much of the plan to show" value={view} onChange={setView} options={[{ id: 'far', label: 'So far' }, { id: 'all', label: 'To the date' }]} />}</div>
       <LineChart x={d.x} series={d.series} band={d.band} format={about} formatAxis={axis} formatX={(v, place) => (place === 'axis' ? monthOf(String(v)) : nice(String(v)))} summary={summary} height={220} axisLabels={4} />
       <Disclosure summary="Show as table">
-        <Table caption={summary} rows={d.rows} rowKey={r => r.day} columns={[
+        <Table caption={summary} phone="scroll" rows={d.rows} rowKey={r => r.day} columns={[
           { key: 'day', label: 'Month', cell: r => monthOf(r.day) },
-          { key: 'plan', label: 'The plan’s range', num: true, cell: r => `${about(r.low)} to ${about(r.normal)}` },
+          { key: 'plan', label: 'The plan’s range', num: true, cell: r => range(r.low, r.normal) },
           { key: 'had', label: 'What you had', num: true, cell: r => (r.had === null ? '–' : rupees(r.had)) },
         ]} />
       </Disclosure>
@@ -158,7 +164,7 @@ const Bar = ({ label, mix }: { label: string; mix: Mix }) => (
   <li><span>{label}</span><div className="pl-bar" aria-hidden="true">{PARTS.map(a => (mix[a] > 0 ? <i key={a} style={{ flexGrow: mix[a], background: ASSET[a].color } as CSSProperties} /> : null))}</div><small>{mixText(mix)}</small></li>
 );
 
-function MixAhead({ g, now, value, actual, onOpen }: { g: Followed; now: string; value: number; actual: Mix | null; onOpen: (a: Asset) => void }) {
+function MixAhead({ g, now, value, actual, unpriced, onOpen }: { g: Followed; now: string; value: number; actual: Mix | null; unpriced: boolean; onOpen: (a: Asset) => void }) {
   const t = g.track;
   if (now >= t.by) return null;
   const m = glide(t, g.kind, now, PLANNER);
@@ -177,6 +183,7 @@ function MixAhead({ g, now, value, actual, onOpen }: { g: Followed; now: string;
           {actual ? <Bar label="What you hold" mix={actual} /> : null}
           {m.next ? <Bar label={`From ${nice(m.next.on)}`} mix={m.next.mix} /> : null}
         </ul>
+        {unpriced ? <p className="nx-note">Some of today’s prices didn’t load, so what you hold {actual ? 'is shown in part' : 'isn’t shown'}.</p> : null}
         {actual && Math.abs(actual.equity - m.now.equity) >= 0.05 ? <p>You hold about {about(Math.abs(off))} {off > 0 ? 'more' : 'less'} in shares than the plan has for the time left. Where new money goes can bring it closer without selling anything.</p> : null}
         {m.next ? (
           <p>With {span(monthsBetween(now, t.by))} left, shares have time to recover from a fall. That time runs out as the date nears, so with {yearsText(m.next.yearsLeft)} left the plan moves {m.next.mix.equity > 0 ? 'part of what is in shares' : 'everything still in shares'} to bonds, which go up and down less.{moves >= 100 ? ` On ${rupees(value)}, that is about ${about(moves)}.` : ''}</p>
