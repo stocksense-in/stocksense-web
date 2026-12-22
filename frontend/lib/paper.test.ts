@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  applyStops, benchmarkSince, buy, charges, missions, newPortfolio, parse, sell, stopPrice, tradesCsv, valuation,
-  valueHistory,
+  affordable, applyStops, benchmarkSince, buy, charges, historyRange, missions, newPortfolio, parse, pricedTotal, sell,
+  STARTERS, stopPrice, tradesCsv, valuation, valueHistory,
 } from './paper.ts';
 
 const T0 = new Date('2026-12-01T05:00:00Z');
@@ -170,4 +170,39 @@ test('a damaged save is ignored', () => {
   assert.equal(parse('{not json'), null);
   assert.equal(parse('{"version":2}'), null);
   assert.equal(parse(JSON.stringify(newPortfolio(T0)))!.cash, 100_000);
+});
+
+test('the three starter companies are in three sectors', () => {
+  assert.equal(STARTERS.length, 3);
+  assert.equal(new Set(STARTERS.map(s => s.sector)).size, 3);
+});
+
+test('affordable leaves room for the charges, and buy() agrees', () => {
+  assert.equal(affordable(8200, 1115), 7);
+  assert.equal(affordable(1000, 100), 9); // 10 would need ₹1,000 and the charges
+  assert.equal(affordable(50, 100), 0);
+  assert.equal(affordable(1000, 0), 0);
+  const p = newPortfolio(T0);
+  const n = affordable(p.cash, 333.35);
+  assert.ok(buy(p, { symbol: 'A', qty: n, price: 333.35 }, T0).ok);
+  assert.ok(!buy(p, { symbol: 'A', qty: n + 1, price: 333.35 }, T0).ok);
+});
+
+test('a missing price leaves that holding out of the total and names it', () => {
+  const a = buy(newPortfolio(T0), { symbol: 'A', qty: 10, price: 100 }, T0);
+  assert.ok(a.ok);
+  const b = buy(a.portfolio, { symbol: 'B', qty: 5, price: 200 }, T0);
+  assert.ok(b.ok);
+  const p = b.portfolio;
+  const part = pricedTotal(p, { A: 110 });
+  assert.equal(part.total, Math.round((p.cash + 1100) * 100) / 100);
+  assert.deepEqual(part.without.map(x => x.symbol), ['B']);
+  const all = { A: 110, B: 190 };
+  assert.equal(pricedTotal(p, all).total, valuation(p, all).total);
+  assert.deepEqual(pricedTotal(p, all).without, []);
+});
+
+test('the history asked for reaches back before the first trade', () => {
+  const at = T0.toISOString();
+  assert.deepEqual([1, 30, 200, 400].map(d => historyRange(at, later(d))), ['1mo', '6mo', '1y', '5y']);
 });

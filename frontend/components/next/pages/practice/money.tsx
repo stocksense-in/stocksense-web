@@ -1,0 +1,33 @@
+import { fmtPct, fmtRupees } from '@/lib/api';
+import { pricesTaken } from '@/lib/indices';
+import { Badge } from '../../ui/Badge';
+import { Icon } from '../../ui/Icon';
+
+/** Beside every total: none of this is real money. */
+export const Virtual = () => <Badge>Virtual money</Badge>;
+
+/** "+₹150" or "−₹939". */
+export const signed = (v: number) => `${v < 0 ? '−' : '+'}${fmtRupees(Math.abs(v), 0)}`;
+/** "+1.3%" with a real minus sign; small moves keep a second decimal so they don't read as "−0.0%". */
+export const pct = (v: number) => fmtPct(v, Math.abs(v) < 0.1 ? 2 : 1, true).replace('-', '−');
+
+/** Rupees made or lost, with the arrow, sign and word that colour alone would leave out. */
+export function Gain({ value, percent }: { value: number; percent?: number | null }) {
+  const flat = Math.round(value) === 0;
+  const up = value > 0;
+  return (
+    <span className="nx-change" data-dir={flat ? 'flat' : up ? 'up' : 'down'}>
+      {flat ? null : <Icon name={up ? 'arrow-up' : 'arrow-down'} size={13} />}
+      <span className="nx-num">{flat ? '₹0' : signed(value)}{flat || percent == null ? '' : ` (${pct(percent)})`}</span>
+      {flat ? null : <span className="nx-sr">{up ? ' gain' : ' loss'}</span>}
+    </span>
+  );
+}
+
+/** "Price at the close of 21 Dec", or "Price from 21 Dec, 10:07 IST" during a session. */
+export function pricedAt(updatedAt: string | null | undefined): string {
+  const at = pricesTaken([{ updated_at: updatedAt ?? null }]);
+  return !at ? 'Latest price' : at.startsWith('close') ? `Price at the ${at}` : `Price from ${at}`;
+}
+
+export const shares = (n: number) => `${n.toLocaleString('en-IN')} ${n === 1 ? 'share' : 'shares'}`;
