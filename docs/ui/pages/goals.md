@@ -91,6 +91,36 @@ List on the left, the chosen goal on the right. The first goal is open. Figures 
 
 **Funds Sheet.** Opened from Shares, Bonds or Gold. For each kind: its one-line reason (`category.why`), then up to three `FundRow`s: name, why it passes. **What would remove it** opens under each. Footer: "How we choose" (`rule(q)`).
 
+## Following a goal
+
+**Question:** "Am I on course?" An open goal offers **Follow this goal**. Once followed, the inputs give way to the answer, and the
+list shows the plan's amount, its year and a few words ("On course"). A goal nobody follows stays exactly as above.
+
+| Order | What people see | From (`lib/goalTrack.ts`) |
+|---|---|---|
+| 1 | One sentence: ahead, on course or behind, in rupees; what the plan expected by then; how sure that is | `course`, `headline`, `sureness` |
+| 2 | **Add an update**: day, total put in, worth. **Change the plan**: cost today and years | `UpdateSheet`, `ChangeSheet`, `replan` |
+| 3 | Why it differs: what you put in, and what the market did, never mixed | `reasons` (`fromPut` + `fromMarket` = the gap) |
+| 4 | When it falls short: put in more, give it longer, or aim for less, each enough on its own | `options` |
+| 5 | Chart: the plan's range as a band, entered values as dots; "So far" or "To the date"; "Show as table" | `path`, `LineChart` with `band` |
+| 6 | Shares and bonds: planned now, what you hold (when holdings are chosen), and the next step with its day | `glide`, `held` |
+| 7 | Where each month's amount goes now, with the funds; the updates, removable | `categories`, `SplitList`, `Table` |
+
+Rules:
+
+- **On course** is anywhere between the plan's path at the planning rates and the same path with returns 2% a year lower, give or take
+  one monthly payment. Before 60 days it is "Too early to tell".
+- **The path follows the planned mix.** It earns less as money moves to bonds. `plan()` counts this too, so the card, An amount and
+  following a goal give the same monthly figure.
+- **A fall is never the person's mistake.** The wording for each cause is in `reasons`, with tests.
+- **Holdings** come from Check-up. One belongs to one goal, and practice shares aren't offered: virtual money can't pay for a real goal.
+- **Changing the plan** starts a new path from the last figures. Updates stay in the list.
+- **Changed elsewhere** (the classic page, a plan saved from An amount): a notice offers to follow the changed goal or keep the plan.
+- **Past the date:** what there was against the cost, then a new date or a smaller target.
+- **No update for more than 35 days:** one quiet line here and on Home. Home's card shows only when a goal is being followed.
+
+Saved with the goal as `track` in `stocksense.goals`. Goals without it load as before; a damaged one is dropped and the goal stays.
+
 ## States
 
 - **Loading:** goals come from the browser, so there is no skeleton for them. Funds: three `FundRow` skeletons in the Sheet.
@@ -142,4 +172,6 @@ Rates and percentages in copy are filled from `INFLATION`, `RATES` and `LOWER_BY
 - [ ] Goals saved in the classic look appear unchanged, and the other way round.
 - [ ] Each fund shows why it passes and what would remove it.
 - [ ] The page works with the API down, apart from funds and SIP history.
+- [ ] A followed goal keeps its plan and updates after a change in the classic look.
+- [ ] A followed goal's gap is always the two causes added together.
 - [ ] No text under 12px; every control at least 44px on phones.

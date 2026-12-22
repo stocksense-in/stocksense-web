@@ -549,8 +549,8 @@ def create_app(
     def recent_alerts(
         request: Request,
         symbols: str | None = Query(None, description="Comma-separated NSE symbols, e.g. a watchlist: INFY,TCS"),
-        kind: str | None = Query(None, description="price_move | unusual_volume | results_filed | large_order | promoter_stake | pledge_change"),
-        days: int = Query(10, ge=1, le=30, description="Most recent trading sessions to include"),
+        kind: str | None = Query(None, description="price_move | unusual_volume | results_filed | large_order | promoter_stake | pledge_change | big_deal"),
+        days: int = Query(10, ge=1, le=30, description="Most recent trading sessions to include; price and volume alerts go back 10"),
         limit: int = Query(200, ge=1, le=1000),
     ):
         """What happened to companies over the last few sessions: big moves, unusual volume, results, orders, stake and pledge changes."""

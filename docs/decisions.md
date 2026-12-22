@@ -202,7 +202,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   worked out. Better a late safety sale than a false one.
 - **Limits:** dividends arrive on the ex-date (really weeks later) and before tax. Rights issues aren't offered.
 
-### A first real order, rehearsed, on a made-up market with stated rules
+### 25. A first real order, rehearsed, on a made-up market with stated rules
 - **Chosen:** `/first-order` shows a plain broker's order screen for a real company at its real last price. Everyone else's
   orders and the rest of the day are made up by fixed rules that the page states. People pick the market (busy, quiet, evening,
   at its daily limit) and the order; the page plays it out, then gives the contract note, the break-even price and the same order
@@ -216,3 +216,19 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   see one more.
 - **Limits:** no brokerage, no broker's fee for selling intraday shares, and no closing auction in the rehearsal. Pay later is
   explained, not offered.
+
+### 24. Goals are followed, against the plan they started with
+- **Chosen:** starting a goal keeps its plan. Each update is one line (day, put in, worth), and the page says ahead, on course or
+  behind, splits the gap into what was put in and what the market did, and shows what would close it.
+- **What counts as on course:** between the path at the planning rates and the path with returns 2% a year lower, give or take one
+  monthly payment. Under 60 days it is too early to tell.
+- **Every plan now counts the move from shares to bonds as the date nears**, on the goal cards, An amount, the front page and both
+  looks. They used today's mix until the end, which asked for 3 to 12% too little a month on the starting goals: someone doing everything right
+  would have drifted behind in the last years. Goals already saved show a slightly higher monthly figure. The other option, keeping the
+  old figure and explaining the difference when someone starts following, would have shown two answers to one question.
+- **Other options:** compare with the target in a straight line, which calls every early year a failure; update the value by itself
+  from Check-up, which can't know what was put in; or send reminders.
+- **Why:** a goal nobody looks at again teaches nothing, and a beginner who reads a fall as a mistake sells. Keeping the two causes apart
+  shows which one is theirs to change.
+- **Limits:** money put in between two updates is spread evenly over the months, because the days aren't known. Tax and fund costs are left out.
+- **To undo:** take the followed view off the page; the saved `track` does no harm where it isn't shown.
