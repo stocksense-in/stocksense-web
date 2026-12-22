@@ -98,6 +98,19 @@ class Llm:
         return Reply(data, name, round(time.monotonic() - t0, 2),
                      out.get("prompt_eval_count", 0), out.get("eval_count", 0))
 
+    def load(self) -> None:
+        """Put the model on the GPU with the context `ask` uses, without asking it anything."""
+        self._json(self.post, "/api/generate", json={"model": self.model, "keep_alive": self.keep_alive,
+                                                     "options": {"num_ctx": self.context}})
+
+    def loaded(self) -> bool:
+        return any(m.get("name") == self.model for m in self._json(self.get, "/api/ps").get("models", []))
+
+    def weights_mb(self) -> int:
+        """The size of the model's file, which its GPU memory can't be far above."""
+        models = self._json(self.get, "/api/tags").get("models", [])
+        return next((m.get("size", 0) for m in models if m.get("name") == self.model), 0) >> 20
+
     def unload(self) -> None:
         """Give the GPU back now rather than after `keep_alive`."""
         self._json(self.post, "/api/generate", json={"model": self.model, "keep_alive": 0})
