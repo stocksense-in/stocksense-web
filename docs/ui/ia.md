@@ -13,7 +13,7 @@ Is this company or fund any good? How am I doing?** Navigation should read like 
 | **Learn** | How does this work? | `/course` | Course · Metrics · A crash |
 | **Plan** | What do I do with my money? | `/invest` | An amount · A goal · My profile |
 | **Explore** | Is this any good? | `/screener` | Stocks · Funds · IPOs · World news |
-| **Portfolio** | How am I doing? | `/paper-trading` | Practice · What I own |
+| **Portfolio** | How am I doing? | `/paper-trading` | Practice · What I own · Changes |
 
 - **Desktop:** the five in the top bar, search in the middle, market status and a settings menu (theme, new or classic look) on the right.
   No drop-downs: the second row is always visible on the page, so nothing is hidden behind hover.
@@ -52,6 +52,7 @@ No address changes, and every query string in use today keeps working (`/analysi
 | `/geopolitics-engine` | Geopolitics Engine | World news | Explore › World news |
 | `/paper-trading` | Paper Trading | Practice | Portfolio |
 | `/checkup` | Portfolio Check-up | What I own | Portfolio |
+| `/what-changed` | none (new look only) | What changed | Portfolio |
 | `/login` | Sign in | Sign in | Settings menu, once accounts exist |
 
 Stocks holds three pages and IPOs two: a `Segmented control` under the tabs switches between them. It is a link to the other

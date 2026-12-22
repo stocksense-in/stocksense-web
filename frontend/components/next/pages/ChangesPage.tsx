@@ -79,14 +79,15 @@ function Found({ state, view, today, through }: { state: ChangesState; view: Non
   const { items, happened, span } = view.changes;
   const asks = items.filter(i => !i.nothing).length;
   const next = items.find(i => i.ahead);
+  const partial = !!state.got && (state.got.failed.length > 0 || (state.mine.companies.length > 0 && (!state.got.alerts || !state.got.calendar)));
   return (
     <>
-      <Card tone={happened ? 'default' : 'brass'} aria-labelledby="chg-sum">
+      <Card tone={happened || partial ? 'default' : 'brass'} aria-labelledby="chg-sum">
         <div className="chg-sum">
-          {happened ? null : <span className="chg-calm"><Icon name="check" size={22} /></span>}
+          {happened || partial ? null : <span className="chg-calm"><Icon name="check" size={22} /></span>}
           <div>
-            <h2 id="chg-sum">{happened ? `${happened} ${happened === 1 ? 'thing' : 'things'} happened` : 'Nothing new, and that’s normal'}</h2>
-            <p>{!happened ? `Most weeks nothing happens to a company that matters to its owners. ${next ? 'The next dates are below.' : 'Results come four times a year.'} You can close this page.`
+            <h2 id="chg-sum">{happened ? `${happened} ${happened === 1 ? 'thing' : 'things'} happened` : partial ? 'Nothing new in what loaded' : 'Nothing new, and that’s normal'}</h2>
+            <p>{!happened && partial ? 'Some of it didn’t load, so there may be more. What is missing is named below.' : !happened ? `Most weeks nothing happens to a company that matters to its owners. ${next ? 'The next dates are below.' : 'Results come four times a year.'} You can close this page.`
               : asks ? `${asks === 1 ? 'One is' : `${asks} are`} worth a few minutes when you have them. The rest is for reading only.` : 'None of it needs you to do anything. It’s here so you know what you own.'}</p>
           </div>
         </div>
