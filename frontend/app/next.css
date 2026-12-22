@@ -332,7 +332,7 @@
     > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--nx-4); padding: var(--nx-2) 0; border-bottom: 1px solid var(--nx-line); }
     > div:last-child { border-bottom: 0; }
     dt { color: var(--nx-ink-2); font-size: var(--nx-t-sm); min-width: 0; }
-    dd { font-weight: 600; font-size: var(--nx-t-sm); text-align: right; }
+    dd { font-weight: 600; font-size: var(--nx-t-sm); text-align: right; white-space: normal; }
   }
 
   /* ── progress, and the rule: a scale with its healthy stretch in brass ── */
@@ -353,7 +353,7 @@
 
   /* ── loading, empty, error ────────────────────────────────────────────── */
   .nx-skel { display: block; border-radius: 6px; background: var(--nx-sunken); animation: nx-pulse 1.4s ease-in-out infinite; }
-  .nx-state { display: flex; gap: var(--nx-4); align-items: flex-start; padding: var(--nx-2) 0; h3 { font-size: var(--nx-t-md); } p { color: var(--nx-ink-2); font-size: var(--nx-t-sm); margin-top: 2px; max-width: 56ch; text-wrap: pretty; } }
+  .nx-state { display: flex; gap: var(--nx-4); align-items: flex-start; padding: var(--nx-2) 0; :is(h2, h3) { font-size: var(--nx-t-md); } p { color: var(--nx-ink-2); font-size: var(--nx-t-sm); margin-top: 2px; max-width: 56ch; text-wrap: pretty; } }
   .nx-state-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--nx-sunken); color: var(--nx-ink-2); flex-shrink: 0; }
   .nx-state-error .nx-state-icon { background: var(--nx-alert-tint); color: var(--nx-alert); }
   .nx-state-actions { display: flex; gap: var(--nx-2); flex-wrap: wrap; margin-top: var(--nx-3); }
@@ -544,6 +544,12 @@
     .nx-header .nx-market { margin-left: auto; }
     /* Easier to press, without moving the words around it. */
     .nx-infotip { position: relative; &::after { content: ""; position: absolute; inset: -10px; } }
+    :is(.nx-btn-sm, .nx-chip, .nx-iconbtn) { position: relative; &::after { content: ""; position: absolute; inset: -5px 0; } }
+    .nx-iconbtn::after { inset: -2px; }
+    .nx-seg :is(button, a) { position: relative; min-width: 44px; min-height: 38px; &::after { content: ""; position: absolute; inset: -3px 0; } }
+    .nx-tabs :is(button, a) { min-width: 44px; }
+    .nx-logo, .nx-switch, .nx-more > summary { min-height: 44px; }
+    .nx-slider { height: 44px; margin-block: -8px; }
     .nx-main { padding-top: var(--nx-5); padding-bottom: var(--nx-10); }
     .nx-foot { padding-bottom: calc(var(--nx-tabbar) + env(safe-area-inset-bottom)); }
     .nx-tabbar {
@@ -552,6 +558,8 @@
       [aria-current] { color: var(--nx-ink); font-weight: 600; &::before { content: ""; position: absolute; top: -1px; width: 32px; height: 3px; border-radius: 0 0 3px 3px; background: var(--nx-brass-fill); } }
     }
   }
+  /* Many phones are 360px wide: the header gives up space before the page scrolls sideways. */
+  @media (max-width: 389px) { .nx-header-in { gap: var(--nx-2); } .nx-logo { gap: var(--nx-2); font-size: var(--nx-t-lg); } }
   @media (max-width: 359px) { .nx-header .nx-market { display: none; } .nx-only-phone { margin-left: auto; } }
   @media (max-width: 767px) { .nx-search-keys { display: none; } .nx-search-foot:has(.nx-search-keys) { display: none; } }
 }

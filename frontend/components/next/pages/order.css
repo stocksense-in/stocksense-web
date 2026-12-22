@@ -77,6 +77,9 @@
   }
 
   @media (max-width: 1023px) {
+    /* The whole line ticks the box. */
+    .fo-checks { li { padding-block: 0 var(--nx-3); } input { margin-top: 12px; } label { display: block; padding: 12px 0 var(--nx-2); } }
+    .fo-out { min-height: 44px; }
     .fo-setup, .fo-desk, .fo-papers { grid-template-columns: minmax(0, 1fr); gap: var(--nx-6); }
     .fo-how { padding-top: 0; }
     /* The button stays in reach, above the tabs. */

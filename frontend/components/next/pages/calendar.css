@@ -12,4 +12,5 @@
     flex-wrap: wrap; margin-top: var(--nx-3); font-size: var(--nx-t-sm);
     a { padding: var(--nx-1) 0; text-decoration: underline; text-underline-offset: 3px; }
   }
+  @media (max-width: 1023px) { .cal-actions a { padding: 12px 0; } }
 }

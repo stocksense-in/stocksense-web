@@ -53,6 +53,7 @@
     .hp-next { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 767px) {
+    .hp-steps a { min-height: 44px; }
     .hp, .hp-split { --nx-gap: var(--nx-4); gap: var(--nx-4); }
     .hp-indices {
       grid-template-columns: 1fr 1fr; row-gap: var(--nx-4);

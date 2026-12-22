@@ -87,7 +87,7 @@
   .lp-foot {
     border-top: 1px solid var(--nx-line); font-size: var(--nx-t-sm); color: var(--nx-ink-3);
     .lp-in { display: grid; gap: var(--nx-1); padding-block: var(--nx-5) calc(var(--nx-6) + env(safe-area-inset-bottom)); }
-    button { justify-self: start; min-height: 24px; margin-top: var(--nx-1); text-decoration: underline; text-underline-offset: 3px; &:hover { color: var(--nx-ink); } }
+    button { justify-self: start; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; &:hover { color: var(--nx-ink); } }
   }
 
   @media (max-width: 1023px) {
