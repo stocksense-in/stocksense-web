@@ -2,7 +2,6 @@
 // (it is frozen); anything new should use this one.
 import { api, type IndexQuote } from './api';
 import { closeDay, parseTime } from './market';
-import { supabase } from './supabase';
 
 export const INDICES = [
   { symbol: 'NIFTY50', label: 'NIFTY 50', means: 'The 50 largest companies on NSE. When people say “the market”, they usually mean this.' },
@@ -15,6 +14,8 @@ export const INDICES = [
 export async function loadIndices(): Promise<IndexQuote[] | null> {
   const fromApi = await api.indices();
   if (fromApi) return fromApi;
+  // Only fetched when the API is down: this library is larger than most pages.
+  const { supabase } = await import('./supabase');
   if (!supabase) return null;
   const { data, error } = await supabase.from('live_prices').select('symbol, price').in('symbol', INDICES.map(i => i.symbol));
   if (error || !data) return null;
