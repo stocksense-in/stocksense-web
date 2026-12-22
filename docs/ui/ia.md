@@ -51,6 +51,7 @@ No address changes, and every query string in use today keeps working (`/analysi
 | `/funds` | Mutual Funds | Funds | Explore › Funds |
 | `/ipo` | IPO Analyser | IPOs: Open and coming | Explore › IPOs |
 | `/rhp-analyser` | RHP Scanner | IPOs: Check a prospectus | Explore › IPOs |
+| `/tip-check` | none (new look only) | Tip check | Explore › Tip check |
 | `/geopolitics-engine` | Geopolitics Engine | World news | Explore › World news |
 | `/paper-trading` | Paper Trading | Practice | Portfolio |
 | `/checkup` | Portfolio Check-up | What I own | Portfolio |

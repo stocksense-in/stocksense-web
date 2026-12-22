@@ -292,6 +292,23 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 23 December 2026
 
+### 30. A tip is checked by its message first, then its share, and never judged
+- **Chosen:** "Check a tip" asks what the message said and asked for. Money, a login, an app or a sure return get a warning above everything else, whatever the
+  share is. Then come the share's figures, and it ends with what is known and what isn't. It never says whether to buy or calls anything a scam.
+- **Other options:** a risk score or a red, amber and green answer, which people would read as "safe to buy" when it came out green; or
+  only general advice, which the lesson on tips already gives.
+- **Why:** the tip's sender and motive can't be seen in any data, so a verdict would claim more than we know. The message is
+  often the clearest sign, and a beginner can judge it without figures.
+- **How often a target was reached:** counted from every month-end since 2011, with companies that later stopped trading, and prices adjusted for splits and the like.
+  Shares are compared with those **traded about as much**, not with those of the same market value, because we don't have past market values.
+  Of the 100 most traded, 15 in 100 rose 50% or more in a year and 43 in 100 ended lower.
+- **New daily file:** `trading.json` (rupees traded, moves beside the NIFTY 500, worst fall, these counts), served at `/stocks/{symbol}/trading`.
+- **Careful with:** the lines we draw ourselves (₹1 crore a day is little traded, a tenth of a day's trading can be sold quietly). The page says they
+  are ours. The month-ends overlap, so 17,900 cases aren't 17,900 separate events, and the page calls them counts, not chances.
+- **Limits:** only NSE's main board. No list of shares under extra watch (ASM, GSM), no bulk deals, and insider trades end in May 2026.
+  A company that stopped trading counts at its last price, which flatters it. Results that newer ones should have replaced are called old, as with Gensol.
+- **Undo:** take `tip` out of `lib/nav.ts` and the two links to it. Nothing is saved in the browser.
+
 ### 32. What a regular plan costs is measured from its own record, not quoted
 - **Chosen:** each direct plan in the fund data now carries its regular plan: code, latest NAV, and how much less it earned a year over 1, 3 and 5
   years, from both NAVs on the same dates. What I own takes regular plans, at their own value, with the yearly cost in rupees. Each fund's page shows
