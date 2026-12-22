@@ -30,3 +30,11 @@ test('everything done leaves no next step', () => {
 test('a course with no lessons is never counted as finished', () => {
   assert.equal(steps({ ...blank, lessonsTotal: 0 })[0].done, false);
 });
+
+test('the rehearsal of a real order comes after practice, and only where it is counted', () => {
+  assert.ok(!steps(blank).some(x => x.id === 'order')); // the classic look, which has no such page
+  const s = steps({ ...blank, rehearsals: 0 });
+  assert.deepEqual(s.map(x => x.id), ['learn', 'goals', 'profile', 'practise', 'order', 'shortlist']);
+  assert.equal(s[4].done, false);
+  assert.deepEqual([steps({ ...blank, rehearsals: 2 })[4].done, steps({ ...blank, rehearsals: 2 })[4].progress], [true, '2 rehearsed']);
+});

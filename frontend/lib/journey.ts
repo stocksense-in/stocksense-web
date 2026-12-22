@@ -10,10 +10,12 @@ export interface JourneyFacts {
   profile: boolean;
   paperTrades: number;
   watched: number;
+  /** Rehearsals of a real order taken to the end (/first-order). Left out by the classic look, which has no such step. */
+  rehearsals?: number;
 }
 
 export interface Step {
-  id: 'learn' | 'goals' | 'profile' | 'practise' | 'shortlist';
+  id: 'learn' | 'goals' | 'profile' | 'practise' | 'order' | 'shortlist';
   title: string;
   why: string;
   page: Page;
@@ -44,6 +46,12 @@ export function steps(f: JourneyFacts): Step[] {
       why: 'Buy and sell at real prices with real charges before any real rupee is at stake.',
       done: f.paperTrades > 0, progress: f.paperTrades ? `${f.paperTrades} trade${f.paperTrades === 1 ? '' : 's'}` : 'no trades yet',
     },
+    // Where the screen of a real broker comes in: after practice, before looking for companies.
+    ...(f.rehearsals === undefined ? [] : [{
+      id: 'order' as const, title: 'Rehearse a real order', page: 'order' as const, action: 'See the order screen',
+      why: 'A broker’s screen asks more than Practice does. Make the usual mistakes here, where they cost nothing.',
+      done: f.rehearsals > 0, progress: f.rehearsals ? `${f.rehearsals} rehearsed` : 'not yet',
+    }]),
     {
       id: 'shortlist', title: 'Shortlist real stocks', page: 'premium', action: 'See stocks that fit',
       why: 'Find companies that pass your profile’s checks, read their analysis, and watch them before buying.',
