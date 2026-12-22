@@ -52,6 +52,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
   const { profile } = useProfile();
   const [detail, setDetail] = useState<StockDetail | 'loading' | 'notfound' | 'offline'>('loading');
   const [data, setData] = useState(NOTHING);
+  const [first, setFirst] = useState<Promise<History | null> | null>(null);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [attempt, setAttempt] = useState(0);
 
@@ -59,6 +60,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
     const ctl = new AbortController();
     const { signal } = ctl;
     const put = <K extends keyof CompanyData>(k: K, load: Promise<CompanyData[K]>) => load.then(v => { if (!signal.aborted) setData(d => ({ ...d, [k]: v })); });
+    const year = api.history(symbol, '1y', signal); // the chart opens on it, so it shouldn't wait for the company
     (async () => {
       const d = await api.stock(symbol, signal);
       if (signal.aborted) return;
@@ -68,6 +70,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
         if (!signal.aborted) setDetail(probe === null ? 'offline' : 'notfound');
         return;
       }
+      setFirst(year);
       setDetail(d);
       if (d.available.financials) put('fin', api.financials(symbol, signal));
       if (d.available.holders) put('holders', api.holders(symbol, signal));
@@ -128,7 +131,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
         {detail.themes?.length ? <p className="nx-note sp-themes">Part of: {detail.themes.map((t, i) => <span key={t.id}>{i ? ', ' : ''}<Link href={themeHref(t.id)} className="nx-text-link">{t.name}</Link></span>)}</p> : null}
         {example ? <p className="nx-note sp-example">This is an example company. <button type="button" onClick={openSearch}>Find the one you’re curious about</button></p> : null}
         <div className="sp-top">
-          <PriceCard symbol={symbol} detail={detail} />
+          <PriceCard symbol={symbol} detail={detail} year={first} />
           <Card aria-labelledby="score-title">
             <SectionHeader id="score-title" title="StockSense score" tip={<InfoTip term="StockSense score">How the company’s fundamentals compare with others in its sector (70%) and with fixed yardsticks (30%). It describes the business; it doesn’t say whether to buy.</InfoTip>} />
             {score.value === null ? <EmptyState title={s.insolvency?.level === 'stop' ? 'No score while it is in insolvency' : 'Not scored yet'}>{score.coverage_note ?? 'Too few of its figures are available.'}</EmptyState> : (
@@ -208,15 +211,16 @@ const wholeRupees = (v: number) => fmtRupees(v, Math.abs(v) < 20 ? 2 : 0);
 const chartDay = (t: string | number, place: 'axis' | 'tip') => new Date(Number(t) * 1000).toLocaleDateString('en-IN', place === 'tip' ? { day: 'numeric', month: 'short', year: 'numeric' } : { month: 'short', year: '2-digit' });
 const chartDayShort = (t: string | number, place: 'axis' | 'tip') => new Date(Number(t) * 1000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(place === 'tip' ? { year: 'numeric' } : {}) });
 
-function PriceCard({ symbol, detail }: { symbol: string; detail: StockDetail }) {
+function PriceCard({ symbol, detail, year }: { symbol: string; detail: StockDetail; /** The first year of prices, already on its way. */ year: Promise<History | null> | null }) {
   const s = detail.stock;
   const [range, setRange] = useState<Range>('1y');
   const [got, setGot] = useState<{ range: Range; history: History | null } | null>(null);
   useEffect(() => {
     const ctl = new AbortController();
-    api.history(symbol, range, ctl.signal).then(history => { if (!ctl.signal.aborted) setGot({ range, history }); });
+    const ask = () => api.history(symbol, range, ctl.signal);
+    (range === '1y' && year ? year.then(h => h ?? ask()) : ask()).then(history => { if (!ctl.signal.aborted) setGot({ range, history }); });
     return () => ctl.abort();
-  }, [symbol, range]);
+  }, [symbol, range, year]);
 
   const points = got?.history?.points ?? [];
   const words = RANGES.find(r => r.id === (got?.range ?? range))!.words;
