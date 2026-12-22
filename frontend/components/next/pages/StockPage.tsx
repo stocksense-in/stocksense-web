@@ -200,7 +200,8 @@ const RANGES = [
 ] as const;
 type Range = typeof RANGES[number]['id'];
 const rupees = (v: number) => fmtRupees(v, 2);
-const wholeRupees = (v: number) => fmtRupees(v, 0);
+// Whole rupees, except on very cheap shares, where every label would read the same.
+const wholeRupees = (v: number) => fmtRupees(v, Math.abs(v) < 20 ? 2 : 0);
 const chartDay = (t: string | number, place: 'axis' | 'tip') => new Date(Number(t) * 1000).toLocaleDateString('en-IN', place === 'tip' ? { day: 'numeric', month: 'short', year: 'numeric' } : { month: 'short', year: '2-digit' });
 const chartDayShort = (t: string | number, place: 'axis' | 'tip') => new Date(Number(t) * 1000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(place === 'tip' ? { year: 'numeric' } : {}) });
 
