@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, fmtRupees } from '@/lib/api';
-import { FUND_QUERIES, MIN_PERIODS, pickFunds, rule, SHOW } from '@/lib/funds';
+import { FUND_QUERIES, MIN_BEAT, MIN_PERIODS, pickFunds, rule, SHOW } from '@/lib/funds';
 import {
   fmtAge, fmtDate, type FundDetail as Detail, type FundSummary, healthy, kindOf, lastYears, minAge, navChange, pct, plannerKind, pts, RANGES,
   readAge, readConsistency, readDrawdown, readReturn, readVolatility, type Reading, type Tone, verdict,
@@ -219,7 +219,7 @@ function PlannerChecks({ f }: { f: Detail }) {
   const v = useMemo(() => {
     if (!planner || peers?.code !== f.code || !peers.funds) return null;
     const peersAndMe = peers.funds.some(p => p.code === f.code) ? peers.funds : [...peers.funds, f];
-    return verdict(f, planner.kind, planner.q, pickFunds(peersAndMe, planner.q, peersAndMe.length), SHOW, MIN_PERIODS);
+    return verdict(f, planner.kind, planner.q, pickFunds(peersAndMe, planner.q, peersAndMe.length), SHOW, MIN_PERIODS, MIN_BEAT);
   }, [planner, peers, f]);
 
   const box = { background: 'var(--s2)', border: '1px solid var(--border)', borderRadius: 6, padding: '12px 14px' } as const;
