@@ -88,7 +88,7 @@ Act: *Income-tax Act 2025 as amended by the Finance Act 2026*, https://www.incom
 | How long is long | More than 12 months for equity funds, 24 for other funds (s. 2(101)) | SAI | Read |
 | How long, for listed shares | More than 12 months | Act and the department's page on short-term gains; the PIB document says it of listed government securities | Search text |
 | Debt funds | Bought since 1 Apr 2023, more than 65% in debt: always short-term, at the slab rate (s. 76) | SAI | Read |
-| Gold and overseas funds | Not covered by s. 76 since 2025-26, so 24 months, then 12.5%; slab rate before that | SAI, from the 65% definition and its rates for "other than equity oriented" funds | Read; that gold funds fall there is our reading |
+| Gold and overseas funds | Not covered by s. 76 since 2025-26, so 24 months, then 12.5%; slab rate before that | SAI, from the 65% definition and its rates for "other than equity oriented" funds | Read; that gold funds fall there is our reading, and the document’s table prints 30% rather than "slab rate" |
 | Oldest first | Demat shares: cost and holding period by first in, first out | Act (the depository rule) | Search text |
 | Oldest first, fund units | Units allotted first are redeemed first | SAI | Read |
 | Bonus shares | Cost nil; the holding period starts on allotment | Income Tax Department, *Special provision for sale of shares*, https://www.incometaxindia.gov.in (describes the 1961 Act); commentary says the 2025 Act kept it | Search text; not seen in the new Act |
