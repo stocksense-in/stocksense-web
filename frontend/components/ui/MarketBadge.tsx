@@ -2,6 +2,7 @@
 // Top-bar badge: whether NSE is in its trading session, and when the prices on screen were taken.
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { api } from '@/lib/api';
+import { loadHolidays } from '@/lib/holidays';
 import { marketStatus, parseTime } from '@/lib/market';
 
 const REFRESH_MS = 5 * 60_000;
@@ -19,7 +20,7 @@ export function MarketBadge() {
 
   useEffect(() => {
     const ctl = new AbortController();
-    const load = () => api.indices(ctl.signal).then(q => {
+    const load = () => Promise.all([api.indices(ctl.signal), loadHolidays()]).then(([q]) => {
       if (ctl.signal.aborted || !q) return;
       const latest = q.map(x => x.updated_at).reduce<string | null>(
         (a, b) => ((parseTime(b)?.getTime() ?? 0) > (parseTime(a)?.getTime() ?? 0) ? b : a), null);

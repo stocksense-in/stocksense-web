@@ -18,19 +18,36 @@ export function ist(d: Date): { weekday: number; minutes: number; date: string }
   return { weekday: t.getUTCDay(), minutes: t.getUTCHours() * 60 + t.getUTCMinutes(), date: t.toISOString().slice(0, 10) };
 }
 
-/** Inside normal trading hours: Monday to Friday, 09:15 to 15:30 IST. Exchange holidays aren't known here. */
+// Weekdays NSE is shut. These five fall on the same date every year; the rest come from the calendar (lib/holidays.ts).
+const FIXED: Record<string, string> = {
+  '01-26': 'Republic Day', '05-01': 'Maharashtra Day', '08-15': 'Independence Day', '10-02': 'Mahatma Gandhi Jayanti', '12-25': 'Christmas',
+};
+const listed = new Map<string, string>();
+
+/** Adds the exchange's own holidays, by date (YYYY-MM-DD). */
+export function addHolidays(days: { date: string; name: string }[]): void {
+  for (const d of days) listed.set(d.date, d.name);
+}
+
+/** The holiday NSE is shut for on this day in India, or null. Weekends aren't holidays. */
+export function holiday(d: Date): string | null {
+  const { weekday, date } = ist(d);
+  return weekday === 0 || weekday === 6 ? null : listed.get(date) ?? FIXED[date.slice(5)] ?? null;
+}
+
+/** Inside normal trading hours: Monday to Friday, 09:15 to 15:30 IST, except exchange holidays. */
 export function inSession(d: Date): boolean {
   const { weekday, minutes } = ist(d);
-  return weekday >= 1 && weekday <= 5 && minutes >= OPEN_MIN && minutes < CLOSE_MIN;
+  return weekday >= 1 && weekday <= 5 && minutes >= OPEN_MIN && minutes < CLOSE_MIN && !holiday(d);
 }
 
 /** The day whose closing price a quote carries, or null when it was taken during a session. A quote read at
- *  night, before the open or at a weekend is still the last weekday's close. */
+ *  night, before the open, at a weekend or on a holiday is still the last session's close. */
 export function closeDay(at: Date): Date | null {
   if (inSession(at)) return null;
   const DAY = 86_400_000;
   let d = ist(at).minutes < OPEN_MIN ? new Date(at.getTime() - DAY) : at;
-  while (ist(d).weekday === 0 || ist(d).weekday === 6) d = new Date(d.getTime() - DAY);
+  while (ist(d).weekday === 0 || ist(d).weekday === 6 || holiday(d)) d = new Date(d.getTime() - DAY);
   return d;
 }
 
@@ -47,11 +64,12 @@ export function marketStatus(now: Date, asOf: string | null | undefined): Market
   const closed = at && closeDay(at);
   const sameDay = at ? ist(at).date === ist(now).date : false;
   const prices = !at ? '' : closed ? `Close ${fmt(closed, false)}` : `Prices ${fmt(at, true)}`;
-  const label = open ? 'Market open' : 'Market closed';
+  const shutFor = holiday(now);
+  const label = open ? 'Market open' : shutFor ? 'Market holiday' : 'Market closed';
   const title = [
     open ? 'NSE is in its normal trading hours (09:15–15:30 IST, Monday to Friday).'
-      : 'NSE trades 09:15–15:30 IST, Monday to Friday.',
-    'It is also closed on exchange holidays.',
+      : shutFor ? `NSE is shut today: ${shutFor}.`
+      : 'NSE trades 09:15–15:30 IST, Monday to Friday, except on exchange holidays.',
     at ? (closed ? `Prices shown are the closing prices of ${fmt(closed, false)}.`
       : `Prices shown were taken at ${fmt(at, true)} IST${sameDay ? '' : ', on an earlier day'}.`) : '',
   ].filter(Boolean).join(' ');

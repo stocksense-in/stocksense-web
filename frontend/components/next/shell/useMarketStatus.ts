@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useSyncExternalStore } from 'react';
 import { api } from '@/lib/api';
+import { loadHolidays } from '@/lib/holidays';
 import { marketStatus, parseTime, type MarketStatus } from '@/lib/market';
 
 const REFRESH_MS = 5 * 60_000;
@@ -13,7 +14,7 @@ let fetched = 0;
 async function load() {
   if (Date.now() - fetched < REFRESH_MS) return;
   fetched = Date.now();
-  const quotes = await api.indices();
+  const [quotes] = await Promise.all([api.indices(), loadHolidays()]);
   if (!quotes) { fetched = 0; return; }
   const time = (s: string | null) => parseTime(s)?.getTime() ?? 0;
   asOf = quotes.map(q => q.updated_at).reduce<string | null>((a, b) => (time(b) > time(a) ? b : a), null);

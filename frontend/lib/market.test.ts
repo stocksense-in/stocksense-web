@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { closeDay, inSession, ist, marketStatus, parseTime } from './market.ts';
+import { addHolidays, closeDay, holiday, inSession, ist, marketStatus, parseTime } from './market.ts';
 
 test('timestamps without a zone are UTC; ones with a zone keep it', () => {
   assert.equal(parseTime('2026-12-11T04:37:12')?.toISOString(), '2026-12-11T04:37:12.000Z');
@@ -50,4 +50,25 @@ test('the badge separates closing prices from prices taken during the day', () =
   const old = marketStatus(new Date('2026-12-14T05:00:00Z'), '2026-12-11T04:37:12');
   assert.match(old.title, /on an earlier day/);
   assert.equal(marketStatus(sat, null).prices, '');
+});
+
+test('a holiday has no session, and its prices are the close before it', () => {
+  const christmas = new Date('2026-12-25T05:30:00Z'); // Friday 11:00 IST
+  assert.equal(holiday(christmas), 'Christmas');
+  assert.ok(!inSession(christmas));
+  const s = marketStatus(christmas, '2026-12-25T05:00:00');
+  assert.equal(s.label, 'Market holiday');
+  assert.equal(s.prices, 'Close 24 Dec');
+  assert.match(s.title, /shut today: Christmas/);
+  // Monday before the open: past the weekend and the holiday, to Thursday
+  assert.equal(marketStatus(new Date('2026-12-28T03:00:00Z'), '2026-12-28T02:00:00').prices, 'Close 24 Dec');
+  assert.equal(holiday(new Date('2027-08-15T05:30:00Z')), null); // a Sunday
+});
+
+test('holidays that move each year come from the calendar', () => {
+  const holi = new Date('2027-03-22T05:30:00Z'); // a Monday
+  assert.ok(inSession(holi));
+  addHolidays([{ date: '2027-03-22', name: 'Holi' }]);
+  assert.ok(!inSession(holi));
+  assert.equal(holiday(holi), 'Holi');
 });
