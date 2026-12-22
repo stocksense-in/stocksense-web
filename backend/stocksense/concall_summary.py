@@ -36,7 +36,7 @@ from .log import get_logger
 log = get_logger(__name__)
 
 FOLDER = "llm_runs/concall_summaries"
-VERSION = 2            # of the prompt and checks: a higher one rewrites every summary
+VERSION = 3            # of the prompt and checks: a higher one rewrites every summary
 MIN_SENTENCES, MAX_SENTENCES = 3, 5
 DRAFTS = 7             # asked for, so that a few can fail the checks
 MAX_WORDS = 45
@@ -50,13 +50,17 @@ Write 5 to 7 sentences, the most important first, each about one thing:
 - results: what the company reported for the period (revenue, profit, margin, loans, volumes…). Always include one or two of these.
 - guidance: what management expects or targets, with the period it is for. Leave it out if they gave none.
 - change: something that is different from before: a plan, a target, a business started or closed, a new way of reporting.
-- risk: a problem or uncertainty that management itself talked about.
+- risk: a problem or uncertainty in the business that management itself talked about, not the legal notice about \
+forward-looking statements.
 
 Rules:
 - `lines`: the numbers of the 1 to 3 lines that say it. Every figure and every fact in the sentence must be in them, so \
 cite the line that has the figure, and leave out what the lines don't say.
 - `text`: one plain sentence of at most 35 words. Everything in it must be said in those lines. Copy every figure \
 exactly as it is there, with its unit and period. Never convert, add up or calculate, and never carry a figure over from another line.
+- A reader sees only your sentence, so name what it is about ("the net interest margin", not "the trajectory"), and \
+leave out anything that says nothing by itself, such as "guidance is unchanged" without the guidance.
+- One subject a sentence: don't join unrelated facts with "and", and don't say the same thing in two sentences.
 - Say what the company said: "Revenue grew 12%", "Management expects…", "Management said…".
 - Explain a hard term in a few words if there is room.
 - No advice, no praise and no opinion: not "strong", "impressive" or "attractive", and nothing about whether to buy or sell."""
@@ -75,6 +79,7 @@ CHECK_SCHEMA = {"type": "object", "properties": {"problem": {"type": "string", "
 
 ADVICE = re.compile(r"\b(buy|sell|invest in|good investment|attractive|undervalued|overvalued|recommend(?:s|ed)? (?:buying|selling)|"
                     r"multibagger|impressive|excellent|stellar|robust|strong(?:ly|er|est)?|healthy|outstanding|remarkable)\b", re.I)
+BOILERPLATE = re.compile(r"forward[\s-]*looking statements?|actual results (?:may|could|to) differ|safe harbou?r", re.I)
 # A figure with what it measures. "Q2", "FY27" and "H1" are periods, handled on their own.
 PERIOD = re.compile(r"\b(?:[QH]\s?[1-4](?:\s?FY)?|FY)\s?['’]?\s?\d{0,4}(?:\s?[-–]\s?\d{2,4})?\b", re.I)
 FIGURE = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(%|per\s?cent\b|percentage points?|basis points?|bps\b|lakh crores?|crores?\b|cr\b|lakhs?\b|lacs?\b|"
@@ -143,6 +148,8 @@ def problem(d: Draft, sents: list[cc.Line], team: set[str] | None, everything: s
     if m := ADVICE.search(d.text):
         return f'it gives an opinion ("{m.group(0)}")'
     source = " ".join(s.text for s in cited)
+    if BOILERPLATE.search(source):
+        return "it rests on the legal notice, not on what was said about the business"
     if wrong := figure_problem(d.text, source):
         return wrong
     said = periods(everything)
@@ -213,7 +220,7 @@ def summarise(llm: Llm, pages: list[str], company: str = "") -> dict:
     for _ in range(2):
         failed = []
         for d in _drafts(llm.ask(SYSTEM, ask, _schema(DRAFTS), max_tokens=1600).data):
-            if any(d.text == g.text or d.lines == g.lines for g in good):
+            if any(d.text == g.text or set(d.lines) & set(g.lines) for g in good):  # the same thing twice
                 continue
             why = problem(d, sents, team, everything) or supported(llm, d, sents)
             if why:

@@ -67,14 +67,22 @@ the one asked for.
 - Describe what the document says. No advice, no opinion on the company or its shares."""
 
 
-LOOK_SYSTEM = """You check an answer taken from {kind}. You get a question, the answer and the passage it was taken \
-from. Set `answers` to true only if the passage itself gives what the question asks for, about the same thing: the \
-company itself and not a subsidiary, director or the group; the statutory auditor and not another auditor; the \
-coming meeting and not a past one; the amount asked about and not another. A list or table that gives it is enough, \
-and so is "Nil" under the right heading. If it doesn't, set it to false and say why in a few words in `problem`."""
+LOOK_SYSTEM = """You check where an answer came from. You get a question about a company, the answer and the passage \
+of {kind} it was taken from. Choose what the passage gives:
+- "what was asked": the passage gives the thing the question asks for. Choose this unless something is plainly \
+wrong: a list, a table row, a definition or a heading with a name under it is enough; "Nil" means none; a dividend \
+still to be approved is what was recommended; words such as "the Company", "the Offer" or "the Bank" mean the \
+company asked about.
+- "another entity": it is about a subsidiary, a promoter, a director or another firm, not the company itself.
+- "another role": it names a different kind of firm, such as a cost, internal or secretarial auditor instead of the \
+statutory auditor, or a bank instead of the registrar.
+- "a past event": the question asks about the coming meeting and the passage gives an earlier one.
+- "another amount": the figure measures something else than the question asks for.
+- "not given": the passage doesn't give it at all."""
 
-LOOK_SCHEMA = {"type": "object", "properties": {"problem": {"type": "string", "maxLength": 200}, "answers": {"type": "boolean"}},
-               "required": ["problem", "answers"]}
+ASKED = "what was asked"
+LOOK_SCHEMA = {"type": "object", "properties": {"gives": {"type": "string", "enum": [
+    ASKED, "another entity", "another role", "a past event", "another amount", "not given"]}}, "required": ["gives"]}
 
 # "The document does not name the registrar": the model said found, but this is a no
 NOT_SAID = re.compile(r"\b(?:do(?:es)?|did|is|are|was|were)(?: not|n['’]t) (?:\w+ly )?(?:provided?|stated?|named?|specif(?:y|ied)|"
@@ -190,21 +198,21 @@ def retrieve(source: Source, question: str, phrases: list[str], k: int | None = 
 def passage(quote: str, page: str) -> str:
     """The page around the quote, with the page's first lines (its heading)."""
     words = re.findall(r"\w+", quote)
-    m = None
-    for n in (12, 6, 3):    # the PDF's spacing and line breaks differ from the quote's
-        if m := re.search(r"\W+".join(map(re.escape, words[:n])), page, re.I) if words else None:
-            break
-    if not m:
-        return condense(page, set(terms(quote)), 2 * PASSAGE)
-    a, b = max(0, m.start() - PASSAGE), min(len(page), m.start() + len(quote) + PASSAGE)
+    m = re.search(r"\W+".join(map(re.escape, words[:12])), page, re.I) if words else None
+    if m:
+        at = m.start()
+    else:  # the quote skips something, or the PDF broke its words up: the stretch with most of its words
+        want, size = set(terms(quote)), len(quote) + 200
+        at = max(range(0, len(page), 100), key=lambda i: len(want & set(terms(page[i:i + size]))), default=0)
+    a, b = max(0, at - PASSAGE), at + len(quote) + PASSAGE
     return (page[:200] + " … " if a > 200 else page[:a]) + page[a:b]
 
 
 def look_again(llm: Llm, question: str, said: str, quote: str, page: str, kind: str) -> str:
-    """"" when the passage alone answers the question, by the model's second look; else why not."""
+    """"" when the passage alone answers the question, by the model's second look; else what it gives instead."""
     reply = llm.ask(LOOK_SYSTEM.format(kind=KINDS[kind]),
-                    f"Question: {question}\n\nAnswer: {said}\n\nPassage:\n{passage(quote, page)}", LOOK_SCHEMA, max_tokens=200)
-    return "" if reply.data["answers"] else (reply.data["problem"].strip() or "the passage doesn't answer it")
+                    f"Passage:\n{passage(quote, page)}\n\nQuestion: {question}\nAnswer: {said}", LOOK_SCHEMA, max_tokens=50)
+    return "" if reply.data["gives"] == ASKED else reply.data["gives"]
 
 
 def read(llm: Llm, source: Source, question: str, kind: str, pages: list[int], phrases: list[str] = ()) -> Answer:
@@ -243,7 +251,7 @@ def read(llm: Llm, source: Source, question: str, kind: str, pages: list[int], p
     else:
         return Answer(False, answer, quote=quote, why_not=problems[order[0]], **base)
     if why := look_again(llm, question, answer, quote, shown[good], kind):
-        return Answer(False, answer, quote=quote, why_not=f"the passage doesn't answer it: {why}", **base)
+        return Answer(False, answer, quote=quote, why_not=f"the passage gives {why}" if why != "not given" else "the passage doesn't give it", **base)
     where = source.hit(PageHit(good, 0, ""))
     return Answer(True, answer, where.page, quote, where.document, where.link, **base)
 

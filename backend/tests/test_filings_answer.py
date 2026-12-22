@@ -21,9 +21,9 @@ class FakeLlm:
         self.phrases, self.agrees, self.prompts, self.looks = list(phrases), agrees, [], []
 
     def ask(self, system, user, schema, max_tokens=0):
-        if "answers" in schema["properties"]:
+        if "gives" in schema["properties"]:
             self.looks.append(user)
-            return Reply({"answers": self.agrees, "problem": "" if self.agrees else "a subsidiary's"}, "fake@1", 0.1)
+            return Reply({"gives": fa.ASKED if self.agrees else "another entity"}, "fake@1", 0.1)
         self.prompts.append((user, schema))
         if "phrases" in schema["properties"]:
             return Reply({"phrases": self.phrases}, "fake@1", 0.1)
@@ -102,7 +102,7 @@ NET_WORTH = reading("Net worth was ₹1,011.67 million.", "Net worth 1,011.67 as
 def test_the_second_look_can_turn_an_answer_down():
     llm = FakeLlm(NET_WORTH, agrees=False)
     a = ask(llm)
-    assert not a.found and "a subsidiary's" in a.why_not and a.page is None
+    assert not a.found and "another entity" in a.why_not and a.page is None
     assert "Net worth 1,011.67" in llm.looks[0] and "criminal" not in llm.looks[0]  # only the passage
 
 

@@ -137,3 +137,13 @@ def test_only_the_company_s_own_lines_have_a_number_to_cite():
 def test_at_most_five_are_kept_with_every_kind_represented():
     drafts = [cs.Draft("results", f"r{n}", (n,)) for n in range(1, 6)] + [cs.Draft("risk", "x", (9,)), cs.Draft("guidance", "g", (8,))]
     assert [d.text for d in cs._best(drafts)] == ["r1", "r2", "r3", "g", "x"]
+
+
+def test_the_legal_notice_is_not_a_risk():
+    sents = [concalls.Line(1, "Anil Mehta", "Forward-looking statements involve risks and actual results could differ.")]
+    assert "legal notice" in cs.problem(cs.Draft("risk", "Management said there are risks.", (1,)), sents, None, "")
+
+
+def test_a_line_backs_one_sentence_only():
+    twice = [*GOOD, sentence("change", "The margin was 18.5% in the quarter.", "Revenue grew")]
+    assert len(cs.summarise(FakeLlm(twice), PAGES)["sentences"]) == 3
