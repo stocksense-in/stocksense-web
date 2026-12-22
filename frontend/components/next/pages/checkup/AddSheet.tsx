@@ -22,7 +22,7 @@ const findShares = (words: string, signal: AbortSignal) => api.search(words, sig
 const findFunds = async (text: string, signal: AbortSignal): Promise<PlanChoice<FundSummary>[] | null> => {
   const { words, plan } = planWords(text);
   if (!words) return [];
-  const r = await api.mfFunds({ q: words, sort: 'name', limit: 6 }, signal);
+  const r = await api.mfFunds({ q: words, sort: 'name', limit: 6, regular: true }, signal);
   return r ? planChoices(r.funds, plan) : null;
 };
 

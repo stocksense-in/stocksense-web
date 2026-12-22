@@ -120,4 +120,6 @@ def test_the_document_and_the_api_carry_the_twin():
     c = TestClient(create_app(headlines=lambda: [], mutual_funds=lambda: old))
     assert c.get("/mf/funds/1").json()["regular"] == twin
     assert c.get("/mf/funds/3").json()["regular"] is None
-    assert [f["regular"] and f["regular"]["code"] for f in c.get("/mf/funds", params={"sort": "name"}).json()["funds"]] == [2, None]
+    listed = c.get("/mf/funds", params={"sort": "name", "regular": True}).json()["funds"]
+    assert listed[0]["regular"] == twin and not listed[1].get("regular")
+    assert all(f["regular"] is None for f in c.get("/mf/funds").json()["funds"])  # lists stay small unless asked

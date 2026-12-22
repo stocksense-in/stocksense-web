@@ -524,7 +524,7 @@ export const api = {
   listings: (signal?: AbortSignal) => get<Listing[]>('/ipos/listings', signal),
   pipeline: (signal?: AbortSignal) => get<IpoPipeline>('/ipos/pipeline', signal),
   mfCategories: (signal?: AbortSignal) => get<FundCategories>('/mf/categories', signal),
-  mfFunds: (q: { category?: string; group?: string; q?: string; tracks?: string; sort?: string; order?: 'asc' | 'desc'; limit?: number; offset?: number }, signal?: AbortSignal) =>
+  mfFunds: (q: { category?: string; group?: string; q?: string; tracks?: string; sort?: string; order?: 'asc' | 'desc'; limit?: number; offset?: number; regular?: boolean }, signal?: AbortSignal) =>
     get<FundList>(`/mf/funds${qs(q)}`, signal),
   mfFund: (code: number, signal?: AbortSignal) => get<FundDetail>(`/mf/funds/${Math.trunc(code)}`, signal),
   analogues: (signal?: AbortSignal) => get<Analogues>('/geopolitics/analogues', signal),
