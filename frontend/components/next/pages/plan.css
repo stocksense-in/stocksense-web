@@ -1,0 +1,53 @@
+/* What the Plan pages share: /invest and /goals. Scoped like app/next.css; tokens come from there. */
+[data-ui="next"] {
+  .pl-choice {
+    display: grid; gap: var(--nx-2);
+    &[data-short] { grid-template-columns: 1fr 1fr; }
+    button {
+      display: flex; align-items: center; gap: var(--nx-3); min-height: 46px; padding: var(--nx-2) var(--nx-3); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-r-sm); background: var(--nx-surface); line-height: 1.3;
+      transition: background-color var(--nx-fast);
+      &:hover { background: var(--nx-sunken); }
+      i { width: 18px; height: 18px; border: 2px solid var(--nx-line-strong); border-radius: 50%; flex-shrink: 0; }
+      &[aria-checked="true"] { border-color: var(--nx-ink); box-shadow: 0 0 0 1px var(--nx-ink); font-weight: 600; i { border: 5px solid var(--nx-ink); } }
+    }
+  }
+  .pl-years { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: var(--nx-4); align-items: center; .nx-slider { height: 44px; } input[type="text"] { text-align: right; } }
+
+  .pl-bar { display: flex; gap: 2px; height: 14px; margin-bottom: var(--nx-1); border-radius: var(--nx-r-xs); overflow: hidden; i { flex-basis: 0; min-width: 3px; } }
+  .pl-part {
+    display: grid; grid-template-columns: 12px minmax(0, 1fr) auto minmax(84px, auto) 18px; gap: var(--nx-3); align-items: center; width: 100%; min-height: 60px; padding: var(--nx-2) 0;
+    > i { width: 12px; height: 12px; border-radius: var(--nx-r-xs); }
+    > strong { text-align: right; }
+    > svg { color: var(--nx-ink-3); }
+    &:hover .pl-part-name { text-decoration: underline; text-decoration-color: var(--nx-line-strong); text-underline-offset: 3px; }
+  }
+  .pl-part-name { font-weight: 600; line-height: 1.3; small { display: block; font-size: var(--nx-t-sm); font-weight: 400; color: var(--nx-ink-3); } }
+  .pl-part-pct { color: var(--nx-ink-2); }
+
+  .pl-heed { display: flex; gap: var(--nx-2); padding: var(--nx-3); border: 1px solid var(--nx-alert-line); border-radius: var(--nx-r-sm); background: var(--nx-alert-tint); font-size: var(--nx-t-sm); svg { margin-top: 2px; color: var(--nx-alert); } }
+
+  .pl-sheet {
+    --nx-gap: var(--nx-5);
+    h3 { font-size: var(--nx-t-md); }
+    .nx-item-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+  }
+  .pl-kind { display: grid; gap: var(--nx-2); padding-top: var(--nx-5); border-top: 1px solid var(--nx-line); > .nx-row { align-items: baseline; } > p { font-size: var(--nx-t-sm); color: var(--nx-ink-2); } > .pl-heed { color: var(--nx-ink); } }
+  .pl-fund { + .pl-fund { border-top: 1px solid var(--nx-line); } > p { font-size: var(--nx-t-sm); color: var(--nx-ink-2); } }
+  .pl-stocks { .nx-item { min-height: 0; } .nx-item-sub { white-space: normal; color: var(--nx-ink-2); } }
+
+  .pl-steps { display: grid; gap: var(--nx-2); padding-left: var(--nx-5); list-style: decimal; }
+  .pl-bullets { display: grid; gap: var(--nx-2); }
+  .nx-more-body > p + p { margin-top: var(--nx-2); }
+  .nx-more-body > .pl-bullets + p { margin-top: var(--nx-2); }
+
+  .pl-action { display: none; }
+
+  @media (max-width: 1023px) {
+    /* The one thing to do next, held just above the tab bar. */
+    .pl-action {
+      position: sticky; bottom: calc(var(--nx-tabbar) + env(safe-area-inset-bottom)); z-index: 20; display: flex; gap: var(--nx-3); margin: 0 calc(-1 * var(--nx-gutter)); padding: var(--nx-3) var(--nx-gutter); background: var(--nx-canvas); border-top: 1px solid var(--nx-line);
+      .nx-btn-primary { flex: 1; }
+    }
+    .pl-steps a, .nx-more-body a { display: inline-block; padding: 10px 0; margin: -10px 0; }
+  }
+}
