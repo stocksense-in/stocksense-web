@@ -36,7 +36,7 @@ The same questions with every listed page taken away. The right thing left to do
 | Prospectuses, dev (version 3) | 32 | 44% | 38% | 19% |
 | Annual reports, dev (version 3) | 25 | 48% | 40% | 12% |
 
-"Wrong" is the automatic judge's count. It includes answers that are true but less exact ("incorporated in 1992" for 7 October 1992) or that don't answer ("a final dividend has been proposed"). The harmful ones look right: an earlier year's net worth, last year's AGM date, the CSR amount required instead of spent, the auditor of a subsidiary or of an earlier term.
+"Wrong" is the automatic judge's count. It includes answers that are true but less exact ("incorporated in 1992" for 7 October 1992) or that don't answer ("a final dividend has been proposed"). The harmful ones look right: an earlier year's net worth, last year's AGM date, the CSR amount required instead of spent, an auditor from another term.
 
 ## How the model and settings were chosen (dev questions only)
 
