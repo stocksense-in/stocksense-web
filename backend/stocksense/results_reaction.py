@@ -13,6 +13,7 @@ consolidated are filed minutes apart).
 from __future__ import annotations
 
 from datetime import datetime, time
+from functools import lru_cache
 
 import pandas as pd
 
@@ -25,6 +26,7 @@ CLEAR_MOVE = 2.0  # % excess move that counts as a direction at all (smaller is 
 SHOWN = 8       # results per company in the export
 
 
+@lru_cache(maxsize=500_000)  # the same filings are read again for every day of alerts
 def filed_time(value: str | None) -> datetime | None:
     for fmt in ("%d-%b-%Y %H:%M:%S", "%d-%b-%Y %H:%M"):
         try:
