@@ -9,6 +9,7 @@ import {
 } from './course.ts';
 import { LIMITS } from './checkup.ts';
 import { CHARGES } from './paper.ts';
+import { outcomes } from './regular.ts';
 
 const ALL = COURSES.flatMap(c => c.lessons);
 
@@ -16,9 +17,9 @@ const lesson = LESSONS[0];
 const right = (i: number) => lesson.quiz[i].options.findIndex(o => o.correct);
 const wrong = (i: number) => lesson.quiz[i].options.findIndex(o => !o.correct);
 
-test('nine lessons and then seven, each with unique ids, body, takeaway and a page to try', () => {
+test('nine lessons and then eight, each with unique ids, body, takeaway and a page to try', () => {
   assert.equal(LESSONS.length, 9);
-  assert.equal(AFTER_LESSONS.length, 7);
+  assert.equal(AFTER_LESSONS.length, 8);
   assert.equal(new Set(ALL.map(l => l.id)).size, ALL.length);
   for (const l of ALL) {
     assert.ok(l.body.length >= 3 && l.body.length <= 6, `${l.id}: ${l.body.length} paragraphs`);
@@ -123,7 +124,7 @@ test('every lesson is in exactly one group, in course order', () => {
   assert.deepEqual(GROUPS.flatMap(g => g.ids), LESSONS.map(l => l.id));
   assert.deepEqual(AFTER.groups.flatMap(g => g.ids), AFTER_LESSONS.map(l => l.id));
   assert.equal(totalMinutes, 40);
-  assert.equal(AFTER.minutes, 34);
+  assert.equal(AFTER.minutes, 38);
   assert.equal(numberOf(lessonById('buying')!), 4);
   assert.equal(numberOf(lessonById('selling')!), 3, 'numbered within its own course');
   assert.equal(courseOf(lessonById('selling')!), AFTER);
@@ -171,7 +172,7 @@ test('the second course keeps its own progress, and the first is complete at its
   assert.equal(nextLesson(second, AFTER)?.id, 'results');
   second = record(second, 'results', 2, AFTER);
   assert.equal(nextLesson(second, AFTER)?.id, 'checking');
-  assert.equal(percentDone(second, AFTER), 14);
+  assert.equal(percentDone(second, AFTER), 13);
   assert.deepEqual(parseProgress(JSON.stringify(second), AFTER), second);
   assert.deepEqual(parseProgress(JSON.stringify(second)), emptyProgress(), 'read as the first course, it counts for nothing');
   for (const l of AFTER_LESSONS) second = record(second, l.id, 3, AFTER);
@@ -208,4 +209,10 @@ test('the worked numbers in the second course add up', () => {
 
 test('no lesson tells anyone what to buy', () => {
   for (const l of ALL) assert.doesNotMatch(JSON.stringify(l), /top pick|must[- ]buy|we recommend|sure to rise/i, l.id);
+});
+
+test('the regular and direct lesson’s sum is the one the fund page works out', () => {
+  const o = outcomes({ monthly: 5000, years: 20, rate: 0.11, gap: 1 }), text = lessonById('regular-direct')!.body.join(' ');
+  for (const v of [o.direct, o.regular, o.put]) assert.ok(text.includes(`₹${Math.round(v).toLocaleString('en-IN')}`), String(v));
+  assert.equal((o.less / 100_000).toFixed(1), '4.6');
 });

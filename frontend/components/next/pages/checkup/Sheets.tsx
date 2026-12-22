@@ -8,6 +8,7 @@ import { type Finding, fundSplit, type Holding, type Row, type StockHolding } fr
 import { companyHref } from '@/lib/company';
 import { fmtDate } from '@/lib/mf';
 import { readNote, type BuyNote, type Reading } from '@/lib/notes';
+import type { PlanKind } from '@/lib/regular';
 import { fits, LENDERS, type Profile, reasons, RULES } from '@/lib/profile';
 import { Badge } from '../../ui/Badge';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -17,6 +18,7 @@ import { Facts } from '../../ui/Stat';
 import { ErrorState, SkeletonRows } from '../../ui/State';
 import { HoldingNote } from '../notes/Notes';
 import { ruleWords } from '../funds/shared';
+import { CommissionCost } from '../regular/Regular';
 import { Gain, isVirtual, LevelMark, rupees, share, Virtual } from './shared';
 import type { Checks } from './useChecks';
 
@@ -52,9 +54,10 @@ export function FindingRow({ f, onOpen }: { f: Finding; onOpen: (id: string) => 
   );
 }
 
-export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onReadAgain, onNote }: {
+export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onReadAgain, onNote, onPlan }: {
   h: Holding; r: Row; c: Checks; profile: Profile | null; onRemove: () => void; retry: () => void;
   /** For the note on why it was bought. */ reading: Reading | null | undefined; onReadAgain: () => void; onNote: (n: BuyNote | null, said: string) => void;
+  /** Puts right which plan of its fund this is; missing when the other plan is in the list too. */ onPlan?: (plan: PlanKind) => void;
 }) {
   const [asking, setAsking] = useState(false);
   if (asking) {
@@ -67,7 +70,8 @@ export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onRead
     );
   }
   const quote = h.kind === 'stock' ? c.quotes[h.symbol] : null;
-  const fund = h.kind === 'fund' ? c.funds[h.code] : null;
+  const fund = h.kind === 'fund' ? c.funds[h.code] : null, regular = h.kind === 'fund' && h.plan === 'regular';
+  const nav = regular ? fund?.regular : fund;
   return (
     <div className="nx-stack cu-sheet">
       {isVirtual(h) ? <p><Virtual /> Brought in from Paper Trading.</p> : null}
@@ -75,15 +79,26 @@ export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onRead
         ...(h.kind === 'stock'
           ? [{ label: 'Shares', value: h.qty.toLocaleString('en-IN') }, { label: 'Average price paid', value: fmtRupees(h.avg) }, { label: 'Price now', value: quote?.price != null ? fmtRupees(quote.price) : 'No price yet' }]
           : h.units != null
-            ? [{ label: 'Units', value: h.units.toLocaleString('en-IN') }, { label: `Value of one unit${fund ? `, ${fmtDate(fund.nav_date)}` : ''}`, value: fund ? fmtRupees(fund.nav) : 'No value yet' }]
+            ? [{ label: 'Units', value: h.units.toLocaleString('en-IN') }, { label: `Value of one unit${nav ? `, ${fmtDate(nav.nav_date)}` : ''}`, value: nav ? fmtRupees(nav.nav) : 'No value yet' }]
             : []),
+        ...(h.kind === 'fund' ? [{ label: 'Plan', value: regular ? 'Regular, sold with a commission' : 'Direct' }] : []),
         { label: 'Put in', value: rupees(r.invested) },
         { label: h.kind === 'fund' && !r.fromNav ? 'Worth, as you entered it' : 'Worth now', value: r.value == null ? '–' : rupees(r.value) },
         { label: 'Gain in total', value: <Gain value={r.gain} pct={r.gainPct} /> },
         { label: 'Share of everything', value: share(r.weight) },
       ]} />
       {h.kind === 'stock' ? <NoteSection h={h} r={r} reading={reading} onReadAgain={onReadAgain} onNote={onNote} /> : null}
-      {h.kind === 'stock' ? <StockChecks symbol={h.symbol} c={c} profile={profile} retry={retry} /> : <FundChecks code={h.code} c={c} retry={retry} />}
+      {h.kind === 'stock' ? <StockChecks symbol={h.symbol} c={c} profile={profile} retry={retry} /> : <>
+        {regular && fund ? <CommissionCost fund={fund} value={r.value} gain={r.gain} /> : null}
+        <FundChecks code={h.code} c={c} retry={retry} regular={regular} />
+        {onPlan && (regular || fund?.regular) ? (
+          <section>
+            <h3>{regular ? 'Is it the direct plan after all?' : 'Is yours the regular plan?'}</h3>
+            <p>{regular ? 'If its name in your statement says Direct, change it here.' : 'If its name in your statement says Regular, or doesn’t say Direct, change it here. We’ll use that plan’s own value and show what its commission costs.'}</p>
+            <Button size="sm" className="cu-write" onClick={() => onPlan(regular ? 'direct' : 'regular')}>{regular ? 'It’s the direct plan' : 'It’s the regular plan'}</Button>
+          </section>
+        ) : null}
+      </>}
       <div><Button size="sm" variant="quiet" icon="close" onClick={() => setAsking(true)}>Remove from this list</Button></div>
     </div>
   );
@@ -143,7 +158,7 @@ function StockChecks({ symbol, c, profile, retry }: { symbol: string; c: Checks;
   );
 }
 
-function FundChecks({ code, c, retry }: { code: number; c: Checks; retry: () => void }) {
+function FundChecks({ code, c, retry, regular }: { code: number; c: Checks; retry: () => void; regular: boolean }) {
   const f = c.funds[code], k = c.fundChecks[code];
   if (f === null) return <ErrorState title="Checks not available" onRetry={retry}>This fund’s record didn’t load, or the fund has closed.</ErrorState>;
   if (!f || !k) return <SkeletonRows rows={2} what="the checks" />;
@@ -156,7 +171,7 @@ function FundChecks({ code, c, retry }: { code: number; c: Checks; retry: () => 
           ? 'A sector or theme fund bets on one part of the economy, so comparing it with funds that bet on other parts says little. What matters more is how large a slice it is.'
           : 'There is no like-for-like rule for this kind of fund. Its factsheet shows what it holds.'}</p>
           : !k.verdict ? <ErrorState title="Checks not available" onRetry={retry}>The other funds of its kind didn’t load.</ErrorState>
-          : <><p>{k.verdict.why}</p><p className="nx-note">{ruleWords(k.kind.query, k.byCost)}</p></>}
+          : <><p>{k.verdict.why}</p><p className="nx-note">{ruleWords(k.kind.query, k.byCost)}{regular ? ' These are the direct plan’s figures. The regular plan holds the same things and earns less, by the commission.' : ''}</p></>}
       </section>
       <section><h3>How it counts in your mix</h3><p>{f.category}.{note ? ` ${note}` : ''}</p></section>
       <p><Link href={`/funds?code=${code}`} className="nx-text-link">Open its page</Link></p>

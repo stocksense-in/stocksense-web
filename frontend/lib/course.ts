@@ -1,5 +1,5 @@
 // Two courses: "Start here: learn to invest", nine short lessons for complete beginners, and "After your first
-// buy", seven on what comes next. Each lesson has a three-question quiz. Also the pure logic for progress through
+// buy", eight on what comes next. Each lesson has a three-question quiz. Also the pure logic for progress through
 // them, which works on the first course unless it is given another. Only type imports, so `npm test` runs
 // lib/course.test.ts on it directly. Progress is saved in this browser by lib/courseStore.ts.
 //
@@ -577,7 +577,7 @@ export const AFTER_LESSONS: Lesson[] = [
       'Choose the kind of fund first, from your goal and the years you have. Then choose the fund. Most of what happens to your money comes from the kind: two funds that own large Indian companies will behave far more like each other than like a gold fund.',
       'Index or active? An index fund copies a list such as the NIFTY 50. An active fund pays a manager to do better than the list. Most don’t: S&P’s scorecard for India found that over the ten years to June 2026, more than 70% of active funds fell behind their index in every category it covers. Some did better, but it is hard to know which ones in advance. That is why an index fund is a common first choice.',
       'Cost is the part you can know beforehand. Suppose a fund’s investments earn 11% a year before costs. ₹1,00,000 left for 20 years becomes about ₹7,63,752 if the fund takes 0.3% a year, and about ₹6,14,161 if it takes 1.5%. The gap is about ₹1.5 lakh. Since April 2026 funds list a base expense ratio, with trading costs and taxes such as GST added to make the total. Compare one fund’s total with another’s total.',
-      'Pick the direct plan if you are choosing for yourself. It holds the same investments as the regular plan but pays no commission to a distributor, so it costs less every year. If you already hold a regular plan, ask the fund house about tax and exit load before you switch.',
+      'Pick the direct plan if you are choosing for yourself. It holds the same investments as the regular plan but pays no commission to a distributor, so it costs less every year. The next lesson shows how to tell which one you hold, and what moving means.',
       'Then check two things. Consistency: how often the fund beat similar funds over many three-year stretches, and how far it fell in its worst spell. Last year’s winner proves little. Exit load: a fee for leaving early. If it is 1% within a year, taking out ₹50,000 after six months costs ₹500. SEBI’s limit is 3%, and each fund’s own documents give its rule. An ELSS fund locks your money in for three years.',
     ],
     takeaway: 'Choose the kind of fund from your goal, then look for low cost, a direct plan and a steady record. Last year’s top return tells you the least.',
@@ -611,6 +611,50 @@ export const AFTER_LESSONS: Lesson[] = [
       },
     ],
     tryIt: { label: 'Open a fund and compare its cost, its record and its worst fall with similar funds', page: 'funds' },
+  },
+  {
+    id: 'regular-direct',
+    title: 'Regular or direct: which plan do you hold?',
+    minutes: 4,
+    words: 'regular direct plan commission distributor bank agent switch elss exit load mutual fund',
+    body: [
+      'Every mutual fund comes in two plans. They own the same shares and bonds, run by the same people. The direct plan is bought from the fund company itself. The regular plan is bought through a bank, an agent or a distributor, and pays them a commission every year. You never get a bill for it: it comes out of the fund, so your units grow a little more slowly.',
+      'How much more slowly? Comparing the two plans of the same fund shows it. Over the three years to December 2026, the middle regular plan of a large cap fund earned about 1.2% a year less than its direct plan, and of a share index fund about 0.6% less. That sounds small. ₹5,000 a month for 20 years at 11% a year becomes about ₹40,78,036. At 10% a year it becomes about ₹36,19,934: about ₹4.6 lakh less, on ₹12,00,000 put in.',
+      'To tell which you hold, read the fund’s full name in your statement or app. If it says Direct, it is direct. If it says Regular, it is regular. If it says neither, it is almost certainly regular: about one regular plan in five leaves the word out. The regular plan also has its own unit value, lower than the direct one.',
+      'Moving to the direct plan counts as selling the old units and buying new ones, even within one fund. So tax on any gain can fall due, by the same rules as any other sale. Funds stopped charging exit load for this move in April 2025. ELSS units can’t be moved until three years after each was bought. There is a simpler first step: start new SIPs in the direct plan and leave the old units where they are. Nothing is sold, so there is no tax.',
+      'A regular plan isn’t a trick. The commission pays for help: choosing funds, paperwork, and someone to talk to when markets fall. If you get that help and would not manage without it, it can be worth the cost. The question is whether you know what you pay and what you get for it.',
+    ],
+    takeaway: 'The same fund costs more in its regular plan, every year. Find out which you hold, what it costs you in rupees, and what help you get for it.',
+    quiz: [
+      {
+        q: 'Your statement says “Alpha Large Cap Fund - Growth”, with no other words. Which plan is it, most likely?',
+        options: [
+          { text: 'The direct plan, because it doesn’t say regular' },
+          { text: 'The regular plan, because it doesn’t say direct', correct: true },
+          { text: 'Neither: only some funds have plans' },
+        ],
+        why: 'Direct plans nearly always say Direct in the name. Many regular plans carry no word for it at all.',
+      },
+      {
+        q: 'You hold ₹2,00,000 in a regular plan that earns 1% a year less than the direct plan. About what does that cost you this year?',
+        options: [
+          { text: '₹200' },
+          { text: '₹2,000', correct: true },
+          { text: 'Nothing, because no one sends a bill' },
+        ],
+        why: '1% of ₹2,00,000 is ₹2,000. It is taken inside the fund, so you see it only as slower growth, and it happens every year.',
+      },
+      {
+        q: 'You want to stop paying the commission, but selling now would mean tax on a large gain. What can you do without selling anything?',
+        options: [
+          { text: 'Start new SIPs in the direct plan and leave the old units where they are', correct: true },
+          { text: 'Ask the fund to rename your units' },
+          { text: 'Switch the old units, since a switch within one fund isn’t a sale' },
+        ],
+        why: 'New money in the direct plan sells nothing, so there is no tax. A switch does count as a sale, even within one fund.',
+      },
+    ],
+    tryIt: { label: 'Add a fund you own and see which plan it is and what it costs', page: 'checkup' },
   },
   {
     id: 'small-companies',
@@ -749,7 +793,7 @@ export const AFTER_LESSONS: Lesson[] = [
 
 export const AFTER_GROUPS: LessonGroup[] = [
   { title: 'Look after what you own', ids: ['results', 'checking', 'selling'] },
-  { title: 'Choose with more care', ids: ['choosing-fund', 'small-companies', 'ipos'] },
+  { title: 'Choose with more care', ids: ['choosing-fund', 'regular-direct', 'small-companies', 'ipos'] },
   { title: 'Protect yourself', ids: ['tips'] },
 ];
 

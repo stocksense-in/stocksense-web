@@ -24,6 +24,7 @@ import { Change } from '../../ui/Price';
 import { Segmented } from '../../ui/Tabs';
 import { InfoTip } from '../../ui/Tooltip';
 import { BEAT_MEANS, FALL_MEANS } from './FundList';
+import { RegularCard } from '../regular/Regular';
 import { type Loaded, minus, missing, ruleWords } from './shared';
 import { LessonLink } from '../course/LessonLink';
 
@@ -65,6 +66,7 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
           <LessonLink id="choosing-fund" ask="Not sure what to compare?" />
         </div>
         <div className="fd-rest">
+          {f.regular ? <div className="fd-regular"><RegularCard f={f} /></div> : null}
           <Card>
             <SectionHeader title="Facts" />
             <Facts items={[
@@ -81,7 +83,7 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
           </Card>
           <Card>
             <Disclosure summary="How this works">
-              <p>The value of one unit (NAV) comes from AMFI, once a day, for the direct plan with the growth option. A regular plan of the same fund costs more each year and returns less.</p>
+              <p>The value of one unit (NAV) comes from AMFI, once a day, for the direct plan with the growth option.{f.regular ? '' : ' We couldn’t match this fund’s regular plan for certain, or it has none, so we don’t compare the two.'}</p>
               <p>Similar funds are the {f.category_funds} open funds AMFI lists as {f.category}{f.tracks ? `; this page compares it with the ones that also follow ${f.tracks === 'Gold' || f.tracks === 'Silver' ? f.tracks.toLowerCase() : `the ${f.tracks}`}` : ''}. The typical fund is the middle one.</p>
               <p>History held from {fmtDate(f.history_from)}. Past returns say what happened, not what will.</p>
             </Disclosure>

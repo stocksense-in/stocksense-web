@@ -1,0 +1,12 @@
+/* Regular or direct: the parts on a fund's page and on a holding. */
+[data-ui="next"] {
+  .rg-card { > * + * { margin-top: var(--nx-4); } }
+  .rg-calc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--nx-5) var(--nx-8); align-items: center; }
+  .rg-less { margin-top: var(--nx-3); color: var(--nx-ink-2); strong { color: var(--nx-ink); font-weight: 600; } }
+  .rg-cost { > * + * { margin-top: var(--nx-3); } }
+  .cu-sheet .rg-big { color: var(--nx-ink-2); strong { font-size: var(--nx-t-xl); font-weight: 600; color: var(--nx-ink); } }
+
+  @media (max-width: 767px) {
+    .rg-calc { grid-template-columns: minmax(0, 1fr); }
+  }
+}

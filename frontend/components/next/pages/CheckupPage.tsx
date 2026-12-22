@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   allChecks, assetMix, emptyHoldings, type Finding, findings, fundSplit, hasVirtual, HORIZON_YEARS, importPaper, judgesSpread, LIMITS, mixGap, removeHolding, type Row, rows, setNote,
-  sectorShares, setComplete, SPREAD_FROM, totals,
+  sectorShares, setPlan, setComplete, SPREAD_FROM, totals,
 } from '@/lib/checkup';
 import { mix } from '@/lib/goals';
 import { useSavingWorks } from '@/lib/browserStorage';
@@ -15,6 +15,7 @@ import { pricesTaken } from '@/lib/indices';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { HORIZONS, RULES } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
+import { commissions } from '@/lib/regular';
 import { PageHeader } from '../shell/Shell';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -79,7 +80,7 @@ export function CheckupPage() {
   const m = assetMix(rs, s.cash);
   const target = profile ? mix(HORIZON_YEARS[profile.horizon], profile.risk) : null;
   const gaps = target ? mixGap(m, target) : [];
-  const checks = c.pricing || blind ? [] : allChecks({ rows: rs, whole: t.whole, gaps, complete: s.complete, stocks: c.stocks, funds: c.fundResults });
+  const checks = c.pricing || blind ? [] : allChecks({ rows: rs, whole: t.whole, gaps, complete: s.complete, stocks: c.stocks, funds: c.fundResults, regular: commissions(s, rs, c.funds) });
   const found = findings(checks);
   const spread = judgesSpread(rs.length, s.complete);
   const empty = s.holdings.length === 0 && s.cash === 0;
@@ -148,7 +149,7 @@ export function CheckupPage() {
 
           <Card>
             <Disclosure summary="How this works">
-              <p>Shares are valued at the latest NSE price, and funds at the direct plan’s latest unit value or the amount you entered. Everything you type stays in this browser: it isn’t sent to us, and clearing your browser’s data removes it.</p>
+              <p>Shares are valued at the latest NSE price, and funds at the latest unit value of the plan you hold, direct or regular, or the amount you entered. Everything you type stays in this browser: it isn’t sent to us, and clearing your browser’s data removes it.</p>
               <p>A large share in one broad fund is normal, because the fund holds dozens of companies. So “one company” and “one sector” count only the shares you hold directly.</p>
               <p>Each company goes through the seven questions on its Checklist tab. Each fund is judged by the goal planner’s rule for its kind. Your plan’s mix comes from your profile. None of this says to buy or sell anything.</p>
               <p>Past returns say what happened, not what will.</p>
@@ -168,7 +169,9 @@ export function CheckupPage() {
               <div className="nx-row"><Button variant="primary" onClick={removeAll}>Remove all</Button><Button onClick={close}>Keep</Button></div>
             </div>
           ) : held && heldRow ? <HoldingBody key={held.id} h={held} r={heldRow} c={c} profile={profile} onRemove={() => remove(heldRow)} retry={c.retry}
-            reading={heldStock ? readings[heldStock] : undefined} onReadAgain={readAgain} onNote={(n, said) => { update(setNote(current(), held.id, n)); toast(said); }} /> : null}
+            reading={heldStock ? readings[heldStock] : undefined} onReadAgain={readAgain} onNote={(n, said) => { update(setNote(current(), held.id, n)); toast(said); }}
+            onPlan={held.kind !== 'fund' || s.holdings.some(h => h.kind === 'fund' && h.id !== held.id && h.code === held.code) ? undefined
+              : plan => { const before = current(); update(setPlan(before, held.id, plan)); undoable(`Now a ${plan} plan`, before); }} /> : null}
       </Dialog>
       <ProfileSheet open={asking} onClose={() => setAsking(false)} />
     </>
