@@ -48,6 +48,9 @@ test('events group by day, soonest first, keeping the order within a day', () =>
 
 test('a watchlist keeps its companies and what touches everyone', () => {
   const rbi = event({ kind: 'rbi_policy', symbol: null });
+  const shut = event({ kind: 'holiday', symbol: null, company: 'Christmas' });
+  assert.deepEqual(forWatchlist([shut], []), [shut]);
+  assert.deepEqual(forWatchlist([shut], [], false), []);
   const unlisted = event({ kind: 'ipo_open', symbol: null, company: 'Newco Limited' });
   const all = [event(), event({ symbol: 'TCS' }), rbi, unlisted];
   assert.deepEqual(forWatchlist(all, ['tcs']).map((e) => e.symbol), ['TCS', null]);

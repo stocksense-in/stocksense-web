@@ -458,7 +458,7 @@ export const ALERT_LABEL: Record<string, string> = {
  *  the date is worked out from a filing or a usual timetable. Helpers: lib/calendar.ts. */
 export interface CalendarEvent {
   date: string;
-  kind: 'results' | 'dividend' | 'split' | 'bonus' | 'rights' | 'ipo_open' | 'ipo_close' | 'ipo_listing' | 'rbi_policy' | string;
+  kind: 'results' | 'dividend' | 'split' | 'bonus' | 'rights' | 'ipo_open' | 'ipo_close' | 'ipo_listing' | 'rbi_policy' | 'holiday' | string;
   symbol: string | null; company: string | null; detail: string; amount: number | null;
   last_day: string | null; confirmed: boolean; source_url: string | null;
 }

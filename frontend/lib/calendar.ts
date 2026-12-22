@@ -8,7 +8,7 @@ const DAY_MS = 86_400_000;
 export const CALENDAR_LABEL: Record<string, string> = {
   results: 'Results', dividend: 'Dividend (ex-date)', split: 'Share split (ex-date)', bonus: 'Bonus shares (ex-date)',
   rights: 'Rights issue (ex-date)', ipo_open: 'IPO opens', ipo_close: 'IPO closes', ipo_listing: 'Shares list',
-  rbi_policy: 'RBI rate decision',
+  rbi_policy: 'RBI rate decision', holiday: 'Share market shut',
 };
 
 export type When = 'Earlier' | 'Yesterday' | 'Today' | 'Tomorrow' | 'This week' | 'Next week' | 'Later';
@@ -50,10 +50,10 @@ export function byDay(events: CalendarEvent[], today: string = todayIST()): Cale
   return [...days].sort(([a], [b]) => a.localeCompare(b)).map(([date, list]) => ({ date, when: whenLabel(date, today), events: list }));
 }
 
-/** The watched companies' events, plus RBI decisions, which touch every company, unless `market` is false. */
+/** The watched companies' events, plus RBI decisions and market holidays, which touch every company, unless `market` is false. */
 export function forWatchlist(events: CalendarEvent[], symbols: string[], market = true): CalendarEvent[] {
   const watched = new Set(symbols.map((s) => s.toUpperCase()));
-  return events.filter((e) => (e.symbol ? watched.has(e.symbol) : market && e.kind === 'rbi_policy'));
+  return events.filter((e) => (e.symbol ? watched.has(e.symbol) : market && (e.kind === 'rbi_policy' || e.kind === 'holiday')));
 }
 
 // ── calendar files ──────────────────────────────────────────────────────────
