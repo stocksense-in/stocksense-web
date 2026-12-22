@@ -136,6 +136,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
                 <p className="sp-score"><strong className="nx-num">{score.value}</strong><span>of 100</span><LevelBadge verdict={score.verdict} suffix=" fundamentals" /></p>
                 <Meter label="Score" value={score.value} min={0} max={100} low={65} high={100} band="Strong, 65 and up" />
                 <p className="nx-note">{score.stage_text ? `${score.stage_text} ` : ''}Built from {score.coverage} of {6 - (score.not_applicable?.length ?? 0)} measures.</p>
+                <p className="nx-note">It describes the company’s figures today. When we tested past scores, we couldn’t show that they tell you how a share will do.</p>
               </>
             )}
             <Facts items={[

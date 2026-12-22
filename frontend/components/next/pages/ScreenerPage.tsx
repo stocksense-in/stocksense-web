@@ -216,7 +216,7 @@ function List({ data, screen, page, wide, typical, title, turn, clear }: {
     <>
       {wide ? <CompanyTable {...props} /> : <CompanyRows {...props} />}
       <div className="sc-foot">
-        <p className="nx-note">A list to read from, not to buy from.{wide ? null : <> What the score means<ScoreTip /></>}</p>
+        <p className="nx-note">A list to read from, not to buy from. The score describes a company’s figures today. We couldn’t show from past years that it tells you how a share will do.{wide ? null : <> What the score means<ScoreTip /></>}</p>
         {last > 1 ? (
           <nav aria-label="Pages of companies" className="nx-row">
             <span className="nx-note nx-num">{pageRange(data.page, PAGE_SIZE, data.total)}</span>

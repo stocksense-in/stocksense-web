@@ -339,3 +339,11 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **A saved holding keeps the direct plan's code** and a mark for regular. Lists saved before stay direct plans, and a button puts a wrong one right.
 - **Limits:** growth options only, since dividend options pay part of the return out. The gap is the whole difference in cost, most of it commission. The 10 and
   20-year figures are estimates at the goal planner's rates. Practice and goals still use direct plans only.
+
+### 35. The score says what it can't do, right where it is shown
+- **Chosen:** the stock page and the stocks list now say that the score describes the company's figures today, and that a test on past years couldn't show
+  it tells you how a share will do. The score itself, its weights and its bands stay as they are.
+- **Other options:** say nothing until the study can be done fairly (decision 31), which leaves "Strong" to be read as advice; take the score away, though
+  it still sums up a company's figures fairly for someone learning to read them; or tune it until past results look good, which proves nothing.
+- **Why:** people will act on this number with their own money. On companies still listed, Strong and Weak did about the same.
+- **To revisit:** when results for the companies that left the exchange are in the lake and the same test has been run again.
