@@ -55,6 +55,7 @@ IPO_PIPELINE_PATH = DATA_DIR / "ipo_pipeline.json"  # written daily by `python -
 ECONOMY_PATH = DATA_DIR / "economy.json"  # written weekly by `python -m stocksense ingest-india-macro`
 MF_PATH = DATA_DIR / "mf.json"  # written daily by `python -m stocksense mf-export`
 SIP_HISTORY_PATH = DATA_DIR / "sip_history.json"  # written weekly by `python -m stocksense sip-history`
+CRASH_REPLAY_PATH = DATA_DIR / "crash_replay.json"  # written weekly by `python -m stocksense crash-replay`
 BENCHMARKS_TTL_SECONDS = 5 * 60  # peer quartiles change only when fundamentals do
 
 Range = Literal["1d", "5d", "1mo", "6mo", "1y", "5y"]
@@ -172,6 +173,11 @@ def load_sip_history(path: Path = SIP_HISTORY_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_crash_replay(path: Path = CRASH_REPLAY_PATH) -> dict | None:
+    """Past market falls, step by step (backend/data/crash_replay.json)."""
+    return _load_json(path)
+
+
 def load_events(path: Path = EVENTS_PATH) -> dict | None:
     """Notable announcements and insider trades per company (backend/data/events.json)."""
     return _load_json(path)
@@ -224,6 +230,7 @@ def create_app(
     concalls: Callable[[], dict | None] | None = None,
     mutual_funds: Callable[[], dict | None] | None = None,
     sip_history: Callable[[], dict | None] | None = None,
+    crash_replay: Callable[[], dict | None] | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -266,6 +273,7 @@ def create_app(
     app.state.concalls = concalls or load_concalls
     app.state.mutual_funds = mutual_funds or load_mf
     app.state.sip_history = sip_history or load_sip_history
+    app.state.crash_replay = crash_replay or load_crash_replay
     app.state.scan_slots = threading.BoundedSemaphore(MAX_CONCURRENT_SCANS)
 
     def market_of(request: Request) -> MarketData:
@@ -426,6 +434,16 @@ def create_app(
         if not doc:
             return {"as_of": None, "periods": []}
         return doc
+
+    @app.get("/learn/crashes", response_model=schemas.CrashReplay, tags=["learn"])
+    def learn_crashes(request: Request):
+        """
+        Real market falls cut into steps: the index's close at each, and what could have been known that
+        day (down days, the worst day, how nervous the market was, how long since it was this low). Then
+        the deepest fall, when the old high was passed again, and the path after the end. Price indices,
+        so dividends are left out. History, not a forecast.
+        """
+        return request.app.state.crash_replay() or {"as_of": None, "episodes": []}
 
     def _typical(metric: str, sector: str, peer: benchmarks.Benchmarks) -> dict | None:
         """The sector's typical range for a metric, without ranking any company."""
