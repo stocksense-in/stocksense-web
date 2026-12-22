@@ -364,6 +364,8 @@ only if every filing figure is under 200 days old); the default stays Yahoo. Fin
 - `python -m stocksense mf-export` writes `data/mf.json` (`stocksense/mf.py`): direct-plan growth funds only;
   ETFs left out. Returns are point to point on the same dates as factsheets; a face-value change (NAV stepping
   by a power of ten) is undone.
+- Each fund carries its regular plan (`stocksense/mf_regular.py`): code, latest NAV, and how much less it earned a year over
+  1, 3 and 5 years, from both NAVs on the same dates. One that can't be matched for certain is left out; the log counts why.
 - `expense_ratio` (% a year, direct plan) and `expense_ratio_date` are null for every fund until a source is cleared
   for use (PLAN.md M5.4). `mf-export` reads them from the lake dataset `mf_expense_ratios` (`code`, `date`,
   `expense_ratio`), which doesn't exist yet: a source only has to fill it, one row per scheme code and date.

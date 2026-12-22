@@ -26,6 +26,8 @@ Per fund:
                         the lake dataset EXPENSES_DATASET (one row per scheme code and date, column
                         expense_ratio), which any source may fill. None does yet: AMFI publishes these
                         figures, but its terms need the owner's decision first (PLAN.md M5.4)
+    regular             the regular plan of the same fund: its code, latest NAV and how much less it earned a
+                        year (mf_regular.py says how it is matched); null when none was matched for certain
 
 Per category: fund count and the median of those figures over current funds.
 
@@ -47,8 +49,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import mf_regular
 from .config import DATA_DIR
 from .lake import Lake
+from .log import get_logger
+
+log = get_logger("mf")
 
 OUTPUT = DATA_DIR / "mf.json"
 EXPENSES_DATASET = "mf_expense_ratios"
@@ -95,6 +101,20 @@ def load(lake: Lake) -> tuple[pd.DataFrame, pd.DataFrame]:
     navs = lake.query("select date, code, nav from mf_nav where code in (select code from schemes)",
                       frames={"schemes": schemes[["code"]]})
     return schemes, navs
+
+
+def load_regular(lake: Lake) -> tuple[pd.DataFrame, pd.DataFrame, dict[int, str]]:
+    """(schemes, navs, AMFI's full plan names) for the regular plans' growth options that load() has the direct plans of."""
+    from .jobs.ingest_mf import full_names
+
+    excluded = ", ".join(f"'{g}'" for g in EXCLUDED_GROUPS)
+    schemes = lake.query(f"""
+        select * from mf_schemes
+        where plan = 'regular' and option = 'growth' and structure = 'open' and category is not null
+          and not special and "group" not in ({excluded})""")
+    navs = lake.query("select date, code, nav from mf_nav where code in (select code from schemes)",
+                      frames={"schemes": schemes[["code"]]})
+    return schemes, navs, full_names(lake)
 
 
 def load_expenses(lake: Lake) -> pd.DataFrame:
@@ -261,12 +281,38 @@ def _median(values: list) -> float | None:
 
 # ── the document ─────────────────────────────────────────────────────────────
 
-def build(schemes: pd.DataFrame, navs: pd.DataFrame, expenses: pd.DataFrame | None = None) -> dict:
+def _daily(navs: pd.DataFrame) -> pd.DataFrame:
+    """NAVs by date and code, with face-value changes undone."""
+    navs = navs.assign(date=pd.to_datetime(navs["date"]))
+    return unrebase(navs.pivot_table(index="date", columns="code", values="nav", aggfunc="last").sort_index())
+
+
+def regular_twins(schemes: pd.DataFrame, daily: pd.DataFrame,
+                  regular: tuple[pd.DataFrame, pd.DataFrame, dict[int, str]]) -> dict[int, dict]:
+    """The regular plan of each current direct plan in `daily`, by the direct plan's code."""
+    others, navs, names = regular
+    if navs.empty:
+        return {}
+    other = _daily(navs)
+    as_of = daily.index.max()
+
+    def current(rows: pd.DataFrame, by: pd.DataFrame) -> pd.DataFrame:
+        last = by.apply(pd.Series.last_valid_index)
+        alive = set(last.index[(as_of - pd.to_datetime(last)).dt.days <= ALIVE_DAYS])
+        return rows[rows["code"].isin(alive)].drop_duplicates("code")
+
+    twins, ended = mf_regular.match(current(schemes, daily), current(others, other), pd.concat([daily, other], axis=1), names)
+    log.info("regular plans: %s", ", ".join(f"{k} {n}" for k, n in ended.most_common()))
+    return {code: {**t, "nav": _nav(t["nav"])} for code, t in twins.items()}
+
+
+def build(schemes: pd.DataFrame, navs: pd.DataFrame, expenses: pd.DataFrame | None = None,
+          regular: tuple[pd.DataFrame, pd.DataFrame, dict[int, str]] | None = None) -> dict:
     if navs.empty or schemes.empty:
         return {"as_of": None, "weeks": [], "categories": [], "funds": [], "notes": NOTES}
-    navs = navs.assign(date=pd.to_datetime(navs["date"]))
-    daily = unrebase(navs.pivot_table(index="date", columns="code", values="nav", aggfunc="last").sort_index())
+    daily = _daily(navs)
     as_of = daily.index.max()
+    twins = regular_twins(schemes, daily, regular) if regular else {}
     weeks, labels = weekly(daily)
     info = schemes.drop_duplicates("code").set_index("code")
     beat = rolling_beat(weeks, info["category"])
@@ -296,6 +342,7 @@ def build(schemes: pd.DataFrame, navs: pd.DataFrame, expenses: pd.DataFrame | No
             "age_years": round((as_of.date() - start).days / 365.25, 1),
             "min_investment": None if min_inv is None or pd.isna(min_inv) else float(min_inv),
             "expense_ratio": cost, "expense_ratio_date": cost_date,
+            "regular": twins.get(int(code)),
             "return_1y": _pct(point_return(s, 1)), "return_3y": _pct(point_return(s, 3)),
             "return_5y": _pct(point_return(s, 5)),
             "rolling_3y_beat_pct": None if b is None or pd.isna(b["beat_pct"]) else round(float(b["beat_pct"]), 1),
@@ -317,14 +364,14 @@ def build(schemes: pd.DataFrame, navs: pd.DataFrame, expenses: pd.DataFrame | No
     categories.sort(key=lambda c: (order.get(c["group"], len(order)), c["category"]))
     funds.sort(key=lambda f: (f["category"], f["name"].lower()))
     return {"as_of": as_of.date().isoformat(), "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "source": "AMFI daily NAVs (portal.amfiindia.com), direct plans, growth option",
+            "source": "AMFI daily NAVs (portal.amfiindia.com), growth option of direct plans, each with its regular plan",
             "weeks": [d.date().isoformat() for d in labels], "notes": NOTES,
             "categories": categories, "funds": funds}
 
 
 def write(lake: Lake, output: Path | None = None) -> dict:
     output = OUTPUT if output is None else output
-    doc = build(*load(lake), load_expenses(lake))
+    doc = build(*load(lake), load_expenses(lake), load_regular(lake))
     output.parent.mkdir(parents=True, exist_ok=True)
     tmp = output.with_suffix(".tmp")
     tmp.write_text(json.dumps(doc, separators=(",", ":"), allow_nan=False), encoding="utf-8")

@@ -256,6 +256,18 @@ def _amount(text: str) -> float | None:
         return None
 
 
+def parse_full_names(text: str) -> dict[int, str]:
+    """The scheme master's full plan names by code ("HDFC Gilt Fund - IDCW Plan"). The NAV files' own columns
+    sometimes call such a plan "growth"."""
+    out = {}
+    for row in csv.DictReader(io.StringIO(text)):
+        name = (row.get("Scheme NAV Name") or "").strip()
+        code = (row.get("Code") or "").strip()
+        if name and code.isdigit():
+            out[int(code)] = name
+    return out
+
+
 def parse_scheme_data(text: str) -> list[dict]:
     """AMFI's scheme master CSV: code, AMC (company name), launch date and minimum investment
     (the first amount in the free-text field, in rupees: a lump sum, not a SIP instalment)."""

@@ -756,6 +756,18 @@ class FundCategories(BaseModel):
     categories: list[FundCategory]
 
 
+class RegularPlan(BaseModel):
+    """The same fund's regular plan, sold through a bank, agent or adviser, whose commission comes out of the fund."""
+    code: int = Field(description="AMFI scheme code of the regular plan's growth option")
+    isin: str | None
+    nav: float
+    nav_date: str
+    gap_1y: float | None = Field(description="How much less it earned than the direct plan over the last year, percentage points, "
+                                             "from both plans' NAVs on the same dates; null when the fund is too young")
+    gap_3y: float | None = Field(description="The same, a year over 3 years (CAGR)")
+    gap_5y: float | None = Field(description="The same, a year over 5 years (CAGR)")
+
+
 class FundSummary(BaseModel):
     code: int = Field(description="AMFI scheme code of the direct plan's growth option")
     name: str
@@ -775,6 +787,7 @@ class FundSummary(BaseModel):
     expense_ratio: float | None = Field(None, description="Total expense ratio of the direct plan, % a year, as last published; "
                                                           "null when not known (no cleared source yet)")
     expense_ratio_date: str | None = Field(None, description="The day that expense ratio is for")
+    regular: RegularPlan | None = Field(None, description="Its regular plan; null when there is none or it couldn't be matched for certain")
     return_1y: float | None = Field(description="Return over the last year, %")
     return_3y: float | None = Field(description="Annualised return (CAGR) over 3 years, %")
     return_5y: float | None = Field(description="Annualised return (CAGR) over 5 years, %")
