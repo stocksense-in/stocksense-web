@@ -48,7 +48,7 @@ Import each from its own file; there is no index file.
 | `Card`, `SectionHeader` | `Card` | `tone="brass"` for the next step, `"alert"` for a warning |
 | `Tabs` + `TabPanel`, `Segmented` | `Tabs` | tabs swap a panel; segmented picks a range or view |
 | `Badge`, `LevelBadge`, `Chip` | `Badge` | `LevelBadge` for Strong, Fair, Weak; `Chip` for filters |
-| `Input`, `RupeeInput`, `Select`, `Slider`, `Switch` | `Field` | all take `label`, `hint`, `error`; `RupeeInput` reads "1.5 lakh" |
+| `Input`, `TextArea`, `RupeeInput`, `Select`, `Slider`, `Switch` | `Field` | all take `label`, `hint`, `error`; `RupeeInput` reads "1.5 lakh" |
 | `InfoTip`, `Tooltip` | `Tooltip` | `InfoTip` explains a term; a tooltip is never the only place something is said |
 | `Table` | `Table` | sortable; each row becomes a card on phones, or `phone="scroll"` |
 | `Price`, `Change` | `Price` | rupees, and a move with arrow, sign and colour |
