@@ -13,6 +13,7 @@ export type Page =
   | 'learn'
   | 'course'
   | 'invest'
-  | 'checkup';
+  | 'checkup'
+  | 'compare';
 
 export type MetricKey = 'pe' | 'roe' | 'de' | 'margin' | 'promoter' | 'cagr';
