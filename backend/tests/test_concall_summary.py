@@ -42,8 +42,8 @@ class FakeLlm:
     """Gives each set of sentences in turn; the second look agrees unless told which claims to refuse."""
     model = "fake"
 
-    def __init__(self, *tries, refuse=()):
-        self.tries, self.refuse, self.asked = list(tries), refuse, []
+    def __init__(self, *tries, refuse=(), missing=None):
+        self.tries, self.refuse, self.missing, self.asked = list(tries), refuse, missing or {}, []
 
     def name(self):
         return "fake@1"
@@ -52,6 +52,9 @@ class FakeLlm:
         if "supported" in schema["properties"]:
             no = any(r in user for r in self.refuse)
             return Reply({"problem": "not said" if no else "", "supported": not no}, "fake@1", 0.1)
+        if "missing" in schema["properties"]:
+            found = next((v for k, v in self.missing.items() if f"Sentence: {k}" in user), None)
+            return Reply({"missing": "nothing" if found is None else "which part", "sentence": found or ""}, "fake@1", 0.1)
         self.asked.append(user)
         return Reply({"sentences": self.tries.pop(0)}, "fake@1", 0.1)
 
@@ -147,3 +150,37 @@ def test_the_legal_notice_is_not_a_risk():
 def test_a_line_backs_one_sentence_only():
     twice = [*GOOD, sentence("change", "The margin was 18.5% in the quarter.", "Revenue grew")]
     assert len(cs.summarise(FakeLlm(twice), PAGES)["sentences"]) == 3
+
+
+def test_a_sentence_that_leaves_the_reader_guessing_is_written_again_or_dropped():
+    vague = sentence("change", "The company closed the plant.", "closed the Pune plant")
+    fixed = cs.summarise(FakeLlm(GOOD + [vague], missing={vague["text"]: "The company closed its Pune plant."}), PAGES)
+    assert "The company closed its Pune plant." in [s["text"] for s in fixed["sentences"]]
+    dropped = cs.summarise(FakeLlm(GOOD + [vague], missing={vague["text"]: ""}), PAGES)
+    assert dropped["dropped"][0]["why"] == "a reader can't tell: which part"
+    # what the model writes in goes through the same checks
+    made_up = cs.summarise(FakeLlm(GOOD + [vague], missing={vague["text"]: "The company closed 3 plants."}), PAGES)
+    assert "3 isn't in the lines cited" in made_up["dropped"][0]["why"]
+
+
+@pytest.mark.parametrize("text,bad", [
+    ("Revenue increased to 12,824 up to Q2.", True), ("Order inflow will be 50,000 plus.", True), ("Profit was 3,467.", True),
+    ("Revenue was ₹12,824 crore.", False), ("Revenue was INR12,824 crores.", False), ("Revenue was Rs. 12,824 crore.", False),
+    ("It has 1,200 stores and 4,000 employees.", False), ("Revenue was $3,442 million.", False)])
+def test_a_large_figure_says_what_it_counts(text, bad):
+    assert bool(cs.NO_UNIT.search(text)) == bad
+
+
+def test_a_profit_ten_times_off_the_filed_one_is_refused():
+    filed = {"net profit": [19_509.96, 20_700.03], "revenue": [83_426.6]}
+    assert "19.5 billion" in cs.slip("Quarterly PAT was Rs 19.5 billion.", filed)
+    assert cs.slip("Quarterly PAT was Rs 195 billion.", filed) == ""
+    assert cs.slip("Net profit was ₹19,510 crore, up 12.7%.", filed) == ""
+    assert cs.slip("PAT for the half year was ₹38,755 crore.", filed) == ""
+    assert cs.slip("Quarterly PAT was Rs 19.5 billion.", {}) == ""
+
+
+def test_a_transcript_without_its_small_words_has_no_summary():
+    lost = ["Infusion first tranche investment around Bank Limited subject statutory approvals further bolster base sheet. "] * 30
+    doc = cs.summarise(FakeLlm(), ["\n".join(lost)])
+    assert doc["sentences"] == [] and "words missing" in doc["why"]

@@ -11,11 +11,15 @@ misquoted. A sentence is dropped unless
 
   • the lines it cites were said by the company's people, not by an analyst
   • every figure in it is in those lines, with the same unit (crore isn't million, bps isn't %)
+  • a large figure has its unit, and a profit or revenue isn't 10 or 100 times off the one filed for the quarter
+    (transcripts have such slips: "PAT of Rs 19.5 billion" for 195)
   • it gives no advice and no praise
-  • a second look by the model, at the sentence, its quotes and the two lines before them, agrees
+  • it says what it is about: when a reader couldn't tell ("we are at INR 9 lakh": per store), the model
+    writes it again with the subject from the lines before
+  • a second look by the model, at the sentence, its quotes and the lines before them, agrees
 
 If fewer than three are left the model gets one more try, told what was wrong; after that the call has
-no summary. The rules-only quotes in `concalls.py` are there either way.
+no summary, and neither has one whose PDF lost its small words. The rules-only quotes in `concalls.py` are there either way.
 
 Summaries are kept in the lake (raw/llm_runs/concall_summaries/<file>.json, one per transcript), and
 `concalls-export` adds each to its company while that is still the latest call.
@@ -25,7 +29,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 
@@ -36,12 +40,14 @@ from .log import get_logger
 log = get_logger(__name__)
 
 FOLDER = "llm_runs/concall_summaries"
-VERSION = 3            # of the prompt and checks: a higher one rewrites every summary
+VERSION = 4            # of the prompt and checks: a higher one rewrites every summary
 MIN_SENTENCES, MAX_SENTENCES = 3, 5
 DRAFTS = 7             # asked for, so that a few can fail the checks
 MAX_WORDS = 45
 CONTEXT = 40_960       # tokens; the longest transcript is about 30,000 with its numbering
 KINDS = ("results", "guidance", "change", "risk")
+BEFORE = 8             # lines before a quote that tell what it is about
+GARBLED = 0.3          # share of long lines without small words from which a transcript can't be used
 
 SYSTEM = """You summarise an Indian company's earnings call for a beginner investor. Lines spoken by \
 the company's own people have a number in brackets; lines by analysts and the host start with a dash and can't be cited.
@@ -67,7 +73,7 @@ leave out anything that says nothing by itself, such as "guidance is unchanged" 
 
 CHECK_SYSTEM = """You check one sentence of a summary of a company's earnings call against its source. You get the \
 quotes it rests on, spoken by the company's management, and the lines just before them, which tell you what "we", "it" \
-or "this" means.
+or "this" means. An analyst's line there tells you what was asked, not what the company says.
 
 Set `supported` to true when a fair reader would agree the quotes say it. Rewording, leaving details out, explaining a \
 term and opening with "Management said", "expects" or "The company reported" are all fine.
@@ -76,6 +82,22 @@ instead of down, a hope or plan told as a fact already done, a cause nobody gave
 quotes nor the lines before. Then say what in `problem`, in at most 20 words; otherwise leave `problem` empty."""
 CHECK_SCHEMA = {"type": "object", "properties": {"problem": {"type": "string", "maxLength": 200}, "supported": {"type": "boolean"}},
                 "required": ["problem", "supported"]}
+
+CLEAR = "nothing"
+CLEAR_SYSTEM = """You check whether one sentence of a summary of a company's earnings call can be understood by a \
+beginner who sees only that sentence and the company's name. You get the quotes it rests on and the lines just before them.
+
+`missing`: what the reader would have to guess, or get wrong:
+- "what is measured": a figure, range or trend without what it measures ("stay around 20%": 20% of what?)
+- "which part": a figure that is only for one business, product, region or per store or unit, told as if for the whole company
+- "level or growth": a growth rate told as a level, or the other way round ("a profit of 8%" when profit grew 8%)
+- "nothing": none of these. Most sentences are fine; a figure for the whole company needs no more.
+
+`sentence`: when something is missing, the same sentence with it put in, using only what the quotes and the lines before \
+say, at most 35 words, no new figures. If those lines don't tell either, leave it empty. When nothing is missing, leave it empty."""
+CLEAR_SCHEMA = {"type": "object", "required": ["missing", "sentence"], "properties": {
+    "missing": {"type": "string", "enum": [CLEAR, "what is measured", "which part", "level or growth"]},
+    "sentence": {"type": "string", "maxLength": 400}}}
 
 ADVICE = re.compile(r"\b(buy|sell|invest in|good investment|attractive|undervalued|overvalued|recommend(?:s|ed)? (?:buying|selling)|"
                     r"multibagger|impressive|excellent|stellar|robust|strong(?:ly|er|est)?|healthy|outstanding|remarkable)\b", re.I)
@@ -87,6 +109,15 @@ FIGURE = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(%|per\s?cent\b|percentage points?|
 UNIT = [(r"%|per\s?cent", "%"), (r"percentage point|basis|bps", "points"), (r"lakh crore", "lakh crore"), (r"crore|cr$", "crore"),
         (r"lakh|lac", "lakh"), (r"million|mn", "million"), (r"billion|bn", "billion"), (r"trillion", "trillion"),
         (r"tonne", "tonnes"), (r"mtpa", "mtpa"), (r"mw", "mw"), (r"gw", "gw"), (r"x", "x")]
+
+# A figure of a thousand or more with nothing to say what it counts: "revenue increased to 12,824 up to Q2".
+NO_UNIT = re.compile(r"(?<![\d,.₹$€£])(?<!rs)(?<!rs\.)(?<!inr)(?<!usd)(?<!gbp)(?<!rs\s)(?<!rs\.\s)(?<!inr\s)(?<!usd\s)(?<!gbp\s)(?<![₹$€£]\s)"
+                     r"(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?)(?=\s*(?:[.,;)]\s|[.;)]?$|(?:up|down|from|to|for|and|or|in|with|while|as|by|at|plus|compared|against)\b))", re.I)
+SMALL_WORDS = frozenset("the a an of to and in is are was were we it this that for on with as by at from our have has be "
+                        "been will which i you so but not there".split())
+PROFIT = re.compile(r"\b(?:net profit|profit after tax|PAT)\b", re.I)
+REVENUE = re.compile(r"\b(?:revenues?|total income)\b", re.I)
+IN_CRORE = {"crore": 1, "lakh crore": 100_000, "million": 0.1, "billion": 100, "trillion": 100_000}
 
 
 @dataclass(frozen=True)
@@ -127,12 +158,36 @@ def figure_problem(text: str, source: str) -> str:
     return ""
 
 
+def garbled(sents: list[cc.Line]) -> bool:
+    """Whether the PDF's text lost its small words ("infusion first tranche investment around 9,500"): what is
+    left can't be read safely, let alone quoted."""
+    words = [w for w in (re.findall(r"[a-z']+", s.text.lower()) for s in sents) if len(w) >= 10]
+    return bool(words) and sum(sum(x in SMALL_WORDS for x in w) < 0.2 * len(w) for w in words) > GARBLED * len(words)
+
+
+def slip(text: str, filed: dict[str, list[float]]) -> str:
+    """The profit or revenue that is 10 or 100 times the one filed for the quarter (₹ crore), or a tenth or a
+    hundredth of it, or "": the speaker or the transcript has the wrong unit."""
+    for name, rx in (("net profit", PROFIT), ("revenue", REVENUE)):
+        known = [v for v in filed.get(name, []) if v and v > 0]
+        if not known or not rx.search(text) or "$" in text or re.search(r"\bUSD\b", text):
+            continue
+        for n, unit in figures(text):
+            value = float(n) * IN_CRORE.get(unit, 0)
+            if not value or any(abs(value / v - 1) < 0.05 for vs in filed.values() for v in vs if v):
+                continue
+            if any(abs(value * k / v - 1) < 0.01 for v in known for k in (0.01, 0.1, 10, 100)):
+                return f"{n} {unit} isn't the {name} the company filed for the quarter"
+    return ""
+
+
 def periods(text: str) -> set[str]:
     return {re.sub(r"[^a-z0-9]", "", m.group(0).lower()).replace("fy20", "fy") for m in PERIOD.finditer(text)
             if re.search(r"\d", m.group(0))}
 
 
-def problem(d: Draft, sents: list[cc.Line], team: set[str] | None, everything: str) -> str:
+def problem(d: Draft, sents: list[cc.Line], team: set[str] | None, everything: str,
+            filed: dict[str, list[float]] | None = None) -> str:
     """Why a sentence can't be used, or "" when it passes the checks that need no model."""
     if d.kind not in KINDS:
         return f"unknown kind {d.kind}"
@@ -151,6 +206,10 @@ def problem(d: Draft, sents: list[cc.Line], team: set[str] | None, everything: s
     if BOILERPLATE.search(source):
         return "it rests on the legal notice, not on what was said about the business"
     if wrong := figure_problem(d.text, source):
+        return wrong
+    if m := NO_UNIT.search(PERIOD.sub(" ", d.text)):
+        return f"it doesn't say what {m.group(1)} counts or its unit"
+    if wrong := slip(d.text, filed or {}):
         return wrong
     said = periods(everything)
     if unknown := [p for p in periods(d.text) if not any(p in q or q in p for q in said)]:
@@ -188,13 +247,30 @@ def _drafts(data: dict) -> list[Draft]:
                   tuple(sorted({int(n) for n in s.get("lines", []) if isinstance(n, int)}))) for s in data["sentences"]]
 
 
-def supported(llm: Llm, d: Draft, sents: list[cc.Line]) -> str:
+def _beside_source(d: Draft, sents: list[cc.Line], team: set[str] | None) -> str:
+    """The sentence with its quotes and the lines before them, an analyst's marked as such."""
+    before = sorted({k for n in d.lines for k in range(n - BEFORE, n) if k >= 1} - set(d.lines))
+    who = {k: "" if citable(sents[k - 1], team) else "(analyst or host) " for k in before}
+    return "\n".join(["Lines just before:", *(f"- {who[k]}{sents[k - 1].text}" for k in before),
+                      "\nQuotes:", *(f"- {sents[n - 1].text}" for n in d.lines), f"\nSentence: {d.text}"])
+
+
+def supported(llm: Llm, d: Draft, sents: list[cc.Line], team: set[str] | None = None) -> str:
     """"" when the quotes say the sentence, by the model's second look; else what's wrong."""
-    before = sorted({k for n in d.lines for k in (n - 2, n - 1) if k >= 1} - set(d.lines))
-    ask = "\n".join(["Lines just before:", *(f"- {sents[k - 1].text}" for k in before),
-                     "\nQuotes:", *(f"- {sents[n - 1].text}" for n in d.lines), f"\nSentence: {d.text}"])
-    said = llm.ask(CHECK_SYSTEM, ask, CHECK_SCHEMA, max_tokens=200).data
+    said = llm.ask(CHECK_SYSTEM, _beside_source(d, sents, team), CHECK_SCHEMA, max_tokens=200).data
     return "" if said["supported"] else (said["problem"] or "the lines cited don't say it")
+
+
+def clear(llm: Llm, d: Draft, sents: list[cc.Line], team: set[str] | None, company: str) -> tuple[Draft, str]:
+    """The sentence, with its subject put in when a reader would have to guess it; or what's missing."""
+    ask = f"Company: {company}\n{_beside_source(d, sents, team)}"
+    said = llm.ask(CLEAR_SYSTEM, ask, CLEAR_SCHEMA, max_tokens=250).data
+    if said["missing"] == CLEAR:
+        return d, ""
+    text = re.sub(r"\s+", " ", said["sentence"]).strip()
+    if not text or text == d.text:
+        return d, f"a reader can't tell: {said['missing']}"
+    return replace(d, text=text), ""
 
 
 def _best(good: list[Draft]) -> list[Draft]:
@@ -204,12 +280,23 @@ def _best(good: list[Draft]) -> list[Draft]:
     return sorted(kept, key=lambda d: (KINDS.index(d.kind), good.index(d)))
 
 
-def summarise(llm: Llm, pages: list[str], company: str = "") -> dict:
+def check(llm: Llm, d: Draft, sents: list[cc.Line], team: set[str] | None, everything: str, company: str,
+          filed: dict[str, list[float]] | None) -> tuple[Draft, str]:
+    """The sentence as it may be shown, and why it can't be ("" when it can)."""
+    if why := problem(d, sents, team, everything, filed):
+        return d, why
+    d, why = clear(llm, d, sents, team, company)
+    return d, why or problem(d, sents, team, everything, filed) or supported(llm, d, sents, team)
+
+
+def summarise(llm: Llm, pages: list[str], company: str = "", filed: dict[str, list[float]] | None = None) -> dict:
     """The summary of one call: its sentences, and what was dropped and why. `sentences` is empty when
-    fewer than three passed."""
+    fewer than three passed. `filed`: the quarter's net profit and revenue in ₹ crore, to catch a wrong unit."""
     sents = cc.sentences(pages)
     if len(sents) < 20:
         return {"sentences": [], "dropped": [], "why": "too little text in the transcript"}
+    if garbled(sents):
+        return {"sentences": [], "dropped": [], "why": "the PDF's text has words missing"}
     team = cc.management(sents)
     everything = " ".join(s.text for s in sents)
     people = f"The company's own people: {', '.join(sorted(team))}.\n" if team else ""
@@ -222,7 +309,7 @@ def summarise(llm: Llm, pages: list[str], company: str = "") -> dict:
         for d in _drafts(llm.ask(SYSTEM, ask, _schema(DRAFTS), max_tokens=1600).data):
             if any(d.text == g.text or set(d.lines) & set(g.lines) for g in good):  # the same thing twice
                 continue
-            why = problem(d, sents, team, everything) or supported(llm, d, sents)
+            d, why = check(llm, d, sents, team, everything, company, filed)
             if why:
                 failed.append({"kind": d.kind, "text": d.text, "lines": list(d.lines), "why": why})
             else:
@@ -265,6 +352,17 @@ def latest_calls(lake, symbols: list[str] | None = None) -> list[tuple[str, str]
     return [(s, found[s]) for s in (symbols or found) if s in found]
 
 
+def filed_results(lake, symbol: str, file: str) -> dict[str, list[float]]:
+    """Net profit and revenue (₹ crore, group and standalone) of the last quarter filed before the call's transcript."""
+    if "financial_results" not in set(lake.query("select table_name from information_schema.tables")["table_name"]):
+        return {}
+    rows = lake.query("select net_profit, revenue, total_income from financial_results where symbol = ? and period_end = "
+                      "(select max(period_end) from financial_results where symbol = ? and period_end < ?::date)",
+                      [symbol, symbol, file[:10]])
+    return {"net profit": [float(v) for v in rows["net_profit"].dropna()],
+            "revenue": [float(v) for c in ("revenue", "total_income") for v in rows[c].dropna()]}
+
+
 def largest(lake, n: int) -> list[str]:
     """The n largest companies (by market value) that have a call transcript."""
     from .jobs.ingest_results import top_symbols
@@ -286,7 +384,8 @@ def run(lake, llm: Llm, symbols: list[str] | None = None, before_each=None, toda
         if before_each:
             before_each()
         try:
-            doc = summarise(llm, ingest_transcripts.load_pages(lake.raw / ingest_transcripts.SOURCE / file), symbol)
+            doc = summarise(llm, ingest_transcripts.load_pages(lake.raw / ingest_transcripts.SOURCE / file), symbol,
+                            filed_results(lake, symbol, file))
         except (LlmError, OSError) as exc:
             log.warning(f"concall summary: {symbol}: {exc}")
             counts["failed"] += 1
