@@ -19,6 +19,7 @@ import { Facts } from '../ui/Stat';
 import { Segmented, TabPanel, Tabs } from '../ui/Tabs';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
+import { CompanyDates } from './calendar/Upcoming';
 import { ChecklistPanel } from './stock/ChecklistPanel';
 import { CallPanel, FilingsPanel, NewsPanel, PeersPanel } from './stock/EventPanels';
 import { DividendsPanel, FinancialsPanel } from './stock/MoneyPanels';
@@ -141,6 +142,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
           </Card>
         </div>
         {alerts.length ? <Recent alerts={alerts} /> : null}
+        <CompanyDates symbol={symbol} />
         <Tabs name="company" label={`More about ${name}`} tabs={COMPANY_TABS.filter(t => has[t.id])} value={shown} onChange={setTab} />
         <TabPanel name="company" value={shown}>
           {shown === 'score' ? <ScorePanel score={score} /> : null}
