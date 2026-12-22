@@ -4,6 +4,7 @@ import pandas as pd
 from fastapi.testclient import TestClient
 
 from stocksense import events as ev
+from stocksense.lake import Lake
 from stocksense.api import create_app
 
 TODAY = date(2026, 11, 27)
@@ -130,3 +131,14 @@ def test_deals_join_the_company_events():
     body = c.get("/stocks/igil/events").json()
     assert body["deals"][0]["quantity"] == 2400000 and body["deals_since"] == "2026-11-27"
     assert ev.build(ANNOUNCEMENTS, INSIDERS, TODAY)["deals_since"] is None  # no deals data yet
+
+
+def test_trades_follow_a_company_to_its_new_symbol(tmp_path):
+    lake = Lake(tmp_path)
+    trade = {"person": "A Promoter", "person_category": "Promoters", "mode": "Market Purchase", "value": 1e7, "pct_after": 50.0}
+    lake.write_parquet(pd.DataFrame([{**trade, "symbol": "OLDNAME"}]), "insider_trades", day="2026-03-02")
+    lake.write_parquet(pd.DataFrame([{**trade, "symbol": "NEWNAME"}]), "insider_trades", day="2026-09-01")
+    lake.write_table(pd.DataFrame([{"traded_symbol": "OLDNAME", "valid_from": date(1900, 1, 1), "until": date(2026, 6, 1),
+                                    "current_symbol": "NEWNAME"}]), "symbol_map")
+    doc = ev.write(lake, tmp_path / "events.json", TODAY)
+    assert list(doc["companies"]) == ["NEWNAME"] and doc["companies"]["NEWNAME"]["insiders"]["buys"] == 2

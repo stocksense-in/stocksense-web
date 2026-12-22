@@ -22,7 +22,7 @@ tagged with a group:
   exchange    the exchange asking about a price or volume spike or a news report
 
 Insider trades: market purchases and sales by promoters, directors and key managers over
-the two years to the end of NSE's insider feed in the lake.
+the two years to the newest disclosure in the lake.
 
 Bulk and block deals: the past year's largest-holder-sized trades (over 0.5% of the company in
 a day, or ₹10 crore+ in the block window), with who bought or sold. Collected daily from
@@ -279,8 +279,13 @@ def write(lake, output: Path = OUTPUT, today: date | None = None) -> dict:
     present = set(lake.datasets())
     ann = (lake.query("select symbol, category, summary, attachment, broadcast_at from announcements "
                       "where date >= ?", [since]) if "announcements" in present else pd.DataFrame())
-    ins = (lake.query("select symbol, person, person_category, mode, value, pct_after, date from insider_trades "
-                      f"where date >= (select max(date) from insider_trades) - interval {INSIDER_DAYS} day")
+    # A company that changed its symbol keeps the trades disclosed under the old one
+    symbol, renames = "i.symbol", ""
+    if "symbol_map" in present:
+        symbol = "coalesce(m.current_symbol, i.symbol)"
+        renames = "left join symbol_map m on m.traded_symbol = i.symbol and i.date >= m.valid_from and i.date < m.until "
+    ins = (lake.query(f"select {symbol} as symbol, person, person_category, mode, value, pct_after, i.date from insider_trades i {renames}"
+                      f"where i.date >= (select max(date) from insider_trades) - interval {INSIDER_DAYS} day")
            if "insider_trades" in present else pd.DataFrame())
     deals = (lake.query("select date, kind, symbol, client, side, quantity, price, value_cr from deals "
                         "where date >= ?", [since]) if "deals" in present else None)
