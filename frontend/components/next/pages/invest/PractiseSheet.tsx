@@ -3,7 +3,6 @@
 // cash, then one press that places them all with virtual money. The sums are in lib/practicePlan.ts and the
 // orders go through lib/paper.ts, like any other practice order.
 import { useEffect, useRef, useState } from 'react';
-import { fmtRupees } from '@/lib/api';
 import { apportion, basket, choose, STOCKS, type Mode, type Slice } from '@/lib/invest';
 import { type FundSummary, fmtDate } from '@/lib/mf';
 import { PATHS } from '@/lib/nav';
@@ -19,11 +18,10 @@ import { ErrorState, SkeletonRows } from '../../ui/State';
 import { usePicks } from '../plan/FundSheet';
 import { Choice, kindName, rupees } from '../plan/parts';
 import { FundsLeftOut, units } from '../practice/fundWords';
-import { Virtual } from '../practice/money';
+import { navText, paise, Virtual } from '../practice/money';
 import { usePlanStocks, type PlanStocks } from './usePlanStocks';
 
 const tools: Tools = { apportion, basket, fee: v => charges('BUY', v).total, stamp: fundStamp };
-const paise = (v: number) => fmtRupees(v, 2);
 const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;
 
 export function PractiseSheet({ open, onClose, ...rest }: { open: boolean; onClose: () => void } & Props) {
@@ -155,10 +153,10 @@ function Clear({ portfolio: p, amount }: { portfolio: Portfolio; amount: number 
   );
 }
 
-const WHY: Record<Kept, (kind: string, every: number) => string> = {
+const WHY: Record<Kept, (every: number) => string> = {
   failed: () => 'It didn’t load, so this stays in cash',
   none: () => 'Nothing passes the checks today, so this stays in cash',
-  saving: (_, every) => `Saved up in cash: enough for one company every ${every} months`,
+  saving: every => `Saved up in cash: enough for one company every ${every} months`,
   'whole-shares': () => 'Stays in cash: only whole shares can be bought',
 };
 
@@ -171,8 +169,8 @@ function Lines({ lines, month, every }: { lines: PlanLine[]; month: boolean; eve
         return (
           <li key={`${l.is}-${l.kind}-${l.is === 'shares' ? l.order.symbol : ''}`}>
             <span className="pl-part-name">{name}
-              <small>{l.is === 'fund' ? `${kindName(l.kind)}: ${units(l.units)} at ${paise(l.order.nav)}, its value on ${fmtDate(l.order.navDate)}`
-                : l.is === 'shares' ? `${count(l.order.qty, 'share')} at ${paise(l.order.price)}` : WHY[l.why](l.kind, every)}</small>
+              <small>{l.is === 'fund' ? `${kindName(l.kind)}: ${units(l.units)} at ${navText(l.order.nav)}, its value on ${fmtDate(l.order.navDate)}`
+                : l.is === 'shares' ? `${count(l.order.qty, 'share')} at ${paise(l.order.price)}` : l.passed ? `Stays in cash: only ${l.passed.n} of ${l.passed.of} companies pass today, and only whole shares can be bought` : WHY[l.why](every)}</small>
               {l.is === 'fund' && l.belowMin ? <small>A real first purchase needs {rupees(l.belowMin)} or more.</small> : null}
             </span>
             <span className="nx-item-end"><strong className="nx-num">{paise(l.amount)}</strong>{l.charges ? <small>with {paise(l.charges)} charges</small> : null}</span>

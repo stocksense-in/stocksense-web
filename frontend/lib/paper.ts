@@ -282,13 +282,6 @@ export function fundsAsOf(p: Portfolio): { from: string; to: string } | null {
   return days.length ? { from: days[0], to: days[days.length - 1] } : null;
 }
 
-/** True when nothing here has had a new price or NAV since it was bought, because it is all in funds that
- *  haven't: comparing it with the market would only show the stamp duty. */
-export function fundsWaiting(p: Portfolio): boolean {
-  if (!p.funds?.length || p.trades.length) return false;
-  return (p.fundTrades ?? []).every(t => t.side === 'BUY' && p.funds!.some(f => f.code === t.code && f.navDate === t.navDate));
-}
-
 export type AnyOrder = ({ is: 'shares' } & Order) | ({ is: 'fund' } & FundOrder);
 
 /** Several orders at once: all of them, or none when one can't be placed. */
@@ -489,6 +482,22 @@ export function valueHistory(p: Portfolio, closes: Record<string, Close[] | null
     out.push({ t: at, value, nifty: n == null || niftyBase == null ? null : r2(start * n / niftyBase) });
   }
   return out;
+}
+
+/** With funds, the portfolio and NIFTY 50 up to the same day: a NAV comes a day or more after share prices, so
+ *  today's total against today's NIFTY 50 would credit the funds with a move they haven't shown yet. The day is
+ *  the oldest the funds are valued at, or NIFTY 50's last close when that is older. Null without funds, and until
+ *  that day is after the start. `byDay` comes from valueHistory(). */
+export function compareSameDay(p: Portfolio, nifty: Close[], byDay: DayValue[]): { day: string; mine: number; nifty: number } | null {
+  const from = fundsAsOf(p)?.from;
+  if (!from) return null;
+  const last = Math.floor(Date.parse(`${from}T00:00:00Z`) / 86_400_000);
+  const points = nifty.filter(x => istDay(x.t) <= last);
+  const market = benchmarkSince(points, p.startedAt);
+  if (market === null) return null;
+  const day = istDay(points[points.length - 1].t);
+  const at = byDay.find((d, i) => i > 0 && istDay(d.t) === day);
+  return at ? { day: new Date(day * 86_400_000).toISOString().slice(0, 10), mine: (at.value / p.startCash - 1) * 100, nifty: market } : null;
 }
 
 const CSV_HEAD = ['Date (IST)', 'Side', 'Symbol', 'Qty', 'Price (INR)', 'Charges (INR)', 'Profit after charges (INR)', 'Reason'];

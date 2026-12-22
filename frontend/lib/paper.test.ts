@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  affordable, applyStops, benchmarkSince, buy, buyFund, charges, fundsAsOf, fundStamp, fundsWaiting, fundWorth, historyRange,
+  affordable, applyStops, benchmarkSince, buy, buyFund, charges, fundsAsOf, compareSameDay, fundStamp, fundWorth, historyRange,
   markFunds, MAX_TRADES, missions, newPortfolio, parse, placeAll, pricedTotal, sell, sellFund, STARTERS, stopPrice, tradeCount,
   tradesCsv, unitsFor, valuation, valueHistory,
 } from './paper.ts';
@@ -281,10 +281,6 @@ test('NAVs only move forward, and nothing changes when none is newer', () => {
   const moved = markFunds(p, { [INDEX.code]: { nav: 200, nav_date: '2026-12-02' } });
   assert.deepEqual(fundsAsOf(moved), { from: '2026-12-02', to: '2026-12-02' });
   assert.equal(fundsAsOf(old), null);
-  // Until a new NAV arrives there is nothing to compare with the market.
-  assert.equal(fundsWaiting(p), true);
-  assert.equal(fundsWaiting(moved), false);
-  assert.equal(fundsWaiting(old), false);
 });
 
 test('totals count funds even where only share prices are passed, as the classic page does', () => {
@@ -355,6 +351,22 @@ test('value by day counts funds at the last NAV known by then', () => {
   // Without the NAVs (the classic page) the days still draw, from the NAVs the portfolio has seen itself.
   assert.deepEqual(valueHistory(p, closes, nifty, end).map(d => d.value), [100_000, at(181.24, 100), at(181.24, 110), at(200, 110)]);
   assert.equal(valueHistory(p, closes, nifty, end).at(-1)!.value, valuation(p, { A: 110 }).total);
+});
+
+test('with funds, NIFTY 50 is compared up to the day the funds are valued', () => {
+  const start = ist('2026-12-01', '10:30');
+  let p = must(buyFund(newPortfolio(start), { ...INDEX, amount: 100_000 }, start)).portfolio;
+  const nifty = [bar('2026-11-30', 20_000), bar('2026-12-01', 20_100), bar('2026-12-02', 20_200), bar('2026-12-03', 19_000)];
+  const compare = () => compareSameDay(p, nifty, valueHistory(p, {}, nifty, ist('2026-12-04', '09:00')));
+  assert.equal(compare(), null); // still at the NAV of 30 Nov, before the start
+  p = markFunds(p, { [INDEX.code]: { nav: 181.24 * 1.02, nav_date: '2026-12-02' } });
+  const c = compare()!;
+  assert.equal(c.day, '2026-12-02'); // not 3 Dec, when NIFTY 50 fell and the funds had no value yet
+  assert.equal(c.nifty.toFixed(4), '1.0000');
+  assert.ok(Math.abs(c.mine - 1.995) < 0.001, String(c.mine));
+  p = markFunds(p, { [INDEX.code]: { nav: 175, nav_date: '2026-12-04' } }); // newer than NIFTY 50's last close
+  assert.equal(compare()!.day, '2026-12-03');
+  assert.equal(compareSameDay(newPortfolio(start), nifty, []), null);
 });
 
 test('both logs share one limit, and history still adds up after the oldest are dropped', () => {

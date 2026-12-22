@@ -9,7 +9,7 @@ import { LESSONS, lessonQuery } from '@/lib/course';
 import { pricesTaken } from '@/lib/indices';
 import { fmtDate } from '@/lib/mf';
 import {
-  fundsAsOf, fundsWaiting, fundWorth, HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, missions, pricedTotal, START_CASH, STARTERS, stopPrice, tradeCount,
+  fundsAsOf, fundWorth, HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, missions, pricedTotal, START_CASH, STARTERS, stopPrice, tradeCount,
   tradesCsv, valuation, type DayValue, type FundPosition, type FundTrade, type Mission, type Portfolio, type Position, type Trade,
 } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
@@ -36,7 +36,6 @@ import './practice.css';
 
 const day = (at: string | number) => new Date(typeof at === 'number' ? at * 1000 : at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
 const rupees = (v: number) => fmtRupees(v, 0);
-const istDate = (t: number) => new Date(t * 1000 + 19_800_000).toISOString().slice(0, 10); // the date in India
 const SHOWN = 10, TRADES_SHOWN = 15;
 /** "on 18 Dec 2026", or "from 17 Dec 2026 to 18 Dec 2026" when the funds aren't all at the same day. */
 const navDays = (d: { from: string; to: string }) => d.from === d.to ? `on ${fmtDate(d.to)}` : `from ${fmtDate(d.from)} to ${fmtDate(d.to)}`;
@@ -194,16 +193,17 @@ function Benchmark({ p, mine, history }: { p: Portfolio; mine: number | null; hi
   if (history.loading) return <p className="pt-nifty"><Skeleton w="70%" /></p>;
   if (history.failed) return <p className="pt-nifty">The comparison with NIFTY 50 didn’t load.</p>;
   if (history.benchmark === null) return <p className="pt-nifty">Compare with the market once the next trading day closes.{tip}</p>;
-  // Funds with no new value since they were bought have nothing to compare: the gap would be the market's alone.
-  if (fundsWaiting(p)) return <p className="pt-nifty">Compare with the market once your funds have a new value. They get one each trading day, at night.{tip}</p>;
-  const navs = fundsAsOf(p);
-  const dates = navs ? ` Your funds are valued ${navDays(navs)}${history.niftyDay === null ? '' : `, NIFTY 50 on ${fmtDate(istDate(history.niftyDay))}`}, so ${history.niftyDay !== null && navs.from >= istDate(history.niftyDay) ? 'both cover the same days' : 'the two can differ by the days between'}.` : '';
-  const ahead = mine === null ? null : mine - history.benchmark;
+  const { funds } = p;
+  if (funds?.length && !history.sameDay) return <p className="pt-nifty">Compare with the market once your funds have a value from after you started. They get one each trading day, at night.{tip}</p>;
+  const market = history.sameDay?.nifty ?? history.benchmark;
+  const own = history.sameDay?.mine ?? mine;
+  const ahead = own === null ? null : own - market;
   const points = ahead === null ? '' : Math.abs(ahead).toFixed(1);
+  const level = 'You’re level with it.', up = `You’re ${points} points ahead.`, down = `It did better by ${points} points. Most people find this hard to beat.`;
   return (
     <p className="pt-nifty">
-      NIFTY 50 did {pct(history.benchmark)} in the same time.{tip}{' '}
-      {ahead === null ? null : points === '0.0' ? 'You’re level with it.' : ahead > 0 ? `You’re ${points} points ahead.` : `It did better by ${points} points. Most people find this hard to beat.`}{dates}
+      {history.sameDay ? <>Up to {fmtDate(history.sameDay.day)}, the last day we can value everything you own, you did {pct(history.sameDay.mine)} and NIFTY 50 did {pct(market)}.</> : <>NIFTY 50 did {pct(market)} in the same time.</>}{tip}{' '}
+      {ahead === null ? null : points === '0.0' ? level : ahead > 0 ? up : down}
     </p>
   );
 }
@@ -294,7 +294,7 @@ function Holdings({ p, quotes, offline, onOrder, onFund, onBuy }: {
       <div className="pt-holdings">
         <Table<Held> caption="Practice holdings" flush rows={rows} rowKey={h => h.is === 'fund' ? `fund-${h.x.code}` : h.x.symbol}
           columns={[
-            { key: 'name', label: funds ? 'Company or fund' : 'Company', cell: h => <Link href={h.is === 'fund' ? `/funds?code=${h.x.code}` : companyHref(h.x.symbol)} title={name(h)}><strong className="pt-two">{name(h)}</strong><small>{h.is === 'fund' ? ['Fund', h.x.category].filter(Boolean).join(', ') : [h.x.symbol, h.x.sector].filter(Boolean).join(', ')}</small></Link> },
+            { key: 'name', label: funds ? 'Company or fund' : 'Company', cell: h => <Link href={h.is === 'fund' ? `/funds?code=${h.x.code}` : companyHref(h.x.symbol)} title={name(h)}><strong className="pt-two">{name(h)}</strong><small>{h.is === 'fund' ? h.x.category?.includes('Fund') ? h.x.category : ['Fund', h.x.category].filter(Boolean).join(', ') : [h.x.symbol, h.x.sector].filter(Boolean).join(', ')}</small></Link> },
             { key: 'qty', label: funds ? 'Shares or units' : 'Shares', num: true, cell: h => h.is === 'fund' ? h.x.units.toLocaleString('en-IN', { maximumFractionDigits: 3 }) : h.x.qty.toLocaleString('en-IN') },
             { key: 'paid', label: funds ? 'Paid for each' : 'Paid', num: true, cell: h => <Price value={h.is === 'fund' ? h.x.cost / h.x.units : h.x.avgCost} /> },
             { key: 'now', label: 'Now', num: true, cell: h => waiting(h) ? <Skeleton w={64} /> : price(h) === null ? 'No price yet' : <><Price value={price(h)} />{h.is === 'fund' ? <small>{fmtDate(h.x.navDate)}</small> : null}</> },

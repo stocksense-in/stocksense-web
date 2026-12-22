@@ -16,7 +16,7 @@ import { Price } from '../../ui/Price';
 import { Facts } from '../../ui/Stat';
 import { EmptyState, ErrorState, Loading, Skeleton, SkeletonRows } from '../../ui/State';
 import { FundsLeftOut, units } from './fundWords';
-import { Gain, signed, Virtual } from './money';
+import { Gain, navText, paise, signed, Virtual } from './money';
 import type { FundQuotes } from './usePractice';
 
 export interface FundDraft {
@@ -30,7 +30,6 @@ export interface FundDraft {
 export const newFundDraft = (side: Side, code: number | null): FundDraft => ({ side, code, step: code === null ? 'pick' : 'form' });
 
 const AMOUNTS = [1_000, 5_000, 10_000, 25_000];
-const paise = (v: number) => fmtRupees(v, 2);
 
 /** Kinds to look through, not picks: each opens its funds by name. */
 const KINDS: { label: string; q: { category: string; tracks?: string } }[] = [
@@ -164,7 +163,7 @@ function Form({ id, draft, p, nav, set, ready }: { id: string; draft: FundDraft;
   return (
     <form id={id} className="nx-stack" onSubmit={e => { e.preventDefault(); if (valid) set({ step: 'review', amount: p.amount }); }}>
       <div>
-        <p className="pt-price"><Price value={nav.nav} /><Virtual /></p>
+        <p className="pt-price"><span className="nx-num">{navText(nav.nav)}</span><Virtual /></p>
         <p className="nx-note">Value of one unit on {fmtDate(nav.date)}, the latest we have.{p.held ? ` You own ${units(p.held.units)}, worth ${paise(p.worth)}.` : ''}</p>
         {p.quote === null ? <p className="nx-note">We couldn’t check for a newer value just now.</p> : null}
       </div>
@@ -200,8 +199,8 @@ function Review({ draft, p, failed }: { draft: FundDraft; p: Plan; failed: strin
     <>
       <div><Virtual /></div>
       <p className="pt-say">
-        {draft.side === 'BUY' ? <>Put <strong>{paise(t.amount)}</strong> of virtual money into {p.name}: <strong>{units(t.units)}</strong> at {paise(t.nav)}, its value on {fmtDate(t.navDate)}.</>
-          : <>Sell <strong>{units(t.units)}</strong> of {p.name} for <strong>{paise(t.amount)}</strong> of virtual money, at {paise(t.nav)}, its value on {fmtDate(t.navDate)}.</>}
+        {draft.side === 'BUY' ? <>Put <strong>{paise(t.amount)}</strong> of virtual money into {p.name}: <strong>{units(t.units)}</strong> at {navText(t.nav)}, its value on {fmtDate(t.navDate)}.</>
+          : <>Sell <strong>{units(t.units)}</strong> of {p.name} for <strong>{paise(t.amount)}</strong> of virtual money, at {navText(t.nav)}, its value on {fmtDate(t.navDate)}.</>}
       </p>
       {t.pnl !== null ? <p className="nx-prose">On these units that is <Gain value={t.pnl} />, before any exit load and tax.</p> : <p className="nx-prose">{paise(t.charges)} of it is stamp duty.</p>}
       {failed ? <p className="nx-error" role="alert">{failed}</p> : null}

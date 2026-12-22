@@ -75,6 +75,15 @@ test('what did not load, or did not pass, stays in cash and says so', () => {
   assert.equal(waiting.loading, true);
 });
 
+test('fewer companies passing than planned is said, and their money stays', () => {
+  const one: Slice[] = [{ asset: 'stocks', kind: STOCKS, amount: 55_000, why: '', merged: [] }];
+  const left = (n: number) => reviewPlan(one, { [STOCKS]: { companies: COMPANIES.slice(0, n), holdings: 5 } }, tools).lines.at(-1)!;
+  const four = left(4), five = left(5);
+  assert.ok(four.is === 'cash' && four.amount > 11_000);
+  assert.deepEqual(four.is === 'cash' && four.passed, { n: 4, of: 5 });
+  assert.ok(five.is === 'cash' && five.passed === undefined);
+});
+
 test('a share without a price, or dearer than its part, is not bought and its money stays', () => {
   const one: Slice[] = [{ asset: 'stocks', kind: STOCKS, amount: 20_000, why: '', merged: [] }];
   const companies = [{ ...COMPANIES[0], price: null }, { ...COMPANIES[1], price: 90_000 }, { ...COMPANIES[2], price: 100 }];

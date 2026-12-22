@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
 import type { FundDetail } from '@/lib/mf';
-import { applyStops, benchmarkSince, historyRange, markFunds, valueHistory, type Close, type Portfolio, type Trade } from '@/lib/paper';
+import { applyStops, benchmarkSince, compareSameDay, historyRange, markFunds, valueHistory, type Close, type Portfolio, type Trade } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 
 const REFRESH_MS = 60_000;
@@ -107,5 +107,5 @@ export function useHistory(p: Portfolio | null, attempt: number, funds: FundQuot
   const mine = data && data.of === startedAt ? data : null;
   const byDay = useMemo(() => (p && mine ? valueHistory(p, mine.closes, mine.nifty, new Date(),
     Object.fromEntries(Object.entries(funds).map(([code, f]) => [code, f?.weekly]))) : []), [p, mine, funds]);
-  return { loading: !!p && !mine, failed: mine !== null && mine.nifty === null, benchmark: mine?.nifty && startedAt ? benchmarkSince(mine.nifty, startedAt) : null, niftyDay: mine?.nifty?.at(-1)?.t ?? null, byDay };
+  return { loading: !!p && !mine, failed: mine !== null && mine.nifty === null, benchmark: mine?.nifty && startedAt ? benchmarkSince(mine.nifty, startedAt) : null, sameDay: p && mine?.nifty ? compareSameDay(p, mine.nifty, byDay) : null, byDay };
 }
