@@ -70,7 +70,7 @@
     .cr-money { margin-bottom: var(--nx-3); }
     .cr-split { gap: var(--nx-2) var(--nx-5); }
     .cr .cr-reveal h2 { font-size: var(--nx-t-xl); }
-    .cr-options { grid-template-columns: repeat(2, minmax(0, 1fr)); &[data-three] { grid-template-columns: repeat(3, minmax(0, 1fr)); } button { padding-inline: var(--nx-2); } }
+    .cr-options { grid-template-columns: repeat(2, minmax(0, 1fr)); &[data-three] { grid-template-columns: repeat(3, minmax(0, 1fr)); strong { font-size: var(--nx-t-sm); } } button { padding-inline: var(--nx-2); } }
     .cr-bars .nx-moves li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; .nx-moves-track { grid-column: 1 / -1; grid-row: 2; } }
     .cr-form > .nx-btn, .cr-lesson .nx-btn { width: 100%; }
   }
