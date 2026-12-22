@@ -30,7 +30,7 @@ virtual with real money, so Practice always carries a "Virtual money" Badge besi
 ## Where every page lives
 
 No address changes, and every query string in use today keeps working (`/analysis?s=&tab=`, `/funds?code=` and its view, `/screener?…`,
-`/paper-trading?s=&q=`). Only names and places change. The classic look keeps its sidebar and its names.
+`/paper-trading?s=&q=`, `/compare?s=INFY,TCS`). Only names and places change. The classic look keeps its sidebar and its names.
 
 | Address | Today's name | New name | Lives in |
 |---|---|---|---|
@@ -43,6 +43,7 @@ No address changes, and every query string in use today keeps working (`/analysi
 | `/profile` | Investment Profile | My profile | Plan |
 | `/screener` | Screener | Stocks: Find by numbers | Explore › Stocks |
 | `/premium` | Niche Stocks · PRO | Stocks: Fits my profile | Explore › Stocks |
+| `/compare` | (new) | Stocks: Compare | Explore › Stocks |
 | `/analysis` | Stock Analysis | the company's name | Explore › Stocks |
 | `/funds` | Mutual Funds | Funds | Explore › Funds |
 | `/ipo` | IPO Analyser | IPOs: Open and coming | Explore › IPOs |
@@ -52,7 +53,7 @@ No address changes, and every query string in use today keeps working (`/analysi
 | `/checkup` | Portfolio Check-up | What I own | Portfolio |
 | `/login` | Sign in | Sign in | Settings menu, once accounts exist |
 
-Stocks and IPOs each hold two pages: a `Segmented control` under the tabs switches between them. It is a link to the other
+Stocks holds three pages and IPOs two: a `Segmented control` under the tabs switches between them. It is a link to the other
 address, not a state change, so back and sharing work.
 
 **Drop:** the PRO tag (nothing is paid), the words Engine, Analyser and Scanner, and the section names Core and Intelligence.

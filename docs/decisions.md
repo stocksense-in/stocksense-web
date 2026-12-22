@@ -136,3 +136,13 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   locking the second.
 - **Why:** nobody loses progress, and someone who already owns shares can start where they need to.
 - **Facts:** every rule and figure is listed with its source in `docs/course-sources.md`.
+
+### 18. Comparing companies never names a winner
+- **Chosen:** `/compare` marks a company as ahead on one figure at a time, and only where that figure means the same for
+  all of them: margins, debt and P/E within a sector, return on equity and sales growth outside lenders or among them.
+  There is no total, a missing figure is left out, and one or two sentences say what the real trade-off is.
+- **Other options:** a points total or a "winner"; or bare figures with no reading at all.
+- **Why:** a total hides that a bank's figures and a factory's don't measure the same thing, and reads like a tip.
+- **Also:** sales growth is worked out from the results each company filed, in rupees. The ready-made figure behind the
+  score comes from Yahoo and can be far off (Infosys 3.4% a year against 6.8% filed, most likely from its dollar accounts),
+  which would have put the wrong company ahead.

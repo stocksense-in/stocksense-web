@@ -26,6 +26,7 @@ const PAGES: Record<Page, PageView> = {
   learn: dynamic(() => import('./pages/LearnPage').then(m => m.LearnPage)),
   funds: dynamic(() => import('./pages/FundsPage').then(m => m.FundsPage)),
   checkup: dynamic(() => import('./pages/CheckupPage').then(m => m.CheckupPage)),
+  compare: dynamic(() => import('./pages/ComparePage').then(m => m.ComparePage)),
   geo: dynamic(() => import('./pages/GeoPage').then(m => m.GeoPage)),
 };
 

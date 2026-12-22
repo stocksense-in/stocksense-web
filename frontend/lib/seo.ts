@@ -37,6 +37,8 @@ export const ROUTES: Route[] = [
     description: 'List the stocks and funds you own and see their value, gains, how much rides on one company or sector, your mix against your profile, and how each holding does on clear checks.', priority: 0.7 },
   { path: '/premium', title: 'Stocks that fit your profile',
     description: 'NSE stocks that pass checks set by your risk level and sectors, each with its reasons, size and how many shares your amount buys.', priority: 0.6 },
+  { path: '/compare', title: 'Compare two or three NSE companies side by side',
+    description: 'Size, profit, growth, debt, price and owners of two or three companies in plain words, their prices over the same dates, and seven questions to ask before buying.', priority: 0.6 },
   { path: '/ipo', title: 'IPO analyser: prospectus red flags before you apply',
     description: 'Upcoming IPOs from SEBI filings with each prospectus read for red flags, how past IPOs with the same flags did, and recent listings.', priority: 0.7 },
   { path: '/rhp-analyser', title: 'RHP scanner: red flags in an IPO prospectus',
