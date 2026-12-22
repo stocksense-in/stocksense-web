@@ -233,6 +233,20 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** no brokerage, no broker's fee for selling intraday shares, and no closing auction in the rehearsal. Pay later is
   explained, not offered.
 
+### 26. Themes list companies by their own filings, not by a label
+- **Chosen:** nine themes, each explained with what usually goes wrong. A company is in one only when its own filing shows
+  work won or done there, or states the share of sales. The page quotes, dates and links it. Smallest come first, which is
+  said to be an order and not a ranking, and the risks stand above the small companies (decision 14).
+- **Other options:** industry labels, which put suppliers and conglomerates in the wrong place; lists from the news or
+  brokers, which can't be checked; or a language model as judge, which can't be repeated exactly.
+- **Why:** niche companies are a main reason to come here, and also where stories mislead people most. A filing can be
+  opened and checked. The rules were right for 77 of 80 pairs in a fresh sample (`docs/themes-2026-12.md`).
+- **Also decided:** semiconductors, electronics manufacturing and speciality chemicals are left out until more can be proved.
+  The list is rebuilt weekly, because filings that change it are few. Prices, scores and P/E are added when the page is asked for.
+- **Careful with:** a conglomerate must not look like a pure play, so the share of sales is shown, or "not stated". Each theme's
+  typical P/E stands beside the market's, because a popular theme's price often already carries the hope.
+- **Limits:** companies that file orders without saying for what are missed. About one in twenty-five may be wrong.
+
 ### Why I bought it, written before buying and read beside today's figures later
 - **Chosen:** an optional note on each share in Practice and What I own: reasons to press, each tied to a figure we already show, their own
   words, and what would make them sell. The figures of that day are saved with it. Later the holding shows both and says what still holds, what

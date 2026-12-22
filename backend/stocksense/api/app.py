@@ -23,6 +23,7 @@ from .. import dividends as dividends_mod
 from .. import events as events_mod
 from .. import holders as own
 from .. import mf as mf_mod
+from .. import themes as themes_mod
 from .. import valuation as valuation_mod
 from ..config import DATA_DIR, get_settings
 from ..log import get_logger
@@ -50,6 +51,7 @@ HOLDERS_PATH = DATA_DIR / "holders.json"  # written by `python -m stocksense hol
 DIVIDENDS_PATH = DATA_DIR / "dividends.json"  # written by `python -m stocksense dividends-export`
 SHARE_ACTIONS_PATH = DATA_DIR / "share_actions.json"  # written daily by `python -m stocksense share-actions-export`
 CONCALLS_PATH = DATA_DIR / "concalls.json"  # written weekly by `python -m stocksense concalls-export`
+THEMES_PATH = DATA_DIR / "themes.json"  # written weekly by `python -m stocksense themes-export`
 EVENTS_PATH = DATA_DIR / "events.json"  # written daily by `python -m stocksense events-export`
 IPO_PROSPECTUS_PATH = DATA_DIR / "ipo_prospectus.json"  # written by `python -m stocksense ingest-rhp`
 IPO_PIPELINE_PATH = DATA_DIR / "ipo_pipeline.json"  # written daily by `python -m stocksense ipo-pipeline`
@@ -57,6 +59,7 @@ ECONOMY_PATH = DATA_DIR / "economy.json"  # written weekly by `python -m stockse
 MF_PATH = DATA_DIR / "mf.json"  # written daily by `python -m stocksense mf-export`
 SIP_HISTORY_PATH = DATA_DIR / "sip_history.json"  # written weekly by `python -m stocksense sip-history`
 CRASH_REPLAY_PATH = DATA_DIR / "crash_replay.json"  # written weekly by `python -m stocksense crash-replay`
+SMALLER_CR = analytics.CAP_BANDS["small"][1]  # ₹ crore
 BENCHMARKS_TTL_SECONDS = 5 * 60  # peer quartiles change only when fundamentals do
 
 Range = Literal["1d", "5d", "1mo", "6mo", "1y", "5y"]
@@ -194,6 +197,11 @@ def load_concalls(path: Path = CONCALLS_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_themes(path: Path = THEMES_PATH) -> dict | None:
+    """Companies by theme, each with its own filing as evidence (backend/data/themes.json)."""
+    return _load_json(path)
+
+
 def load_ipo_prospectus(path: Path = IPO_PROSPECTUS_PATH) -> dict | None:
     """Each mainboard IPO's prospectus flags and SEBI link (backend/data/ipo_prospectus.json)."""
     return _load_json(path)
@@ -238,6 +246,7 @@ def create_app(
     mutual_funds: Callable[[], dict | None] | None = None,
     sip_history: Callable[[], dict | None] | None = None,
     crash_replay: Callable[[], dict | None] | None = None,
+    themes: Callable[[], dict | None] | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -282,6 +291,7 @@ def create_app(
     app.state.mutual_funds = mutual_funds or load_mf
     app.state.sip_history = sip_history or load_sip_history
     app.state.crash_replay = crash_replay or load_crash_replay
+    app.state.themes = themes or load_themes
     app.state.scan_slots = threading.BoundedSemaphore(MAX_CONCURRENT_SCANS)
 
     def market_of(request: Request) -> MarketData:
@@ -536,6 +546,42 @@ def create_app(
                 "insider_note": events_mod.insider_note(entry, doc.get("insiders_until")),
                 "deals": entry.get("deals", []), "deals_since": doc.get("deals_since")}
 
+    # ── themes ──────────────────────────────────────────────────────────────
+
+    def _theme_summary(theme: dict, stocks: dict[str, Stock]) -> dict:
+        kept = [c for c in theme["companies"] if c["symbol"] in stocks]
+        return {"id": theme["id"], "name": theme["name"], "line": theme["line"], "companies": len(kept),
+                "smaller": sum(stocks[c["symbol"]].market_cap is not None and stocks[c["symbol"]].market_cap < SMALLER_CR for c in kept),
+                "stated": sum(c["share"] is not None for c in kept),
+                "pe": themes_mod.typical_pe(stocks[c["symbol"]].pe for c in kept)}
+
+    @app.get("/themes", response_model=schemas.Themes, tags=["stocks"])
+    def themes_list(request: Request):
+        """Niche areas such as defence, water and power equipment, with how many listed companies their own filings
+        place in each and the group's middle P/E today beside the market's. In the order they are written, not ranked."""
+        doc = request.app.state.themes() or {}
+        stocks = {s.symbol: s for s in market_of(request).fresh_stocks()}
+        return {"generated_at": doc.get("generated_at"), "since": doc.get("since"), "source": doc.get("source", ""),
+                "market_pe": themes_mod.typical_pe(s.pe for s in stocks.values()),
+                "themes": [_theme_summary(t, stocks) for t in doc.get("themes", [])], "left_out": doc.get("left_out", [])}
+
+    @app.get("/themes/{theme_id}", response_model=schemas.ThemeDetail, tags=["stocks"])
+    def theme_detail(request: Request, theme_id: str):
+        """One theme: what it is, why money goes there, what usually goes wrong, and its companies, smallest first,
+        each with the filing that puts it there and today's figures. Delisted and renamed companies are left out."""
+        doc = request.app.state.themes() or {}
+        theme = next((t for t in doc.get("themes", []) if t["id"] == theme_id.lower()), None)
+        if theme is None:
+            raise HTTPException(404, f"No theme called {theme_id}")
+        stocks = {s.symbol: s for s in market_of(request).fresh_stocks()}
+        members = [{**c, "stock": _stock_out(stocks[c["symbol"]]), "red_flags": events_mod.red_flags(_events_of(request, c["symbol"])),
+                    "evidence": [{**e, "link": events_mod.full_link(e.get("link"))} for e in c["evidence"]]}
+                   for c in theme["companies"] if c["symbol"] in stocks]
+        members.sort(key=lambda c: (c["stock"].market_cap is None, c["stock"].market_cap or 0))
+        return {**_theme_summary(theme, stocks), "what": theme["what"], "why": theme["why"], "wrong": theme["wrong"],
+                "counts": theme["counts"], "generated_at": doc.get("generated_at"), "since": doc.get("since"),
+                "market_pe": themes_mod.typical_pe(s.pe for s in stocks.values()), "members": members}
+
     @app.get("/economy", response_model=schemas.Economy, tags=["market"])
     def economy(request: Request):
         """India's economy at a glance: repo rate, inflation, industrial output, forex reserves and the 10-year
@@ -645,6 +691,7 @@ def create_app(
                                         dividends=_dividends_of(request, stock.symbol) is not None,
                                         events=_events_of(request, stock.symbol) is not None,
                                         concall=_concall_of(request, stock.symbol) is not None),
+            themes=themes_mod.of_company(request.app.state.themes(), stock.symbol),
         )
 
     @app.get("/stocks/{symbol}/history", response_model=schemas.History, tags=["stocks"])
