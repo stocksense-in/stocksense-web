@@ -16,7 +16,7 @@ export interface Check {
 }
 
 export interface ChecklistInput {
-  stock: Pick<StockOut, 'symbol' | 'market_cap' | 'pe' | 'de' | 'promoter'>;
+  stock: Pick<StockOut, 'symbol' | 'market_cap' | 'pe' | 'pe_from' | 'de' | 'promoter'>;
   score: ScoreDetail;
   fin: Financials | null;
   holders: Holders | null;
@@ -169,6 +169,9 @@ export function priceCheck(i: ChecklistInput): Check {
   const base = { id: 'price' as const, question: 'Is the price stretched?' };
   const pe = i.stock.pe;
   const p = part(i.score, 'pe');
+  if (i.stock.pe_from === 'unclear') {
+    return { ...base, status: 'na', figure: 'No P/E', reason: 'The company\'s filings and Yahoo Finance give very different P/Es, so none is shown.' };
+  }
   if (pe == null || pe <= 0) {
     return { ...base, status: 'na', figure: 'No P/E', reason: 'No meaningful P/E: without a profit, the price can\'t be compared with earnings.' };
   }

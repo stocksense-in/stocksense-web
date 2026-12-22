@@ -206,3 +206,10 @@ test('a link to practise a fund carries its code and nothing else', () => {
   assert.equal(practiceFund(new URLSearchParams('fund=120716')), 120716);
   for (const bad of ['', 'fund=', 'fund=0', 'fund=-1', 'fund=1e3', 'fund=12345678', 's=INFY&q=8']) assert.equal(practiceFund(new URLSearchParams(bad)), null, bad);
 });
+
+test('a P/E left out because sources disagree isn\'t put down to a loss', () => {
+  const stock = { symbol: 'LICI', market_cap: 259641, pe: null, de: null, promoter: 96.5 };
+  const score = { breakdown: [] } as unknown as Parameters<typeof priceCheck>[0]['score'];
+  assert.match(priceCheck({ stock: { ...stock, pe_from: 'unclear' }, score } as Parameters<typeof priceCheck>[0]).reason, /very different/);
+  assert.match(priceCheck({ stock: { ...stock, pe_from: 'loss' }, score } as Parameters<typeof priceCheck>[0]).reason, /without a profit/);
+});

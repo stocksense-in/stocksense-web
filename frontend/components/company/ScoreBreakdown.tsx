@@ -7,7 +7,7 @@ import { METRIC_CONTENT, type MetricExplainer } from '@/lib/metricContent';
 const UNIT: Record<string, string> = { pe: '×', de: '×', roe: '%', margin: '%', promoter: '%', cagr: '%' };
 
 function metricValue(p: ScorePart): string {
-  if (p.value === null || p.value === undefined) return 'Not available';
+  if (p.value === null || p.value === undefined) return p.verdict ? 'No profit to compare' : 'Not available';
   const digits = p.metric === 'de' ? 2 : 1;
   return `${fmtNum(p.value, digits)}${UNIT[p.metric] ?? ''}`;
 }
@@ -36,6 +36,7 @@ function PeerBar({ part }: { part: ScorePart }) {
 function PartCard({ part }: { part: ScorePart }) {
   const [open, setOpen] = useState(false);
   const missing = part.value === null || part.value === undefined;
+  const loss = missing && !!part.verdict; // the P/E of a company making a loss: known, and scored 0
   const notes = [part.guardrail, part.note, part.stage_note, part.history_note, part.market_note].filter(Boolean) as string[];
   const maxPoints = Math.round(part.weight * 100);
   const learn = (METRIC_CONTENT as Record<string, MetricExplainer | undefined>)[part.metric];
@@ -47,7 +48,7 @@ function PartCard({ part }: { part: ScorePart }) {
           <div className="mc-name" style={{ fontSize: 10, letterSpacing: '1.4px', textTransform: 'uppercase', color: 'var(--cream-mute)', marginBottom: 6 }}>{part.label}</div>
           <div className="mc-val" style={{ fontFamily: 'var(--f-mono)', fontSize: missing ? 13 : 22, color: missing ? 'var(--cream-mute)' : 'var(--cream)', letterSpacing: '-0.5px' }}>{metricValue(part)}</div>
         </div>
-        {!missing && part.verdict && <span className={verdictPill(part.verdict)}>{part.verdict}</span>}
+        {part.verdict && <span className={verdictPill(part.verdict)}>{part.verdict}</span>}
       </div>
       <p className="mc-plain" style={{ marginTop: 8 }}>{part.measures}.</p>
       {!missing && <PeerBar part={part} />}
@@ -61,11 +62,11 @@ function PartCard({ part }: { part: ScorePart }) {
           {part.peers?.typical_range && (
             <div className="stat-r"><span className="sl">Typical in {part.peers.group}</span><span className="sv" style={{ fontFamily: 'var(--f-mono)' }}>{part.peers.typical_range}</span></div>
           )}
-          <div className="stat-r"><span className="sl">Points in the score</span><span className="sv" style={{ fontFamily: 'var(--f-mono)' }}>{missing ? '—' : `${fmtNum(part.points, 1)} of ${maxPoints}`}</span></div>
+          <div className="stat-r"><span className="sl">Points in the score</span><span className="sv" style={{ fontFamily: 'var(--f-mono)' }}>{missing && !loss ? '—' : `${fmtNum(part.points, 1)} of ${maxPoints}`}</span></div>
           {notes.filter(n => n !== part.guardrail).map((n, i) => (
             <p key={i} className="exp-body" style={{ marginTop: 10, color: 'var(--cream-dim)' }}>{n}</p>
           ))}
-          {missing && <p className="exp-body" style={{ marginTop: 10, color: 'var(--cream-dim)' }}>No figure is available for this metric yet, so the score is built from the others.</p>}
+          {missing && !loss && <p className="exp-body" style={{ marginTop: 10, color: 'var(--cream-dim)' }}>No figure is available for this metric yet, so the score is built from the others.</p>}
           {learn && (
             <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(201,168,76,0.06)' }}>
               <div className="ct" style={{ marginBottom: 8 }}>Why it matters</div>

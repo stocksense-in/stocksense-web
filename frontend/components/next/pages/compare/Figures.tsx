@@ -5,6 +5,7 @@ import type { Check, Status } from '@/lib/checklist';
 import { doubtful, judge, type FigureId } from '@/lib/compare';
 import { METRIC_CONTENT } from '@/lib/metricContent';
 import type { MetricKey } from '@/lib/types';
+import { noPe } from '@/lib/pe';
 import { SIZE_WORDS, sizeOf } from '@/lib/screens';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
@@ -85,7 +86,7 @@ const SECTIONS: { id: string; title: string; sub: string; rows: Row[] }[] = [
   ] },
   { id: 'price', title: 'Is it expensive for what it earns?', sub: 'A share price says nothing alone: ₹100 can be dear and ₹5,000 cheap.', rows: [
     { id: 'pe', figure: 'pe', label: term('pe'), hint: METRIC_CONTENT.pe.meaning,
-      cell: c => (c.side.pe === null ? <Missing>{c.side.profit && c.side.profit.value < 0 ? 'No profit to compare' : 'Not reported'}</Missing> : <Figure sub={typical(c, 'pe', v => `${fmtNum(v)}×`)}>{fmtNum(c.side.pe)}×</Figure>) },
+      cell: c => (c.side.pe === null ? <Missing>{noPe(c.detail.stock)}</Missing> : <Figure sub={typical(c, 'pe', v => `${fmtNum(v)}×`)}>{fmtNum(c.side.pe)}×</Figure>) },
   ] },
   { id: 'owners', title: 'Who owns it?', sub: 'A large promoter stake says their money rides on it too. It doesn’t say the business is good.', rows: [
     { id: 'promoters', label: term('promoter', 'Promoters hold'), hint: METRIC_CONTENT.promoter.meaning, cell: c => { const p = promoters(c); return p === null ? <Missing c={c} from="shareholding" /> : p < 1 ? <Figure sub="Run by professional managers">No promoter group</Figure> : <Figure>{fmtPct(p)}</Figure>; } },
@@ -110,7 +111,7 @@ function look(k: Check, c: Company): { label: string; tone: (typeof LOOK)[Status
   if (k.status !== 'na') return LOOK[k.status];
   const part = NEEDS[k.id];
   if (part && c.failed.includes(part)) return { ...LOOK.na, label: 'Didn’t load' };
-  const unknown = k.figure === '—' || k.id === 'score' || (k.id === 'price' && (k.figure !== 'No P/E' || !(c.side.profit && c.side.profit.value < 0)));
+  const unknown = k.figure === '—' || k.id === 'score' || (k.id === 'price' && (k.figure !== 'No P/E' || c.detail.stock.pe_from !== 'loss'));
   return unknown ? { ...LOOK.na, label: 'Not known' } : LOOK.na;
 }
 

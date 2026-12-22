@@ -13,6 +13,7 @@ import { Icon } from '../../ui/Icon';
 import { Price } from '../../ui/Price';
 import { InfoTip } from '../../ui/Tooltip';
 import type { Typical } from './data';
+import { noPe } from '@/lib/pe';
 
 export const ScoreTip = () => (
   <InfoTip term="StockSense score">Six numbers from the company’s filings, mostly compared with similar companies. It describes the business today, not where the price will go. 65 and up is Strong, under 45 is Weak.</InfoTip>
@@ -23,7 +24,7 @@ const FIGURES = {
   roe: { label: 'ROE', full: 'Return on equity', show: (s: StockOut) => (s.roe === null ? null : fmtPct(s.roe)) },
   de: { label: 'Debt', full: 'Debt to equity', show: (s: StockOut) => (s.de === null ? null : `${fmtNum(s.de, 2)}×`) },
 };
-const why = (s: StockOut, k: keyof typeof FIGURES) => (k === 'de' && s.sector && LENDERS.has(s.sector) ? 'Not used for lenders' : 'Not reported');
+const why = (s: StockOut, k: keyof typeof FIGURES) => (k === 'de' && s.sector && LENDERS.has(s.sector) ? 'Not used for lenders' : k === 'pe' ? noPe(s) : 'Not reported');
 
 /** A dash that says why it is one. */
 const Missing = ({ children }: { children: string }) => <span className="sc-missing"><span aria-hidden="true">–</span><small>{children}</small></span>;
