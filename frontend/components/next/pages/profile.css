@@ -1,0 +1,54 @@
+/* My profile: the form (also in a sheet on other pages) and what the answers mean. */
+[data-ui="next"] {
+  .pf-start { color: var(--nx-brass); font-weight: 500; }
+  .pf-unsaved { margin-bottom: var(--nx-4); color: var(--nx-alert); }
+  .pf-saved { display: inline-flex; align-items: center; gap: 4px; font-size: var(--nx-t-sm); font-weight: 500; color: var(--nx-brass); opacity: 0; transition: opacity var(--nx-slow); &[data-on="true"] { opacity: 1; } }
+  .pf-split { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--nx-6); align-items: start; }
+
+  .pf-form { display: grid; gap: var(--nx-6); .nx-label { font-size: var(--nx-t-md); } }
+  .pf-slider { margin-top: var(--nx-3); }
+  .pf-ends { display: flex; justify-content: space-between; font-size: var(--nx-t-xs); color: var(--nx-ink-3); }
+  .pf-time { display: grid; gap: var(--nx-2); .nx-seg { display: flex; } }
+  .pf-note { display: flex; gap: var(--nx-2); align-items: flex-start; margin-top: var(--nx-2); padding: var(--nx-3); border: 1px solid var(--nx-alert-line); border-radius: var(--nx-r-sm); background: var(--nx-alert-tint); font-size: var(--nx-t-sm); line-height: 1.45; text-wrap: pretty; svg { margin-top: 1px; color: var(--nx-alert); } }
+  .pf-risk {
+    min-width: 0; padding: 0; border: 0;
+    legend { padding: 0; margin-bottom: var(--nx-2); }
+    label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--nx-3); align-items: center; padding: 10px var(--nx-3); border: 1px solid var(--nx-line); font-weight: 500; line-height: 1.35; cursor: pointer; &:hover { background: var(--nx-sunken); } }
+    label + label { border-top: 0; }
+    label:first-of-type { border-radius: var(--nx-r-sm) var(--nx-r-sm) 0 0; }
+    label:last-of-type { border-radius: 0 0 var(--nx-r-sm) var(--nx-r-sm); }
+    label:has(:checked) { background: var(--nx-brass-tint); }
+    label:has(:focus-visible) { outline: 2px solid var(--nx-ink); outline-offset: -2px; }
+    input { width: 18px; height: 18px; accent-color: var(--nx-ink); }
+    small { display: block; font-size: var(--nx-t-sm); font-weight: 400; color: var(--nx-ink-2); }
+  }
+  .pf-sectors {
+    p > small { display: block; font-size: var(--nx-t-sm); color: var(--nx-ink-3); }
+    > ul { display: flex; flex-wrap: wrap; gap: var(--nx-2); margin-top: var(--nx-3); }
+    .nx-chip { max-width: 100%; }
+  }
+  .pf-sheet {
+    label:has([type="checkbox"]) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--nx-3); align-items: center; min-height: 48px; cursor: pointer; small { font-size: var(--nx-t-xs); color: var(--nx-ink-3); } }
+    label[data-off] { color: var(--nx-ink-3); cursor: default; }
+    [type="checkbox"] { width: 18px; height: 18px; accent-color: var(--nx-ink); }
+  }
+
+  .pf-side { --nx-gap: var(--nx-4); position: sticky; top: calc(var(--nx-header) + var(--nx-6)); h3 { margin-top: var(--nx-4); font-size: var(--nx-t-sm); color: var(--nx-ink-2); } .nx-sechead { margin-bottom: var(--nx-2); } }
+  .pf-name { font-size: var(--nx-t-xl); font-weight: 600; line-height: 1.25; }
+  .pf-spread { margin-top: var(--nx-1); .nx-tip-anchor { margin-left: 2px; } }
+  .pf-checks { display: flex; flex-wrap: wrap; gap: var(--nx-2); margin-top: var(--nx-2); .nx-badge { background: var(--nx-surface); } }
+  .pf-go { margin-top: var(--nx-5); .nx-btn { white-space: normal; } }
+  .pf-used { font-size: var(--nx-t-sm); color: var(--nx-ink-2); a { color: var(--nx-ink); text-decoration: underline; text-underline-offset: 3px; } }
+  .pf-bar { display: none; }
+
+  @media (max-width: 1023px) {
+    .pf-split { grid-template-columns: minmax(0, 1fr); gap: var(--nx-4); }
+    .pf-side { position: static; }
+    .pf-go { display: none; }
+    .pf-bar { display: block; position: sticky; z-index: 30; bottom: calc(var(--nx-tabbar) + env(safe-area-inset-bottom)); margin: var(--nx-4) calc(-1 * var(--nx-gutter)) 0; padding: var(--nx-3) var(--nx-gutter); background: var(--nx-canvas); border-top: 1px solid var(--nx-line); }
+  }
+  @media (max-width: 767px) {
+    .pf-form { gap: var(--nx-5); }
+    .pf-time .nx-seg > button { flex: 1 1 auto; min-height: 40px; padding: 0 var(--nx-2); }
+  }
+}

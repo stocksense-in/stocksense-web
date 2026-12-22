@@ -170,21 +170,53 @@ export function reasons(s: Candidate): string[] {
   return out.slice(0, 3);
 }
 
-/** Things worth saying about the profile itself. */
-export function notes(p: Profile): string[] {
-  const out: string[] = [];
+/** Things worth saying about the profile itself, each with the answer that caused it. */
+export function notesByAnswer(p: Profile): { answer: 'capital' | 'horizon'; text: string }[] {
+  const out: { answer: 'capital' | 'horizon'; text: string }[] = [];
+  const say = (answer: 'capital' | 'horizon', text: string) => out.push({ answer, text });
   if (p.horizon === '3m') {
-    out.push('Three months is short for shares: prices often fall 10–20% and take longer than that to recover. '
+    say('horizon', 'Three months is short for shares: prices often fall 10–20% and take longer than that to recover. '
       + 'Money needed within a year usually sits better in a deposit or a liquid fund.');
   } else if (p.horizon === '1y' && p.risk === 'aggressive') {
-    out.push('Smaller companies can stay down for more than a year after a fall. With a one-year horizon, '
+    say('horizon', 'Smaller companies can stay down for more than a year after a fall. With a one-year horizon, '
       + 'a balanced profile is the safer fit.');
   }
   if (p.capital < 50_000) {
-    out.push(`With ${p.capital < MIN_POSITION * 2 ? 'this amount' : 'under ₹50,000'}, a NIFTY 50 index fund or ETF `
+    say('capital', `With ${p.capital < MIN_POSITION * 2 ? 'this amount' : 'under ₹50,000'}, a NIFTY 50 index fund or ETF `
       + 'spreads money across 50 companies, which a handful of shares can\'t.');
   }
   return out;
+}
+
+export const notes = (p: Profile): string[] => notesByAnswer(p).map(n => n.text);
+
+/** Risk asked as behaviour ("If shares fell by a third, you'd…"), and what each answer lets in. */
+export const RISK_ANSWERS: Record<Risk, { answer: string; short: string }> = {
+  conservative: { answer: 'Sell to stop the loss', short: 'Large companies with little debt' },
+  moderate: { answer: 'Wait it out', short: 'Large and mid-sized companies' },
+  aggressive: { answer: 'Add more', short: 'Smaller companies too, with bigger swings' },
+};
+
+/** The checks a company has to pass, one short phrase each, from RULES. */
+export function checks(p: Profile): string[] {
+  const r = RULES[p.risk];
+  const onlyLenders = p.sectors.length > 0 && p.sectors.every(s => LENDERS.has(s));
+  const size = r.minCap >= 100_000 ? `₹${r.minCap / 100_000} lakh crore` : `₹${r.minCap.toLocaleString('en-IN')} crore`;
+  return [
+    `Worth ${size} or more`,
+    `Score ${r.minScore} or more`,
+    ...(r.maxDe != null && !onlyLenders ? [`Debt ${r.maxDe}× equity or less`] : []),
+    ...(r.noPledges ? ['No pledged shares'] : []),
+    'No red-flag filings',
+  ];
+}
+
+/** What the profile means for the money, in one sentence. */
+export function spreadSentence(p: Profile): string {
+  if (p.capital < MIN_POSITION) return 'Too little to spread across companies. An index fund does it for you.';
+  const { holdings, perStock } = sizing(p);
+  const each = `₹${perStock.toLocaleString('en-IN')}`;
+  return holdings === 1 ? `One company, about ${each}.` : `${holdings} companies, about ${each} in each.`;
 }
 
 export function parse(raw: string | null): Profile | null {
