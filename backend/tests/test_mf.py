@@ -181,3 +181,11 @@ def test_expense_ratios_load_from_the_lake_once_a_source_fills_the_dataset(tmp_p
     for day, ter in (("2026-10-31", 0.70), ("2026-11-30", 0.62)):
         lake.write_parquet(pd.DataFrame({"code": [101], "expense_ratio": [ter]}), mf.EXPENSES_DATASET, day=day)
     assert sorted(mf.load_expenses(lake)["expense_ratio"]) == [0.62, 0.70]
+
+
+def test_a_dividend_plan_called_growth_is_left_out_when_the_real_one_is_there():
+    def plan(code, fund, growth, reinvest):
+        return {"code": code, "amc": "A", "fund": fund, "category": "Small Cap", "isin_growth": growth, "isin_reinvest": reinvest}
+    schemes = pd.DataFrame([plan(1, "Small", "INF1", "INF2"), plan(2, "Small", "INF3", None), plan(3, "Small", None, None),
+                            plan(4, "Lone", "INF4", "INF5"), plan(5, "No ISIN", None, None)])
+    assert list(mf.without_mislabelled(schemes)["code"]) == [2, 4, 5]

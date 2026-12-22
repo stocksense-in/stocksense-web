@@ -91,6 +91,15 @@ NOTES = {
 
 # ── loading ──────────────────────────────────────────────────────────────────
 
+def without_mislabelled(schemes: pd.DataFrame) -> pd.DataFrame:
+    """Leaves out dividend plans that AMFI's list calls growth. They stand beside the real growth plan of the same fund
+    with a dividend-reinvestment ISIN, or none, and what they paid out looks like a loss: Sundaram Small Cap Fund's
+    fell 63% on paper. A plan with no such double is kept, since nothing better is known."""
+    real = schemes["isin_growth"].notna() & schemes["isin_reinvest"].isna()
+    doubled = real.groupby([schemes["amc"], schemes["fund"], schemes["category"]]).transform("any")
+    return schemes[real | ~doubled].reset_index(drop=True)
+
+
 def load(lake: Lake) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(schemes, navs) for direct-plan growth options of open-ended categorised funds, current or not."""
     excluded = ", ".join(f"'{g}'" for g in EXCLUDED_GROUPS)
@@ -98,6 +107,7 @@ def load(lake: Lake) -> tuple[pd.DataFrame, pd.DataFrame]:
         select * from mf_schemes
         where plan = 'direct' and option = 'growth' and structure = 'open' and category is not null
           and not special and "group" not in ({excluded})""")
+    schemes = without_mislabelled(schemes)
     navs = lake.query("select date, code, nav from mf_nav where code in (select code from schemes)",
                       frames={"schemes": schemes[["code"]]})
     return schemes, navs
