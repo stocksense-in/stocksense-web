@@ -1,0 +1,190 @@
+'use client';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { api, type IpoPipeline, type Listing } from '@/lib/api';
+import { companyHref } from '@/lib/company';
+import { findEntry, foundIn, ipoEntries, ipoHref, issueFor, shortDay, whenText, type IpoEntry } from '@/lib/ipo';
+import { ist } from '@/lib/market';
+import { PATHS } from '@/lib/nav';
+import { PageHeader } from '../shell/Shell';
+import { Badge } from '../ui/Badge';
+import { Button, ButtonLink } from '../ui/Button';
+import { Card, SectionHeader } from '../ui/Card';
+import { Disclosure } from '../ui/Disclosure';
+import { Icon } from '../ui/Icon';
+import { Change, Price } from '../ui/Price';
+import { EmptyState, ErrorState, Skeleton, SkeletonRows } from '../ui/State';
+import { Table } from '../ui/Table';
+import { Segmented } from '../ui/Tabs';
+import { IpoDetail, priceText, type CheckState } from './ipo/IpoDetail';
+import { useLoaded } from './ipo/useLoaded';
+import './ipo.css';
+
+type Board = 'all' | 'mainboard' | 'sme';
+const BOARDS: { id: Board; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'mainboard', label: 'Main board' }, { id: 'sme', label: 'SME' }];
+
+export function IPOPage() {
+  const id = useSearchParams()?.get('i') ?? null;
+  const [board, retryBoard] = useLoaded(api.ipos);
+  const [pipeline, retryPipeline] = useLoaded(api.pipeline);
+  const [listings, retryListings] = useLoaded(api.listings);
+  const [on, setOn] = useState<Board>('all');
+  const today = ist(new Date()).date;
+
+  const entries = useMemo(() => ipoEntries(board ?? null, pipeline ?? null, listings ?? null, today), [board, pipeline, listings, today]);
+  const check: CheckState = pipeline === undefined ? 'loading' : pipeline === null ? 'failed' : 'ready';
+  const shown = entries.filter(e => on === 'all' || e.sme === (on === 'sme'));
+  const of = (stage: IpoEntry['stage']) => shown.filter(e => e.stage === stage);
+  // Without the listings there is no telling which filings have already listed, so wait for them.
+  const open = of('open'), coming = of('coming'), filed = listings === undefined ? [] : of('filed');
+  const loading = board === undefined;
+  const asked = findEntry(entries, id);
+  const settled = !loading && pipeline !== undefined && listings !== undefined;
+  // On wide screens the first one is open beside the list; on phones the list stands alone until one is chosen.
+  const entry = asked ?? (id ? null : open[0] ?? coming[0] ?? filed[0] ?? null);
+
+  const heading = useRef<HTMLHeadingElement>(null);
+  const before = useRef(id);
+  useEffect(() => {
+    const was = before.current;
+    before.current = id;
+    if (was === id) return;
+    if (id) heading.current?.focus();
+    else if (was) document.getElementById(`ipo-${was}`)?.focus();
+  }, [id]);
+
+  return (
+    <div className="ip" data-one={id ? true : undefined}>
+      <PageHeader title="IPOs" sub="Companies selling shares to the public for the first time." action={<Segmented label="Which board" value={on} onChange={setOn} options={BOARDS} />} />
+      <div className="nx-stack ip-all">
+        <div className="ip-split">
+          <Card className="ip-list">
+            {loading ? <SkeletonRows rows={6} what="IPOs" /> : (
+              <>
+                {board === null ? <ErrorState title="We couldn’t load today’s IPOs and bids" onRetry={retryBoard}>{pipeline ? 'The prospectus check is still here.' : 'Check your connection and try again.'}</ErrorState> : (
+                  <>
+                    <Group title="Open now" list={open} {...{ today, check, current: entry?.id }} />
+                    {!open.length ? <EmptyState icon="ticket" title={coming.length ? 'No IPOs are open today' : on === 'sme' ? 'Nothing open or announced on this board' : 'No IPOs are open or have dates yet'}>
+                      {coming.length ? `${coming.length} ${coming.length === 1 ? 'is' : 'are'} coming up.` : 'How recent ones did is further down.'}</EmptyState> : null}
+                    <Group title="Coming up" list={coming} {...{ today, check, current: entry?.id }} />
+                  </>
+                )}
+                <Group title="Filed, no dates here yet" list={filed} {...{ today, check, current: entry?.id }}
+                  sub={listings ? 'The prospectus is with SEBI. An issue often opens within weeks.' : 'The prospectus is with SEBI. Some of these may have listed already.'} />
+                {check === 'failed' ? <ErrorState title="The prospectus check didn’t load" onRetry={retryPipeline}>Dates and prices are still here.</ErrorState> : null}
+              </>
+            )}
+          </Card>
+          <div className="ip-one">
+            {entry ? <IpoDetail key={entry.id} entry={entry} check={check} onRetryCheck={retryPipeline} today={today} heading={heading} />
+              : id && settled ? (
+                <Card><EmptyState icon="search" title="We don’t have that IPO" actions={<ButtonLink href={PATHS.ipo} size="sm">See all IPOs</ButtonLink>}>{board && pipeline ? 'It may have listed and left this page. Its company page has the rest.' : 'Part of the list didn’t load, so it may be back shortly.'}</EmptyState></Card>
+              ) : loading || id ? <Card><SkeletonRows rows={5} what="this IPO" /></Card> : null}
+          </div>
+        </div>
+        <Recent listings={listings} pipeline={pipeline ?? null} on={on} retry={retryListings} />
+        <HowItWorks pipeline={pipeline ?? null} />
+      </div>
+    </div>
+  );
+}
+
+function Group({ title, sub, list, today, check, current }: { title: string; sub?: string; list: IpoEntry[]; today: string; check: CheckState; current?: string }) {
+  const [all, setAll] = useState(false);
+  if (!list.length) return null;
+  const rows = all ? list : list.slice(0, 10);
+  return (
+    <section className="ip-group">
+      <h2>{title} ({list.length})</h2>
+      {sub ? <p className="nx-note">{sub}</p> : null}
+      <ul className="nx-list">
+        {rows.map(e => {
+          const price = e.ipo ? priceText(e.ipo) : null;
+          return (
+            <li key={e.id}>
+              <Link id={`ipo-${e.id}`} href={ipoHref(e.id)} scroll={false} className="ip-row" aria-current={e.id === current ? 'true' : undefined}>
+                <span className="ip-name"><span className="ip-two">{e.name}</span>{e.sme ? <Badge>SME</Badge> : null}</span>
+                <span className="ip-when">{whenText(e, today)}{price ? `, ${price}` : ''}</span>
+                {!e.issue && !e.sme && check === 'loading' ? <Skeleton w={150} h={18} /> : <FoundLine entry={e} failed={check === 'failed'} />}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      {list.length > 10 ? <Button variant="quiet" size="sm" onClick={() => setAll(a => !a)}>{all ? 'Show fewer' : `Show all ${list.length}`}</Button> : null}
+    </section>
+  );
+}
+
+function FoundLine({ entry: e, failed }: { entry: IpoEntry; failed: boolean }) {
+  const f = foundIn(e.issue);
+  const text = failed && !e.issue && !e.sme ? 'Prospectus check not loaded' : f.text;
+  return <span className="ip-check" data-state={f.state}><Icon name={f.state === 'flags' ? 'alert' : f.state === 'clear' ? 'check' : 'minus'} size={16} />{text}</span>;
+}
+
+/** What the check found for a listed company: from its own record, or the filing of the same name. */
+function flagsOf(l: Listing, pipeline: IpoPipeline | null) {
+  if (l.prospectus) return { url: l.prospectus.url, flags: l.prospectus.flags };
+  const i = l.board === 'sme' ? null : issueFor(l.name, pipeline?.issues ?? []);
+  return i?.pages ? { url: i.url, flags: i.flags } : null;
+}
+
+const STEP = 10;
+
+function Recent({ listings, pipeline, on, retry }: { listings: Listing[] | null | undefined; pipeline: IpoPipeline | null; on: Board; retry: () => void }) {
+  const [count, setCount] = useState(STEP);
+  // Main board first: StockSense follows most of those, and few SME ones.
+  const all = (listings ?? []).filter(l => on === 'all' || l.board === on)
+    .sort((a, b) => Number(a.board === 'sme') - Number(b.board === 'sme') || b.listed.localeCompare(a.listed));
+  return (
+    <Card className="ip-recent">
+      <SectionHeader title="How recent ones did" sub="From the issue price to the latest close, in total. A first-day jump often doesn’t last." />
+      {listings === undefined ? <SkeletonRows rows={6} what="recent listings" />
+        : listings === null ? <ErrorState title="We couldn’t load recent listings" onRetry={retry}>Check your connection and try again.</ErrorState>
+        : !all.length ? <EmptyState icon="clock" title="No recent listings on this board" />
+        : (
+          <>
+            <Table caption="Companies that listed recently" flush rows={all.slice(0, count)} rowKey={l => l.symbol + l.listed}
+              columns={[
+                { key: 'name', label: 'Company', cell: l => {
+                  const text = <><strong className="ip-two">{l.name}</strong><small>{l.symbol}, {l.board === 'sme' ? 'SME' : 'main board'}</small></>;
+                  return l.price === null ? text : <Link href={companyHref(l.symbol)}>{text}</Link>;
+                } },
+                { key: 'listed', label: 'Listed', num: true, cell: l => shortDay(l.listed) },
+                { key: 'issue', label: 'Issue price', num: true, cell: l => l.issue_price === null ? 'Not known' : <Price value={l.issue_price} /> },
+                { key: 'now', label: 'Now', num: true, cell: l => l.price === null ? <span className="ip-none">Price not tracked</span> : <Price value={l.price} /> },
+                { key: 'change', label: 'Change', num: true, cell: l => l.return_pct === null ? '–' : <Change pct={l.return_pct} digits={1} /> },
+                { key: 'flags', label: 'Prospectus check', cell: l => {
+                  const c = flagsOf(l, pipeline);
+                  if (!c) return <span className="ip-none">Not checked</span>;
+                  const n = c.flags.length;
+                  return (
+                    <span className="ip-flagcell">
+                      <a href={c.url} target="_blank" rel="noopener noreferrer" className="nx-text-link">{n ? `${n} to read closely` : 'Nothing serious found'}<span className="nx-sr"> in the prospectus of {l.name} (opens SEBI’s site)</span></a>
+                      {n ? <small>{c.flags.slice(0, 2).map(f => f.title).join('; ')}{n > 2 ? `; and ${n - 2} more` : ''}</small> : null}
+                    </span>
+                  );
+                } },
+              ]} />
+            {count < all.length ? <Button variant="quiet" size="sm" onClick={() => setCount(c => c + STEP)}>Show more</Button> : null}
+          </>
+        )}
+    </Card>
+  );
+}
+
+function HowItWorks({ pipeline }: { pipeline: IpoPipeline | null }) {
+  return (
+    <div className="ip-how">
+      <Disclosure summary={<h2 className="ip-sum">How this works</h2>}>
+        <div className="nx-stack nx-prose">
+          <p><strong>What an IPO is.</strong> A company, or its owners, sells shares to the public for the first time. Afterwards the shares trade on the exchange.</p>
+          <p><strong>The prospectus check.</strong> Each main board prospectus filed with SEBI{pipeline ? ` in the last ${pipeline.window_days} days` : ''} is read by a program that looks for a fixed list of warning signs. It can miss things, and a warning sign isn’t a verdict.</p>
+          <p><strong>Matching.</strong> Dates and bids come from NSE, prospectuses from SEBI. They are joined only when the company’s name is the same in both. Otherwise the row says “Prospectus not checked”.</p>
+          <p><strong>SME board.</strong> Smaller companies with lighter rules. You often need over ₹1 lakh to apply, and prices can swing hard after listing.</p>
+        </div>
+      </Disclosure>
+    </div>
+  );
+}

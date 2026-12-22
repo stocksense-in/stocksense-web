@@ -15,6 +15,9 @@ export function companyKey(name: string): string {
   return words.join('');
 }
 
+/** SEBI's register cuts some names short ("… Limite"); this finishes the last word. */
+export const fullName = (name: string): string => name.replace(/\blimi(t|te)?$/i, m => (m === m.toUpperCase() ? 'LIMITED' : 'Limited'));
+
 export type Stage = 'open' | 'coming' | 'filed' | 'listed';
 
 /** One company selling shares, from whichever source knows it. */
@@ -63,7 +66,7 @@ export function ipoEntries(board: IpoBoard | null, pipeline: IpoPipeline | null,
     seen.add(key); // an older filing by the same company adds nothing
     const listing = (listings ?? []).find(l => l.board !== 'sme' && companyKey(l.name) === key) ?? null;
     const over = !!listing || !!issue.symbol || (!!issue.closes && issue.closes < today);
-    rest.push({ id: key, name: listing?.name ?? issue.company, sme: false, stage: over ? 'listed' : 'filed', ipo: null, issue, listing });
+    rest.push({ id: key, name: listing?.name ?? fullName(issue.company), sme: false, stage: over ? 'listed' : 'filed', ipo: null, issue, listing });
   }
   return [...open, ...coming, ...rest];
 }
@@ -71,7 +74,8 @@ export function ipoEntries(board: IpoBoard | null, pipeline: IpoPipeline | null,
 /** The entry an address names: /ipo?i=SUPREET, or /ipo?i=hotelpolotowers for one without a symbol. */
 export function findEntry(entries: IpoEntry[], id: string | null | undefined): IpoEntry | null {
   if (!id) return null;
-  return entries.find(e => e.id === id) ?? entries.find(e => e.ipo && e.id === id.toUpperCase()) ?? null;
+  return entries.find(e => e.id === id) ?? entries.find(e => e.ipo && e.id === id.toUpperCase())
+    ?? entries.find(e => e.issue && companyKey(e.name) === id) ?? null; // a filing's address, once NSE has given it a symbol
 }
 
 export const ipoHref = (id: string): string => `/ipo?i=${encodeURIComponent(id)}`;

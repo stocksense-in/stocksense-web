@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { Ipo, Listing, PipelineIssue } from './api.ts';
-import { companyKey, findEntry, foundIn, ipoEntries, issueFor, timesText, whenText } from './ipo.ts';
+import { companyKey, findEntry, foundIn, fullName, ipoEntries, issueFor, timesText, whenText } from './ipo.ts';
 
 const flag = { id: 'f', title: 'Depends on a few customers', severity: 'medium', summary: '', track_record: null };
 const issue = (company: string, more: Partial<PipelineIssue> = {}): PipelineIssue =>
@@ -71,6 +71,13 @@ test('an SME issue never takes a prospectus result, even with the same name', ()
   assert.equal(foundIn(e.issue).state, 'unchecked');
 });
 
+test('a name cut short is finished, and others are left alone', () => {
+  assert.equal(fullName('Sagar Defence Engineering Limite'), 'Sagar Defence Engineering Limited');
+  assert.equal(fullName('ALPHA LIMIT'), 'ALPHA LIMITED');
+  assert.equal(fullName('Alpha Limited'), 'Alpha Limited');
+  assert.equal(fullName('NDR InvIT Trust'), 'NDR InvIT Trust');
+});
+
 test('either source alone still gives a list', () => {
   assert.equal(ipoEntries(null, pipeline(issue('Waiting Mills Limited')), null, TODAY).length, 1);
   assert.equal(ipoEntries(board([ipo('A', 'Alpha Foods Limited')]), null, null, TODAY)[0].issue, null);
@@ -82,6 +89,8 @@ test('an address finds its entry by symbol or by filing', () => {
   assert.equal(findEntry(all, 'soon')?.name, 'Soon Foods Limited');
   assert.equal(findEntry(all, 'hotelpolotowers')?.stage, 'filed');
   assert.equal(findEntry(all, 'nope'), null);
+  const matched = ipoEntries(board([ipo('SOON', 'Soon Foods Limited')]), pipeline(issue('Soon Foods Ltd')), [], TODAY);
+  assert.equal(findEntry(matched, 'soonfoods')?.id, 'SOON'); // the address it had before it got a symbol
   assert.equal(findEntry(all, null), null);
 });
 
