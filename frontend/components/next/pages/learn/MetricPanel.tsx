@@ -71,7 +71,7 @@ export function MetricPanel({ k, metric, label, everyone, lender, loading, busy,
       ) : null}
 
       {scale ? <p className="lm-scale">{scale}</p> : null}
-      {note ? <p className="lm-scale"><strong>Today.</strong> {note}</p> : null}
+      {note ? <p className="lm-scale">{note}</p> : null}
 
       <div>
         <Disclosure summary="Why it matters"><p className="nx-prose">{c.why}</p></Disclosure>

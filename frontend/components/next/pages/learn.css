@@ -22,9 +22,9 @@
   .lm-title { display: none; }
   .lm-meaning { max-width: 60ch; text-wrap: pretty; }
   .lm-aside { max-width: 60ch; font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
-  .lm-range { display: grid; gap: var(--nx-1); max-width: 560px; .nx-rule { margin-top: var(--nx-2); } }
+  .lm-range { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--nx-1); max-width: 560px; .nx-rule { margin-top: var(--nx-2); } }
   .lm-figures { font-size: var(--nx-t-sm); color: var(--nx-ink-2); strong { margin-right: var(--nx-2); font-size: var(--nx-t-xl); font-weight: 600; color: var(--nx-ink); } }
-  .lm-try { display: grid; gap: var(--nx-3); max-width: 68ch; }
+  .lm-try { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; gap: var(--nx-3); max-width: 68ch; }
   .lm-chips { display: flex; flex-wrap: wrap; gap: var(--nx-2); .nx-chip { max-width: 100%; min-height: 40px; .nx-num { font-weight: 600; } } }
   .lm-scale { max-width: 68ch; font-size: var(--nx-t-sm); color: var(--nx-ink-2); text-wrap: pretty; }
   .lm-traps { display: grid; gap: var(--nx-2); max-width: 68ch; padding-left: 18px; list-style: disc; }
