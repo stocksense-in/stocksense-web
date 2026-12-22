@@ -4,6 +4,7 @@
   .rg-calc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--nx-5) var(--nx-8); align-items: center; }
   .rg-less { margin-top: var(--nx-3); color: var(--nx-ink-2); strong { color: var(--nx-ink); font-weight: 600; } }
   .rg-cost { > * + * { margin-top: var(--nx-3); } }
+  .rg-card, .rg-cost { .nx-more-body { p { max-width: 68ch; } p + p { margin-top: var(--nx-3); } .nx-facts { max-width: 460px; } } }
   .cu-sheet .rg-big { color: var(--nx-ink-2); strong { font-size: var(--nx-t-xl); font-weight: 600; color: var(--nx-ink); } }
 
   @media (max-width: 767px) {

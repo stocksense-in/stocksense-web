@@ -46,7 +46,7 @@ export function Switching({ category, name, gain }: { category: string; name: st
           : 'How much depends on what the fund holds and how long you’ve had it. '}
         The new units then start their own year.</p>
       <p><strong>Exit load.</strong> Funds stopped charging it for a move from regular to direct within the same fund in April 2025. Moving to a different fund can still cost one.</p>
-      {category === 'ELSS (tax saver)' ? <p><strong>This is an ELSS fund.</strong> Units can’t be moved until three years after you bought them, and each SIP payment has its own three years. Units you move start a new three years.</p> : null}
+      {/\belss\b|tax saver/i.test(`${category} ${name}`) ? <p><strong>This is an ELSS fund.</strong> Units can’t be moved until three years after you bought them, and each SIP payment has its own three years. Units you move start a new three years.</p> : null}
       <p><strong>What you’d give up.</strong> The commission pays for someone. If they planned with you, handle your paperwork and keep you from selling in a fall, that can be worth more than it costs. If you haven’t heard from them in years, it is hard to say what it pays for.</p>
     </Disclosure>
   );
@@ -61,7 +61,7 @@ export function CommissionCost({ fund, value, gain }: { fund: FundQuote; value: 
   return (
     <section className="rg-cost">
       <h3>What the commission costs</h3>
-      {value ? <p className="rg-big"><strong className="nx-num">{rupees(yearCost(value, m.gap))}</strong> a year, about, on {rupees(value)}</p> : null}
+      {value ? <p className="rg-big">About <strong className="nx-num">{rupees(yearCost(value, m.gap))}</strong> a year on {rupees(value)}</p> : null}
       <p>{gapSentence(fund.regular)} It holds the same investments as the direct plan. The difference mostly pays whoever sold it to you.</p>
       {value ? (
         <>
@@ -113,7 +113,7 @@ export function RegularCard({ f }: { f: FundQuote }) {
       </Disclosure>
       <Switching category={f.category} name={f.name} />
       <p className="nx-note">Hold the regular plan? <Link href="/checkup" className="nx-text-link">Add it to What I own</Link> to see what it costs you.</p>
-      <LessonLink id="regular-direct" ask="Which one do you hold?" />
+      <LessonLink id="regular-direct" ask="New to this?" />
     </Card>
   );
 }
