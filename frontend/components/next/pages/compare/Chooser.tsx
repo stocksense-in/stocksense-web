@@ -23,19 +23,19 @@ export function Chooser({ symbols, got, onAdd, onRemove }: { symbols: string[]; 
   const peers = typeof first === 'object' ? suggest(first.detail.peers, symbols) : [];
   const full = symbols.length >= MAX_COMPARE;
   return (
-    <div className="cp-choose">
+    <div className="cmp-choose">
       {symbols.length ? (
-        <ul className="cp-chosen">
+        <ul className="cmp-chosen">
           {symbols.map((s, i) => {
             const c = got[s];
             const name = typeof c === 'object' ? c.detail.stock.name ?? s : s;
             return (
               <li key={s} data-n={i + 1}>
                 <div>
-                  {typeof c === 'object' ? <Link href={companyHref(s)} className="cp-name">{name}</Link> : <p className="cp-name">{s}</p>}
+                  {typeof c === 'object' ? <Link href={companyHref(s)} className="cmp-name">{name}</Link> : <p className="cmp-name">{s}</p>}
                   {c === undefined ? <Skeleton w={120} h={16} />
-                    : c === 'unknown' ? <p className="cp-problem">Nothing on NSE is listed by this symbol. Search by name instead.</p>
-                    : c === 'failed' ? <p className="cp-problem">This company didn’t load.</p>
+                    : c === 'unknown' ? <p className="cmp-problem">Nothing on NSE is listed by this symbol. Search by name instead.</p>
+                    : c === 'failed' ? <p className="cmp-problem">This company didn’t load.</p>
                     : <p className="nx-item-sub">{s}, {c.detail.stock.price === null ? 'no price today' : <Price value={c.detail.stock.price} />}</p>}
                 </div>
                 <IconButton icon="close" label={`Remove ${name}`} onClick={() => onRemove(s)} />
@@ -46,7 +46,7 @@ export function Chooser({ symbols, got, onAdd, onRemove }: { symbols: string[]; 
       ) : null}
       {full ? <p className="nx-note">Three is the most that can be read side by side. Remove one to try another.</p> : (
         <>
-          <div className="cp-find">
+          <div className="cmp-find">
             <Picker<StockOut> key={round} label={symbols.length ? 'Add another company' : 'First company'} placeholder="Name or symbol, such as Infosys" min={2} load={find} name={s => s.name ?? s.symbol}
               hint={again ? `${again} is already here.` : undefined} picked={null} onPick={s => { if (s) { add(s.symbol); setRound(r => r + 1); } }}
               row={s => <><span className="nx-clip">{s.name ?? s.symbol}</span><small>{[s.symbol, s.sector_label].filter(Boolean).join(', ')}</small></>} />
@@ -61,7 +61,7 @@ export function Chooser({ symbols, got, onAdd, onRemove }: { symbols: string[]; 
 
 function Suggestions({ label, items, onAdd }: { label: string; items: { symbol: string; name: string | null }[]; onAdd: (symbol: string) => void }) {
   return (
-    <div role="group" aria-label={label} className="cp-suggest">
+    <div role="group" aria-label={label} className="cmp-suggest">
       <p className="nx-note">{label}</p>
       <div>{items.map(i => <Chip key={i.symbol} icon="plus" title={i.name ?? undefined} aria-label={`Add ${i.name ?? i.symbol}`} onClick={() => onAdd(i.symbol)}>{(i.name ?? i.symbol).replace(/\s+(limited|ltd\.?)$/i, '')}</Chip>)}</div>
     </div>

@@ -21,7 +21,7 @@ interface Row { id: string; label: ReactNode; /** What the figure is, in a line.
 export function FigureTable({ caption, companies, rows }: { caption: string; companies: Company[]; rows: Row[] }) {
   const sides = companies.map(c => c.side);
   return (
-    <table className="cp-table" data-n={companies.length}>
+    <table className="cmp-table" data-n={companies.length}>
       <caption className="nx-sr">{caption}</caption>
       <thead><tr><th scope="col"><span className="nx-sr">Figure</span></th>{companies.map((c, i) => <th key={c.side.symbol} scope="col" data-n={i + 1}>{c.side.name}</th>)}</tr></thead>
       <tbody>
@@ -29,11 +29,11 @@ export function FigureTable({ caption, companies, rows }: { caption: string; com
           const v = r.figure ? judge(r.figure, sides) : null;
           return (
             <tr key={r.id}>
-              <th scope="row">{r.label}{r.hint ? <small>{r.hint}</small> : null}{v?.note ? <small className="cp-why">{v.note}</small> : null}</th>
+              <th scope="row">{r.label}{r.hint ? <small>{r.hint}</small> : null}{v?.note ? <small className="cmp-why">{v.note}</small> : null}</th>
               {companies.map((c, i) => (
                 <td key={c.side.symbol}>
-                  <span className="cp-who" data-n={i + 1} aria-hidden="true">{c.side.name}</span>
-                  <div className="cp-val">{r.cell(c)}{v?.ahead === i ? <Badge tone="ink">{v.word}</Badge> : null}</div>
+                  <span className="cmp-who" data-n={i + 1} aria-hidden="true">{c.side.name}</span>
+                  <div className="cmp-val">{r.cell(c)}{v?.ahead === i ? <Badge tone="ink">{v.word}</Badge> : null}</div>
                 </td>
               ))}
             </tr>
@@ -47,7 +47,7 @@ export function FigureTable({ caption, companies, rows }: { caption: string; com
 const Figure = ({ children, sub }: { children: ReactNode; sub?: ReactNode }) => <p><strong className="nx-num">{children}</strong>{sub ? <small>{sub}</small> : null}</p>;
 /** A dash that says why. A part that failed to load is not "not reported". */
 const Missing = ({ c, from, children = 'Not reported' }: { c?: Company; from?: Part; children?: string }) => (
-  <p className="cp-missing"><span aria-hidden="true">– </span>{c && from && c.failed.includes(from) ? 'Didn’t load' : children}</p>
+  <p className="cmp-missing"><span aria-hidden="true">– </span>{c && from && c.failed.includes(from) ? 'Didn’t load' : children}</p>
 );
 
 const term = (k: MetricKey, label = METRIC_CONTENT[k].name) => <>{label}<InfoTip term={METRIC_CONTENT[k].name}>{METRIC_CONTENT[k].why}</InfoTip></>;
@@ -81,7 +81,7 @@ const SECTIONS: { id: string; title: string; sub: string; rows: Row[] }[] = [
     } },
   ] },
   { id: 'debt', title: 'Does it owe much?', sub: 'Interest is due in bad years too.', rows: [
-    { id: 'de', figure: 'de', label: term('de'), hint: METRIC_CONTENT.de.meaning, cell: c => (c.side.lender ? <Missing>Not used for lenders</Missing> : c.side.de === null ? <Missing /> : <Figure sub={typical(c, 'de', v => `${fmtNum(v, 2)}×`)}>{fmtNum(c.side.de, 2)}×</Figure>) },
+    { id: 'de', figure: 'de', label: term('de'), hint: METRIC_CONTENT.de.meaning, cell: c => (c.side.lender ? <Missing>Not used for lenders</Missing> : c.side.de === null ? <Missing /> : <Figure sub={typical(c, 'de', v => `${v.toFixed(2)}×`)}>{c.side.de.toFixed(2)}×</Figure>) },
   ] },
   { id: 'price', title: 'Is it expensive for what it earns?', sub: 'A share price says nothing alone: ₹100 can be dear and ₹5,000 cheap.', rows: [
     { id: 'pe', figure: 'pe', label: term('pe'), hint: METRIC_CONTENT.pe.meaning,
@@ -97,8 +97,8 @@ const SECTIONS: { id: string; title: string; sub: string; rows: Row[] }[] = [
 
 export function FigureSections({ companies, only }: { companies: Company[]; only: 'business' | 'owners' }) {
   return SECTIONS.filter(s => (s.id === 'owners') === (only === 'owners')).map(s => (
-    <Card key={s.id} aria-labelledby={`cp-${s.id}`}>
-      <SectionHeader id={`cp-${s.id}`} title={s.title} sub={s.sub} />
+    <Card key={s.id} aria-labelledby={`cmp-${s.id}`}>
+      <SectionHeader id={`cmp-${s.id}`} title={s.title} sub={s.sub} />
       <FigureTable caption={s.title} companies={companies} rows={s.rows} />
     </Card>
   ));
@@ -120,11 +120,11 @@ export function Questions({ companies }: { companies: Company[] }) {
   const id = useId();
   const rows: Row[] = companies[0].checks.map((q, i) => ({
     id: q.id, label: q.question,
-    cell: c => { const k = c.checks[i], l = look(k, c); return <><Badge tone={l.tone} icon={l.icon}>{l.label}</Badge>{why ? <p className="cp-reason">{l.label === 'Didn’t load' ? 'Try again in a moment.' : k.reason}</p> : null}</>; },
+    cell: c => { const k = c.checks[i], l = look(k, c); return <><Badge tone={l.tone} icon={l.icon}>{l.label}</Badge>{why ? <p className="cmp-reason">{l.label === 'Didn’t load' ? 'Try again in a moment.' : k.reason}</p> : null}</>; },
   }));
   return (
-    <Card aria-labelledby="cp-seven">
-      <SectionHeader id="cp-seven" title="Seven questions before you buy" sub="There is no total: one failed check can matter more than six passed."
+    <Card aria-labelledby="cmp-seven">
+      <SectionHeader id="cmp-seven" title="Seven questions before you buy" sub="There is no total: one failed check can matter more than six passed."
         action={<Button size="sm" aria-expanded={why} aria-controls={id} onClick={() => setWhy(w => !w)}>{why ? 'Hide the reasons' : 'Show the reasons'}</Button>} />
       <div id={id}><FigureTable caption="Seven questions before you buy" companies={companies} rows={rows} /></div>
     </Card>

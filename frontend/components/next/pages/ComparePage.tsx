@@ -41,16 +41,16 @@ export function ComparePage() {
   return (
     <>
       <PageHeader title="Compare companies" sub="Two or three side by side, in the order worth thinking about them." action={companies.length > 1 ? <Button icon="share" onClick={share}>Share</Button> : undefined} />
-      <div className="nx-stack cp">
-        <Card aria-labelledby="cp-pick">
-          <h2 id="cp-pick" ref={heading} tabIndex={-1} className="nx-sr">Companies to compare</h2>
+      <div className="nx-stack cmp">
+        <Card aria-labelledby="cmp-pick">
+          <h2 id="cmp-pick" ref={heading} tabIndex={-1} className="nx-sr">Companies to compare</h2>
           <p className="nx-sr" role="status">{said}</p>
           <Chooser symbols={symbols} got={got} onAdd={s => { go([...symbols, s]); setSaid(`${s} added`); }}
             onRemove={s => { go(symbols.filter(x => x !== s)); setSaid(`${s} removed`); heading.current?.focus({ preventScroll: true }); }} />
-          {bad.length ? <p className="nx-note cp-gap">Left out of this link because it isn’t an NSE symbol: {bad.join(', ')}.</p> : null}
-          {extra.length ? <p className="nx-note cp-gap">Only three fit side by side, so {extra.join(', ')} {extra.length > 1 ? 'are' : 'is'} left out.</p> : null}
+          {bad.length ? <p className="nx-note cmp-gap">Left out of this link because it isn’t an NSE symbol: {bad.join(', ')}.</p> : null}
+          {extra.length ? <p className="nx-note cmp-gap">Only three fit side by side, so {extra.join(', ')} {extra.length > 1 ? 'are' : 'is'} left out.</p> : null}
           {symbols.length ? null : (
-            <div className="cp-suggest cp-gap" role="group" aria-label="Examples">
+            <div className="cmp-suggest cmp-gap" role="group" aria-label="Examples">
               <p className="nx-note">Or see how it works with an example</p>
               <div>{EXAMPLES.map(e => <Chip key={e.label} onClick={() => go(e.symbols)}>{e.label}</Chip>)}</div>
             </div>
