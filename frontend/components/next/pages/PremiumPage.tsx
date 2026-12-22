@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, type ScreenPage } from '@/lib/api';
 import { bySize, checkWords, profileLine, SMALL_RISKS } from '@/lib/matches';
 import { pageHref, PATHS } from '@/lib/nav';
-import { defaultProfile, fits, HORIZONS, notes, pick, type Profile, queries, RULES, sizing } from '@/lib/profile';
+import { defaultProfile, fits, HORIZONS, LENDERS, notes, pick, type Profile, queries, RULES, sizing } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { profileFilters, toQuery } from '@/lib/screens';
 import { PageHeader } from '../shell/Shell';
@@ -35,7 +35,7 @@ export function PremiumPage() {
     update(next);
     close();
     // Focus goes back to "Change". The first time, the button that opened the form has gone: go to the list.
-    requestAnimationFrame(() => { if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true }); });
+    setTimeout(() => { if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true }); });
   };
   const names = p?.sectors.map(c => sectors?.find(s => s.code === c)?.label ?? c) ?? [];
   const line = p && profileLine(p, RULES[p.risk].label, HORIZONS.find(h => h.id === p.horizon)!.label.toLowerCase(), names);
@@ -112,7 +112,7 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
           <h2 id="pf-title" ref={heading} tabIndex={-1} aria-live="polite">{title}</h2>
           {passing > count ? <p className="nx-note">Out of {more ? 'more than ' : ''}{passing} that pass today, taking turns across sectors so one can’t fill the list.</p> : null}
         </div>
-        <ul className="pf-checks" aria-label="What we check">{checkWords(r).map(c => <li key={c}><Badge icon="check">{c}</Badge></li>)}</ul>
+        <ul className="pf-checks" aria-label="What we check">{checkWords(r, p.sectors.length > 0 && p.sectors.every(s => LENDERS.has(s))).map(c => <li key={c}><Badge icon="check">{c}</Badge></li>)}</ul>
       </section>
 
       {pages === null ? <Card><SkeletonRows rows={6} what="companies that pass" />{slow ? <p className="nx-note" role="status">Still loading…</p> : null}</Card>

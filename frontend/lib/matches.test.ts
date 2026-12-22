@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { buysLine, bySize, checkWords, profileLine, removalWords, SMALL_RISKS } from './matches.ts';
+import { buysLine, bySize, checkWords, lookCloser, profileLine, removalWords, SMALL_RISKS } from './matches.ts';
 import { type Candidate, defaultProfile, HORIZONS, pick, RULES } from './profile.ts';
 
 const stock = (over: Partial<Candidate> = {}): Candidate => ({
@@ -12,6 +12,7 @@ const stock = (over: Partial<Candidate> = {}): Candidate => ({
 
 test('the checks in words are the ones the rules hold', () => {
   assert.deepEqual(checkWords(RULES.conservative), ['Large companies', 'Score 60 or more', 'Debt 0.5× equity or less', 'No pledged shares', 'No red flags']);
+  assert.ok(!checkWords(RULES.moderate, true).some(w => /debt/i.test(w)));
   assert.equal(checkWords(RULES.moderate)[0], 'Large or mid-sized');
   assert.deepEqual(checkWords(RULES.aggressive), ['Worth ₹5,000 crore or more', 'Score 50 or more', 'No red flags']);
 });
@@ -48,4 +49,13 @@ test('splitting by size keeps every match and its order', () => {
 test('nothing here sounds like a tip', () => {
   const words = JSON.stringify([SMALL_RISKS, Object.values(RULES).map(checkWords)]);
   assert.doesNotMatch(words, /\b(best|top|recommend|premium)/i);
+});
+
+test('figures too good to take at face value are pointed out', () => {
+  assert.deepEqual(lookCloser(stock(), false), []);
+  assert.deepEqual(lookCloser(stock({ roe: null, cagr: null, margin: null }), false), []);
+  const odd = lookCloser(stock({ cagr: 845, margin: 92, roe: 88 }), false);
+  assert.equal(odd.length, 3);
+  assert.match(odd[0], /845% a year/);
+  assert.equal(lookCloser(stock({ margin: 92 }), true).length, 0); // a lender's margin isn't comparable
 });

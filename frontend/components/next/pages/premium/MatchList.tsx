@@ -3,8 +3,8 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { fmtCrore, type StockOut } from '@/lib/api';
 import { companyHref } from '@/lib/company';
-import { buysLine, removalWords } from '@/lib/matches';
-import type { Match } from '@/lib/profile';
+import { buysLine, lookCloser, removalWords } from '@/lib/matches';
+import { LENDERS, type Match } from '@/lib/profile';
 import { SIZE_WORDS, sizeOf } from '@/lib/screens';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Disclosure } from '../../ui/Disclosure';
@@ -33,6 +33,7 @@ export function MatchList({ title, sub, matches, perStock, noPledges, children }
 function Row({ match: { stock: s, reasons, shares, removal }, perStock, noPledges }: { match: Match<StockOut>; perStock: number; noPledges: boolean }) {
   const size = sizeOf(s.market_cap);
   const buys = buysLine(shares, s.price, perStock);
+  const odd = lookCloser(s, !!s.sector && LENDERS.has(s.sector));
   return (
     <li className="pf-row">
       <div className="pf-who">
@@ -42,9 +43,10 @@ function Row({ match: { stock: s, reasons, shares, removal }, perStock, noPledge
       <div className="pf-why">
         <p className="nx-sr">Passes because:</p>
         <ul>{(reasons.length ? reasons : ['Passes every check for this profile']).map(r => <li key={r}><Icon name="check" size={16} />{r}</li>)}</ul>
+        {odd.length ? <ul className="pf-odd" aria-label="Worth a closer look">{odd.map(o => <li key={o}><Icon name="alert" size={16} />{o}</li>)}</ul> : null}
       </div>
       <p className="pf-buys"><strong className="nx-num">{buys.main}</strong>{buys.sub ? <small>{buys.sub}</small> : null}</p>
-      <p className="pf-score"><span className="nx-sr">Score </span><strong className="nx-num">{s.score}</strong></p>
+      <p className="pf-score"><small>Score </small><strong className="nx-num">{s.score}</strong></p>
       <div className="pf-exit">
         <Disclosure summary={<>What would remove it<span className="nx-sr">: {s.name ?? s.symbol}</span></>}>
           <p>It drops off this list if any of these happens. The nearest comes first.</p>

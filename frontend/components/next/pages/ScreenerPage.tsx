@@ -51,7 +51,7 @@ export function ScreenerPage() {
   const [tries, setTries] = useState(0); // a fresh filter sheet each time it opens
   const heading = useRef<HTMLHeadingElement>(null);
   // Once a closing sheet has let go of the page behind it.
-  const toResults = () => requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
+  const toResults = () => setTimeout(() => heading.current?.focus({ preventScroll: true }));
 
   const sectorLabel = (code: string) => sectors?.find(s => s.code === code)?.label ?? code;
   const mine = profile ? profileFilters(profile, queries(profile), RULES[profile.risk]) : null;

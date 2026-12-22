@@ -4,11 +4,11 @@ import type { Candidate, Match, Profile, Removal } from './profile';
 
 interface Rules { caps: readonly ('large' | 'mid' | 'small')[]; minCap: number; minScore: number; maxDe: number | null; noPledges: boolean }
 
-/** What every listed company has passed, a few words each. */
-export function checkWords(r: Rules): string[] {
+/** What every listed company has passed, a few words each. Debt isn't checked for lenders. */
+export function checkWords(r: Rules, onlyLenders = false): string[] {
   const size = r.caps.includes('small') ? `Worth ₹${r.minCap.toLocaleString('en-IN')} crore or more` : r.caps.includes('mid') ? 'Large or mid-sized' : 'Large companies';
   return [
-    size, `Score ${r.minScore} or more`, ...(r.maxDe === null ? [] : [`Debt ${r.maxDe}× equity or less`]),
+    size, `Score ${r.minScore} or more`, ...(r.maxDe === null || onlyLenders ? [] : [`Debt ${r.maxDe}× equity or less`]),
     ...(r.noPledges ? ['No pledged shares'] : []), 'No red flags',
   ];
 }
@@ -30,6 +30,15 @@ export function buysLine(shares: number, price: number | null, perStock: number)
 export function removalWords(removal: Removal[], noPledges: boolean): string[] {
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
   return [...removal.map(r => cap(r.rule)), `It files a red flag, such as a default or an auditor resigning${noPledges ? ', or its promoters pledge shares' : ''}`];
+}
+
+/** Figures so unusual that they say more about the accounts than the business: a reason to read on, not to be impressed. */
+export function lookCloser(s: Pick<Candidate, 'roe' | 'cagr' | 'margin'>, lender: boolean): string[] {
+  const out: string[] = [];
+  if (s.cagr !== null && s.cagr >= 100) out.push(`Revenue growth of ${s.cagr.toFixed(0)}% a year often means a tiny start or a merger`);
+  if (!lender && s.margin !== null && s.margin >= 60) out.push(`A ${s.margin.toFixed(0)}% net margin is rare: check for a one-off gain`);
+  if (s.roe !== null && s.roe >= 60) out.push(`Return on equity of ${s.roe.toFixed(0)}% can come from very little equity`);
+  return out;
 }
 
 const LARGE = 100_000; // ₹ crore, the screener's own line for a large company
