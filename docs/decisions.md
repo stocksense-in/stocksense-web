@@ -93,3 +93,30 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** prospectuses only, which miss small-company issues and listing dates.
 - **Why:** complete dates matter more while the site is a prototype, which is what `PLAN.md` §4 allows NSE's site for.
 - **Needs the owner:** a licensed source, or prospectuses only, before a public launch.
+
+### 12. Every plan names its funds straight away
+- **Chosen:** "An amount" lists, under the split, one fund per part that passes the checks and fits the money. Why it
+  passes, what would remove it and the others that pass open from there.
+- **Other options:** as the page spec had it, fund names only inside each part's panel.
+- **Why:** sized, explained picks are the point of the product, and people shouldn't have to guess that a row opens.
+  The wording stays "passes our checks", never "recommended".
+- **To undo:** remove `PlanFunds` from `components/next/pages/InvestPage.tsx`.
+
+### 13. Growth estimates sit beside what a bad year does
+- **Chosen:** the range is titled "if growth is near our estimate", with the rupees a one-third fall in shares would
+  take from this plan written beside it.
+- **Other options:** the range alone, with "it can also fall" in small print.
+- **Why:** the range runs from 9% to 11% a year for shares, which isn't a worst case and shouldn't read like one.
+
+### 14. Smaller companies come with their risks first
+- **Chosen:** "Fits my profile" shows the same companies as before, smaller ones first, under four plain risks. Figures
+  too good to take at face value get a "look closer" note.
+- **Other options:** one list by score; or risks behind a link.
+- **Why:** these are the companies beginners know least about, and where a bad pick hurts most.
+
+### 15. A price keeps its own date, and a refused pipeline run fails
+- **Chosen:** `price_at` beside each price, overnight and weekend prices dated to the last weekday's close, and an
+  error when Yahoo refuses over half of the fundamentals run.
+- **Other options:** hide the dates; or let the run pass with a warning, as it did on 21 December for 2,552 stocks.
+- **Why:** a wrong date makes a right price look wrong, and nobody reads the log of a run marked as successful.
+- **Needs the owner:** a source for fundamentals that doesn't depend on Yahoo before a public launch.
