@@ -72,7 +72,7 @@ export function ChangesPage() {
 function Nothing() {
   return (
     <Card>
-      <EmptyState icon="practice" title="Nothing to follow yet" actions={<><ButtonLink href={PATHS.paper} variant="primary">Practise a first buy</ButtonLink><ButtonLink href={PATHS.checkup}>Add what I own</ButtonLink><Button icon="search" onClick={openSearch}>Watch a company</Button></>}>
+      <EmptyState h="h2" icon="practice" title="Nothing to follow yet" actions={<><ButtonLink href={PATHS.paper} variant="primary">Practise a first buy</ButtonLink><ButtonLink href={PATHS.checkup}>Add what I own</ButtonLink><Button icon="search" onClick={openSearch}>Watch a company</Button></>}>
         Buy a few shares with virtual money, and this page tells you what really happens to them: results, dividends, and who is buying in. It is the calmest way to learn what owning a company is like.
       </EmptyState>
     </Card>

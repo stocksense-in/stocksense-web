@@ -124,7 +124,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
         <form className="iv-ask" onSubmit={e => { e.preventDefault(); if (stepping() && answered) next(); }}>
           <div className="iv-progress"><p role="status">{view === 'ask' ? `Step ${form.step} of ${STEPS}` : ''}</p><span aria-hidden="true">{Array.from({ length: STEPS }, (_, i) => <i key={i} data-on={i < form.step || undefined} />)}</span></div>
           <Card as="div" className="iv-questions">
-            <h2 className="iv-wide">Your answers</h2>
+            <h2 className="iv-answers">Your answers</h2>
             <Question n={1} title={mode === 'once' ? 'How much do you have?' : 'How much can you invest a month?'}>
               <Segmented label="One time or every month" value={mode} onChange={m => { set({ mode: m, amount: undefined }); setBadAmount(false); }}
                 options={[{ id: 'once', label: 'One time' }, { id: 'monthly', label: 'Every month' }]} />
