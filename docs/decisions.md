@@ -201,3 +201,19 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Careful with:** a safety sale waits when the ex-dates don't load, or when a business was split off and its value can't be
   worked out. Better a late safety sale than a false one.
 - **Limits:** dividends arrive on the ex-date (really weeks later) and before tax. Rights issues aren't offered.
+
+### Goals are followed, against the plan they started with
+- **Chosen:** starting a goal keeps its plan. Each update is one line (day, put in, worth), and the page says ahead, on course or
+  behind, splits the gap into what was put in and what the market did, and shows what would close it.
+- **What counts as on course:** between the path at the planning rates and the path with returns 2% a year lower, give or take one
+  monthly payment. Under 60 days it is too early to tell.
+- **The path follows the planned mix down to bonds**, so following asks for 3 to 12% more a month than the goal's card, which uses
+  today's mix until the end. With one flat rate, someone doing everything right would drift behind in the last years. The card keeps its figure
+  because the classic page and An amount use it too; the start sheet explains the difference. *Needs the owner:* whether
+  `plan()` should count the move to bonds everywhere.
+- **Other options:** compare with the target in a straight line, which calls every early year a failure; update the value by itself
+  from Check-up, which can't know what was put in; or send reminders.
+- **Why:** a goal nobody looks at again teaches nothing, and a beginner who reads a fall as a mistake sells. Keeping the two causes apart
+  shows which one is theirs to change.
+- **Limits:** money put in between two updates is spread evenly over the months, because the days aren't known. Tax and fund costs are left out.
+- **To undo:** take the followed view off the page; the saved `track` does no harm where it isn't shown.
