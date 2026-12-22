@@ -1,8 +1,9 @@
 """
 Would the StockSense score, and the screens behind "Fits my profile", have helped?
 
-    python -m stocksense track-record --check     # what can be rebuilt, before any return is looked at
-    python -m stocksense track-record             # the study; prints the tables of the report
+    python -m stocksense track-record             # about five minutes; prints the tables of the report
+
+What came of it: ml/reports/score-track-record-2026-12.md. F2 below failed, so the site shows no page on it.
 
 The study rebuilds the published score (blend.py on scoring.py, not a copy) on past dates from what had
 been filed by then, and measures the total return that followed. Everything below was fixed, and
@@ -44,7 +45,6 @@ from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
-from datetime import date
 
 import duckdb
 import numpy as np
@@ -53,7 +53,7 @@ import pandas as pd
 from . import benchmarks as bm
 from . import blend, events, filing_metrics, insolvency
 from .lake import Lake
-from .scoring import WEIGHTS
+from .scoring import WEIGHTS, metric_score
 
 FIRST = pd.Timestamp("2012-06-30")
 YEARS = (1, 3)
@@ -75,6 +75,11 @@ RESAMPLES, SEED = 5000, 7
 SCREENS = {"conservative": (100_000, 60), "moderate": (30_000, 55), "aggressive": (5_000, 50)}
 CAPS = {"conservative": ("large",), "moderate": ("large", "mid"), "aggressive": ("large", "mid", "small")}
 SHOWN = 12
+# Mistakes in the lake found by reading every one-day move beyond −40% and +45% and every dividend over a fifth of the
+# price: a demerger it skipped, a split it couldn't read ("Fv Splt Frm Rs 10 To Rs 2"), and "Rs.0125" read as ₹125.
+MISSED = {("ADANIENT", "2015-06-03"): 637.0 / 109.8, ("ICIL", "2016-11-11"): 5.0}
+NOT_PAID = {("GENESYS", "2019-09-18")}
+BIG_DIVIDEND = 0.2          # of the price: kept as cash from then on, not put back into what little is left
 SIZES = (("largest 100", 1, 100), ("101 to 250", 101, 250), ("251 to 500", 251, 500), ("smaller", 501, 10**6))
 
 
@@ -181,6 +186,19 @@ class Prices:
     index: pd.Series        # the market with dividends
 
 
+def total_return(df: pd.DataFrame) -> pd.Series:
+    """What ₹1 at each share's first close became: price changes with splits taken out, and dividends put back in on
+    the ex-date. A dividend over BIG_DIVIDEND of the price stays as cash. Rows are in order of symbol and date."""
+    adjusted = df["close"] / df["factor"]
+    grew = ((adjusted + df["dividend"] / df["factor"]) / adjusted.groupby(df["symbol"], sort=False).shift(1)).fillna(1.0)
+    total = grew.groupby(df["symbol"], sort=False).cumprod()
+    for at in df.index[df["dividend"] > BIG_DIVIDEND * df["close"]]:
+        later = df.index[(df["symbol"] == df.at[at, "symbol"]) & (df["date"] >= df.at[at, "date"])]
+        value, in_shares = total[at], df.at[at, "close"] / (df.at[at, "close"] + df.at[at, "dividend"])
+        total[later] = value * (1 - in_shares) + total[later] * in_shares
+    return total
+
+
 def load_prices(lake: Lake) -> Prices:
     root = lake.clean.as_posix()
     with duckdb.connect() as con:
@@ -206,10 +224,12 @@ def load_prices(lake: Lake) -> Prices:
         idx = con.execute(f"""select date, close, div_yield from read_parquet('{root}/index_prices/*/*.parquet', hive_partitioning = true,
                               union_by_name = true) where index in {INDEX} and close > 0 order by date""").df()
     df["date"] = pd.to_datetime(df["date"])
+    for (symbol, day), multiple in MISSED.items():
+        df.loc[(df["symbol"] == symbol) & (df["date"] < day), "factor"] *= multiple
+    for symbol, day in NOT_PAID:
+        df.loc[(df["symbol"] == symbol) & (df["date"] == day), "dividend"] = 0.0
+    df["total"] = total_return(df)
     g = df.groupby("symbol", sort=False)
-    adjusted = df["close"] / df["factor"]
-    grew = (adjusted + df["dividend"] / df["factor"]) / adjusted.groupby(df["symbol"], sort=False).shift(1)
-    df["total"] = grew.fillna(1.0).groupby(df["symbol"], sort=False).cumprod()
     wide = lambda c: df.pivot(index="date", columns="symbol", values=c)  # noqa: E731
     idx["date"] = pd.to_datetime(idx["date"])
     idx = idx.drop_duplicates("date", keep="last").set_index("date")
@@ -218,11 +238,11 @@ def load_prices(lake: Lake) -> Prices:
                   last_day=g["date"].last(), last_series=g["series"].last(), index=(1 + grew).cumprod())
 
 
-def tradable(p: Prices, day: pd.Timestamp) -> list[str]:
+def tradable(p: Prices, day: pd.Timestamp, min_turnover: float = MIN_TURNOVER) -> list[str]:
     w = p.turnover.loc[:day].iloc[-WINDOW:]
     often = w.notna().sum() >= MIN_DAYS_TRADED * len(w)
     recent = w.iloc[-5:].notna().any()
-    return list(w.columns[often & recent & (w.median() >= MIN_TURNOVER)])
+    return list(w.columns[often & recent & (w.median() >= min_turnover)])
 
 
 def path(p: Prices, symbols: list[str], day: pd.Timestamp, years: int, broke: set[str], all_lost: bool = False) -> pd.DataFrame:
@@ -270,6 +290,86 @@ def verdict(spreads: np.ndarray, block: int) -> str:
     if lo > 0 and (spreads > 0).mean() >= 2 / 3:
         return "helped"
     return "hurt" if hi < 0 and (spreads < 0).mean() >= 2 / 3 else "no clear difference"
+
+
+# ── what followed ───────────────────────────────────────────────────────────
+
+def _group(name: str, grid: pd.DataFrame, symbols: list[str]) -> dict | None:
+    """What an equal split over `symbols` did: `grid` is ₹1 in each share, day by day."""
+    if len(symbols) < MIN_GROUP:
+        return None
+    g = grid[symbols]
+    end, line = g.iloc[-1] - 1, g.mean(axis=1)
+    return {"group": name, "companies": len(symbols), "average": float(end.mean()), "middle": float(end.median()),
+            "lost": float((end < 0).mean()), "halved": float((end <= -0.5).mean()), "worst_fall": float((line / line.cummax() - 1).min())}
+
+
+def outcomes(scores: pd.DataFrame, p: Prices, years: int, broke: set[str], flagged: dict[pd.Timestamp, set[str]] | None = None,
+             min_turnover: float = MIN_TURNOVER, all_lost: bool = False, column: str = "stand_in") -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(groups per date, shares per date) for one holding period: the bands, sizes and screens, and everything that could be traded."""
+    last = p.total.index[-1]
+    groups, shares = [], []
+    for d in dates_until(last, years):
+        day = scores[(scores["date"] == d) & scores["tradable"] & scores[column].notna()].copy()
+        could = tradable(p, d, min_turnover)
+        day = day[day["symbol"].isin(could)]
+        if len(day) < MIN_SCORED:
+            continue
+        grid = path(p, could, d, years, broke, all_lost)
+        end = grid.iloc[-1] - 1
+        market = p.index.loc[grid.index[0]:grid.index[-1]]
+        day["band"], day["rank"] = day[column].map(band), day["market_cap"].rank(ascending=False)
+        gone = [s for s in could if p.last_day[s] < last - pd.Timedelta(days=30)]
+        named: dict[str, list[str]] = {"all": could, "scored": list(day["symbol"]), "gone": gone}
+        named |= {b: list(day.loc[day["band"] == b, "symbol"]) for b in BANDS}
+        for size, lo, hi in SIZES:
+            at = day[day["rank"].between(lo, hi)]
+            named[size] = list(at["symbol"])
+            named |= {f"{b}, {size}": list(at.loc[at["band"] == b, "symbol"]) for b in BANDS}
+        if flagged is not None:
+            for name, (cap, least) in SCREENS.items():
+                passing = day[(day["market_cap"] >= cap) & (day[column] >= least) & ~day["symbol"].isin(flagged[d])]
+                same_size = day[day["market_cap"] >= cap]
+                named |= {name: list(passing["symbol"]), f"{name}, shown": shown(passing, name, column), f"{name}, size only": list(same_size["symbol"])}
+        index = float(market.iloc[-1] / market.iloc[0] - 1)
+        rows = [g for name, symbols in named.items() if (g := _group(name, grid, symbols))]
+        index_fall = float((market / market.cummax() - 1).min())
+        groups += [{"date": d, **g, "index": index, "index_fall": index_fall, "middle_share": float(end[could].median())} for g in rows]
+        day["return"] = day["symbol"].map(end)
+        shares.append(day)
+        shares.append(pd.DataFrame({"date": d, "symbol": gone, "band": "gone", "return": end[gone].to_numpy()}))
+    return pd.DataFrame(groups), pd.concat(shares, ignore_index=True)
+
+
+def spread(groups: pd.DataFrame, a: str, b: str, what: str = "average") -> pd.Series:
+    """Group a minus group b (a name, or a column such as "index"), date by date, where both exist."""
+    wide = groups.pivot(index="date", columns="group", values=what)
+    other = groups.groupby("date")[b].first() if b in ("index", "middle_share") else wide[b]
+    return (wide[a] - other).dropna()
+
+
+def compare(diff: pd.Series, years: int) -> dict:
+    """The average difference with its interval, how often it was above zero, and the word for it."""
+    v, block = diff.to_numpy(), 2 * years
+    if len(v) < 2 * block:
+        return {"dates": len(v), "difference": float(v.mean()) if len(v) else None, "low": None, "high": None, "ahead": None, "word": "too few dates"}
+    lo, hi = interval(v, block)
+    return {"dates": len(v), "difference": float(v.mean()), "low": lo, "high": hi, "ahead": float((v > 0).mean()), "word": verdict(v, block)}
+
+
+def bounds(shares: pd.DataFrame) -> dict:
+    """F2: Strong minus Weak with every departed share counted as Strong, then as Weak."""
+    out = {}
+    for name, to in (("as Strong", "Strong"), ("as Weak", "Weak")):
+        b = shares.assign(band=shares["band"].replace("gone", to)).groupby(["date", "band"])["return"].mean().unstack()
+        out[name] = float((b["Strong"] - b["Weak"]).mean())
+    return out
+
+
+def orderings(shares: pd.DataFrame, column: str = "stand_in") -> pd.Series:
+    """Rank correlation of score and return among scored companies, per date."""
+    s = shares.dropna(subset=[column])
+    return s.groupby("date").apply(lambda g: rank_corr(g[column], g["return"]), include_groups=False)
 
 
 # ── putting it together ─────────────────────────────────────────────────────
@@ -371,5 +471,90 @@ def sectors_now() -> dict[str, str]:
     return found
 
 
-def today_or(last: date | None, p: Prices) -> pd.Timestamp:
-    return pd.Timestamp(last) if last else p.total.index[-1]
+def fixed_curves(scores: pd.DataFrame) -> pd.Series:
+    """The stand-in from scoring.py's curves alone, without the comparison with peers."""
+    columns = {"pe": "pe_ratio", "margin": "net_margin", "promoter": "promoter_holding", "cagr": "revenue_cagr_3yr"}
+    points = pd.DataFrame({k: [metric_score(k, v, s) if pd.notna(v) else np.nan for v, s in zip(scores[c], scores["sector"])]
+                           for k, c in columns.items()}, index=scores.index)
+    weights = points.notna() * pd.Series(WEIGHTS)[list(columns)]
+    return ((points * weights).sum(axis=1) / weights.sum(axis=1)).round().where(scores["stand_in"].notna())
+
+
+def hindsight(scores: pd.DataFrame, shares: pd.DataFrame) -> pd.DataFrame:
+    """The same shares and returns with the score each company had a year LATER: a check that the test can see a link
+    when there is one, since a year's results do move a price."""
+    later = scores[["date", "symbol", "stand_in"]].dropna()
+    later = later.assign(date=later["date"] - pd.DateOffset(years=1) + pd.offsets.MonthEnd(0))
+    out = shares.drop(columns=["stand_in", "band"]).merge(later, on=["date", "symbol"])
+    out = out[out.groupby("date")["symbol"].transform("count") >= MIN_SCORED]
+    return out.assign(band=out["stand_in"].map(band))
+
+
+def _words(c: dict) -> str:
+    if c["low"] is None:
+        return f"{c['difference'] * 100:+.1f} over {c['dates']} dates | too few dates | |" if c["difference"] is not None else "no dates | | |"
+    return (f"{c['difference'] * 100:+.1f} | {c['low'] * 100:+.1f} to {c['high'] * 100:+.1f} | {c['ahead'] * 100:.0f}% of {c['dates']} | {c['word']}")
+
+
+def _band_gap(shares: pd.DataFrame) -> pd.Series:
+    w = shares[shares["band"].isin(BANDS)].groupby(["date", "band"])["return"].mean().unstack()
+    return (w["Strong"] - w["Weak"]).dropna()
+
+
+def tables(scores: pd.DataFrame, p: Prices, flagged: dict[pd.Timestamp, set[str]], broke: set[str]) -> str:
+    """Every table of the report, as Markdown. Percentages; differences in percentage points."""
+    last, out = p.total.index[-1], []
+    md = lambda head, rows: "\n".join(["| " + " | ".join(head) + " |", "|" + "---|" * len(head), *rows, ""])  # noqa: E731
+    pc = lambda v: "" if pd.isna(v) else f"{v * 100:.0f}"  # noqa: E731
+    out += ["## What could be scored", md(["Date", "Could be traded", "Scored", "Left the exchange since", "…of those, scored", "With the full score"],
+            [f"| {r.date.date()} | {r.tradable} | {r.scored} | {r.gone_since} | {r.gone_scored} | {r.full_score} |" for r in coverage(scores, p, last).itertuples()])]
+    out += ["## The stand-in beside the full score", md(["Date", "Companies", "Rank correlation", "Same band", "Middle gap"],
+            [f"| {r.date.date()} | {r.companies} | {r.rank:.2f} | {pc(r.same_band)}% | {r.middle_gap:.0f} |" for r in closeness(scores).itertuples()])]
+    for years in YEARS:
+        g, shares = outcomes(scores, p, years, broke, flagged)
+        out.append(f"## {years} year{'s' if years > 1 else ''}: {g['date'].nunique()} dates, {g['date'].min().date()} to {g['date'].max().date()}")
+        means = g.groupby("group").agg(dates=("date", "nunique"), companies=("companies", "mean"), average=("average", "mean"), middle=("middle", "mean"),
+                                       lost=("lost", "mean"), halved=("halved", "mean"), fall=("worst_fall", "mean"), worst=("worst_fall", "min"))
+        names = [*BANDS, "scored", "gone", "all", *(n for k in SCREENS for n in (k, f"{k}, shown", f"{k}, size only"))]
+        out.append(md(["Group", "Dates", "Companies a date", "Average", "Middle share", "Lost money", "Lost half", "Usual worst fall", "Deepest fall"],
+                      [f"| {n} | {r.dates} | {r.companies:.0f} | {pc(r.average)} | {pc(r.middle)} | {pc(r.lost)} | {pc(r.halved)} | {pc(r.fall)} | {pc(r.worst)} |"
+                       for n, r in means.reindex(names).dropna(how="all").iterrows()]))
+        first = g.groupby("date")[["index", "index_fall", "middle_share"]].first()
+        out.append(f"NIFTY 500 with dividends: {pc(first['index'].mean())} on average, usual worst fall {pc(first['index_fall'].mean())}, deepest {pc(first['index_fall'].min())}.\n")
+        lines = [("Strong − Weak, average", spread(g, "Strong", "Weak")), ("Strong − Weak, middle share", spread(g, "Strong", "Weak", "middle")),
+                 ("Strong − Weak, share that lost money", spread(g, "Strong", "Weak", "lost")), ("Strong − Weak, share that lost half", spread(g, "Strong", "Weak", "halved"))]
+        lines += [(f"Strong − Weak, {z}", spread(g, f"Strong, {z}", f"Weak, {z}")) for z, _, _ in SIZES]
+        lines += [(f"{n} − NIFTY 500", spread(g, n, "index")) for n in (*BANDS, *SCREENS)]
+        lines += [(f"{n} − middle share of all", spread(g, n, "middle_share")) for n in (*BANDS, *SCREENS)]
+        lines += [(f"{n} − companies of its size", spread(g, n, f"{n}, size only")) for n in SCREENS]
+        lines += [("Rank correlation × 100, score and return", orderings(shares))]
+        liquid, liquid_shares = outcomes(scores, p, years, broke, min_turnover=1e7)
+        curves, _ = outcomes(scores.assign(fixed=fixed_curves(scores)), p, years, broke, column="fixed")
+        later = hindsight(scores, shares)
+        recent = spread(g, "Strong", "Weak")
+        lines += [("Also: ₹1 crore a day", spread(liquid, "Strong", "Weak")), ("Also: from June 2019", recent[recent.index >= "2019-06-01"]),
+                  ("Also: fixed curves alone", spread(curves, "Strong", "Weak")), ("Check: next year's score", _band_gap(later)),
+                  ("Check: next year's score, rank correlation × 100", orderings(later))]
+        out.append(md(["What", "Points", "95% interval", "Above zero", "Word"], [f"| {n} | {_words(compare(d, years))} |" for n, d in lines]))
+        for name, some in (("All dates", shares), ("₹1 crore a day", liquid_shares), ("From June 2019", shares[shares["date"] >= "2019-06-01"])):
+            b = bounds(some)
+            out.append(f"{name}: with departed shares {', '.join(f'{k} {v * 100:+.1f}' for k, v in b.items())}.\n")
+        _, lost = outcomes(scores, p, years, broke, all_lost=True)
+        out.append(f"Departed shares worth nothing: {', '.join(f'{k} {v * 100:+.1f}' for k, v in bounds(lost).items())}.\n")
+        w = g.pivot(index="date", columns="group", values="average")
+        n = g.pivot(index="date", columns="group", values="companies")
+        out.append(md(["Bought", "Strong", "Fair", "Weak", "NIFTY 500", "Middle share", "Strong / Weak companies"],
+                      [f"| {d.date()} | {pc(w.at[d, 'Strong'])} | {pc(w.at[d, 'Fair'])} | {pc(w.at[d, 'Weak'])} | {pc(first.at[d, 'index'])} | {pc(first.at[d, 'middle_share'])} "
+                       f"| {n.at[d, 'Strong']:.0f} / {n.at[d, 'Weak']:.0f} |" for d in w.index]))
+    full, _ = outcomes(scores, p, 1, broke, column="full")
+    out += ["## The full score, one year", md(["Bought", "Band", "Companies", "Average", "Middle share", "Lost money"],
+            [f"| {r.date.date()} | {r.group} | {r.companies} | {r.average * 100:.1f} | {r.middle * 100:.1f} | {pc(r.lost)} |" for r in full.itertuples() if r.group in BANDS])]
+    return "\n".join(out)
+
+
+def run(lake: Lake, sectors: dict[str, str] | None = None) -> str:
+    p = load_prices(lake)
+    last = p.total.index[-1]
+    days = sorted({*dates_until(last, min(YEARS)), *(d for d in pd.date_range("2025-06-30", last, freq="6ME")), last})
+    scores = rebuild(load_inputs(lake, sectors or sectors_now()), p, days)
+    return tables(scores, p, red_flagged(lake, days), insolvent(lake))
