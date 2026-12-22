@@ -87,6 +87,9 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
         {lesson.id === 'mistakes' ? (
           <p className="cp-links">Would you sell in a fall? <Link className="cp-link" href={pageHref('crash', fromLessonQuery(lesson.id))}>Live through a real one</Link>, one decision at a time.</p>
         ) : null}
+        {lesson.id === 'tips' ? (
+          <p className="cp-links">Got a tip right now? <Link className="cp-link" href={pageHref('tip', fromLessonQuery(lesson.id))}>Check it step by step</Link>.</p>
+        ) : null}
 
         <Quiz lesson={lesson} progress={progress} onResult={c => result(lesson.id, c)} />
 

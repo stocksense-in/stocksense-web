@@ -10,6 +10,7 @@ import { COMPANY_TABS, companyFromParams, companyHref, type CompanyTab } from '@
 import { sizing } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { themeHref } from '@/lib/themes';
+import { tipHref } from '@/lib/tipCheck';
 import { useWatchlist } from '@/lib/watchlist';
 import { openSearch } from '../shell/Search';
 import { PageHeader } from '../shell/Shell';
@@ -152,6 +153,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
         </div>
         {alerts.length ? <Recent alerts={alerts} /> : null}
         <CompanyDates symbol={symbol} />
+        <p className="nx-note">Did someone tell you to buy it? <Link href={tipHref(symbol)} className="nx-text-link">Check the tip</Link> first.</p>
         <Tabs name="company" label={`More about ${name}`} tabs={COMPANY_TABS.filter(t => has[t.id])} value={shown} onChange={setTab} />
         <TabPanel name="company" value={shown}>
           {shown === 'score' ? <ScorePanel score={score} /> : null}
