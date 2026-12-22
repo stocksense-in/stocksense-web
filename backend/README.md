@@ -141,6 +141,7 @@ Without Docker: `pip install -r requirements.txt` then
 | `python -m stocksense ingest-fno` | NSE futures & options end-of-day file, 2010 → today: every contract plus a per-underlying summary (OI, put/call ratios, max-OI strikes) | Daily, after ~19:00 IST |
 | `python -m stocksense ingest-filings` | NSE corporate announcements and insider trades since 2015 (monthly windows; the latest two months refetched), plus today's FII/DII cash flows | Daily |
 | `python -m stocksense ingest-results` | Quarterly P&L history since 2005 from NSE filings (`--top N` largest companies, or `--symbols`); resumable | Weekly / after results season |
+| `python -m stocksense ingest-insider` | Insider trades since May 2026 from NSE's XBRL filings: what is new, then a rebuild (`--build-only`: rebuild from the saved files, no requests) | Daily, inside `ingest-filings` |
 | `python -m stocksense filings TCS` | A company's latest announcements and insider trades from the lake (`--since`, `--limit`) | Ad hoc |
 | `python -m stocksense ask TCS "question" --reports --answer` | A written answer from the filing with its quote and page, by a language model on the engine PC (`llm.py`). Off unless `STOCKSENSE_FILINGS_ANSWERS=on`: too many are wrong when the filing doesn't have the answer (`ml/reports/filings-answers-2026-12-22.md`) | Ad hoc |
 | `python -m stocksense concall-summaries --largest 50` | The latest earnings calls in 3 to 5 sentences, each with its quotes and pages, kept in the lake. `concalls-export` adds them only with `STOCKSENSE_CALL_SUMMARIES=on`, off until they pass their check (`ml/reports/concall-summaries-2026-12-22.md`) | After results season |
@@ -413,9 +414,10 @@ table).
 | `insider_trades` | SEBI PIT disclosures: person, role, buy/sell, mode (market, ESOP, …), quantity, value, holdings before/after | disclosure date — when the market could know |
 | `fii_dii` | Provisional FII and DII cash-market buy / sell / net, ₹ crore | trading date |
 
-- **Known gaps.** Insider trades run from Nov 2015 (SEBI's PIT regulations) to 2 May 2026;
-  NSE's endpoint returns nothing after that (a change on NSE's side; `check-lake` reports
-  the last date). Yearly insider counts fall from ~58k (2018) to ~14k (2025) as disclosure
+- **Known gaps.** Insider trades run from Nov 2015 (SEBI's PIT regulations): to 2 May 2026
+  from NSE's old endpoint, and from 3 May 2026 from the XBRL filings that replaced it
+  (`ingest-insider`, part of `ingest-filings`). `check-lake` fails when the newest is over
+  10 days old. Yearly insider counts fall from ~58k (2018) to ~14k (2025) as disclosure
   rules changed, so don't compare volumes across years naively. FII/DII history starts the day this
   job first ran, because NSE serves only the latest day. **Bulk and block deals** aren't
   ingested: NSE's historical deals API answers 503 outside a browser session (bot
@@ -536,7 +538,8 @@ stocksense/
     yahoo_history.py full daily history of global macro series (crude, gold, rupee, US markets)
     gdelt.py         GDELT 1.0 daily event files → daily aggregates and salient events
     fno_bhavcopy.py  NSE F&O bhavcopy (both formats) and the per-underlying summary
-    nse_filings.py   NSE announcements, insider trades (PIT) and FII/DII flows
+    nse_filings.py   NSE announcements, insider trades (PIT, to May 2026) and FII/DII flows
+    nse_insider_xbrl.py  insider trades since May 2026 (PIT filings in XBRL)
     nse_results.py   NSE quarterly results (P&L) 2005 → Dec 2024, old and new formats
     nse_integrated.py  quarterly results from Mar 2025 (SEBI integrated filing, XBRL)
     nse_shareholding.py  shareholding patterns (promoter %) and promoter pledges

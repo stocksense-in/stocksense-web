@@ -319,7 +319,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **New daily file:** `trading.json` (rupees traded, moves beside the NIFTY 500, worst fall, these counts), served at `/stocks/{symbol}/trading`.
 - **Careful with:** the lines we draw ourselves (₹1 crore a day is little traded, a tenth of a day's trading can be sold quietly). The page says they
   are ours. The month-ends overlap, so 17,900 cases aren't 17,900 separate events, and the page calls them counts, not chances.
-- **Limits:** only NSE's main board. No list of shares under extra watch (ASM, GSM), no bulk deals, and insider trades end in May 2026.
+- **Limits:** only NSE's main board. No list of shares under extra watch (ASM, GSM), no bulk deals. Insider trades ended in May 2026 when this was written; see 34.
   A company that stopped trading counts at its last price, which flatters it. Results that newer ones should have replaced are called old, as with Gensol.
 - **Undo:** take `tip` out of `lib/nav.ts` and the two links to it. Nothing is saved in the browser.
 
@@ -339,6 +339,19 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **A saved holding keeps the direct plan's code** and a mark for regular. Lists saved before stay direct plans, and a button puts a wrong one right.
 - **Limits:** growth options only, since dividend options pay part of the return out. The gap is the whole difference in cost, most of it commission. The 10 and
   20-year figures are estimates at the goal planner's rates. Practice and goals still use direct plans only.
+
+### 34. Insider trades come from the filings again, and a value that can't be right is estimated
+- **Chosen:** since May 2026 NSE takes these disclosures as XBRL files at a new address, and its old one answers with nothing. We read the files. The old
+  rows stay as they were, and the new ones use the same columns and words.
+- **"Promoter and Director" counts as Promoters.** The old feed gave each person one role, and the new form lets a company tick both.
+- **A value typed wrong** (in lakh, per share, a "1") is checked against the number of shares times that day's price, for trades on the market only.
+  If a unit explains it, it is put right. If not, and the holdings before and after confirm the number of shares, shares times price stands in. Otherwise it is left blank.
+  `value_filed` keeps what the company typed and `value_check` says what was done.
+- **Other options:** leaving out every such trade, which would show a large sale as nothing, or keeping the typed figure, which is what the old rows do.
+- **A revision** names no original we can look up, so it replaces the earlier filing by the same people that agrees on at least five of nine figures. The
+  same form sent twice counts once.
+- **So it can't go quiet again:** the nightly checks fail when the newest insider trade is over 10 days old. Since 2019 the longest gap was 4 days.
+- **Undo:** delete the days from 3 May 2026 in `clean/insider_trades` and take `ingest_insider` out of `run_insider`.
 
 ### 35. The score says what it can't do, right where it is shown
 - **Chosen:** the stock page and the stocks list now say that the score describes the company's figures today, and that a test on past years couldn't show
