@@ -28,6 +28,7 @@ const PAGES: Record<Page, PageView> = {
   checkup: dynamic(() => import('./pages/CheckupPage').then(m => m.CheckupPage)),
   compare: dynamic(() => import('./pages/ComparePage').then(m => m.ComparePage)),
   changes: dynamic(() => import('./pages/ChangesPage').then(m => m.ChangesPage)),
+  tip: dynamic(() => import('./pages/TipPage').then(m => m.TipPage)),
   themes: dynamic(() => import('./pages/ThemesPage').then(m => m.ThemesPage)),
   crash: dynamic(() => import('./pages/CrashPage').then(m => m.CrashPage)),
   order: dynamic(() => import('./pages/FirstOrderPage').then(m => m.FirstOrderPage)),

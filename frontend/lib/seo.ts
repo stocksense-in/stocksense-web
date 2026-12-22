@@ -41,6 +41,8 @@ export const ROUTES: Route[] = [
     description: 'Size, profit, growth, debt, price and owners of two or three companies in plain words, their prices over the same dates, and seven questions to ask before buying.', priority: 0.6 },
   { path: '/themes', title: 'Themes: niche stocks explained, from their own filings',
     description: 'Defence, railways, power equipment, solar, electric vehicles, water and more: what each is, what usually goes wrong, and the listed companies whose own filings show they work in it.', priority: 0.7 },
+  { path: '/tip-check', title: 'Got a stock tip? Check it before you act',
+    description: 'Someone told you to buy a share. See which signs in the message matter, how much of the share is really traded, how far its price has already moved, and how often a target like that was reached.', priority: 0.8 },
   { path: '/what-changed', title: 'What changed for the shares and funds you hold',
     description: 'Results, dividend dates, stake changes and filings for the companies you own, practise with or watch, in plain words, with what each usually means for an owner.', priority: 0.4 },
   { path: '/ipo', title: 'IPO analyser: prospectus red flags before you apply',

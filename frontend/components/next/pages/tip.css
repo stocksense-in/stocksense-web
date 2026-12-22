@@ -1,0 +1,39 @@
+/* Check a tip. Scoped like app/next.css; its tokens and parts come from there. */
+[data-ui="next"] {
+  .tp { --nx-gap: var(--nx-5); max-width: 860px; }
+  .tp-gap { margin-top: var(--nx-3); }
+  .tp-form { display: grid; gap: var(--nx-5); }
+  .tp-find { display: grid; grid-template-columns: minmax(0, 480px) auto; gap: var(--nx-3); align-items: start; .nx-chip { margin-top: 32px; justify-self: start; } }
+  .tp-hint { margin-left: var(--nx-2); font-weight: 400; color: var(--nx-ink-3); }
+  .tp-chips { display: flex; flex-wrap: wrap; gap: var(--nx-2); margin-top: var(--nx-2); .nx-chip { max-width: 100%; white-space: normal; text-align: left; } }
+  .tp-target { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--nx-4); max-width: 560px; }
+  .tp-chosen { display: flex; align-items: center; justify-content: space-between; gap: var(--nx-4); padding-bottom: var(--nx-4); border-bottom: 1px solid var(--nx-line); > div { min-width: 0; } .nx-btn { flex-shrink: 0; } }
+  .tp-name { font-size: var(--nx-t-lg); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+  .tp-signs li { padding: var(--nx-3) 0; }
+  .tp :is(.tp-signs, .tp-places, .tp-topic, .tp-end) :is(h3, h4) { font-size: var(--nx-t-md); }
+  .tp-signs p, .tp-topic li p { max-width: 68ch; margin-top: 2px; color: var(--nx-ink-2); text-wrap: pretty; overflow-wrap: anywhere; }
+  .tp-places { margin-top: var(--nx-3); padding-top: var(--nx-4); border-top: 1px solid var(--nx-line-strong); ul { display: grid; gap: var(--nx-3); margin-top: var(--nx-2); } li { display: grid; justify-items: start; } span:not(.nx-sr) { font-size: var(--nx-t-sm); color: var(--nx-ink-2); max-width: 68ch; } }
+  .tp-prose p + p { margin-top: var(--nx-3); }
+
+  .tp-topic { margin-top: var(--nx-5); > h3 { padding-bottom: var(--nx-2); border-bottom: 1px solid var(--nx-line-strong); color: var(--nx-ink-3); font-size: var(--nx-t-sm); font-weight: 500; } > ul > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--nx-4); align-items: start; padding: var(--nx-4) 0; } }
+  .tp .tp-topic > h3 { font-size: var(--nx-t-sm); }
+  .tp-links { display: grid; gap: var(--nx-2); margin-top: var(--nx-2); font-size: var(--nx-t-sm); li { display: grid; justify-items: start; overflow-wrap: anywhere; } }
+  .tp-more { margin-top: var(--nx-3); }
+  .tp-say { font-size: var(--nx-t-lg); line-height: 1.45; text-wrap: pretty; }
+  .tp .nx-prose + .nx-stats { margin-top: var(--nx-4); }
+
+  .tp-end { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--nx-5) var(--nx-6); margin: var(--nx-4) 0 var(--nx-5); ul { display: grid; gap: var(--nx-2); margin-top: var(--nx-2); } li { display: flex; gap: var(--nx-2); text-wrap: pretty; overflow-wrap: anywhere; } li > span { min-width: 0; } svg { flex-shrink: 0; margin-top: 4px; color: var(--nx-ink-3); } > :only-child { grid-column: 1 / -1; } }
+  .tp-next { display: grid; gap: var(--nx-2); margin: var(--nx-2) 0 var(--nx-4); max-width: 68ch; color: var(--nx-ink-2); strong { color: var(--nx-ink); font-weight: 600; } }
+  .tp-actions { flex-wrap: wrap; }
+
+  @media (max-width: 767px) {
+    .tp { --nx-gap: var(--nx-4); }
+    .tp-find, .tp-end { grid-template-columns: minmax(0, 1fr); }
+    .tp-find .nx-chip { margin-top: 0; justify-self: start; }
+    .tp-form :is(.nx-chip, .nx-btn) { min-height: 44px; }
+    .tp-form .nx-chip { padding-block: 6px; }
+    .tp-topic > ul > li { grid-template-columns: minmax(0, 1fr); gap: var(--nx-2); > .nx-badge { justify-self: start; } }
+    .tp-actions .nx-btn { flex: 1 1 100%; }
+  }
+}

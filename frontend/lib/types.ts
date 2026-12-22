@@ -3,6 +3,7 @@ export type Page =
   | 'crash'
   | 'order'
   | 'themes'
+  | 'tip'
   | 'analysis'
   | 'ipo'
   | 'paper'
