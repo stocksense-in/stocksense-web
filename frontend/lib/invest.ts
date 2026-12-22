@@ -166,3 +166,55 @@ export function yearsFor(h: Horizon): number {
 export function horizonFor(years: number): Horizon {
   return years >= 5 ? '5y' : years >= 3 ? '3y' : years >= 1 ? '1y' : '3m';
 }
+
+/** Shares `total` out in steps, in proportion to `values`, so the parts add up to exactly `total`
+ *  (the largest leftovers get the spare steps): whole percentages that make 100, SIPs in ₹100s. */
+export function apportion(values: number[], total: number, step = 1): number[] {
+  const all = values.reduce((a, v) => a + v, 0);
+  if (!(all > 0) || !(total > 0)) return values.map(() => 0);
+  const exact = values.map(v => (v / all) * total / step);
+  const out = exact.map(v => Math.floor(v + 1e-9));
+  let spare = Math.floor(total / step) - out.reduce((a, v) => a + v, 0);
+  const byLeftover = exact.map((v, i) => ({ i, left: v - out[i] })).sort((a, b) => b.left - a.left);
+  for (const { i } of byLeftover) if (spare-- > 0) out[i]++;
+  const parts = out.map(v => v * step);
+  const odd = total - parts.reduce((a, v) => a + v, 0); // total isn't a whole number of steps
+  if (odd > 0) parts[values.indexOf(Math.max(...values))] += odd;
+  return parts;
+}
+
+/** An estimate to three figures: a growth projection isn't known to the rupee. */
+export function roughly(v: number): number {
+  if (!(v > 0)) return 0;
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 2);
+  return Math.round(v / step) * step;
+}
+
+/** The whole plan in one sentence: what comes first, then what is invested and in what. */
+export function planSentence(p: { mode: Mode; slices: Slice[]; owes?: boolean }, money: (v: number) => string): string {
+  const per = p.mode === 'monthly' ? ' a month' : '';
+  const of = (...assets: Asset[]) => sum(p.slices.filter(s => assets.includes(s.asset)));
+  const first = of('emergency');
+  const invested = sum(p.slices) - first;
+  const parts = ([['shares', of('equity', 'stocks')], ['bonds', of('debt')], ['gold', of('gold')]] as const).filter(([, v]) => v > 0);
+  const listed = parts.map(([name, v]) => `${money(v)} in ${name}`);
+  const say = invested <= 0 ? 'All of this goes to your emergency fund for now. That’s the right first step.'
+    : first > 0 ? `Put ${money(first)}${per} aside for emergencies first, and invest ${money(invested)}${per}.`
+    : parts.length === 1 ? `Invest all ${money(invested)}${per} in ${parts[0][0]}.`
+    : `Invest ${money(invested)}${per}: ${listed.slice(0, -1).join(', ')} and ${listed[listed.length - 1]}.`;
+  return p.owes ? `Pay off your card or loan first. After that, ${say[0].toLowerCase()}${say.slice(1)}` : say;
+}
+
+/** Whole shares that fit in `budget` with their charges, and what is left over. Starts from the shares
+ *  given and gives up one at a time, cheapest first, when charges would push the total over. */
+export function basket(buys: { price: number; shares: number }[], budget: number, fee: (value: number) => number): { shares: number[]; cost: number; fees: number; left: number } {
+  const shares = buys.map(b => Math.max(0, Math.floor(b.shares)));
+  for (;;) {
+    const values = buys.map((b, i) => b.price * shares[i]);
+    const cost = values.reduce((a, v) => a + v, 0);
+    const fees = values.reduce((a, v) => a + (v > 0 ? fee(v) : 0), 0);
+    const held = buys.map((b, i) => ({ i, price: b.price })).filter(x => shares[x.i] > 0);
+    if (cost + fees <= budget || !held.length) return { shares, cost, fees, left: budget - cost - fees };
+    shares[held.reduce((a, b) => (b.price < a.price ? b : a)).i]--;
+  }
+}

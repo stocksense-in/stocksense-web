@@ -180,3 +180,62 @@ export function parse(raw: string | null): GoalsState | null {
 function round4(x: number): number {
   return Math.round(x * 10_000) / 10_000;
 }
+
+/** A monthly amount as people would set it up: to the nearest ₹100, never rounded away to nothing. */
+export function monthlySip(sip: number): number {
+  return sip > 0 ? Math.max(100, Math.round(sip / 100) * 100) : 0;
+}
+
+/** The order to fund goals in when there isn't enough for all: the emergency fund, then the soonest.
+ *  `needs` are the monthly amounts, in the order of `goals`; `gets` never adds up to more than `budget`. */
+export function fundInOrder(goals: Goal[], needs: number[], budget: number): { goal: Goal; need: number; gets: number }[] {
+  let left = Math.max(0, budget);
+  return goals.map((goal, i) => ({ goal, need: needs[i] ?? 0 }))
+    .sort((a, b) => Number(b.goal.kind === 'emergency') - Number(a.goal.kind === 'emergency') || a.goal.years - b.goal.years)
+    .map(x => {
+      const gets = Math.min(left, x.need);
+      left -= gets;
+      return { ...x, gets };
+    });
+}
+
+/** What a sum now and an amount a month reach at the planning rates, in today's rupees (as Goal.target
+ *  is), rounded down to ₹100 so the goal made from it asks for no more than was put in. */
+export function aimFor(lump: number, sip: number, years: number, risk: Risk): number {
+  const later = futureValue(sip, years, mixRate(mix(years, risk)), lump);
+  return Math.floor(later / futureCost(1, years) / 100) * 100;
+}
+
+/** A plan from the "An amount" page, to be kept as goals. */
+export interface PlanToSave {
+  emergency?: { target: number; saved: number; years: number };
+  invested?: { target: number; saved: number; years: number };
+  budget?: number; // a month; kept only when none is set yet
+}
+
+/** Adds the plan to the goals, updating an emergency fund that is already there. `id` is the goal to
+ *  open. Null when there is no room for it (MAX_GOALS). */
+export function savePlan(s: GoalsState, p: PlanToSave): { state: GoalsState; id: number } | null {
+  let state = s, id: number | null = null;
+  const add = (kind: GoalKind): number | null => {
+    const next = addGoal(state, kind);
+    if (next === state) return null;
+    const made = state.nextId;
+    state = next;
+    return made;
+  };
+  if (p.emergency) {
+    const { target, saved, years } = p.emergency;
+    const there = s.goals.find(g => g.kind === 'emergency');
+    id = there?.id ?? add('emergency');
+    if (id === null) return null;
+    state = updateGoal(state, id, { target, saved, years: there?.years ?? years });
+  }
+  if (p.invested) {
+    id = add('wealth');
+    if (id === null) return null;
+    state = updateGoal(state, id, p.invested);
+  }
+  if (id === null) return null;
+  return { state: p.budget && state.monthlyBudget === null ? { ...state, monthlyBudget: p.budget } : state, id };
+}
