@@ -2,7 +2,7 @@
 // The three forms of a goal being followed: starting, a new line of figures, and changing the plan.
 import { useState, type ReactNode } from 'react';
 import { futureCost, PLANNER, updateGoal, type Goal, type GoalsState, type Risk, type Track, type TrackUpdate } from '@/lib/goals';
-import { addMonths, changedElsewhere, claim, held, holdingKey, inTodaysMoney, latest, monthsBetween, ownerOf, plannedPut, replan, start, today } from '@/lib/goalTrack';
+import { addMonths, changedElsewhere, claim, held, currentKeys, holdingKey, inTodaysMoney, latest, monthsBetween, ownerOf, plannedPut, replan, start, today } from '@/lib/goalTrack';
 import { PATHS } from '@/lib/nav';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
@@ -74,7 +74,8 @@ export function UpdateSheet({ goal: g, state, own, onClose, onSave }: { goal: Fo
   const [on, setOn] = useState(now);
   const [put, setPut] = useState<number | null>(null);
   const [typed, setTyped] = useState<number | null | undefined>(undefined);
-  const [keys, setKeys] = useState(t.holds);
+  const [picked, setKeys] = useState(t.holds), keys = currentKeys(picked, own.state);
+  const others = state.goals.filter(x => x.id !== g.id).map(x => (x.track ? { ...x, track: { ...x.track, holds: currentKeys(x.track.holds, own.state) } } : x));
   const [tried, setTried] = useState(false);
   const mine = own.state?.holdings ?? [];
   const chosen = keys.filter(k => mine.some(h => holdingKey(h) === k));
@@ -106,7 +107,7 @@ export function UpdateSheet({ goal: g, state, own, onClose, onSave }: { goal: Fo
             {own.failed ? <ErrorState title="Some prices didn’t load" onRetry={own.retry}>You can type the value instead.</ErrorState> : null}
             <ul className="nx-list">
               {mine.map(h => {
-                const key = holdingKey(h), row = own.rows!.find(r => r.id === h.id), owner = ownerOf(state.goals.filter(x => x.id !== g.id), key);
+                const key = holdingKey(h), row = own.rows!.find(r => r.id === h.id), owner = ownerOf(others, key);
                 return (
                   <li key={key}>
                     <label>

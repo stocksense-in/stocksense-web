@@ -224,7 +224,19 @@ export function glide(t: Track, kind: GoalKind, now: string, p: Planner): Glide 
 
 // ── what they own ───────────────────────────────────────────────────────────
 
-export const holdingKey = (h: Holding): string => (h.kind === 'stock' ? `stock:${h.symbol}` : `fund:${h.code}`);
+const fundKey = (code: number | string, regular: boolean): string => `fund:${code}${regular ? '-R' : ''}`;
+/** A regular plan has a key of its own: someone can hold both plans of a fund, for different goals. */
+export const holdingKey = (h: Holding): string => (h.kind === 'stock' ? `stock:${h.symbol}` : fundKey(h.code, h.plan === 'regular'));
+/** A goal's keys as the list stands now: when a holding is put right from direct to regular, or back, the goal keeps it. */
+export function currentKeys(keys: string[], s: HoldingsState | null): string[] {
+  const have = new Set((s?.holdings ?? []).map(holdingKey));
+  return [...new Set(keys.map(k => {
+    const code = /^fund:(\d+)(-R)?$/.exec(k);
+    if (!code || have.has(k)) return k;
+    const twin = fundKey(code[1], !code[2]);
+    return have.has(twin) ? twin : k;
+  }))];
+}
 /** Practice shares are virtual money, so they can't pay for a real goal. */
 export const isReal = (h: Holding): boolean => h.kind !== 'stock' || h.from !== 'paper';
 export const realHoldings = (s: HoldingsState | null): Holding[] => s?.holdings.filter(isReal) ?? [];
@@ -241,7 +253,8 @@ export interface Held { value: number; invested: number; missing: string[]; mix:
 
 /** What the chosen real holdings are worth, what they cost, and their mix. `missing` have no price today. */
 export function held(s: HoldingsState | null, rows: Row[], keys: string[]): Held {
-  const ids = new Set(realHoldings(s).filter(h => keys.includes(holdingKey(h))).map(h => h.id));
+  const wanted = currentKeys(keys, s);
+  const ids = new Set(realHoldings(s).filter(h => wanted.includes(holdingKey(h))).map(h => h.id));
   const mine = rows.filter(r => ids.has(r.id));
   const priced = mine.filter(r => r.value !== null);
   const value = priced.reduce((a, r) => a + (r.value ?? 0), 0);
