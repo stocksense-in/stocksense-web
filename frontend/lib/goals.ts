@@ -12,7 +12,27 @@ export interface Goal {
   target: number;  // in today's rupees
   years: number;   // until the money is needed
   saved: number;   // already set aside for it
+  track?: Track;   // set once it is being followed (lib/goalTrack.ts); absent in goals saved before that
 }
+
+/** One line someone enters: what the goal's money was worth that day and everything put in until then. */
+export interface TrackUpdate { on: string; value: number; put: number }
+
+/** A plan being followed. It is fixed when it starts, so that later figures have something to be compared with. */
+export interface Track {
+  began: string;   // when they first started; stays when the plan is changed
+  from: string;    // the day this plan runs from
+  by: string;      // the day the money is needed
+  cost: number;    // what it will cost by then, in rupees of that day
+  lump: number;    // what the money was worth on `from`
+  put: number;     // what had been put in by `from`
+  sip: number;     // planned a month
+  risk: Risk;
+  seen: { target: number; years: number; saved: number }; // the goal's own fields at that point, to notice a change made elsewhere
+  updates: TrackUpdate[]; // oldest first, one a day
+  holds: string[]; // what they own that belongs to this goal: "fund:119551", "stock:TCS"
+}
+export const MAX_UPDATES = 240;
 
 export interface GoalsState { version: 1; goals: Goal[]; nextId: number; monthlyBudget: number | null }
 
@@ -30,6 +50,7 @@ export const INFLATION = 0.06;            // long-run consumer inflation in Indi
 export const RATES = { equity: 0.11, debt: 0.07, gold: 0.08 }; // planning rates a year
 export const LOWER_BY = 0.02;             // the "if returns are lower" case
 export const MAX_GOALS = 10;
+const RISK_IDS: readonly string[] = ['conservative', 'moderate', 'aggressive'] satisfies Risk[];
 
 export interface Mix { equity: number; debt: number; gold: number } // fractions adding to 1
 
@@ -50,6 +71,10 @@ export function mix(years: number, risk: Risk, kind?: GoalKind): Mix {
 export function mixRate(m: Mix, lowerBy = 0): number {
   return m.equity * (RATES.equity - lowerBy) + m.debt * (RATES.debt - lowerBy) + m.gold * (RATES.gold - lowerBy);
 }
+
+/** The planner's rules, for modules that follow a plan without repeating them. */
+export const PLANNER = { mix, mixRate, lowerBy: LOWER_BY, inflation: INFLATION };
+export type Planner = typeof PLANNER;
 
 /** What `today` rupees will cost in `years`. */
 export function futureCost(today: number, years: number, inflation = INFLATION): number {
@@ -168,13 +193,49 @@ export function parse(raw: string | null): GoalsState | null {
     const goals: Goal[] = v.goals
       .filter((g: Goal) => g && Number.isInteger(g.id) && KINDS.some(k => k.id === g.kind))
       .slice(0, MAX_GOALS)
-      .map((g: Goal) => clean({ id: g.id, kind: g.kind, name: g.name ?? '', target: +g.target, years: +g.years, saved: +g.saved }));
+      .map((g: Goal) => {
+        const track = parseTrack(g.track);
+        return clean({ id: g.id, kind: g.kind, name: g.name ?? '', target: +g.target, years: +g.years, saved: +g.saved, ...(track && { track }) });
+      });
+    // One holding belongs to one goal: the first that claims it.
+    const taken = new Set<string>();
+    for (const { track } of goals) {
+      if (!track) continue;
+      track.holds = track.holds.filter(k => !taken.has(k));
+      track.holds.forEach(k => taken.add(k));
+    }
     const nextId = Math.max(Number.isInteger(v.nextId) ? v.nextId : 1, ...goals.map(g => g.id + 1));
     const budget = Number.isFinite(v.monthlyBudget) && v.monthlyBudget > 0 ? v.monthlyBudget : null;
     return { version: 1, goals, nextId, monthlyBudget: budget };
   } catch {
     return null;
   }
+}
+
+const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
+const isRupees = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1e13;
+
+/** Updates in order, one a day (the last entered wins), the oldest dropped when there are too many. */
+export function tidyUpdates(updates: TrackUpdate[]): TrackUpdate[] {
+  const byDay = new Map(updates.map(u => [u.on, u]));
+  return [...byDay.values()].sort((a, b) => a.on.localeCompare(b.on)).slice(-MAX_UPDATES);
+}
+
+/** A saved plan being followed, or null when it can't be trusted: the goal itself still loads. */
+function parseTrack(v: unknown): Track | null {
+  if (!v || typeof v !== 'object') return null;
+  const t = v as Track;
+  if (!isDay(t.from) || !isDay(t.by) || t.by <= t.from || !RISK_IDS.includes(t.risk)) return null;
+  if (![t.cost, t.lump, t.put, t.sip].every(isRupees) || t.cost <= 0) return null;
+  const seen = t.seen;
+  if (!seen || ![seen.target, seen.years, seen.saved].every(isRupees)) return null;
+  const updates = (Array.isArray(t.updates) ? t.updates : [])
+    .filter(u => u && isDay(u.on) && isRupees(u.value) && isRupees(u.put)).map(u => ({ on: u.on, value: u.value, put: u.put }));
+  const holds = (Array.isArray(t.holds) ? t.holds : []).filter(k => typeof k === 'string' && /^(stock|fund):[A-Z0-9&_-]{1,20}$/.test(k));
+  return {
+    began: isDay(t.began) && t.began <= t.from ? t.began : t.from, from: t.from, by: t.by, cost: t.cost, lump: t.lump, put: t.put, sip: t.sip, risk: t.risk,
+    seen: { target: seen.target, years: seen.years, saved: seen.saved }, updates: tidyUpdates(updates), holds: [...new Set(holds)],
+  };
 }
 
 function round4(x: number): number {

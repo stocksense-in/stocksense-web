@@ -1,0 +1,270 @@
+// node --test lib/goalTrack.test.ts  (Node 23.6+ runs TypeScript directly)
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import type { HoldingsState, Row } from './checkup.ts';
+import {
+  addMonths, changedElsewhere, claim, course, enough, glide, headline, held, latest, monthsBetween, options, ownerOf, path, plannedPut, realHoldings,
+  reasons, replan, staleFor, start, sureness, today, willCost,
+} from './goalTrack.ts';
+import { addGoal, emptyState, futureCost, mixRate, parse, plan, PLANNER as P, updateGoal, type Goal, type GoalKind, type Track } from './goals.ts';
+
+const close = (a: number, b: number, tol = 1) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
+const money = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`;
+const goal = (kind: GoalKind, target: number, years: number, saved = 0): Goal => ({ id: 1, kind, name: 'A goal', target, years, saved });
+
+/** A two-year goal is all in bonds at 7% a year, so its figures can be worked out by hand. */
+const FROM = '2026-01-10';
+const twoYears = (lump = 0): Track => start(goal('car', 200_000, 2, lump), { from: FROM, by: '2028-01-10', cost: 224_720, lump, risk: 'moderate' }, P);
+const at = (t: Track, on: string, value: number, put: number): Track => ({ ...t, updates: [...t.updates, { on, value, put }] });
+
+test('days and months', () => {
+  assert.equal(today(new Date('2026-12-21T18:30:00Z')), '2026-12-22'); // midnight in India
+  assert.equal(addMonths('2026-01-31', 1), '2026-02-28');
+  assert.equal(addMonths('2026-12-15', 2), '2027-02-15');
+  assert.equal(addMonths('2026-01-15', -2), '2025-11-15');
+  assert.equal(monthsBetween('2026-01-10', '2028-01-10'), 24);
+  close(monthsBetween('2026-01-10', '2026-02-24'), 1.5, 0.001); // 14 of February's 28 days
+  assert.equal(monthsBetween('2026-01-31', '2026-02-28'), 1);
+  assert.equal(monthsBetween('2026-05-01', '2026-01-01'), 0);
+});
+
+test('a two-year plan, worked by hand', () => {
+  // i = 1.07^(1/12) − 1 = 0.565415%. Σ of 24 payments at the start of each month grows to 25.7721 of them.
+  // 2,24,720 / 25.7721 = 8,720 → ₹8,800 a month.
+  const t = twoYears();
+  assert.equal(t.sip, 8_800);
+  const p = path(t, 'car', P);
+  assert.equal(p.length, 25);
+  close(p[0].normal, 8_800, 0.01);                 // the first payment, on day one
+  close(p[24].normal, 8_800 * 25.7721, 2);
+  assert.equal(p[24].day, '2028-01-10');
+  assert.ok(p.slice(1).every(x => x.low < x.normal)); // 5% a year
+  assert.equal(plannedPut(t, '2026-07-10'), 7 * 8_800); // 10 January to 10 July
+  assert.equal(plannedPut(t, '2030-01-01'), 24 * 8_800); // never more than the plan has
+});
+
+test('the path follows the planned mix, so the monthly amount is a little above one flat rate', () => {
+  const g = goal('house', 2_000_000, 7, 200_000);
+  const t = start(g, { from: FROM, by: '2033-01-10', cost: futureCost(2_000_000, 7), lump: 200_000, risk: 'moderate' }, P);
+  const flat = plan(g, 'moderate').sip, end = path(t, 'house', P).at(-1)!;
+  assert.ok(t.sip > flat && t.sip < flat * 1.12, `${t.sip} vs ${flat}`);
+  assert.ok(end.normal >= t.cost && end.normal < t.cost * 1.005);
+  // An emergency fund never changes its mix, so there both agree.
+  const e = goal('emergency', 300_000, 4);
+  close(start(e, { from: FROM, by: '2030-01-10', cost: futureCost(300_000, 4), lump: 0, risk: 'moderate' }, P).sip, plan(e, 'moderate').sip, 100);
+  close(mixRate({ equity: 0, debt: 1, gold: 0 }), 0.07, 1e-9);
+});
+
+test('on the path is on course, and the plan then reaches its cost', () => {
+  const t0 = twoYears(), p = path(t0, 'car', P)[12];
+  const c = course(at(t0, p.day, p.normal, plannedPut(t0, p.day)), 'car', p.day, P)!;
+  assert.equal(c.state, 'on');
+  for (const v of [c.gap, c.fromPut, c.fromMarket]) close(v, 0, 0.01);
+  assert.ok(enough(c, t0));
+  assert.equal(headline(c, t0, money), 'On course, right on the plan’s path.');
+  assert.equal(options(t0, 'car', c, p.day, P).sip! <= t0.sip, true);
+});
+
+test('returns inside the band, or a payment a few days late, are on course', () => {
+  const t = twoYears(), p = path(t, 'car', P)[12];
+  const put = plannedPut(t, p.day);
+  assert.equal(course(at(t, p.day, p.low, put), 'car', p.day, P)!.state, 'on');
+  assert.equal(course(at(t, p.day, p.normal - 8_800, put - 8_800), 'car', p.day, P)!.state, 'on');
+  assert.equal(course(at(t, p.day, p.normal + 20_000, put), 'car', p.day, P)!.state, 'ahead');
+});
+
+test('putting in less and the market doing less are told apart, and add up to the gap', () => {
+  const t = twoYears(), day = '2027-01-10', put = plannedPut(t, day); // 13 payments, ₹1,14,400
+  const fell = course(at(t, day, put * 0.8, put), 'car', day, P)!;
+  assert.equal(fell.state, 'behind');
+  close(fell.fromPut, 0, 0.01);
+  close(fell.fromMarket, fell.gap, 0.01);
+  const why = reasons(fell, t, money);
+  assert.match(why.put, /about as planned/);
+  assert.match(why.market, /the market, not a mistake of yours/);
+
+  // Half the payments, at exactly the planned return: all of it is what was put in.
+  const halfPath = path({ ...t, sip: t.sip / 2 }, 'car', P)[12].normal;
+  const half = course(at(t, day, halfPath, put / 2), 'car', day, P)!;
+  assert.equal(half.state, 'behind');
+  close(half.fromMarket, 0, 0.01);
+  close(half.fromPut, half.gap, 0.01);
+  assert.match(reasons(half, t, money).put, /₹57,200 less than planned/);
+  assert.equal(reasons(half, t, money).market, 'Returns were about what the plan assumed.');
+
+  const both = course(at(at(t, '2026-06-20', 30_000, 35_000), day, 60_000, 80_000), 'car', day, P)!;
+  close(both.fromPut + both.fromMarket, both.gap, 0.01);
+  assert.ok(both.fromPut < 0 && both.fromMarket < 0);
+});
+
+test('nothing put in at all', () => {
+  const t = twoYears(), day = '2026-07-10';
+  const c = course(at(t, day, 0, 0), 'car', day, P)!;
+  assert.equal(c.state, 'behind');
+  close(c.fromPut, c.gap, 0.01);
+  close(c.fromMarket, 0, 0.01);
+  assert.ok(c.finish > 0 && !enough(c, t)); // the payments still to come
+  assert.match(reasons(c, t, money).put, /^You put in ₹0, ₹61,600 less than planned/);
+});
+
+test('a lump sum that is already enough needs nothing a month', () => {
+  const t = twoYears(200_000); // 2,00,000 × 1.07² = 2,28,980, above 2,24,720
+  assert.equal(t.sip, 0);
+  const c = course(at(t, '2027-01-10', 214_000, 200_000), 'car', '2027-01-10', P)!;
+  close(c.normal, 214_000, 0.01);
+  assert.equal(c.state, 'on');
+  close(c.finish, 228_980, 1);
+  assert.ok(enough(c, t));
+  // Taking half out shows as putting in less, not as a fall.
+  const out = course(at(at(t, '2026-06-10', 205_000, 200_000), '2027-01-10', 110_000, 100_000), 'car', '2027-01-10', P)!;
+  assert.ok(out.fromPut < -100_000 && Math.abs(out.fromMarket) < 5_000);
+});
+
+test('a few days of history is too early to tell', () => {
+  const t = twoYears();
+  assert.equal(course(t, 'car', '2026-01-15', P), null);
+  const c = course(at(t, '2026-01-15', 8_100, 8_800), 'car', '2026-01-15', P)!;
+  assert.equal(c.state, 'early');
+  assert.equal(headline(c, t, money), 'Too early to tell.');
+  assert.equal(course(at(t, '2026-03-11', 1_000, 8_800), 'car', '2026-03-11', P)!.state, 'behind'); // day 60
+});
+
+test('a goal past its date says what there was, and only the date or the target can still change', () => {
+  const t = at(twoYears(), '2027-12-20', 190_000, 200_000);
+  const c = course(t, 'car', '2028-02-01', P)!;
+  assert.equal(c.state, 'past');
+  assert.equal(headline(c, t, money), 'The date has passed with ₹1,90,000 of the ₹2,24,720.');
+  assert.equal(staleFor(t, '2028-06-01'), null);
+  assert.deepEqual(glide(t, 'car', '2028-02-01', P).next, null);
+  const after = at(twoYears(), '2028-03-01', 230_000, 211_200);
+  const done = course(after, 'car', '2028-03-01', P)!;
+  assert.equal(done.monthsLeft, 0);
+  assert.equal(headline(done, after, money), 'You got there: ₹2,30,000 for a goal of ₹2,24,720.');
+  const short = course(at(twoYears(), '2028-01-10', 190_000, 200_000), 'car', '2028-01-10', P)!;
+  const o = options(after, 'car', short, '2028-01-10', P);
+  assert.equal(o.sip, null);
+  assert.ok(o.later && o.later.months < 12);
+  assert.equal(o.smaller?.then, 190_000);
+});
+
+test('each option closes the gap on its own', () => {
+  const t = at(twoYears(), '2027-01-10', 80_000, 85_000);
+  const c = course(t, 'car', '2027-01-10', P)!;
+  const o = options(t, 'car', c, '2027-01-10', P);
+  // 80,000 × 1.07 = 85,600, so 1,39,120 from 11 payments (Feb to Dec) at 7%: 1,39,120 / 11.3803 = 12,225 → 12,300.
+  assert.equal(o.sip, 12_300);
+  assert.equal(o.later!.by, addMonths(t.by, o.later!.months));
+  // One month less would not be enough.
+  const reach = (months: number) => {
+    const longer = { ...t, by: addMonths(t.by, months), cost: t.cost * 1.06 ** (months / 12) };
+    return course(longer, 'car', '2027-01-10', P)!.finish - longer.cost;
+  };
+  assert.ok(reach(o.later!.months) >= 0 && reach(o.later!.months - 1) < 0);
+  assert.ok(o.smaller!.then <= c.finish && o.smaller!.then > c.finish - 1_000);
+  close(o.smaller!.today, o.smaller!.then / 1.06, 1_000);
+  // Nothing coming in, and prices rising as fast as the money grows: waiting doesn't help.
+  assert.equal(options({ ...t, sip: 0 }, 'emergency', { ...c, value: 1_000 }, '2027-01-10', P).later, null);
+});
+
+test('money moves out of shares at the planner’s own steps', () => {
+  const t = start(goal('house', 2_000_000, 7), { from: FROM, by: '2033-01-10', cost: 3_000_000, lump: 0, risk: 'moderate' }, P);
+  const a = glide(t, 'house', '2026-06-01', P);
+  assert.equal(a.now.equity, 0.55);
+  assert.deepEqual([a.next!.on, a.next!.yearsLeft, a.next!.mix.equity], ['2028-01-10', 5, 0.35]);
+  const b = glide(t, 'house', '2029-06-01', P);
+  assert.deepEqual([b.now.equity, b.next!.on, b.next!.mix.equity], [0.35, '2030-01-10', 0]);
+  assert.equal(glide(t, 'house', '2031-01-01', P).next, null);
+  assert.equal(glide(t, 'emergency', '2026-06-01', P).next, null);
+  // Exactly five years away is under five tomorrow, so the change isn't announced for today.
+  const five = glide({ ...t, from: '2028-01-10' }, 'house', '2028-01-10', P);
+  assert.deepEqual([five.now.equity, five.next!.on], [0.35, '2030-01-10']);
+  assert.ok(five.years < 5);
+});
+
+test('changing the plan starts a new path from the last figures, keeps the updates and moves the goal’s own fields', () => {
+  const g: Goal = { ...goal('car', 200_000, 2), track: { ...at(twoYears(), '2027-01-10', 80_000, 85_000), holds: ['fund:1'] } };
+  const next = replan(g as Goal & { track: Track }, { target: 180_000, by: '2028-07-10', now: '2027-01-20', risk: 'moderate' }, P);
+  const t = next.track!;
+  assert.deepEqual([t.began, t.from, t.by, t.lump, t.put], [FROM, '2027-01-20', '2028-07-10', 80_000, 85_000]);
+  assert.deepEqual([next.target, next.years, next.saved], [180_000, 1, 80_000]);
+  close(t.cost, willCost(180_000, '2028-07-10', '2027-01-20', P));
+  assert.deepEqual([t.updates.length, latest(t), t.holds.join()], [1, null, 'fund:1']);
+  assert.equal(changedElsewhere(next), false);
+  assert.equal(plannedPut(t, '2027-01-20'), 85_000 + t.sip);
+});
+
+test('a reminder after 35 days without an update, counted from the start until there is one', () => {
+  const t = twoYears();
+  assert.equal(staleFor(t, '2026-02-14'), null); // day 35
+  assert.equal(staleFor(t, '2026-02-15'), 36);
+  assert.equal(staleFor(at(t, '2026-02-10', 1, 1), '2026-02-15'), null);
+});
+
+test('how sure it is grows with time, and says so when nothing is in shares', () => {
+  const t = start(goal('retirement', 1_000_000, 20), { from: FROM, by: '2046-01-10', cost: 3_200_000, lump: 0, risk: 'moderate' }, P);
+  const say = (on: string) => sureness(course(at(t, on, 50_000, 50_000), 'retirement', on, P)!);
+  assert.match(say('2026-09-10'), /Not very sure/);
+  assert.match(say('2028-01-10'), /fair sign/);
+  assert.match(say('2031-01-10'), /good sign/);
+  const s = twoYears();
+  assert.match(sureness(course(at(s, '2026-09-10', 70_000, 79_200), 'car', '2026-09-10', P)!), /out of shares/);
+});
+
+const OWNED: HoldingsState = {
+  version: 1, cash: 0, nextId: 4, holdings: [
+    { id: 1, kind: 'stock', symbol: 'TCS', qty: 10, avg: 3_000 },
+    { id: 2, kind: 'stock', symbol: 'INFY', qty: 10, avg: 1_500, from: 'paper' },
+    { id: 3, kind: 'fund', code: 119551, name: 'A fund', invested: 50_000, units: 100, value: null },
+  ],
+};
+const row = (id: number, value: number | null, invested: number, equity: number): Row => ({
+  id, kind: 'fund', key: '', label: `Holding ${id}`, invested, value, gain: null, gainPct: null, weight: null, sector: null, split: { equity, debt: 1 - equity, gold: 0 }, fromNav: true,
+});
+
+test('practice shares never count towards a real goal', () => {
+  assert.deepEqual(realHoldings(OWNED).map(h => h.id), [1, 3]);
+  const rows = [row(1, 40_000, 30_000, 1), row(2, 99_000, 15_000, 1), row(3, 60_000, 50_000, 0)];
+  const h = held(OWNED, rows, ['stock:TCS', 'stock:INFY', 'fund:119551']); // INFY has since become a practice holding
+  assert.deepEqual([h.value, h.invested, h.missing.length], [100_000, 80_000, 0]);
+  close(h.mix!.equity, 0.4, 1e-9);
+  const unpriced = held(OWNED, [row(1, null, 30_000, 1), rows[2]], ['stock:TCS', 'fund:119551']);
+  assert.deepEqual([unpriced.value, unpriced.missing], [60_000, ['Holding 1']]);
+  assert.equal(held(null, [], ['stock:TCS']).mix, null);
+});
+
+test('one holding belongs to one goal', () => {
+  let s = addGoal(addGoal(emptyState(), 'car'), 'house');
+  s = { ...s, goals: s.goals.map(g => ({ ...g, track: twoYears() })) };
+  s = claim(s, 1, ['stock:TCS', 'fund:119551']);
+  s = claim(s, 2, ['stock:TCS']);
+  assert.deepEqual(s.goals.map(g => g.track!.holds), [['fund:119551'], ['stock:TCS']]);
+  assert.equal(ownerOf(s.goals, 'stock:TCS')?.id, 2);
+  assert.equal(ownerOf(s.goals, 'stock:INFY'), null);
+});
+
+test('goals saved before this still load, and a plan survives a save by the classic page', () => {
+  const old = '{"version":1,"goals":[{"id":1,"kind":"car","name":"Car","target":800000,"years":4,"saved":0}],"nextId":2,"monthlyBudget":null}';
+  assert.deepEqual(parse(old)!.goals[0], { id: 1, kind: 'car', name: 'Car', target: 800_000, years: 4, saved: 0 });
+  const s = parse(old)!;
+  const track = { ...at(twoYears(), '2026-02-10', 9_000, 8_800), seen: { target: 800_000, years: 4, saved: 0 }, holds: ['stock:M&M'] };
+  s.goals[0].track = track;
+  const loaded = parse(JSON.stringify(s))!;
+  assert.deepEqual(loaded.goals[0].track, track);
+  // What the classic page does with every change: updateGoal on what it loaded, then save.
+  const saved = parse(JSON.stringify(updateGoal(loaded, 1, { target: 900_000 })))!;
+  assert.deepEqual(saved.goals[0].track, track);
+  assert.equal(changedElsewhere(loaded.goals[0]), false);
+  assert.equal(changedElsewhere(saved.goals[0]), true);
+});
+
+test('a damaged plan is dropped without losing the goal', () => {
+  const base = { ...emptyState(), goals: [goal('car', 1, 1)], nextId: 2 };
+  const load = (track: unknown) => parse(JSON.stringify({ ...base, goals: [{ ...base.goals[0], track }] }))!.goals[0];
+  for (const bad of [null, 'x', {}, { ...twoYears(), by: FROM }, { ...twoYears(), from: '2026-02-31' }, { ...twoYears(), sip: -1 }, { ...twoYears(), risk: 'yolo' }, { ...twoYears(), seen: null }]) {
+    assert.deepEqual(Object.keys(load(bad)), ['id', 'kind', 'name', 'target', 'years', 'saved']);
+  }
+  const t = load({ ...twoYears(), holds: ['stock:TCS', 'gold', 'stock:TCS'], updates: [{ on: '2026-03-01', value: 2, put: 2 }, { on: 'x' }, { on: '2026-02-01', value: 1, put: 1 }, { on: '2026-03-01', value: 3, put: 3 }] }).track!;
+  assert.deepEqual(t.updates.map(u => [u.on, u.value]), [['2026-02-01', 1], ['2026-03-01', 3]]);
+  assert.deepEqual(t.holds, ['stock:TCS']);
+});
