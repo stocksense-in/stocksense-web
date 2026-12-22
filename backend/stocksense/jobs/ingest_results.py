@@ -11,7 +11,8 @@ and consolidated — many companies filed consolidated figures only some quarter
 year's sum must not mix the two), and fetch the figures — one request a second. Each
 filing is saved raw (raw/nse_results/<quarter end>/<SYMBOL>_<seq>.json, filing metadata
 + figures), so reruns only fetch what's new. Then clean/financial_results is rebuilt from
-all raw files: one row per company, quarter and basis, amounts in ₹ crore.
+all raw files: one row per company, quarter and basis, amounts in ₹ crore, with companies'
+own unit errors put right (filing_units; the `corrections` column says which and by how much).
 
 Results from Mar 2025 on come from SEBI's integrated filing (sources/nse_integrated.py:
 an XBRL file per filing, saved raw under raw/nse_integrated/), so one run covers 2005 to
@@ -33,6 +34,7 @@ from pathlib import Path
 import httpx
 import pandas as pd
 
+from .. import filing_units
 from ..lake import Lake, write_atomic
 from ..log import get_logger
 from ..sources import nse_integrated, nse_results
@@ -277,6 +279,16 @@ def suspect(df: pd.DataFrame) -> pd.Series:
     return flag.reindex(df.index).fillna(False).astype(bool)
 
 
+def clean(df: pd.DataFrame) -> pd.DataFrame:
+    """Unit errors put right (filing_units), then statement kinds, net revenue and the suspect flag."""
+    df = consistent_kind(filing_units.correct(df))
+    df["suspect"] = suspect(df) | df["unit_doubt"]
+    fixed = df[df["corrections"] != ""]
+    log.info(f"{DATASET}: unit errors put right in {len(fixed)} filings of {fixed['symbol'].nunique()} companies; "
+             f"{int(df['unit_doubt'].sum())} more with a profit that doesn't add up, marked suspect")
+    return df
+
+
 def build(lake: Lake) -> pd.DataFrame:
     """Rebuild clean/financial_results from every raw filing."""
     rows = []
@@ -302,8 +314,7 @@ def build(lake: Lake) -> pd.DataFrame:
         df = (df.sort_values(["symbol", "period_end", "consolidated", "_rank", "_seq"])
                 .drop_duplicates(["symbol", "period_end", "consolidated"], keep="last")
                 .drop(columns=["_seq", "_rank"]))
-        df = consistent_kind(df)
-        df["suspect"] = suspect(df)
+        df = clean(df)
         lake.write_table(df.reset_index(drop=True), DATASET)
     log.info(f"{DATASET}: {len(df)} filings for {df['symbol'].nunique() if len(df) else 0} companies")
     return df
