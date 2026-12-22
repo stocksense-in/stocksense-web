@@ -27,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
-from .. import alerts, calendar_export, charts, concalls, crash_replay, dividends, eod, events, financials, holders, lake_checks, mf, share_actions, sip_history, valuation
+from .. import alerts, calendar_export, charts, concalls, crash_replay, dividends, eod, events, financials, holders, lake_checks, mf, share_actions, sip_history, themes, valuation
 from ..lake import Lake
 from ..log import get_logger
 
@@ -109,6 +109,8 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         # Calls follow results by a week or two; only filings not yet saved are downloaded
         Step("transcripts", lambda: ingest_transcripts.run(lake=lake, rests=RESULTS_RESTS), weekly=True),
         Step("concalls_export", lambda: concalls.write(lake), weekly=True),
+        # Reads three years of filings, the annual reports and the calls (about a minute), so it comes last
+        Step("themes_export", lambda: themes.write(lake, today=today), weekly=True),
     ]
 
 

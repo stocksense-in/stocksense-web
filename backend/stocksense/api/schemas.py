@@ -284,6 +284,73 @@ class Concall(BaseModel):
                                                           "was written or too few sentences passed the checks")
 
 
+class ThemeRef(BaseModel):
+    id: str
+    name: str
+
+
+class TypicalPe(BaseModel):
+    median: float | None = Field(description="Middle P/E today; null when fewer than five companies have one")
+    counted: int = Field(description="Companies with a P/E")
+    without: int = Field(description="Companies without one, usually because they made a loss")
+
+
+class ThemeSummary(ThemeRef):
+    line: str = Field(description="What it is, in one line")
+    companies: int
+    smaller: int = Field(description="Companies worth under ₹30,000 crore, the screener's small companies")
+    stated: int = Field(description="Companies that state how much of their sales it brings")
+    pe: TypicalPe
+
+
+class LeftOut(BaseModel):
+    name: str
+    why: str
+
+
+class Themes(BaseModel):
+    generated_at: str | None
+    since: str | None = Field(description="Filings are read from this day on")
+    source: str
+    market_pe: TypicalPe
+    themes: list[ThemeSummary]
+    left_out: list[LeftOut] = Field(description="Themes looked at and not listed, with the reason")
+
+
+class ThemeRisk(BaseModel):
+    title: str
+    text: str
+
+
+class ThemeEvidence(BaseModel):
+    kind: str = Field(description="order | making | share (of sales, as stated) | says (in an earnings call)")
+    date: str = Field(description="When it was filed")
+    quote: str = Field(description="The filing's own words")
+    source: str = Field(description="Which document, with the page where there is one")
+    link: str | None = Field(description="The filing on NSE")
+
+
+class ThemeCompany(BaseModel):
+    stock: StockOut
+    near: bool = Field(description="Its industry is close to the theme; false means the theme is probably a side of the business")
+    share: float | None = Field(description="% of sales the filing states for the theme; null when it isn't stated")
+    filings: int = Field(description="Filings that show it, on different days")
+    latest: str = Field(description="The newest of them")
+    red_flags: int = Field(description="Red-flag filings in the past year: defaults, insolvency, an auditor resigning")
+    evidence: list[ThemeEvidence]
+
+
+class ThemeDetail(ThemeSummary):
+    what: str
+    why: str
+    wrong: list[ThemeRisk]
+    counts: str = Field(description="What puts a company in this theme")
+    generated_at: str | None
+    since: str | None
+    market_pe: TypicalPe
+    members: list[ThemeCompany] = Field(description="Smallest market value first; companies without one last")
+
+
 class DividendYear(BaseModel):
     fiscal_year: int = Field(description="Year ending 31 March, by ex-date")
     per_share: float
@@ -332,6 +399,7 @@ class StockDetail(BaseModel):
     score: ScoreDetail
     peers: list[StockOut]
     available: Available = Field(description="Which company-page panels have data, so the UI can skip the rest")
+    themes: list[ThemeRef] = Field(default_factory=list, description="Themes its own filings put it in (GET /themes)")
 
 
 class PricePoint(BaseModel):
