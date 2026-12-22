@@ -347,3 +347,20 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   it still sums up a company's figures fairly for someone learning to read them; or tune it until past results look good, which proves nothing.
 - **Why:** people will act on this number with their own money. On companies still listed, Strong and Weak did about the same.
 - **To revisit:** when results for the companies that left the exchange are in the lake and the same test has been run again.
+
+### 36. The P/E comes from the company's own filings, and Yahoo's is the fallback
+- **Chosen:** market value divided by the owners' profit over the last four quarters filed, when all four are there, in a row and under 200 days old.
+  It is worked out when the API reads the stocks, from `data/earnings.json`. The score, sector medians, peers, screener, compare and themes use the same figure.
+- **Why:** Yahoo's P/E agreed for 93% of companies, and was badly wrong for the rest: IndiGo at 55 times a profit when its last four quarters add up to a loss,
+  or an EPS from before a bonus beside a price from after it (Choice International). About a third of the wrong ones match an older four quarters.
+- **Filings aren't trusted blindly.** Where the two are more than 1.5 times apart, the filing's EPS, tax and share count must back its profit and our market value, with no demerger in
+  the period. If they don't, no P/E is shown ("Sources disagree"): 31 companies, among them LIC, whose market value from Yahoo still misses its 2026 bonus.
+- **A gain from selling or separating a business** is left out where Yahoo leaves it out too: 8 companies. Hindustan Unilever would otherwise look a third cheaper.
+- **A loss gives no P/E, and scores 0 for it.** The score's rules already said so, but Yahoo sends nothing for a loss, so it was skipped and the other measures filled the gap.
+  A loss-maker can't score better than before. New-age companies aren't judged on P/E, so theirs stays out.
+- **Other options:** correct only the clear errors, which leaves two kinds of P/E on one page; write it to Supabase, which the nightly Yahoo job would overwrite; or leave losses out
+  of the score, which would have raised loss-makers that had a P/E.
+- **What moved (22 December):** 486 of 2,633 P/Es by over 5%, or to none. 770 scores moved, 241 by 3 points or more, and 42 changed band. Five loss-makers have a score for the first time.
+- **Limits:** a one-time write-down counts as a loss (Crompton). 415 companies keep Yahoo's figure. The file is refreshed weekly with the financials. Scores saved in Supabase
+  still use Yahoo's P/E; only the API's are shown.
+- **Undo:** delete `backend/data/earnings.json` and take `write_earnings` out of `financials.py`.
