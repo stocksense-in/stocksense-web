@@ -85,6 +85,21 @@ A fund is bought by amount at its latest NAV, and every value says which day it 
 - **Value by day:** funds move once a week and at their latest NAV, which is what the API keeps. The chart says so.
 - **Habits** stay about companies, except keeping something for 30 days and finishing a trade, which a fund can do.
 
+**Why I bought it** (added after this spec). Rules and wording: `lib/notes.ts`, tested. Parts: `pages/notes/`, shared with What I own.
+- **When buying:** optional, after the quantity. Reasons to press, each tied to a figure the API has for that company; then the person's own words
+  and what would make them sell, behind one tap. Each reason pressed shows its figure at once, and says so when the figures don't bear it out. Review repeats only those. Nothing blocks the order.
+- **Offered only where it fits:** no debt reason for a lender; no return or price reason for a company losing money; none whose figure isn't known.
+  "Someone told me about it" and "It has been going up" are always there, with what to check and the lesson `tips`.
+- **Thresholds are the site's own:** `debtCheck`, `priceCheck` and `promoterCheck` in `lib/checklist.ts`, `GOOD` and `ODD` in `lib/profile.ts`. Figures too odd to trust are neither yes nor no.
+- **On the holding:** one line under the name opens the note beside today: *Still holds*, *Changed*, *Wasn't so then either*, *Can't be checked*, with both figures. It never says what to do.
+- **The price is kept apart.** A fall never breaks a reason, and a rise doesn't mend one; one sentence says so when the two disagree.
+- **Not a change in the company:** a different figure with no new filing behind it, accounts on another basis, another sector to compare with, dividends a share across a split. These are "can't be checked", with the reason.
+- **Read again:** when results newer than the last reading are out, or after 90 days. What changed has one line for it.
+- **When selling:** the note, then "What made you sell?" in one tap, what they had written first. The sale keeps the note and the answer, and so does a safety sale.
+- **Your notes and your sales:** from three sales with a note, counts and rupees by why they sold and why they had bought, and how few that is.
+- **Stored** as `note` on the position and `note`, `why` on the sale, all optional. Shares only: funds have no figures of this kind.
+- **Bought more:** the first note stays and is shown in the order. "Write a new one" on the holding replaces it.
+
 ## States
 
 - **Loading:** saved holdings show at once with "Getting prices…"; totals are skeletons until prices arrive.

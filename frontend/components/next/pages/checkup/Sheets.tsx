@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { fmtCrore, fmtRupees } from '@/lib/api';
 import type { Check } from '@/lib/checklist';
-import { type Finding, fundSplit, type Holding, type Row } from '@/lib/checkup';
+import { type Finding, fundSplit, type Holding, type Row, type StockHolding } from '@/lib/checkup';
 import { companyHref } from '@/lib/company';
 import { fmtDate } from '@/lib/mf';
+import { readNote, type BuyNote, type Reading } from '@/lib/notes';
 import { fits, LENDERS, type Profile, reasons, RULES } from '@/lib/profile';
 import { Badge } from '../../ui/Badge';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -14,6 +15,7 @@ import { Icon } from '../../ui/Icon';
 import { Meter } from '../../ui/Meter';
 import { Facts } from '../../ui/Stat';
 import { ErrorState, SkeletonRows } from '../../ui/State';
+import { HoldingNote } from '../notes/Notes';
 import { ruleWords } from '../funds/shared';
 import { Gain, isVirtual, LevelMark, rupees, share, Virtual } from './shared';
 import type { Checks } from './useChecks';
@@ -50,7 +52,10 @@ export function FindingRow({ f, onOpen }: { f: Finding; onOpen: (id: string) => 
   );
 }
 
-export function HoldingBody({ h, r, c, profile, onRemove, retry }: { h: Holding; r: Row; c: Checks; profile: Profile | null; onRemove: () => void; retry: () => void }) {
+export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onReadAgain, onNote }: {
+  h: Holding; r: Row; c: Checks; profile: Profile | null; onRemove: () => void; retry: () => void;
+  /** For the note on why it was bought. */ reading: Reading | null | undefined; onReadAgain: () => void; onNote: (n: BuyNote | null, said: string) => void;
+}) {
   const [asking, setAsking] = useState(false);
   if (asking) {
     return (
@@ -77,9 +82,25 @@ export function HoldingBody({ h, r, c, profile, onRemove, retry }: { h: Holding;
         { label: 'Gain in total', value: <Gain value={r.gain} pct={r.gainPct} /> },
         { label: 'Share of everything', value: share(r.weight) },
       ]} />
+      {h.kind === 'stock' ? <NoteSection h={h} r={r} reading={reading} onReadAgain={onReadAgain} onNote={onNote} /> : null}
       {h.kind === 'stock' ? <StockChecks symbol={h.symbol} c={c} profile={profile} retry={retry} /> : <FundChecks code={h.code} c={c} retry={retry} />}
       <div><Button size="sm" variant="quiet" icon="close" onClick={() => setAsking(true)}>Remove from this list</Button></div>
     </div>
+  );
+}
+
+/** Real holdings don't record the day they were bought, so the note says only when it was written. */
+function NoteSection({ h, r, reading, onReadAgain, onNote }: { h: StockHolding; r: Row; reading: Reading | null | undefined; onReadAgain: () => void; onNote: (n: BuyNote | null, said: string) => void }) {
+  const note = readNote(h.note);
+  const [writing, setWriting] = useState(false);
+  // The average price typed in doesn't follow a split or bonus, so after one the gain would be wrong.
+  const gainPct = note && reading?.resets.some(d => d > note.at.slice(0, 10)) ? null : r.gainPct;
+  return (
+    <section>
+      <h3>Why I bought it</h3>
+      {note || writing ? <HoldingNote symbol={h.symbol} note={note} reading={reading} gainPct={gainPct} boughtOn={null} onRetry={onReadAgain} onSave={(n, said) => { setWriting(false); onNote(n, said); }} />
+        : <><p>A few words now let you check later whether your reasons still hold.</p><Button size="sm" className="cu-write" onClick={() => setWriting(true)}>Write it down</Button></>}
+    </section>
   );
 }
 

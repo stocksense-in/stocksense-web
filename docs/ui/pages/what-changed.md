@@ -17,6 +17,8 @@ New look only: the classic look shows `NewLookOnly`. Lives under Portfolio as "C
 
 **Home** has a card with up to three items from the quick sources (`/alerts`, `/calendar`). It never marks anything as seen.
 
+The summary has one line when a "Why I bought it" note is due to be read again, linking to `/checkup?why=INFY` or `/paper-trading?why=INFY`.
+
 ## States
 
 | State | What people see |

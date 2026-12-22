@@ -29,6 +29,7 @@
   .pt-two { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; white-space: normal; }
   .pt-acts { display: flex; justify-content: flex-end; gap: var(--nx-1); }
   .pt-sum { font-size: var(--nx-t-md); font-weight: 600; color: var(--nx-ink); }
+  .pt-record { --nx-gap: var(--nx-4); max-width: 68ch; h3 { font-size: var(--nx-t-sm); font-weight: 600; color: var(--nx-ink); } .nx-item { min-height: 0; } .nx-item-sub { grid-column: 1; } }
   .pt-csv { margin-top: var(--nx-3); }
   .pt-reset { margin: var(--nx-2) 0 0 calc(-1 * var(--nx-3)); }
 

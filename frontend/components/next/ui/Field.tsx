@@ -32,6 +32,17 @@ export function Input({ label, hint, error, tip, hideLabel, icon, end, ...rest }
   );
 }
 
+/** A few lines of someone's own words. */
+export function TextArea({ label, hint, error, tip, hideLabel, ...rest }: Labelled & ComponentProps<'textarea'>) {
+  const id = useId();
+  const f = { label, hint, error, tip, hideLabel };
+  return (
+    <Field id={id} {...f}>
+      <div className="nx-input" data-invalid={!!error}><textarea id={id} rows={2} {...described(id, f)} {...rest} /></div>
+    </Field>
+  );
+}
+
 /** A rupee amount: groups digits the Indian way, understands "1.5 lakh", and says the amount in words. */
 export function RupeeInput({ value, onChange, min = 0, max, label, hint, error, tip, hideLabel, ...rest }: Labelled & {
   value: number | null; onChange: (v: number | null) => void; min?: number; max?: number;

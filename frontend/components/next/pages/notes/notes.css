@@ -1,0 +1,25 @@
+/* "Why I bought it" notes, in Practice and What I own. Scoped like app/next.css; its tokens and parts come from there. */
+[data-ui="next"] {
+  .nt { --nx-gap: var(--nx-3); .nx-more-body > .nx-stack { --nx-gap: var(--nx-4); } }
+  .nt-opt { margin-left: var(--nx-2); font-size: var(--nx-t-xs); font-weight: 400; color: var(--nx-ink-3); }
+  .nt-chips { display: flex; flex-wrap: wrap; gap: var(--nx-2); margin-top: var(--nx-2); .nx-chip { height: auto; padding-block: 6px; white-space: normal; text-align: left; line-height: 1.3; } + .nx-loading { margin-top: var(--nx-2); } }
+  .nt-lines {
+    &:empty { display: none; }
+    li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--nx-3); padding: var(--nx-2) 0; }
+    strong { font-size: var(--nx-t-sm); font-weight: 600; }
+    p { font-size: var(--nx-t-sm); color: var(--nx-ink-2); overflow-wrap: anywhere; }
+  }
+  .nt-mark { margin-top: 2px; color: var(--nx-ink-3); &[data-tone="ok"] { color: var(--nx-brass); } &[data-tone="look"] { color: var(--nx-alert); } }
+  .nt-links { display: flex; flex-wrap: wrap; gap: var(--nx-1) var(--nx-4); margin-top: var(--nx-1); }
+  .nt-words { padding-left: var(--nx-3); border-left: 2px solid var(--nx-brass-line); font-size: var(--nx-t-md); overflow-wrap: anywhere; white-space: pre-line; }
+  .nt-price { font-weight: 500; }
+  .nt-sells { margin-top: var(--nx-1); li { padding: 2px 0; font-size: var(--nx-t-sm); color: var(--nx-ink-2); overflow-wrap: anywhere; } }
+  .nt-due { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--nx-2) var(--nx-4); padding: var(--nx-3); border-radius: var(--nx-r-sm); background: var(--nx-brass-tint); p { flex: 1 1 220px; font-size: var(--nx-t-sm); } }
+  .nt-edit { margin-left: calc(-1 * var(--nx-3)); }
+  .nt-sell { --nx-gap: var(--nx-3); padding-top: var(--nx-4); border-top: 1px solid var(--nx-line); h3 { font-size: var(--nx-t-md); font-weight: 600; } }
+  .nt-open {
+    display: inline-flex; align-items: center; gap: var(--nx-1); min-height: 28px; margin-top: 2px; font-size: var(--nx-t-sm); color: var(--nx-ink-2); text-align: left; text-decoration: underline; text-decoration-color: var(--nx-line-strong); text-underline-offset: 3px;
+    svg { flex-shrink: 0; color: var(--nx-ink-3); } &[data-tone="look"] svg { color: var(--nx-alert); } &[data-tone="due"] svg { color: var(--nx-brass); } &:hover { color: var(--nx-ink); }
+  }
+  @media (max-width: 767px) { .nt-chips .nx-chip, .nt-open { min-height: 44px; } }
+}
