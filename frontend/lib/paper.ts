@@ -1,5 +1,5 @@
 // Paper trading: a virtual portfolio traded at real prices. Pure functions only (no React, no
-// storage, no imports), so `node --test` runs lib/paper.test.ts on them directly.
+// storage, only type imports), so `node --test` runs lib/paper.test.ts on them directly.
 //
 // Orders fill at the latest price the site has. Charges follow a typical discount broker for
 // equity delivery on NSE (zero brokerage); they are an estimate, and the rates live in CHARGES.
@@ -7,6 +7,7 @@
 // Mutual funds sit beside the shares in `funds` and `fundTrades`, both missing until the first fund is
 // bought: portfolios saved before they existed load unchanged. `positions` and `trades` hold shares only,
 // so a page that knows nothing of funds lists what it always did, while cash and valuation() count both.
+import type { BuyNote, SaleWhy } from './notes';
 
 export interface Position {
   symbol: string;
@@ -17,6 +18,7 @@ export interface Position {
   buyCharges: number;   // ₹ of charges paid on the shares still held (part of what a sale must recover)
   stopPct: number | null;
   openedAt: string;     // ISO date of the first buy
+  note?: BuyNote;       // why it was bought (lib/notes.ts); read it with readNote()
 }
 
 export type Side = 'BUY' | 'SELL';
@@ -32,6 +34,8 @@ export interface Trade {
   reason: 'order' | 'stop';
   pnl: number | null;   // SELL only: what the sale made after all charges on those shares
   priceDay?: string;    // the day (IST) whose price this was: an order at night, or before the open, fills at an earlier day's
+  note?: BuyNote;       // SELL only: the note the shares had, kept because the position may be gone
+  why?: SaleWhy;        // SELL only: what led to it, when the person said
 }
 
 /** What each share held became or received on an ex-date, from the API. */
@@ -156,6 +160,11 @@ export function newPortfolio(now: Date, cash = START_CASH): Portfolio {
   return { version: 1, startedAt: now.toISOString(), startCash: cash, cash, positions: [], trades: [], nextId: 1 };
 }
 
+/** Writes, replaces or takes away (null) the note on a holding. */
+export function setNote(p: Portfolio, symbol: string, note: BuyNote | null): Portfolio {
+  return { ...p, positions: p.positions.map(x => { if (x.symbol !== symbol) return x; const out = { ...x }; delete out.note; return note ? { ...out, note } : out; }) };
+}
+
 export type Result = { ok: true; portfolio: Portfolio; trade: Trade } | { ok: false; error: string };
 
 export interface Order {
@@ -166,6 +175,7 @@ export interface Order {
   price: number;
   stopPct?: number | null;
   priceDay?: string;
+  note?: BuyNote | null; // leaves one already there alone when missing
 }
 
 /** Both logs with the oldest entries dropped once they hold more than MAX_TRADES between them, so that
@@ -202,6 +212,7 @@ export function buy(p: Portfolio, o: Order, now: Date): Result {
         buyCharges: held.buyCharges + c.total, stopPct: o.stopPct === undefined ? held.stopPct : o.stopPct }
     : { symbol, name: o.name ?? null, sector: o.sector ?? null, qty: o.qty, avgCost: o.price, buyCharges: c.total,
         stopPct: o.stopPct ?? null, openedAt: now.toISOString().slice(0, 10) };
+  if (o.note) position.note = o.note;
   const positions = held ? p.positions.map(x => (x.symbol === symbol ? position : x)) : [...p.positions, position];
   const l = log(p, { at: now.toISOString(), symbol, side: 'BUY', qty: o.qty, price: o.price, charges: c.total, reason: 'order', pnl: null, ...(o.priceDay && { priceDay: o.priceDay }) });
   return { ok: true, trade: l.trade, portfolio: { ...p, cash: r2(p.cash - value - c.total), positions, ...logged(l) } };
@@ -223,7 +234,7 @@ export function sell(p: Portfolio, symbol: string, qty: number, price: number, n
   const positions = rest === 0
     ? p.positions.filter(x => x.symbol !== s)
     : p.positions.map(x => (x.symbol === s ? { ...x, qty: rest, buyCharges: x.buyCharges - buyShare } : x));
-  const l = log(p, { at: now.toISOString(), symbol: s, side: 'SELL', qty, price, charges: c.total, reason, pnl });
+  const l = log(p, { at: now.toISOString(), symbol: s, side: 'SELL', qty, price, charges: c.total, reason, pnl, ...(held.note && { note: held.note }) });
   return { ok: true, trade: l.trade, portfolio: { ...p, cash: r2(p.cash + value - c.total), positions, ...logged(l) } };
 }
 

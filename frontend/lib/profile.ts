@@ -158,11 +158,14 @@ export function pick<T extends Candidate>(results: T[], p: Profile, limit = 12):
 /** Past these a figure says more about the accounts than the business: lookCloser (lib/matches.ts) warns about it. */
 export const ODD = { roe: 60, cagr: 100, margin: 60 };
 
+/** From here a figure is a strength (% return on equity, % sales growth a year). */
+export const GOOD = { roe: 15, cagr: 10 };
+
 /** Plain reasons from the numbers, strongest first. Figures too good to take at face value aren't reasons. */
 export function reasons(s: Candidate): string[] {
   const out: string[] = [];
-  if (s.roe != null && s.roe >= 15 && s.roe < ODD.roe) out.push(`Return on equity ${s.roe.toFixed(0)}%`);
-  if (s.cagr != null && s.cagr >= 10 && s.cagr < ODD.cagr) out.push(`Revenue up ${s.cagr.toFixed(0)}% a year over 3 years`);
+  if (s.roe != null && s.roe >= GOOD.roe && s.roe < ODD.roe) out.push(`Return on equity ${s.roe.toFixed(0)}%`);
+  if (s.cagr != null && s.cagr >= GOOD.cagr && s.cagr < ODD.cagr) out.push(`Revenue up ${s.cagr.toFixed(0)}% a year over 3 years`);
   if (s.de != null && s.de <= 0.3 && !(s.sector && LENDERS.has(s.sector))) out.push(s.de < 0.05 ? 'Almost no debt' : `Low debt (D/E ${s.de.toFixed(2)})`);
   // A lender's margin isn't comparable.
   if (s.margin != null && s.margin >= 15 && s.margin < ODD.margin && !(s.sector && LENDERS.has(s.sector))) {
