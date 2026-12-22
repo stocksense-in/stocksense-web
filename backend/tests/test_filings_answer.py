@@ -128,3 +128,9 @@ def test_the_covers_are_read_when_the_first_pages_do_not_answer():
 def test_hidden_pages_are_never_read():
     a = ask(FakeLlm(NET_WORTH), hide={2})
     assert not a.found and 2 not in a.positions
+
+
+def test_a_firm_s_full_name_has_to_be_on_the_page():
+    page = "The managers to the Offer, namely, Kotak and IIFL"
+    assert fa.missing_names("The managers are Kotak Mahindra Capital Limited and IIFL.", page) == ["Mahindra", "Capital"]
+    assert fa.missing_names("The managers of Acme Foods Limited are Kotak and IIFL.", page, "Who manages Acme Foods' IPO?") == []

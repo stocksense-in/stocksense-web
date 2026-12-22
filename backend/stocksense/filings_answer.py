@@ -155,10 +155,22 @@ def quoted(quote: str, page: str) -> bool:
     return len(words) >= 4 and sum(w in have for w in words) / len(words) >= QUOTE_WORDS
 
 
-def supported(answer: str, quote: str, page: str) -> str:
+FIRM = re.compile(r"((?:[A-Z&][\w.&'’-]*\s+)+)(?:Limited|Ltd|LLP|LLC|Inc)\b")
+
+
+def missing_names(answer: str, page: str, question: str = "") -> list[str]:
+    """Words of a firm's name in the answer that neither the page nor the question has: the page says
+    "Kotak" and the model filled in the rest, from memory or from another page."""
+    have = _letters(page + " " + question)
+    return [w for m in FIRM.finditer(answer) for w in m.group(1).split() if _letters(w) and _letters(w) not in have]
+
+
+def supported(answer: str, quote: str, page: str, question: str = "") -> str:
     """Empty when the page backs the answer, else what's wrong."""
     if missing := missing_figures(answer, page):
         return f"figure not on the page: {', '.join(missing)}"
+    if missing := missing_names(answer, page, question):
+        return f"name not on the page: {', '.join(missing)}"
     return "" if quoted(quote, page) else "quote not on the page"
 
 
@@ -242,12 +254,12 @@ def read(llm: Llm, source: Source, question: str, kind: str, pages: list[int], p
             return Answer(False, why_not="not in the document", **base)
         # the page the model named first, then the others it read
         order = [n for n in (said["page"], *shown) if n in shown]
-        problems = {n: supported(answer, quote, shown[n]) for n in order}
+        problems = {n: supported(answer, quote, shown[n], question) for n in order}
         good = next((n for n in order if not problems[n]), None)
         if good is not None:
             break
         note = (f"\n\nAn earlier try failed the check ({problems[order[0]]}). Quote one passage exactly, name its page, and put "
-                "only figures and dates printed on that page in the answer.")
+                "only names, figures and dates printed on that page in the answer.")
     else:
         return Answer(False, answer, quote=quote, why_not=problems[order[0]], **base)
     if why := look_again(llm, question, answer, quote, shown[good], kind):
