@@ -539,6 +539,8 @@
     .nx-nav, .nx-searchbtn, .nx-only-desk { display: none; }
     .nx-only-phone { display: flex; margin-right: -8px; }
     .nx-header .nx-market { margin-left: auto; }
+    /* Easier to press, without moving the words around it. */
+    .nx-infotip { position: relative; &::after { content: ""; position: absolute; inset: -10px; } }
     .nx-main { padding-top: var(--nx-5); padding-bottom: var(--nx-10); }
     .nx-foot { padding-bottom: calc(var(--nx-tabbar) + env(safe-area-inset-bottom)); }
     .nx-tabbar {
@@ -547,6 +549,7 @@
       [aria-current] { color: var(--nx-ink); font-weight: 600; &::before { content: ""; position: absolute; top: -1px; width: 32px; height: 3px; border-radius: 0 0 3px 3px; background: var(--nx-brass-fill); } }
     }
   }
+  @media (max-width: 359px) { .nx-header .nx-market { display: none; } .nx-only-phone { margin-left: auto; } }
   @media (max-width: 767px) { .nx-search-keys { display: none; } .nx-search-foot:has(.nx-search-keys) { display: none; } }
 
   /* ── a classic page inside the new shell ──────────────────────────────────
