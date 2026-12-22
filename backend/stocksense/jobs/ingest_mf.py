@@ -184,6 +184,12 @@ def latest_schemes_file(lake: Lake) -> Path | None:
     return files[-1] if files else None
 
 
+def full_names(lake: Lake) -> dict[int, str]:
+    """AMFI's full plan names by code, from the latest scheme master fetched; empty before the first."""
+    schemes = latest_schemes_file(lake)
+    return amfi.parse_full_names(_read(schemes)) if schemes else {}
+
+
 def fetch_schemes(client, lake: Lake, today: date, pause: float, sleep=time.sleep) -> bool:
     last = latest_schemes_file(lake)
     if last and (today - date.fromisoformat(last.parent.name)).days < SCHEMES_EVERY_DAYS:
