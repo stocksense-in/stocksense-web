@@ -21,6 +21,9 @@ from ..symbols import chunks, select
 
 log = get_logger(__name__)
 
+# With more than this share of stocks missing, Yahoo refused us: a run that size must not look like a success.
+MAX_MISSING = 0.5
+
 
 def run(
     store: Store,
@@ -62,6 +65,9 @@ def run(
     if failed:
         log.info(f"No data: {' '.join(failed[:20])}{' …' if len(failed) > 20 else ''}")
     _rescore_all(store)
+    if len(failed) > MAX_MISSING * len(targets):
+        raise RuntimeError(f"Yahoo gave no data for {len(failed)} of {len(targets)} stocks. What arrived is saved; "
+                           "the rest keep their earlier figures. Run the job again later.")
 
 
 def _rescore_all(store: Store) -> None:
