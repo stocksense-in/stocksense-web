@@ -1,0 +1,68 @@
+'use client';
+// The tip itself: which share, where it came from, what it promised and what it asked for. Nothing here is saved.
+import { useId, type ReactNode } from 'react';
+import { api, type StockOut } from '@/lib/api';
+import { ASKS, CLAIMS, PERIODS, SOURCES, type Tip } from '@/lib/tipCheck';
+import { Chip } from '../../ui/Badge';
+import { Button } from '../../ui/Button';
+import { Card } from '../../ui/Card';
+import { RupeeInput, Select } from '../../ui/Field';
+import { Price } from '../../ui/Price';
+import { Skeleton } from '../../ui/State';
+import { Picker } from '../checkup/Picker';
+import type { LoadedShare } from './useTip';
+
+const find = (words: string, signal: AbortSignal) => api.search(words, signal).then(l => l && l.slice(0, 6));
+const flip = <T,>(xs: T[], x: T): T[] => (xs.includes(x) ? xs.filter(y => y !== x) : [...xs, x]);
+
+export function TipForm({ symbol, got, tip, onTip, onPick }: { symbol: string | null; got: LoadedShare; tip: Tip; onTip: (change: (t: Tip) => Tip) => void; onPick: (symbol: string | null) => void }) {
+  const set = (part: Partial<Tip>) => onTip(t => ({ ...t, ...part }));
+  return (
+    <Card aria-labelledby="tip-form">
+      <h2 id="tip-form" className="nx-sr">The tip</h2>
+      <div className="tp-form">
+        {symbol ? <Chosen symbol={symbol} got={got} onChange={() => onPick(null)} /> : (
+          <div className="tp-find">
+            <Picker<StockOut> label="Which share?" placeholder="Name or symbol, such as Infosys" min={2} load={find} name={s => s.name ?? s.symbol} picked={null} onPick={s => { if (s) onPick(s.symbol); }}
+              row={s => <><span className="nx-clip">{s.name ?? s.symbol}</span><small>{[s.symbol, s.sector_label].filter(Boolean).join(', ')}</small></>} />
+            <Chip pressed={tip.unlisted} onClick={() => set({ unlisted: !tip.unlisted })}>I can’t find it here</Chip>
+          </div>
+        )}
+        <Question label="Where did it come from?">
+          {SOURCES.map(s => <Chip key={s.id} pressed={tip.source === s.id} onClick={() => set({ source: tip.source === s.id ? null : s.id })}>{s.label}</Chip>)}
+        </Question>
+        <Question label="What did it say?" hint="Choose all that fit.">
+          {CLAIMS.map(c => <Chip key={c.id} pressed={tip.claims.includes(c.id)} onClick={() => onTip(t => ({ ...t, claims: flip(t.claims, c.id) }))}>{c.label}</Chip>)}
+        </Question>
+        {tip.claims.includes('target') ? (
+          <div className="tp-target">
+            <RupeeInput label="Target price for one share" value={tip.target} onChange={target => set({ target })} max={10_000_000} />
+            <Select label="By when" value={tip.period} onChange={period => set({ period })} options={PERIODS.map(p => ({ id: p.id, label: p.label }))} hint="Choose the nearest. A year if it didn’t say." />
+          </div>
+        ) : null}
+        <Question label="Did it ask you to do anything else?">
+          {ASKS.map(a => <Chip key={a.id} pressed={tip.asks.includes(a.id)} onClick={() => onTip(t => ({ ...t, asks: flip(t.asks, a.id) }))}>{a.label}</Chip>)}
+        </Question>
+        <p className="nx-note">Your answers stay on this page. We don’t save or send them.</p>
+      </div>
+    </Card>
+  );
+}
+
+function Question({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  const id = useId();
+  return <div role="group" aria-labelledby={id}><p className="nx-label" id={id}>{label}{hint ? <span className="tp-hint">{hint}</span> : null}</p><div className="tp-chips">{children}</div></div>;
+}
+
+function Chosen({ symbol, got, onChange }: { symbol: string; got: LoadedShare; onChange: () => void }) {
+  const s = typeof got === 'object' ? got.company.detail.stock : null;
+  return (
+    <div className="tp-chosen">
+      <div>
+        <p className="tp-name">{s?.name ?? symbol}</p>
+        {got === 'loading' ? <Skeleton w={140} h={16} /> : s ? <p className="nx-item-sub">{s.symbol}, {s.price === null ? 'no price today' : <Price value={s.price} />}</p> : null}
+      </div>
+      <Button size="sm" onClick={onChange}>Change</Button>
+    </div>
+  );
+}

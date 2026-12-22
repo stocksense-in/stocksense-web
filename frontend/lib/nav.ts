@@ -6,7 +6,7 @@ import type { Page } from './types';
 export const PATHS: Record<Page, string> = {
   dashboard: '/dashboard', analysis: '/analysis', ipo: '/ipo', paper: '/paper-trading', rhp: '/rhp-analyser',
   geo: '/geopolitics-engine', screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals',
-  funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', order: '/first-order', changes: '/what-changed', themes: '/themes',
+  funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', order: '/first-order', changes: '/what-changed', themes: '/themes', tip: '/tip-check',
 };
 
 /** The address of a page; `query` is a ready query string such as "?s=INFY". */
@@ -33,6 +33,7 @@ export const NAV_BLURBS: Record<Page, string> = {
   order: 'A broker’s order screen, rehearsed before it’s real',
   changes: 'What happened to what you own, practise with or watch',
   themes: 'Defence, water, railways: who really works in them',
+  tip: 'Someone told you to buy a share? Look at this first',
   paper: 'Practise with a virtual ₹1,00,000 at real prices',
 };
 
@@ -51,6 +52,7 @@ export const DESTINATIONS: Destination[] = [
     { label: 'Stocks', pages: [{ page: 'screener', label: 'Find by numbers' }, { page: 'premium', label: 'Fits my profile' }, { page: 'themes', label: 'Themes' }, { page: 'compare', label: 'Compare' }], also: ['analysis'] },
     one('Funds', 'funds'),
     { label: 'IPOs', pages: [{ page: 'ipo', label: 'Open and coming' }, { page: 'rhp', label: 'Check a prospectus' }] },
+    one('Check a tip', 'tip'),
     one('World news', 'geo'),
   ] },
   { id: 'portfolio', label: 'Portfolio', question: 'How am I doing?', opens: 'paper', tabs: [one('Practice', 'paper'), one('What I own', 'checkup'), one('Changes', 'changes')] },

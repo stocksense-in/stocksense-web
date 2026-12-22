@@ -86,7 +86,7 @@ export default function ClassicApp({
     const routeMap: Record<Page, string> = {
       dashboard: '/dashboard', analysis: '/analysis', ipo: '/ipo',
       paper: '/paper-trading', rhp: '/rhp-analyser', geo: '/geopolitics-engine',
-      screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals', funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', order: '/first-order', changes: '/what-changed', themes: '/themes',
+      screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals', funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', order: '/first-order', changes: '/what-changed', themes: '/themes', tip: '/tip-check',
     };
     router.push(routeMap[page] + query);
   };
@@ -307,6 +307,7 @@ export default function ClassicApp({
               {activePage === 'changes'    && <NewLookOnly what="What changed for the companies and funds you hold" />}
               {activePage === 'compare'    && <NewLookOnly what="Comparing companies side by side" />}
               {activePage === 'themes'     && <NewLookOnly what="The list of themes, such as defence and water," />}
+              {activePage === 'tip'        && <NewLookOnly what="Checking a tip before you act on it" />}
               {activePage === 'crash'      && <NewLookOnly what="Living through a market crash" />}
               {activePage === 'order'      && <NewLookOnly what="Rehearsing your first real order" />}
             </div>
