@@ -56,6 +56,12 @@ export function forWatchlist(events: CalendarEvent[], symbols: string[], market 
   return events.filter((e) => (e.symbol ? watched.has(e.symbol) : market && (e.kind === 'rbi_policy' || e.kind === 'holiday')));
 }
 
+/** The first market holiday from today to `days` ahead: worth saying before the list, whoever's dates are shown. */
+export function nextHoliday(events: CalendarEvent[], today: string = todayIST(), days = 10): CalendarEvent | null {
+  return events.filter(e => e.kind === 'holiday' && e.date >= today && e.date <= addDays(today, days))
+    .sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
+}
+
 // ── calendar files ──────────────────────────────────────────────────────────
 
 const escapeText = (text: string) => text.replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n');

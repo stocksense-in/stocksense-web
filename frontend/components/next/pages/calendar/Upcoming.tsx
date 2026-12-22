@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { api, type Calendar, type CalendarEvent } from '@/lib/api';
-import { byDay, CALENDAR_LABEL, dayLabel, forWatchlist, icsFileName, icsFor, todayIST } from '@/lib/calendar';
+import { byDay, CALENDAR_LABEL, dayLabel, forWatchlist, icsFileName, icsFor, nextHoliday, todayIST } from '@/lib/calendar';
 import { companyHref } from '@/lib/company';
 import { useWatchlist } from '@/lib/watchlist';
 import { Badge } from '../../ui/Badge';
@@ -83,11 +83,13 @@ export function ComingUp() {
   const scope = picked ?? (mine.length ? 'mine' : 'market');
   const events = scope === 'mine' ? mine : doc?.events ?? [];
   const more = events.length - shown;
+  const shut = nextHoliday(doc?.events ?? [], today);
 
   return (
     <Card>
       <SectionHeader title="Coming up" sub="Results, dividends, IPOs and rate decisions. Open one to see what it means."
         action={list.length ? <Segmented label="Whose dates" value={scope} onChange={s => { setPicked(s); setShown(FIRST); }} options={[{ id: 'mine', label: 'Mine', name: 'Companies on my watchlist' }, { id: 'market', label: 'All', name: 'The whole market' }]} /> : undefined} />
+      {shut ? <p className="nx-note">The market is shut {shut.date === today ? 'today' : `on ${dayLabel(shut.date, today)}`} for {shut.company ?? 'a holiday'}.</p> : null}
       {doc === undefined ? <SkeletonRows rows={5} what="the calendar" />
         : doc === null ? <ErrorState title="The calendar didn’t load" onRetry={() => { setDoc(undefined); setAttempt(a => a + 1); }} />
         : !events.length ? (
