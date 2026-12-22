@@ -257,3 +257,37 @@ export function soldIn(p: Portfolio, history: History[], year: TaxYear): { sales
     cut: !!first && first.id !== 1 && dayInIndia(first.at) >= year.start,
   };
 }
+
+export type SaleBill = { ok: true; kind: TaxKind; parts: Part[]; sale: SaleTax; partial: boolean; counted: boolean }
+  | { ok: false; why: 'history' | 'kind' };
+
+/** Tax on selling `qty` of one thing now. `got` is what the sale pays in after `charges`. `partial`: some of this year's
+ *  other sales couldn't be counted. `counted`: some were. */
+export function practiceSale(p: Portfolio, key: string, o: { qty: number; price: number; charges: number; got: number }, slab: number, today: string): SaleBill {
+  const history = practiceHistory(p), h = history.find(x => x.key === key);
+  if (h && !h.kind) return { ok: false, why: 'kind' };
+  const cut = h?.lots ? take(h.lots, o.qty) : null;
+  if (!h?.kind || !cut || cut.short > 0.01) return { ok: false, why: 'history' };
+  const fund = key.startsWith('fund:');
+  const parts = partsOf(cut.taken, o.price, fund ? 0 : deductible(o.charges, o.qty * o.price), today, h.kind);
+  const year = soldIn(p, history, yearOf(today)), earlier = year.sales.flatMap(s => s.parts);
+  return { ok: true, kind: h.kind, parts, sale: saleTax(parts, o.got, earlier, slab, today), partial: year.cut || year.unknown.length > 0, counted: earlier.length > 0 };
+}
+
+/** One purchase still held, at today's price. */
+export interface Holding { key: string; name: string; parts: Part[] }
+
+/** What selling everything today would make, by purchase, with the ordinary selling charges left out; and the names of
+ *  what can't be worked out. `price` gives null while a price is missing. */
+export function heldNow(history: History[], price: (key: string) => number | null, today: string): { holdings: Holding[]; unknown: { name: string; why: 'history' | 'kind' | 'price' }[] } {
+  const holdings: Holding[] = [], unknown: { name: string; why: 'history' | 'kind' | 'price' }[] = [];
+  for (const h of history) {
+    if (h.lots && !h.lots.length) continue;
+    const at = price(h.key);
+    if (!h.kind) unknown.push({ name: h.name, why: 'kind' });
+    else if (!h.lots) unknown.push({ name: h.name, why: 'history' });
+    else if (!at) unknown.push({ name: h.name, why: 'price' });
+    else holdings.push({ key: h.key, name: h.name, parts: partsOf(h.lots, at, 0, today, h.kind) });
+  }
+  return { holdings, unknown };
+}

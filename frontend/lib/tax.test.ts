@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyActions, bonusPart, buy, buyFund, CHARGES, newPortfolio, parse, sell, sellFund, type Portfolio } from './paper.ts';
 import {
-  deductible, fundKey, fundKind, longFrom, partsOf, practiceHistory, RULES, saleTax, soldIn, take, termOf, yearOf, yearTax, type Gain, type Lot,
+  deductible, fundKey, fundKind, heldNow, longFrom, partsOf, practiceHistory, practiceSale, RULES, saleTax, soldIn, take, termOf, yearOf, yearTax, type Gain, type Lot,
 } from './tax.ts';
 
 const short = (gain: number, kind: Gain['kind'] = 'equity'): Gain => ({ kind, term: 'short', gain });
@@ -190,4 +190,25 @@ test('a sale’s gains by lot are its profit with STT added back', () => {
   const s = sell(p, 'INFY', 10, 1100, at('2026-12-01')); assert.ok(s.ok); p = s.portfolio;
   const [sale] = soldIn(p, practiceHistory(p), yearOf('2026-12-22')).sales;
   assert.equal(sale.parts[0].gain, r2(s.trade.pnl! + 10 + 11));
+});
+
+test('a sale after another this year pays only for what it adds, and says when something couldn’t be counted', () => {
+  let p = bought(newPortfolio(at('2026-10-01')), 20, 1000, '2026-10-01');
+  const s = sell(p, 'INFY', 10, 900, at('2026-11-02')); assert.ok(s.ok); p = s.portfolio;
+  const bill = practiceSale(p, 'INFY', { qty: 10, price: 1200, charges: 0, got: 12_000 }, 30, '2026-12-22');
+  assert.ok(bill.ok);
+  assert.ok(bill.counted && !bill.partial);
+  const gain = bill.parts[0].gain + soldIn(p, practiceHistory(p), yearOf('2026-12-22')).sales[0].parts[0].gain;
+  assert.equal(bill.sale.tax, r2(gain * 0.208), 'the earlier loss is set against this gain');
+  assert.deepEqual(practiceSale(p, 'TCS', { qty: 1, price: 1, charges: 0, got: 1 }, 30, '2026-12-22'), { ok: false, why: 'history' });
+});
+
+test('what is held today, by purchase, and what is left out', () => {
+  let p = bought(newPortfolio(at('2026-10-01')), 10, 1000, '2026-10-01');
+  const r = buyFund(p, { code: 9, name: 'X Balanced Advantage Fund', category: 'Balanced Advantage', amount: 1000, nav: 10, navDate: '2026-10-01' }, at('2026-10-01'));
+  assert.ok(r.ok); p = r.portfolio;
+  const now = heldNow(practiceHistory(p), k => (k === 'INFY' ? 1100 : 10), '2026-12-22');
+  assert.deepEqual(now.holdings.map(h => [h.name, h.parts.length]), [['Infosys', 1]]);
+  assert.deepEqual(now.unknown, [{ name: 'X Balanced Advantage Fund', why: 'kind' }]);
+  assert.equal(heldNow(practiceHistory(p), () => null, '2026-12-22').unknown[0].why, 'price');
 });
