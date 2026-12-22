@@ -82,10 +82,12 @@ def test_insurer_revenue_is_total_income():
  <in-capmkt:Income contextRef="OneD">2627392700000</in-capmkt:Income>
  <in-capmkt:ProfitLossBeforeTax contextRef="OneD">121258200000</in-capmkt:ProfitLossBeforeTax>
  <in-capmkt:ProfitLossAfterTaxAndExtraordinaryItems contextRef="OneD">120760200000</in-capmkt:ProfitLossAfterTaxAndExtraordinaryItems>
+ <in-capmkt:PaidUpEquityShareCapital contextRef="OneI">126500000000</in-capmkt:PaidUpEquityShareCapital>
 """)
     r = ni.normalise({**FILING, "symbol": "LICI", "xbrl": "https://x/INTEGRATED_FILING_LI_1753945_05112026064353_WEB.xml"}, lic)
     assert r["kind"] == "insurance" and r["revenue"] == pytest.approx(262739.27)
     assert r["net_profit"] == pytest.approx(12076.02) and r["profit_before_tax"] == pytest.approx(12125.82)
+    assert r["paid_up_capital"] == 12650 and r["face_value"] is None  # in the balance sheet; insurers give no face value
 
 
 def test_mis_tagged_profit_split_falls_back_to_total_profit():
