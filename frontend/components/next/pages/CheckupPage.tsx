@@ -118,8 +118,8 @@ export function CheckupPage() {
           <div className="cu-split">
             <Look c={c} found={found} checks={checks} spread={spread} count={s.holdings.length} profile={!!profile} mixKnown={gaps.length > 0}
               open={id => setSheet({ is: 'finding', id })} all={() => setSheet({ is: 'all' })} add={() => add()} everything={() => update(setComplete(current(), true))} />
-            <Spread rs={rs} m={m} cash={s.cash} whole={t.whole} gaps={gaps} loading={c.pricing} c={c}
-              plan={profile && target ? `Your plan is ${pc(target.equity)} shares, ${pc(target.debt)} bonds and cash and ${pc(target.gold)} gold: ${RULES[profile.risk].label.toLowerCase()}, over ${HORIZONS.find(h => h.id === profile.horizon)?.label}.${profile.horizon === '5y' ? ' We read “5+ years” as five to seven; a longer time allows more in shares.' : ''}` : null} />
+            {spread || !s.holdings.length ? <Spread rs={rs} m={m} cash={s.cash} whole={t.whole} gaps={gaps} loading={c.pricing} c={c}
+              plan={profile && target ? `Your plan is ${pc(target.equity)} shares, ${pc(target.debt)} bonds and cash and ${pc(target.gold)} gold: ${RULES[profile.risk].label.toLowerCase()}, over ${HORIZONS.find(h => h.id === profile.horizon)?.label}.${profile.horizon === '5y' ? ' We read “5+ years” as five to seven; a longer time allows more in shares.' : ''}` : null} /> : null}
           </div>
 
           <Holdings rs={rs} c={c} s={s} whole={t.whole} open={id => setSheet({ is: 'holding', id })} cash={() => add('cash')} clear={() => setSheet({ is: 'clear' })} />
@@ -188,7 +188,7 @@ function Look({ c, found, checks, spread, count, profile, mixKnown, open, all, a
       {c.pricing ? <><p className="cu-wait">Checking {holdings(count)}…</p><SkeletonRows rows={2} what="the checks" /></> : (
         <>
           {found.length ? <ul className="nx-list cu-findings">{found.slice(0, TOP).map(f => <FindingRow key={f.id} f={f} onOpen={open} />)}</ul>
-            : settled && checks.length ? <p><strong>Nothing stands out.</strong>{company ? ` ${company.title}${close ? ', and your mix is close to your plan' : ''}.` : ''} Come back in a few months.</p>
+            : settled && checks.length ? <p><strong>Nothing stands out.</strong>{company ? ` ${company.title}${close ? ', and your mix is close to your plan' : ''}.` : ''}{spread ? ' Come back in a few months.' : ''}</p>
             : settled && count ? <p>There isn’t enough to check yet.</p>
             : !count ? <p>Cash only so far. Add a share or a fund to have it checked.</p> : null}
           {c.checking ? <p className="cu-wait">Still checking {holdings(c.checking)}…</p> : null}
