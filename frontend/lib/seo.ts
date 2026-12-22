@@ -45,6 +45,8 @@ export const ROUTES: Route[] = [
     description: 'Upload a DRHP or RHP and see its red flags with page-numbered quotes, and how past IPOs with each flag did after listing.', priority: 0.6 },
   { path: '/learn', title: 'Learn the metrics: P/E, ROE, debt and more',
     description: 'What P/E, return on equity, debt to equity, margins, promoter holding and growth mean, and what is healthy for each kind of business.', priority: 0.6 },
+  { path: '/crash', title: 'Live through a stock market crash',
+    description: 'Put an amount into a real fall in Indian shares and decide at each step whether to hold, sell or add, without knowing what comes next. Then see what your choices cost or made.', priority: 0.8 },
   { path: '/geopolitics-engine', title: 'Geopolitics and Indian sectors',
     description: 'Which sectors today’s world news touches, and what those sectors did after similar events since 2012, with ranges and sample sizes.', priority: 0.5 },
   { path: '/dashboard', title: 'Market dashboard', description: 'Indices, sector moves, market breadth, the economy and your next step.', priority: 0.5 },
