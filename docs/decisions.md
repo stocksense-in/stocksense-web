@@ -247,7 +247,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   typical P/E stands beside the market's, because a popular theme's price often already carries the hope.
 - **Limits:** companies that file orders without saying for what are missed. About one in twenty-five may be wrong.
 
-### What you'd keep after tax, shown but never taken from practice cash
+### 28. What you'd keep after tax, shown but never taken from practice cash
 - **What:** selling in Practice leads with what is left after charges and tax, worked out by purchase, and says what waiting for long-term would change. Practice and What I own
   each have one card for the financial year. The rules are in `lib/tax.ts`, with sources in `docs/course-sources.md`.
 - **Other options:** take the tax from practice cash at each sale; keep a separate "set aside" balance; one flat tax rate; a tax calculator page.
