@@ -26,7 +26,7 @@ export const NAV_BLURBS: Record<Page, string> = {
   premium: 'Stocks that pass the checks your profile sets',
   geo: 'World events and what sectors did after similar ones',
   rhp: 'Upload an IPO prospectus and see what to question',
-  course: 'Nine short lessons, from why to your first trade',
+  course: 'Nine lessons to your first trade, seven for after it',
   learn: 'P/E, ROE, debt and more, with healthy ranges',
   paper: 'Practise with a virtual ₹1,00,000 at real prices',
 };

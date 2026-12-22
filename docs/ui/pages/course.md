@@ -101,6 +101,13 @@ Course                                             ‹ All lessons
 
 Lesson text itself doesn't change in this redesign. Minutes and lesson counts come from `LESSONS`.
 
+## Two courses (added 22 December 2026)
+
+`COURSES` in `lib/course.ts` holds "Your first trade" (the nine lessons, `LESSONS`) and "After your first buy" (seven, `AFTER_LESSONS`).
+Each is a block with its own next-lesson card, groups, progress and "Start over"; two links under the title jump to them. The first
+block has the page's one primary button. That is the first course until it is finished, then the second. Lessons are
+numbered within their course, and `?lesson=` works for both. The classic page shows only the first.
+
 ## Accessibility
 
 - Each question is a `fieldset` with radio inputs, not pressed buttons. Results are words ("Right", "Not quite") with an icon.

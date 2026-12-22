@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect } from 'react';
-import { fromLessonQuery, LESSONS, lessonQuery, numberOf, splitLead, TRY_LABEL, type Lesson } from '@/lib/course';
+import { AFTER, courseOf, fromLessonQuery, lessonQuery, START, numberOf, splitLead, TRY_LABEL, type Lesson } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
 import { pageHref } from '@/lib/nav';
 import { useSavingWorks } from '@/lib/browserStorage';
@@ -16,11 +16,13 @@ import { Quiz } from './Quiz';
 const href = (l: Lesson) => pageHref('course', lessonQuery(l.id));
 
 export function LessonView({ lesson }: { lesson: Lesson }) {
-  const { progress, open, result } = useCourse();
+  const course = courseOf(lesson);
+  const { lessons } = course;
+  const { progress, open, result } = useCourse(course.id);
   const saving = useSavingWorks();
   const n = numberOf(lesson);
   const done = progress.done.includes(lesson.id);
-  const [prev, next] = [LESSONS[n - 2], LESSONS[n]];
+  const [prev, next] = [lessons[n - 2], lessons[n]];
 
   // Remembered as the lesson to continue with.
   useEffect(() => { open(lesson.id); }, [open, lesson.id]);
@@ -30,14 +32,14 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
       <div className="cp-top">
         <div className="nx-row nx-row-between">
           <Link href={pageHref('course')} className="cp-back"><Icon name="chevron-right" size={18} />All lessons</Link>
-          <span className="cp-at">{n} of {LESSONS.length}</span>
+          <span className="cp-at">{course === START ? null : `${course.title}, `}{n} of {lessons.length}</span>
         </div>
-        <ProgressBar value={n} max={LESSONS.length} label="Place in the course" />
+        <ProgressBar value={n} max={lessons.length} label="Place in the course" />
       </div>
 
       <nav className="cp-side" aria-label="Lessons">
         <ol>
-          {LESSONS.map((l, i) => {
+          {lessons.map((l, i) => {
             const isDone = progress.done.includes(l.id);
             return (
               <li key={l.id}>
@@ -76,7 +78,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             <h2 id="cp-try">Try it</h2>
             <p>{lesson.tryIt.label}.</p>
           </div>
-          <ButtonLink href={pageHref(lesson.tryIt.page, fromLessonQuery(lesson.id))} iconEnd="arrow-right">{TRY_LABEL[lesson.tryIt.page] ?? 'Open it'}</ButtonLink>
+          <ButtonLink href={pageHref(lesson.tryIt.page, fromLessonQuery(lesson.id, lesson.tryIt.query))} iconEnd="arrow-right">{TRY_LABEL[lesson.tryIt.page] ?? 'Open it'}</ButtonLink>
         </Card>
 
         <Quiz lesson={lesson} progress={progress} onResult={c => result(lesson.id, c)} />
@@ -89,7 +91,9 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
 
         <nav className="cp-ends" aria-label="Other lessons">
           {prev ? <Link href={href(prev)}><small>Lesson {n - 1}</small>{prev.title}</Link> : <span />}
-          {next ? <Link href={href(next)}><small>Lesson {n + 1}</small>{next.title}</Link> : <Link href={pageHref('course')}><small>The end</small>All lessons</Link>}
+          {next ? <Link href={href(next)}><small>Lesson {n + 1}</small>{next.title}</Link> 
+            : course === START ? <Link href={href(AFTER.lessons[0])}><small>Next course: {AFTER.title}</small>{AFTER.lessons[0].title}</Link>
+            : <Link href={pageHref('course')}><small>The end</small>All lessons</Link>}
         </nav>
       </article>
     </div>
