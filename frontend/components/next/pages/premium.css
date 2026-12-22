@@ -1,0 +1,55 @@
+/* Stocks: fits my profile. Scoped like app/next.css; its tokens and parts come from there. */
+[data-ui="next"] {
+  .pf { --nx-gap: var(--nx-5); }
+  .pf-start { h2 { font-size: var(--nx-t-xl); } p { max-width: 60ch; margin: var(--nx-1) 0 var(--nx-4); color: var(--nx-ink-2); text-wrap: pretty; } }
+  .pf-line { display: flex; align-items: center; justify-content: space-between; gap: var(--nx-4); p { color: var(--nx-ink-2); } .pf-line-main { font-weight: 600; color: var(--nx-ink); overflow-wrap: anywhere; } .nx-btn { flex-shrink: 0; } }
+  .pf-note { display: flex; align-items: center; justify-content: space-between; gap: var(--nx-4); p { max-width: 68ch; text-wrap: pretty; } .nx-btn { flex-shrink: 0; } }
+  .pf-found { --nx-gap: var(--nx-3); margin-top: var(--nx-2); h2 { font-size: var(--nx-t-xl); &:focus { outline: none; } } }
+  .pf-checks { display: flex; flex-wrap: wrap; gap: var(--nx-2); }
+
+  .pf-risks {
+    padding: var(--nx-4) var(--nx-5); border: 1px solid var(--nx-alert-line); border-radius: var(--nx-r-sm); background: var(--nx-alert-tint);
+    h3 { font-size: var(--nx-t-md); }
+    dl { display: grid; grid-template-columns: 1fr 1fr; gap: var(--nx-3) var(--nx-6); margin: var(--nx-2) 0 var(--nx-3); }
+    dt { font-weight: 600; font-size: var(--nx-t-sm); }
+    dd, p { font-size: var(--nx-t-sm); color: var(--nx-ink-2); text-wrap: pretty; }
+  }
+
+  .pf-heads, .pf-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.1fr) 190px 56px; gap: var(--nx-1) var(--nx-5); }
+  .pf-heads { margin-top: var(--nx-4); padding-bottom: var(--nx-2); border-bottom: 1px solid var(--nx-line); font-size: var(--nx-t-sm); color: var(--nx-ink-3); > :last-child { text-align: right; } }
+  .pf-row { padding: var(--nx-4) 0 var(--nx-2); align-items: start; }
+  .pf-why ul { display: grid; gap: 2px; font-size: var(--nx-t-sm); color: var(--nx-ink-2); li { display: flex; gap: 6px; } svg { flex-shrink: 0; margin-top: 3px; color: var(--nx-ink-3); } }
+  .pf-why .pf-odd { margin-top: var(--nx-1); color: var(--nx-alert); svg { color: inherit; } }
+  .pf-buys { font-size: var(--nx-t-sm); strong { display: block; font-weight: 600; white-space: normal; } small { font-size: var(--nx-t-xs); color: var(--nx-ink-3); } }
+  .pf-score { position: relative; text-align: right; small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } strong { font-size: var(--nx-t-lg); line-height: 1.3; } }
+  .pf-exit { grid-column: 1 / -1; .nx-more-body ul { margin-top: var(--nx-1); padding-left: var(--nx-5); list-style: disc; } }
+  .pf-score-note { margin-top: var(--nx-2); }
+  .pf-how { h3 { font-size: var(--nx-t-sm); color: var(--nx-ink); } p { max-width: 68ch; } }
+
+  .pf-form { --nx-gap: var(--nx-5); }
+  .pf-risk {
+    display: grid; gap: var(--nx-2); min-width: 0; margin: 0; padding: 0; border: 0;
+    legend { margin-bottom: 6px; padding: 0; }
+    label { display: flex; gap: var(--nx-3); padding: var(--nx-3); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-r-sm); cursor: pointer; }
+    label[data-on] { border-color: var(--nx-ink); box-shadow: inset 0 0 0 1px var(--nx-ink); }
+    label:has(:focus-visible) { outline: 2px solid var(--nx-brass); outline-offset: 2px; }
+    input { width: 18px; height: 18px; margin: 3px 0 0; flex-shrink: 0; accent-color: var(--nx-ink); }
+    strong { display: block; line-height: 1.4; }
+    small { display: block; font-size: var(--nx-t-xs); line-height: 1.4; color: var(--nx-ink-2); }
+  }
+  .pf-sectors { --nx-gap: var(--nx-2); margin-top: var(--nx-2); .nx-chip:disabled { opacity: .5; } }
+
+  @media (max-width: 1023px) {
+    .pf-heads { display: none; }
+    .pf-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--nx-2); }
+    .pf-who { grid-area: 1 / 1; }
+    .pf-score { grid-area: 1 / 2; small { position: static; display: block; width: auto; height: auto; clip-path: none; font-size: var(--nx-t-xs); line-height: 1.3; color: var(--nx-ink-3); } }
+    .pf-why, .pf-buys { grid-column: 1 / -1; }
+  }
+  @media (max-width: 767px) {
+    .pf { --nx-gap: var(--nx-4); }
+    .pf-line, .pf-note { flex-direction: column; align-items: stretch; gap: var(--nx-3); }
+    .pf-risks { padding: var(--nx-3) var(--nx-4); dl { grid-template-columns: 1fr; } }
+    .pf-sectors .nx-chip, .pf-exit summary { min-height: 44px; }
+  }
+}

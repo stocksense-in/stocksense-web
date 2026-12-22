@@ -15,6 +15,8 @@ type PageView = ComponentType<{ onNav: OnNav }>;
 const PAGES: Partial<Record<Page, PageView>> = {
   dashboard: dynamic(() => import('./pages/HomePage').then(m => m.HomePage)),
   analysis: dynamic(() => import('./pages/StockPage').then(m => m.StockPage)),
+  screener: dynamic(() => import('./pages/ScreenerPage').then(m => m.ScreenerPage)),
+  premium: dynamic(() => import('./pages/PremiumPage').then(m => m.PremiumPage)),
   course: dynamic(() => import('./pages/CoursePage').then(m => m.CoursePage)),
   profile: dynamic(() => import('./pages/ProfilePage').then(m => m.ProfilePage)),
   learn: dynamic(() => import('./pages/LearnPage').then(m => m.LearnPage)),
