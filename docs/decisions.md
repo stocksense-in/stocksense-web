@@ -120,6 +120,9 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** hide the dates; or let the run pass with a warning, as it did on 21 December for 2,552 stocks.
 - **Why:** a wrong date makes a right price look wrong, and nobody reads the log of a run marked as successful.
 - **Needs the owner:** a source for fundamentals that doesn't depend on Yahoo before a public launch.
+- **Corrected the same day:** dating the prices wasn't enough. 93% of 1,500 prices checked on 22 December were Friday's close saved after
+  Monday's session, because Yahoo ran a day behind. The API now shows the exchange's own close from our lake until the next
+  session opens, and the price job stamps each price with the day it belongs to, not the time it was saved.
 
 ### 16. The front page shows one real number explained
 - **Chosen:** a real company's P/E on a ruler with similar companies around it, two ways in ("Start learning", "I have
