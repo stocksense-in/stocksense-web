@@ -33,12 +33,13 @@ export function EmptyState({ icon = 'info', title, children, actions, h: H = 'h3
   );
 }
 
-/** Something didn't load: says what, and what to do about it. */
+/** Something didn't load: says what, and what to do about it. It is announced, so its title needn't be a heading, which
+ *  would be the wrong level on half the pages. */
 export function ErrorState({ title, children, onRetry }: { title: string; children?: ReactNode; onRetry?: () => void }) {
   return (
     <div className="nx-state nx-state-error" role="alert">
       <span className="nx-state-icon"><Icon name="offline" /></span>
-      <div><h3>{title}</h3>{children ? <p>{children}</p> : null}{onRetry ? <div className="nx-state-actions"><Button size="sm" onClick={onRetry}>Try again</Button></div> : null}</div>
+      <div><strong className="nx-state-title">{title}</strong>{children ? <p>{children}</p> : null}{onRetry ? <div className="nx-state-actions"><Button size="sm" onClick={onRetry}>Try again</Button></div> : null}</div>
     </div>
   );
 }

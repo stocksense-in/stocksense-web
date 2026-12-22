@@ -207,7 +207,7 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
 
   return (
     <div className="gl-edit">
-      {wide ? <h2>{nameOf(g)}</h2> : null}
+      <h2 className={wide ? undefined : 'nx-sr'}>{nameOf(g)}</h2>
       {g.kind === 'other' ? name : null}
       <div className="gl-inputs">
         <RupeeInput label="Costs today" value={bad ? null : g.target} max={MOST} error={bad ? 'Enter what it costs today.' : null}
