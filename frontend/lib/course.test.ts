@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  chargesExplained, compound, emptyProgress, finished, LESSONS, lessonById, nextLesson, parseProgress, passed,
-  percentDone, record, rupees, score, sipValue, visit,
+  cameFromLesson, chargesExplained, compound, emptyProgress, finished, fromLessonQuery, GROUPS, LESSONS, lessonById,
+  lessonFromParams, lessonQuery, nextLesson, numberOf, parseProgress, passed, percentDone, record, rupees, score, sipValue,
+  splitLead, started, totalMinutes, TRY_LABEL, visit,
 } from './course.ts';
 import { CHARGES } from './paper.ts';
 
@@ -112,4 +113,39 @@ test('lesson 4 quotes the simulator’s own charge rates', () => {
   assert.match(lines, /GST: 18% /);
   assert.ok(lines.includes(`₹${CHARGES.dp.toFixed(2)}`));
   assert.doesNotMatch(lines, /e-\d|0000000/, 'no float noise in the rates');
+});
+
+test('every lesson is in exactly one group, in course order', () => {
+  assert.deepEqual(GROUPS.flatMap(g => g.ids), LESSONS.map(l => l.id));
+  assert.equal(totalMinutes, 40);
+  assert.equal(numberOf(lessonById('buying')!), 4);
+});
+
+test('every page a lesson sends people to has a button label', () => {
+  for (const l of LESSONS) assert.ok(TRY_LABEL[l.tryIt.page], `${l.id}: ${l.tryIt.page}`);
+});
+
+test('a lesson has an address; an unknown one is the list', () => {
+  assert.equal(lessonFromParams(new URLSearchParams(lessonQuery('buying')))?.id, 'buying');
+  assert.equal(lessonFromParams(new URLSearchParams('?lesson=ghost')), null);
+  assert.equal(lessonFromParams(new URLSearchParams()), null);
+  assert.equal(lessonFromParams(null), null);
+});
+
+test('only a page opened from a lesson offers the way back', () => {
+  assert.equal(cameFromLesson(new URLSearchParams(fromLessonQuery('sips')))?.id, 'sips');
+  assert.equal(cameFromLesson(new URLSearchParams(lessonQuery('sips'))), null);
+  assert.equal(cameFromLesson(new URLSearchParams('?from=course&lesson=ghost')), null);
+});
+
+test('splitLead sets a paragraph’s opening term apart and never loses text', () => {
+  assert.deepEqual(splitLead('Net margin: profit kept.'), ['Net margin:', ' profit kept.']);
+  assert.deepEqual(splitLead('Prices rise. That is inflation: slow.'), ['', 'Prices rise. That is inflation: slow.']);
+  for (const l of LESSONS) for (const b of l.body) assert.equal(splitLead(b).join(''), b);
+});
+
+test('started: false only for a browser that has done nothing', () => {
+  assert.ok(!started(emptyProgress()));
+  assert.ok(started(visit(emptyProgress(), 'demat')));
+  assert.ok(started(record(emptyProgress(), 'demat', 0)));
 });
