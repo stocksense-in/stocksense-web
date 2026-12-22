@@ -137,7 +137,7 @@ export function HoldingNote({ symbol, note, reading, gainPct, boughtOn, onRetry,
   const [removing, setRemoving] = useState(false);
   if (!note || draft) {
     const d = draft ?? EMPTY_NOTE;
-    const ready = makeNote(d, reading ?? null ? reading!.facts : null, new Date());
+    const ready = reading === undefined ? null : makeNote(d, reading?.facts ?? null, new Date()); // its figures are part of it, so it waits for them
     return (
       <div className="nx-stack">
         <p className="nx-prose">{note ? 'A new note takes the place of the old one, with today’s figures beside it.' : 'It isn’t too late to write it down. The figures saved with it are today’s, not those from the day you bought.'}</p>
@@ -149,7 +149,7 @@ export function HoldingNote({ symbol, note, reading, gainPct, boughtOn, onRetry,
       </div>
     );
   }
-  const why = due(note, reading?.facts.quarter ?? null, new Date());
+  const why = reading ? due(note, reading.facts.quarter, new Date()) : null; // without today's figures there is nothing to read it beside
   return (
     <div className="nx-stack">
       <p className="nx-note">Written on {fmtDate(note.at.slice(0, 10))}{boughtOn ? `, ${writtenWhen(note, boughtOn)}` : ''}.</p>

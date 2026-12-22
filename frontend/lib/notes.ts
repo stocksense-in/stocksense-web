@@ -74,7 +74,6 @@ export const LINES = { roe: 15, cagr: 10, oddRoe: 60, oddCagr: 100 };
 const reason = (id: ReasonId) => REASONS.find(r => r.id === id)!;
 const num = (v: number, digits = 1) => v.toLocaleString('en-IN', { maximumFractionDigits: digits });
 const rupee = (v: number) => `₹${num(v, 2)}`;
-const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const DAY = 86_400_000;
 const IST = 5.5 * 3_600_000;
 const dayIST = (at: Date | string) => new Date(new Date(at).getTime() + IST).toISOString().slice(0, 10);
@@ -222,8 +221,8 @@ export function honestLine(id: 'tip' | 'rising', r: Reading | null): string {
 export const notSo = (d: Pick<NoteDraft, 'reasons'>, r: Reading | null): Answer[] =>
   d.reasons.flatMap(id => { const a = id === 'tip' || id === 'rising' ? undefined : r?.answers[id]; return a && a.stand !== 'yes' ? [a] : []; });
 
-/** "it owes little and it pays dividends", for a sentence that starts "Because". */
-export const reasonWords = (ids: ReasonId[]): string => list(REASONS.filter(r => ids.includes(r.id)).map(r => (r.id === 'tip' ? 'someone told you about it' : r.label[0].toLowerCase() + r.label.slice(1))));
+/** "it owes little; it pays dividends", inside a sentence. */
+export const reasonWords = (ids: ReasonId[]): string => REASONS.filter(r => ids.includes(r.id)).map(r => (r.id === 'tip' ? 'someone told you about it' : r.label[0].toLowerCase() + r.label.slice(1))).join('; ');
 
 // ── then and now ────────────────────────────────────────────────────────────
 

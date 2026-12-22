@@ -163,7 +163,7 @@ test('saved notes are read carefully', () => {
   assert.equal(readNote({ v: 1, at: DAY0.toISOString(), reasons: ['debt'], then: { day: '2026-10-01', de: 'low' } })?.then?.de, null);
   assert.equal(makeNote(EMPTY_NOTE, company().facts, DAY0), null);
   assert.equal(makeNote({ ...EMPTY_NOTE, words: 'a'.repeat(900) }, null, DAY0)?.words?.length, 280);
-  assert.equal(reasonWords(['debt', 'dividend']), 'it owes little and it pays dividends');
+  assert.equal(reasonWords(['debt', 'dividend']), 'it owes little; it pays dividends');
   assert.equal(writtenWhen(n, '2026-10-01'), 'when you bought');
   assert.equal(writtenWhen(n, '2026-09-01'), '30 days after you first bought');
 });
