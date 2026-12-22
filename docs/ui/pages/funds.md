@@ -145,3 +145,9 @@ Worst fall adds "₹10,000 would have become ₹6,600 before recovering."
 - [ ] A row on a phone shows name, consistency, return and worst fall with no sideways scroll at 320px.
 - [ ] Readings match `lib/mf.ts` exactly; the planner's verdict matches `/goals`.
 - [ ] Every return says "a year" or "in total".
+
+## Added after this spec: regular or direct
+
+A card across the page, above Facts, when the fund's regular plan is known (`regular` in `/mf/funds/{code}`): the measured gap in one
+sentence, a calculator (every month or once, 1 to 30 years) with both outcomes, how it was measured, and what moving involves. A gap
+under 0.05% a year says the two cost about the same and shows no calculator. The parts are in `pages/regular/`, shared with What I own.

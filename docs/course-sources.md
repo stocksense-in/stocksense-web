@@ -1,6 +1,6 @@
 # Where the course's facts come from
 
-Checked on **22 December 2026**. Rules change: when one does, fix the lesson in `frontend/lib/course.ts` and the row here.
+Checked on **22 December 2026** (Regular or direct: 23 December). Rules change: when one does, fix the lesson in `frontend/lib/course.ts` and the row here.
 "Read" means the document's own text was read. "Search text" means the site refused our reader, so the passage was
 read as quoted by a web search of that official site.
 
@@ -27,14 +27,18 @@ read as quoted by a web search of that official site.
 | IPOs | Individual investors sold 50.2% by value within a week, 144 IPOs, Apr 2021 – Dec 2023 | SEBI study, 2 Sept 2024 | Read |
 | Tips | Advisers and research analysts must be registered; how to look them up | SEBI investor site; SEBI list of recognised intermediaries | Search text |
 | Tips | Guaranteed returns are illegal; 1930, cybercrime.gov.in, SCORES | SEBI investor site, *Fake trading app scam*; NSE and exchanges, 23 Aug 2024 | Search text |
+| Regular or direct | The direct plan is for money not routed through a distributor; it leaves out distribution expenses and commission, pays none, and has its own NAV | SEBI circular CIR/IMD/DF/21/2012, 13 Sept 2012, part D: https://www.sebi.gov.in/sebi_data/attachdocs/1347547815927.pdf | Read |
+| Regular or direct | A move to the direct plan is a redemption and a fresh purchase, so capital gains tax can apply; staying put doesn't | Mutual Funds Sahi Hai (AMFI's investor site): https://www.mutualfundssahihai.com/en/invested-mutual-funds-2013-heres-something-you-may-want-check | Read, through a reader that summarises |
+| Regular or direct | No exit load on a move from regular to direct in the same fund, since AMFI's communication of 9 Apr 2025. A later sale still counts from the first purchase | Two scheme documents filed with SEBI: Tata Multi Sector Passive FoF, June 2026 (https://www.sebi.gov.in/sebi_data/mutualfundfile/jun-2026/1781686645928.pdf), and one of Oct 2025 (https://www.sebi.gov.in/sebi_data/attachdocs/oct-2025/1760416117037.pdf). AMFI's own letter wasn't found | Read |
+| Regular or direct | ELSS units can't be sold or switched for three years from allotment | ELSS scheme documents on AMFI's and SEBI's sites (Tata, Invesco, Sundaram) | Search text |
+| Regular or direct | The middle gap, 1.2% a year for large cap and 0.6% for share index funds, three years to 21 Dec 2026; one regular plan in five (315 of 1,713) without the word in its name, against 3 direct plans without theirs | Our own count from AMFI's NAVs and scheme master (`backend/stocksense/mf_regular.py`) | Worked out |
 | Tips | Groups posing as registered firms, fake apps, third-party accounts | SEBI press release 76/2026, Nov 2026 | Read |
 | Tips | SEBI Check; "@valid" UPI IDs | SEBI circular 2025/86, 11 June 2025; sebi.gov.in; AMFI booklet | Search text; booklet read |
 
 **Watch these.** SEBI's October 2026 paper proposes a ₹1 lakh minimum for SME IPOs, in four lots. If it is adopted, change the IPO
 lesson and the two SME notes on the IPO page.
 
-**Left out because we couldn't confirm it:** how a switch from a regular to a direct plan is taxed (the lesson says to ask),
-typical exit loads (the 1% is an example), how often AMFI redraws the size lists, and registration number prefixes.
+**Left out because we couldn't confirm it:** typical exit loads (the 1% is an example), how often AMFI redraws the size lists, and registration number prefixes.
 
 ## Your first real order (`/first-order`)
 

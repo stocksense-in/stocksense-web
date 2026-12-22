@@ -148,3 +148,10 @@ holding; bringing in the practice portfolio brings its notes, and a note about r
 
 One card after the holdings, for real holdings only (practice ones have theirs on Practice). It asks for the day each was bought, in one
 sheet, and works out nothing for a holding without one. Adding more shares to a holding forgets its date, because it no longer has one.
+
+## Added after this spec: regular plans
+
+The fund search offers both plans of each fund, with a badge, and understands a name as a statement prints it ("… - Regular Plan - Growth").
+A regular plan is a holding of its own, named "(Regular)" and valued at its own NAV, never the direct one. Its sheet leads with what the
+commission costs a year on that amount, then 10 and 20 years as estimates, then what moving involves. One finding adds up every regular
+plan held. "Is yours the regular plan?" puts right a holding saved before. The arithmetic is in `lib/regular.ts`.

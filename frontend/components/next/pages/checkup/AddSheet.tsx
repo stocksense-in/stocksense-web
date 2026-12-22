@@ -5,17 +5,26 @@ import { api, fmtRupees, type StockOut } from '@/lib/api';
 import { addFund, addStock, type HoldingsState, MAX_HOLDINGS, replacedByPaper, setCash } from '@/lib/checkup';
 import type { FundSummary } from '@/lib/mf';
 import type { Portfolio } from '@/lib/paper';
+import { planChoices, planWords, type PlanChoice } from '@/lib/regular';
+import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Input, RupeeInput } from '../../ui/Field';
 import { Icon } from '../../ui/Icon';
 import { Segmented } from '../../ui/Tabs';
+import { WhichPlan } from '../regular/Regular';
 import { Picker } from './Picker';
 
 export type AddTab = 'shares' | 'fund' | 'cash';
 type Errors = Partial<Record<'pick' | 'qty' | 'price' | 'put' | 'amount', string>>;
 
 const findShares = (words: string, signal: AbortSignal) => api.search(words, signal).then(r => r?.slice(0, 6) ?? null);
-const findFunds = (words: string, signal: AbortSignal) => api.mfFunds({ q: words, sort: 'name', limit: 6 }, signal).then(r => r?.funds ?? null);
+/** Each fund found, as the plans someone could hold. "Regular" or "direct" among the words picks one. */
+const findFunds = async (text: string, signal: AbortSignal): Promise<PlanChoice<FundSummary>[] | null> => {
+  const { words, plan } = planWords(text);
+  if (!words) return [];
+  const r = await api.mfFunds({ q: words, sort: 'name', limit: 6 }, signal);
+  return r ? planChoices(r.funds, plan) : null;
+};
 
 export function AddSheet({ s, update, tab: first, practice, onImport }: {
   s: HoldingsState; update: (s: HoldingsState) => void; tab: AddTab; practice: Portfolio | null; onImport: () => void;
@@ -80,9 +89,11 @@ function SharesForm({ s, save }: { s: HoldingsState; save: (s: HoldingsState, na
   );
 }
 
+const planName = (x: PlanChoice) => `${x.fund.name} (${x.plan === 'regular' ? 'Regular' : 'Direct'})`;
+
 function FundForm({ s, save }: { s: HoldingsState; save: (s: HoldingsState, name: string) => void }) {
   const { form, errors, setErrors } = useErrors();
-  const [fund, setFund] = useState<FundSummary | null>(null);
+  const [fund, setFund] = useState<PlanChoice<FundSummary> | null>(null);
   const [put, setPut] = useState<number | null>(null);
   const [by, setBy] = useState<'value' | 'units'>('value');
   const [value, setValue] = useState<number | null>(null);
@@ -93,14 +104,16 @@ function FundForm({ s, save }: { s: HoldingsState; save: (s: HoldingsState, name
     if (put === null) e.put = 'Enter how much you have put in altogether.';
     if (!(amount > 0)) e.amount = by === 'units' ? 'Enter the units you hold, from your statement.' : 'Enter what it is worth today.';
     if (!fund || Object.keys(e).length) return setErrors(e);
-    const next = addFund(s, { code: fund.code, name: fund.name, invested: put!, units: by === 'units' ? amount : null, value: by === 'value' ? amount : null });
+    const next = addFund(s, { code: fund.fund.code, name: fund.fund.name, invested: put!, units: by === 'units' ? amount : null, value: by === 'value' ? amount : null, ...(fund.plan === 'regular' && { plan: fund.plan }) });
     if (next === s) return setErrors({ pick: s.holdings.length >= MAX_HOLDINGS ? `The list holds up to ${MAX_HOLDINGS} holdings.` : 'We can’t add that with these figures. Check the amounts.' });
-    save(next, `Added ${fund.name}. Add another?`);
+    save(next, `Added ${planName(fund)}. Add another?`);
   };
   return (
     <form ref={form} className="nx-stack" noValidate onSubmit={e => { e.preventDefault(); submit(); }}>
-      <Picker<FundSummary> label="Mutual fund" placeholder="Fund or company, such as parag" min={3} load={findFunds} name={x => x.name} picked={fund} onPick={setFund} error={errors.pick}
-        row={x => <><span className="cu-option-name">{x.name}</span><small>{x.category}</small></>} />
+      <Picker<PlanChoice<FundSummary>> label="Mutual fund" placeholder="Fund or company, such as parag" min={3} load={findFunds} name={planName} picked={fund} onPick={setFund} error={errors.pick}
+        hint="Each fund has a direct plan and a regular plan. Choose the one you hold."
+        row={x => <><span className="cu-option-name">{x.fund.name}</span><small><Badge tone={x.plan === 'regular' ? 'brass' : undefined}>{x.plan === 'regular' ? 'Regular plan' : 'Direct plan'}</Badge> {x.fund.category}</small></>} />
+      <WhichPlan />
       <RupeeInput label="Put in altogether" value={put} onChange={setPut} error={errors.put} />
       <div className="nx-field">
         <span className="nx-label">What do you know?</span>
@@ -108,7 +121,7 @@ function FundForm({ s, save }: { s: HoldingsState; save: (s: HoldingsState, name
       </div>
       {by === 'value' ? <RupeeInput label="Worth today" value={value} onChange={setValue} error={errors.amount} />
         : <Input label="Units you hold" inputMode="decimal" value={units} onChange={e => setUnits(e.target.value)} error={errors.amount}
-            hint="Units are valued at the direct plan’s price. A regular plan, bought through an agent or a bank, has a lower one: enter its value today instead." />}
+            hint={fund ? `Valued at the ${fund.plan} plan’s own unit value, ${fmtRupees(fund.plan === 'regular' ? fund.fund.regular!.nav : fund.fund.nav)}.` : 'On your statement, next to the fund’s name. Each plan has its own unit value.'} />}
       <Button type="submit" variant="primary" block>Add fund</Button>
     </form>
   );

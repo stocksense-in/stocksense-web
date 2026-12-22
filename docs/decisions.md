@@ -289,3 +289,22 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   company that has recovered without saying so in words (probably Gayatri Projects) stays there until it does or the case is three years old.
 - **Limits:** only the filings' short texts are read, not the attachments. Read by hand: no false "in insolvency" in 39, two probably
   understated (`docs/insolvency-2026-12.md`). Trading suspensions aren't covered.
+
+## 23 December 2026
+
+### 32. What a regular plan costs is measured from its own record, not quoted
+- **Chosen:** each direct plan in the fund data now carries its regular plan: code, latest NAV, and how much less it earned a year over 1, 3 and 5
+  years, from both NAVs on the same dates. What I own takes regular plans, at their own value, with the yearly cost in rupees. Each fund's page shows
+  the gap and a small calculator, and a lesson says how to tell the plans apart and what moving means.
+- **Other options:** AMFI's expense ratios, which wait for permission (decision 3); one typical figure for every fund, when gaps run from nothing to 2.4%
+  a year; or taking the regular plan's value from the direct one, which is wrong by years of commission.
+- **Why:** many beginners who bought through a bank hold regular plans and don't know it. Their own fund's gap, on their own amount, says more than a warning.
+- **How a pair is made:** same fund house, name, category and share class, by AMFI's full names. The two NAVs must also move together, and the direct
+  plan must have done at least as well. 1,713 of 1,760 are matched, and the rest get no figure. Of the 47 left out, 22 have no regular plan under the same
+  name (15 of them direct-only funds from Zerodha), 15 are too new, 7 are mislabelled plans and 3 have two candidates that can't be told apart.
+- **Fair to advisers:** the page says what the commission pays for, and that it can be worth it. It never says to switch. New SIPs in the direct plan
+  come first, because they sell nothing.
+- **Exit load:** we expected to warn about it. Funds stopped charging it for this move in April 2025, so the page says so. Tax and the three-year ELSS lock remain.
+- **A saved holding keeps the direct plan's code** and a mark for regular. Lists saved before stay direct plans, and a button puts a wrong one right.
+- **Limits:** growth options only, since dividend options pay part of the return out. The gap is the whole difference in cost, most of it commission. The 10 and
+  20-year figures are estimates at the goal planner's rates. Practice and goals still use direct plans only.

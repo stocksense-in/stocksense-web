@@ -55,6 +55,7 @@
   .fd-chart { grid-area: chart; }
   .fd-side { grid-area: side; display: grid; gap: var(--nx-5); }
   .fd-rest { grid-area: rest; display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: var(--nx-5); align-items: start; }
+  .fd-regular { grid-column: 1 / -1; min-width: 0; }
   .fd-gap { margin-top: var(--nx-3); }
   .fd-charthead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--nx-3); margin-bottom: var(--nx-4); }
   .fd-unit { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--nx-3); strong { font-size: var(--nx-t-2xl); font-weight: 600; line-height: 1.2; } }
