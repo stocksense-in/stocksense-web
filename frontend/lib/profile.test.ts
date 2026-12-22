@@ -2,7 +2,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { type Candidate, defaultProfile, fits, notes, parse, pick, type Profile, queries, reasons, removal, sizing } from './profile.ts';
+import {
+  type Candidate, checks, defaultProfile, fits, notes, notesByAnswer, parse, pick, type Profile, queries, reasons, removal,
+  RISK_ANSWERS, RISKS, sizing, spreadSentence,
+} from './profile.ts';
 
 const profile = (over: Partial<Profile> = {}): Profile => ({ ...defaultProfile(), ...over });
 const stock = (symbol: string, over: Partial<Candidate> = {}): Candidate => ({
@@ -88,4 +91,25 @@ test('removal: the nearest check from RULES that would drop a stock, with its fi
   assert.deepEqual(removal(stock('B', { sector: 'bank', de: 8 }), p).map(x => x.check), ['score', 'market_cap']); // lenders: no debt line
   assert.ok(!removal(stock('C', { de: 3 }), profile({ risk: 'aggressive' })).some(x => x.check === 'de'));
   assert.equal(pick([stock('D', { score: 62, market_cap: 45_000, de: 0.4 })], p)[0].removal[0].check, 'score');
+});
+
+test('each note names the answer that caused it', () => {
+  const p = profile({ horizon: '1y', risk: 'aggressive', capital: 30_000 });
+  assert.deepEqual(notesByAnswer(p).map(n => n.answer), ['horizon', 'capital']);
+  assert.deepEqual(notes(p), notesByAnswer(p).map(n => n.text));
+});
+
+test('checks: one phrase per rule, without the debt rule for lenders', () => {
+  assert.deepEqual(checks(profile()), ['Worth ₹30,000 crore or more', 'Score 55 or more', 'Debt 1× equity or less', 'No pledged shares', 'No red-flag filings']);
+  assert.equal(checks(profile({ risk: 'conservative' }))[0], 'Worth ₹1 lakh crore or more');
+  assert.deepEqual(checks(profile({ risk: 'aggressive' })), ['Worth ₹5,000 crore or more', 'Score 50 or more', 'No red-flag filings']);
+  assert.ok(!checks(profile({ sectors: ['bank', 'nbfc'] })).some(c => c.startsWith('Debt')));
+  assert.ok(checks(profile({ sectors: ['bank', 'it'] })).some(c => c.startsWith('Debt')));
+  for (const r of RISKS) assert.ok(RISK_ANSWERS[r].answer && RISK_ANSWERS[r].short);
+});
+
+test('the spread in one sentence, never one company for a tiny amount', () => {
+  assert.equal(spreadSentence(profile()), '10 companies, about ₹10,000 in each.');
+  assert.equal(spreadSentence(profile({ capital: 15_000 })), 'One company, about ₹15,000.');
+  assert.match(spreadSentence(profile({ capital: 5_000 })), /^Too little to spread/);
 });
