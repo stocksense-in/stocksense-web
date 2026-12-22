@@ -52,7 +52,7 @@ export const DESTINATIONS: Destination[] = [
     { label: 'Stocks', pages: [{ page: 'screener', label: 'Find by numbers' }, { page: 'premium', label: 'Fits my profile' }, { page: 'themes', label: 'Themes' }, { page: 'compare', label: 'Compare' }], also: ['analysis'] },
     one('Funds', 'funds'),
     { label: 'IPOs', pages: [{ page: 'ipo', label: 'Open and coming' }, { page: 'rhp', label: 'Check a prospectus' }] },
-    one('Check a tip', 'tip'),
+    one('Tip check', 'tip'),
     one('World news', 'geo'),
   ] },
   { id: 'portfolio', label: 'Portfolio', question: 'How am I doing?', opens: 'paper', tabs: [one('Practice', 'paper'), one('What I own', 'checkup'), one('Changes', 'changes')] },
