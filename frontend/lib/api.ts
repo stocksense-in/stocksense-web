@@ -5,6 +5,7 @@
 
 import type { FundCategories, FundDetail, FundList } from './mf';
 import { parseTime } from './market';
+import type { ShareAction } from './paper';
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 
@@ -201,6 +202,35 @@ export interface SipHistory {
   periods: SipPeriod[];
 }
 
+export interface CrashStep {
+  date: string;
+  close: number;
+  days: number;       // trading days since the step before
+  down_days: number;
+  worst_day: number | null;
+  best_day: number | null;
+  worst_day_record: number | null;  // years of records it was worse than all of
+  low_days: number | null;          // days since it was last this low; null when it never was
+  vix: number | null;
+  vix_usual: number | null;
+}
+
+/** One real fall from GET /learn/crashes. `path` and `fall` give away the ending. */
+export interface CrashEpisode {
+  id: string;
+  index: string;
+  every: string;
+  start: string;
+  end: string;
+  dividend_yield: number | null;
+  steps: CrashStep[];
+  monthly: [date: string, close: number][];
+  fall: { high_date: string; high: number; low_date: string; low: number; pct: number; back_date: string | null };
+  path: [date: string, close: number][];
+}
+
+export interface CrashReplay { as_of: string | null; includes_dividends: boolean; episodes: CrashEpisode[] }
+
 export interface Announcement {
   at: string;
   group: string;
@@ -292,6 +322,9 @@ export interface Dividends {
   capital_actions: { ex_date: string; kind: string; subject: string }[];
   note: string | null;
 }
+
+/** Splits, bonuses and dividends by ex-date, for each company asked for. */
+export interface ShareActions { as_of: string; since: string; symbols: Record<string, ShareAction[]> }
 
 export interface History {
   symbol: string;
@@ -467,6 +500,7 @@ export const api = {
   news: (q: { topic?: string; sector?: string; limit?: number } = {}, signal?: AbortSignal) => get<NewsEvent[]>(`/news${qs(q)}`, signal),
   learn: (sector = 'general', signal?: AbortSignal) => get<LearnMetrics>(`/learn/metrics?sector=${encodeURIComponent(sector)}`, signal),
   sipHistory: (signal?: AbortSignal) => get<SipHistory>('/learn/sip-history', signal),
+  crashes: (signal?: AbortSignal) => get<CrashReplay>('/learn/crashes', signal),
   prospectusRules: (signal?: AbortSignal) => get<ScanRule[]>('/prospectus/rules', signal),
   ipos: (signal?: AbortSignal) => get<IpoBoard>('/ipos', signal),
   listings: (signal?: AbortSignal) => get<Listing[]>('/ipos/listings', signal),
@@ -490,6 +524,7 @@ export const api = {
   alerts: (q: { symbols?: string; kind?: string; days?: number; limit?: number } = {}, signal?: AbortSignal) => get<Alerts>(`/alerts${qs(q)}`, signal),
   calendar: (q: { symbols?: string; kinds?: string; from?: string; to?: string; limit?: number } = {}, signal?: AbortSignal) => get<Calendar>(`/calendar${qs(q)}`, signal),
   companyNews: (s: string, limit = 20, signal?: AbortSignal) => get<CompanyHeadline[]>(`/stocks/${sym(s)}/news?limit=${limit}`, signal),
+  shareActions: (symbols: string[], since: string, signal?: AbortSignal) => get<ShareActions>(`/stocks/actions?symbols=${encodeURIComponent(symbols.join(','))}&since=${since}`, signal),
   history: (s: string, range = '1y', signal?: AbortSignal) => get<History>(`/stocks/${sym(s)}/history?range=${range}`, signal),
 };
 
@@ -508,7 +543,7 @@ export function fmtPct(v: number | null | undefined, digits = 1, signed = false)
 
 export function fmtRupees(v: number | null | undefined, digits = 2): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '—';
-  return '₹' + v.toLocaleString('en-IN', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+  return '₹' + v.toLocaleString('en-IN', { maximumFractionDigits: digits, minimumFractionDigits: Number(v.toFixed(digits)) % 1 === 0 ? 0 : digits });
 }
 
 /** ₹ crore figures: 457693 → "₹4.58 L Cr", 38821 → "₹38,821 Cr". */

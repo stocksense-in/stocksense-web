@@ -10,6 +10,7 @@ import { useGoals } from '@/lib/goalsStore';
 import { INDICES, loadIndices, pricesTaken } from '@/lib/indices';
 import { doneCount, next, steps } from '@/lib/journey';
 import { PATHS } from '@/lib/nav';
+import { tradeCount } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { useProfile } from '@/lib/profileStore';
 import { daySentence, endsOf, largestDeals, newestAlerts, scoreVerdict } from '@/lib/today';
@@ -31,6 +32,7 @@ import { Segmented } from '../ui/Tabs';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
 import { ComingUp } from './calendar/Upcoming';
+import { ChangesCard } from './changes/ChangesCard';
 import './home.css';
 
 /** undefined while loading, null when it couldn't be loaded. */
@@ -74,6 +76,7 @@ export function HomePage() {
             <News />
           </div>
           <div className="nx-stack hp">
+            <ChangesCard />
             <Breadth overview={overview} />
             <ComingUp />
             <EconomyCard />
@@ -93,7 +96,7 @@ function NextStep() {
   const { list } = useWatchlist();
   const all = steps({
     lessonsDone: progress.done.length, lessonsTotal: LESSONS.length, goals: goals?.goals.length ?? 0,
-    profile: profile !== null, paperTrades: portfolio?.trades.length ?? 0, watched: list.length,
+    profile: profile !== null, paperTrades: tradeCount(portfolio), watched: list.length,
   });
   const now = next(all);
   return (

@@ -1,50 +1,28 @@
 'use client';
 // The part of a plan for shares someone picks themselves: companies that pass their profile's checks, with
 // whole shares sized to the amount. The checks are in lib/profile.ts, the sums in lib/invest.ts.
-import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { api, type StockOut } from '@/lib/api';
 import { practiceHref } from '@/lib/checklist';
-import { apportion, basket, horizonFor, stockRhythm, type Mode } from '@/lib/invest';
+import { apportion, basket } from '@/lib/invest';
 import { charges } from '@/lib/paper';
 import { lookCloser } from '@/lib/matches';
-import { LENDERS, pick, queries, RULES, sizing, type Profile, type Risk } from '@/lib/profile';
+import { LENDERS, RULES } from '@/lib/profile';
 import { Dialog } from '../../ui/Dialog';
 import { Disclosure } from '../../ui/Disclosure';
 import { List, StockRow } from '../../ui/Rows';
 import { Facts } from '../../ui/Stat';
 import { EmptyState, ErrorState, SkeletonRows } from '../../ui/State';
 import { rupees } from '../plan/parts';
+import { usePlanStocks, type PlanStocks } from './usePlanStocks';
 
-interface Props { amount: number; mode: Mode; risk: Risk; years: number; sectors: string[] }
-
-export function StockSheet({ open, onClose, ...rest }: { open: boolean; onClose: () => void } & Props) {
+export function StockSheet({ open, onClose, ...rest }: { open: boolean; onClose: () => void } & PlanStocks) {
   return <Dialog kind="sheet" open={open} onClose={onClose} title="Shares you pick yourself"><Body {...rest} /></Dialog>;
 }
 
 const fee = (value: number) => charges('BUY', value).total;
 
-function Body({ amount, mode, risk, years, sectors }: Props) {
-  const rhythm = mode === 'monthly' ? stockRhythm(amount) : null;
-  const capital = rhythm ? rhythm.perBuy * RULES[risk].holdings : amount;
-  const sectorKey = sectors.join(',');
-  const p: Profile = useMemo(
-    () => ({ version: 1, capital, horizon: horizonFor(years), risk, sectors: sectorKey ? sectorKey.split(',') : [] }),
-    [capital, years, risk, sectorKey],
-  );
-  const [attempt, setAttempt] = useState(0);
-  const [rows, setRows] = useState<{ results: StockOut[]; missing: number; asked: number } | undefined>(undefined);
-  useEffect(() => {
-    const ctl = new AbortController();
-    Promise.all(queries(p).map(q => api.screen(q, ctl.signal))).then(pages => {
-      if (!ctl.signal.aborted) setRows({ results: pages.flatMap(pg => pg?.results ?? []), missing: pages.filter(pg => pg === null).length, asked: pages.length });
-    });
-    return () => ctl.abort();
-  }, [p, attempt]);
-  const retry = () => { setRows(undefined); setAttempt(a => a + 1); };
-
-  const { holdings, perStock } = sizing(p);
-  const matches = rows ? pick(rows.results, p, holdings) : [];
+function Body({ amount, mode, risk, years, sectors }: PlanStocks) {
+  const { rhythm, holdings, perStock, matches, loading, failed, partial, retry } = usePlanStocks({ amount, mode, risk, years, sectors });
   const buys = matches.map(m => ({ price: m.stock.price ?? 0, shares: m.shares }));
   // Once: everything is bought together. Monthly: one company at a time, each with its own budget.
   const together = basket(buys, amount, fee);
@@ -59,8 +37,8 @@ function Body({ amount, mode, risk, years, sectors }: Props) {
           ? <>Set <strong>{rupees(amount)}</strong> a month aside. {rhythm.every === 1 ? 'Every month' : `Every ${rhythm.every} months`}, put about <strong>{rupees(rhythm.perBuy)}</strong> into the next company on a list like this, until you hold {holdings}. Smaller buys lose too much to charges.</>
           : <>About <strong>{rupees(perStock)}</strong> in each of {holdings} companies, so no single one can sink the plan. Whole shares only.</>}
       </p>
-      {rows === undefined ? <SkeletonRows rows={Math.min(5, holdings)} what="companies that pass the checks" />
-        : rows.missing === rows.asked ? <ErrorState title="We couldn’t load the companies" onRetry={retry}>Your plan doesn’t depend on them. Check your connection and try again.</ErrorState>
+      {loading ? <SkeletonRows rows={Math.min(5, holdings)} what="companies that pass the checks" />
+        : failed ? <ErrorState title="We couldn’t load the companies" onRetry={retry}>Your plan doesn’t depend on them. Check your connection and try again.</ErrorState>
         : !matches.length ? <EmptyState icon="funnel" title="Nothing passes every check today">Leave this part in the index fund.</EmptyState>
         : (
           <>
@@ -82,7 +60,7 @@ function Body({ amount, mode, risk, years, sectors }: Props) {
                 </List>
               </div>
             </section>
-            {rows.missing ? <p className="pl-heed">Part of the list didn’t load, so some companies may be missing.</p> : null}
+            {partial ? <p className="pl-heed">Part of the list didn’t load, so some companies may be missing.</p> : null}
             {rhythm ? <p className="nx-note">Each buy is sized to {rupees(perStock)}, with charges.</p> : (
               <section>
                 <h3>Where the {rupees(amount)} goes</h3>

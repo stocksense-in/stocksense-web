@@ -23,6 +23,8 @@ from datetime import date
 import numpy as np
 import pandas as pd
 
+from . import filing_units
+
 MAX_AGE_DAYS = 200      # a quarter's results are due within 45–60 days; 200 means a missed filing
 CAGR_YEARS = 3
 # Four quarter-ends in a row span ~273 days (31 Mar → 31 Dec); allow month-end jitter.
@@ -44,7 +46,7 @@ def _prepare(df: pd.DataFrame, net: bool = True) -> pd.DataFrame:
     reported revenue instead, because the old feed (to Dec 2024) can't separate excise and
     a net-vs-gross comparison would understate growth (IOC: 1.5% instead of ~5%). Lenders'
     net revenue is the same in both feeds, so they always use it."""
-    df = df.dropna(subset=["period_end"]).copy()
+    df = filing_units.usable(df).dropna(subset=["period_end"]).copy()
     if "suspect" in df:  # implausible filings count as missing (see ingest_results.suspect)
         df = df[~df["suspect"].fillna(False).astype(bool)]
     df["period_end"] = pd.to_datetime(df["period_end"])

@@ -246,6 +246,13 @@ export function practiceHref(symbol: string, qty: number | null): string {
   return `/paper-trading?s=${encodeURIComponent(symbol.toUpperCase())}${q}`;
 }
 
+/** The practice page with an order for this fund open, and reading that link back. */
+export const practiceFundHref = (code: number): string => `/paper-trading?fund=${Math.trunc(code)}`;
+export function practiceFund(params: URLSearchParams): number | null {
+  const raw = params.get('fund') ?? '';
+  return /^[1-9]\d{0,6}$/.test(raw) ? Number(raw) : null;
+}
+
 /** Reads ?s=SYMBOL&q=QTY back on the Paper Trading page; anything malformed is ignored. */
 export function practiceParams(params: URLSearchParams): { symbol: string; qty: number | null } | null {
   const s = params.get('s') ?? '';

@@ -21,6 +21,7 @@ import { RHPPage } from '@/components/sections/RHPPage';
 import { LearnPage } from '@/components/sections/LearnPage';
 import { CoursePage } from '@/components/sections/CoursePage';
 import { CheckupPage } from '@/components/sections/CheckupPage';
+import { NewLookOnly } from '@/components/ui/NewLookOnly';
 import { useRouter } from 'next/navigation';
 import { Constellation } from '@/components/landing/Constellation';
 import { CustomCursor } from '@/components/landing/CustomCursor';
@@ -85,7 +86,7 @@ export default function ClassicApp({
     const routeMap: Record<Page, string> = {
       dashboard: '/dashboard', analysis: '/analysis', ipo: '/ipo',
       paper: '/paper-trading', rhp: '/rhp-analyser', geo: '/geopolitics-engine',
-      screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals', funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup',
+      screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals', funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', changes: '/what-changed',
     };
     router.push(routeMap[page] + query);
   };
@@ -303,6 +304,9 @@ export default function ClassicApp({
               {activePage === 'learn'      && <LearnPage />}
               {activePage === 'course'     && <CoursePage onNav={navTo} />}
               {activePage === 'checkup'    && <CheckupPage />}
+              {activePage === 'changes'    && <NewLookOnly what="What changed for the companies and funds you hold" />}
+              {activePage === 'compare'    && <NewLookOnly what="Comparing companies side by side" />}
+              {activePage === 'crash'      && <NewLookOnly what="Living through a market crash" />}
             </div>
           </div>
         </div>

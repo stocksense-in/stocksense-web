@@ -13,19 +13,20 @@ import json
 import threading
 import time
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
 import httpx
 
-from .config import SNAPSHOT_PATH, get_settings
+from .config import DATA_DIR, SNAPSHOT_PATH, get_settings
 from .log import get_logger
 
 log = get_logger(__name__)
 
 STOCKS_TTL_SECONDS = 300  # fundamentals change daily
 PRICES_TTL_SECONDS = 30  # prices change by the minute
+CHARTS_PATH = DATA_DIR / "charts.json"  # the exchange's own closes, written each night on the engine PC
 PAGE_SIZE = 1000  # PostgREST's default maximum rows per request
 # A stock whose data is this much older than the latest pipeline run is treated as
 # stale — usually delisted or renamed (e.g. merged companies). Relative to the
@@ -45,6 +46,8 @@ class Quote:
     price: float
     change_pct: float | None
     updated_at: str | None
+    # An exchange close stands until the next session opens: anything stamped before this shows the same close or an older one.
+    holds_until: float | None = None
 
 
 @dataclass(frozen=True)
@@ -130,18 +133,65 @@ def _timestamp(iso: str | None) -> float:
     if not iso:
         return 0.0
     try:
-        return datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp()
+        at = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+        return (at if at.tzinfo else at.replace(tzinfo=timezone.utc)).timestamp()  # Supabase leaves UTC unsaid
     except ValueError:
         return 0.0
+
+
+def official_closes(doc: dict | None) -> dict[str, Quote]:
+    """Each symbol's last close in charts.json, as a quote taken at that day's 15:30 IST close."""
+    if not doc or not doc.get("days"):
+        return {}
+    days, out = doc["days"], {}
+    for symbol, series in doc["symbols"].items():
+        traded = [(day, close) for day, close in zip(days[-15:], series["d"][-15:]) if close is not None]
+        if not traded:
+            continue
+        day, close = traded[-1]
+        before = traded[-2][1] if len(traded) > 1 else None
+        opens = date.fromisoformat(day) + timedelta(days=1)
+        while opens.weekday() >= 5:
+            opens += timedelta(days=1)
+        out[symbol] = Quote(
+            symbol=symbol, price=close, change_pct=round((close / before - 1) * 100, 2) if before else None,
+            updated_at=f"{day}T10:00:00+00:00",
+            holds_until=datetime(opens.year, opens.month, opens.day, 3, 45, tzinfo=timezone.utc).timestamp(),
+        )
+    return out
+
+
+def newest(quote: Quote | None, close: Quote | None) -> Quote | None:
+    """The exchange's close, unless the quote was taken after the next session opened."""
+    if quote is None or close is None:
+        return quote or close
+    return quote if _timestamp(quote.updated_at) >= (close.holds_until or 0) else close
+
+
+def _at_price(stock: Stock, price: float) -> dict:
+    """
+    P/E, P/B, market value and dividend yield as they stand at `price`: they were read with an older
+    one, and earnings, book value, shares and dividends don't change overnight. A move of more than
+    about a fifth may be a split or bonus, which changes the shares too, so those are left as read.
+    """
+    moved = price / stock.price if stock.price else 1.0
+    if not 0.8 <= moved <= 1.25:
+        return {}
+    return {
+        "pe": round(stock.pe * moved, 2) if stock.pe is not None else None,
+        "pb": round(stock.pb * moved, 2) if stock.pb is not None else None,
+        "market_cap": round(stock.market_cap * moved, 1) if stock.market_cap is not None else None,
+        "dividend_yield": round(stock.dividend_yield / moved, 2) if stock.dividend_yield is not None else None,
+    }
 
 
 def with_quote(stock: Stock, quote: Quote | None) -> Stock:
     """Use the live price when it is newer than the fundamentals job's price."""
     if quote is None:
         return stock
-    if stock.price is not None and _timestamp(stock.updated_at) > _timestamp(quote.updated_at):
+    if stock.price is not None and _timestamp(stock.updated_at) > (quote.holds_until or _timestamp(quote.updated_at)):
         return stock
-    return Stock(**{**stock.to_dict(), "price": quote.price, "price_at": quote.updated_at,
+    return Stock(**{**stock.to_dict(), **_at_price(stock, quote.price), "price": quote.price, "price_at": quote.updated_at,
                     "change_pct": quote.change_pct if quote.change_pct is not None else stock.change_pct})
 
 
@@ -178,11 +228,13 @@ class MarketData:
         rows: list[dict] | None = None,
         price_rows: list[dict] | None = None,
         snapshot_path: Path = SNAPSHOT_PATH,
+        charts: dict | None = None,
     ):
         self._static = rows is not None
         self._rows = rows or []
         self._price_rows = price_rows or []
         self._snapshot_path = snapshot_path
+        self._charts = charts
         self._cache = TTLCache()
         settings = get_settings()
         self._url = settings.supabase_url
@@ -193,7 +245,17 @@ class MarketData:
 
     def quotes(self) -> dict[str, Quote]:
         rows = self._cache.get("prices", PRICES_TTL_SECONDS, lambda: self._load("live_prices", "symbol,price,change_pct,updated_at", "prices"))
-        return {r["symbol"]: quote_from_row(r) for r in rows if r.get("price") is not None}
+        quotes = {r["symbol"]: quote_from_row(r) for r in rows if r.get("price") is not None}
+        closes = self._cache.get("closes", STOCKS_TTL_SECONDS, self._load_closes)
+        return {s: newest(quotes.get(s), closes.get(s)) for s in quotes.keys() | closes.keys()}
+
+    def _load_closes(self) -> dict[str, Quote]:
+        if self._charts is not None or self._static:
+            return official_closes(self._charts)
+        try:
+            return official_closes(json.loads(CHARTS_PATH.read_text(encoding="utf-8")))
+        except (OSError, ValueError):  # not on a public server, or being rewritten: the saved prices stand
+            return {}
 
     def stocks(self) -> list[Stock]:
         """Every stock, including stale ones (flagged). Use fresh_stocks() for lists and rankings."""

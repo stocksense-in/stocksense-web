@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { fmtRupees } from '@/lib/api';
+import { practiceFundHref } from '@/lib/checklist';
 import { ordinal } from '@/lib/checkup';
 import { loadFunds } from '@/lib/fundLoader';
 import { dropOut, type Fund, FUND_QUERIES, MIN_BEAT, MIN_PERIODS, nextInLine, pickFunds, SHOW } from '@/lib/funds';
@@ -24,6 +25,7 @@ import { Segmented } from '../../ui/Tabs';
 import { InfoTip } from '../../ui/Tooltip';
 import { BEAT_MEANS, FALL_MEANS } from './FundList';
 import { type Loaded, minus, missing, ruleWords } from './shared';
+import { LessonLink } from '../course/LessonLink';
 
 const START = 10_000;
 const unit = (v: number) => fmtRupees(v, v >= 1000 ? 0 : 2);
@@ -49,6 +51,7 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
 
   const median: Medians | null = tracker ? (f.tracks && peers ? medianOf(peers) : null) : f.category_median;
   const compare = <ButtonLink href={compareHref} scroll={false} variant="primary" block>Compare with similar funds</ButtonLink>;
+  const practise = (text: string) => <ButtonLink href={practiceFundHref(f.code)} block>{text}</ButtonLink>;
 
   return (
     <>
@@ -58,7 +61,8 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
         <Measures f={f} median={median} tracker={tracker} />
         <div className="fd-side">
           <PlannerCard f={f} planner={planner} peers={peers} />
-          <div className="fd-compare">{compare}</div>
+          <div className="fd-compare nx-stack">{compare}{practise('Practise buying it')}</div>
+          <LessonLink id="choosing-fund" ask="Not sure what to compare?" />
         </div>
         <div className="fd-rest">
           <Card>
@@ -84,7 +88,7 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
           </Card>
         </div>
       </div>
-      <div className="fp-bar">{compare}</div>
+      <div className="fp-bar fp-two">{practise('Practise it')}{compare}</div>
     </>
   );
 }

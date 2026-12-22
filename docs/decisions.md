@@ -120,6 +120,9 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** hide the dates; or let the run pass with a warning, as it did on 21 December for 2,552 stocks.
 - **Why:** a wrong date makes a right price look wrong, and nobody reads the log of a run marked as successful.
 - **Needs the owner:** a source for fundamentals that doesn't depend on Yahoo before a public launch.
+- **Corrected the same day:** dating the prices wasn't enough. 93% of 1,500 prices checked on 22 December were Friday's close saved after
+  Monday's session, because Yahoo ran a day behind. The API now shows the exchange's own close from our lake until the next
+  session opens, and the price job stamps each price with the day it belongs to, not the time it was saved.
 
 ### 16. The front page shows one real number explained
 - **Chosen:** a real company's P/E on a ruler with similar companies around it, two ways in ("Start learning", "I have
@@ -127,3 +130,74 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** screenshots of the product; or the usual rows of features, user counts and testimonials.
 - **Why:** it shows the product's idea in one look, and we have no user counts or testimonials to show honestly.
 - **To undo:** "Switch to the classic look" brings the old front page back.
+
+### 17. A second course, beside the first and not after a lock
+- **Chosen:** "After your first buy", seven lessons on results, reviewing, selling, funds, small companies, IPOs and scams.
+  Anyone can open it. It moves to the top of the Course page once the first is finished. Each course keeps its own
+  progress, and "the course" on the home and front pages still means the first nine.
+- **Other options:** one course of sixteen lessons, which would have un-finished it for people who had finished; or
+  locking the second.
+- **Why:** nobody loses progress, and someone who already owns shares can start where they need to.
+- **Facts:** every rule and figure is listed with its source in `docs/course-sources.md`.
+
+### 18. Comparing companies never names a winner
+- **Chosen:** `/compare` marks a company as ahead on one figure at a time, and only where that figure means the same for
+  all of them: margins, debt and P/E within a sector, return on equity and sales growth outside lenders or among them.
+  There is no total, a missing figure is left out, and one or two sentences say what the real trade-off is.
+- **Other options:** a points total or a "winner"; or bare figures with no reading at all.
+- **Why:** a total hides that a bank's figures and a factory's don't measure the same thing, and reads like a tip.
+- **Also:** sales growth is worked out from the results each company filed, in rupees. The ready-made figure behind the
+  score comes from Yahoo and can be far off (Infosys 3.4% a year against 6.8% filed, most likely from its dollar accounts),
+  which would have put the wrong company ahead.
+
+### 19. A crash to live through, including one where holding was wrong
+- **Chosen:** `/crash` replays four real falls with no dates or names until the end, and Hold, Sell and Put in more
+  drawn as equals. One of them, government-owned banks from 2014 to 2019, never recovers in time: selling early did
+  better, and the page says so.
+- **Other options:** a chart of past crashes with a lesson beside it; or only falls that bounced back.
+- **Why:** selling at the bottom is learnt by feeling it, and "it always comes back" is not true.
+- **Limits:** index closes only. Dividends, interest on cash, charges and tax are left out, and the page says so.
+
+### 20. A whole plan can be practised, with funds at a dated NAV
+- **Chosen:** practice funds are bought by amount at the latest NAV, kept in their own lists beside the shares, and compared
+  with NIFTY 50 only up to the day they are valued. A plan is placed whole, scaled to the cash, or in a new portfolio.
+- **Other options:** put funds in the same list as shares; or compare today's total with today's NIFTY 50; or an automatic
+  practice SIP.
+- **Why:** a separate list leaves old saves and the classic page as they were. NAVs arrive a day or more after share prices,
+  so comparing today with today credits funds with a fall they haven't shown. The API has one NAV a week, so a SIP would
+  have to guess the price of most due dates.
+- **Not counted:** exit load and tax, which aren't in the data. The order says so.
+- **To undo:** remove the buttons; saved funds do no harm where they aren't shown.
+
+### 21. "What changed" tells owners what happened, and says when nothing did
+- **Chosen:** `/what-changed` and a card on Home list results, changed checks, dividend and bonus dates, stake changes and
+  filings since the last day someone looked, each with what it usually means and whether anything needs doing. Price moves
+  are one line beside NIFTY 50. "Nothing new, and that's normal" is a finished page, not an empty one.
+- **Other options:** a feed of price alerts; a badge with a count; or a new endpoint that works it all out on the server.
+- **Why:** alerts and counts bring people back by worrying them, and worried beginners trade. What is held and what was
+  seen exist only in the browser, and the API already serves the rest, so the server has nothing to add.
+- **Careful with:** a promoter's smaller percentage is not called a sale, because new shares lower it too; a results day
+  that has passed is not called a result until the filing is there; no price move is given a reason.
+- **Limits:** the first 20 companies and 10 funds are checked in full. Stake changes and big trades go back ten trading
+  days, so after a longer break the owners are compared by quarter. A changed check is dated "between then and today".
+
+### 22. Companies' own unit errors are put right only when the filing proves them
+- **Chosen:** a figure filed a power of ten too big or small is corrected when independent evidence names the same power:
+  EPS × shares, the company's usual paid-up capital, its size in nearby quarters, and sums within the filing. The clean
+  table says what was changed and by how much (`corrections`), so the filed figure can always be got back.
+- **Other options:** dropping every odd filing, which loses good quarters; or correcting on size alone, which would have
+  "corrected" real mergers and ten-for-one share issues.
+- **When it can't be proved:** a whole filing that doesn't fit is marked suspect and left out. A profit or EPS that doesn't
+  fit an otherwise sound filing is left blank, and the rest of that filing is still used.
+- **Limits:** ten times out is the hardest case, because real changes can be that large, so it needs a return to normal
+  before and after. Some real ten-times errors stay uncorrected.
+
+### 23. Practice shares get their bonuses, splits and dividends
+- **Chosen:** on each ex-date, practice holdings get what a real holder would: more shares after a split or bonus, cash
+  for a part share, and the dividend. The trade log keeps what was really ordered.
+- **Other options:** leave them out and say so, as before; or use split-adjusted prices for old purchases.
+- **Why:** a 1:1 bonus looked like a 50% loss, and a safety sale would have sold on it. That teaches the opposite of the
+  truth. Choice International's bonus on 18 December was the first real case.
+- **Careful with:** a safety sale waits when the ex-dates don't load, or when a business was split off and its value can't be
+  worked out. Better a late safety sale than a false one.
+- **Limits:** dividends arrive on the ex-date (really weeks later) and before tax. Rights issues aren't offered.

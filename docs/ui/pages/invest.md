@@ -90,6 +90,13 @@ Merged parts say "Includes your small-cap share: too little for a fund of its ow
 A one-time plan sets `saved` to the invested part; a monthly plan sets `monthlyBudget` if it is empty. **Decided:** `target` is the plan's main growth figure in today's rupees (divide by `(1 + INFLATION) ** years`, since `Goal.target` is in today's rupees). Show it before saving, in a field that can be changed: "Aim for ₹X in today's money".
 If that confuses people in testing, drop saving and make **What to do next** the primary action.
 
+**Practise this plan** (beside Save) opens one Sheet: every fund and share with its amount, units or shares, price and charges, then what stays in cash and why.
+One press places them all with virtual money, or none if one can't be placed. The lines are made by `reviewPlan` in `lib/practicePlan.ts` and add up to the plan's amount to the paisa.
+- **Larger than the practice cash:** practise it at the size of the cash, in the same proportions and the same funds, or in a new practice portfolio of the plan's size (a year of it, for a monthly plan). A portfolio that exists is cleared only after a second screen that says what goes.
+- **Didn't load:** that part's money stays in cash and says so, with **Try again**. With nothing loaded, nothing can be placed.
+- **Shares** are bought without a safety sale: a plan for years sits through falls. In a monthly plan they are saved up until there is enough for one company.
+- **Monthly** places the first month only. There is no automatic practice SIP: the API has one NAV a week, so a due date's own NAV isn't known.
+
 ## States
 
 - **First visit:** question 1 with ₹1,00,000 filled in, so **Next** always works. Choice questions move on when answered. No empty plan is ever shown.
@@ -116,7 +123,7 @@ If that confuses people in testing, drop saving and make **What to do next** the
 | Growth InfoTip | The higher figure assumes shares grow 11% a year, bonds 7% and gold 8%. The lower one takes 2 points off each. Before tax. |
 | Funds Sheet title | Funds that pass the checks |
 | Under it | Same checks for everyone. Not a recommendation. |
-| Next steps | 1. Finish KYC once, with your PAN and bank account. 2. Choose the **direct** plan of each fund: same fund, lower cost. 3. (monthly) Set the SIP for just after payday / (once) If a fall would worry you, spread it over 6–12 months. 4. Practise any share buys first. 5. Look again once a year. |
+| Next steps | 1. Finish KYC once, with your PAN and bank account. 2. Choose the **direct** plan of each fund: same fund, lower cost. 3. (monthly) Set the SIP for just after payday / (once) If a fall would worry you, spread it over 6–12 months. 4. Practise the whole plan first. 5. Look again once a year. |
 
 ## Accessibility
 

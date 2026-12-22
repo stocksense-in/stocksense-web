@@ -5,10 +5,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, fmtPct, fmtRupees, type StockOut } from '@/lib/api';
 import {
-  applyStops, benchmarkSince, buy, charges, MAX_TRADES, missions, newPortfolio, sell, stopPrice, tradesCsv, valuation,
+  benchmarkSince, buy, charges, dayOf, MAX_TRADES, missions, newPortfolio, sell, stopPrice, tradesCsv, valuation,
   valueHistory, type Close, type Portfolio,
 } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
+import { settle } from '@/lib/practiceActions';
 import { practiceParams } from '@/lib/checklist';
 import { PaperValueChart } from '@/components/charts/PaperValueChart';
 
@@ -50,12 +51,14 @@ export function PaperTradingPage() {
   }, [positions, picked]);
 
   // Stops are checked each time prices arrive.
-  const checkStops = useCallback((fresh: Record<string, number | null>) => {
-    const saved = current();
-    if (!saved.positions.some(p => p.stopPct != null)) return;
-    const { portfolio: next, hit } = applyStops(saved, fresh, new Date());
-    if (!hit.length) return;
-    update(next);
+  const checkStops = useCallback(async (fresh: StockOut[]) => {
+    const r = await settle(current, update, fresh);
+    if (!r) return;
+    const { came, hit } = r;
+    if (!hit.length) {
+      if (came.length) say(came.map(a => (a.shares ? `${a.symbol}: ${a.before} shares became ${a.before + a.added}` : `${a.symbol}: ${fmtRupees(a.cash)} dividend`)).join(' · '), 'var(--green)');
+      return;
+    }
     say(hit.map(t => `Stop loss: sold ${t.qty} ${t.symbol} at ${fmtRupees(t.price)} (${signed(t.pnl)})`).join(' · '), 'var(--red)');
   }, [current, update, say]);
 
@@ -69,7 +72,7 @@ export function PaperTradingPage() {
       setOffline(page === null);
       if (!page) return;
       setQuotes(q => ({ ...q, ...Object.fromEntries(page.results.map(s => [s.symbol, s])) }));
-      checkStops(Object.fromEntries(page.results.map(s => [s.symbol, s.price])));
+      checkStops(page.results);
     };
     load();
     const t = setInterval(load, REFRESH_MS);
@@ -149,7 +152,7 @@ export function PaperTradingPage() {
     const now = new Date();
     const base: Portfolio = current();
     const r = side === 'BUY'
-      ? buy(base, { symbol: picked.symbol, name: picked.name, sector: picked.sector_label ?? picked.sector, qty: n, price, stopPct }, now)
+      ? buy(base, { symbol: picked.symbol, name: picked.name, sector: picked.sector_label ?? picked.sector, qty: n, price, stopPct, priceDay: dayOf(picked.price_at ?? picked.updated_at) ?? undefined }, now)
       : sell(base, picked.symbol, n, price, now);
     if (!r.ok) { say(r.error, 'var(--red)'); return; }
     update(r.portfolio);
@@ -302,9 +305,12 @@ export function PaperTradingPage() {
 
         <div className="card">
           <div className="ct">Holdings</div>
+          {p?.funds?.length && v ? (<div style={{ fontSize: 11, color: 'var(--cream-mute)', paddingBottom: 8 }}>
+            You also hold {p.funds.length} mutual fund{p.funds.length === 1 ? '' : 's'}, worth {fmtRupees(v.funds, 0)}. Switch to the new look to see or sell {p.funds.length === 1 ? 'it' : 'them'}.
+          </div>) : null}
           {positions.length === 0 ? (
             <div style={{ fontSize: 11, color: 'var(--cream-mute)', padding: '16px 0', textAlign: 'center' }}>
-              No holdings yet. Search for a stock and buy a few shares to begin.
+              {p?.funds?.length ? 'No shares yet.' : 'No holdings yet.'} Search for a stock and buy a few shares to begin.
             </div>
           ) : (
             <table className="tbl">

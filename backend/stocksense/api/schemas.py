@@ -300,6 +300,20 @@ class CapitalAction(BaseModel):
     subject: str
 
 
+class ShareAction(BaseModel):
+    ex_date: str
+    shares: float | None = Field(description="How many shares each one held becomes: 2 after a 1:1 bonus")
+    dividend: float | None = Field(description="₹ a share, before tax")
+    other: str | None = Field(description="rights, restructuring, or a split or bonus whose ratio isn't known")
+    subject: str
+
+
+class ShareActions(BaseModel):
+    as_of: str
+    since: str
+    symbols: dict[str, list[ShareAction]]
+
+
 class Dividends(BaseModel):
     symbol: str
     source: str
@@ -731,6 +745,47 @@ class SipPeriod(BaseModel):
     lost: float = Field(description="Share of start months that ended below the money put in (0–1)")
     fd_value: int = Field(description="The same instalments compounding at `fd_rate` a year (₹)")
     windows: list[SipOutcome] = Field(description="Every start month, oldest first")
+
+
+class CrashStep(BaseModel):
+    date: str
+    close: float
+    days: int = Field(description="Trading days since the step before; 0 for the first")
+    down_days: int = Field(description="How many of those closed lower than the day before")
+    worst_day: float | None = Field(None, description="Biggest one-day move down since the step before (-0.05 = -5%)")
+    best_day: float | None = None
+    worst_day_record: int | None = Field(None, description="When that day was worse than any before this step: how many years of records that covers (three or more)")
+    low_days: int | None = Field(None, description="Calendar days since the index last closed this low or lower; null when it never had")
+    vix: float | None = Field(None, description="INDIA VIX at the close")
+    vix_usual: float | None = Field(None, description="Its median over every earlier reading (a year or more of them)")
+
+
+class CrashFall(BaseModel):
+    high_date: str
+    high: float
+    low_date: str
+    low: float
+    pct: float = Field(description="From the high to the low (-0.38 = -38%)")
+    back_date: str | None = Field(None, description="First close at or above the old high, even after the episode; null if not yet")
+
+
+class CrashEpisode(BaseModel):
+    id: str
+    index: str
+    every: str = Field(description="Time between steps, in words")
+    start: str
+    end: str
+    dividend_yield: float | None = Field(None, description="The index's average dividend yield over these dates (0.013 = 1.3%)")
+    steps: list[CrashStep]
+    monthly: list[tuple[str, float]] = Field(description="Date and close when a monthly SIP over these dates would buy")
+    fall: CrashFall
+    path: list[tuple[str, float]] = Field(description="Date and close about weekly, from the start to well after the end")
+
+
+class CrashReplay(BaseModel):
+    as_of: str | None = Field(description="Last index close in the data")
+    includes_dividends: bool = Field(False, description="False: price indices, so dividends are left out")
+    episodes: list[CrashEpisode]
 
 
 class SipHistory(BaseModel):

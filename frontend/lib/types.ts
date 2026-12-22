@@ -1,5 +1,6 @@
 export type Page =
   | 'dashboard'
+  | 'crash'
   | 'analysis'
   | 'ipo'
   | 'paper'
@@ -13,6 +14,8 @@ export type Page =
   | 'learn'
   | 'course'
   | 'invest'
-  | 'checkup';
+  | 'checkup'
+  | 'compare'
+  | 'changes';
 
 export type MetricKey = 'pe' | 'roe' | 'de' | 'margin' | 'promoter' | 'cagr';

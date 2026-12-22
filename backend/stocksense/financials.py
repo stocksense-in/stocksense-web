@@ -20,6 +20,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import filing_metrics
+from . import filing_units
 from . import results_reaction
 from .config import DATA_DIR
 
@@ -117,7 +118,7 @@ def _reaction_rows(reactions: pd.DataFrame | None, symbol: str) -> list[dict]:
 
 
 def build(df: pd.DataFrame, today: date | None = None, reactions: pd.DataFrame | None = None) -> dict:
-    df = df.copy()
+    df = filing_units.usable(df).copy()
     df["period_end"] = pd.to_datetime(df["period_end"]).dt.date
     if "suspect" in df:
         df = df[~df["suspect"].fillna(False).astype(bool)]

@@ -14,7 +14,7 @@ import { Skeleton } from '../../ui/State';
 import { Facts } from '../../ui/Stat';
 import type { CompanyData } from '../StockPage';
 
-const LOOK: Record<Status, { label: string; tone: BadgeTone; icon: IconName }> = {
+export const LOOK: Record<Status, { label: string; tone: BadgeTone; icon: IconName }> = {
   pass: { label: 'Passes', tone: 'ink', icon: 'check' }, watch: { label: 'Look closer', tone: 'brass', icon: 'eye' },
   fail: { label: 'Fails', tone: 'alert', icon: 'alert' }, na: { label: 'Doesn’t apply', tone: 'neutral', icon: 'minus' },
 };

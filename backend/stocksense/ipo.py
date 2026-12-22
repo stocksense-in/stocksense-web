@@ -68,7 +68,8 @@ class Subscription:
 
 
 def parse_subscription(payload: dict) -> Subscription:
-    sub = Subscription(updated_at=payload.get("updateTime"))
+    at = payload.get("updateTime")  # before any bids NSE sends words without a time, such as "Updated as on null"
+    sub = Subscription(updated_at=at if at and any(c.isdigit() for c in at) else None)
     for row in payload.get("dataList", []):
         sr, times = row.get("srNo"), parse_number(row.get("noOfTotalMeant"))
         if sr in CATEGORY_ROWS:

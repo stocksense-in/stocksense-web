@@ -16,6 +16,9 @@ export const PAGE_TITLES: Record<Page, string> = {
   course: 'Learn to Invest',
   invest: 'Invest an Amount',
   checkup: 'Portfolio Check-up',
+  compare: 'Compare Companies',
+  changes: 'What Changed',
+  crash: 'Live Through a Crash',
 };
 
 export type NavSection = 'Core' | 'Plan' | 'Intelligence' | 'Learning';

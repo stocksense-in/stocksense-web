@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { fmtCrore, type StockOut } from '@/lib/api';
 import { companyHref } from '@/lib/company';
+import { compareHref } from '@/lib/compare';
 import { buysLine, lookCloser, removalWords } from '@/lib/matches';
 import { LENDERS, type Match } from '@/lib/profile';
 import { SIZE_WORDS, sizeOf } from '@/lib/screens';
@@ -39,6 +40,7 @@ function Row({ match: { stock: s, reasons, shares, removal }, perStock, noPledge
       <div className="pf-who">
         <Link href={companyHref(s.symbol)} className="sc-name">{s.name ?? s.symbol}</Link>
         <p className="nx-item-sub">{[s.sector_label, size && `${SIZE_WORDS[size]} (${fmtCrore(s.market_cap)})`].filter(Boolean).join(', ')}, <Price value={s.price} /></p>
+        <Link href={compareHref([s.symbol])} className="nx-text-link pf-compare">Compare<span className="nx-sr"> {s.name ?? s.symbol} with another company</span></Link>
       </div>
       <div className="pf-why">
         <p className="nx-sr">Passes because:</p>

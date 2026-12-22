@@ -10,10 +10,10 @@ Is this company or fund any good? How am I doing?** Navigation should read like 
 | Destination | Question | Opens | Second row (tabs under the title) |
 |---|---|---|---|
 | **Home** | What should I do next? | `/dashboard` | none |
-| **Learn** | How does this work? | `/course` | Course · Metrics |
+| **Learn** | How does this work? | `/course` | Course · Metrics · A crash |
 | **Plan** | What do I do with my money? | `/invest` | An amount · A goal · My profile |
 | **Explore** | Is this any good? | `/screener` | Stocks · Funds · IPOs · World news |
-| **Portfolio** | How am I doing? | `/paper-trading` | Practice · What I own |
+| **Portfolio** | How am I doing? | `/paper-trading` | Practice · What I own · Changes |
 
 - **Desktop:** the five in the top bar, search in the middle, market status and a settings menu (theme, new or classic look) on the right.
   No drop-downs: the second row is always visible on the page, so nothing is hidden behind hover.
@@ -30,7 +30,7 @@ virtual with real money, so Practice always carries a "Virtual money" Badge besi
 ## Where every page lives
 
 No address changes, and every query string in use today keeps working (`/analysis?s=&tab=`, `/funds?code=` and its view, `/screener?…`,
-`/paper-trading?s=&q=`). Only names and places change. The classic look keeps its sidebar and its names.
+`/paper-trading?s=&q=`, `/compare?s=INFY,TCS`). Only names and places change. The classic look keeps its sidebar and its names.
 
 | Address | Today's name | New name | Lives in |
 |---|---|---|---|
@@ -38,11 +38,13 @@ No address changes, and every query string in use today keeps working (`/analysi
 | `/dashboard` | Dashboard | Home | Home |
 | `/course` | Start Here | Course | Learn |
 | `/learn` | Learn the Metrics | Metrics | Learn |
+| `/crash` | none (new look only) | Live through a crash | Learn |
 | `/invest` | Invest an Amount | An amount | Plan |
 | `/goals` | Goals & Mutual Funds | A goal | Plan |
 | `/profile` | Investment Profile | My profile | Plan |
 | `/screener` | Screener | Stocks: Find by numbers | Explore › Stocks |
 | `/premium` | Niche Stocks · PRO | Stocks: Fits my profile | Explore › Stocks |
+| `/compare` | (new) | Stocks: Compare | Explore › Stocks |
 | `/analysis` | Stock Analysis | the company's name | Explore › Stocks |
 | `/funds` | Mutual Funds | Funds | Explore › Funds |
 | `/ipo` | IPO Analyser | IPOs: Open and coming | Explore › IPOs |
@@ -50,9 +52,10 @@ No address changes, and every query string in use today keeps working (`/analysi
 | `/geopolitics-engine` | Geopolitics Engine | World news | Explore › World news |
 | `/paper-trading` | Paper Trading | Practice | Portfolio |
 | `/checkup` | Portfolio Check-up | What I own | Portfolio |
+| `/what-changed` | none (new look only) | What changed | Portfolio |
 | `/login` | Sign in | Sign in | Settings menu, once accounts exist |
 
-Stocks and IPOs each hold two pages: a `Segmented control` under the tabs switches between them. It is a link to the other
+Stocks holds three pages and IPOs two: a `Segmented control` under the tabs switches between them. It is a link to the other
 address, not a state change, so back and sharing work.
 
 **Drop:** the PRO tag (nothing is paid), the words Engine, Analyser and Scanner, and the section names Core and Intelligence.

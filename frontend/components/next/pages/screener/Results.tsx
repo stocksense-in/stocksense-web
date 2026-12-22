@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { fmtCrore, fmtNum, fmtPct, type StockOut } from '@/lib/api';
 import { companyHref } from '@/lib/company';
+import { compareHref } from '@/lib/compare';
 import { LENDERS } from '@/lib/profile';
 import { firstOrder, rowFigures, type Screen, SIZE_WORDS, sizeOf, type Sort } from '@/lib/screens';
 import { scoreVerdict } from '@/lib/today';
@@ -29,6 +30,8 @@ const Missing = ({ children }: { children: string }) => <span className="sc-miss
 const Score = ({ stock: s }: { stock: StockOut }) => (s.score === null ? <span className="sc-missing"><small>Not scored</small></span>
   : <span className="sc-score"><strong className="nx-num">{s.score}</strong><LevelBadge verdict={scoreVerdict(s.score)} /></span>);
 
+const Compare = ({ stock: s }: { stock: StockOut }) => <Link href={compareHref([s.symbol])} className="nx-text-link sc-compare">Compare<span className="nx-sr"> {s.name ?? s.symbol} with another company</span></Link>;
+
 interface Props { rows: StockOut[]; screen: Screen; caption: string; typical: Typical | null; onSort: (s: Sort) => void }
 
 /** Phones and tablets: who, how big, at what price, and the figures the screen is about. */
@@ -44,6 +47,7 @@ export function CompanyRows({ rows, screen }: Props) {
               <Link href={companyHref(s.symbol)} className="sc-name">{s.name ?? s.symbol}</Link>
               <p className="nx-item-sub">{[s.sector_label, size && SIZE_WORDS[size]].filter(Boolean).join(', ')}{s.price === null ? null : <>, <Price value={s.price} /></>}</p>
               <p className="sc-figures">{figures.map(k => <span key={k}>{FIGURES[k].label} <strong className="nx-num">{FIGURES[k].show(s) ?? why(s, k).toLowerCase()}</strong></span>)}</p>
+              <Compare stock={s} />
             </div>
             <Score stock={s} />
           </li>
@@ -82,7 +86,7 @@ export function CompanyTable({ rows, screen, caption, typical, onSort }: Props) 
             const size = sizeOf(s.market_cap);
             return (
               <tr key={s.symbol} data-link>
-                <td><Link href={companyHref(s.symbol)} className="sc-name">{s.name ?? s.symbol}</Link><small>{[s.symbol, s.sector_label].filter(Boolean).join(', ')}</small></td>
+                <td><Link href={companyHref(s.symbol)} className="sc-name">{s.name ?? s.symbol}</Link><small>{[s.symbol, s.sector_label].filter(Boolean).join(', ')}</small><Compare stock={s} /></td>
                 <td className="nx-td-num"><Score stock={s} /></td>
                 <td className="nx-td-num">{size ? <>{SIZE_WORDS[size]}<small>{fmtCrore(s.market_cap)}</small></> : <Missing>Not reported</Missing>}</td>
                 <td className="nx-td-num">{s.price === null ? <Missing>No price</Missing> : <Price value={s.price} />}</td>

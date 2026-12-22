@@ -6,7 +6,7 @@ import type { Page } from './types';
 export const PATHS: Record<Page, string> = {
   dashboard: '/dashboard', analysis: '/analysis', ipo: '/ipo', paper: '/paper-trading', rhp: '/rhp-analyser',
   geo: '/geopolitics-engine', screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals',
-  funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup',
+  funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', changes: '/what-changed',
 };
 
 /** The address of a page; `query` is a ready query string such as "?s=INFY". */
@@ -24,10 +24,13 @@ export const NAV_BLURBS: Record<Page, string> = {
   profile: 'Your amount, time and comfort with risk',
   checkup: 'How the stocks and funds you own hold together',
   premium: 'Stocks that pass the checks your profile sets',
+  compare: 'Two or three companies side by side, figure by figure',
   geo: 'World events and what sectors did after similar ones',
   rhp: 'Upload an IPO prospectus and see what to question',
-  course: 'Nine short lessons, from why to your first trade',
+  course: 'Nine lessons to your first trade, seven for after it',
   learn: 'P/E, ROE, debt and more, with healthy ranges',
+  crash: 'A real market fall, one decision at a time',
+  changes: 'What happened to what you own, practise with or watch',
   paper: 'Practise with a virtual ₹1,00,000 at real prices',
 };
 
@@ -40,15 +43,15 @@ const one = (label: string, page: Page): NavTab => ({ label, pages: [{ page, lab
 /** The whole navigation: five questions a beginner arrives with (docs/ui/ia.md). To move a page, move it here. */
 export const DESTINATIONS: Destination[] = [
   { id: 'home', label: 'Home', question: 'What should I do next?', opens: 'dashboard', tabs: [one('Home', 'dashboard')] },
-  { id: 'learn', label: 'Learn', question: 'How does this work?', opens: 'course', tabs: [one('Course', 'course'), one('Metrics', 'learn')] },
+  { id: 'learn', label: 'Learn', question: 'How does this work?', opens: 'course', tabs: [one('Course', 'course'), one('Metrics', 'learn'), one('A crash', 'crash')] },
   { id: 'plan', label: 'Plan', question: 'What do I do with my money?', opens: 'invest', tabs: [one('An amount', 'invest'), one('A goal', 'goals'), one('My profile', 'profile')] },
   { id: 'explore', label: 'Explore', question: 'Is this any good?', opens: 'screener', tabs: [
-    { label: 'Stocks', pages: [{ page: 'screener', label: 'Find by numbers' }, { page: 'premium', label: 'Fits my profile' }], also: ['analysis'] },
+    { label: 'Stocks', pages: [{ page: 'screener', label: 'Find by numbers' }, { page: 'premium', label: 'Fits my profile' }, { page: 'compare', label: 'Compare' }], also: ['analysis'] },
     one('Funds', 'funds'),
     { label: 'IPOs', pages: [{ page: 'ipo', label: 'Open and coming' }, { page: 'rhp', label: 'Check a prospectus' }] },
     one('World news', 'geo'),
   ] },
-  { id: 'portfolio', label: 'Portfolio', question: 'How am I doing?', opens: 'paper', tabs: [one('Practice', 'paper'), one('What I own', 'checkup')] },
+  { id: 'portfolio', label: 'Portfolio', question: 'How am I doing?', opens: 'paper', tabs: [one('Practice', 'paper'), one('What I own', 'checkup'), one('Changes', 'changes')] },
 ];
 
 const holds = (t: NavTab, page: Page): boolean => t.pages.some(p => p.page === page) || (t.also ?? []).includes(page);

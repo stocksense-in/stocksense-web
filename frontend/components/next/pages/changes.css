@@ -1,0 +1,46 @@
+/* What changed. Scoped like app/next.css; its tokens and parts come from there. */
+[data-ui="next"] {
+  .chg { --nx-gap: var(--nx-5); }
+  .chg-gap { margin-top: var(--nx-4); }
+
+  .chg-sum {
+    display: flex; gap: var(--nx-4); align-items: flex-start;
+    h2 { font-size: var(--nx-t-xl); }
+    p { max-width: 60ch; margin-top: var(--nx-1); color: var(--nx-ink-2); text-wrap: pretty; }
+  }
+  .chg-calm { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 1px solid var(--nx-brass-line); border-radius: 50%; background: var(--nx-surface); color: var(--nx-brass); }
+  .chg-prices {
+    display: grid; gap: var(--nx-2); margin-top: var(--nx-4); padding-top: var(--nx-4); border-top: 1px solid var(--nx-line);
+    > p { max-width: 72ch; font-size: var(--nx-t-sm); color: var(--nx-ink-2); text-wrap: pretty; }
+  }
+
+  .chg-list > li {
+    display: grid; gap: var(--nx-2); padding: var(--nx-4) 0; min-width: 0;
+    > p { max-width: 72ch; color: var(--nx-ink-2); overflow-wrap: anywhere; text-wrap: pretty; }
+    > .chg-what { color: var(--nx-ink); }
+  }
+  .chg-top {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--nx-1) var(--nx-2);
+    h3 { min-width: 0; font-size: var(--nx-t-md); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+    h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  }
+  .chg-when { margin-left: auto; font-size: var(--nx-t-sm); color: var(--nx-ink-3); }
+  .chg-todo { display: flex; gap: var(--nx-2); font-size: var(--nx-t-sm); svg { flex: none; margin-top: 3px; } }
+  .chg-links {
+    display: flex; flex-wrap: wrap; gap: 0 var(--nx-5); font-size: var(--nx-t-sm);
+    a { padding: var(--nx-1) 0; color: var(--nx-brass); text-decoration: underline; text-underline-offset: 3px; }
+  }
+
+  /* the card on Home */
+  .chg-card {
+    li { padding: var(--nx-3) 0; }
+    li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: var(--nx-t-sm); color: var(--nx-ink-2); overflow-wrap: anywhere; }
+    li span { font-size: var(--nx-t-xs); color: var(--nx-ink-3); }
+    > .nx-btn { margin-top: var(--nx-3); }
+  }
+
+  @media (max-width: 767px) {
+    .chg-when { margin-left: 0; flex-basis: 100%; }
+    .chg-links a { padding: var(--nx-3) 0; }
+  }
+}

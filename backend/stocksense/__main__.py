@@ -35,9 +35,11 @@ Jobs
     economy-export     latest repo rate, inflation, output, reserves, bond yield → data/economy.json  (weekly)
     ingest-india-macro RBI repo rate, CPI, IIP, forex reserves, 10y yield (with release dates) → lake  (weekly)
     dividends-export   dividends by year + splits/bonuses → data/dividends.json  (weekly)
+    share-actions-export  what a holder got on each ex-date, two years back → data/share_actions.json  (daily)
     ingest-mf          mutual-fund NAVs from AMFI (daily; --backfill-years N: one day a week, N years back) → lake
     mf-export          direct-plan growth funds: returns, risk, category medians, weekly NAVs → data/mf.json  (daily)
     sip-history        what monthly SIPs into NIFTY 50 returned from every start month → data/sip_history.json  (weekly)
+    crash-replay       past market falls, step by step, to live through → data/crash_replay.json  (weekly)
     alerts         what happened to companies on a day: big moves, volume, results, orders, stakes, pledges
     ingest-results quarterly P&L history since 2005 from NSE filings (default: 20 largest companies)
     ingest-shareholding  promoter holding by quarter + promoter pledges (default: 50 largest; --all)
@@ -174,7 +176,9 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("economy-export", help="India macro at a glance, for the API")
     jobs.add_parser("ingest-india-macro", help="RBI repo rate, CPI, IIP, forex reserves, 10y yield, with release dates")
     jobs.add_parser("dividends-export", help="dividends and capital actions, for the API")
+    jobs.add_parser("share-actions-export", help="splits, bonuses and dividends by ex-date, for practice portfolios")
     jobs.add_parser("sip-history", help="what monthly SIPs into NIFTY 50 returned, for the API")
+    jobs.add_parser("crash-replay", help="past market falls, step by step, for the API")
     p = jobs.add_parser("alerts", help="alerts for a day (any past day replays)")
     p.add_argument("--date", help="YYYY-MM-DD (default: today)")
     p.add_argument("--symbols", nargs="+", metavar="SYM", help="only these companies (a watchlist)")
@@ -425,6 +429,14 @@ def main() -> None:
         print(f"{len(found)} alerts for {day}")
         return
 
+    if args.job == "share-actions-export":
+        from . import share_actions
+        from .lake import Lake
+
+        doc = share_actions.write(Lake.from_settings())
+        print(f"Wrote ex-dates for {len(doc['symbols'])} companies to {share_actions.OUTPUT}")
+        return
+
     if args.job == "dividends-export":
         from . import dividends
         from .lake import Lake
@@ -501,6 +513,15 @@ def main() -> None:
         doc = sip_history.write(Lake.from_settings())
         spans = ", ".join(f"{p['years']}y: {p['count']} starts, median {p['median_xirr']:.1%}" for p in doc["periods"])
         print(f"SIPs from {doc['first_month']}, valued to {doc['valued_to']} ({spans}) -> {sip_history.OUTPUT}")
+        return
+
+    if args.job == "crash-replay":
+        from . import crash_replay
+        from .lake import Lake
+
+        doc = crash_replay.write(Lake.from_settings())
+        falls = ", ".join(f"{e['index']} {e['start'][:4]}-{e['end'][:4]}: {len(e['steps'])} steps, {e['fall']['pct']:.0%}" for e in doc["episodes"])
+        print(f"{falls} -> {crash_replay.OUTPUT}")
         return
 
     if args.job == "charts-export":

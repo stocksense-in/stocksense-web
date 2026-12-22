@@ -182,3 +182,8 @@ def test_pipeline_serves_the_scanned_rhps(market):
     assert [i["symbol"] for i in body["issues"]] == [None, "TCS"]
     empty = TestClient(create_app(market=market, nse=FakeNse(), ipo_pipeline=lambda: None)).get("/ipos/pipeline").json()
     assert empty == {"updated_at": None, "window_days": 45, "issues": []}
+
+
+def test_a_bid_time_without_a_time_is_none():
+    assert ipo.parse_subscription({"updateTime": "Updated as on null", "dataList": []}).updated_at is None
+    assert ipo.parse_subscription({"updateTime": "14-Oct-2026 17:00:00"}).updated_at == "14-Oct-2026 17:00:00"

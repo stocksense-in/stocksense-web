@@ -4,16 +4,26 @@
   .cp-unsaved { margin-bottom: var(--nx-4); color: var(--nx-alert); }
   .nx h1:focus, .cp-result:focus { outline: none; }
 
+  /* the two courses */
+  .cp-jump {
+    display: flex; flex-wrap: wrap; gap: var(--nx-3); margin-bottom: var(--nx-6);
+    a { flex: 0 1 auto; min-height: 44px; padding: var(--nx-2) var(--nx-4); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-r-sm); line-height: 1.35; &:hover { border-color: var(--nx-ink); } }
+    strong { display: block; font-weight: 600; }
+    small { font-size: var(--nx-t-sm); color: var(--nx-ink-3); }
+  }
+  .cp-course { scroll-margin-top: calc(var(--nx-header) + var(--nx-6)); + .cp-course { margin-top: var(--nx-10); padding-top: var(--nx-8); border-top: 1px solid var(--nx-line); } }
+  .cp-course-head { margin-bottom: var(--nx-4); h2 { font-size: var(--nx-t-xl); } p { font-size: var(--nx-t-sm); color: var(--nx-ink-3); } }
+
   /* the list */
   .cp-list { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--nx-8); align-items: start; }
   .cp-next {
     display: grid; gap: var(--nx-1); padding: var(--nx-6);
-    h2 { font-size: var(--nx-t-xl); overflow-wrap: anywhere; }
-    .cp-wide { justify-self: start; margin-top: var(--nx-3); }
+    h3 { font-size: var(--nx-t-xl); overflow-wrap: anywhere; }
+    .cp-do { justify-self: start; margin-top: var(--nx-3); }
   }
   .cp-next-at { font-size: var(--nx-t-sm); font-weight: 600; color: var(--nx-brass); }
   .cp-next-more { display: grid; gap: 6px; align-content: center; min-height: 52px; margin-top: var(--nx-2); font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
-  .cp-groups { --nx-gap: var(--nx-8); h2 { font-size: var(--nx-t-lg); margin-bottom: var(--nx-1); } }
+  .cp-groups { --nx-gap: var(--nx-8); h3 { font-size: var(--nx-t-lg); margin-bottom: var(--nx-1); } }
   .cp-groups .nx-item { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: var(--nx-3); align-items: center; min-height: 52px; }
   .cp-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--nx-line-strong); border-radius: 50%; font-size: var(--nx-t-sm); font-weight: 600; color: var(--nx-ink-2); }
   [data-state="done"] .cp-mark { background: var(--nx-brass); border-color: var(--nx-brass); color: var(--nx-surface); }

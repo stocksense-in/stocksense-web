@@ -27,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
-from .. import alerts, calendar_export, charts, concalls, dividends, eod, events, financials, holders, lake_checks, mf, sip_history, valuation
+from .. import alerts, calendar_export, charts, concalls, crash_replay, dividends, eod, events, financials, holders, lake_checks, mf, share_actions, sip_history, valuation
 from ..lake import Lake
 from ..log import get_logger
 
@@ -76,6 +76,7 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         # Daily and before the exports: a split or bonus going ex tomorrow must be adjusted out of the
         # charts and alerts that day, and the calendar needs ex-dates as NSE lists them
         Step("corporate_actions", lambda: ingest_corporate_actions.run(lake=lake, today=today)),
+        Step("share_actions_export", lambda: share_actions.write(lake, today=today)),
         Step("alerts_export", lambda: alerts.write(lake)),
         Step("events_export", lambda: events.write(lake, today=today)),
         Step("charts_export", lambda: charts.write(lake, today=today)),
@@ -94,6 +95,8 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         Step("valuation_context", lambda: valuation.write(lake), weekly=True),
         # What monthly SIPs into NIFTY 50 returned from every start month; changes once a month
         Step("sip_history", lambda: sip_history.write(lake), weekly=True),
+        # Past falls, step by step: fixed dates, so this only picks up corrections to the index history
+        Step("crash_replay", lambda: crash_replay.write(lake), weekly=True),
         # Results arrive quarterly; weekly picks up each company's new filing within days. Every
         # result since Mar 2025 is an integrated filing, so one list request per company finds it.
         Step("results", lambda: ingest_results.run(everything=True, recent=RESULTS_RECENT, by_size=True, lake=lake,

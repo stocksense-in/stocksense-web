@@ -5,7 +5,7 @@ import { api, fmtRupees, type StockOut } from '@/lib/api';
 import { MAX_PRACTICE_QTY, sharesFor } from '@/lib/checklist';
 import { inSession } from '@/lib/market';
 import {
-  affordable, buy, DEFAULT_STOP, FIRST_ORDER, newPortfolio, pricedTotal, sell, STARTERS, stopPrice, type Portfolio, type Side, type Trade,
+  affordable, buy, dayOf, DEFAULT_STOP, FIRST_ORDER, newPortfolio, pricedTotal, sell, STARTERS, stopPrice, type Portfolio, type Side, type Trade,
 } from '@/lib/paper';
 import { Badge, Chip } from '../../ui/Badge';
 import { Button, ButtonLink, IconButton } from '../../ui/Button';
@@ -56,7 +56,7 @@ function plan(d: Draft, quotes: Quotes, portfolio: Portfolio | null) {
   const stopPct = stop === 'none' ? null : stop === 'usual' ? DEFAULT_STOP : otherStop.trim() === '' ? NaN : Number(otherStop);
   const name = stock?.name ?? held?.name ?? STARTERS.find(s => s.symbol === d.symbol)?.name ?? d.symbol ?? '';
   const place = (on: Portfolio, now: Date) => d.side === 'BUY'
-    ? buy(on, { symbol: d.symbol ?? '', name: stock?.name, sector: stock?.sector_label ?? stock?.sector, qty, price: price ?? 0, stopPct }, now)
+    ? buy(on, { symbol: d.symbol ?? '', name: stock?.name, sector: stock?.sector_label ?? stock?.sector, qty, price: price ?? 0, stopPct, priceDay: dayOf(stock?.price_at ?? stock?.updated_at) ?? undefined }, now)
     : sell(on, d.symbol ?? '', qty, price ?? 0, now);
   const result = place(base, new Date());
   const worth = pricedTotal(base, Object.fromEntries(Object.entries(quotes).map(([s, q]) => [s, q?.price]))).total;

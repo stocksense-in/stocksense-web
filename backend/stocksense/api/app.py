@@ -48,6 +48,7 @@ ALERTS_PATH = DATA_DIR / "alerts.json"  # written daily by `python -m stocksense
 CALENDAR_PATH = DATA_DIR / "calendar.json"  # written daily by `python -m stocksense calendar-export`
 HOLDERS_PATH = DATA_DIR / "holders.json"  # written by `python -m stocksense holders-export`
 DIVIDENDS_PATH = DATA_DIR / "dividends.json"  # written by `python -m stocksense dividends-export`
+SHARE_ACTIONS_PATH = DATA_DIR / "share_actions.json"  # written daily by `python -m stocksense share-actions-export`
 CONCALLS_PATH = DATA_DIR / "concalls.json"  # written weekly by `python -m stocksense concalls-export`
 EVENTS_PATH = DATA_DIR / "events.json"  # written daily by `python -m stocksense events-export`
 IPO_PROSPECTUS_PATH = DATA_DIR / "ipo_prospectus.json"  # written by `python -m stocksense ingest-rhp`
@@ -55,6 +56,7 @@ IPO_PIPELINE_PATH = DATA_DIR / "ipo_pipeline.json"  # written daily by `python -
 ECONOMY_PATH = DATA_DIR / "economy.json"  # written weekly by `python -m stocksense ingest-india-macro`
 MF_PATH = DATA_DIR / "mf.json"  # written daily by `python -m stocksense mf-export`
 SIP_HISTORY_PATH = DATA_DIR / "sip_history.json"  # written weekly by `python -m stocksense sip-history`
+CRASH_REPLAY_PATH = DATA_DIR / "crash_replay.json"  # written weekly by `python -m stocksense crash-replay`
 BENCHMARKS_TTL_SECONDS = 5 * 60  # peer quartiles change only when fundamentals do
 
 Range = Literal["1d", "5d", "1mo", "6mo", "1y", "5y"]
@@ -157,6 +159,11 @@ def load_calendar(path: Path = CALENDAR_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_share_actions(path: Path = SHARE_ACTIONS_PATH) -> dict | None:
+    """What a holder received on each ex-date (backend/data/share_actions.json)."""
+    return _load_json(path)
+
+
 def load_dividends(path: Path = DIVIDENDS_PATH) -> dict | None:
     """Dividends and capital actions (backend/data/dividends.json)."""
     return _load_json(path)
@@ -169,6 +176,11 @@ def load_economy(path: Path = ECONOMY_PATH) -> dict | None:
 
 def load_sip_history(path: Path = SIP_HISTORY_PATH) -> dict | None:
     """What monthly SIPs into NIFTY 50 returned from every start month (backend/data/sip_history.json)."""
+    return _load_json(path)
+
+
+def load_crash_replay(path: Path = CRASH_REPLAY_PATH) -> dict | None:
+    """Past market falls, step by step (backend/data/crash_replay.json)."""
     return _load_json(path)
 
 
@@ -214,6 +226,7 @@ def create_app(
     financials: Callable[[], dict | None] | None = None,
     holders: Callable[[], dict | None] | None = None,
     dividends: Callable[[], dict | None] | None = None,
+    share_actions: Callable[[], dict | None] | None = None,
     company_headlines: Callable[[str], list[news.Headline]] | None = None,
     alerts: Callable[[], dict | None] | None = None,
     events: Callable[[], dict | None] | None = None,
@@ -224,6 +237,7 @@ def create_app(
     concalls: Callable[[], dict | None] | None = None,
     mutual_funds: Callable[[], dict | None] | None = None,
     sip_history: Callable[[], dict | None] | None = None,
+    crash_replay: Callable[[], dict | None] | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -259,6 +273,7 @@ def create_app(
     app.state.financials = financials or load_financials
     app.state.holders = holders or load_holders
     app.state.dividends = dividends or load_dividends
+    app.state.share_actions = share_actions or load_share_actions
     app.state.events = events or load_events
     app.state.economy = economy or load_economy
     app.state.ipo_prospectus = ipo_prospectus or load_ipo_prospectus
@@ -266,6 +281,7 @@ def create_app(
     app.state.concalls = concalls or load_concalls
     app.state.mutual_funds = mutual_funds or load_mf
     app.state.sip_history = sip_history or load_sip_history
+    app.state.crash_replay = crash_replay or load_crash_replay
     app.state.scan_slots = threading.BoundedSemaphore(MAX_CONCURRENT_SCANS)
 
     def market_of(request: Request) -> MarketData:
@@ -383,6 +399,21 @@ def create_app(
     def search(request: Request, q: str = Query(..., min_length=1, max_length=40), limit: int = Query(8, ge=1, le=25)):
         return [_stock_out(s) for s in analytics.search(market_of(request).stocks(), q, limit)]
 
+    @app.get("/stocks/actions", response_model=schemas.ShareActions, tags=["stocks"])
+    def share_actions_since(request: Request, symbols: str = Query(..., min_length=1, max_length=2000, description="Comma separated"),
+                            since: date | None = Query(None, description="Ex-dates from this day on")):
+        """
+        What each share held became or received on its ex-dates: splits, bonuses and dividends, and
+        rights or demergers, which have no simple figure. Practice portfolios apply them.
+        """
+        doc = request.app.state.share_actions()
+        if doc is None:
+            raise HTTPException(503, "Splits and bonuses aren't available right now.")
+        start = max(since.isoformat() if since else "", doc["since"])
+        wanted = list(dict.fromkeys(s.strip().upper() for s in symbols.split(",") if s.strip()))[:100]
+        return {"as_of": doc["as_of"], "since": start,
+                "symbols": {s: [a for a in doc["symbols"].get(s, []) if a["ex_date"] >= start] for s in wanted}}
+
     def _benchmarks(request: Request) -> benchmarks.Benchmarks:
         return request.app.state.cache.get("benchmarks", BENCHMARKS_TTL_SECONDS,
                                            lambda: benchmarks.build(market_of(request).fresh_stocks()))
@@ -426,6 +457,16 @@ def create_app(
         if not doc:
             return {"as_of": None, "periods": []}
         return doc
+
+    @app.get("/learn/crashes", response_model=schemas.CrashReplay, tags=["learn"])
+    def learn_crashes(request: Request):
+        """
+        Real market falls cut into steps: the index's close at each, and what could have been known that
+        day (down days, the worst day, how nervous the market was, how long since it was this low). Then
+        the deepest fall, when the old high was passed again, and the path after the end. Price indices,
+        so dividends are left out. History, not a forecast.
+        """
+        return request.app.state.crash_replay() or {"as_of": None, "episodes": []}
 
     def _typical(metric: str, sector: str, peer: benchmarks.Benchmarks) -> dict | None:
         """The sector's typical range for a metric, without ranking any company."""

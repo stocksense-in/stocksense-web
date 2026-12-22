@@ -42,7 +42,7 @@ function loadChecks(symbol: string): Promise<Check[] | null> {
 /** `kind: null` when there is no like-for-like rule for the fund; `verdict: null` when the others didn't load. */
 export interface FundCheck { kind: FundKind | null; verdict: FundVerdict | null; byCost?: boolean }
 
-async function checkFund(quote: FundQuote): Promise<FundCheck> {
+export async function checkFund(quote: FundQuote): Promise<FundCheck> {
   const kind = fundKind(quote, FUND_QUERIES);
   if (!kind) return { kind, verdict: null };
   const peers = await loadFunds(kind.query);
