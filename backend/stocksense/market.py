@@ -168,13 +168,30 @@ def newest(quote: Quote | None, close: Quote | None) -> Quote | None:
     return quote if _timestamp(quote.updated_at) >= (close.holds_until or 0) else close
 
 
+def _at_price(stock: Stock, price: float) -> dict:
+    """
+    P/E, P/B, market value and dividend yield as they stand at `price`: they were read with an older
+    one, and earnings, book value, shares and dividends don't change overnight. A move of more than
+    about a fifth may be a split or bonus, which changes the shares too, so those are left as read.
+    """
+    moved = price / stock.price if stock.price else 1.0
+    if not 0.8 <= moved <= 1.25:
+        return {}
+    return {
+        "pe": round(stock.pe * moved, 2) if stock.pe is not None else None,
+        "pb": round(stock.pb * moved, 2) if stock.pb is not None else None,
+        "market_cap": round(stock.market_cap * moved, 1) if stock.market_cap is not None else None,
+        "dividend_yield": round(stock.dividend_yield / moved, 2) if stock.dividend_yield is not None else None,
+    }
+
+
 def with_quote(stock: Stock, quote: Quote | None) -> Stock:
     """Use the live price when it is newer than the fundamentals job's price."""
     if quote is None:
         return stock
     if stock.price is not None and _timestamp(stock.updated_at) > (quote.holds_until or _timestamp(quote.updated_at)):
         return stock
-    return Stock(**{**stock.to_dict(), "price": quote.price, "price_at": quote.updated_at,
+    return Stock(**{**stock.to_dict(), **_at_price(stock, quote.price), "price": quote.price, "price_at": quote.updated_at,
                     "change_pct": quote.change_pct if quote.change_pct is not None else stock.change_pct})
 
 

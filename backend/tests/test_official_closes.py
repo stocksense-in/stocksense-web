@@ -30,6 +30,18 @@ def test_the_exchange_close_replaces_an_older_price_saved_later():
     assert s.updated_at == "2026-12-20T10:18:08"
 
 
+def test_figures_that_depend_on_the_price_move_with_it():
+    row = {**_row(price=1000.0), "pe_ratio": 20.0, "pb_ratio": 4.0, "market_cap": 5000.0, "dividend_yield": 2.0, "roe": 25.0}
+    def at(price):
+        quote = [{"symbol": "INFY", "price": price, "change_pct": 1.0, "updated_at": "2026-12-22T04:30:00"}]
+        s = MarketData(rows=[row], price_rows=quote).stock("INFY")
+        return s.price, s.pe, s.pb, s.market_cap, s.dividend_yield, s.roe
+    assert at(1100.0) == (1100.0, 22.0, 4.4, 5500.0, 1.82, 25.0)
+    assert at(500.0) == (500.0, 20.0, 4.0, 5000.0, 2.0, 25.0)  # half: a 1:1 bonus, most likely
+    bare = MarketData(rows=[_row(price=None)], price_rows=[], charts=CHARTS).stock("INFY")
+    assert (bare.price, bare.pe, bare.market_cap) == (1115.0, None, None)
+
+
 def test_a_price_from_the_next_session_wins():
     s = _market("2026-12-22T04:30:00", price=1120.5).stock("INFY")
     assert (s.price, s.price_at) == (1120.5, "2026-12-22T04:30:00")
