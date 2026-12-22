@@ -44,6 +44,12 @@ def test_far_apart_the_filing_needs_backing():
     assert choose(row(pe=70.0), filed(shares=[5.0, 10.0])) == (20.0, "filings")  # CHOICEIN: a bonus since the quarter
 
 
+def test_a_gain_from_outside_the_business_is_left_out_when_yahoo_leaves_it_out():
+    gain = {**filed(), "continuing": 70.0}
+    assert choose(row(pe=28.0), gain) == (28.57, "continuing")  # HINDUNILVR: the ice cream business separated
+    assert choose(row(pe=20.5), gain) == (20.0, "filings")  # DLF: a share of its associates' profit
+
+
 def test_yahoo_without_a_figure_is_a_disagreement_too():
     assert choose(row(pe=None), filed()) == (20.0, "filings")
     assert choose(row(pe=None), filed(sound=False)) == (None, "unclear")
@@ -139,6 +145,11 @@ def test_a_profit_its_own_eps_or_tax_contradicts_is_not_sound():
     assert one(filings(eps=None))["sound"] is False
 
 
+def test_export_notes_a_profit_that_isnt_all_from_the_business():
+    assert one(filings(profit_before_tax=25.0, tax=5.0))["continuing"] == pytest.approx(80.0)
+    assert "continuing" not in one(filings())
+
+
 def test_three_quarters_a_gap_or_a_suspect_filing_give_nothing():
     df = filings()
     assert one(df.iloc[1:]) is None
@@ -147,8 +158,15 @@ def test_three_quarters_a_gap_or_a_suspect_filing_give_nothing():
 
 
 def test_shares_follow_a_split_or_bonus_after_the_quarter():
-    acts = pd.DataFrame({"symbol": "ACME", "ex_date": ["2026-08-01", "2026-12-18"], "multiplier": [5.0, 2.0]})
+    acts = pd.DataFrame({"symbol": "ACME", "ex_date": ["2026-08-01", "2026-12-18"], "kind": ["split", "bonus"], "multiplier": [5.0, 2.0]})
     assert one(filings(), acts)["shares"] == [10.0, 20.0]
+
+
+def test_a_demerger_within_the_four_quarters_leaves_the_profit_unbacked():
+    def after(day):
+        return one(filings(), pd.DataFrame({"symbol": ["ACME"], "ex_date": [day], "kind": ["restructuring"], "multiplier": [None]}))
+    assert after("2026-04-30")["sound"] is False  # VEDL
+    assert after("2025-06-30")["sound"] is True
 
 
 # ── the API ─────────────────────────────────────────────────────────────────
