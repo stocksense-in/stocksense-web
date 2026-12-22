@@ -10,12 +10,15 @@ import type { Horizon } from './profile';
 
 // ── what is stored ──────────────────────────────────────────────────────────
 
-export interface StockHolding { id: number; kind: 'stock'; symbol: string; qty: number; avg: number }
+/** `from` marks shares brought in from Paper Trading, so virtual holdings can be told from real ones.
+ *  Holdings saved before it existed have none, and count as real. */
+export interface StockHolding { id: number; kind: 'stock'; symbol: string; qty: number; avg: number; from?: 'paper' }
 /** A fund is valued from `units` × the latest NAV when units are known, else from the `value` entered. */
 export interface FundHolding { id: number; kind: 'fund'; code: number; name: string; invested: number; units: number | null; value: number | null }
 export type Holding = StockHolding | FundHolding;
 
-export interface HoldingsState { version: 1; holdings: Holding[]; cash: number; nextId: number }
+/** `cashFrom` marks virtual cash the same way; `complete` is set when someone says the list is everything they own. */
+export interface HoldingsState { version: 1; holdings: Holding[]; cash: number; nextId: number; cashFrom?: 'paper'; complete?: true }
 
 export const MAX_HOLDINGS = 50;
 const MAX_RUPEES = 1e11;
@@ -28,18 +31,24 @@ export function emptyHoldings(): HoldingsState {
 const finite = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 
 /** Add shares; a symbol already held becomes one holding with the combined quantity and average price,
- *  the way a broker's holdings page shows it. */
-export function addStock(s: HoldingsState, o: { symbol: string; qty: number; avg: number }): HoldingsState {
+ *  the way a broker's holdings page shows it. Real and virtual shares are never added together: the
+ *  newer entry takes the place of the other kind. */
+export function addStock(s: HoldingsState, o: { symbol: string; qty: number; avg: number; from?: 'paper' }): HoldingsState {
   const symbol = o.symbol.trim().toUpperCase();
   if (!SYMBOL_RE.test(symbol) || !Number.isInteger(o.qty) || o.qty < 1 || !finite(o.avg, 0.01, 1e7)) return s;
   const held = s.holdings.find((h): h is StockHolding => h.kind === 'stock' && h.symbol === symbol);
+  const from = o.from === 'paper' ? { from: o.from } : {};
+  if (held && held.from !== from.from) {
+    const next: StockHolding = { id: held.id, kind: 'stock', symbol, qty: o.qty, avg: o.avg, ...from };
+    return { ...s, holdings: s.holdings.map(h => (h.id === held.id ? next : h)) };
+  }
   if (held) {
     const qty = held.qty + o.qty;
     const avg = round2((held.qty * held.avg + o.qty * o.avg) / qty);
     return { ...s, holdings: s.holdings.map(h => (h.id === held.id ? { ...held, qty, avg } : h)) };
   }
   if (s.holdings.length >= MAX_HOLDINGS) return s;
-  return { ...s, holdings: [...s.holdings, { id: s.nextId, kind: 'stock', symbol, qty: o.qty, avg: o.avg }], nextId: s.nextId + 1 };
+  return { ...s, holdings: [...s.holdings, { id: s.nextId, kind: 'stock', symbol, qty: o.qty, avg: o.avg, ...from }], nextId: s.nextId + 1 };
 }
 
 /** Add a fund. One already listed gets the amounts added when both entries are measured the same way
@@ -69,8 +78,26 @@ export function removeHolding(s: HoldingsState, id: number): HoldingsState {
 }
 
 export function setCash(s: HoldingsState, cash: number): HoldingsState {
-  return { ...s, cash: finite(cash, 0, MAX_RUPEES) ? cash : 0 };
+  const out = { ...s, cash: finite(cash, 0, MAX_RUPEES) ? cash : 0 };
+  delete out.cashFrom; // typed in, so real
+  return out;
 }
+
+/** Whether the list is everything someone owns: the spread is judged from the first holding once it is. */
+export function setComplete(s: HoldingsState, complete: boolean): HoldingsState {
+  const out: HoldingsState = { ...s, complete: true };
+  if (!complete) delete out.complete;
+  return out;
+}
+
+/** Real shares in the list that bringing in the practice portfolio would replace. */
+export function replacedByPaper(s: HoldingsState, p: Portfolio): string[] {
+  const practice = new Set(p.positions.map(x => x.symbol.toUpperCase()));
+  return s.holdings.flatMap(h => (h.kind === 'stock' && h.from !== 'paper' && practice.has(h.symbol) ? [h.symbol] : []));
+}
+
+export const hasVirtual = (s: HoldingsState): boolean =>
+  s.cashFrom === 'paper' || s.holdings.some(h => h.kind === 'stock' && h.from === 'paper');
 
 /** The Paper Trading portfolio's shares and cash. Importing again updates the same stocks rather than
  *  adding them twice; funds and other stocks stay. */
@@ -80,12 +107,13 @@ export function importPaper(s: HoldingsState, p: Portfolio): HoldingsState {
     const symbol = pos.symbol.toUpperCase();
     const held = out.holdings.find((h): h is StockHolding => h.kind === 'stock' && h.symbol === symbol);
     if (held) {
-      out = { ...out, holdings: out.holdings.map(h => (h.id === held.id ? { ...held, qty: pos.qty, avg: round2(pos.avgCost) } : h)) };
+      out = { ...out, holdings: out.holdings.map(h => (h.id === held.id ? { ...held, qty: pos.qty, avg: round2(pos.avgCost), from: 'paper' as const } : h)) };
     } else {
-      out = addStock(out, { symbol, qty: pos.qty, avg: round2(pos.avgCost) });
+      out = addStock(out, { symbol, qty: pos.qty, avg: round2(pos.avgCost), from: 'paper' });
     }
   }
-  return setCash(out, p.cash);
+  out = setCash(out, p.cash);
+  return out.cash > 0 ? { ...out, cashFrom: 'paper' } : out;
 }
 
 export function parse(raw: string | null): HoldingsState | null {
@@ -93,11 +121,12 @@ export function parse(raw: string | null): HoldingsState | null {
   try {
     const v = JSON.parse(raw);
     if (v?.version !== 1 || !Array.isArray(v.holdings)) return null;
-    let s: HoldingsState = { ...emptyHoldings(), cash: finite(v.cash, 0, MAX_RUPEES) ? v.cash : 0 };
+    let s: HoldingsState = { ...emptyHoldings(), cash: finite(v.cash, 0, MAX_RUPEES) ? v.cash : 0,
+      ...(v.cashFrom === 'paper' && { cashFrom: 'paper' as const }), ...(v.complete === true && { complete: true as const }) };
     const ids: number[] = [];
     for (const h of v.holdings.slice(0, MAX_HOLDINGS)) {
       const before = s.holdings.length;
-      if (h?.kind === 'stock' && typeof h.symbol === 'string') s = addStock(s, { symbol: h.symbol, qty: h.qty, avg: h.avg });
+      if (h?.kind === 'stock' && typeof h.symbol === 'string') s = addStock(s, { symbol: h.symbol, qty: h.qty, avg: h.avg, from: h.from });
       else if (h?.kind === 'fund') {
         s = addFund(s, { code: h.code, name: typeof h.name === 'string' ? h.name : '', invested: h.invested,
           units: h.units ?? null, value: h.value ?? null });
@@ -355,6 +384,8 @@ export interface FundVerdict {
   of: number;
   listed: boolean;      // one of the funds the goal planner shows for its kind
   why: string;
+  /** Why it doesn't pass: too short a record to judge, or behind similar funds too often. */
+  miss?: 'new' | 'behind';
 }
 
 /** Whether a held fund passes, read from `ranked`: lib/funds.ts pickFunds() over its category's funds
@@ -369,27 +400,165 @@ export function fundVerdict(held: Fund, kind: FundKind, ranked: FundPick[], show
     const tail = listed ? ', so the goal planner lists it.' : kind.name == null ? '. The goal planner doesn\'t suggest this kind of fund, so it lists none.' : '.';
     let detail: string;
     if (q.style === 'passive') {
-      const best = ranked[0].fund.return_3y;
-      detail = idx === 0
-        ? ` Its ${pct(held.return_3y, 2)} a year over 3 years is the best of them; trackers of one index differ mainly in cost.`
-        : ` ${pct(held.return_3y, 2)} a year over 3 years against ${pct(best, 2)} for the best: trackers of one index differ mainly in cost.`;
+      detail = ranked[idx].byCost ? costDetail(held, ranked) : returnDetail(held, ranked);
     } else {
       detail = ` ${ranked[idx].reason}.`;
     }
     return { passes: true, rank: idx + 1, of: ranked.length, listed, why: head + tail + detail };
   }
   const age = held.age_years;
-  let why: string;
+  let why: string, miss: FundVerdict['miss'] = 'new';
   if (age == null || age < q.minAge) {
     why = `${age == null ? 'Its age isn\'t known' : `${age.toFixed(1)} years old`}: the rule wants ${q.minAge}+ years of history, so the record covers good markets and bad.`;
   } else if (held.return_3y == null) {
     why = 'No 3-year return yet, so there is nothing to compare.';
   } else if (q.style !== 'passive' && ((held.rolling_3y_periods ?? 0) < minPeriods || held.rolling_3y_beat_pct == null)) {
     why = `Only ${held.rolling_3y_periods ?? 0} rolling 3-year periods to judge, under the ${minPeriods} the rule needs so one lucky stretch can't decide.`;
+  } else if (q.style !== 'passive') {
+    miss = 'behind';
+    why = `Ahead of the typical ${q.category} fund in ${pct(held.rolling_3y_beat_pct)} of 3-year periods: the rule wants more than half.`;
   } else {
-    why = 'Doesn\'t pass the rule for its kind.';
+    why = 'It isn\'t among the funds the rule was run on.';
   }
-  return { passes: false, rank: null, of: ranked.length, listed: false, why: `Doesn't pass yet. ${why}` };
+  return { passes: false, rank: null, of: ranked.length, listed: false, miss, why: `Doesn't pass yet. ${why}` };
+}
+
+const MAINLY_COST = 'trackers of one index differ mainly in cost.';
+
+/** Trackers ranked by 3-year return: the held one against the highest. */
+function returnDetail(held: Fund, ranked: FundPick[]): string {
+  const top = Math.max(...ranked.map(p => p.fund.return_3y ?? -Infinity));
+  const mine = `${pct(held.return_3y, 2)} a year over 3 years`;
+  return (held.return_3y ?? -Infinity) >= top
+    ? ` Its ${mine} is the highest of them; ${MAINLY_COST}`
+    : ` ${mine} against ${pct(top, 2)} for the highest: ${MAINLY_COST}`;
+}
+
+/** Trackers ranked by yearly cost, where the first is the cheapest and may not have the highest return. */
+function costDetail(held: Fund, ranked: FundPick[]): string {
+  const back = ` It returned ${pct(held.return_3y, 2)} a year over 3 years.`;
+  if (held.expense_ratio == null) return ` Its yearly cost isn't known, so it comes after the ones with a known cost.${back}`;
+  const low = Math.min(...ranked.map(p => p.fund.expense_ratio ?? Infinity));
+  return held.expense_ratio <= low
+    ? ` It costs ${pct(held.expense_ratio, 2)} a year, the lowest known cost among them; ${MAINLY_COST}${back}`
+    : ` It costs ${pct(held.expense_ratio, 2)} a year against ${pct(low, 2)} for the lowest: ${MAINLY_COST}${back}`;
+}
+
+// ── what is worth a look ────────────────────────────────────────────────────
+
+/** One company's Before-you-buy checks (lib/checklist.ts), by the holding's id. */
+export interface StockResult { id: number; judged: number; failed: { question: string; reason: string }[] }
+/** One fund's verdict, by the holding's id. */
+export interface FundResult { id: number; miss?: FundVerdict['miss']; passes: boolean; beat: number | null }
+
+export interface Finding {
+  id: string;
+  level: Level;
+  title: string;    // what we found, with its figure
+  reason: string;   // one line: the detail and the range
+  range: string;    // where the range is and why
+  usually: string;  // what people usually do about it; never an instruction to sell
+  /** For the scale: shares of everything, 0-1, with the comfortable stretch. */
+  scale?: { value: number; low: number; high: number; max: number };
+  holding?: number; // the holding it is about
+}
+
+/** Spread says little about a list that has only begun. */
+export const SPREAD_FROM = 3;
+export const judgesSpread = (holdings: number, complete?: boolean) => holdings >= SPREAD_FROM || (!!complete && holdings > 0);
+
+const whole = (v: number) => `${Math.round(v * 100)}%`;
+/** A share as a whole percent, with one decimal when rounding would put it on the line it is past. */
+const near = (v: number, line: number) => (whole(v) === whole(line) && Math.abs(v - line) > 1e-9 ? `${(v * 100).toFixed(1)}%` : whole(v));
+const scale = (value: number, high: number, low = 0) => ({ value, low, high, max: Math.min(1, Math.max(value, high) * 1.25) });
+const PART: Record<Part, string> = { equity: 'shares', debt: 'bonds and cash', gold: 'gold' };
+const SPREAD_OUT = 'People usually point new money at other companies or a broad fund, so the share shrinks by itself. Selling can mean tax and charges.';
+
+/** Every check on the list in reading order, those within their range included: one company, three
+ *  companies, one sector, the mix, then each holding (most failed checks first). */
+export function allChecks(o: {
+  rows: Row[]; whole: number; gaps: Gap[]; complete?: boolean; stocks: StockResult[]; funds: FundResult[];
+}): Finding[] {
+  const out: Finding[] = [];
+  if (judgesSpread(o.rows.length, o.complete)) {
+    const c = concentration(o.rows);
+    const big = c.biggestStock;
+    if (big) {
+      const v = big.weight ?? 0, l = level(v, LIMITS.stock);
+      out.push({
+        id: 'company', level: l, holding: big.id, scale: scale(v, LIMITS.stock.ok),
+        title: l === 'ok' ? `Your biggest company is ${near(v, LIMITS.stock.ok)} of everything` : `One company is ${near(v, LIMITS.stock.ok)} of everything`,
+        reason: `${big.label}. Under ${whole(LIMITS.stock.ok)} is usually comfortable.`,
+        range: `Under ${whole(LIMITS.stock.ok)} is usually comfortable: then even if it halves, you lose less than ${whole(LIMITS.stock.ok / 2)}. Over ${whole(LIMITS.stock.high)}, one bad year in that company can set everything back.`,
+        usually: SPREAD_OUT,
+      });
+    }
+    if (c.stocks >= 3) {
+      const v = c.top3Stocks;
+      out.push({
+        id: 'three', level: level(v, LIMITS.top3Stocks), scale: scale(v, LIMITS.top3Stocks.ok),
+        title: `Your three biggest companies are ${near(v, LIMITS.top3Stocks.ok)} of everything`,
+        reason: `Under ${whole(LIMITS.top3Stocks.ok)} is usually comfortable.`,
+        range: `Under ${whole(LIMITS.top3Stocks.ok)} is usually comfortable. Over ${whole(LIMITS.top3Stocks.high)}, three companies decide most of the result.`,
+        usually: SPREAD_OUT,
+      });
+    }
+    // One company in a sector is the first check again, so this one waits for two.
+    const sector = sectorShares(o.rows, o.whole).find(s => s.sector !== 'Not classified' && s.symbols.length > 1);
+    if (sector) {
+      out.push({
+        id: 'sector', level: level(sector.share, LIMITS.sector), scale: scale(sector.share, LIMITS.sector.ok),
+        title: `${near(sector.share, LIMITS.sector.ok)} is in one sector, ${sector.sector}`,
+        reason: `${sector.symbols.join(', ')}. Under ${whole(LIMITS.sector.ok)} is usually comfortable.`,
+        range: `Companies in a sector tend to fall together. Under ${whole(LIMITS.sector.ok)} is usually comfortable. This counts the shares you hold directly, not what your funds hold.`,
+        usually: 'People usually point new money at companies in other sectors, or a broad fund. Selling can mean tax and charges.',
+      });
+    }
+    // The part furthest from the plan; when two are level, the one that is short, since new money can go there.
+    const gap = [...o.gaps].sort((a, b) => Math.abs(b.pts) - Math.abs(a.pts) || a.pts - b.pts)[0];
+    if (gap) {
+      const near5 = Math.round(LIMITS.mix.ok * 100);
+      out.push({
+        id: 'mix', level: gap.level,
+        scale: { value: gap.share, low: Math.max(0, gap.target - LIMITS.mix.ok), high: Math.min(1, gap.target + LIMITS.mix.ok), max: 1 },
+        title: gap.level === 'ok' ? 'Your mix is close to your plan' : `${gap.pts < 0 ? 'Less' : 'More'} in ${PART[gap.part]} than your plan`,
+        reason: gap.level === 'ok' ? `Every part is within ${near5} points of it.` : `${whole(gap.share)} now, ${whole(gap.target)} planned.`,
+        range: `Within ${near5} points of the plan is close enough. The plan comes from the time and risk in your profile, worked out the way the goal planner does it.`,
+        usually: 'People usually point new money at the part that is short. Selling can mean tax and exit fees.',
+      });
+    }
+  }
+  const label = (id: number) => o.rows.find(r => r.id === id)?.label ?? 'This holding';
+  for (const s of [...o.stocks].sort((a, b) => b.failed.length - a.failed.length)) {
+    if (!s.judged) continue;
+    const n = s.failed.length;
+    out.push({
+      id: `stock-${s.id}`, level: n ? 'watch' : 'ok', holding: s.id,
+      title: n ? `${label(s.id)} misses ${n} of ${s.judged} checks` : `${label(s.id)} misses none of its ${s.judged} checks`,
+      reason: n ? `${s.failed[0].question.replace(/[^?.]$/, '$&.')}${n > 1 ? ` And ${n - 1} more.` : ''} Ideally none.` : 'None is what to look for.',
+      range: 'These are the seven questions StockSense asks before anyone buys a share. Ideally none are missed. A miss is a question to look into, not a verdict on the company.',
+      usually: 'People usually read up on the missed check first, and hold off adding more until they understand it.',
+    });
+  }
+  for (const f of [...o.funds].sort((a, b) => (a.beat ?? 101) - (b.beat ?? 101))) {
+    if (f.miss === 'new') continue; // too new to judge: said on its row, and not a warning
+    const beat = f.beat == null ? null : pct(f.beat, 0);
+    const line = beat ? `Ahead in ${beat} of 3-year stretches. Over 50% is the usual line.` : 'It passes the goal planner’s rule for its kind.';
+    out.push({
+      id: `fund-${f.id}`, level: f.passes ? 'ok' : 'watch', holding: f.id,
+      title: f.passes ? `${label(f.id)} passes the planner’s checks`
+        : (f.beat ?? 0) < 50 ? `${label(f.id)} has been behind similar funds more often than not` : `${label(f.id)} has been ahead of similar funds only half of the time`,
+      reason: line,
+      range: 'We look at every 3-year stretch in the fund’s history and count how often it did better than the middle fund of its kind. Over half is the usual line; over 60% is a strong record.',
+      usually: 'People usually compare it with similar funds before putting in more. Moving money between funds can mean tax and exit fees.',
+    });
+  }
+  return out;
+}
+
+/** What is outside its range, most serious first; within a level, in the order of allChecks. */
+export function findings(checks: Finding[]): Finding[] {
+  return [...checks.filter(c => c.level === 'high'), ...checks.filter(c => c.level === 'watch')];
 }
 
 // ── small helpers ───────────────────────────────────────────────────────────

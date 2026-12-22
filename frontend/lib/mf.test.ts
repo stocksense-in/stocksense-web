@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { FUND_QUERIES, type Fund, MIN_PERIODS, pickFunds, SHOW } from './funds.ts';
+import { FUND_QUERIES, type Fund, MIN_BEAT, MIN_PERIODS, pickFunds, SHOW } from './funds.ts';
 import {
-  EMPTY_VIEW, type FundCategory, fmtAge, fmtDate, fromQuery, groupCategories, kindOf, lastYears, listQuery,
+  categoryNote, EMPTY_VIEW, type FundCategory, fmtAge, fmtDate, fromQuery, groupCategories, headline, inShort, isList, kindOf, lastYears, listQuery, medianOf,
   navChange, pages, plannerKind, pts, readConsistency, readDrawdown, readReturn, readVolatility,
-  sortBy, toQuery, verdict, yearsBefore,
+  openQuery, openView, scaleOf, sortBy, toQuery, verdict, yearEnds, yearsBefore,
 } from './mf.ts';
 
 const cat = (group: string, category: string, funds = 10): FundCategory => ({
@@ -169,4 +169,81 @@ test('NAV change: total, and the yearly rate over a year or more', () => {
   assert.ok(Math.abs((c.yearly ?? 0) - 10) < 0.01);
   assert.equal(navChange([{ date: '2026-06-01', nav: 100 }, { date: '2026-12-01', nav: 105 }])!.yearly, null);
   assert.equal(navChange([{ date: '2026-06-01', nav: 100 }]), null);
+});
+
+test('the new page opens a category on consistency, trackers on 3-year return, and keeps a sort the link names', () => {
+  assert.equal(openView('category=Flexi Cap').sort, 'rolling_3y_beat_pct');
+  assert.equal(openView('category=Flexi Cap&sort=return_3y').sort, 'return_3y');
+  assert.equal(openView('category=Index Fund (Equity)&tracks=NIFTY 50').sort, 'return_3y');
+  assert.equal(openView('category=FoF Domestic&tracks=Gold').sort, 'return_3y');
+  assert.equal(openView('q=parag').sort, 'return_3y');
+  assert.equal(openView('code=122639').code, 122639);
+  assert.equal(openView('category=Flexi Cap&page=2').page, 2);
+});
+
+test('the new page ranks nothing until a kind, a category or a search is chosen', () => {
+  assert.equal(isList(openView('')), false);
+  assert.equal(isList(openView('kind=equity')), false);
+  assert.equal(openView('kind=shares').kind, undefined);
+  for (const q of ['category=Gilt', 'q=parag', 'sort=return_5y', 'sort=return_3y', 'page=2', 'order=asc']) assert.equal(isList(openView(q)), true, q);
+});
+
+test('the new page\'s addresses round-trip', () => {
+  for (const q of ['', 'kind=debt', 'category=Flexi+Cap', 'category=Flexi+Cap&page=2&sort=return_3y', 'category=Flexi+Cap&sort=return_5y&with=122639&code=5',
+    'category=Index+Fund+%28Equity%29&tracks=NIFTY+50', 'q=parag&sort=age_years', 'sort=return_3y', 'code=122639']) {
+    assert.equal(openQuery(openView(q)), q);
+    assert.deepEqual(openView(openQuery(openView(q))), openView(q));
+  }
+  // Going back to 3-year return in a list of every fund keeps the list.
+  assert.equal(isList(openView(openQuery(sortBy(openView('sort=return_5y'), 'return_3y')))), true);
+});
+
+test('every kind of fund the planner uses has a one-line meaning', () => {
+  for (const q of Object.values(FUND_QUERIES)) assert.ok(categoryNote(q.category), q.category);
+  assert.match(categoryNote('Life Cycle (10 years)')!, /bonds/);
+  assert.equal(categoryNote('Something new'), null);
+});
+
+const typical = { return_1y: 5, return_3y: 12, return_5y: 13, rolling_3y_beat_pct: 50, volatility: 14, max_drawdown: -30 };
+
+test('the headline follows the readings, in order', () => {
+  const say = (over: Partial<Fund>, need = 5) => headline(fund(1, over), typical, need);
+  assert.equal(say({ age_years: 4, rolling_3y_beat_pct: 90 }), 'Too new to judge: it needs about 5 years of history.');
+  assert.equal(say({ age_years: 4 }, 3), 'Steady, and ahead of similar funds most of the time.');
+  assert.equal(say({ max_drawdown: -40 }), 'Often ahead of similar funds, with deeper falls on the way.');
+  assert.equal(say({ rolling_3y_beat_pct: 30 }), 'Behind similar funds more often than not.');
+  assert.equal(say({ rolling_3y_beat_pct: 50 }), 'About the same as similar funds.');
+  assert.equal(say({ rolling_3y_beat_pct: null }), 'There isn’t enough to compare it with similar funds yet.');
+  assert.match(say({ category: 'Index Fund (Equity)', tracks: 'NIFTY 50' }), /^It copies the NIFTY 50/);
+  assert.match(say({ category: 'FoF Domestic', tracks: 'Gold' }), /price of gold/);
+});
+
+test('scales hold the figure, the typical fund and the healthy stretch', () => {
+  assert.deepEqual(scaleOf('max_drawdown', -34, -30), { min: -50, max: 0, low: -30, high: 0, mid: -30, band: 'Shallower than typical' });
+  assert.deepEqual(scaleOf('max_drawdown', 0, 0), { min: -1, max: 0 }); // liquid funds: no fall to compare
+  assert.deepEqual(scaleOf('volatility', 14, 10), { min: 0, max: 20, low: 0, high: 10, mid: 10, band: 'Steadier than typical' });
+  for (const [v, m] of [[14.1, 12.9], [-3, 4], [4, -2], [0, 0], [120, 12]]) {
+    const s = scaleOf('return_3y', v, m);
+    assert.ok(s.min <= Math.min(v, m) && s.max >= Math.max(v, m) && s.max > s.min, `${v}, ${m}`);
+  }
+  assert.equal(inShort('max_drawdown', 'weak'), 'Deeper than the typical fund');
+  assert.equal(inShort('volatility', null), null);
+});
+
+test('the middle of five or more funds', () => {
+  assert.equal(medianOf([1, 2, 3, 4].map(n => fund(n))), null);
+  const m = medianOf([9, 11, 10, 14, 12, null].map((v, i) => fund(i + 1, { return_3y: v })))!;
+  assert.equal(m.return_3y, 11);
+});
+
+test('year ends, newest first, with each full year\'s change', () => {
+  const ends = yearEnds([{ date: '2024-06-14', nav: 10 }, { date: '2024-12-27', nav: 11 }, { date: '2025-12-26', nav: 13.2 }, { date: '2026-12-18', nav: 12 }]);
+  assert.deepEqual(ends.map(e => e.year), ['2026', '2025', '2024']);
+  assert.deepEqual(ends.map(e => e.change === null ? null : Number(e.change.toFixed(1))), [-9.1, 20, null]);
+});
+
+test('a fund behind similar funds says so in the planner\'s checks', () => {
+  const { kind, q } = plannerKind({ category: 'Flexi Cap', tracks: null }, FUND_QUERIES)!;
+  const behind = fund(1, { rolling_3y_beat_pct: 40 });
+  assert.deepEqual(verdict(behind, kind, q, [], SHOW, MIN_PERIODS, MIN_BEAT).checks.map(c => c.ok), [true, true, true, false]);
 });
