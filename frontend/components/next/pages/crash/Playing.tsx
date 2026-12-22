@@ -60,7 +60,7 @@ export function Playing({ ep, game, onChoose, onRest, onLeave }: { ep: CrashEpis
           </div>
           <div id="crash-options">
             {options.length ? (
-              <ul className="cr-options" aria-label={open === 'sell' ? 'How much to sell' : 'How much to put in'}>
+              <ul className="cr-options" data-three={options.length === 3 || undefined} aria-label={open === 'sell' ? 'How much to sell' : 'How much to put in'}>
                 {options.map(o => <li key={o.label}><button type="button" onClick={() => pick(o.choice)}><span>{o.label}</span><strong className="nx-num">{rupees(o.amount)}</strong></button></li>)}
               </ul>
             ) : null}

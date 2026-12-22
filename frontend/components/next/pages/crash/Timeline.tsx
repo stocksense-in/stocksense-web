@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CrashEpisode } from '@/lib/api';
 import { shortDate, type Move } from '@/lib/crash';
-import { linePath, spread } from '@/lib/viz';
+import { linePath } from '@/lib/viz';
 
 const TOP = 12, SIDE = 10, RIGHT = 44, RULE = 14;
 const time = (iso: string) => Date.parse(iso);
@@ -21,7 +21,7 @@ export function Timeline({ ep, at, moves, summary, ended }: { ep: CrashEpisode; 
 
   const start = ep.steps[0], today = ep.steps[at];
   const last = ended ? ep.path[ep.path.length - 1][0] : ep.end;
-  const height = width < 480 ? 210 : 260, base = height - (ended ? 28 : 6);
+  const height = width < 480 ? (ended ? 220 : 180) : 260, base = height - (ended ? 28 : 6);
   const seen = ep.path.filter(([d]) => d <= (ended ? last : today.date));
   const worth = (close: number) => (100 * close) / start.close;
   const top = Math.max(120, Math.ceil(Math.max(...seen.map(([, c]) => worth(c))) / 20) * 20);
@@ -30,7 +30,9 @@ export function Timeline({ ep, at, moves, summary, ended }: { ep: CrashEpisode; 
   const path = (pts: [string, number][]) => linePath(pts.map(p => worth(p[1])), i => x(pts[i][0]), y);
   const lived = seen.filter(([d]) => d <= ep.end), after = seen.filter(([d]) => d >= ep.end);
   const nx = x(today.date), ny = y(worth(today.close));
-  const labels = ended ? spread(ep.path.length, width < 480 ? 3 : 5).map(i => ep.path[i][0]) : [];
+  // Dates at even spaces, so the rule reads as time.
+  const gaps = width < 480 ? 2 : 4;
+  const labels = ended ? Array.from({ length: gaps + 1 }, (_, i) => new Date(time(start.date) + (i / gaps) * (time(last) - time(start.date))).toISOString().slice(0, 10)) : [];
 
   return (
     <div ref={box} className="nx-chart cr-time" role="img" aria-label={summary}>
@@ -46,7 +48,7 @@ export function Timeline({ ep, at, moves, summary, ended }: { ep: CrashEpisode; 
         {labels.map((d, i) => <text key={d} x={x(d)} y={height - 6} textAnchor={i === 0 ? 'start' : i === labels.length - 1 ? 'end' : 'middle'}>{shortDate(d)}</text>)}
         {ended ? <path className="nx-chart-line cr-after" d={path(after)} /> : null}
         <path className={`nx-chart-line cr-line${ended ? ' cr-draw' : ''}`} pathLength={ended ? 1 : undefined} d={path(lived)} />
-        {ended ? <text className="nx-chart-reflabel" x={Math.min(nx + 6, width - RIGHT - 70)} y={base - RULE - 4}>After you</text> : null}
+        {ended ? <text className="nx-chart-reflabel" x={Math.min(nx + 6, width - RIGHT - 124)} y={base - RULE - 4}>After your last day</text> : null}
         <g className="cr-needle" style={{ transform: `translateX(${nx}px)` }}>
           <line x1={0} x2={0} y1={ny} y2={base} />
           <rect x={-2} y={base - 16} width={4} height={21} rx={2} />
@@ -58,7 +60,7 @@ export function Timeline({ ep, at, moves, summary, ended }: { ep: CrashEpisode; 
         ))}
         {ended ? null : <circle className="nx-chart-dot cr-dot" r={6} style={{ transform: `translate(${nx}px, ${ny}px)` }} />}
       </svg>
-      <p className="cr-key" aria-hidden="true">What ₹100 put in on day one is worth.{moves.some(m => m.do === 'sell') ? <span><i>−</i>You sold</span> : null}{moves.some(m => m.do === 'add') ? <span><i>+</i>You put in more</span> : null}</p>
+      <p className="cr-key" aria-hidden="true">What ₹100 put in on day one is worth.{moves.some(m => m.do === 'sell') ? <span><i>−</i>You sold</span> : null}{moves.some(m => m.do === 'add') ? <span><i>+</i>You put money in</span> : null}</p>
     </div>
   );
 }

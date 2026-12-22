@@ -223,9 +223,10 @@ export function story(ep: CrashEpisode): string[] {
   const gap = f.back_date ? monthsText(monthsBetween(f.high_date, f.back_date)) : '';
   const change = ep.steps[ep.steps.length - 1].close / ep.steps[0].close - 1;
   return [
-    `From its high on ${fullDate(f.high_date)} it fell ${fell(f.pct)}, to its low on ${fullDate(f.low_date)}.`,
+    `From its high on ${fullDate(f.high_date)} it fell ${fell(f.pct)}, to its lowest close before your last day, on ${fullDate(f.low_date)}.`,
     f.back_date ? `It first closed above that high again on ${fullDate(f.back_date)}, ${gap} after it.` : 'It hasn’t closed above that high since.',
     `On your last day, ${fullDate(ep.end)}, it stood ${fell(change)} ${change < 0 ? 'below' : 'above'} where you started.`,
+    ...(ep.path.some(([d, c]) => d > ep.end && c < f.low) ? ['After that it went lower still.'] : []),
   ];
 }
 

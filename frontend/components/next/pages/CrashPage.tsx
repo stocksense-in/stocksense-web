@@ -27,10 +27,11 @@ export function CrashPage() {
 
   const game = saved?.now ?? null;
   const ep = doc?.episodes.find(e => e.id === game?.episode);
+  const playing = !!game && !!ep && !play(ep, game).done;
   const begin = (episode: string, amount: number) => { update(s => start(s, episode, amount)); window.scrollTo({ top: 0 }); focusOn('crash-at'); };
 
   return (
-    <div className="cr">
+    <div className="cr" data-playing={playing || undefined}>
       <PageHeader title="Live through a crash" sub="Real falls in Indian shares, one decision at a time. You won’t know what comes next, and neither did anyone then." />
       {doc === undefined || saved === null ? (
         <Card><Loading what="the falls"><Skeleton w="40%" h={28} /><Skeleton h={220} /></Loading></Card>
@@ -38,7 +39,7 @@ export function CrashPage() {
         <Card><ErrorState title="We couldn’t load the market history" onRetry={() => { setDoc(undefined); setAttempt(a => a + 1); }}>{game ? 'Your choices so far are saved. ' : ''}Check your connection and try again.</ErrorState></Card>
       ) : !game || !ep ? (
         <Choose episodes={doc.episodes} saved={saved} onStart={begin} onSee={g => { update(s => ({ ...s, now: g })); window.scrollTo({ top: 0 }); focusOn('crash-at'); }} />
-      ) : !play(ep, game).done ? (
+      ) : playing ? (
         <Playing ep={ep} game={game}
           onChoose={c => update(s => record(s, ep, c))}
           onRest={() => { update(s => (s.now ? finish(s, ep, holdToEnd(ep, s.now)) : s)); }}

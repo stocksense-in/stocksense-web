@@ -106,6 +106,12 @@ test('the takeaway says when holding failed and when selling worked', () => {
   assert.match(t(V, [add(500), HOLD, sell(1)]).text[0], /stayed in cash|made up for it/);
 });
 
+test('the story says when it had not come back, and when it fell further afterwards', () => {
+  assert.match(story(L).join(' '), /hasn’t closed above that high since.*30\.0% below where you started\.$/);
+  const worse = made([100, 110, 80, 60, 70], { path: [['2010-05-01', 70], ['2010-09-01', 40]] });
+  assert.match(story(worse).join(' '), /After that it went lower still\.$/);
+});
+
 test('time in words', () => {
   assert.equal(elapsed(made([1, 1, 1], { every: '2 weeks' }), 5), '10 weeks');
   assert.equal(elapsed(made([1, 1, 1], { every: '3 months' }), 9), '2 years 3 months');
