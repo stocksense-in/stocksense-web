@@ -15,13 +15,16 @@ a figure in lakh or thousands was typed where rupees were asked for (or the reve
 
 A profit-and-loss statement is rescaled only when its size and at least one of the other two
 point to the same power of ten and none points elsewhere. A single figure (profit, revenue,
-EPS, capital) is rescaled only when the rest of the filing shows that it alone is off. Where
-the profit is out of line and no single power of ten explains it, the row is marked in
+EPS, capital) is rescaled only when the rest of the filing shows that it alone is off. Where a
+whole filing is out of line and no single power of ten explains it, the row is marked in
 `unit_doubt` and ingest_results counts it as suspect.
 
 Nothing is lost: `corrections` records every change ("net_profit:3;revenue:3" = filed 10³
 times too big), `as_filed` undoes them, and the raw filings stay as downloaded. `doubtful`
-names single figures that look wrong but can't be put right (EPS, paid-up capital).
+names single figures that look wrong but can't be put right (EPS, paid-up capital, or a profit
+that is a sliver of what the rest of the filing gives: GLENMARK's Mar 2026 profit was filed as a
+loss of ₹9.5 lakh, beside ₹301 crore after tax). The rest of such a filing is sound, so it stays,
+and `usable` gives readers the table with those figures left blank.
 """
 
 from __future__ import annotations
@@ -243,15 +246,17 @@ def _judge(c: _Company, i: int, r: dict) -> tuple[dict[str, int], set[str], bool
                 fix["eps"] = -by_eps
             else:
                 doubtful.add("eps")
-                doubt = bool(by_eps) and abs(by_eps) > 1 and not agrees and c.isolated(i)
+                if by_eps and abs(by_eps) > 1 and not agrees and c.isolated(i):
+                    doubtful.add("net_profit")  # profit and profit before tax may both be out
         else:
-            # The profit is in doubt when it is a sliver of what both EPS and the sums give, or when the
-            # whole filing is out of size the same way. A profit far above them can be real: a
-            # business sold, say, which the EPS of continuing operations leaves out.
+            # A profit that is a sliver of what both EPS and the sums give is a slip (often the owners'
+            # share of other comprehensive income in its place). One far above them can be real: a
+            # business sold, say, which the EPS of continuing operations leaves out. A filing out of
+            # size the same way as its profit is wrong as a whole.
             sliver = implied < 0 and after_tax is not None and abs(r["net_profit"]) < abs(after_tax) / 5
             outsize = abs(size) > OFF and size * implied > 0
-            doubt = bool(sliver or outsize or (np.isnan(size) and abs(implied) > 1.5))
-            doubtful.add("eps")
+            doubt = bool(outsize or (np.isnan(size) and abs(implied) > 1.5 and not sliver))
+            doubtful.add("net_profit" if sliver and not doubt else "eps")
         if "eps" in doubtful and not c.isolated(i):  # years out of step: more likely the capital or face value
             doubtful = (doubtful - {"eps"}) | {"paid_up_capital"}
     elif not statement and np.isnan(implied) and capital:
@@ -337,6 +342,16 @@ def correct(df: pd.DataFrame) -> pd.DataFrame:
         rows = group["at"].to_numpy()
         df.loc[rows, field] = df.loc[rows, field].to_numpy() / 10.0 ** group["k"].to_numpy(dtype=float)
     df["corrections"], df["doubtful"], df["unit_doubt"] = corrections, doubtful, doubt
+    return df
+
+
+def usable(df: pd.DataFrame) -> pd.DataFrame:
+    """The table for readers: a profit or EPS that doesn't fit the rest of its filing is left blank."""
+    if "doubtful" not in df:
+        return df
+    df = df.copy()
+    for field in ("net_profit", "eps"):
+        df[field] = df[field].mask(df["doubtful"].fillna("").str.split(";").map(lambda names, f=field: f in names))
     return df
 
 

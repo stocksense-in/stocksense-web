@@ -285,7 +285,8 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
     df["suspect"] = suspect(df) | df["unit_doubt"]
     fixed = df[df["corrections"] != ""]
     log.info(f"{DATASET}: unit errors put right in {len(fixed)} filings of {fixed['symbol'].nunique()} companies; "
-             f"{int(df['unit_doubt'].sum())} more with a profit that doesn't add up, marked suspect")
+             f"{int(df['unit_doubt'].sum())} more don't add up and are marked suspect; "
+             f"{int(df['doubtful'].str.contains('net_profit').sum())} have a profit left blank for readers")
     return df
 
 
