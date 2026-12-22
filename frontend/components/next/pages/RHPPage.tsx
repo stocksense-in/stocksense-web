@@ -15,7 +15,7 @@ import { Result } from './rhp/Result';
 import { useLoaded } from './ipo/useLoaded';
 import './rhp.css';
 
-type View = { at: 'start'; note?: string } | { at: 'reading'; file: File } | { at: 'done'; file: File; result: ScanResult } | { at: 'failed'; file: File; text: string; retry: boolean };
+type View = { at: 'start'; note?: string } | { at: 'reading'; file: File } | { at: 'done'; file: File; result: ScanResult } | { at: 'failed'; file: File; text: string; retry: boolean; offline?: boolean };
 
 const LEAVE = 'The prospectus is still being read. Leave this page and stop?';
 
@@ -59,7 +59,7 @@ export function RHPPage() {
     const out = await scanProspectus(file, ctl.signal);
     if (ctl.signal.aborted) return;
     if ('result' in out) setView({ at: 'done', file, result: out.result });
-    else { const p = scanProblem(out.error); setView({ at: 'failed', file, text: p.text, retry: p.offline || /busy/i.test(out.error) }); }
+    else { const p = scanProblem(out.error); setView({ at: 'failed', file, text: p.text, offline: p.offline, retry: p.offline || /busy/i.test(out.error) }); }
   };
   const backToStart = (note?: string) => {
     running.current?.abort();
@@ -90,7 +90,7 @@ export function RHPPage() {
               ) : (
                 <>
                   {view.at === 'failed' ? (
-                    <div className="rp-failed" role="alert"><Icon name="alert" /><div><p>{view.text}</p>{view.retry ? <Button size="sm" onClick={() => scan(view.file)}>Try again</Button> : null}</div></div>
+                    <div className="rp-failed" role="alert"><Icon name="alert" /><div><p>{view.text}{view.offline && pipeline ? ' You can still see the ones we’ve already read.' : ''}</p>{view.retry ? <Button size="sm" onClick={() => scan(view.file)}>Try again</Button> : null}</div></div>
                   ) : view.note ? <p className="nx-prose">{view.note}</p> : null}
                   <Button ref={choose} variant="primary" icon="document" onClick={() => input.current?.click()}>Choose a PDF</Button>
                   <p className="nx-note"><span className="rp-dropword">Or drop it here. </span>Up to {MAX_MB} MB. We don’t keep the file.</p>

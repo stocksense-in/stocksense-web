@@ -69,7 +69,7 @@ export function PaperTradingPage() {
   return (
     <>
       <PageHeader title="Practice" sub={p ? asOf ? `Real prices from the ${asOf}, with virtual money.`.replace(/the (\d)/, '$1') : 'Real prices, virtual money. Saved in this browser.' : 'What it’s like to buy a share, with nothing to lose.'}
-        action={p ? <Button variant="primary" className="pt-wide" onClick={buyMore}>Buy with virtual money</Button> : undefined} />
+        action={p ? <Button variant="primary" className="pt-wide" disabled={offline} onClick={buyMore}>Buy with virtual money</Button> : undefined} />
       <div className="nx-stack pt">
         {sales.map(s => <SafetySaleNotice key={s.trade.id} sale={s} onClose={() => dismiss(s.trade.id)} />)}
         {offline ? <Card><ErrorState title="Prices aren’t loading" onRetry={again}>{p ? 'So orders and safety sales are paused. Your portfolio is saved.' : 'You can place a practice order once they’re back.'}</ErrorState></Card> : null}
@@ -88,7 +88,7 @@ export function PaperTradingPage() {
           </>
         ) : <FirstTime quotes={quotes} offline={offline} onPick={s => setDraft(newDraft('BUY', s))} onSearch={buyMore} />}
       </div>
-      <div className="pt-bar"><Button variant="primary" block onClick={buyMore}>Buy with virtual money</Button></div>
+      <div className="pt-bar"><Button variant="primary" block disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div>
 
       <OrderSheet draft={order} onDraft={setDraft} onClose={close} quotes={quotes} offline={offline} onRetry={again} portfolio={p}
         onPlace={place => {
@@ -147,7 +147,7 @@ function Total({ p, prices, waiting, history }: { p: Portfolio; prices: Record<s
         <>
           <p className="pt-total nx-num">{rupees(v.total ?? part!.total)}</p>
           {v.total !== null ? <p className="pt-since"><Gain value={v.total - p.startCash} percent={v.returnPct} /> in total since {day(p.startedAt)}</p>
-            : <p className="nx-note">Without {names.length > 3 ? `${names.length} holdings` : names.join(', ')}: no price yet.</p>}
+            : <p className="nx-note">{names.length === p.positions.length ? `Cash only. ${names.length === 1 ? 'Your holding has' : 'Your holdings have'} no price yet.` : `Without ${names.length > 3 ? `${names.length} holdings` : names.join(', ')}: no price yet.`}</p>}
         </>
       )}
       <Benchmark mine={v.returnPct} history={history} />
@@ -263,8 +263,8 @@ function Holdings({ p, quotes, offline, onOrder, onBuy }: {
             { key: 'stop', label: 'Safety sale', num: true, tip: <SafetyTip />, cell: x => { const s = stopPrice(x); return s === null ? 'None' : rupees(s); } },
             { key: 'act', label: '', cell: x => (
               <span className="pt-acts">
-                <Button size="sm" variant="quiet" aria-label={`Buy more ${x.name ?? x.symbol}`} onClick={() => onOrder('BUY', x.symbol)}>Buy more</Button>
-                <Button size="sm" aria-label={`Sell ${x.name ?? x.symbol}`} onClick={() => onOrder('SELL', x.symbol)}>Sell</Button>
+                <Button size="sm" variant="quiet" disabled={offline} aria-label={`Buy more ${x.name ?? x.symbol}`} onClick={() => onOrder('BUY', x.symbol)}>Buy more</Button>
+                <Button size="sm" disabled={offline} aria-label={`Sell ${x.name ?? x.symbol}`} onClick={() => onOrder('SELL', x.symbol)}>Sell</Button>
               </span>
             ) },
           ]} />

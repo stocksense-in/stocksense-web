@@ -62,7 +62,7 @@ export function IPOPage() {
           <Card className="ip-list">
             {loading ? <SkeletonRows rows={6} what="IPOs" /> : (
               <>
-                {board === null ? <ErrorState title="We couldn’t load today’s IPOs and bids" onRetry={retryBoard}>{pipeline ? 'The prospectus check is still here.' : 'Check your connection and try again.'}</ErrorState> : (
+                {board === null ? <ErrorState title="We couldn’t load today’s IPOs and bids" onRetry={() => { retryBoard(); if (pipeline === null) retryPipeline(); }}>{pipeline ? 'The prospectus check is still here.' : 'Check your connection and try again.'}</ErrorState> : (
                   <>
                     <Group title="Open now" list={open} {...{ today, check, current: entry?.id }} />
                     {!open.length ? <EmptyState icon="ticket" title={coming.length ? 'No IPOs are open today' : on === 'sme' ? 'Nothing open or announced on this board' : 'No IPOs are open or have dates yet'}>
@@ -72,7 +72,7 @@ export function IPOPage() {
                 )}
                 <Group title="Filed, no dates here yet" list={filed} {...{ today, check, current: entry?.id }}
                   sub={listings ? 'The prospectus is with SEBI. An issue often opens within weeks.' : 'The prospectus is with SEBI. Some of these may have listed already.'} />
-                {check === 'failed' ? <ErrorState title="The prospectus check didn’t load" onRetry={retryPipeline}>Dates and prices are still here.</ErrorState> : null}
+                {check === 'failed' && board ? <ErrorState title="The prospectus check didn’t load" onRetry={retryPipeline}>Dates and prices are still here.</ErrorState> : null}
               </>
             )}
           </Card>
@@ -134,12 +134,12 @@ const STEP = 10;
 
 function Recent({ listings, pipeline, on, retry }: { listings: Listing[] | null | undefined; pipeline: IpoPipeline | null; on: Board; retry: () => void }) {
   const [count, setCount] = useState(STEP);
-  // Main board first: StockSense follows most of those, and few SME ones.
+  // Those with a price first, as the rest can't say how they did; then the newest.
   const all = (listings ?? []).filter(l => on === 'all' || l.board === on)
-    .sort((a, b) => Number(a.board === 'sme') - Number(b.board === 'sme') || b.listed.localeCompare(a.listed));
+    .sort((a, b) => Number(a.price === null) - Number(b.price === null) || b.listed.localeCompare(a.listed));
   return (
     <Card className="ip-recent">
-      <SectionHeader title="How recent ones did" sub="From the issue price to the latest close, in total. A first-day jump often doesn’t last." />
+      <SectionHeader title="How recent ones did" sub="From the issue price to the latest close, in total. Companies whose price we follow come first." />
       {listings === undefined ? <SkeletonRows rows={6} what="recent listings" />
         : listings === null ? <ErrorState title="We couldn’t load recent listings" onRetry={retry}>Check your connection and try again.</ErrorState>
         : !all.length ? <EmptyState icon="clock" title="No recent listings on this board" />

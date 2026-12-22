@@ -135,7 +135,7 @@ function Bids({ ipo, stage }: { ipo: Ipo; stage: IpoEntry['stage'] }) {
                 <p className="nx-note ip-gap">Times the shares set aside for each group. Institutions often bid on the last day.</p>
               </Disclosure>
             ) : null}
-            {s.updated_at ? <p className="nx-note">{s.updated_at.replace(/^updated as on/i, 'As of')}</p> : null}
+            {s.updated_at && !/null/.test(s.updated_at) ? <p className="nx-note">{s.updated_at.replace(/^updated as on/i, 'As of')}</p> : null}
           </>
         )}
     </Card>
