@@ -39,8 +39,8 @@ export function shareWords(m: Pick<ThemeCompany, 'share' | 'near' | 'evidence'> 
       : { main: `About ${pct(m.share)} of sales`, sub: 'Said in an earnings call, for the period it covers' };
   }
   const industry = m.stock.industry;
-  if (m.near) return { main: 'Share of sales not stated', sub: industry ? `Its main industry is close to this: ${industry}` : '' };
-  return { main: 'Share of sales not stated', sub: industry ? `Probably a side business. Its main industry: ${industry}` : 'It may be a side business' };
+  if (m.near) return { main: 'Share of sales not stated', sub: industry ? `Its industry is close to this: ${industry}` : '' };
+  return { main: 'Share of sales not stated', sub: industry ? `This may be only a part of what it does. Its industry: ${industry}` : 'This may be only a part of what it does' };
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -54,7 +54,7 @@ export function filedOn(iso: string): string {
 /** A note when the newest filing is over a year old: the company may have moved on. */
 export function oldNews(latest: string, today: string): string | null {
   const age = (Date.parse(today) - Date.parse(latest.slice(0, 10))) / 86_400_000;
-  return age > 365 ? `Nothing newer than ${filedOn(latest)}. Check that it still does this` : null;
+  return age > 365 ? `The newest filing that shows this is from ${filedOn(latest)}. Check that it still does it` : null;
 }
 
 export const KIND_WORDS: Record<string, string> = { order: 'Work it won', making: 'What it made or opened', share: 'Its share of sales', says: 'What it told investors' };
@@ -70,7 +70,7 @@ export function priceWords(theme: TypicalPe, market: TypicalPe): { head: string;
       text: `Buyers already expect these profits to grow faster than others. If they only grow as fast, the price can fall even when nothing goes wrong. ${from}` };
   }
   if (ratio <= 0.87) return { head: 'Cheaper than the market', text: `That isn’t a bargain by itself. It often means buyers doubt the profits will last. ${from}` };
-  return { head: 'Priced about like the market', text: `The theme’s good news isn’t obviously in the price, and nor is a discount for its risks. Single companies differ a lot. ${from}` };
+  return { head: 'Priced about like the market', text: `Buyers aren’t paying extra for the theme as a whole, but single companies differ a lot, so look at each one’s own P/E. ${from}` };
 }
 
 /** "24 companies, 21 of them small" */

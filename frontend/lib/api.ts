@@ -93,7 +93,7 @@ export interface TypicalPe { median: number | null; counted: number; without: nu
 export interface ThemeSummary extends ThemeRef { line: string; companies: number; smaller: number; stated: number; pe: TypicalPe }
 export interface Themes { generated_at: string | null; since: string | null; source: string; market_pe: TypicalPe; themes: ThemeSummary[]; left_out: { name: string; why: string }[] }
 export interface ThemeEvidence { kind: string; date: string; quote: string; source: string; link: string | null }
-/** A company in a theme. `near`: its industry is close to it, otherwise it is probably a side business. */
+/** A company in a theme. `near`: its industry is close to it, otherwise it may be only a part of what it does. */
 export interface ThemeCompany { stock: StockOut; near: boolean; share: number | null; filings: number; latest: string; red_flags: number; evidence: ThemeEvidence[] }
 export interface ThemeDetail extends ThemeSummary {
   what: string; why: string; wrong: { title: string; text: string }[]; counts: string;
