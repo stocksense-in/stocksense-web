@@ -183,7 +183,7 @@ def normalise(filing: dict, xml: str) -> dict:
         "eps": _first(f, "BasicEarningsLossPerShareFromContinuingAndDiscontinuedOperations",
                       "BasicEarningsLossPerShareFromContinuingOperations",
                       "BasicEarningsPerShareBeforeExtraordinaryItems"),
-        "paid_up_capital": _cr(f, "PaidUpValueOfEquityShareCapital"),
+        "paid_up_capital": _cr(b if k == "insurance" else f, "PaidUpValueOfEquityShareCapital", "PaidUpEquityShareCapital"),
         "face_value": _first(f, "FaceValueOfEquityShareCapital"),
         # Balance sheet: half-year and year ends only.
         "equity": _cr(b, "EquityAttributableToOwnersOfParent", "Equity"),
