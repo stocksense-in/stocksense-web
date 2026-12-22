@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { byDay, dayLabel, forWatchlist, icsFor, icsFileName, todayIST, whenLabel } from './calendar.ts';
+import { byDay, dayLabel, forWatchlist, icsFor, icsFileName, todayIST, whenLabel, nextHoliday } from './calendar.ts';
 import type { CalendarEvent } from './api.ts';
 
 const event = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
@@ -83,4 +83,12 @@ test('an event without a symbol is named by its company', () => {
   assert.ok(ics.includes('SUMMARY:Newco (India) Limited: IPO opens'));
   assert.ok(ics.includes('UID:ipo_open-newco-india-limited-20261228@stocksense'));
   assert.equal(icsFileName(event({ kind: 'ipo_open', symbol: null, company: 'Newco (India) Limited' })), 'newco-india-limited-ipo_open-2026-12-28.ics');
+});
+
+test('the next holiday is found within ten days, today included', () => {
+  const xmas = event({ kind: 'holiday', symbol: null, company: 'Christmas', date: '2026-12-25' });
+  assert.equal(nextHoliday([event({ date: '2026-12-24' }), xmas], '2026-12-23'), xmas);
+  assert.equal(nextHoliday([xmas], '2026-12-25'), xmas);
+  assert.equal(nextHoliday([xmas], '2026-12-14'), null);
+  assert.equal(nextHoliday([xmas], '2026-12-26'), null);
 });
