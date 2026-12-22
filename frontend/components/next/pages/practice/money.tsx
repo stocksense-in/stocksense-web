@@ -23,7 +23,7 @@ export function Gain({ value, percent }: { value: number; percent?: number | nul
   return (
     <span className="nx-change" data-dir={flat ? 'flat' : up ? 'up' : 'down'}>
       {flat ? null : <Icon name={up ? 'arrow-up' : 'arrow-down'} size={13} />}
-      <span className="nx-num">{flat ? '₹0' : signed(value)}{flat || percent == null ? '' : ` (${pct(percent)})`}</span>
+      <span className="nx-num">{flat ? '₹0' : signed(value)}{flat || percent == null ? '' : ` (${percent !== 0 && Math.abs(percent) < 0.005 ? 'under 0.01%' : pct(percent)})`}</span>
       {flat ? null : <span className="nx-sr">{up ? ' gain' : ' loss'}</span>}
     </span>
   );
