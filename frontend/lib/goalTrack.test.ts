@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import type { HoldingsState, Row } from './checkup.ts';
 import {
-  addMonths, changedElsewhere, claim, course, enough, glide, headline, held, latest, monthsBetween, options, ownerOf, path, plannedPut, realHoldings,
+  addMonths, changedElsewhere, claim, course, currentKeys, enough, glide, headline, held, latest, monthsBetween, options, ownerOf, path, plannedPut, realHoldings,
   reasons, replan, staleFor, start, sureness, today, willCost,
 } from './goalTrack.ts';
 import { addGoal, emptyState, futureCost, mixRate, monthlySip, parse, plan, PLANNER as P, updateGoal, type Goal, type GoalKind, type Track } from './goals.ts';
@@ -234,6 +234,19 @@ test('practice shares never count towards a real goal', () => {
   const unpriced = held(OWNED, [row(1, null, 30_000, 1), rows[2]], ['stock:TCS', 'fund:119551']);
   assert.deepEqual([unpriced.value, unpriced.missing], [60_000, ['Holding 1']]);
   assert.equal(held(null, [], ['stock:TCS']).mix, null);
+});
+
+test('both plans of one fund are two holdings, and a goal keeps the one it has when its plan is put right', () => {
+  const fund = (id: number, plan?: 'regular') => ({ id, kind: 'fund' as const, code: 119551, name: 'A fund', invested: 10_000, units: 1, value: null, ...(plan && { plan }) });
+  const both = { ...OWNED, holdings: [fund(1), fund(2, 'regular')] };
+  const rows = [row(1, 12_000, 10_000, 1), row(2, 11_000, 10_000, 1)];
+  assert.equal(held(both, rows, ['fund:119551']).value, 12_000);
+  assert.equal(held(both, rows, ['fund:119551-R']).value, 11_000);
+  // Chosen as the direct plan, then put right to regular: still the goal's.
+  const right = { ...OWNED, holdings: [fund(2, 'regular')] };
+  assert.deepEqual(currentKeys(['fund:119551', 'stock:TCS'], right), ['fund:119551-R', 'stock:TCS']);
+  assert.equal(held(right, [rows[1]], ['fund:119551']).value, 11_000);
+  assert.deepEqual(currentKeys(['fund:119551'], null), ['fund:119551']);
 });
 
 test('one holding belongs to one goal', () => {
