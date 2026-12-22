@@ -16,6 +16,7 @@ import { EmptyState, ErrorState, SkeletonRows } from '../ui/State';
 import { MatchList } from './premium/MatchList';
 import { ProfileSheet } from './premium/ProfileSheet';
 import { useSectors, useSlow } from './screener/data';
+import { LessonLink } from './course/LessonLink';
 import './screener.css';
 import './premium.css';
 
@@ -114,6 +115,7 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
           {passing > count ? <p className="nx-note">Out of {more ? 'more than ' : ''}{passing} that pass today, taking turns across sectors so one can’t fill the list.</p> : null}
         </div>
         <ul className="pf-checks" aria-label="What we check">{checkWords(r, p.sectors.length > 0 && p.sectors.every(s => LENDERS.has(s))).map(c => <li key={c}><Badge icon="check">{c}</Badge></li>)}</ul>
+        <LessonLink id="small-companies" ask="Before you choose one:" />
       </section>
 
       {pages === null ? <Card><SkeletonRows rows={6} what="companies that pass" />{slow ? <p className="nx-note" role="status">Still loading…</p> : null}</Card>

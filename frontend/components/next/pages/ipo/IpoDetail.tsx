@@ -37,7 +37,7 @@ export function IpoDetail({ entry: e, check, onRetryCheck, today, heading }: {
         <h2 ref={heading} tabIndex={-1}>{e.name}</h2>
         <p className="nx-note">{e.sme ? 'SME board' : 'Main board'}, {lower(whenText(e, today))}</p>
       </div>
-      {e.sme ? <Card tone="alert" as="div" className="ip-sme"><Icon name="alert" /><p>Smaller company. You often need over ₹1 lakh to apply, and shares can be hard to sell.</p></Card> : null}
+      {e.sme ? <Card tone="alert" as="div" className="ip-sme"><Icon name="alert" /><p>Smaller company. You need over ₹2 lakh to apply, and shares can be hard to sell.</p></Card> : null}
       <Check entry={e} check={check} onRetry={onRetryCheck} />
       <Card>
         <SectionHeader level={3} title="The offer" />
