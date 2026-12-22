@@ -121,6 +121,14 @@ export function yearTax(gains: Gain[], slab: number): YearTax {
     slabGains: r2(slabbed), carry: { short: r2(lostShort), long: r2(lostLong) } };
 }
 
+/** Tax if all of a gain were taken at once, held for the longer and for the shorter time, with no other sales that year.
+ *  Null where the slab rate decides, or there is no gain. */
+export function taxRange(gain: number, kind: TaxKind | null): { long: number; short: number } | null {
+  if (kind !== 'equity' || !(gain > 0)) return null;
+  const at = (term: Term) => yearTax([{ kind, term, gain }], DEFAULT_SLAB).tax;
+  return { long: at('long'), short: at('short') };
+}
+
 // ── lots ────────────────────────────────────────────────────────────────────
 
 /** Shares or units bought together. `cost` and `fees` are for one share; fees leave out STT. */

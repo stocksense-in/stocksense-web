@@ -16,8 +16,10 @@ import type { Horizon } from './profile';
  *  readNote() (lib/notes.ts), since it is kept here as it was saved. */
 export interface StockHolding { id: number; kind: 'stock'; symbol: string; qty: number; avg: number; from?: 'paper'; bought?: string; note?: BuyNote }
 /** `bought` (ISO day) is only there when someone gave it, for the tax sketch: all of it bought that day.
- *  A fund is valued from `units` × the latest NAV when units are known, else from the `value` entered. */
-export interface FundHolding { id: number; kind: 'fund'; code: number; name: string; invested: number; units: number | null; value: number | null; bought?: string }
+ *  A fund is valued from `units` × the latest NAV when units are known, else from the `value` entered.
+ *  `plan` is only there for a regular plan. `code` is the direct plan's either way: the fund's page, its checks and
+ *  its place in the mix are the same for both, and lists saved before there was a `plan` are direct plans. */
+export interface FundHolding { id: number; kind: 'fund'; code: number; name: string; invested: number; units: number | null; value: number | null; bought?: string; plan?: 'regular' }
 export type Holding = StockHolding | FundHolding;
 
 /** `cashFrom` marks virtual cash the same way; `complete` is set when someone says the list is everything they own. */
@@ -56,13 +58,13 @@ export function addStock(s: HoldingsState, o: { symbol: string; qty: number; avg
 }
 
 /** Add a fund. One already listed gets the amounts added when both entries are measured the same way
- *  (units and units, or value and value); otherwise the new entry replaces it. */
-export function addFund(s: HoldingsState, o: { code: number; name: string; invested: number; units: number | null; value: number | null }): HoldingsState {
+ *  (units and units, or value and value); otherwise the new entry replaces it. The two plans of a fund are two holdings. */
+export function addFund(s: HoldingsState, o: { code: number; name: string; invested: number; units: number | null; value: number | null; plan?: 'regular' }): HoldingsState {
   const units = o.units != null && finite(o.units, 1e-6, 1e12) ? o.units : null;
   const value = o.value != null && finite(o.value, 0, MAX_RUPEES) ? o.value : null;
   if (!Number.isInteger(o.code) || o.code < 1 || !finite(o.invested, 0, MAX_RUPEES) || (units == null && value == null)) return s;
-  const name = String(o.name).slice(0, 120);
-  const held = s.holdings.find((h): h is FundHolding => h.kind === 'fund' && h.code === o.code);
+  const name = String(o.name).slice(0, 120), plan = o.plan === 'regular' ? o.plan : undefined;
+  const held = s.holdings.find((h): h is FundHolding => h.kind === 'fund' && h.code === o.code && h.plan === plan);
   if (held) {
     const sameUnits = units != null && held.units != null;
     const sameValue = value != null && held.value != null;
@@ -74,7 +76,7 @@ export function addFund(s: HoldingsState, o: { code: number; name: string; inves
     return { ...s, holdings: s.holdings.map(h => (h.id === held.id ? next : h)) };
   }
   if (s.holdings.length >= MAX_HOLDINGS) return s;
-  return { ...s, holdings: [...s.holdings, { id: s.nextId, kind: 'fund', code: o.code, name, invested: o.invested, units, value }], nextId: s.nextId + 1 };
+  return { ...s, holdings: [...s.holdings, { id: s.nextId, kind: 'fund', code: o.code, name, invested: o.invested, units, value, ...(plan && { plan }) }], nextId: s.nextId + 1 };
 }
 
 const undated = <T extends Holding>(h: T): T => { const out = { ...h }; delete out.bought; return out; };
@@ -85,6 +87,15 @@ const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2
 export function setBought(s: HoldingsState, id: number, day: string | null): HoldingsState {
   if (day !== null && !isDay(day)) return s;
   return { ...s, holdings: s.holdings.map(h => (h.id !== id ? h : day === null ? undated(h) : { ...h, bought: day })) };
+}
+
+/** Puts right which plan of its fund a holding is. Nothing changes when the other plan is in the list already. */
+export function setPlan(s: HoldingsState, id: number, plan: 'direct' | 'regular'): HoldingsState {
+  const h = s.holdings.find(x => x.id === id), to = plan === 'regular' ? plan : undefined;
+  if (h?.kind !== 'fund' || h.plan === to || s.holdings.some(x => x.kind === 'fund' && x.code === h.code && x.plan === to)) return s;
+  const next: FundHolding = { ...h };
+  delete next.plan;
+  return { ...s, holdings: s.holdings.map(x => (x.id === id ? { ...next, ...(to && { plan: to }) } : x)) };
 }
 
 /** Writes, replaces or takes away (null) why a holding was bought. */
@@ -151,7 +162,7 @@ export function parse(raw: string | null): HoldingsState | null {
       if (h?.kind === 'stock' && typeof h.symbol === 'string') s = addStock(s, { symbol: h.symbol, qty: h.qty, avg: h.avg, from: h.from, note: typeof h.note === 'object' && h.note ? h.note : undefined });
       else if (h?.kind === 'fund') {
         s = addFund(s, { code: h.code, name: typeof h.name === 'string' ? h.name : '', invested: h.invested,
-          units: h.units ?? null, value: h.value ?? null });
+          units: h.units ?? null, value: h.value ?? null, ...(h.plan === 'regular' && { plan: h.plan }) });
       }
       if (s.holdings.length > before) { ids.push(Number.isInteger(h.id) && h.id > 0 ? h.id : 0); days.push(isDay(h.bought) ? h.bought : null); }
     }
@@ -223,6 +234,7 @@ export interface Row {
   sector: string | null; // stocks: the API's sector label
   split: Split;
   fromNav: boolean;      // funds: valued as units × the latest NAV
+  plan?: 'regular';      // funds: a regular plan, valued at its own NAV
 }
 
 const STOCK_SPLIT: Split = { equity: 1, debt: 0, gold: 0 };
@@ -236,9 +248,13 @@ export function rows(s: HoldingsState, stocks: Record<string, StockQuote | undef
       return row(h.id, 'stock', h.symbol, q?.name ?? h.symbol, invested, value, q?.sector_label ?? null, STOCK_SPLIT, false);
     }
     const q = funds[h.code];
-    const fromNav = h.units != null && q?.nav != null && q.nav > 0;
-    const value = fromNav ? (h.units as number) * (q as FundQuote).nav : h.value;
-    return row(h.id, 'fund', String(h.code), q?.name ?? h.name, h.invested, value, null, q ? fundSplit(q).split : HALF, fromNav);
+    // Never the direct plan's NAV for a regular plan: it is higher, by years of commission.
+    const nav = h.plan === 'regular' ? q?.regular?.nav : q?.nav;
+    const fromNav = h.units != null && nav != null && nav > 0;
+    const value = fromNav ? (h.units as number) * nav : h.value;
+    const name = q?.name ?? h.name;
+    return { ...row(h.id, 'fund', String(h.code), h.plan === 'regular' ? `${name} (Regular)` : name, h.invested, value, null, q ? fundSplit(q).split : HALF, fromNav),
+             ...(h.plan && { plan: h.plan }) };
   });
   const whole = out.reduce((a, r) => a + (r.value ?? 0), 0) + s.cash;
   return out.map(r => ({ ...r, weight: r.value != null && whole > 0 ? r.value / whole : null }));
@@ -500,6 +516,8 @@ const SPREAD_OUT = 'People usually point new money at other companies or a broad
  *  companies, one sector, the mix, then each holding (most failed checks first). */
 export function allChecks(o: {
   rows: Row[]; whole: number; gaps: Gap[]; complete?: boolean; stocks: StockResult[]; funds: FundResult[];
+  /** Rupees a year each regular plan costs (lib/regular.ts commissions()). */
+  regular?: { id: number; label: string; cost: number }[];
 }): Finding[] {
   const out: Finding[] = [];
   if (judgesSpread(o.rows.length, o.complete)) {
@@ -549,6 +567,16 @@ export function allChecks(o: {
         usually: 'People usually point new money at the part that is short. Selling can mean tax and exit fees.',
       });
     }
+  }
+  if (o.regular?.length) {
+    const one = o.regular.length === 1, cost = o.regular.reduce((a, r) => a + r.cost, 0);
+    out.push({
+      id: 'regular', level: 'watch', ...(one && { holding: o.regular[0].id }),
+      title: `Your regular ${one ? 'plan costs' : 'plans cost'} about ₹${Math.round(cost).toLocaleString('en-IN')} a year extra`,
+      reason: `${o.regular[0].label}${one ? '' : ` and ${o.regular.length - 1} more`}. The direct plan of the same fund has no commission in it.`,
+      range: 'This is what you hold, times how much less a year each regular plan has earned than the direct plan of the same fund. The difference pays whoever sold it to you, every year. It can be worth paying when they plan with you and answer when markets fall.',
+      usually: 'People who get no such help usually start new SIPs in the direct plan, and leave the old units until they have looked at the tax on moving them.',
+    });
   }
   const label = (id: number) => o.rows.find(r => r.id === id)?.label ?? 'This holding';
   for (const s of [...o.stocks].sort((a, b) => b.failed.length - a.failed.length)) {
