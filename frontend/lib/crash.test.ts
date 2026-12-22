@@ -107,9 +107,9 @@ test('the takeaway says when holding failed and when selling worked', () => {
 });
 
 test('the story says when it had not come back, and when it fell further afterwards', () => {
-  assert.match(story(L).join(' '), /hasn’t closed above that high since.*30\.0% below where you started\.$/);
+  assert.match(story(L).join(' '), /30\.0% below where you started\. It hasn’t closed above that high since\.$/);
   const worse = made([100, 110, 80, 60, 70], { path: [['2010-05-01', 70], ['2010-09-01', 40]] });
-  assert.match(story(worse).join(' '), /After that it went lower still\.$/);
+  assert.match(story(worse).join(' '), /started\. After that it went lower still\. It hasn’t/);
 });
 
 test('time in words', () => {
