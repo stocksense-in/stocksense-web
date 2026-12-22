@@ -29,7 +29,14 @@
   .iv-body > .iv-assumed { margin: calc(-1 * var(--nx-2)) 0 var(--nx-4); }
   .iv-grow { margin-top: var(--nx-4); padding-top: var(--nx-5); border-top: 1px solid var(--nx-line); h3 { display: flex; align-items: center; gap: var(--nx-1); font-size: var(--nx-t-md); } }
   .iv-range { margin: var(--nx-1) 0; font-size: var(--nx-t-2xl); font-weight: 600; line-height: 1.25; }
-  .iv-save { display: flex; margin-top: var(--nx-5); }
+  .iv-save { display: flex; flex-wrap: wrap; gap: var(--nx-3); margin-top: var(--nx-5); }
+  .iv-practise { outline: none; .pt-say { font-size: var(--nx-t-lg); line-height: 1.45; } }
+  .iv-size { display: grid; gap: var(--nx-3); .pl-choice { display: grid; grid-template-columns: minmax(0, 1fr); } }
+  .iv-orders li {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--nx-3); align-items: start; padding: var(--nx-3) 0;
+    .pl-part-name { overflow-wrap: anywhere; }
+    small { display: block; font-size: var(--nx-t-sm); font-weight: 400; color: var(--nx-ink-2); }
+  }
 
   @media (max-width: 1023px) {
     .iv { grid-template-columns: minmax(0, 1fr); }
@@ -41,6 +48,7 @@
     .iv[data-step="1"] [data-n="1"], .iv[data-step="2"] [data-n="2"], .iv[data-step="3"] [data-n="3"], .iv[data-step="4"] [data-n="4"], .iv[data-step="5"] [data-n="5"] { display: grid; }
     .iv-progress { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--nx-3); font-size: var(--nx-t-sm); color: var(--nx-ink-2); span { display: flex; gap: 6px; } i { width: 24px; height: 4px; border-radius: 2px; background: var(--nx-line-strong); opacity: .5; &[data-on] { background: var(--nx-brass-fill); opacity: 1; } } }
     .iv-recap { display: flex; align-items: center; justify-content: space-between; gap: var(--nx-3); font-size: var(--nx-t-sm); color: var(--nx-ink-2); .nx-btn { min-height: 44px; } }
+    .iv-save { flex-wrap: nowrap; gap: var(--nx-2); .nx-btn { flex: 1; padding-inline: var(--nx-2); } }
     .iv-save { margin: var(--nx-5) calc(-1 * var(--nx-4)) calc(-1 * var(--nx-4)); padding: var(--nx-3) var(--nx-4); background: var(--nx-surface); border-radius: 0 0 var(--nx-r-md) var(--nx-r-md); }
     .iv .nx-chip, .iv .nx-seg button { min-height: 44px; }
   }

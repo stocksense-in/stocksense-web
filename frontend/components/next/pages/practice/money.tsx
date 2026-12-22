@@ -6,6 +6,11 @@ import { Icon } from '../../ui/Icon';
 /** Beside every total: none of this is real money. */
 export const Virtual = () => <Badge>Virtual money</Badge>;
 
+/** To the paisa where there are any: "₹1,000", "₹43.60". */
+export const paise = (v: number) => `₹${v.toLocaleString('en-IN', { minimumFractionDigits: Math.abs(v - Math.round(v)) < 0.005 ? 0 : 2, maximumFractionDigits: 2 })}`;
+/** A NAV as fund houses publish it, so that units × NAV can be checked by hand: "₹17.0122". */
+export const navText = (v: number) => `₹${v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
+
 /** "+₹150" or "−₹939". */
 export const signed = (v: number) => `${v < 0 ? '−' : '+'}${fmtRupees(Math.abs(v), 0)}`;
 /** "+1.3%" with a real minus sign; small moves keep a second decimal so they don't read as "−0.0%". */
@@ -18,7 +23,7 @@ export function Gain({ value, percent }: { value: number; percent?: number | nul
   return (
     <span className="nx-change" data-dir={flat ? 'flat' : up ? 'up' : 'down'}>
       {flat ? null : <Icon name={up ? 'arrow-up' : 'arrow-down'} size={13} />}
-      <span className="nx-num">{flat ? '₹0' : signed(value)}{flat || percent == null ? '' : ` (${pct(percent)})`}</span>
+      <span className="nx-num">{flat ? '₹0' : signed(value)}{flat || percent == null ? '' : ` (${percent !== 0 && Math.abs(percent) < 0.005 ? 'under 0.01%' : pct(percent)})`}</span>
       {flat ? null : <span className="nx-sr">{up ? ' gain' : ' loss'}</span>}
     </span>
   );

@@ -78,6 +78,13 @@ Trades ▸                                              How this works ▸
 
 **Selling** opens the same Sheet with all shares filled in, and shows what you would make or lose after charges before you confirm. The classic one-press SELL ALL goes.
 
+**Mutual funds** (added after this spec). **Buy a fund** sits beside the main button, and `/paper-trading?fund=120716` opens that fund; a fund's own page links there.
+A fund is bought by amount at its latest NAV, and every value says which day it is from. Stamp duty of 0.005% comes out of the amount. Exit load, tax and the 0.001% tax on selling equity funds aren't counted, and the order says so.
+- **Stored** in `funds` and `fundTrades`, apart from the shares and missing until the first fund is bought. Each holding keeps its newest NAV, so `valuation(p, prices)` is right on the classic page too, which lists shares only.
+- **Against NIFTY 50:** both are compared up to the day the funds are valued (`compareSameDay`), because a NAV comes a day or more after share prices.
+- **Value by day:** funds move once a week and at their latest NAV, which is what the API keeps. The chart says so.
+- **Habits** stay about companies, except keeping something for 30 days and finishing a trade, which a fund can do.
+
 ## States
 
 - **Loading:** saved holdings show at once with "Getting prices…"; totals are skeletons until prices arrive.

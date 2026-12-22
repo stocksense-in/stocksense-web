@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  affordable, applyStops, benchmarkSince, buy, charges, historyRange, missions, newPortfolio, parse, pricedTotal, sell,
-  STARTERS, stopPrice, tradesCsv, valuation, valueHistory,
+  affordable, applyStops, benchmarkSince, buy, buyFund, charges, fundsAsOf, compareSameDay, fundStamp, fundWorth, historyRange,
+  markFunds, MAX_TRADES, missions, newPortfolio, parse, placeAll, pricedTotal, sell, sellFund, STARTERS, stopPrice, tradeCount,
+  tradesCsv, unitsFor, valuation, valueHistory,
 } from './paper.ts';
 
 const T0 = new Date('2026-12-01T05:00:00Z');
@@ -205,4 +206,197 @@ test('a missing price leaves that holding out of the total and names it', () => 
 test('the history asked for reaches back before the first trade', () => {
   const at = T0.toISOString();
   assert.deepEqual([1, 30, 200, 400].map(d => historyRange(at, later(d))), ['1mo', '6mo', '1y', '5y']);
+});
+
+// ── mutual funds ────────────────────────────────────────────────────────────
+
+const LIQUID = { code: 119568, name: 'A Liquid Fund', category: 'Liquid', nav: 3734.35, navDate: '2026-11-30' };
+const INDEX = { code: 120716, name: 'An Index Fund, "Direct"', category: 'Index Fund (Equity)', nav: 181.24, navDate: '2026-11-30' };
+const round2 = (x: number) => Math.round(x * 100) / 100;
+
+test('buying a fund: stamp duty comes out of the amount, the rest becomes units at that NAV', () => {
+  assert.equal(fundStamp(100_000), 5); // 0.005% of the ₹99,995 that buys units
+  const r = must(buyFund(newPortfolio(T0), { ...INDEX, amount: 40_000 }, T0));
+  const f = r.portfolio.funds![0];
+  assert.equal(r.trade.charges, 2);
+  assert.equal(r.portfolio.cash, 60_000);
+  assert.equal(f.cost, 39_998);
+  assert.equal(f.units, Math.round(39_998 / 181.24 * 1e6) / 1e6);
+  assert.equal(r.trade.navDate, '2026-11-30');
+  // nothing goes missing: cash, holding and charges make the starting amount, to the paisa
+  assert.equal(round2(r.portfolio.cash + fundWorth(f) + r.trade.charges), 100_000);
+  assert.deepEqual(r.portfolio.trades, []);
+  assert.deepEqual(r.portfolio.positions, []);
+});
+
+test('a second fund buy adds units, and a newer NAV already seen is the one used', () => {
+  let p = must(buyFund(newPortfolio(T0), { ...INDEX, amount: 10_000 }, T0)).portfolio;
+  p = markFunds(p, { [INDEX.code]: { nav: 190, nav_date: '2026-12-01' } });
+  const r = must(buyFund(p, { ...INDEX, amount: 5_000 }, later(1))); // an older list says 181.24
+  assert.equal(r.trade.nav, 190);
+  assert.equal(r.trade.navDate, '2026-12-01');
+  const f = r.portfolio.funds![0];
+  assert.equal(r.portfolio.funds!.length, 1);
+  assert.equal(f.cost, round2(10_000 - 0.5 + 5_000 - 0.25));
+  assert.ok(Math.abs(f.units - (9_999.5 / 181.24 + 4_999.75 / 190)) < 1e-5);
+  assert.equal(f.openedAt, '2026-12-01');
+});
+
+test('selling part and then all of a fund ends at the start plus what was made', () => {
+  let p = must(buyFund(newPortfolio(T0), { ...LIQUID, amount: 50_000 }, T0)).portfolio;
+  p = markFunds(p, { [LIQUID.code]: { nav: 3800, nav_date: '2026-12-08' } });
+  const f = p.funds![0];
+  const part = must(sellFund(p, LIQUID.code, unitsFor(f, 20_000), later(8)));
+  assert.ok(Math.abs(part.trade.amount - 20_000) < 0.01, String(part.trade.amount));
+  assert.equal(part.trade.charges, 0);
+  assert.ok(part.trade.pnl! > 0);
+  const rest = part.portfolio.funds![0];
+  assert.equal(unitsFor(rest, 1e9), rest.units); // asking for more than it is worth is all of it
+  const all = must(sellFund(part.portfolio, LIQUID.code, rest.units, later(9))).portfolio;
+  assert.deepEqual(all.funds, []);
+  assert.equal(all.cash, round2(100_000 + valuation(all, {}).realised));
+  assert.equal(valuation(all, {}).total, all.cash);
+});
+
+test('fund orders that cannot be placed say why', () => {
+  const p = newPortfolio(T0);
+  const why = (r: { ok: boolean }) => (r as { error: string }).error;
+  assert.match(why(buyFund(p, { ...INDEX, amount: 100_001 }, T0)), /Not enough cash/);
+  assert.match(why(buyFund(p, { ...INDEX, amount: 99 }, T0)), /₹100 or more/);
+  assert.match(why(buyFund(p, { ...INDEX, amount: NaN }, T0)), /₹100 or more/);
+  assert.match(why(buyFund(p, { ...INDEX, amount: 500, nav: 0 }, T0)), /No value/);
+  assert.match(why(sellFund(p, 1, 1, T0)), /don't hold/);
+  const held = must(buyFund(p, { ...INDEX, amount: 1_000 }, T0)).portfolio;
+  assert.match(why(sellFund(held, INDEX.code, 6, T0)), /You hold 5\.517 units/);
+  assert.match(why(sellFund(held, INDEX.code, 0, T0)), /how much/);
+});
+
+test('NAVs only move forward, and nothing changes when none is newer', () => {
+  const p = must(buyFund(newPortfolio(T0), { ...INDEX, amount: 1_000 }, T0)).portfolio;
+  assert.equal(markFunds(p, { [INDEX.code]: { nav: 150, nav_date: '2026-11-20' } }), p);
+  assert.equal(markFunds(p, { [INDEX.code]: null }), p);
+  assert.equal(markFunds(p, { [INDEX.code]: { nav: 181.24, nav_date: '2026-11-30' } }), p);
+  const old = newPortfolio(T0);
+  assert.equal(markFunds(old, {}), old);
+  const moved = markFunds(p, { [INDEX.code]: { nav: 200, nav_date: '2026-12-02' } });
+  assert.deepEqual(fundsAsOf(moved), { from: '2026-12-02', to: '2026-12-02' });
+  assert.equal(fundsAsOf(old), null);
+});
+
+test('totals count funds even where only share prices are passed, as the classic page does', () => {
+  let p = must(buy(newPortfolio(T0), { symbol: 'A', sector: 'Auto', qty: 100, price: 100 }, T0)).portfolio;
+  p = must(buyFund(p, { ...INDEX, amount: 40_000 }, T0)).portfolio;
+  const fees = charges('BUY', 10_000).total + 2;
+  const v = valuation(p, { A: 100 });
+  assert.equal(v.total, round2(100_000 - fees)); // only the charges are gone
+  assert.equal(v.charges, round2(fees));
+  assert.equal(v.funds, 39_998);
+  assert.equal(v.market, 49_998);
+  assert.equal(round2(v.unrealised!), 0);
+  assert.equal(valuation(p, {}).total, null); // a share without a price still holds the total back
+  assert.equal(pricedTotal(p, {}).total, round2(p.cash + 39_998));
+  // Share orders, and safety sales, leave the funds as they are.
+  const sold = must(sell(p, 'A', 100, 90, later(1))).portfolio;
+  assert.deepEqual(sold.funds, p.funds);
+  assert.deepEqual(sold.fundTrades, p.fundTrades);
+  assert.deepEqual(parse(JSON.stringify(sold)), sold);
+});
+
+test('a portfolio saved before funds existed loads and trades exactly as before', () => {
+  const saved = '{"version":1,"startedAt":"2026-11-12T05:00:00.000Z","startCash":100000,"cash":88988.05,"positions":[{"symbol":"INFY","name":"Infosys","sector":"IT Services","qty":10,"avgCost":1100,"buyCharges":11.95,"stopPct":8,"openedAt":"2026-11-12"}],"trades":[{"id":1,"at":"2026-11-12T05:00:00.000Z","symbol":"INFY","side":"BUY","qty":10,"price":1100,"charges":11.95,"reason":"order","pnl":null}],"nextId":2}';
+  const p = parse(saved)!;
+  assert.equal(JSON.stringify(p), saved);
+  assert.equal(valuation(p, { INFY: 1115 }).total, 100_138.05);
+  assert.equal(valuation(p, { INFY: 1115 }).funds, 0);
+  assert.equal(tradeCount(p), 1);
+  const next = must(buy(p, { symbol: 'INFY', qty: 1, price: 1115 }, later(0))).portfolio;
+  assert.ok(!('funds' in next) && !('fundTrades' in next)); // nothing is added until a fund is bought
+  assert.equal(missions(p, { INFY: 1115 }, later(20)).filter(m => m.done).map(m => m.id).join(), 'first-trade,stops,patience');
+  assert.equal(tradesCsv(p.trades), tradesCsv(p.trades, []));
+});
+
+test('a save with damaged funds is ignored like any other damage', () => {
+  const p = must(buyFund(newPortfolio(T0), { ...INDEX, amount: 1_000 }, T0)).portfolio;
+  assert.deepEqual(parse(JSON.stringify(p)), p);
+  assert.equal(parse(JSON.stringify({ ...p, funds: 'x' })), null);
+  assert.equal(parse(JSON.stringify({ ...p, funds: [{ code: 1, name: 'x' }] })), null);
+  assert.equal(parse(JSON.stringify({ ...p, fundTrades: {} })), null);
+});
+
+test('several orders are placed together or not at all', () => {
+  const shares = { is: 'shares' as const, symbol: 'A', name: 'A Ltd', qty: 10, price: 100, stopPct: null };
+  const p = newPortfolio(T0);
+  const r = must(placeAll(p, [{ is: 'fund', ...INDEX, amount: 60_000 }, { is: 'fund', ...LIQUID, amount: 30_000 }, shares], T0));
+  assert.equal(r.portfolio.funds!.length, 2);
+  assert.equal(r.portfolio.positions.length, 1);
+  assert.deepEqual([...r.portfolio.fundTrades!, ...r.portfolio.trades].map(t => t.id), [1, 2, 3]);
+  const no = placeAll(p, [{ is: 'fund', ...INDEX, amount: 60_000 }, { is: 'fund', ...LIQUID, amount: 60_000 }], T0);
+  assert.match((no as { error: string }).error, /A Liquid Fund: Not enough cash/);
+  assert.equal(p.cash, 100_000);
+  assert.equal(placeAll(p, [], T0).ok, false);
+});
+
+test('value by day counts funds at the last NAV known by then', () => {
+  const start = ist('2026-12-01', '10:30');
+  let p = must(buyFund(newPortfolio(start), { ...INDEX, amount: 50_000 }, start)).portfolio;
+  p = must(buy(p, { symbol: 'A', qty: 10, price: 100 }, start)).portfolio;
+  p = markFunds(p, { [INDEX.code]: { nav: 200, nav_date: '2026-12-03' } });
+  const units = p.funds![0].units;
+  const closes = { A: [bar('2026-11-30', 100), bar('2026-12-01', 100), bar('2026-12-02', 110), bar('2026-12-03', 110)] };
+  const nifty = [bar('2026-11-30', 20_000), bar('2026-12-01', 20_000), bar('2026-12-02', 20_200), bar('2026-12-03', 20_400)];
+  const at = (nav: number, share: number) => round2(p.cash + units * nav + 10 * share);
+  const end = ist('2026-12-04', '09:00');
+  const withNavs = valueHistory(p, closes, nifty, end, { [INDEX.code]: [{ date: '2026-11-27', nav: 180 }, { date: '2026-12-02', nav: 190 }] });
+  assert.deepEqual(withNavs.map(d => d.value), [100_000, at(181.24, 100), at(190, 110), at(200, 110)]);
+  // Without the NAVs (the classic page) the days still draw, from the NAVs the portfolio has seen itself.
+  assert.deepEqual(valueHistory(p, closes, nifty, end).map(d => d.value), [100_000, at(181.24, 100), at(181.24, 110), at(200, 110)]);
+  assert.equal(valueHistory(p, closes, nifty, end).at(-1)!.value, valuation(p, { A: 110 }).total);
+});
+
+test('with funds, NIFTY 50 is compared up to the day the funds are valued', () => {
+  const start = ist('2026-12-01', '10:30');
+  let p = must(buyFund(newPortfolio(start), { ...INDEX, amount: 100_000 }, start)).portfolio;
+  const nifty = [bar('2026-11-30', 20_000), bar('2026-12-01', 20_100), bar('2026-12-02', 20_200), bar('2026-12-03', 19_000)];
+  const compare = () => compareSameDay(p, nifty, valueHistory(p, {}, nifty, ist('2026-12-04', '09:00')));
+  assert.equal(compare(), null); // still at the NAV of 30 Nov, before the start
+  p = markFunds(p, { [INDEX.code]: { nav: 181.24 * 1.02, nav_date: '2026-12-02' } });
+  const c = compare()!;
+  assert.equal(c.day, '2026-12-02'); // not 3 Dec, when NIFTY 50 fell and the funds had no value yet
+  assert.equal(c.nifty.toFixed(4), '1.0000');
+  assert.ok(Math.abs(c.mine - 1.995) < 0.001, String(c.mine));
+  p = markFunds(p, { [INDEX.code]: { nav: 175, nav_date: '2026-12-04' } }); // newer than NIFTY 50's last close
+  assert.equal(compare()!.day, '2026-12-03');
+  assert.equal(compareSameDay(newPortfolio(start), nifty, []), null);
+});
+
+test('both logs share one limit, and history still adds up after the oldest are dropped', () => {
+  let p = must(buyFund(newPortfolio(ist('2026-12-01', '10:30'), 1e7), { ...INDEX, amount: 50_000 }, ist('2026-12-01', '10:30'))).portfolio;
+  for (let i = 0; i < MAX_TRADES; i++) p = must(i % 2 ? sell(p, 'A', 1, 100, ist('2026-12-02', '10:00')) : buy(p, { symbol: 'A', qty: 1, price: 100 }, ist('2026-12-02', '10:00'))).portfolio;
+  assert.equal(p.fundTrades!.length + p.trades.length, MAX_TRADES);
+  assert.equal(p.fundTrades!.length, 0);
+  assert.equal(tradeCount(p), MAX_TRADES);
+  const h = valueHistory(p, { A: [bar('2026-12-01', 100), bar('2026-12-02', 100)] }, null, ist('2026-12-03', '09:00'));
+  assert.equal(h.at(-1)!.value, valuation(p, {}).total);
+});
+
+test('habits stay about companies when the portfolio holds funds', () => {
+  let p = must(buyFund(newPortfolio(T0), { ...INDEX, amount: 50_000 }, T0)).portfolio;
+  const by = (now: Date) => Object.fromEntries(missions(p, {}, now).map(m => [m.id, m]));
+  assert.equal(by(later(1))['first-trade'].done, false); // "Buy your first shares"
+  assert.equal(by(later(1))['first-trade'].progress, 'No shares bought yet');
+  assert.equal(by(later(1)).stops.done, false);
+  assert.equal(by(later(1)).diversify.progress, '0/3 sectors');
+  assert.equal(by(later(1)).sizing.progress, 'No shares held');
+  assert.equal(by(later(31)).patience.done, true); // a fund is a position too
+  p = must(sellFund(p, INDEX.code, 1, later(2))).portfolio;
+  assert.equal(by(later(2)).close.done, true);
+});
+
+test('the CSV lists fund trades among the shares, with the day of the NAV', () => {
+  let p = must(buyFund(newPortfolio(T0), { ...INDEX, amount: 1_000 }, ist('2026-12-01', '10:30'))).portfolio;
+  p = must(buy(p, { symbol: 'A', qty: 1, price: 100 }, ist('2026-12-01', '10:31'))).portfolio;
+  const lines = tradesCsv(p.trades, p.fundTrades).split('\r\n');
+  assert.equal(lines[0], 'Date (IST),Side,Symbol or fund,Shares or units,Price or NAV (INR),Charges (INR),Profit after charges (INR),Reason,NAV date');
+  assert.equal(lines[1], `2026-12-01 10:30,BUY,"An Index Fund, ""Direct""",${p.fundTrades![0].units},181.24,0.05,,Order,2026-11-30`);
+  assert.ok(lines[2].endsWith(',,Order,'));
 });

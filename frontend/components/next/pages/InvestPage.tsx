@@ -25,6 +25,7 @@ import { Segmented } from '../ui/Tabs';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
 import { PlanFunds } from './invest/PlanFunds';
+import { PractiseSheet } from './invest/PractiseSheet';
 import { StockSheet } from './invest/StockSheet';
 import { FundSheet } from './plan/FundSheet';
 import { ASSET, Choice, focusOn, kindName, percent, RISK_CHOICES, RISK_QUESTION, rupees, SplitList, useSettled, YearsField, yearsText, type Part } from './plan/parts';
@@ -42,6 +43,8 @@ interface Form {
 let kept: Form = { step: 1 };
 const keep = (patch: Partial<Form>): Form => (kept = { ...kept, ...patch });
 
+const NONE: string[] = [];
+
 const yesNo = (v: boolean | undefined) => (v === undefined ? undefined : v ? 'yes' : 'no');
 
 export function InvestPage({ onNav }: { onNav: OnNav }) {
@@ -51,6 +54,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   const [badAmount, setBadAmount] = useState(false);
   const [sheet, setSheet] = useState<Asset | null>(null);
   const [saving, setSaving] = useState(false);
+  const [practising, setPractising] = useState(false);
   const nextButton = useRef<HTMLButtonElement>(null);
   const set = (patch: Partial<Form>) => setForm(keep(patch));
 
@@ -193,11 +197,11 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
                 </div>
               ) : null}
             </div>
-            <div className="pl-action iv-save"><Button variant="primary" disabled={badAmount} onClick={() => setSaving(true)}>Save this plan</Button></div>
+            <div className="pl-action iv-save"><Button disabled={badAmount} onClick={() => setPractising(true)}>Practise this plan</Button><Button variant="primary" disabled={badAmount} onClick={() => setSaving(true)}>Save this plan</Button></div>
           </Card>
           {badAmount ? null : <PlanFunds slices={slices} mode={mode} onOpen={setSheet} />}
           <Card>
-            <Disclosure summary="What to do next"><NextSteps mode={mode} /></Disclosure>
+            <Disclosure summary="What to do next"><NextSteps mode={mode} onPractise={() => setPractising(true)} /></Disclosure>
             <Disclosure summary="How this works"><HowItWorks mode={mode} /></Disclosure>
           </Card>
         </div>
@@ -206,6 +210,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
 
       <FundSheet open={sheet !== null && sheet !== 'stocks'} onClose={() => setSheet(null)} title={sheet ? ASSET[sheet].name : ''} mode={mode} parts={slices.filter(s => s.asset === sheet)} />
       <StockSheet open={sheet === 'stocks'} onClose={() => setSheet(null)} amount={sumOf('stocks')} mode={mode} risk={risk} years={years} sectors={profile?.sectors ?? []} />
+      <PractiseSheet open={practising} onClose={() => setPractising(false)} slices={slices} mode={mode} answers={{ risk, years, sectors: profile?.sectors ?? NONE }} />
       <SaveDialog open={saving} onClose={() => setSaving(false)} aim={aimFor(mode === 'once' ? invested : 0, mode === 'monthly' ? invested : 0, years, risk)} years={years}
         plan={{
           emergency: gap > 0 ? { target: EMERGENCY_MONTHS * expenses, saved: setAside + (mode === 'once' ? emergency : 0), years: Math.max(1, Math.ceil((emergencyMonths ?? 0) / 12)) } : undefined,
@@ -263,13 +268,13 @@ function SaveDialog({ open, onClose, plan, aim, years, onSave }: {
   );
 }
 
-function NextSteps({ mode }: { mode: Mode }) {
+function NextSteps({ mode, onPractise }: { mode: Mode; onPractise: () => void }) {
   return (
     <ol className="pl-steps">
       <li>Finish KYC once, with your PAN and bank account. It covers every fund house.</li>
       <li>Choose the <strong>direct</strong> plan of each fund: same fund, lower cost.</li>
       <li>{mode === 'monthly' ? 'Set the SIP for just after payday.' : 'If a fall would worry you, spread it over 6–12 months.'}</li>
-      <li><Link className="nx-text-link" href={PATHS.paper}>Practise any share buys</Link> first.</li>
+      <li><button type="button" className="nx-text-link" onClick={onPractise}>Practise the whole plan</button> with virtual money first.</li>
       <li>Look again once a year. If one part has grown far ahead, move some back to this split.</li>
     </ol>
   );

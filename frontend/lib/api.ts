@@ -528,7 +528,7 @@ export function fmtPct(v: number | null | undefined, digits = 1, signed = false)
 
 export function fmtRupees(v: number | null | undefined, digits = 2): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '—';
-  return '₹' + v.toLocaleString('en-IN', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+  return '₹' + v.toLocaleString('en-IN', { maximumFractionDigits: digits, minimumFractionDigits: Number(v.toFixed(digits)) % 1 === 0 ? 0 : digits });
 }
 
 /** ₹ crore figures: 457693 → "₹4.58 L Cr", 38821 → "₹38,821 Cr". */

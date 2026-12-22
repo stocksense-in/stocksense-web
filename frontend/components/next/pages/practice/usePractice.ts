@@ -1,9 +1,10 @@
 'use client';
 // What the practice page loads: prices each minute (safety sales are checked as they arrive) and daily closes.
 // The portfolio and every rule are shared with the classic page: lib/paperStore.ts and lib/paper.ts.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
-import { applyStops, benchmarkSince, historyRange, valueHistory, type Close, type Portfolio, type Trade } from '@/lib/paper';
+import type { FundDetail } from '@/lib/mf';
+import { applyStops, benchmarkSince, compareSameDay, historyRange, markFunds, valueHistory, type Close, type Portfolio, type Trade } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 
 const REFRESH_MS = 60_000;
@@ -38,6 +39,36 @@ export function useQuotes(symbols: string[], onPrices: (prices: Record<string, n
   return { quotes, offline, retry };
 }
 
+/** undefined until asked for, null when the fund didn't load. */
+export type FundQuotes = Record<number, FundDetail | null | undefined>;
+
+/** Each fund with its latest NAV and its weekly ones. A newer NAV is written into the saved portfolio, so its
+ *  total stays right wherever it is shown. NAVs come once a day, so each fund is asked for once. */
+export function useFunds(codes: number[]) {
+  const { portfolio, update } = usePaperPortfolio();
+  const [funds, setFunds] = useState<FundQuotes>({});
+  const [attempt, setAttempt] = useState(0);
+  const asked = useRef(new Set<number>());
+  const key = [...new Set(codes)].sort((a, b) => a - b).join(',');
+  useEffect(() => {
+    for (const code of key ? key.split(',').map(Number) : []) {
+      if (asked.current.has(code)) continue;
+      asked.current.add(code);
+      api.mfFund(code).then(f => {
+        if (!f) asked.current.delete(code); // so that trying again asks for it
+        setFunds(x => ({ ...x, [code]: f }));
+      });
+    }
+  }, [key, attempt]);
+  useEffect(() => {
+    if (!portfolio) return;
+    const marked = markFunds(portfolio, funds);
+    if (marked !== portfolio) update(marked);
+  }, [portfolio, funds, update]);
+  const retry = useCallback(() => { setFunds(x => Object.fromEntries(Object.entries(x).filter(([, f]) => f))); setAttempt(a => a + 1); }, []);
+  return { funds, retry };
+}
+
 /** Sells what has fallen to its limit whenever prices arrive, and keeps each sale until it is dismissed. */
 export function useSafetySales() {
   const { current, update } = usePaperPortfolio();
@@ -56,7 +87,7 @@ export function useSafetySales() {
 }
 
 /** NIFTY 50 over the same days, and the portfolio's value at each close. `nifty` is null when it didn't load. */
-export function useHistory(p: Portfolio | null, attempt: number) {
+export function useHistory(p: Portfolio | null, attempt: number, funds: FundQuotes) {
   const [data, setData] = useState<{ of: string; nifty: Close[] | null; closes: Record<string, Close[] | null> } | null>(null);
   const startedAt = p?.startedAt;
   // Sold companies too: they were held on some of those days.
@@ -74,6 +105,7 @@ export function useHistory(p: Portfolio | null, attempt: number) {
   }, [startedAt, traded, attempt]);
   // After starting again, the old portfolio's figures no longer apply.
   const mine = data && data.of === startedAt ? data : null;
-  const byDay = useMemo(() => (p && mine ? valueHistory(p, mine.closes, mine.nifty, new Date()) : []), [p, mine]);
-  return { loading: !!p && !mine, failed: mine !== null && mine.nifty === null, benchmark: mine?.nifty && startedAt ? benchmarkSince(mine.nifty, startedAt) : null, byDay };
+  const byDay = useMemo(() => (p && mine ? valueHistory(p, mine.closes, mine.nifty, new Date(),
+    Object.fromEntries(Object.entries(funds).map(([code, f]) => [code, f?.weekly]))) : []), [p, mine, funds]);
+  return { loading: !!p && !mine, failed: mine !== null && mine.nifty === null, benchmark: mine?.nifty && startedAt ? benchmarkSince(mine.nifty, startedAt) : null, sameDay: p && mine?.nifty ? compareSameDay(p, mine.nifty, byDay) : null, byDay };
 }

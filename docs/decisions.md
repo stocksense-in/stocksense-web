@@ -157,3 +157,14 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** a chart of past crashes with a lesson beside it; or only falls that bounced back.
 - **Why:** selling at the bottom is learnt by feeling it, and "it always comes back" is not true.
 - **Limits:** index closes only. Dividends, interest on cash, charges and tax are left out, and the page says so.
+
+### 20. A whole plan can be practised, with funds at a dated NAV
+- **Chosen:** practice funds are bought by amount at the latest NAV, kept in their own lists beside the shares, and compared
+  with NIFTY 50 only up to the day they are valued. A plan is placed whole, scaled to the cash, or in a new portfolio.
+- **Other options:** put funds in the same list as shares; or compare today's total with today's NIFTY 50; or an automatic
+  practice SIP.
+- **Why:** a separate list leaves old saves and the classic page as they were. NAVs arrive a day or more after share prices,
+  so comparing today with today credits funds with a fall they haven't shown. The API has one NAV a week, so a SIP would
+  have to guess the price of most due dates.
+- **Not counted:** exit load and tax, which aren't in the data. The order says so.
+- **To undo:** remove the buttons; saved funds do no harm where they aren't shown.
