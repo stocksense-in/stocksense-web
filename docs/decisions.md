@@ -354,7 +354,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Why:** Yahoo's P/E agreed for 93% of companies, and was badly wrong for the rest: IndiGo at 55 times a profit when its last four quarters add up to a loss,
   or an EPS from before a bonus beside a price from after it (Choice International). About a third of the wrong ones match an older four quarters.
 - **Filings aren't trusted blindly.** Where the two are more than 1.5 times apart, the filing's EPS, tax and share count must back its profit and our market value, with no demerger in
-  the period. If they don't, no P/E is shown ("Sources disagree"): 31 companies, among them LIC, whose market value from Yahoo still misses its 2026 bonus.
+  the period. If they don't, no P/E is shown ("Sources disagree"): 31 companies, among them LIC, whose market value from Yahoo missed its 2026 bonus (put right in decision 37).
 - **A gain from selling or separating a business** is left out where Yahoo leaves it out too: 8 companies. Hindustan Unilever would otherwise look a third cheaper.
 - **A loss gives no P/E, and scores 0 for it.** The score's rules already said so, but Yahoo sends nothing for a loss, so it was skipped and the other measures filled the gap.
   A loss-maker can't score better than before. New-age companies aren't judged on P/E, so theirs stays out.
@@ -364,3 +364,10 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** a one-time write-down counts as a loss (Crompton). 415 companies keep Yahoo's figure. The file is refreshed weekly with the financials. Scores saved in Supabase
   still use Yahoo's P/E; only the API's are shown.
 - **Undo:** delete `backend/data/earnings.json` and take `write_earnings` out of `financials.py`.
+
+### 37. A market value that missed a split or bonus is put right from the filed share count
+- **Chosen:** when Yahoo's market value is out by exactly what a recent split or bonus would do, and the share count in the company's filing shows it, the site uses price times filed shares.
+  Three companies on 23 December: LIC (shown at half its value for seven months), Avro India (a tenth) and Le Merite Exports (a fifth).
+- **Other options:** use filed shares for every company, which would bring in filings with capital in the wrong unit (Bajaj Finserv would be worth almost nothing); or wait for Yahoo.
+- **Why so narrow:** 47 values differ from the filings by more than a third. Most are slips in the filings, and for the rest we can't tell which side is wrong, so they stay as they are.
+- **Undo:** take `true_value` out of `stocksense/earnings.py`.

@@ -19,6 +19,9 @@ cream business, which made it look a third cheaper. Where the profit is well abo
 tax less tax, and Yahoo's P/E is the one the smaller figure gives, that one is used. (Associates'
 profits make the same gap, but there Yahoo agrees with the whole.)
 
+Yahoo's market value can miss a split or bonus too: LIC stood at half its value for months after its
+1:1 bonus. Where the filed share count shows exactly that, `true_value` puts it right first.
+
 If they don't, there is no P/E: a guess is worse than a gap. Four quarters that add up to
 a loss have no P/E at all, and the score counts that as the lowest P/E standing, not as a gap.
 
@@ -43,6 +46,7 @@ CLOSE = 0.25        # how closely the figures backing it must agree: well inside
 EPS_ROUNDING = 0.005
 
 EXTRA = 1.15        # the owners' profit this many times profit before tax less tax: something else is in it
+RECENT_DAYS = 400   # splits and bonuses this long before the quarter's end may still be missing from Yahoo's market value
 SAME = 0.10         # Yahoo's P/E is "the same" as one of ours
 
 FILINGS, CONTINUING, YAHOO, LOSS, UNCLEAR = "filings", "continuing", "yahoo", "loss", "unclear"
@@ -50,9 +54,14 @@ FILINGS, CONTINUING, YAHOO, LOSS, UNCLEAR = "filings", "continuing", "yahoo", "l
 
 # ── export, on the engine ───────────────────────────────────────────────────
 
-def _shares(q: pd.DataFrame) -> pd.Series:
-    """Crore shares at each quarter's end: paid-up capital ÷ face value."""
-    face = q["face_value"].where(q["face_value"] > 0)
+def _shares(q: pd.DataFrame, acts: pd.DataFrame | None = None) -> pd.Series:
+    """Crore shares at each quarter's end: paid-up capital ÷ face value. Insurers file no face value,
+    so theirs is the one NSE gives with a bonus (a bonus doesn't change it)."""
+    face = q["face_value"].where(q["face_value"] > 0).astype("float64")
+    if face.isna().all() and acts is not None and "face_value" in acts:
+        bonus = acts[(acts["kind"] == "bonus") & (acts["face_value"] > 0)].sort_values("when")
+        if len(bonus) and not ((acts["kind"] == "split") & (acts["when"] > bonus["when"].iloc[-1])).any():
+            face = face.fillna(float(bonus["face_value"].iloc[-1]))
     return (q["paid_up_capital"] / face).where(lambda s: s > 0)
 
 
@@ -77,13 +86,17 @@ def entry(rows: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = None)
     out = {"to": latest["as_of"].isoformat(), "profit": round(float(q["net_profit"].sum()), 3), "shares": [], "sound": False}
     if not {"eps", "face_value", "paid_up_capital", "profit_before_tax", "tax"} <= set(rows.columns):
         return out
-    shares = _shares(q)
     acts = actions.assign(when=pd.to_datetime(actions["ex_date"]).dt.date) if actions is not None and len(actions) else None
+    shares = _shares(q, acts)
     if pd.notna(shares.iloc[-1]):
         # Splits and bonuses since the quarter ended
         later = float(acts.loc[acts["when"] > latest["as_of"], "multiplier"].dropna().prod()) if acts is not None else 1.0
         # Some filings already give the face value from after the split, so either count may be the right one
         out["shares"] = sorted({round(float(shares.iloc[-1]) * m, 4) for m in (1.0, later)})
+        if acts is not None:  # what Yahoo would be out by if it missed the last one, the last two…
+            recent = acts[(acts["when"] > latest["as_of"] - timedelta(days=RECENT_DAYS)) & acts["multiplier"].notna()].sort_values("when", ascending=False)
+            if len(recent):
+                out["changes"] = [round(float(m), 6) for m in recent["multiplier"].cumprod()]
     out["sound"] = _sound(q, shares)
     # A demerger since the four quarters began: they hold the profit of a business the share no longer includes (VEDL)
     began = q["period_end"].iloc[0] - timedelta(days=91)
@@ -115,6 +128,24 @@ def _positive(value) -> float | None:
     return number if number > 0 else None
 
 
+def true_value(row: dict, filed: dict | None) -> float | None:
+    """
+    The market value (₹ crore) if Yahoo's misses a recent split or bonus, else None: no filed share count
+    makes the value shown, and one of them is out by exactly what such a change would do. Any other gap is
+    left alone, because it is as likely to be a slip in the filing.
+    """
+    value, price = _positive(row.get("market_cap")), _positive(row.get("price"))
+    if not filed or not filed.get("changes") or value is None or price is None:
+        return None
+    ratios = {n: price * n / value for n in filed["shares"]}
+    if any(abs(r - 1) <= CLOSE for r in ratios.values()):
+        return None
+    for n, r in ratios.items():
+        if any(abs(r / m - 1) <= SAME for m in filed["changes"]):
+            return round(price * n)
+    return None
+
+
 def choose(row: dict, filed: dict | None, today: date) -> dict:
     """pe_ratio for one `stocks` row, where it came from, and the quarter its profit runs to."""
     yahoo, value, price = (_positive(row.get(k)) for k in ("pe_ratio", "market_cap", "price"))
@@ -137,7 +168,7 @@ def choose(row: dict, filed: dict | None, today: date) -> dict:
 
 def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescore: bool = True) -> list[dict]:
     """
-    Copies of the `stocks` rows with the P/E chosen, and the scores worked out again with it (each
+    Copies of the `stocks` rows with the P/E chosen, a market value that missed a split put right, and the scores worked out again with it (each
     depends on its peers' P/Es too). `rescore=False` when `rows` isn't the whole market.
     """
     from .blend import rescore_rows  # here, so the engine's export doesn't load the scoring
@@ -147,7 +178,15 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
         return rows
     today = today or date.today()
     # A row that says where its P/E came from is settled already (the offline snapshot's)
-    out = [dict(row) if "pe_from" in row else {**row, **choose(row, companies.get(row.get("symbol")), today)} for row in rows]
+    out = []
+    for row in rows:
+        row = dict(row)
+        if "pe_from" not in row:
+            filed = companies.get(row.get("symbol"))
+            if (value := true_value(row, filed)) is not None:
+                row["market_cap"] = value
+            row.update(choose(row, filed, today))
+        out.append(row)
     if rescore:
         for row, score in zip(out, rescore_rows(out)):
             row["composite_score"], row["score_coverage"] = score.composite, score.coverage
