@@ -132,7 +132,7 @@ export interface Course {
   gap: number;        // value less the normal path; fromPut + fromMarket
   fromPut: number;    // because more or less was put in than planned
   fromMarket: number; // because returns were above or below the planning rate
-  finish: number;     // on the date, with the planned amount a month from here and planned returns
+  finish: number;     // on the date, with the planned amount a month from here and planned returns; past it, what there was
   monthsLeft: number;
   years: number;      // of history
   steady: boolean;    // nothing in shares, so its value moves little
@@ -155,7 +155,8 @@ export function course(t: Track, kind: GoalKind, now: string, p: Planner): Cours
   return {
     state, on: last.on, value: last.value, put: last.put, low, normal, plannedPut: plannedPut(t, last.on),
     gap: last.value - normal, fromPut: expected - normal, fromMarket: last.value - expected,
-    finish, monthsLeft: n - at, years: at / 12, steady: p.mix((n - at) / 12, t.risk, kind).equity === 0,
+    // Past the date nothing more is coming: what there was is what there is.
+    ...(state === 'past' ? { finish: last.value, monthsLeft: 0 } : { finish, monthsLeft: n - at }), years: at / 12, steady: p.mix((n - at) / 12, t.risk, kind).equity === 0,
   };
 }
 
@@ -186,10 +187,12 @@ export interface Options {
 
 /** What would close the gap, each on its own. Null for one that can't. */
 export function options(t: Track, kind: GoalKind, c: Course, now: string, p: Planner): Options {
-  const n = total(t), at = n - c.monthsLeft, next = paid(at, n);
+  const n = total(t), at = n - c.monthsLeft;
+  // Past the date, a later one has to lie ahead of today, and payments only start again now.
+  const gone = now > t.by ? Math.ceil(monthsBetween(t.by, now)) : 0, next = paid(at, n) + gone;
   const more = needed(t.cost, c.value, at, n, next, growth(n, t.risk, kind, p));
   let later: Options['later'] = null;
-  for (let extra = 1; extra <= MAX_EXTRA_MONTHS; extra++) {
+  for (let extra = gone + 1; extra <= MAX_EXTRA_MONTHS; extra++) {
     const m = n + extra, g = growth(m, t.risk, kind, p);
     const need = needed(t.cost * (1 + p.inflation) ** (extra / 12), c.value, at, m, next, g);
     if (need !== null && need <= t.sip) { later = { by: addMonths(t.by, extra), months: extra }; break; }
@@ -284,14 +287,14 @@ export function sureness(c: Course): string {
 }
 
 /** Why it differs from the plan: what was put in and what the market did, kept apart. */
-export function reasons(c: Course, t: Track, money: Money): { put: string; market: string } {
-  const diff = c.put - c.plannedPut, worth = money(Math.abs(c.fromPut));
+export function reasons(c: Course, t: Track, money: Money, about: Money = money): { put: string; market: string } {
+  const diff = c.put - c.plannedPut, worth = about(Math.abs(c.fromPut));
   const put = Math.abs(diff) <= Math.max(t.sip * 0.5, 1) ? `You put in ${money(c.put)}, about as planned.`
-    : `You put in ${money(c.put)}, ${money(Math.abs(diff))} ${diff < 0 ? 'less' : 'more'} than planned. That explains about ${worth} ${diff < 0 ? 'under' : 'over'} the path.`;
-  const m = money(Math.abs(c.fromMarket));
+    : `You put in ${money(c.put)}, ${money(Math.abs(diff))} ${diff < 0 ? 'less' : 'more'} than planned. With growth, that puts you about ${worth} ${diff < 0 ? 'under' : 'over'} the path.`;
+  const m = about(Math.abs(c.fromMarket));
   const market = Math.abs(c.fromMarket) <= c.value * 0.005 ? 'Returns were about what the plan assumed.'
-    : c.fromMarket < 0 ? `Returns were lower than the planning rate, which explains about ${m} under it. That is the market, not a mistake of yours.`
-      : `Returns were higher than the planning rate, which explains about ${m} over it. Good years can be followed by weaker ones.`;
+    : c.fromMarket < 0 ? `Returns were lower than the planning rate, which puts you about ${m} under the path. That is the market, not a mistake of yours.`
+      : `Returns were higher than the planning rate, which puts you about ${m} over the path. Good years can be followed by weaker ones.`;
   return { put, market };
 }
 

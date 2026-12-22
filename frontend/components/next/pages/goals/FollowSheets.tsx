@@ -121,6 +121,7 @@ export function UpdateSheet({ goal: g, state, own, onClose, onSave }: { goal: Fo
               })}
             </ul>
             {got?.missing.length ? <p className="nx-note">Not in the total, because there is no price today: {got.missing.join(', ')}.</p> : null}
+            {got && fromOwned !== null && put !== null && got.invested < put * 0.8 ? <p className="nx-note">These cost you {rupees(got.invested)}, and you’ve put in {rupees(put)}. If the rest is somewhere else, such as a savings account, type the value of all of it.</p> : null}
             {got && on !== now ? <p className="nx-note">Prices here are today’s, so type the value for an earlier day.</p> : null}
           </>
         )}
