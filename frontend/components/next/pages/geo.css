@@ -30,7 +30,7 @@
   }
   .gp-row {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: var(--nx-2) var(--nx-6); align-items: center; padding: var(--nx-3) 0;
-    h4 { font-size: var(--nx-t-md); font-weight: 600; line-height: 1.35; }
+    h4 { font-size: var(--nx-t-md); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
     p { font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
     .nx-change { display: inline; font-weight: 600; white-space: normal; }
   }
