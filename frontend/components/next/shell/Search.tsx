@@ -3,8 +3,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { StockOut } from '@/lib/api';
 import { api } from '@/lib/api';
-import { matchPages, parseCommand, rankCompanies } from '@/lib/commands';
+import { matchLessons, matchPages, parseCommand, rankCompanies } from '@/lib/commands';
 import { companyHref } from '@/lib/company';
+import { COURSES, courseOf, lessonQuery, numberOf } from '@/lib/course';
 import type { FundSummary } from '@/lib/mf';
 import { NAV_BLURBS, pageHref } from '@/lib/nav';
 import { IconButton } from '../ui/Button';
@@ -69,8 +70,9 @@ function SearchBox({ onClose }: { onClose: () => void }) {
     id: `c-${s.symbol}-${t.tab}`, group: 'Companies', title: s.name ?? s.symbol, sub: [s.symbol, s.sector_label].filter(Boolean).join(', '), end: t.tab === 'score' ? undefined : t.label, href: companyHref(s.symbol, t.tab),
   })));
   const funds: Hit[] = (live?.funds ?? []).map(f => ({ id: `f-${f.code}`, group: 'Mutual funds', title: f.name, sub: f.category, href: `/funds?code=${f.code}` }));
+  const lessons: Hit[] = matchLessons(text, COURSES.flatMap(c => c.lessons)).slice(0, 4).map(l => ({ id: `l-${l.id}`, group: 'Lessons', title: l.title, sub: `${courseOf(l).title}, lesson ${numberOf(l)}, ${l.minutes} min`, href: pageHref('course', lessonQuery(l.id)) }));
   const exactPage = pages.length > 0 && text.trim().length > 1 && matchPages(text)[0].codes.includes(text.trim().toUpperCase());
-  const hits = exactPage ? [...pages, ...companies, ...funds] : [...companies, ...funds, ...pages];
+  const hits = exactPage ? [...pages, ...lessons, ...companies, ...funds] : [...companies, ...funds, ...pages, ...lessons];
   const sel = Math.min(hi, Math.max(0, hits.length - 1));
   const go = (h: Hit | undefined) => { if (h) { onClose(); router.push(h.href); } };
   const waiting = !!cmd.term && found?.term !== cmd.term;
@@ -79,8 +81,8 @@ function SearchBox({ onClose }: { onClose: () => void }) {
     <div className="nx-search">
       <div className="nx-search-bar">
         <Icon name="search" />
-        <input ref={input} type="search" role="combobox" aria-label="Search companies, funds and pages" aria-expanded aria-controls={list} aria-autocomplete="list"
-          aria-activedescendant={hits[sel] ? `${list}-${sel}` : undefined} placeholder="Company, fund or page…" autoComplete="off" spellCheck={false} value={text}
+        <input ref={input} type="search" role="combobox" aria-label="Search companies, funds, pages and lessons" aria-expanded aria-controls={list} aria-autocomplete="list"
+          aria-activedescendant={hits[sel] ? `${list}-${sel}` : undefined} placeholder="Company, fund, page or lesson…" autoComplete="off" spellCheck={false} value={text}
           onChange={e => { setText(e.target.value); setHi(0); }}
           onKeyDown={e => {
             const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];

@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import type { StockOut } from './api';
-import { COMPANY_COMMANDS, matchPages, PAGE_COMMANDS, parseCommand, rankCompanies } from './commands.ts';
+import { COMPANY_COMMANDS, matchLessons, matchPages, PAGE_COMMANDS, parseCommand, rankCompanies } from './commands.ts';
 import { COMPANY_TABS, companyFromParams, companyHref } from './company.ts';
+import { COURSES } from './course.ts';
 import { PATHS } from './nav.ts';
 
 test('every code of the classic command bar works in the new search', () => {
@@ -55,4 +56,17 @@ test('the stock address is read strictly and written back the same', () => {
   assert.deepEqual(companyFromParams(new URLSearchParams('s=<b>&tab=x')), { symbol: 'INFY', tab: 'score' });
   assert.equal(companyHref('m&m', 'holders'), '/analysis?s=M%26M&tab=holders');
   assert.equal(companyHref('ITC'), '/analysis?s=ITC');
+});
+
+test('search finds lessons of both courses by title or by what they cover', () => {
+  const all = COURSES.flatMap(x => x.lessons);
+  const ids = (q: string) => matchLessons(q, all).map(l => l.id);
+  assert.equal(ids('when to sell')[0], 'selling');
+  assert.equal(ids('ipo')[0], 'ipos');
+  assert.ok(ids('exit load').includes('choosing-fund'));
+  assert.ok(ids('scam').includes('tips'));
+  assert.ok(ids('taxes').includes('taxes'), 'the first course too');
+  assert.deepEqual(ids(''), []);
+  assert.deepEqual(ids('to'), [], 'too short to mean anything');
+  assert.deepEqual(ids('reliance'), []);
 });
