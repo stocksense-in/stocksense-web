@@ -49,6 +49,6 @@
   }
   @media (max-width: 767px) {
     .pf-form { gap: var(--nx-5); }
-    .pf-time .nx-seg > button { flex: 1 1 auto; min-height: 40px; padding: 0 var(--nx-2); }
+    .pf-time .nx-seg > button { flex: 1 1 auto; min-height: 44px; padding: 0 var(--nx-2); }
   }
 }

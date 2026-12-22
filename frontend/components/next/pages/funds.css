@@ -93,6 +93,8 @@
     .nx-main:has(.fp-bar) { padding-bottom: calc(var(--nx-10) + 60px); }
   }
   @media (max-width: 767px) {
+    .fp-all { columns: 1; li { display: flex; align-items: center; gap: var(--nx-2); } a { padding: 12px 0; min-width: 44px; } }
+    .fp-back a { min-height: 44px; }
     .fp, .fd-grid, .fd-side, .fd-rest { --nx-gap: var(--nx-4); gap: var(--nx-4); }
     .fp-kinds { grid-template-columns: minmax(0, 1fr); gap: var(--nx-2); }
     .fp-kind { padding: var(--nx-3) var(--nx-4); align-items: center; }
