@@ -35,7 +35,7 @@ export function AddSheet({ s, update, tab: first, practice, onImport }: {
       {practice && practice.positions.length ? (
         <div className="cu-practice">
           <h3>Bring in my practice portfolio</h3>
-          <p>This is virtual money: use it only to try the check-up. It adds {practice.positions.length} {practice.positions.length === 1 ? 'company' : 'companies'} and sets cash to {fmtRupees(Math.round(practice.cash), 0)}, marked Virtual.</p>
+          <p>This is virtual money: use it only to try the check-up. It adds {practice.positions.length} {practice.positions.length === 1 ? 'company' : 'companies'} and sets cash to {fmtRupees(Math.round(practice.cash), 0)}, marked Virtual.{practice.funds?.length ? ' Your practice funds stay in Practice.' : ''}</p>
           {replaced.length ? <p><strong>It takes the place of the real {replaced.join(', ')} already in your list.</strong></p> : null}
           <Button size="sm" onClick={onImport}>Bring it in</Button>
         </div>

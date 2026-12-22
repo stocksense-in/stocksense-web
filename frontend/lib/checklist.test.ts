@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import type { CompanyEvents, Financials, Holders, HolderQuarter, ScoreDetail, ScorePart } from './api.ts';
 import {
-  checklist, type ChecklistInput, crore, debtCheck, filingsCheck, practiceHref, practiceParams, priceCheck, profitCheck,
+  checklist, type ChecklistInput, crore, debtCheck, filingsCheck, practiceFund, practiceFundHref, practiceHref, practiceParams, priceCheck, profitCheck,
   promoterCheck, scoreCheck, sharesFor, sizeCheck, tally,
 } from './checklist.ts';
 
@@ -199,4 +199,10 @@ test('paper trading link round-trips the symbol and quantity', () => {
   assert.deepEqual(practiceParams(new URLSearchParams('s=INFY&q=1e3')), { symbol: 'INFY', qty: null });
   assert.equal(practiceParams(new URLSearchParams('s=<script>')), null);
   assert.equal(practiceParams(new URLSearchParams('')), null);
+});
+
+test('a link to practise a fund carries its code and nothing else', () => {
+  assert.equal(practiceFundHref(120716), '/paper-trading?fund=120716');
+  assert.equal(practiceFund(new URLSearchParams('fund=120716')), 120716);
+  for (const bad of ['', 'fund=', 'fund=0', 'fund=-1', 'fund=1e3', 'fund=12345678', 's=INFY&q=8']) assert.equal(practiceFund(new URLSearchParams(bad)), null, bad);
 });

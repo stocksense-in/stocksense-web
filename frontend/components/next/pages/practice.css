@@ -5,7 +5,7 @@
   .pt-top { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--nx-5); align-items: start; }
   .pt-total { margin: var(--nx-1) 0; font-size: var(--nx-t-3xl); font-weight: 600; line-height: 1.2; font-variant-numeric: normal; }
   .pt-lesson { margin-top: var(--nx-4); font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
-  .pt-search { margin-top: var(--nx-3); }
+  .pt-search { --nx-gap: var(--nx-2); margin-top: var(--nx-3); }
   .pt-since { color: var(--nx-ink-2); .nx-change { font-weight: 600; } }
   .pt-nifty { margin-top: var(--nx-2); max-width: 68ch; font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
   .pt-chart { margin-top: var(--nx-5); }
@@ -52,7 +52,7 @@
     .pt-wide { display: none; }
     .pt { padding-bottom: 72px; }
     .pt-bar {
-      display: block; position: fixed; z-index: 30; inset: auto 0 calc(var(--nx-tabbar) + env(safe-area-inset-bottom)); padding: var(--nx-3) var(--nx-gutter);
+      display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--nx-3); position: fixed; z-index: 30; inset: auto 0 calc(var(--nx-tabbar) + env(safe-area-inset-bottom)); padding: var(--nx-3) var(--nx-gutter);
       background: var(--nx-surface); border-top: 1px solid var(--nx-line);
     }
   }

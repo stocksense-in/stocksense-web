@@ -10,6 +10,7 @@ import { useGoals } from '@/lib/goalsStore';
 import { INDICES, loadIndices, pricesTaken } from '@/lib/indices';
 import { doneCount, next, steps } from '@/lib/journey';
 import { PATHS } from '@/lib/nav';
+import { tradeCount } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { useProfile } from '@/lib/profileStore';
 import { daySentence, endsOf, largestDeals, newestAlerts, scoreVerdict } from '@/lib/today';
@@ -93,7 +94,7 @@ function NextStep() {
   const { list } = useWatchlist();
   const all = steps({
     lessonsDone: progress.done.length, lessonsTotal: LESSONS.length, goals: goals?.goals.length ?? 0,
-    profile: profile !== null, paperTrades: portfolio?.trades.length ?? 0, watched: list.length,
+    profile: profile !== null, paperTrades: tradeCount(portfolio), watched: list.length,
   });
   const now = next(all);
   return (

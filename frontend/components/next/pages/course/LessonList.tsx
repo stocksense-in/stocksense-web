@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { AFTER, COURSES, finished, lessonById, lessonQuery, nextLesson, numberOf, START, started, type Course } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
 import { pageHref } from '@/lib/nav';
+import { tradeCount } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -31,7 +32,7 @@ export function LessonList() {
   const afterDone = finished(second, AFTER);
   const order = startDone && !afterDone ? [AFTER, START] : COURSES;
 
-  const use = portfolio?.trades.length ? { href: pageHref('checkup'), text: 'Check what I own' } : { href: pageHref('paper'), text: 'Make a practice trade' };
+  const use = tradeCount(portfolio) ? { href: pageHref('checkup'), text: 'Check what I own' } : { href: pageHref('paper'), text: 'Make a practice trade' };
   const action = (c: Course) => {
     const p = c === START ? first : second;
     const next = nextLesson(p, c);

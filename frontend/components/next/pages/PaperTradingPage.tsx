@@ -3,13 +3,14 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { fmtRupees } from '@/lib/api';
-import { practiceParams } from '@/lib/checklist';
+import { practiceFund, practiceParams } from '@/lib/checklist';
 import { companyHref } from '@/lib/company';
 import { LESSONS, lessonQuery } from '@/lib/course';
 import { pricesTaken } from '@/lib/indices';
+import { fmtDate } from '@/lib/mf';
 import {
-  HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, missions, pricedTotal, START_CASH, STARTERS, stopPrice, tradesCsv, valuation,
-  type DayValue, type Mission, type Portfolio, type Position,
+  fundsAsOf, fundsWaiting, fundWorth, HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, missions, pricedTotal, START_CASH, STARTERS, stopPrice, tradeCount,
+  tradesCsv, valuation, type DayValue, type FundPosition, type FundTrade, type Mission, type Portfolio, type Position, type Trade,
 } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { PageHeader } from '../shell/Shell';
@@ -26,30 +27,39 @@ import { Stat, StatGrid } from '../ui/Stat';
 import { EmptyState, ErrorState, Loading, Skeleton } from '../ui/State';
 import { Table } from '../ui/Table';
 import { InfoTip } from '../ui/Tooltip';
+import { FundOrderSheet, newFundDraft, type FundDraft } from './practice/FundOrderSheet';
+import { FundsLeftOut, units } from './practice/fundWords';
 import { newDraft, OrderSheet, SafetyTip, Starters, type Draft } from './practice/OrderSheet';
 import { Gain, pct, shares, signed, Virtual } from './practice/money';
-import { useHistory, useQuotes, useSafetySales, type SafetySale } from './practice/usePractice';
+import { useFunds, useHistory, useQuotes, useSafetySales, type SafetySale } from './practice/usePractice';
 import './practice.css';
 
 const day = (at: string | number) => new Date(typeof at === 'number' ? at * 1000 : at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
 const rupees = (v: number) => fmtRupees(v, 0);
+const istDate = (t: number) => new Date(t * 1000 + 19_800_000).toISOString().slice(0, 10); // the date in India
 const SHOWN = 10, TRADES_SHOWN = 15;
+/** "on 18 Dec 2026", or "from 17 Dec 2026 to 18 Dec 2026" when the funds aren't all at the same day. */
+const navDays = (d: { from: string; to: string }) => d.from === d.to ? `on ${fmtDate(d.to)}` : `from ${fmtDate(d.from)} to ${fmtDate(d.to)}`;
 
 export function PaperTradingPage() {
   const params = useSearchParams();
   const { portfolio: p, update, reset, current } = usePaperPortfolio();
   const { sales, check, dismiss, clear } = useSafetySales();
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [fundDraft, setFundDraft] = useState<FundDraft | null>(null);
   const [asking, setAsking] = useState(false);
 
-  // A link such as /paper-trading?s=INFY&q=8 opens that order. `closed` keeps it shut while the address catches up.
+  // A link such as /paper-trading?s=INFY&q=8, or ?fund=120716, opens that order. `closed` keeps it shut while the address catches up.
   const query = params?.toString() ?? '';
   const [closed, setClosed] = useState<string | null>(null);
   if (closed !== null && closed !== query) setClosed(null);
   const linked = query && closed === null ? practiceParams(new URLSearchParams(query)) : null;
-  const order = draft ?? (linked ? newDraft('BUY', linked.symbol, linked.qty) : null);
+  const order = draft ?? (linked && !fundDraft ? newDraft('BUY', linked.symbol, linked.qty) : null);
+  const linkedFund = query && closed === null && !linked ? practiceFund(new URLSearchParams(query)) : null;
+  const fundOrder = fundDraft ?? (linkedFund !== null && !draft ? newFundDraft('BUY', linkedFund) : null);
   const close = () => {
     setDraft(null);
+    setFundDraft(null);
     if (query) { setClosed(query); window.history.replaceState(null, '', '/paper-trading'); }
     // The browser gives focus back to what opened the order; after a first order that button is gone.
     setTimeout(() => { if (document.activeElement === document.body) document.getElementById('content')?.focus({ preventScroll: true }); });
@@ -58,39 +68,50 @@ export function PaperTradingPage() {
   const wanted = [...(p?.positions ?? []).map(x => x.symbol), ...(!p || order?.step === 'pick' ? STARTERS.map(s => s.symbol) : []), ...(order?.symbol ? [order.symbol] : [])];
   const { quotes, offline, retry } = useQuotes(wanted, check);
   const [historyTry, setHistoryTry] = useState(0);
-  const history = useHistory(p, historyTry);
+  // Funds sold since are asked for too: the value by day needs them.
+  const { funds, retry: retryFunds } = useFunds([...(p?.funds ?? []), ...(p?.fundTrades ?? [])].map(f => f.code).concat(fundOrder?.code ?? []));
+  const history = useHistory(p, historyTry, funds);
   const again = useCallback(() => { retry(); setHistoryTry(n => n + 1); }, [retry]);
 
   const prices = Object.fromEntries(Object.entries(quotes).map(([s, q]) => [s, q?.price ?? null]));
   const waiting = !!p && !offline && p.positions.some(x => quotes[x.symbol] === undefined);
   const buyMore = () => setDraft(newDraft('BUY', null));
+  const buyFund = () => setFundDraft(newFundDraft('BUY', null));
+  const navs = p ? fundsAsOf(p) : null;
   const asOf = pricesTaken((p?.positions ?? []).map(x => ({ updated_at: quotes[x.symbol]?.updated_at ?? null, price_at: quotes[x.symbol]?.price_at })));
 
   return (
     <>
-      <PageHeader title="Practice" sub={p ? asOf ? `Real prices from the ${asOf}, with virtual money.`.replace(/the (\d)/, '$1') : 'Real prices, virtual money. Saved in this browser.' : 'What it’s like to buy a share, with nothing to lose.'}
-        action={p ? <Button variant="primary" className="pt-wide" disabled={offline} onClick={buyMore}>Buy with virtual money</Button> : undefined} />
+      <PageHeader title="Practice" sub={p ? (asOf ? `Real prices from the ${asOf}, with virtual money.`.replace(/the (\d)/, '$1') : 'Real prices, virtual money. Saved in this browser.') + (navs ? ` Funds are at their value ${navDays(navs)}.` : '') : 'What it’s like to buy a share or a fund, with nothing to lose.'}
+        action={p ? <div className="nx-row pt-wide"><Button onClick={buyFund}>Buy a fund</Button><Button variant="primary" disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div> : undefined} />
       <div className="nx-stack pt">
         {sales.map(s => <SafetySaleNotice key={s.trade.id} sale={s} onClose={() => dismiss(s.trade.id)} />)}
-        {offline ? <Card><ErrorState title="Prices aren’t loading" onRetry={again}>{p ? 'So orders and safety sales are paused. Your portfolio is saved.' : 'You can place a practice order once they’re back.'}</ErrorState></Card> : null}
+        {offline ? <Card><ErrorState title="Prices aren’t loading" onRetry={again}>{p ? 'So share orders and safety sales are paused. Your portfolio is saved.' : 'You can place a practice order once they’re back.'}</ErrorState></Card> : null}
         {p ? (
           <>
             <div className="pt-top">
               <Total p={p} prices={prices} waiting={waiting} history={history} />
               <Habits p={p} prices={prices} />
             </div>
-            <Holdings p={p} quotes={quotes} offline={offline} onOrder={(side, symbol) => setDraft(newDraft(side, symbol))} onBuy={buyMore} />
+            <Holdings p={p} quotes={quotes} offline={offline} onOrder={(side, symbol) => setDraft(newDraft(side, symbol))} onFund={(side, code) => setFundDraft(newFundDraft(side, code))} onBuy={buyMore} />
             <Card>
               <Trades p={p} />
               <HowItWorks />
               <Button variant="quiet" size="sm" className="pt-reset" onClick={() => setAsking(true)}>Start again with {fmtRupees(START_CASH)}</Button>
             </Card>
           </>
-        ) : <FirstTime quotes={quotes} offline={offline} onPick={s => setDraft(newDraft('BUY', s))} onSearch={buyMore} />}
+        ) : <FirstTime quotes={quotes} offline={offline} onPick={s => setDraft(newDraft('BUY', s))} onSearch={buyMore} onFund={buyFund} />}
       </div>
-      <div className="pt-bar"><Button variant="primary" block disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div>
+      <div className="pt-bar"><Button onClick={buyFund}>Buy a fund</Button><Button variant="primary" disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div>
 
       <OrderSheet draft={order} onDraft={setDraft} onClose={close} quotes={quotes} offline={offline} onRetry={again} portfolio={p}
+        onPlace={place => {
+          const r = place(current(), new Date());
+          if (!r.ok) return { error: r.error };
+          update(r.portfolio);
+          return { trade: r.trade };
+        }} />
+      <FundOrderSheet draft={fundOrder} onDraft={setFundDraft} onClose={close} quotes={funds} onRetry={retryFunds} portfolio={p}
         onPlace={place => {
           const r = place(current(), new Date());
           if (!r.ok) return { error: r.error };
@@ -107,7 +128,7 @@ export function PaperTradingPage() {
 
 const buying = LESSONS.findIndex(l => l.id === 'buying');
 
-function FirstTime({ quotes, offline, onPick, onSearch }: { quotes: Parameters<typeof Starters>[0]['quotes']; offline: boolean; onPick: (s: string) => void; onSearch: () => void }) {
+function FirstTime({ quotes, offline, onPick, onSearch, onFund }: { quotes: Parameters<typeof Starters>[0]['quotes']; offline: boolean; onPick: (s: string) => void; onSearch: () => void; onFund: () => void }) {
   return (
     <div className="pt-first">
       <Card tone="brass">
@@ -119,7 +140,8 @@ function FirstTime({ quotes, offline, onPick, onSearch }: { quotes: Parameters<t
       <Card>
         <SectionHeader title="Try one of these" sub="Well-known names to learn on, not picks." />
         <Starters quotes={quotes} offline={offline} onPick={onPick} />
-        <div className="pt-search"><Button icon="search" block onClick={onSearch}>Search any company</Button></div>
+        <div className="pt-search nx-stack"><Button icon="search" block onClick={onSearch}>Search any company</Button><Button icon="search" block onClick={onFund}>Choose a mutual fund instead</Button></div>
+        <p className="pt-lesson">Have an amount in mind? <Link href="/invest" className="nx-text-link">Make a plan</Link> and practise all of it at once.</p>
       </Card>
       <HowItWorks />
     </div>
@@ -147,16 +169,17 @@ function Total({ p, prices, waiting, history }: { p: Portfolio; prices: Record<s
         <>
           <p className="pt-total nx-num">{rupees(v.total ?? part!.total)}</p>
           {v.total !== null ? <p className="pt-since"><Gain value={v.total - p.startCash} percent={v.returnPct} /> in total since {day(p.startedAt)}</p>
-            : <p className="nx-note">{names.length === p.positions.length ? `Cash only. ${names.length === 1 ? 'Your holding has' : 'Your holdings have'} no price yet.` : `Without ${names.length > 3 ? `${names.length} holdings` : names.join(', ')}: no price yet.`}</p>}
+            : <p className="nx-note">{names.length === p.positions.length ? `${p.funds?.length ? 'Cash and funds' : 'Cash'} only. ${names.length === 1 ? 'Your shares in one company have' : 'Your shares have'} no price yet.` : `Without ${names.length > 3 ? `${names.length} holdings` : names.join(', ')}: no price yet.`}</p>}
         </>
       )}
-      <Benchmark mine={v.returnPct} history={history} />
-      {history.byDay.length >= 2 ? <ValueChart days={history.byDay} /> : null}
+      <Benchmark p={p} mine={v.returnPct} history={history} />
+      {history.byDay.length >= 2 ? <ValueChart days={history.byDay} funds={!!p.fundTrades?.length} /> : null}
       <div className="pt-stats">
         <StatGrid>
           <Stat label="Cash" value={rupees(p.cash)} />
-          <Stat label="Shares you own" value={waiting ? <Skeleton w={80} h={22} /> : v.market === null ? 'Not all priced' : rupees(v.market)} note={v.unrealised !== null && p.positions.length ? <><Gain value={v.unrealised} /> since you bought</> : undefined} />
-          <Stat label="Made on sales" value={p.trades.some(t => t.side === 'SELL') ? <Gain value={v.realised} /> : 'No sales yet'} />
+          {p.positions.length || !p.funds?.length ? <Stat label="Shares you own" value={waiting ? <Skeleton w={80} h={22} /> : v.market === null ? 'Not all priced' : rupees(v.market - v.funds)} note={v.market !== null && p.positions.length ? <><Gain value={v.market - v.funds - paidForShares(p)} /> since you bought</> : undefined} /> : null}
+          {p.funds?.length ? <Stat label="Funds you own" value={rupees(v.funds)} note={<><Gain value={v.funds - p.funds.reduce((s, f) => s + f.cost, 0)} /> since you bought</>} /> : null}
+          <Stat label="Made on sales" value={[...p.trades, ...(p.fundTrades ?? [])].some(t => t.side === 'SELL') ? <Gain value={v.realised} /> : 'No sales yet'} />
           <Stat label="Charges paid" value={rupees(v.charges)} />
         </StatGrid>
       </div>
@@ -164,22 +187,28 @@ function Total({ p, prices, waiting, history }: { p: Portfolio; prices: Record<s
   );
 }
 
-function Benchmark({ mine, history }: { mine: number | null; history: ReturnType<typeof useHistory> }) {
+const paidForShares = (p: Portfolio) => p.positions.reduce((s, x) => s + x.qty * x.avgCost, 0);
+
+function Benchmark({ p, mine, history }: { p: Portfolio; mine: number | null; history: ReturnType<typeof useHistory> }) {
   const tip = <InfoTip term="NIFTY 50">The 50 largest companies on NSE. If a fund that simply follows them does better than you, that’s worth knowing.</InfoTip>;
   if (history.loading) return <p className="pt-nifty"><Skeleton w="70%" /></p>;
   if (history.failed) return <p className="pt-nifty">The comparison with NIFTY 50 didn’t load.</p>;
   if (history.benchmark === null) return <p className="pt-nifty">Compare with the market once the next trading day closes.{tip}</p>;
+  // Funds with no new value since they were bought have nothing to compare: the gap would be the market's alone.
+  if (fundsWaiting(p)) return <p className="pt-nifty">Compare with the market once your funds have a new value. They get one each trading day, at night.{tip}</p>;
+  const navs = fundsAsOf(p);
+  const dates = navs ? ` Your funds are valued ${navDays(navs)}${history.niftyDay === null ? '' : `, NIFTY 50 on ${fmtDate(istDate(history.niftyDay))}`}, so ${history.niftyDay !== null && navs.from >= istDate(history.niftyDay) ? 'both cover the same days' : 'the two can differ by the days between'}.` : '';
   const ahead = mine === null ? null : mine - history.benchmark;
   const points = ahead === null ? '' : Math.abs(ahead).toFixed(1);
   return (
     <p className="pt-nifty">
       NIFTY 50 did {pct(history.benchmark)} in the same time.{tip}{' '}
-      {ahead === null ? null : points === '0.0' ? 'You’re level with it.' : ahead > 0 ? `You’re ${points} points ahead.` : `It did better by ${points} points. Most people find this hard to beat.`}
+      {ahead === null ? null : points === '0.0' ? 'You’re level with it.' : ahead > 0 ? `You’re ${points} points ahead.` : `It did better by ${points} points. Most people find this hard to beat.`}{dates}
     </p>
   );
 }
 
-function ValueChart({ days }: { days: DayValue[] }) {
+function ValueChart({ days, funds }: { days: DayValue[]; funds: boolean }) {
   const first = days[0], last = days[days.length - 1];
   const nifty = days.some(d => d.nifty !== null);
   const summary = `Your practice portfolio went from ${rupees(first.value)} on ${day(first.t)} to ${rupees(last.value)} on ${day(last.t)}, ${pct((last.value / first.value - 1) * 100)}.`
@@ -188,6 +217,7 @@ function ValueChart({ days }: { days: DayValue[] }) {
     <div className="pt-chart">
       <LineChart height={220} x={days.map(d => d.t)} formatX={v => day(v as number)} format={rupees} summary={summary}
         series={[{ label: 'You', values: days.map(d => d.value) }, ...(nifty ? [{ label: 'Same money in NIFTY 50', values: days.map(d => d.nifty) }] : [])]} />
+      {funds ? <p className="nx-note">Funds move here once a week and at their latest value, as those are the values we keep.</p> : null}
       <Disclosure summary="Show as table">
         <Table caption="Value at each day’s close" phone="scroll" rows={[...days].reverse()} rowKey={d => String(d.t)} tall={days.length > 12}
           columns={[
@@ -206,7 +236,7 @@ const HABITS: Record<string, { title: string; how: string }> = {
   stops: { title: 'Set a safety sale', how: 'Give every company you own a price at which it’s sold for you.' },
   diversify: { title: 'Spread out', how: 'Own companies from 3 different sectors at once.' },
   sizing: { title: 'No single bet', how: `Own 4 or more companies, none over ${MAX_WEIGHT}% of the portfolio.` },
-  patience: { title: 'Be patient', how: `Keep one company for ${HOLD_DAYS} days.` },
+  patience: { title: 'Be patient', how: `Keep one company or fund for ${HOLD_DAYS} days.` },
   close: { title: 'Finish a trade', how: 'Sell something and see what it made after charges.' },
 };
 
@@ -242,40 +272,54 @@ function Habits({ p, prices }: { p: Portfolio; prices: Record<string, number | n
   );
 }
 
-function Holdings({ p, quotes, offline, onOrder, onBuy }: {
-  p: Portfolio; quotes: Parameters<typeof Starters>[0]['quotes']; offline: boolean; onOrder: (side: 'BUY' | 'SELL', symbol: string) => void; onBuy: () => void;
+type Held = { is: 'shares'; x: Position } | { is: 'fund'; x: FundPosition };
+
+function Holdings({ p, quotes, offline, onOrder, onFund, onBuy }: {
+  p: Portfolio; quotes: Parameters<typeof Starters>[0]['quotes']; offline: boolean; onOrder: (side: 'BUY' | 'SELL', symbol: string) => void;
+  onFund: (side: 'BUY' | 'SELL', code: number) => void; onBuy: () => void;
 }) {
   const [all, setAll] = useState(false);
-  if (!p.positions.length) return <Card><SectionHeader title="Holdings" /><EmptyState icon="practice" title="You don’t own anything right now" actions={<Button size="sm" onClick={onBuy}>Choose a company</Button>}>Your {rupees(p.cash)} of virtual cash is ready for the next company.</EmptyState></Card>;
-  const price = (x: Position) => quotes[x.symbol]?.price ?? null;
-  const rows = all ? p.positions : p.positions.slice(0, SHOWN);
+  const held: Held[] = [...p.positions.map(x => ({ is: 'shares' as const, x })), ...(p.funds ?? []).map(x => ({ is: 'fund' as const, x }))];
+  if (!held.length) return <Card><SectionHeader title="Holdings" /><EmptyState icon="practice" title="You don’t own anything right now" actions={<Button size="sm" onClick={onBuy}>Choose a company</Button>}>Your {rupees(p.cash)} of virtual cash is ready for the next company or fund.</EmptyState></Card>;
+  const funds = !!p.funds?.length;
+  const price = (h: Held) => h.is === 'fund' ? h.x.nav : quotes[h.x.symbol]?.price ?? null;
+  const paid = (h: Held) => h.is === 'fund' ? h.x.cost : h.x.avgCost * h.x.qty;
+  const worth = (h: Held) => { const now = price(h); return h.is === 'fund' ? fundWorth(h.x) : now === null ? null : now * h.x.qty; };
+  const waiting = (h: Held) => h.is === 'shares' && quotes[h.x.symbol] === undefined && !offline;
+  const name = (h: Held) => h.x.name ?? (h.is === 'shares' ? h.x.symbol : '');
+  const rows = all ? held : held.slice(0, SHOWN);
   return (
     <Card>
-      <SectionHeader title={`Holdings (${p.positions.length})`} sub="Gains are before the charges you’d pay to sell." action={<Virtual />} />
+      <SectionHeader title={`Holdings (${held.length})`} sub={funds ? 'Gains are before what selling would cost: charges on shares, and any exit load on funds.' : 'Gains are before the charges you’d pay to sell.'} action={<Virtual />} />
       <div className="pt-holdings">
-        <Table caption="Practice holdings" flush rows={rows} rowKey={x => x.symbol}
+        <Table<Held> caption="Practice holdings" flush rows={rows} rowKey={h => h.is === 'fund' ? `fund-${h.x.code}` : h.x.symbol}
           columns={[
-            { key: 'name', label: 'Company', cell: x => <Link href={companyHref(x.symbol)} title={x.name ?? undefined}><strong className="pt-two">{x.name ?? x.symbol}</strong><small>{[x.symbol, x.sector].filter(Boolean).join(', ')}</small></Link> },
-            { key: 'qty', label: 'Shares', num: true, cell: x => x.qty.toLocaleString('en-IN') },
-            { key: 'paid', label: 'Paid', num: true, cell: x => <Price value={x.avgCost} /> },
-            { key: 'now', label: 'Now', num: true, cell: x => price(x) !== null ? <Price value={price(x)} /> : quotes[x.symbol] === undefined && !offline ? <Skeleton w={64} /> : 'No price yet' },
-            { key: 'gain', label: 'Gain', num: true, cell: x => { const now = price(x); return now === null ? '–' : <Gain value={(now - x.avgCost) * x.qty} percent={(now / x.avgCost - 1) * 100} />; } },
-            { key: 'stop', label: 'Safety sale', num: true, tip: <SafetyTip />, cell: x => { const s = stopPrice(x); return s === null ? 'None' : rupees(s); } },
-            { key: 'act', label: '', cell: x => (
-              <span className="pt-acts">
-                <Button size="sm" variant="quiet" disabled={offline} aria-label={`Buy more ${x.name ?? x.symbol}`} onClick={() => onOrder('BUY', x.symbol)}>Buy more</Button>
-                <Button size="sm" disabled={offline} aria-label={`Sell ${x.name ?? x.symbol}`} onClick={() => onOrder('SELL', x.symbol)}>Sell</Button>
-              </span>
-            ) },
+            { key: 'name', label: funds ? 'Company or fund' : 'Company', cell: h => <Link href={h.is === 'fund' ? `/funds?code=${h.x.code}` : companyHref(h.x.symbol)} title={name(h)}><strong className="pt-two">{name(h)}</strong><small>{h.is === 'fund' ? ['Fund', h.x.category].filter(Boolean).join(', ') : [h.x.symbol, h.x.sector].filter(Boolean).join(', ')}</small></Link> },
+            { key: 'qty', label: funds ? 'Shares or units' : 'Shares', num: true, cell: h => h.is === 'fund' ? h.x.units.toLocaleString('en-IN', { maximumFractionDigits: 3 }) : h.x.qty.toLocaleString('en-IN') },
+            { key: 'paid', label: funds ? 'Paid for each' : 'Paid', num: true, cell: h => <Price value={h.is === 'fund' ? h.x.cost / h.x.units : h.x.avgCost} /> },
+            { key: 'now', label: 'Now', num: true, cell: h => waiting(h) ? <Skeleton w={64} /> : price(h) === null ? 'No price yet' : <><Price value={price(h)} />{h.is === 'fund' ? <small>{fmtDate(h.x.navDate)}</small> : null}</> },
+            ...(funds ? [{ key: 'worth', label: 'Worth', num: true, cell: (h: Held) => worth(h) === null ? '–' : rupees(worth(h)!) }] : []),
+            { key: 'gain', label: 'Gain', num: true, cell: h => { const now = worth(h); return now === null ? '–' : <Gain value={now - paid(h)} percent={(now / paid(h) - 1) * 100} />; } },
+            ...(p.positions.length ? [{ key: 'stop', label: 'Safety sale', num: true, tip: <SafetyTip />, cell: (h: Held) => { if (h.is === 'fund') return 'Shares only'; const s = stopPrice(h.x); return s === null ? 'None' : rupees(s); } }] : []),
+            { key: 'act', label: '', cell: h => {
+              const order = (side: 'BUY' | 'SELL') => (h.is === 'fund' ? onFund(side, h.x.code) : onOrder(side, h.x.symbol));
+              const off = h.is === 'shares' && offline;
+              return (
+                <span className="pt-acts">
+                  <Button size="sm" variant="quiet" disabled={off} aria-label={`Buy more ${name(h)}`} onClick={() => order('BUY')}>Buy more</Button>
+                  <Button size="sm" disabled={off} aria-label={`Sell ${name(h)}`} onClick={() => order('SELL')}>Sell</Button>
+                </span>
+              );
+            } },
           ]} />
       </div>
-      {p.positions.length > SHOWN ? <Button variant="quiet" size="sm" onClick={() => setAll(a => !a)}>{all ? `Show the first ${SHOWN}` : `Show all ${p.positions.length}`}</Button> : null}
+      {held.length > SHOWN ? <Button variant="quiet" size="sm" onClick={() => setAll(a => !a)}>{all ? `Show the first ${SHOWN}` : `Show all ${held.length}`}</Button> : null}
     </Card>
   );
 }
 
 function download(p: Portfolio) {
-  const url = URL.createObjectURL(new Blob([tradesCsv(p.trades)], { type: 'text/csv;charset=utf-8' }));
+  const url = URL.createObjectURL(new Blob([tradesCsv(p.trades, p.fundTrades)], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
   a.download = `stocksense-paper-trades-${new Date(Date.now() + 19_800_000).toISOString().slice(0, 10)}.csv`; // the date in India
@@ -286,20 +330,22 @@ function download(p: Portfolio) {
 }
 
 function Trades({ p }: { p: Portfolio }) {
-  const recent = p.trades.slice(-TRADES_SHOWN).reverse();
+  // Newest first, shares and funds together: their ids come from one count.
+  const recent = [...p.trades, ...(p.fundTrades ?? [])].sort((a, b) => b.id - a.id).slice(0, TRADES_SHOWN);
+  const isFund = (t: Trade | FundTrade): t is FundTrade => 'units' in t;
   const when = (at: string) => new Date(at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
   return (
-    <Disclosure summary={<h2 className="pt-sum">Trades ({p.trades.length})</h2>}>
+    <Disclosure summary={<h2 className="pt-sum">Trades ({tradeCount(p)})</h2>}>
       <Table caption="Your latest practice trades" rows={recent} rowKey={t => String(t.id)}
         columns={[
-          { key: 'what', label: 'Order', cell: t => <><strong>{t.side === 'BUY' ? 'Bought' : 'Sold'} {t.qty.toLocaleString('en-IN')} {t.symbol}</strong>{t.reason === 'stop' ? <> <Badge tone="alert">Safety sale</Badge></> : null}<small>{when(t.at)}</small></> },
-          { key: 'price', label: 'Price', num: true, cell: t => <Price value={t.price} /> },
+          { key: 'what', label: 'Order', cell: t => <><strong className="pt-two">{t.side === 'BUY' ? 'Bought' : 'Sold'} {isFund(t) ? `${units(t.units)} of ${t.name}` : `${t.qty.toLocaleString('en-IN')} ${t.symbol}`}</strong>{!isFund(t) && t.reason === 'stop' ? <> <Badge tone="alert">Safety sale</Badge></> : null}<small>{when(t.at)}</small></> },
+          { key: 'price', label: 'Price', num: true, cell: t => isFund(t) ? <><Price value={t.nav} /><small>{fmtDate(t.navDate)}</small></> : <Price value={t.price} /> },
           { key: 'charges', label: 'Charges', num: true, cell: t => <Price value={t.charges} /> },
           { key: 'made', label: 'Made after charges', num: true, cell: t => t.pnl === null ? '–' : <Gain value={t.pnl} /> },
         ]} />
       <div className="nx-row nx-wrap pt-csv">
         <Button size="sm" onClick={() => download(p)}>Download all trades (CSV)</Button>
-        <span className="nx-note">{p.trades.length > recent.length ? `Showing the latest ${recent.length} of ${p.trades.length}. ` : ''}The last {MAX_TRADES} are kept.</span>
+        <span className="nx-note">{tradeCount(p) > recent.length ? `Showing the latest ${recent.length} of ${tradeCount(p)}. ` : ''}The last {MAX_TRADES} are kept.</span>
       </div>
     </Disclosure>
   );
@@ -309,9 +355,11 @@ function HowItWorks() {
   return (
     <Disclosure summary={<h2 className="pt-sum">How this works</h2>}>
       <div className="nx-stack nx-prose">
-        <p><strong>The price.</strong> Orders use the latest price StockSense has. Outside market hours that is the last close. A real order fills at whatever the price is at that moment.</p>
+        <p><strong>The price.</strong> Share orders use the latest price StockSense has. Outside market hours that is the last close. A real order fills at whatever the price is at that moment.</p>
         <p><strong>Safety sales.</strong> They are checked each time prices arrive while this page is open, about once a minute. After a sudden fall the sale can happen below your limit, as it can in a real market.</p>
         <p><strong>Charges.</strong> An estimate for buying shares and keeping them past the day, with a broker that charges no brokerage.</p>
+        <h3>Mutual funds</h3>
+        <FundsLeftOut />
         <p><strong>Where it’s kept.</strong> In this browser only. Clearing its data clears your practice portfolio.</p>
       </div>
     </Disclosure>
