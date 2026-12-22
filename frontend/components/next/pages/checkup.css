@@ -36,7 +36,7 @@
     > span { display: block; min-width: 0; } .nx-item-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; } .nx-item-sub { display: block; } .cu-status { display: flex; margin-top: 2px; }
     .nx-item-end { text-align: right; > .nx-num { display: block; font-weight: 600; } > .nx-change { justify-content: flex-end; font-size: var(--nx-t-sm); } .nx-skel { margin-left: auto; } }
   }
-  .cu-sort .nx-input { min-height: 40px; select { height: 38px; } }
+  .cu-sort .nx-input { min-height: 44px; select { height: 42px; } }
   .cu-foot { display: flex; flex-wrap: wrap; gap: var(--nx-2); margin-top: var(--nx-3); }
 
   /* sheets */
