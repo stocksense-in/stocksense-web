@@ -250,6 +250,7 @@ class Available(BaseModel):
     dividends: bool = Field(False, description="GET /stocks/{symbol}/dividends has corporate actions for this company")
     events: bool = Field(False, description="GET /stocks/{symbol}/events has announcements or insider trades")
     concall: bool = Field(False, description="GET /stocks/{symbol}/concall has an earnings-call transcript")
+    trading: bool = Field(False, description="GET /stocks/{symbol}/trading has its traded value and past moves")
 
 
 class CallQuote(BaseModel):
@@ -391,6 +392,55 @@ class ShareActions(BaseModel):
     as_of: str
     since: str
     symbols: dict[str, list[ShareAction]]
+
+
+class PriceMove(BaseModel):
+    pct: float
+    market_pct: float | None = Field(None, description="NIFTY 500 over the same days")
+
+
+class WorstFall(BaseModel):
+    pct: float
+    high_date: str
+    low_date: str
+    back_date: str | None = Field(None, description="First close back at the earlier high; null if not yet")
+
+
+class RisesOver(BaseModel):
+    """What happened to every share of the group, from every month-end, over one length of time. All in % of `cases`."""
+    cases: int
+    closed: list[float] = Field(description="Closed higher by each of `gains`, or more, at the end")
+    touched: list[float] = Field(description="Closed higher by each of `gains`, or more, on any day of it")
+    lower: float = Field(description="Ended below where they started")
+    halved: float = Field(description="Ended at half or less")
+    stopped: float = Field(description="No longer trading at the end; their last price is used")
+
+
+class SharesAlike(BaseModel):
+    """The shares that were traded about as much, by rank of traded value on each past day."""
+    model_config = {"populate_by_name": True}
+    since: str | None
+    gains: list[int]
+    first: int = Field(alias="from")
+    last: int | None = Field(None, alias="to", description="Null for every share after `from`")
+    periods: dict[str, RisesOver] = Field(description="1w, 1m, 3m, 6m, 1y, 2y, 3y")
+
+
+class Trading(BaseModel):
+    symbol: str
+    source: str
+    as_of: str
+    last_day: str = Field(description="The last day it traded")
+    first_day: str | None = Field(None, description="Its first day on NSE; null when it was there before 2010")
+    series: str = Field(description="EQ as usual, BE trade for trade, BZ for breaking listing rules")
+    typical: int = Field(description="Rupees traded on the middle day of the last `sessions`, days without a trade counted as 0")
+    recent: int = Field(description="The same over the last 5 sessions")
+    sessions: int
+    days_traded: int
+    one_price_days: int = Field(description="Days on which every trade was at one price")
+    moves: dict[str, PriceMove | None] = Field(description="1m, 3m, 1y")
+    fall: WorstFall | None = Field(None, description="The deepest in five years, by closing prices")
+    alike: SharesAlike | None = Field(None, description="Null while it has traded for under 20 sessions")
 
 
 class Dividends(BaseModel):

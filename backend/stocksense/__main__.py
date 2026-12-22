@@ -37,6 +37,7 @@ Jobs
     ingest-india-macro RBI repo rate, CPI, IIP, forex reserves, 10y yield (with release dates) → lake  (weekly)
     dividends-export   dividends by year + splits/bonuses → data/dividends.json  (weekly)
     share-actions-export  what a holder got on each ex-date, two years back → data/share_actions.json  (daily)
+    trading-export     how much of each share is traded, its moves, and how often shares like it rose → data/trading.json  (daily)
     ingest-mf          mutual-fund NAVs from AMFI (daily; --backfill-years N: one day a week, N years back) → lake
     mf-export          direct-plan growth funds: returns, risk, category medians, weekly NAVs → data/mf.json  (daily)
     sip-history        what monthly SIPs into NIFTY 50 returned from every start month → data/sip_history.json  (weekly)
@@ -180,6 +181,7 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("ingest-india-macro", help="RBI repo rate, CPI, IIP, forex reserves, 10y yield, with release dates")
     jobs.add_parser("dividends-export", help="dividends and capital actions, for the API")
     jobs.add_parser("share-actions-export", help="splits, bonuses and dividends by ex-date, for practice portfolios")
+    jobs.add_parser("trading-export", help="traded value, past moves and how often shares rose, for checking a tip")
     jobs.add_parser("sip-history", help="what monthly SIPs into NIFTY 50 returned, for the API")
     jobs.add_parser("crash-replay", help="past market falls, step by step, for the API")
     p = jobs.add_parser("alerts", help="alerts for a day (any past day replays)")
@@ -439,6 +441,14 @@ def main() -> None:
 
         doc = share_actions.write(Lake.from_settings())
         print(f"Wrote ex-dates for {len(doc['symbols'])} companies to {share_actions.OUTPUT}")
+        return
+
+    if args.job == "trading-export":
+        from . import trading
+        from .lake import Lake
+
+        doc = trading.write(Lake.from_settings())
+        print(f"Wrote {len(doc['companies'])} companies to {doc['as_of']}, and rises since {doc['study']['since']}, to {trading.OUTPUT}")
         return
 
     if args.job == "dividends-export":
