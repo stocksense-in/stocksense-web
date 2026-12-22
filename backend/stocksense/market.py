@@ -80,7 +80,7 @@ class Stock:
     updated_at: str | None  # when its fundamentals were read
     stale: bool = False
     price_at: str | None = None  # when `price` was taken; often newer than updated_at
-    pe_from: str | None = None  # filings | yahoo, or why there is none: loss | unclear (stocksense/earnings.py)
+    pe_from: str | None = None  # filings | continuing | yahoo, or why there is none: loss | unclear (stocksense/earnings.py)
     pe_to: str | None = None  # the last of the four quarters of profit behind it
 
     def to_dict(self) -> dict:

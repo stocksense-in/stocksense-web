@@ -11,7 +11,13 @@ the filing's figure is used only if other figures in the filings back it:
 
   • the profit    EPS × shares, quarter by quarter, makes about the same profit, and profit
                   before tax less tax is at least half of it (a loss: either of the two is one)
+  • the business  no demerger since the four quarters began: their profit would be the old company's
   • the shares    price × the filed number of shares makes the market value we show
+
+One case goes the other way. Hindustan Unilever's profit holds the gain from separating its ice
+cream business, which made it look a third cheaper. Where the profit is well above profit before
+tax less tax, and Yahoo's P/E is the one the smaller figure gives, that one is used. (Associates'
+profits make the same gap, but there Yahoo agrees with the whole.)
 
 If they don't, there is no P/E: a guess is worse than a gap. Four quarters that add up to
 a loss have no P/E at all, and the score counts that as the lowest P/E standing, not as a gap.
@@ -23,7 +29,7 @@ from the lake; `settle` applies it when MarketData reads the stocks. Supabase is
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -36,7 +42,10 @@ FAR_APART = 1.5     # beyond this many times apart, the filing's figure must be 
 CLOSE = 0.25        # how closely the figures backing it must agree: well inside FAR_APART, so they settle it
 EPS_ROUNDING = 0.005
 
-FILINGS, YAHOO, LOSS, UNCLEAR = "filings", "yahoo", "loss", "unclear"
+EXTRA = 1.15        # the owners' profit this many times profit before tax less tax: something else is in it
+SAME = 0.10         # Yahoo's P/E is "the same" as one of ours
+
+FILINGS, CONTINUING, YAHOO, LOSS, UNCLEAR = "filings", "continuing", "yahoo", "loss", "unclear"
 
 
 # ── export, on the engine ───────────────────────────────────────────────────
@@ -69,14 +78,20 @@ def entry(rows: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = None)
     if not {"eps", "face_value", "paid_up_capital", "profit_before_tax", "tax"} <= set(rows.columns):
         return out
     shares = _shares(q)
+    acts = actions.assign(when=pd.to_datetime(actions["ex_date"]).dt.date) if actions is not None and len(actions) else None
     if pd.notna(shares.iloc[-1]):
-        later = 1.0  # splits and bonuses since the quarter ended
-        if actions is not None and len(actions):
-            when = pd.to_datetime(actions["ex_date"]).dt.date
-            later = float(actions.loc[when > latest["as_of"], "multiplier"].dropna().prod())
+        # Splits and bonuses since the quarter ended
+        later = float(acts.loc[acts["when"] > latest["as_of"], "multiplier"].dropna().prod()) if acts is not None else 1.0
         # Some filings already give the face value from after the split, so either count may be the right one
         out["shares"] = sorted({round(float(shares.iloc[-1]) * m, 4) for m in (1.0, later)})
     out["sound"] = _sound(q, shares)
+    # A demerger since the four quarters began: they hold the profit of a business the share no longer includes (VEDL)
+    began = q["period_end"].iloc[0] - timedelta(days=91)
+    if acts is not None and out["profit"] > 0 and ((acts["kind"] == "restructuring") & (acts["when"] > began)).any():
+        out["sound"] = False
+    after_tax = (q["profit_before_tax"] - q["tax"]).sum(min_count=len(q))
+    if after_tax > 0 and out["profit"] > EXTRA * after_tax:
+        out["continuing"] = round(float(after_tax), 3)
     return out
 
 
@@ -109,6 +124,10 @@ def choose(row: dict, filed: dict | None, today: date) -> dict:
     if profit <= 0:  # Yahoo publishes no P/E for a loss, so its silence agrees
         return {"pe_ratio": None, "pe_from": LOSS if filed["sound"] or yahoo is None else UNCLEAR, "pe_to": filed["to"]}
     pe = value / profit
+    if filed.get("continuing") and yahoo is not None:
+        without = value / filed["continuing"]
+        if abs(without / yahoo - 1) <= SAME < abs(pe / yahoo - 1):
+            return {"pe_ratio": round(without, 2), "pe_from": CONTINUING, "pe_to": filed["to"]}
     near = yahoo is not None and 1 / FAR_APART <= pe / yahoo <= FAR_APART
     counted = price is not None and any(abs(price * n / value - 1) <= CLOSE for n in filed["shares"])
     if near or (filed["sound"] and counted):
@@ -140,6 +159,9 @@ def note(stock) -> str | None:
     to = f"{date.fromisoformat(stock.pe_to):%B %Y}" if stock.pe_to else None
     if stock.pe_from == FILINGS:
         return f"Worked out from the company's own filings: its market value divided by its profit over the four quarters to {to}."
+    if stock.pe_from == CONTINUING:
+        return (f"Worked out from the company's own filings: its market value divided by its profit over the four quarters to {to}, "
+                "leaving out a gain that didn't come from its continuing business.")
     if stock.pe_from == LOSS:
         return f"The company's filings add up to a loss over the four quarters to {to}, so there is no P/E. The score gives it no points here."
     if stock.pe_from == UNCLEAR:

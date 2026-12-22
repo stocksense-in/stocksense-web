@@ -310,6 +310,11 @@ reaction to its last 8 results (`results_reaction.py`): the move against NIFTY 5
 and 5 trading days from the last close before the market could react (a filing after
 15:30 counts from that day's close), next to year-on-year revenue and profit growth.
 
+The same command writes `data/earnings.json`: each company's profit over its last four quarters
+and whether the rest of its filings back it. `earnings.py` turns that into the P/E the API shows
+and scores when it reads the stocks (`pe_from`, `pe_to`, `pe_note`); Yahoo's P/E is the fallback.
+See decision 36.
+
 `--metrics promoter` (or any of net_margin, cagr, roe, de) switches only those metrics;
 on `--apply`, companies whose figures are over 200 days old keep their current values.
 The case for switching promoter holding first: [`docs/promoter-holding-switch-2026-11.md`](../docs/promoter-holding-switch-2026-11.md).
@@ -497,6 +502,7 @@ stocksense/
   scoring.py         the score's fixed curves + weights, and the plain-language metric guide
   blend.py           the published score: 70% versus sector peers + 30% fixed curves
   filing_metrics.py  margin, growth, ROE, D/E from quarterly filings (M1.2), promoter from patterns
+  earnings.py        the P/E from filings: export, choice against Yahoo, note
   financials.py      company financials export for the API (data/financials.json)
   holders.py         promoter holding + pledges export, trend note, pledge warning (M1.3)
   results_reaction.py  the market's move after each quarterly result, vs NIFTY 50
