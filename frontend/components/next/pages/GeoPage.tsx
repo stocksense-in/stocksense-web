@@ -138,7 +138,7 @@ function History({ study }: { study: Analogues }) {
         </div>
       </div>
       <p className="nx-prose">
-        Happened <strong>{event.occurrences} times</strong>{event.first && event.last ? ` between ${event.first.slice(0, 4)} and ${event.last.slice(0, 4)}` : ''}. {plainRule(event.rule)}
+        Happened <strong>{event.occurrences} times</strong>{event.first && event.last ? ` between ${event.first.slice(0, 4)} and ${event.last.slice(0, 4)}` : ''}. What counts: {plainRule(event.rule)}
       </p>
       {current && data === null ? <ErrorState title="This event’s history didn’t load" onRetry={() => { setDetail(null); setAttempt(n => n + 1); }}>The other events may still work.</ErrorState>
         : !data ? <SkeletonRows rows={3} what="sector results" />

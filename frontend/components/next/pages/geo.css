@@ -35,7 +35,7 @@
     .nx-change { display: inline; font-weight: 600; white-space: normal; }
   }
   /* The band here is how sure we are, not a healthy stretch, so it isn't brass. */
-  .gp-range :is(.nx-rule-band, .nx-rule-key::before) { background: var(--nx-ink-3); opacity: .55; }
+  .gp-range .nx-rule-band, .gp-range .nx-rule-key::before { background: var(--nx-ink-3); opacity: .55; }
   .gp-how { --nx-gap: var(--nx-3); p { max-width: 68ch; color: var(--nx-ink-2); text-wrap: pretty; } strong { color: var(--nx-ink); font-weight: 600; } }
 
   @media (max-width: 1023px) {

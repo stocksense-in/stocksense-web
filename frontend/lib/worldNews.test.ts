@@ -13,9 +13,11 @@ test('an event without its own words keeps the study’s label', () => {
 });
 
 test('rules lose their shorthand and keep their thresholds', () => {
-  assert.equal(plainRule('Brent up 5% or more in a day'), 'The world price of crude oil (Brent) up 5% or more in a day.');
-  assert.equal(plainRule('Share of coverage about sanctions 3σ above its 90-day norm'), 'Share of coverage about sanctions far above its average for the last 90 days (by 3 standard deviations).');
-  assert.equal(plainRule('The RBI lowers the repo rate.'), 'The RBI lowers the repo rate.');
+  assert.equal(plainRule('Brent up 5% or more in a day'), 'the world price of crude oil (Brent) up 5% or more in a day.');
+  assert.equal(plainRule('Share of coverage about sanctions 3σ above its 90-day norm'), 'share of coverage about sanctions far above its average for the last 90 days (by 3 standard deviations).');
+  assert.equal(plainRule('US 10-year yield up 0.15 points or more in a day'), 'US 10-year yield up 0.15 points or more in a day.');
+  assert.equal(plainRule('The RBI lowers the repo rate. Dates shown are the trading day before each decision: moves are measured from that close, so decision day counts'),
+    'the RBI lowers the repo rate. Moves are measured from the close before each decision, so decision day counts.');
 });
 
 test('an address opens its event and days; anything else opens the default', () => {

@@ -22,15 +22,18 @@ const WHEN: Record<string, string> = {
 
 export const eventWhen = (e: Pick<AnalogueSummary, 'code' | 'label'>): string => WHEN[e.code] ?? e.label;
 
-/** The study's rule without its shorthand. Thresholds are the study's own, never retyped here. */
+/** The study's rule without its shorthand, to follow "What counts:". Thresholds are the study's own, never retyped here. */
 export function plainRule(rule: string): string {
-  return rule
+  const r = rule
     .replace(/(\d+)σ above its (\d+)-day norm/, 'far above its average for the last $2 days (by $1 standard deviations)')
+    .replace(/Dates shown are the trading day before each decision: moves are measured from that close/, 'Moves are measured from the close before each decision')
     .replace(/^Brent\b/, 'The world price of crude oil (Brent)')
     .replace(/^USD\/INR\b/, 'The price of a US dollar in rupees')
     .replace(/^CBOE VIX\b/, 'The VIX, which tracks how big a swing US investors expect,')
     .replace(/^S&P 500\b/, 'The S&P 500, an index of large US companies,')
-    .replace(/\.$/, '') + '.';
+    .replace(/\.$/, '');
+  // Sentence case follows a colon in lower case; initials such as "US" stay as they are.
+  return `${/^[A-Z][a-z]/.test(r) ? r[0].toLowerCase() + r.slice(1) : r}.`;
 }
 
 /** The event and number of days an address asks for, or the first event and 3 days. */
