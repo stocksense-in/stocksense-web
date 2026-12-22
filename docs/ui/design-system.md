@@ -58,7 +58,7 @@ Import each from its own file; there is no index file.
 | `Dialog` | `Dialog` | `kind="sheet"` slides in from the right, or up on phones |
 | `toast()` | `Toast` | confirms something done, with an optional undo. Errors belong on the page |
 | `List`, `StockRow`, `FundRow` | `Rows` | the standard company and fund rows |
-| `LineChart`, `Sparkline` | own files | `summary` says in words what the chart shows |
+| `LineChart`, `Sparkline` | own files | `summary` says in words what the chart shows. `band` draws an expected range behind the line; `sparse` is for values at a few dates |
 | `BarChart` | own file | A `part` is drawn inside its bar (profit inside revenue); `values` prints the figure on each bar |
 | `BarList`, `MoveBars` | `BarList` | Shares of a whole; gains and losses either side of zero |
 | `Disclosure` | own file | Detail most people can skip, as a native `<details>` |
