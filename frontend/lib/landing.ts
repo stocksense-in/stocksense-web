@@ -67,5 +67,5 @@ export function whereItSits(e: Pick<Example, 'pe' | 'low' | 'high' | 'group'>): 
 /** What each thin mark on the rule is. */
 export function marksWords(e: Example): string | null {
   if (!e.marks.length) return null;
-  return `One of the largest ${e.group}${e.beyond ? ` (${e.beyond} more ${e.beyond === 1 ? 'is' : 'are'} past ${e.end})` : ''}`;
+  return `One of the largest ${e.group}${e.beyond ? `; ${e.beyond} more past ${e.end}` : ''}`;
 }

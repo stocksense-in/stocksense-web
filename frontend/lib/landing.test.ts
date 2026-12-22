@@ -11,7 +11,7 @@ test('the example reads one company against its group', () => {
   const e = readExample('Infosys', 'INFY', rows, guide())!;
   assert.deepEqual([e.pe, e.low, e.high, e.end, e.beyond], [14.63, 14.99, 42.59, 60, 1]);
   assert.deepEqual(e.marks, [14.63, 17.8]);
-  assert.equal(marksWords(e), 'One of the largest IT Services companies (1 more is past 60)');
+  assert.equal(marksWords(e), 'One of the largest IT Services companies; 1 more past 60');
 });
 
 test('no example without a P/E, a range or an answer', () => {

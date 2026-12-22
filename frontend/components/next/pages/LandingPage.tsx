@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { LESSONS, totalMinutes } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
-import { plan, RATES, type Goal } from '@/lib/goals';
+import { INFLATION, plan, RATES, type Goal } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
 import { useHoldings } from '@/lib/holdingsStore';
 import { inWords } from '@/lib/inr';
@@ -104,6 +104,9 @@ function Top() {
   );
 }
 
+/** Lessons named on a phone, where the list would push everything else down. */
+const SHOWN = 4;
+
 const DEPOSIT: Goal = { id: 0, kind: 'house', name: 'Home down payment', target: 1_000_000, years: 10, saved: 0 };
 
 function Ways() {
@@ -118,7 +121,7 @@ function Ways() {
           <h3><Link href={PATHS.course}>Learn the basics in {totalMinutes} minutes</Link></h3>
           <p>{LESSONS.length} short lessons, each with a quiz. Stop anywhere and carry on later.</p>
         </div>
-        <ol>{LESSONS.map(l => <li key={l.id} style={{ flexGrow: l.minutes }}><span>{l.title}</span> <small>{l.minutes} min</small></li>)}</ol>
+        <ol>{LESSONS.map((l, i) => <li key={l.id} data-more={i >= SHOWN || undefined} style={{ flexGrow: l.minutes }}><span>{l.title}</span> <small>{l.minutes} min</small></li>)}<li className="lp-rest">and {LESSONS.length - SHOWN} more</li></ol>
       </div>
       <div className="lp-pair">
         <div>
@@ -130,7 +133,7 @@ function Ways() {
             { label: 'To put aside each month', value: nearest(p.sip) },
             { label: 'If returns are 2 points lower', value: nearest(p.sipIfLower) },
           ]} />
-          <p className="nx-note">A worked example, not a promise: prices rising 6% a year, shares returning {Math.round(RATES.equity * 100)}% and bonds {Math.round(RATES.debt * 100)}%.</p>
+          <p className="nx-note">Worked example: prices rising {Math.round(INFLATION * 100)}% a year, shares returning {Math.round(RATES.equity * 100)}% and bonds {Math.round(RATES.debt * 100)}%.</p>
         </div>
         <div>
           <h3><Link href={PATHS.paper}>Practise with virtual money</Link></h3>
@@ -140,7 +143,7 @@ function Ways() {
             { label: 'Charges to buy ₹10,000 of shares', value: <Price value={charges('BUY', FIRST_ORDER).total} /> },
             { label: 'Charges to sell them', value: <Price value={charges('SELL', FIRST_ORDER).total} /> },
           ]} />
-          <p className="nx-note">Taxes, exchange and depository charges, as on a real delivery trade. Your broker’s own fee, if any, is extra.</p>
+          <p className="nx-note">The taxes and fees of a real trade. Your broker’s own fee, if any, is extra.</p>
         </div>
       </div>
     </section>

@@ -82,7 +82,9 @@ The search box opens from anywhere with `openSearch()` (`components/next/shell/S
 Don't edit the classic components or `globals.css`: the switch back has to bring back exactly what was there
 (tag `ui-classic-2026-12-22`).
 
-The landing page (`/`) and `/login` still show classic in both interfaces.
+The landing page (`/`) sits outside the shell and isn't in `PAGES`: `app/page.tsx` shows `pages/LandingPage.tsx` in the
+new look and the classic landing in the classic one. It brings its own header and footer, and carries
+`data-shell="next"` so that it stays hidden until it matches the saved choice. `/login` still shows classic in both.
 
 ### The two reference pages
 
