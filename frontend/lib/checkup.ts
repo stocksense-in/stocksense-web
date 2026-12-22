@@ -535,7 +535,7 @@ export function allChecks(o: {
     out.push({
       id: `stock-${s.id}`, level: n ? 'watch' : 'ok', holding: s.id,
       title: n ? `${label(s.id)} misses ${n} of ${s.judged} checks` : `${label(s.id)} misses none of its ${s.judged} checks`,
-      reason: n ? `${s.failed[0].question}${n > 1 ? ` And ${n - 1} more.` : ''} Ideally none.` : 'None is what to look for.',
+      reason: n ? `${s.failed[0].question.replace(/[^?.]$/, '$&.')}${n > 1 ? ` And ${n - 1} more.` : ''} Ideally none.` : 'None is what to look for.',
       range: 'These are the seven questions StockSense asks before anyone buys a share. Ideally none are missed. A miss is a question to look into, not a verdict on the company.',
       usually: 'People usually read up on the missed check first, and hold off adding more until they understand it.',
     });

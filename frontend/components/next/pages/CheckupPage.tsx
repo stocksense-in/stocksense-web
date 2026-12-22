@@ -2,7 +2,7 @@
 // What someone already owns: what it is worth, the few things worth a look, each holding, and how it is
 // spread. Rules and wording of the findings are in lib/checkup.ts. The list stays in this browser.
 import Link from 'next/link';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   allChecks, assetMix, emptyHoldings, type Finding, findings, fundSplit, hasVirtual, HORIZON_YEARS, importPaper, judgesSpread, LIMITS, mixGap, removeHolding, type Row, rows,
   sectorShares, setComplete, SPREAD_FROM, totals,
@@ -44,7 +44,11 @@ function sorted(rs: Row[], by: Sort): Row[] {
   return [...rs].sort((a, b) => (v(a) === v(b) ? 0 : v(b) - v(a)));
 }
 
+/** False in the server's HTML, where the saved list can't be known: someone with holdings shouldn't see "add your first" flash by. */
+const useRead = () => useSyncExternalStore(() => () => {}, () => true, () => false);
+
 export function CheckupPage() {
+  const read = useRead();
   const { state, update, clear, current } = useHoldings();
   const { portfolio } = usePaperPortfolio();
   const { profile } = useProfile();
@@ -93,7 +97,7 @@ export function CheckupPage() {
     <>
       <PageHeader title="What I own" sub={empty ? undefined : `${asOf ? `Share prices: ${asOf}. ` : ''}Saved only in this browser.`}
         action={empty ? undefined : <span className="cu-desk"><Button variant="primary" icon="plus" onClick={() => add()}>Add a holding</Button></span>} />
-      {empty ? <Empty add={() => add()} /> : (
+      {!read ? <Card><SkeletonRows rows={5} what="your list" /></Card> : empty ? <Empty add={() => add()} /> : (
         <div className="nx-stack cu">
           {c.failed && !c.pricing ? <Card><ErrorState title="We couldn’t load prices" onRetry={c.retry}>Your list is safe in this browser. Check your connection and try again.</ErrorState></Card> : null}
           <Card className="cu-worth" aria-label="Worth now">
