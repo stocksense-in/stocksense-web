@@ -26,15 +26,15 @@ test('a share is given only as firmly as the filing gives it', () => {
   const stock = { industry: 'Conglomerates' };
   assert.equal(shareWords({ share: 24, near: false, stock, evidence: [ev('share', 'Annual report 2025-26, page 132')] }).main, 'At least 24% of sales');
   assert.equal(shareWords({ share: 81.5, near: true, stock, evidence: [ev('share', 'Earnings call, page 7')] }).main, 'About 82% of sales');
-  assert.equal(shareWords({ share: null, near: false, stock, evidence: [] }).sub, 'Probably a side business. Its main industry: Conglomerates');
-  assert.equal(shareWords({ share: null, near: true, stock: { industry: 'Railroads' }, evidence: [] }).sub, 'Its main industry is close to this: Railroads');
-  assert.equal(shareWords({ share: null, near: false, stock: { industry: null }, evidence: [] }).sub, 'It may be a side business');
+  assert.equal(shareWords({ share: null, near: false, stock, evidence: [] }).sub, 'This may be only a part of what it does. Its industry: Conglomerates');
+  assert.equal(shareWords({ share: null, near: true, stock: { industry: 'Railroads' }, evidence: [] }).sub, 'Its industry is close to this: Railroads');
+  assert.equal(shareWords({ share: null, near: false, stock: { industry: null }, evidence: [] }).sub, 'This may be only a part of what it does');
 });
 
 test('old evidence says so', () => {
   assert.equal(filedOn('2024-03-19'), '19 Mar 2024');
   assert.equal(oldNews('2026-03-19', '2026-12-22'), null);
-  assert.match(oldNews('2024-03-19', '2026-12-22')!, /^Nothing newer than 19 Mar 2024/);
+  assert.match(oldNews('2024-03-19', '2026-12-22')!, /^The newest filing that shows this is from 19 Mar 2024/);
 });
 
 test('the price of a theme is read against the market, with the count', () => {
