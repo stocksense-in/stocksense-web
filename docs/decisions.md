@@ -201,3 +201,18 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Careful with:** a safety sale waits when the ex-dates don't load, or when a business was split off and its value can't be
   worked out. Better a late safety sale than a false one.
 - **Limits:** dividends arrive on the ex-date (really weeks later) and before tax. Rights issues aren't offered.
+
+### A first real order, rehearsed, on a made-up market with stated rules
+- **Chosen:** `/first-order` shows a plain broker's order screen for a real company at its real last price. Everyone else's
+  orders and the rest of the day are made up by fixed rules that the page states. People pick the market (busy, quiet, evening,
+  at its daily limit) and the order; the page plays it out, then gives the contract note, the break-even price and the same order
+  placed other ways. A list for real money is kept in the browser.
+- **Other options:** screenshots of real brokers' apps; real market depth; random days; or adding order types to Practice.
+- **Why:** real screens change and would look like an endorsement, and we have no depth data. Random days can't be tested or
+  explained. Practice is for holding shares over weeks, and filling at the last price keeps it simple.
+- **Careful with:** rising and falling days are mirror images and take turns, so no choice always wins. Nothing warns against a
+  choice before it is made. A quiet market is something people switch on, never a claim about the company.
+- **Changed for this:** the beginner's path has a sixth step after practice, in the new look only. People who had finished all five
+  see one more.
+- **Limits:** no brokerage, no broker's fee for selling intraday shares, and no closing auction in the rehearsal. Pay later is
+  explained, not offered.

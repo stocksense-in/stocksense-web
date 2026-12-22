@@ -108,7 +108,9 @@ test('an evening order meets the opening price, not the one on the screen', () =
   assert.equal(extra(up), 53.6);
   assert.ok(extra(play(1115, 'evening', 'down', market(8))) < 0);
   // A limit at last evening's price isn't dragged up by the opening.
-  assert.equal(play(1115, 'evening', 'up', limit(8, 1115)).bought[0].price, 1115);
+  const held = play(1115, 'evening', 'up', limit(8, 1115));
+  assert.equal(held.bought[0].price, 1115);
+  assert.match(verdict('evening', limit(8, 1115), held).text[0], /opened at ₹1,121\.70, above your ₹1,115.*By 1:00 pm/);
   assert.equal(play(1115, 'evening', 'up', limit(8, 1130)).bought[0].price, 1121.7);
 });
 

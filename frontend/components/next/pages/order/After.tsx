@@ -14,7 +14,7 @@ import { paise } from '../practice/money';
 import { Rehearsal } from './parts';
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
-const against = (o: Outcome) => { const x = extra(o); return !o.bought.length ? 'Nothing bought' : x === 0 ? 'The same' : `${inr(Math.abs(x))} ${x > 0 ? 'more' : 'less'}`; };
+const against = (o: Outcome) => { const x = extra(o); return !o.bought.length ? '–' : x === 0 ? 'none' : `${inr(Math.abs(x))}${x > 0 ? '' : ' less'}`; };
 
 /** What happened and why, the papers that follow, and the same order placed other ways. */
 export function After({ game, ticket: t, onAgain, onOtherDay }: { game: Game; ticket: Ticket; onAgain: () => void; onOtherDay: () => void }) {
@@ -32,16 +32,16 @@ export function After({ game, ticket: t, onAgain, onOtherDay }: { game: Game; ti
       {got ? (t.product === 'delivery' ? <Delivered game={game} o={o} got={got} /> : <SameDay game={game} o={o} got={got} />) : null}
 
       <Card>
-        <SectionHeader title="The same order, placed other ways" sub={`On the same made-up day, for ${shares(t.qty)}. Against paying the last price for each share you got.`} />
+        <SectionHeader title="The same order, placed other ways" sub={`On the same made-up day, for ${shares(t.qty)}. Extra cost is what you paid beyond the last price.`} />
         <Table<Way> caption="The same order placed other ways" rows={ways(game.base, game.scene, game.day, t)} rowKey={w => w.id} current={w => w.yours} columns={[
           { key: 'way', label: 'Order', cell: w => <>{w.label}{w.yours ? <small className="fo-yours"> (yours)</small> : null}</> },
-          { key: 'got', label: 'Shares bought', num: true, cell: w => count(w.outcome.bought).toLocaleString('en-IN') },
-          { key: 'avg', label: 'Average price', num: true, cell: w => (w.outcome.bought.length ? inr(r2(average(w.outcome.bought)!)) : '–') },
-          { key: 'extra', label: 'Against the last price', num: true, cell: w => against(w.outcome) },
+          { key: 'got', label: 'Bought', num: true, cell: w => count(w.outcome.bought).toLocaleString('en-IN') },
+          { key: 'avg', label: 'Average', num: true, cell: w => (w.outcome.bought.length ? inr(r2(average(w.outcome.bought)!)) : '–') },
+          { key: 'extra', label: 'Extra cost', num: true, cell: w => against(w.outcome) },
         ]} />
         <p className="nx-note fo-under">One made-up day proves nothing about the next. What stays true: a market order decides that you buy, a limit decides what you pay.</p>
         <div className="fo-next">
-          <Button onClick={onOtherDay}>Same order, on a day it {game.day === 'up' ? 'falls' : 'rises'}</Button>
+          {game.scene === 'limit' ? null : <Button onClick={onOtherDay}>Same order, on a day it {game.day === 'up' ? 'falls' : 'rises'}</Button>}
           <Button onClick={onAgain}>Try a different market</Button>
         </div>
       </Card>

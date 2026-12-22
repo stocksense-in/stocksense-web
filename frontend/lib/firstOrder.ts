@@ -257,7 +257,7 @@ export function verdict(scene: Scene, t: Ticket, o: Outcome): Verdict {
   } else {
     const waited = o.bought.some(f => !o.first.includes(f));
     title = waited ? 'Your order waited, then bought at your price' : 'You bought at your limit or better';
-    text.push(waited ? `Nobody was selling ${o.first.length ? 'enough ' : ''}at ${inr(t.limit!)} when you pressed Buy. By ${o.bought[o.bought.length - 1].at} sellers had come down to it.`
+    text.push(waited ? `${o.open !== null ? `The share opened at ${inr(o.open)}, above your ${inr(t.limit!)}, so nothing was bought then.` : `Nobody was selling ${o.first.length ? 'enough ' : ''}at ${inr(t.limit!)} when you pressed Buy.`} By ${o.bought[o.bought.length - 1].at} sellers had come down to it.`
       : `${o.open !== null ? `The share opened at ${inr(o.open)}, inside your limit of ${inr(t.limit!)}, so you paid the opening price.` : `Sellers were asking ${inr(o.first[0].price)}${o.first.length > 1 ? ' and up' : ''}, inside your limit of ${inr(t.limit!)}, so it filled at once.`}`);
     text.push(`In all it cost ${against} at the last price on the screen. ${waited && o.close < t.limit! ? `The share then kept falling, to ${inr(o.close)}: a low limit fills when the price is coming down.` : 'A limit doesn’t promise a purchase, but it does promise the most you’ll pay.'}`);
   }

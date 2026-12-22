@@ -36,6 +36,36 @@ lesson and the two SME notes on the IPO page.
 **Left out because we couldn't confirm it:** how a switch from a regular to a direct plan is taxed (the lesson says to ask),
 typical exit loads (the 1% is an example), how often AMFI redraws the size lists, and registration number prefixes.
 
+## Your first real order (`/first-order`)
+
+Checked on 22 December 2026. The page's list for real money, its order screen and "When the market is open" rest on these.
+
+| Where | What it says | Source | How |
+|---|---|---|---|
+| Market hours | Orders collected 9:00–9:15 am and matched at one price, since 7 Sept 2026 | SEBI circular HO/47/11/11(3)2025-MRD-POD2/I/2765/2026, 16 Jan 2026, para 5: https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1768576287344.pdf | Read |
+| Market hours | Continuous trading to 3:30 pm, then a closing auction to 3:40 pm, since 7 Dec 2026 | SEBI circular HO/47/11/11(3)2025-MRD-POD2/I/23843/2026, 15 Oct 2026, paras 4.2 and 6: https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792079571420.pdf | Read |
+| Market hours | The auction is only for shares that have derivatives | The January circular, para 4.1 | Read |
+| Order screen | Price steps: 1 paisa under ₹250, 5 to ₹1,000, 10 to ₹5,000, 50 to ₹10,000, ₹1 to ₹20,000 and ₹5 above, since 15 Apr 2025 | NSE circular CMTR67133, 13 Mar 2025: https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf | Search text |
+| Order screen | Daily limits of 2%, 5%, 10% and 20%; shares with derivatives have a moving 10% band instead | NSE, *Price Bands*: https://www.nseindia.com/static/products-services/equity-market-price-bands | Search text |
+| Order screen | Pay later (MTF): you pay a margin and the broker lends the rest; the shares are pledged | SEBI, *FAQs on Stock Broker*, Sept 2024, Q22: https://www.sebi.gov.in/sebi_data/faqfiles/sep-2024/1727418208774.pdf; pledge from NSE's MTF FAQ | Read; pledge search text |
+| Order screen | The broker sells intraday shares before the close, at a time it sets, often for a fee | Brokers' help pages (3:10 to 3:25 pm). No rule sets the time, so 3:15 pm is the rehearsal's own | Search text |
+| Charges | Same-day trades: STT 0.025% on the sale only | NSE, *SEBI Turnover Fees, STT and Other Levies*: https://www.nseindia.com/static/invest/first-time-investor-sebi-turnover-fees-stt-other-levies | Search text |
+| Charges | Same-day trades: stamp duty 0.003%, paid by the buyer | NSE, *Stamp duty charges*: https://www.nseindia.com/static/invest/first-time-investor-stamp-duty-charges-taxes | Search text |
+| After buying | Contract note within 24 hours; a list of charges when the account is opened; messages from the exchange on days you trade | SEBI, *FAQs on Stock Broker*, Q17, Q20 and Q23 | Read |
+| After buying | Shares go straight to the buyer's own demat account | SEBI's direct payout rule, as given in NSE and CDSL circulars, 2024–25 | Search text |
+| Real money | SEBI's list of registered brokers | https://www.sebi.gov.in/sebiweb/other/OtherAction.do?doRecognised=yes | Read |
+| Real money | Up to three nominees; a new single account needs one or a signed opt-out, since 1 Sept 2026 | SEBI circular SEBI/HO/OIAE/OIAE_IAD-3/P/CIR/2026/12676, June 2026, paras 4, 5 and 13: https://www.sebi.gov.in/sebi_data/attachdocs/jun-2026/1780397706130.pdf | Read |
+| Real money | Two proofs at every login | NSE circulars COMP/52623 (June 2022) and COMP/68635 (June 2025) | Search text |
+| Real money | Money only from the client's own bank account, never cash | SEBI circulars as quoted in its orders; SEBI, *Do's and Don'ts*: https://investor.sebi.gov.in/securities-dos_and_donts.html | Search text; no cash read |
+| Real money | SEBI Check looks up a UPI ID or bank account | https://siportal.sebi.gov.in/intermediary/sebi-check, described on sebi.gov.in | Search text |
+| Real money | Never share a password or OTP; brokers may not offer fixed or guaranteed returns | SEBI, *FAQs on Stock Broker*, Q23 (l), (o), (p) | Read |
+
+**Not promised on the page:** a message from CDSL or NSDL when shares arrive. CDSL's current papers promise one for every debit, not for every
+credit, so the list says to log in and look.
+
+**Watch these.** From 8 February 2027 hidden-quantity orders carry into the closing auction too; nothing on the page changes. When the auction
+reaches shares without derivatives, change "When the market is open".
+
 ## Your first trade
 
 Only the tax lesson was checked again. Its rates, the 12-month line, the ₹1.25 lakh exemption and the eight-year carry-forward (s. 111)
