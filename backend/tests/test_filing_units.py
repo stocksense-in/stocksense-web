@@ -5,7 +5,7 @@ from datetime import date
 import pandas as pd
 import pytest
 
-from stocksense import filing_units, financials
+from stocksense import filing_metrics, filing_units, financials
 from stocksense.jobs import ingest_results
 
 ENDS = [date(y, m, d) for y in range(2015, 2025) for m, d in ((3, 31), (6, 30), (9, 30), (12, 31))]
@@ -111,9 +111,19 @@ def test_near_zero_eps_says_nothing():
     assert fixes(filing_units.correct(df), 5) == {}
 
 
-def test_profit_no_single_power_explains_is_suspect():
+def test_a_sliver_of_a_profit_is_left_blank_and_the_rest_kept():
     df = filings()
     df.loc[5, "net_profit"] = 0.4  # EPS and the sums both say about 17
+    out = ingest_results.clean(df)
+    assert out["corrections"].iloc[5] == "" and out["doubtful"].iloc[5] == "net_profit" and not out["suspect"].any()
+    assert filing_units.usable(out)["net_profit"].isna().tolist() == [i == 5 for i in range(12)]
+    ttm = filing_metrics.trailing_twelve_months(out)
+    assert ttm["revenue"].notna().sum() == 9 and ttm["net_profit"].notna().sum() == 5
+
+
+def test_a_whole_filing_no_single_power_explains_is_suspect():
+    df = filings()
+    df.loc[5, STATEMENT] *= 40
     out = ingest_results.clean(df)
     assert out["corrections"].iloc[5] == "" and out["suspect"].tolist() == [i == 5 for i in range(12)]
 

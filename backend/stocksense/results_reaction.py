@@ -16,6 +16,8 @@ from datetime import datetime, time
 
 import pandas as pd
 
+from . import filing_units
+
 MARKET_CLOSE = time(15, 30)
 HORIZONS = (1, 5)
 BIG_MOVE = 5.0  # % excess move that counts as a strong reaction
@@ -56,7 +58,7 @@ def reactions(results: pd.DataFrame, prices: pd.DataFrame, index: pd.DataFrame) 
     """One row per company and quarter: filing time, YoY growth, and the move after filing.
 
     `prices`: date, symbol, close (adjusted). `index`: date, close (NIFTY 50)."""
-    df = results.copy()
+    df = filing_units.usable(results).copy()
     df["period_end"] = pd.to_datetime(df["period_end"])
     if "suspect" in df:
         df = df[~df["suspect"].fillna(False).astype(bool)]

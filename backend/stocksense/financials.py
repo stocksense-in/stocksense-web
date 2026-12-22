@@ -20,6 +20,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import filing_metrics
+from . import filing_units
 from . import results_reaction
 from .config import DATA_DIR
 
@@ -75,22 +76,15 @@ def margin_note(entry: dict | None) -> str | None:
     return text
 
 
-def _doubtful(rows: pd.DataFrame) -> list[list[str]]:
-    """Per filing, the figures that don't fit the rest of it and couldn't be put right (filing_units)."""
-    if "doubtful" not in rows:
-        return [[]] * len(rows)
-    return [str(d).split(";") if pd.notna(d) else [] for d in rows["doubtful"]]
-
-
 def company(rows: pd.DataFrame, latest: dict) -> dict:
     """One company's published financials, on the basis its latest metrics use."""
     basis = bool(latest["consolidated"])
     q = rows[rows["consolidated"] == basis].sort_values("period_end")
     quarters = [{"period_end": r.period_end.isoformat(), "revenue": _num(r.net_revenue),
-                 "net_profit": _num(r.net_profit), "eps": None if "eps" in doubtful else _num(r.eps, 2),
+                 "net_profit": _num(r.net_profit), "eps": _num(r.eps, 2),
                  "margin_pct": _num(100 * r.net_profit / r.net_revenue) if r.net_revenue and r.net_revenue > 0
                  and pd.notna(r.net_profit) else None}
-                for r, doubtful in zip(q.tail(QUARTERS).itertuples(), _doubtful(q.tail(QUARTERS)))]
+                for r in q.tail(QUARTERS).itertuples()]
     q = q.assign(fy=q["period_end"].map(_fiscal_year))
     years = []
     for fy, g in q.groupby("fy"):
@@ -124,7 +118,7 @@ def _reaction_rows(reactions: pd.DataFrame | None, symbol: str) -> list[dict]:
 
 
 def build(df: pd.DataFrame, today: date | None = None, reactions: pd.DataFrame | None = None) -> dict:
-    df = df.copy()
+    df = filing_units.usable(df).copy()
     df["period_end"] = pd.to_datetime(df["period_end"]).dt.date
     if "suspect" in df:
         df = df[~df["suspect"].fillna(False).astype(bool)]
