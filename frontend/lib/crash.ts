@@ -175,11 +175,8 @@ export function monthsText(n: number): string {
   if (n < 12) return many(n, 'month');
   return many(Math.floor(n / 12), 'year') + (n % 12 ? ` ${many(n % 12, 'month')}` : '');
 }
-/** Whole months between two dates. */
-export function monthsBetween(a: string, b: string): number {
-  const [y1, m1, d1] = a.split('-').map(Number), [y2, m2, d2] = b.split('-').map(Number);
-  return (y2 - y1) * 12 + m2 - m1 - (d2 < d1 ? 1 : 0);
-}
+/** Months between two dates, to the nearest one. */
+export const monthsBetween = (a: string, b: string): number => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000 / 30.44);
 
 const every = (ep: CrashEpisode): [n: number, unit: string] => {
   const m = /^(\d+) (week|month)/.exec(ep.every);
@@ -224,7 +221,7 @@ export function story(ep: CrashEpisode): string[] {
   const change = ep.steps[ep.steps.length - 1].close / ep.steps[0].close - 1;
   const fall = `From its high on ${fullDate(f.high_date)} it fell ${fell(f.pct)}, to its lowest close before your last day, on ${fullDate(f.low_date)}.`;
   const last = `On your last day, ${fullDate(ep.end)}, it stood ${fell(change)} ${change < 0 ? 'below' : 'above'} where you started.`;
-  const back = f.back_date ? `It first closed above that high again on ${fullDate(f.back_date)}, ${gap} after it.` : 'It hasn’t closed above that high since.';
+  const back = f.back_date ? `It first closed above that high again on ${fullDate(f.back_date)}, about ${gap} later.` : 'It hasn’t closed above that high since.';
   if (f.back_date && f.back_date <= ep.end) return [fall, back, last];
   return [fall, last, ...(ep.path.some(([d, c]) => d > ep.end && c < f.low) ? ['After that it went lower still.'] : []), back];
 }

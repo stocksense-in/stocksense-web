@@ -116,7 +116,8 @@ test('time in words', () => {
   assert.equal(elapsed(made([1, 1, 1], { every: '2 weeks' }), 5), '10 weeks');
   assert.equal(elapsed(made([1, 1, 1], { every: '3 months' }), 9), '2 years 3 months');
   assert.equal(monthsText(12), '1 year');
-  assert.equal(monthsBetween('2018-01-15', '2021-05-10'), 39);
+  assert.equal(monthsBetween('2018-01-15', '2021-05-10'), 40);
+  assert.equal(monthsBetween('2020-01-14', '2020-11-09'), 10); // five days short of ten months
 });
 
 test('saved games survive a reload, and damaged ones are dropped', () => {
