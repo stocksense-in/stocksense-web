@@ -4,8 +4,9 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { addGoal, categories, fundInOrder, INFLATION, KINDS, LOWER_BY, MAX_GOALS, monthlySip, plan, RATES, removeGoal, updateGoal, type Goal, type GoalKind, type Risk } from '@/lib/goals';
+import { addGoal, categories, fundInOrder, INFLATION, KINDS, LOWER_BY, MAX_GOALS, monthlySip, plan, PLANNER, RATES, removeGoal, updateGoal, type Goal, type GoalKind, type Risk } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
+import { inShort, monthsBetween, today } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
 import { apportion, type Asset } from '@/lib/invest';
 import { PATHS } from '@/lib/nav';
@@ -20,6 +21,8 @@ import { Input, RupeeInput } from '../ui/Field';
 import { Icon } from '../ui/Icon';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
+import { StartSheet, type Followed } from './goals/FollowSheets';
+import { Following } from './goals/Following';
 import { SipOutcomes } from './goals/SipOutcomes';
 import { FundSheet } from './plan/FundSheet';
 import { RiskSheet } from './plan/RiskSheet';
@@ -29,7 +32,7 @@ import './goals.css';
 type Panel = 'add' | 'budget' | 'risk' | 'order' | null;
 const MOST = 1e11;
 const nameOf = (g: Goal) => g.name.trim() || (KINDS.find(k => k.id === g.kind)?.label ?? 'Goal');
-const byYear = (g: Goal) => new Date().getFullYear() + g.years;
+const byYear = (g: Goal) => (g.track ? Number(g.track.by.slice(0, 4)) : new Date().getFullYear() + g.years);
 /** A cost years away isn't known to the rupee. */
 const about = (v: number) => rupees(Math.round(v / (v >= 100_000 ? 1000 : 100)) * (v >= 100_000 ? 1000 : 100));
 const sipText = (sip: number) => (sip > 0 ? `${rupees(sip)} a month` : 'Nothing more needed');
@@ -45,7 +48,9 @@ export function GoalsPage() {
 
   const goals = state?.goals ?? [];
   const risk: Risk = profile?.risk ?? 'moderate';
-  const sips = goals.map(g => monthlySip(plan(g, risk).sip));
+  const day = today();
+  // A goal being followed asks for what its own plan does, until its date.
+  const sips = goals.map(g => (g.track ? (day >= g.track.by ? 0 : g.track.sip) : monthlySip(plan(g, risk).sip)));
   const total = sips.reduce((a, v) => a + v, 0);
   const budget = state?.monthlyBudget ?? null;
   const over = budget !== null && total > budget;
@@ -61,7 +66,14 @@ export function GoalsPage() {
     setPanel(null);
     focusOn(`goal-${before.nextId}`);
   };
-  const editor = open ? (
+  const editor = open?.track ? (
+    <div className="gl-edit" key={`${open.id}-followed`}>
+      {wide ? <h2>{nameOf(open)}</h2> : null}
+      <Following goal={open as Followed} risk={risk} state={state!} current={current} update={update} />
+      <Input label="Name" value={open.name} maxLength={60} onChange={e => update(updateGoal(current(), open.id, { name: e.target.value }))} />
+      <div><Button variant="quiet" size="sm" icon="close" onClick={() => setRemoving(open)}>Remove this goal</Button></div>
+    </div>
+  ) : open ? (
     <Editor key={open.id} goal={open} risk={risk} wide={wide} onChange={patch => update(updateGoal(current(), open.id, patch))} onRemove={() => setRemoving(open)} />
   ) : null;
 
@@ -92,7 +104,7 @@ export function GoalsPage() {
                     <li key={g.id} data-on={(wide && on) || undefined}>
                       <button type="button" id={`goal-${g.id}`} className="gl-goal" aria-expanded={wide ? undefined : on} aria-current={wide && on ? 'true' : undefined} onClick={() => setPicked(!wide && on ? null : g.id)}>
                         <span className="gl-name">{nameOf(g)}</span><span className="gl-by">by {byYear(g)}</span>
-                        <span className="nx-num gl-sip-of">{sipText(sips[i])}</span><Icon name={wide ? 'chevron-right' : 'chevron-down'} size={18} />
+                        <span className="nx-num gl-sip-of">{sipText(sips[i])}{g.track ? <small>{inShort(g, day, PLANNER)}</small> : null}</span><Icon name={wide ? 'chevron-right' : 'chevron-down'} size={18} />
                       </button>
                       {!wide && on ? editor : null}
                     </li>
@@ -130,7 +142,7 @@ export function GoalsPage() {
           <div>
             <h3>How far {rupees(budget ?? 0)} a month goes</h3>
             <ul className="nx-list gl-order">
-              {fundInOrder(goals, sips, budget ?? 0).map(({ goal, need, gets }) => (
+              {fundInOrder(goals.map(g => (g.track ? { ...g, years: monthsBetween(day, g.track.by) / 12 } : g)), sips, budget ?? 0).map(({ goal, need, gets }) => (
                 <li key={goal.id}><span className="gl-name">{nameOf(goal)}<small>{need === 0 ? 'Nothing more needed' : gets === need ? 'Covered in full' : gets > 0 ? `${rupees(need - gets)} short` : `Waits for its ${rupees(need)}`}</small></span><strong className="nx-num">{rupees(gets)}</strong></li>
               ))}
             </ul>
@@ -178,6 +190,7 @@ function BudgetSheet({ open, onClose, budget, onSave }: { open: boolean; onClose
 function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk: Risk; wide: boolean; onChange: (patch: Partial<Goal>) => void; onRemove: () => void }) {
   const [bad, setBad] = useState(g.target <= 0);
   const [sheet, setSheet] = useState<Asset | null>(null);
+  const [starting, setStarting] = useState(false);
   const p = plan(g, risk);
   const sip = monthlySip(p.sip);
   const cats = categories(g.years, risk, g.kind);
@@ -220,7 +233,14 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
           </div>
         ) : null}
       </div>
+      {bad ? null : (
+        <div className="gl-follow">
+          <div><h3>Started, or about to?</h3><p>Follow this goal and see each month whether you’re on course.</p></div>
+          <Button icon="target" aria-haspopup="dialog" onClick={() => setStarting(true)}>Follow this goal</Button>
+        </div>
+      )}
       {g.kind === 'other' ? null : name}
+      {starting ? <StartSheet goal={g} risk={risk} onClose={() => setStarting(false)} onSave={track => { onChange({ track }); toast('Following this goal'); focusOn(`gf-${g.id}`); }} /> : null}
       <div><Button variant="quiet" size="sm" icon="close" onClick={onRemove}>Remove this goal</Button></div>
       <p className="nx-sr" role="status">{said}</p>
       <FundSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet ? ASSET[sheet].name : ''}

@@ -406,6 +406,8 @@
   .nx-chart-ref { stroke: var(--nx-ink-3); stroke-width: 1.5; stroke-dasharray: 6 4; }
   .nx-chart .nx-chart-reflabel { fill: var(--nx-ink-2); stroke: var(--nx-surface); stroke-width: 5; paint-order: stroke; stroke-linejoin: round; }
   .nx-chart-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .nx-chart-band { fill: var(--nx-brass-tint); }
+  .nx-chart-edge { fill: none; stroke: var(--nx-brass); stroke-width: 1.5; stroke-dasharray: 2 3; }
   .nx-chart-cross { stroke: var(--nx-ink-3); stroke-width: 1; }
   .nx-chart-zero { stroke: var(--nx-line-strong); stroke-width: 1; }
   .nx-chart .nx-chart-value { fill: var(--nx-ink); font-weight: 600; }
@@ -427,6 +429,7 @@
     i { width: 12px; height: 2px; border-radius: 1px; flex-shrink: 0; }
   }
   .nx-legend { display: flex; flex-wrap: wrap; gap: var(--nx-1) var(--nx-4); font-size: var(--nx-t-sm); color: var(--nx-ink-2); span { display: inline-flex; align-items: center; gap: 6px; } i { width: 14px; height: 3px; border-radius: 2px; } i[data-box] { width: 10px; height: 10px; } }
+  :is(.nx-legend, .nx-chart-tip) i[data-band] { width: 14px; height: 10px; border: 1px dashed var(--nx-brass); border-radius: 2px; background: var(--nx-brass-tint); }
 
   /* ── phones ───────────────────────────────────────────────────────────── */
   @media (max-width: 767px) {
