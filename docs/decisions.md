@@ -202,15 +202,15 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   worked out. Better a late safety sale than a false one.
 - **Limits:** dividends arrive on the ex-date (really weeks later) and before tax. Rights issues aren't offered.
 
-### Goals are followed, against the plan they started with
+### 24. Goals are followed, against the plan they started with
 - **Chosen:** starting a goal keeps its plan. Each update is one line (day, put in, worth), and the page says ahead, on course or
   behind, splits the gap into what was put in and what the market did, and shows what would close it.
 - **What counts as on course:** between the path at the planning rates and the path with returns 2% a year lower, give or take one
   monthly payment. Under 60 days it is too early to tell.
-- **The path follows the planned mix down to bonds**, so following asks for 3 to 12% more a month than the goal's card, which uses
-  today's mix until the end. With one flat rate, someone doing everything right would drift behind in the last years. The card keeps its figure
-  because the classic page and An amount use it too; the start sheet explains the difference. *Needs the owner:* whether
-  `plan()` should count the move to bonds everywhere.
+- **Every plan now counts the move from shares to bonds as the date nears**, on the goal cards, An amount, the front page and both
+  looks. They used today's mix until the end, which asked for 3 to 12% too little a month on the starting goals: someone doing everything right
+  would have drifted behind in the last years. Goals already saved show a slightly higher monthly figure. The other option, keeping the
+  old figure and explaining the difference when someone starts following, would have shown two answers to one question.
 - **Other options:** compare with the target in a straight line, which calls every early year a failure; update the value by itself
   from Check-up, which can't know what was put in; or send reminders.
 - **Why:** a goal nobody looks at again teaches nothing, and a beginner who reads a fall as a mistake sells. Keeping the two causes apart

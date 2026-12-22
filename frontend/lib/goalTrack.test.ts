@@ -7,7 +7,7 @@ import {
   addMonths, changedElsewhere, claim, course, enough, glide, headline, held, latest, monthsBetween, options, ownerOf, path, plannedPut, realHoldings,
   reasons, replan, staleFor, start, sureness, today, willCost,
 } from './goalTrack.ts';
-import { addGoal, emptyState, futureCost, mixRate, parse, plan, PLANNER as P, updateGoal, type Goal, type GoalKind, type Track } from './goals.ts';
+import { addGoal, emptyState, futureCost, mixRate, monthlySip, parse, plan, PLANNER as P, updateGoal, type Goal, type GoalKind, type Track } from './goals.ts';
 
 const close = (a: number, b: number, tol = 1) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
 const money = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`;
@@ -44,15 +44,14 @@ test('a two-year plan, worked by hand', () => {
   assert.equal(plannedPut(t, '2030-01-01'), 24 * 8_800); // never more than the plan has
 });
 
-test('the path follows the planned mix, so the monthly amount is a little above one flat rate', () => {
+test('following a goal asks for the amount its card shows, and the path reaches the cost', () => {
   const g = goal('house', 2_000_000, 7, 200_000);
   const t = start(g, { from: FROM, by: '2033-01-10', cost: futureCost(2_000_000, 7), lump: 200_000, risk: 'moderate' }, P);
-  const flat = plan(g, 'moderate').sip, end = path(t, 'house', P).at(-1)!;
-  assert.ok(t.sip > flat && t.sip < flat * 1.12, `${t.sip} vs ${flat}`);
+  const end = path(t, 'house', P).at(-1)!;
+  assert.equal(t.sip, monthlySip(plan(g, 'moderate').sip));
   assert.ok(end.normal >= t.cost && end.normal < t.cost * 1.005);
-  // An emergency fund never changes its mix, so there both agree.
   const e = goal('emergency', 300_000, 4);
-  close(start(e, { from: FROM, by: '2030-01-10', cost: futureCost(300_000, 4), lump: 0, risk: 'moderate' }, P).sip, plan(e, 'moderate').sip, 100);
+  assert.equal(start(e, { from: FROM, by: '2030-01-10', cost: futureCost(300_000, 4), lump: 0, risk: 'moderate' }, P).sip, monthlySip(plan(e, 'moderate').sip));
   close(mixRate({ equity: 0, debt: 1, gold: 0 }), 0.07, 1e-9);
 });
 

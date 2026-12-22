@@ -1,7 +1,7 @@
 'use client';
 // The three forms of a goal being followed: starting, a new line of figures, and changing the plan.
 import { useState, type ReactNode } from 'react';
-import { futureCost, monthlySip, plan, PLANNER, updateGoal, type Goal, type GoalsState, type Risk, type Track, type TrackUpdate } from '@/lib/goals';
+import { futureCost, PLANNER, updateGoal, type Goal, type GoalsState, type Risk, type Track, type TrackUpdate } from '@/lib/goals';
 import { addMonths, changedElsewhere, claim, held, holdingKey, inTodaysMoney, latest, monthsBetween, ownerOf, plannedPut, replan, start, today } from '@/lib/goalTrack';
 import { PATHS } from '@/lib/nav';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -42,7 +42,6 @@ export function StartSheet({ goal: g, risk, onClose, onSave }: { goal: Goal; ris
   const lump = lumpTyped === undefined ? (past ? 0 : g.saved) : lumpTyped ?? 0;
   const value = valueTyped === undefined ? g.saved || null : valueTyped;
   const made = dated ? start(g, { from, by: addMonths(now, g.years * 12), cost: futureCost(g.target, g.years), lump, risk }, PLANNER) : null;
-  const flat = monthlySip(plan(g, risk).sip);
   const save = () => {
     setTried(true);
     if (!made || (past && (value === null || put === null))) return;
@@ -62,8 +61,7 @@ export function StartSheet({ goal: g, risk, onClose, onSave }: { goal: Goal; ris
       {made ? (
         <div className="gf-plan" aria-live="polite">
           <p>{made.sip > 0 ? <><strong className="nx-num">{rupees(made.sip)}</strong> a month until {monthOf(made.by)}</> : 'Nothing more needed if returns are as planned.'}</p>
-          {past ? <p className="nx-note">What a plan from that day would have asked for.</p>
-            : made.sip > flat ? <p className="nx-note">A little more than the {rupees(flat)} on the page. That figure uses today’s mix all the way; this one counts the move from shares to bonds near the date, and bonds usually earn less.</p> : null}
+          {past ? <p className="nx-note">What a plan from that day would have asked for.</p> : null}
         </div>
       ) : null}
     </Sheet>

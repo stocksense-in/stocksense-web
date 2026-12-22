@@ -120,7 +120,7 @@ export function GoalsPage() {
       <Card className="gl-more">
         <SipOutcomes />
         <Disclosure summary="How this works">
-          <p><strong>Where the numbers come from.</strong> Prices are taken to rise {percent(INFLATION)} a year, shares {percent(RATES.equity)}, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. These are rough long-run figures, not forecasts. SIPs are taken as paid at the start of each month and rounded to ₹100.</p>
+          <p><strong>Where the numbers come from.</strong> Prices are taken to rise {percent(INFLATION)} a year, shares {percent(RATES.equity)}, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. These are rough long-run figures, not forecasts. The move from shares to bonds as the date nears is counted. SIPs are taken as paid at the start of each month and rounded up to ₹100.</p>
           <p><strong>Direct or regular plans.</strong> Choose the direct plan of a fund: same fund, lower yearly cost, which adds up over the years. Two or three funds for a goal is plenty.</p>
           <p><strong>What isn’t included.</strong> Tax and fund costs.</p>
         </Disclosure>
@@ -219,7 +219,7 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
       <div className="gl-result" data-stale={bad || undefined}>
         {sip > 0 ? (
           <p className="gl-need"><strong className="nx-num">{rupees(sip)}</strong> a month
-            <InfoTip term="How we work it out">Assumes shares grow {percent(RATES.equity)} a year, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. Real returns will differ, and some years will be negative.</InfoTip></p>
+            <InfoTip term="How we work it out">Assumes shares grow {percent(RATES.equity)} a year, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}, and that some of the shares move to bonds as the date nears. Real returns will differ, and some years will be negative.</InfoTip></p>
         ) : <p className="gl-enough">You’ve already saved enough if returns match our estimate.</p>}
         <p>It will cost about {about(p.cost)} by {byYear(g)}, as prices rise.
           <InfoTip term="Future cost">Prices rise about {percent(INFLATION)} a year, so ₹100 of things today costs about ₹{Math.round(100 * (1 + INFLATION) ** 10)} in ten years.</InfoTip></p>
