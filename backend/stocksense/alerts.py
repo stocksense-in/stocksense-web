@@ -38,7 +38,8 @@ MIN_HISTORY = 10        # sessions needed before volume is judged
 STAKE_MOVE = 1.0        # percentage points, quarter on quarter
 PLEDGE_MOVE = 2.0       # percentage points of the promoters' stake
 BIG_DEAL_CR = 10.0      # ₹ crore: a bulk/block deal this size is worth a line
-EXPORT_SESSIONS = 10   # trading days kept in data/alerts.json
+EXPORT_SESSIONS = 30    # trading days kept in data/alerts.json
+PRICE_SESSIONS = 10     # of them, the latest with price and volume alerts too: most of the file, and soon stale
 OUTPUT = DATA_DIR / "alerts.json"
 ORDER_CATEGORIES = ("Bagging/Receiving of orders/contracts", "Awarding of order(s)/contract(s)")
 
@@ -69,7 +70,7 @@ def price_and_volume(prices: pd.DataFrame, nifty: pd.Series, day: date) -> list[
         if abs(move) >= PRICE_MOVE:
             vs = "" if market is None else f" (NIFTY 50 {market:+.1f}%)"
             word = "rose" if move > 0 else "fell"
-            out.append(_alert(day, symbol, "price_move", move, f"{symbol} {word} {abs(move):.1f}% today{vs}."))
+            out.append(_alert(day, symbol, "price_move", move, f"{symbol} {word} {abs(move):.1f}% on {day.day} {day:%b}{vs}."))
         recent = prior["volume"].tail(VOLUME_LOOKBACK).dropna()
         if len(recent) >= MIN_HISTORY and recent.median() > 0:
             multiple = g.at[target, "volume"] / recent.median()
@@ -158,11 +159,12 @@ def pattern_pledge_change(shareholding: pd.DataFrame, day: date) -> list[dict]:
         change = r.promoter_encumbered_pct - r.previous
         if abs(change) >= PLEDGE_MOVE:
             word = "more" if change > 0 else "less"
-            quarter = pd.Timestamp(r.quarter_end).strftime("%b %Y")
+            end = pd.Timestamp(r.quarter_end)
+            when = f"at the end of {end:%b %Y}" if end.is_quarter_end else f"on {end.day} {end:%b %Y}"
             out.append(_alert(day, r.symbol, "pledge_change", change,
                               f"Promoters of {r.symbol} had pledged or tied up {r.promoter_encumbered_pct:.1f}% of their "
-                              f"stake at the end of {quarter}, {abs(change):.1f} points {word} than a quarter earlier "
-                              f"(shareholding pattern filed today)."))
+                              f"stake {when}, {abs(change):.1f} points {word} than in the filing before "
+                              f"(shareholding pattern filed on {day.day} {day:%b %Y})."))
     return out
 
 
@@ -199,15 +201,15 @@ def big_deals(deals: pd.DataFrame, day: date) -> list[dict]:
     return out
 
 
-def for_day(lake: Lake, day: date, symbols: list[str] | None = None) -> list[dict]:
-    """Every alert for `day`, optionally only for `symbols` (a watchlist)."""
+def for_day(lake: Lake, day: date, symbols: list[str] | None = None, prices_too: bool = True) -> list[dict]:
+    """Every alert for `day`, optionally only for `symbols` (a watchlist) or without the price and volume ones."""
     present = set(lake.datasets())
     wanted = pd.DataFrame({"symbol": [s.upper() for s in symbols]}) if symbols else None
     where = " and symbol in (select symbol from wanted)" if symbols else ""
     frames = {"wanted": wanted} if symbols else None
     start = day - timedelta(days=45)  # ~30 sessions: enough for the volume median
     alerts: list[dict] = []
-    if "eod_prices" in present:
+    if prices_too and "eod_prices" in present:
         prices = lake.query(f"select date, symbol, close, volume from eod_adjusted where series = 'EQ' "
                             f"and date between ? and ?{where}", [start, day], frames=frames)
         nifty = lake.query("select date, close from index_prices where index = 'NIFTY_50' and date between ? and ?",
@@ -246,11 +248,12 @@ def sessions(lake: Lake, count: int = EXPORT_SESSIONS, today: date | None = None
 
 
 def recent(lake: Lake, count: int = EXPORT_SESSIONS, today: date | None = None) -> dict:
-    """Every company's alerts over the last `count` sessions, newest day first."""
+    """Every company's alerts over the last `count` sessions, newest day first; price and volume alerts only
+    for the latest PRICE_SESSIONS."""
     days = sessions(lake, count, today)
     found: list[dict] = []
-    for day in reversed(days):
-        found += for_day(lake, day)
+    for n, day in enumerate(reversed(days)):
+        found += for_day(lake, day, prices_too=n < PRICE_SESSIONS)
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source": "StockSense alert rules over NSE prices, results, announcements and shareholding filings",

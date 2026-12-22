@@ -495,7 +495,7 @@ stocksense/
   holders.py         promoter holding + pledges export, trend note, pledge warning (M1.3)
   results_reaction.py  the market's move after each quarterly result, vs NIFTY 50
   calendar_export.py what is coming up: results, ex-dates, IPOs, RBI decisions (/calendar)
-  alerts.py          day alerts: moves, volume, results, orders, promoter stake, pledges (M2.4)
+  alerts.py          day alerts: moves, volume, results, orders, promoter stake, pledges (M2.4); 30 sessions kept, price and volume 10
   dividends.py       dividends by fiscal year, streak, yield note, capital actions export
   sectors.py         Yahoo sector/industry → StockSense sector code
   symbols.py         NSE equity list (EQUITY_L.csv), cached 24h in _nse_symbols_cache.json
