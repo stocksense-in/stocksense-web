@@ -1,5 +1,6 @@
-// "Start here: learn to invest": nine short lessons for complete beginners, each with a three-question
-// quiz, and the pure logic for progress through them. Only type imports, so `npm test` runs
+// Two courses: "Start here: learn to invest", nine short lessons for complete beginners, and "After your first
+// buy", seven on what comes next. Each lesson has a three-question quiz. Also the pure logic for progress through
+// them, which works on the first course unless it is given another. Only type imports, so `npm test` runs
 // lib/course.test.ts on it directly. Progress is saved in this browser by lib/courseStore.ts.
 //
 // The charges in lesson 4 are not copied here: the page passes CHARGES from lib/paper.ts to
@@ -8,7 +9,8 @@ import type { Page } from './types';
 
 export interface QuizOption { text: string; correct?: true }
 export interface Question { q: string; options: QuizOption[]; why: string }
-export interface CourseLink { label: string; page: Page }
+export interface CourseLink { label: string; page: Page; /** What else goes in the address, such as a tab. */ query?: string }
+export interface LessonGroup { title: string; ids: string[] }
 
 export interface Lesson {
   id: string;
@@ -20,6 +22,7 @@ export interface Lesson {
   tryIt: CourseLink;          // the one thing to go and do after the lesson
   links?: CourseLink[];       // pages to read more on
   charges?: true;             // show the charges on a delivery trade (lesson 4)
+  words?: string;             // what else search should find it by
 }
 
 /** Quiz answers needed out of 3 to complete a lesson. */
@@ -379,7 +382,7 @@ export const LESSONS: Lesson[] = [
     title: 'Taxes: the basics',
     minutes: 4,
     body: [
-      'Profit from selling shares is a capital gain, and it is taxed according to how long you held the shares. The rates below are for listed shares and equity mutual funds sold on or after 23 July 2024, when the Union Budget changed them. Tax rules change with Budgets, so check the current rates before you file.',
+      'Profit from selling shares is a capital gain, and it is taxed according to how long you held the shares. The rates below are for listed shares and equity mutual funds sold on or after 23 July 2024, when the Union Budget changed them. The new Income-tax Act, in force since 1 April 2026, kept them. Tax rules change with Budgets, so check the current rates before you file.',
       'Short-term capital gains (STCG): if you sell listed shares within 12 months of buying them, the gain is taxed at 20%. Long-term capital gains (LTCG): if you held them for more than 12 months, the gain is taxed at 12.5%, but the first ₹1.25 lakh of long-term gains in a financial year is tax-free. These rates apply when STT was paid, as it is on normal exchange trades, and cess is added on top.',
       'An example: you bought shares for ₹1,00,000 and sold them for ₹1,30,000. Sold after 8 months, the ₹30,000 gain is short-term, and the tax is ₹6,000 (20%) plus cess. Sold after 14 months, it is long-term and inside the ₹1.25 lakh yearly exemption, so there is no tax on it if you have no other long-term gains that year.',
       'Losses count too. A short-term loss can be set against short-term or long-term gains; a long-term loss only against long-term gains. Losses you cannot use this year can be carried forward for up to 8 years, but only if you file your income-tax return on time.',
@@ -420,23 +423,364 @@ export const LESSONS: Lesson[] = [
 ];
 
 /** How the new interface groups the list. Display only: nothing is locked. */
-export const GROUPS: { title: string; ids: string[] }[] = [
+export const GROUPS: LessonGroup[] = [
   { title: 'Get ready', ids: ['why-invest', 'options', 'demat'] },
   { title: 'Buy your first share', ids: ['buying', 'reading', 'sizing'] },
   { title: 'Keep going', ids: ['sips', 'mistakes', 'taxes'] },
 ];
 
-export const totalMinutes = LESSONS.reduce((n, l) => n + l.minutes, 0);
+// ── The second course: what comes after the first purchase ──
+//
+// The rules and figures here were checked against official sources on 22 December 2026. They are listed, lesson
+// by lesson, in docs/course-sources.md: check them again there when a rule changes.
+
+export const AFTER_LESSONS: Lesson[] = [
+  {
+    id: 'results',
+    title: 'Reading a quarterly result',
+    minutes: 5,
+    words: 'quarter earnings revenue profit margin year on year financials audit cash flow',
+    body: [
+      'Once you own a share, the company reports to you every three months. Results for the quarters ending in June, September and December must be out within 45 days. The January to March quarter comes with the full-year results, within 60 days. Companies on the SME boards report every six months instead. Full-year results are audited; the quarters in between usually get a lighter check called a limited review.',
+      'Compare like with like: set each quarter beside the same quarter a year ago, not the one just before it. A company that makes air coolers always sells more in summer. If it sold ₹120 crore this June quarter and ₹100 crore in the last one, sales grew 20%. Against the March quarter you would mostly be measuring the weather.',
+      'Read three lines, in order: sales, profit, then margin, which is profit as a share of sales. Say sales rose from ₹100 crore to ₹120 crore and profit from ₹10 crore to ₹10.8 crore. Both grew, but the margin slipped from 10% to 9%: the company sold more and kept less of each rupee. The next question is why. Costs may have jumped for a while, or it may be cutting prices to keep its customers.',
+      'Look for one-offs: money that will not come again. If profit jumps from ₹10 crore to ₹25 crore, but ₹14 crore of that came from selling land, the business itself earned ₹11 crore. The notes under the results say so. The September and March results also show the balance sheet and the cash flow, so check twice a year that profit is turning into cash and that debt is not creeping up.',
+      'A share can fall on good results, because buyers had already paid for even better ones. It can rise on poor results too. So don’t judge a result by the day’s price, and don’t judge a company by one quarter. Look at the last eight side by side and ask one thing: is this still the business I thought I was buying?',
+    ],
+    takeaway: 'Compare each quarter with the same quarter a year ago. Read sales, profit and margin, take out one-offs, and judge the run of quarters rather than the latest one.',
+    quiz: [
+      {
+        q: 'A company sells most of its sweets around Diwali. What should you compare its December quarter with?',
+        options: [
+          { text: 'The September quarter just before it' },
+          { text: 'The December quarter a year ago', correct: true },
+          { text: 'The average of the whole market' },
+        ],
+        why: 'Both December quarters have the same festive season in them, so the difference shows how the business is doing.',
+      },
+      {
+        q: 'Sales rise from ₹200 crore to ₹250 crore and profit from ₹20 crore to ₹22.5 crore. What happened to the margin?',
+        options: [
+          { text: 'It fell, from 10% to 9%', correct: true },
+          { text: 'It rose, because profit rose' },
+          { text: 'It stayed at 10%' },
+        ],
+        why: '₹20 crore is 10% of ₹200 crore; ₹22.5 crore is 9% of ₹250 crore. Profit grew, but more slowly than sales.',
+      },
+      {
+        q: 'Profit doubles, and the notes say half of it came from selling an old factory. What did the business do?',
+        options: [
+          { text: 'It doubled its profit' },
+          { text: 'It lost money' },
+          { text: 'It earned about what it did before', correct: true },
+        ],
+        why: 'Take out the factory sale and half the doubled profit is left, which is last year’s figure. A factory can be sold only once.',
+      },
+    ],
+    tryIt: { label: 'Open a company’s financials and compare its latest quarter with the same quarter a year ago', page: 'analysis', query: 'tab=financials' },
+    links: [{ label: 'What each number means', page: 'learn' }],
+  },
+  {
+    id: 'checking',
+    title: 'Checking on what you own',
+    minutes: 4,
+    words: 'portfolio review rebalance rebalancing how often statement cas mix',
+    body: [
+      'Prices change every second, and an app that shows them makes you feel you should do something. Mostly you shouldn’t. A calm routine is enough: look at each company when its quarterly results come out, and at everything you own together once or twice a year. Put the dates in your calendar, so the market doesn’t choose them for you.',
+      'At each review, ask four questions. Is every company still the business you bought? Has any one holding grown too big? Is the split between shares and steady money still what you planned? Is any goal now less than three years away? If the answers are fine, the review is over, and doing nothing is the right result.',
+      'Rebalancing means bringing your mix back to the plan. Say you planned 70% in shares and 30% in FDs, and put in ₹70,000 and ₹30,000. A year later the shares have grown 30%, to ₹91,000, and the FDs 6%, to ₹31,800. Shares are now 74% of ₹1,22,800. Moving ₹5,040 from shares to FDs would bring them back to 70%. You would be selling a little of what went up, which is hard to do without a rule.',
+      'You often don’t need to sell at all. Selling can mean tax, charges or an exit load, so put new money where the mix is short: send the next few months’ savings to the FD instead. A small drift can wait. StockSense mentions your mix only when a part is more than 5 percentage points from your plan.',
+      'Once a year, also check that the records are right. NSDL or CDSL sends you one statement of the shares and mutual funds held under your PAN. It comes for any month in which you bought or sold something, and every six months if you didn’t. Open it, match it with what you think you own, and ask about anything you don’t recognise.',
+    ],
+    takeaway: 'Check companies when results come out and the whole portfolio once or twice a year. Bring a drifting mix back with new money first, and sell only if that isn’t enough.',
+    quiz: [
+      {
+        q: 'You planned 60% in shares. After a good year they are 63%. What is a sensible first step?',
+        options: [
+          { text: 'Sell all the shares while they are up' },
+          { text: 'Put the next few months’ savings into the steady part', correct: true },
+          { text: 'Change the plan to 63%' },
+        ],
+        why: 'The drift is small, and new money fixes it without tax or charges. The plan was set by your goals, and those haven’t changed.',
+      },
+      {
+        q: 'How often does a long-term investor need to review the whole portfolio?',
+        options: [
+          { text: 'Once or twice a year', correct: true },
+          { text: 'Every day the market is open' },
+          { text: 'Only after a crash' },
+        ],
+        why: 'Businesses and plans change slowly. Looking daily mostly shows you noise and tempts you to trade.',
+      },
+      {
+        q: 'Your half-yearly statement shows fewer shares than you think you own. What do you do?',
+        options: [
+          { text: 'Ignore it: apps are always right' },
+          { text: 'Buy more to make up the number' },
+          { text: 'Ask your broker and the depository about it now', correct: true },
+        ],
+        why: 'The depository’s record is what counts. A mistake or misuse is easier to put right when you report it early.',
+      },
+    ],
+    tryIt: { label: 'Add what you own, or a few you are thinking about, and read the checks', page: 'checkup' },
+  },
+  {
+    id: 'selling',
+    title: 'When to sell, and when not to',
+    minutes: 5,
+    words: 'sell exit loss profit booking hold tax fall',
+    body: [
+      'Most advice is about buying, yet selling is where people lose their nerve. It gets easier if you write one or two lines when you buy: why I own this, and what would prove me wrong. “Sales growing over 15% a year with little debt” can be checked later. “It will go up” can’t.',
+      'There are three good reasons to sell. The reason you bought has gone: growth has stopped, debt has piled up, or you no longer trust the people running it. One holding has grown so big that a bad year for it would be a bad year for you. Or you need the money: when a goal is about three years away, start moving what it needs into something steady, a part at a time.',
+      'Some reasons only feel good. “It has fallen” is not enough when the whole market fell and the business is fine. “It has gone up” is not enough either: companies that do well for ten years pass through many new highs. And “I’ll sell once I get my money back” ties you to a price the market doesn’t know about. Ask instead: if I had this money in cash today, would I buy this share?',
+      'Take a failing business seriously while the loss is small, because losses get harder to undo. A share that falls 20% has to rise 25% to get back. One that falls 50%, from ₹10,000 to ₹5,000, has to double. Averaging down, which means buying more as it falls, makes sense only if your reasons still hold and the holding stays a modest size.',
+      'Count tax, but don’t let it decide. Say you have a ₹40,000 gain on listed shares. Sold within 12 months, the tax is 20%, or ₹8,000, plus cess. Sold after more than 12 months, there is none if your long-term gains that year stay within ₹1.25 lakh. For a sound company, waiting a few weeks can be worth it. For a broken one it isn’t: the price can lose more than the tax you save.',
+    ],
+    takeaway: 'Sell when your reason for owning it has gone, when it has grown too big, or when you need the money. The price you paid is not a reason to sell or to stay.',
+    quiz: [
+      {
+        q: 'You bought a company because it had almost no debt. It has now borrowed heavily and profit is falling. The share is 10% below what you paid. What matters most?',
+        options: [
+          { text: 'Waiting until you are back to what you paid' },
+          { text: 'The reason you bought it has gone', correct: true },
+          { text: 'That it is only down 10%' },
+        ],
+        why: 'The case for owning it has changed. The market doesn’t know what you paid, so your buying price says nothing about what comes next.',
+      },
+      {
+        q: 'A share falls 50%. How much must it rise to get back to where it was?',
+        options: [
+          { text: '50%' },
+          { text: '75%' },
+          { text: '100%', correct: true },
+        ],
+        why: '₹100 falls to ₹50. From ₹50 it needs another ₹50, which is a 100% rise.',
+      },
+      {
+        q: 'You sell listed shares after 9 months at a gain of ₹15,000. Roughly what is the tax, before cess?',
+        options: [
+          { text: '₹3,000', correct: true },
+          { text: '₹1,875' },
+          { text: 'Nothing: it is under ₹1.25 lakh' },
+        ],
+        why: 'Held for 12 months or less, the gain is short-term and taxed at 20%. The ₹1.25 lakh exemption is only for long-term gains.',
+      },
+    ],
+    tryIt: { label: 'Pick a company you own or follow, see what it has told the exchange lately, and ask whether your reason for owning it has changed', page: 'analysis', query: 'tab=events' },
+  },
+  {
+    id: 'choosing-fund',
+    title: 'Choosing a mutual fund',
+    minutes: 5,
+    words: 'index active direct regular expense ratio cost exit load consistency mf',
+    body: [
+      'Choose the kind of fund first, from your goal and the years you have. Then choose the fund. Most of what happens to your money comes from the kind: two funds that own large Indian companies will behave far more like each other than like a gold fund.',
+      'Index or active? An index fund copies a list such as the NIFTY 50. An active fund pays a manager to do better than the list. Most don’t: S&P’s scorecard for India found that over the ten years to June 2026, more than 70% of active funds fell behind their index in every category it covers. Some did better, but it is hard to know which ones in advance. That is why an index fund is a common first choice.',
+      'Cost is the part you can know beforehand. Suppose a fund’s investments earn 11% a year before costs. ₹1,00,000 left for 20 years becomes about ₹7,63,752 if the fund takes 0.3% a year, and about ₹6,14,161 if it takes 1.5%. The gap is about ₹1.5 lakh. Since April 2026 funds list a base expense ratio, with trading costs and taxes such as GST added to make the total. Compare one fund’s total with another’s total.',
+      'Pick the direct plan if you are choosing for yourself. It holds the same investments as the regular plan but pays no commission to a distributor, so it costs less every year. If you already hold a regular plan, ask the fund house about tax and exit load before you switch.',
+      'Then check two things. Consistency: how often the fund beat similar funds over many three-year stretches, and how far it fell in its worst one. Last year’s winner proves little. Exit load: a fee for leaving early. If it is 1% within a year, taking out ₹50,000 after six months costs ₹500. SEBI’s limit is 3%, and each fund’s own documents give its rule. An ELSS fund locks your money in for three years.',
+    ],
+    takeaway: 'Choose the kind of fund from your goal, then look for low cost, a direct plan and a steady record. Last year’s top return tells you the least.',
+    quiz: [
+      {
+        q: 'Two index funds copy the NIFTY 50. One costs 0.2% a year in total, the other 0.9%. Which is likely to leave you with more?',
+        options: [
+          { text: 'The one at 0.9%, because a higher fee buys better shares' },
+          { text: 'They will be the same, because the index is the same' },
+          { text: 'The one at 0.2%', correct: true },
+        ],
+        why: 'Both hold the same companies, so the main difference between them is what they take out each year.',
+      },
+      {
+        q: 'What does S&P’s scorecard say about active funds in India over the ten years to June 2026?',
+        options: [
+          { text: 'Most fell behind their index', correct: true },
+          { text: 'Nearly all beat their index' },
+          { text: 'None ever beats an index' },
+        ],
+        why: 'More than 70% fell behind in every category covered. Some did beat it, but picking those in advance is the hard part.',
+      },
+      {
+        q: 'A fund charges a 1% exit load within one year. You take out ₹20,000 after eight months. What does the load cost?',
+        options: [
+          { text: 'Nothing' },
+          { text: '₹200', correct: true },
+          { text: '₹2,000' },
+        ],
+        why: '1% of ₹20,000 is ₹200. After the year is over there would be no load.',
+      },
+    ],
+    tryIt: { label: 'Open a fund and compare its cost, its record and its worst fall with similar funds', page: 'funds' },
+  },
+  {
+    id: 'small-companies',
+    title: 'Smaller companies: the pull and the risk',
+    minutes: 5,
+    words: 'small cap smallcap midcap niche risk liquidity circuit',
+    body: [
+      'Indian funds sort companies by market value. The 100 biggest are large companies, the 101st to the 250th are mid-sized, and everything from the 251st down is small. That last group holds most of the companies on the exchange, from sound family businesses to ones that will not survive.',
+      'Why they tempt: a company with sales of ₹200 crore can double more easily than one with ₹2,00,000 crore. Fewer people study it, so a good one can go unnoticed for years. And everyone has heard of a share that went up ten times. You hear much less about the ones that went to nearly nothing.',
+      'How they hurt: they fall further and take longer to recover. From its high in January 2018 to its low in March 2020, the NIFTY Smallcap 250 fell 61%. Over the same stretch the NIFTY 50 fell 32%, and by July 2020 it was back above its January 2018 high. The small companies took until May 2021, more than three years in all. That is an index of 250 companies; many single ones did worse.',
+      'Getting out can be hard as well. If only ₹2 lakh of a share changes hands in a day, even a ₹50,000 sale can push the price down. The exchange also limits how far most shares can move in a day, often to 5%, 10% or 20%. When bad news comes, a share can sit at its lower limit with no buyers for days. Look closely, too, at who runs the company, whether they have pledged their shares, and whether one customer brings most of the sales.',
+      'How much is enough? None is a fine answer, and a beginner misses nothing by starting with large companies. If you do want some, decide the total first. With ₹1,00,000, keeping ₹10,000 in small companies means that if they halve, you lose ₹5,000, or 5% of the whole. Spread it over several companies, or use a small-cap fund, which must keep at least 65% in small companies and does the spreading for you. Only use money you can leave for seven years or more.',
+    ],
+    takeaway: 'Small companies can grow fast, but they fall further, recover more slowly and are harder to sell. Decide a small total first, spread it, and remember that none is fine too.',
+    quiz: [
+      {
+        q: 'You keep ₹15,000 of ₹1,00,000 in small companies, and they fall by 60%. How much of the whole have you lost?',
+        options: [
+          { text: '9%', correct: true },
+          { text: '15%' },
+          { text: '60%' },
+        ],
+        why: '60% of ₹15,000 is ₹9,000, which is 9% of ₹1,00,000. A small total turns a very bad fall into one you can live with.',
+      },
+      {
+        q: 'A small company has bad news, and its share opens at the day’s lower limit with no buyers. What can you do that day?',
+        options: [
+          { text: 'Sell at yesterday’s price' },
+          { text: 'Ask the exchange to buy it' },
+          { text: 'Place a sell order and wait: it may not sell', correct: true },
+        ],
+        why: 'A sale needs a buyer. At the lower limit there may be none, and the same can happen the next day, whatever stop loss you set.',
+      },
+      {
+        q: 'Which is a sensible way to own small companies?',
+        options: [
+          { text: 'Put most of your money in the one you like most' },
+          { text: 'Set a small total, then spread it over several or use a fund', correct: true },
+          { text: 'Buy whichever rose most last month' },
+        ],
+        why: 'You can’t know which ones will fail, so limit the total and spread it. No single company should be able to do much damage.',
+      },
+    ],
+    tryIt: { label: 'See the companies that pass your profile’s checks, and read the risks above the list first', page: 'premium' },
+  },
+  {
+    id: 'ipos',
+    title: 'IPOs: how they work, and why waiting is fine',
+    minutes: 5,
+    words: 'ipo apply allotment lot upi asba listing gain prospectus drhp rhp sme gmp',
+    body: [
+      'An IPO is the first time a company’s shares are sold to the public. Find out where the money goes. In a fresh issue it goes to the company, to build a factory or repay loans. In an offer for sale it goes to the owners who are selling. Many IPOs are a mix. The sellers choose the timing and know the business far better than you do, so ask why they are selling now.',
+      'You apply through your broker or bank, in lots. A lot is a fixed number of shares: at ₹150 a share, a lot of 100 costs ₹15,000. On the main board, the smallest application is set between ₹10,000 and ₹15,000, and up to ₹2 lakh you count as a small investor. On the SME board you need at least two lots worth more than ₹2 lakh. Your money isn’t taken when you apply. It is blocked in your bank account, and with UPI you have to approve that request by 5 pm on the day the issue closes.',
+      'If more people want shares than there are lots, small investors are picked by a draw. Say 2,00,000 people apply and there are 50,000 lots: one in four gets a single lot. Asking for more lots doesn’t help then, and neither does applying early. If you get nothing, the money is unblocked. The shares start trading three working days after the issue closes.',
+      'Many people apply only to sell on the first day. SEBI studied 144 main board IPOs from April 2021 to December 2023, and individual investors had sold half of what they were given, by value, within a week. That is a bet on the mood of one morning. The “grey market premium” you will see quoted is unofficial, and nobody has to stand behind it.',
+      'You lose little by waiting. After listing, the share can be bought on any working day, with real prices and a few quarterly results to read. If you do want to apply, read the prospectus for warning signs first: most of the money going to the sellers, losses with no clear end, a few customers bringing most of the sales, criminal cases against the people in charge, or vague plans for the money. StockSense reads main board prospectuses for signs like these.',
+    ],
+    takeaway: 'Your money is only blocked until shares are allotted, and a popular issue comes down to luck. Read the prospectus for warning signs, and remember you can always buy after listing.',
+    quiz: [
+      {
+        q: 'An IPO is entirely an offer for sale. Who gets the money you pay?',
+        options: [
+          { text: 'The company, to grow' },
+          { text: 'The existing owners who are selling', correct: true },
+          { text: 'SEBI' },
+        ],
+        why: 'In an offer for sale, existing owners sell their own shares. The company gets nothing from it.',
+      },
+      {
+        q: 'Four times as many small investors apply as there are lots. How do you improve your chance of getting some?',
+        options: [
+          { text: 'Apply for more lots' },
+          { text: 'Apply in the first hour' },
+          { text: 'You can’t: it is a draw, one lot each', correct: true },
+        ],
+        why: 'When there aren’t enough lots to go round, applicants are drawn by lot and each one picked gets a single lot.',
+      },
+      {
+        q: 'You didn’t get any shares in an IPO you had studied and liked. What now?',
+        options: [
+          { text: 'Watch it after listing, read its first results, then decide', correct: true },
+          { text: 'Buy at any price on the first morning' },
+          { text: 'Pay someone who promises allotment next time' },
+        ],
+        why: 'The share is on the exchange every working day after listing. There is no hurry, and nobody can promise you an allotment.',
+      },
+    ],
+    tryIt: { label: 'Open a main board IPO and read what its prospectus check found', page: 'ipo' },
+    links: [{ label: 'Check a prospectus yourself', page: 'rhp' }],
+  },
+  {
+    id: 'tips',
+    title: 'Is it research, or a tip?',
+    minutes: 5,
+    words: 'scam fraud tip telegram whatsapp fake app sebi registered guaranteed returns pump dump',
+    body: [
+      'Research tells you what the business does, what it earns, what could go wrong, who wrote it and what they gain. You can check each step and disagree. A tip gives you a name, a target price and a reason to hurry. If you can’t explain in two sentences why you own something, you have bought a tip, even if it came from a friend.',
+      'Anyone who is paid to give share advice or recommendations in India must be registered with SEBI, as an investment adviser or a research analyst. Look the name and number up yourself on SEBI’s website. Don’t trust a screenshot: fraudsters copy real firms’ names and certificates. Registration means there are rules and someone to complain to. It doesn’t mean the advice is right.',
+      'No one may promise you a return on shares. Guaranteed returns are illegal in this market, so the promise itself tells you to leave. Try the arithmetic, too. “Just 2% a week” would turn ₹10,000 into about ₹28,000 in a year. Someone who could really do that would not need your money.',
+      'Pump and dump: a group quietly buys a small, little-traded share at ₹10. Then the messages start, on Telegram, WhatsApp and video channels, and new buyers push it to ₹25. The group sells to them. You put in ₹25,000 for 1,000 shares; the messages stop, the price drops to ₹8, and you have ₹8,000. A sharp rise with no news from the company is a warning, not proof that the tip works.',
+      'Fake apps: in November 2026 SEBI warned about WhatsApp groups that pose as registered firms. They send people to trading apps that show invented profits, and to bank accounts in other names. Before you pay, check the firm’s UPI ID or bank account with the SEBI Check tool on SEBI’s website. Registered firms can collect money through UPI IDs that have “@valid” in them. If you have been cheated, call 1930 or report it at cybercrime.gov.in straight away. For a complaint about a registered firm, use SEBI’s SCORES site.',
+    ],
+    takeaway: 'Research can be checked; a tip can only be believed. Look up the registration yourself, walk away from any promised return, and check where your money is going before you pay.',
+    quiz: [
+      {
+        q: 'A “SEBI registered” expert offers a guaranteed 5% a month and sends a photo of a certificate. What does that tell you?',
+        options: [
+          { text: 'It is safe, because there is a certificate' },
+          { text: 'It is worth trying with a small amount' },
+          { text: 'It is a fraud: no one may guarantee returns', correct: true },
+        ],
+        why: 'Guaranteeing returns is illegal, so a genuine registered firm won’t do it. Certificates are easy to copy.',
+      },
+      {
+        q: 'An app from a WhatsApp group shows your ₹20,000 has become ₹60,000, but you must pay a “tax” before you can take it out. What is going on?',
+        options: [
+          { text: 'The profit is invented, and the “tax” is more of your money', correct: true },
+          { text: 'It is normal: tax is always paid in advance' },
+          { text: 'You should pay quickly, before the price falls' },
+        ],
+        why: 'A fake app can show any number. Capital gains tax goes to the government with your return, never to an app before a withdrawal. Stop paying and call 1930.',
+      },
+      {
+        q: 'A share you have never heard of is up 80% this month, and three channels are praising it. The company has announced nothing. What does this look like?',
+        options: [
+          { text: 'A discovery you should act on today' },
+          { text: 'A pump and dump', correct: true },
+          { text: 'A sign of good results to come' },
+        ],
+        why: 'A price racing ahead with no news, plus a crowd urging you to buy, is how a pump and dump looks from outside. The people praising it need buyers.',
+      },
+    ],
+    tryIt: { label: 'Look up a company someone has told you about, and write your own two sentences for or against it', page: 'analysis' },
+  },
+];
+
+export const AFTER_GROUPS: LessonGroup[] = [
+  { title: 'Look after what you own', ids: ['results', 'checking', 'selling'] },
+  { title: 'Choose with more care', ids: ['choosing-fund', 'small-companies', 'ipos'] },
+  { title: 'Protect yourself', ids: ['tips'] },
+];
+
+// ── The two courses ──
+
+export type CourseId = 'start' | 'after';
+export interface Course { id: CourseId; title: string; lessons: Lesson[]; groups: LessonGroup[]; minutes: number }
+
+const minutes = (lessons: Lesson[]) => lessons.reduce((n, l) => n + l.minutes, 0);
+
+export const totalMinutes = minutes(LESSONS);
+
+/** The nine lessons up to a first purchase. Everything that counts "the course" (the home page, the landing page,
+ *  the classic look) means this one. */
+export const START: Course = { id: 'start', title: 'Your first trade', lessons: LESSONS, groups: GROUPS, minutes: totalMinutes };
+export const AFTER: Course = { id: 'after', title: 'After your first buy', lessons: AFTER_LESSONS, groups: AFTER_GROUPS, minutes: minutes(AFTER_LESSONS) };
+export const COURSES: Course[] = [START, AFTER];
 
 /** What the "Try it" button says for the page a lesson sends people to. */
 export const TRY_LABEL: Partial<Record<Page, string>> = {
   profile: 'Open My profile', analysis: 'Open a company', paper: 'Open Practice', screener: 'Open the filters', goals: 'Plan a goal',
+  checkup: 'Open What I own', funds: 'Open the funds', premium: 'See the companies', ipo: 'See the IPOs',
 };
 
-export const lessonById = (id: string): Lesson | undefined => LESSONS.find(l => l.id === id);
+/** A lesson of either course. */
+export const lessonById = (id: string): Lesson | undefined => COURSES.flatMap(c => c.lessons).find(l => l.id === id);
 
-/** 1 for the first lesson. */
-export const numberOf = (l: Lesson): number => LESSONS.indexOf(l) + 1;
+export const courseOf = (l: Lesson): Course => COURSES.find(c => c.lessons.includes(l)) ?? START;
+
+/** Its place in its own course: 1 for the first lesson. */
+export const numberOf = (l: Lesson): number => courseOf(l).lessons.indexOf(l) + 1;
 
 /** A paragraph's opening term ("Fixed deposits (FDs):") apart from the rest, so it can stand out. */
 export function splitLead(text: string): [lead: string, rest: string] {
@@ -447,7 +791,7 @@ export function splitLead(text: string): [lead: string, rest: string] {
 // ── Addresses: /course?lesson=buying, and ?from=course&lesson=buying on a page a lesson sends people to ──
 
 export const lessonQuery = (id: string) => `?lesson=${id}`;
-export const fromLessonQuery = (id: string) => `?from=course&lesson=${id}`;
+export const fromLessonQuery = (id: string, more?: string) => `?from=course&lesson=${id}${more ? `&${more}` : ''}`;
 
 type Params = { get(name: string): string | null } | null;
 export const lessonFromParams = (p: Params): Lesson | null => lessonById(p?.get('lesson') ?? '') ?? null;
@@ -477,13 +821,15 @@ export interface Progress {
 
 export const emptyProgress = (): Progress => ({ version: 1, done: [], best: {}, last: null });
 
-const order = (ids: Iterable<string>) => {
+const inCourse = (c: Course, id: string) => c.lessons.find(l => l.id === id);
+
+const order = (c: Course, ids: Iterable<string>) => {
   const set = new Set(ids);
-  return LESSONS.filter(l => set.has(l.id)).map(l => l.id);
+  return c.lessons.filter(l => set.has(l.id)).map(l => l.id);
 };
 
 /** Progress from what was saved; anything malformed or unknown is dropped, never thrown. */
-export function parseProgress(raw: string | null): Progress {
+export function parseProgress(raw: string | null, c: Course = START): Progress {
   if (!raw) return emptyProgress();
   let v: unknown;
   try { v = JSON.parse(raw); } catch { return emptyProgress(); }
@@ -492,42 +838,42 @@ export function parseProgress(raw: string | null): Progress {
   const best: Record<string, number> = {};
   if (o.best && typeof o.best === 'object' && !Array.isArray(o.best)) {
     for (const [id, n] of Object.entries(o.best as Record<string, unknown>)) {
-      const lesson = lessonById(id);
+      const lesson = inCourse(c, id);
       if (lesson && typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= lesson.quiz.length) best[id] = n;
     }
   }
-  const done = Array.isArray(o.done) ? order(o.done.filter((x): x is string => typeof x === 'string')) : [];
-  const last = typeof o.last === 'string' && lessonById(o.last) ? o.last : null;
+  const done = Array.isArray(o.done) ? order(c, o.done.filter((x): x is string => typeof x === 'string')) : [];
+  const last = typeof o.last === 'string' && inCourse(c, o.last) ? o.last : null;
   return { version: 1, done, best, last };
 }
 
 /** Remember the lesson just opened, for "continue where you left off". */
-export function visit(p: Progress, id: string): Progress {
-  if (!lessonById(id) || p.last === id) return p;
+export function visit(p: Progress, id: string, c: Course = START): Progress {
+  if (!inCourse(c, id) || p.last === id) return p;
   return { ...p, last: id };
 }
 
 /** Record a quiz result: keeps the best score, and completes the lesson once it is passed. */
-export function record(p: Progress, id: string, correct: number): Progress {
-  if (!lessonById(id)) return p;
+export function record(p: Progress, id: string, correct: number, c: Course = START): Progress {
+  if (!inCourse(c, id)) return p;
   const best = Math.max(p.best[id] ?? 0, correct);
-  const done = passed(correct) ? order([...p.done, id]) : p.done;
+  const done = passed(correct) ? order(c, [...p.done, id]) : p.done;
   return { ...p, done, best: { ...p.best, [id]: best }, last: id };
 }
 
 /** The lesson to continue with: the one left open if unfinished, else the next unfinished after it. */
-export function nextLesson(p: Progress): Lesson | null {
+export function nextLesson(p: Progress, c: Course = START): Lesson | null {
   const todo = (l: Lesson) => !p.done.includes(l.id);
-  const at = p.last ? LESSONS.findIndex(l => l.id === p.last) : -1;
-  if (at >= 0 && todo(LESSONS[at])) return LESSONS[at];
-  return LESSONS.slice(at + 1).find(todo) ?? LESSONS.find(todo) ?? null;
+  const at = p.last ? c.lessons.findIndex(l => l.id === p.last) : -1;
+  if (at >= 0 && todo(c.lessons[at])) return c.lessons[at];
+  return c.lessons.slice(at + 1).find(todo) ?? c.lessons.find(todo) ?? null;
 }
 
 /** Whether this browser has opened a lesson or tried a quiz. */
 export const started = (p: Progress) => p.last !== null || p.done.length > 0 || Object.keys(p.best).length > 0;
 
-export const percentDone = (p: Progress) => Math.round(100 * p.done.length / LESSONS.length);
-export const finished = (p: Progress) => p.done.length === LESSONS.length;
+export const percentDone = (p: Progress, c: Course = START) => Math.round(100 * p.done.length / c.lessons.length);
+export const finished = (p: Progress, c: Course = START) => p.done.length === c.lessons.length;
 
 // ── Worked numbers (the lesson text quotes them; the tests check they agree) ──
 
