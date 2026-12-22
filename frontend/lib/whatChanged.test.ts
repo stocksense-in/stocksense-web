@@ -210,6 +210,9 @@ test('daily big trades are one item: the largest, and how often', () => {
   const deal = (date: string, value: number) => alert('big_deal', { date, value, text: `T ${value > 0 ? 'bought' : 'sold'} ₹${Math.abs(value)} cr of INFY in a bulk deal.` });
   const c = run({ name: 'Infosys Limited' }, { alerts: [deal('2026-12-18', 12), deal('2026-12-16', -40), deal('2026-12-11', 30)] });
   assert.deepEqual(c.items.map(i => [i.id, i.when, i.what]), [['big_deal:INFY:2026-12-18', 'Traded 16 Dec', 'T sold ₹40 cr of Infosys in a bulk deal. It was the largest: trades of ₹10 crore or more were reported on 3 days, from 11 Dec to 18 Dec.']]);
+  // Next time, only the days not told yet
+  const next = run({}, { base: look({ ids: ['big_deal:INFY:2026-12-16'], snaps: { INFY: snap({}) } }), alerts: [deal('2026-12-18', 12), deal('2026-12-16', -40), deal('2026-12-11', 30)] });
+  assert.deepEqual(next.items.map(i => i.what), ['T bought ₹12 cr of Infosys in a bulk deal.']);
 });
 
 test('a new shareholding quarter is compared with the one last seen', () => {
