@@ -27,6 +27,7 @@ const PAGES: Partial<Record<Page, PageView>> = {
   learn: dynamic(() => import('./pages/LearnPage').then(m => m.LearnPage)),
   funds: dynamic(() => import('./pages/FundsPage').then(m => m.FundsPage)),
   checkup: dynamic(() => import('./pages/CheckupPage').then(m => m.CheckupPage)),
+  geo: dynamic(() => import('./pages/GeoPage').then(m => m.GeoPage)),
 };
 
 const CLASSIC: Record<Page, PageView> = {
