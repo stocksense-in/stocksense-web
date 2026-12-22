@@ -1,0 +1,150 @@
+"""
+The P/E the site shows and scores: market value ÷ the owners' profit over the last four
+quarters, from the company's own filings. Yahoo's trailing P/E is the fallback.
+
+Yahoo's figure goes wrong in ways nobody sees: it keeps last year's profit after a loss
+(IndiGo at 55 times a profit it no longer makes), and an EPS from before a split or bonus
+beside a price from after it. Market value over total profit has no such mismatch.
+
+Filings aren't always right either. So the two are compared, and where they are far apart
+the filing's figure is used only if other figures in the filings back it:
+
+  • the profit    EPS × shares, quarter by quarter, makes about the same profit, and profit
+                  before tax less tax is at least half of it (a loss: either of the two is one)
+  • the shares    price × the filed number of shares makes the market value we show
+
+If they don't, there is no P/E: a guess is worse than a gap. Four quarters that add up to
+a loss have no P/E at all, and the score counts that as the lowest P/E standing, not as a gap.
+
+`export` (part of `python -m stocksense financials-export`) writes backend/data/earnings.json
+from the lake; `settle` applies it when MarketData reads the stocks. Supabase is never changed.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+
+import pandas as pd
+
+from .config import DATA_DIR
+from .filing_metrics import MAX_AGE_DAYS
+
+OUTPUT = DATA_DIR / "earnings.json"
+FAR_APART = 1.5     # beyond this many times apart, the filing's figure must be backed up
+CLOSE = 0.25        # how closely the figures backing it must agree: well inside FAR_APART, so they settle it
+EPS_ROUNDING = 0.005
+
+FILINGS, YAHOO, LOSS, UNCLEAR = "filings", "yahoo", "loss", "unclear"
+
+
+# ── export, on the engine ───────────────────────────────────────────────────
+
+def _shares(q: pd.DataFrame) -> pd.Series:
+    """Crore shares at each quarter's end: paid-up capital ÷ face value."""
+    face = q["face_value"].where(q["face_value"] > 0)
+    return (q["paid_up_capital"] / face).where(lambda s: s > 0)
+
+
+def _sound(q: pd.DataFrame, shares: pd.Series) -> bool:
+    profit, eps = q["net_profit"], q["eps"]
+    total, after_tax = profit.sum(), (q["profit_before_tax"] - q["tax"]).sum(min_count=len(q))
+    if total <= 0:  # contradicted only when everything else in the filings is a profit (MAHAPEXLTD's one odd figure)
+        return not (after_tax > 0 and eps.sum(min_count=1) > 0)
+    if shares.isna().any() or eps.isna().any():
+        return False
+    gap = ((eps * shares - profit).abs() - EPS_ROUNDING * shares).clip(lower=0).sum()
+    return bool(gap <= CLOSE * profit.abs().sum() and (pd.isna(after_tax) or after_tax >= total / 2))
+
+
+def entry(rows: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = None) -> dict | None:
+    """One company's last four quarters, on the basis and to the date filing_metrics.latest chose."""
+    if latest.get("ttm_net_profit") is None or pd.isna(latest["ttm_net_profit"]):
+        return None
+    q = rows[(rows["consolidated"] == bool(latest["consolidated"])) & (rows["period_end"] <= latest["as_of"])]
+    q = q.sort_values("period_end").drop_duplicates("period_end").tail(4)
+    # Summed again: the published total is rounded to ₹10 lakh, a large part of a small company's profit
+    out = {"to": latest["as_of"].isoformat(), "profit": round(float(q["net_profit"].sum()), 3), "shares": [], "sound": False}
+    if not {"eps", "face_value", "paid_up_capital", "profit_before_tax", "tax"} <= set(rows.columns):
+        return out
+    shares = _shares(q)
+    if pd.notna(shares.iloc[-1]):
+        later = 1.0  # splits and bonuses since the quarter ended
+        if actions is not None and len(actions):
+            when = pd.to_datetime(actions["ex_date"]).dt.date
+            later = float(actions.loc[when > latest["as_of"], "multiplier"].dropna().prod())
+        # Some filings already give the face value from after the split, so either count may be the right one
+        out["shares"] = sorted({round(float(shares.iloc[-1]) * m, 4) for m in (1.0, later)})
+    out["sound"] = _sound(q, shares)
+    return out
+
+
+def write(companies: dict[str, dict], today: date, output: Path = OUTPUT) -> dict:
+    doc = {"generated": today.isoformat(), "unit": "₹ crore; shares in crore",
+           "source": "Owners' profit over the last four quarters, from company filings with NSE", "companies": companies}
+    output.parent.mkdir(parents=True, exist_ok=True)
+    lines = ",\n".join(f"{json.dumps(s)}:{json.dumps(e, separators=(',', ':'))}" for s, e in sorted(companies.items()))
+    head = json.dumps({k: v for k, v in doc.items() if k != "companies"}, ensure_ascii=False)
+    output.write_text(f'{head[:-1]}, "companies": {{\n{lines}\n}}}}\n', encoding="utf-8")  # a line each, so changes can be read
+    return doc
+
+
+# ── reading, in the API ─────────────────────────────────────────────────────
+
+def _positive(value) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number > 0 else None
+
+
+def choose(row: dict, filed: dict | None, today: date) -> dict:
+    """pe_ratio for one `stocks` row, where it came from, and the quarter its profit runs to."""
+    yahoo, value, price = (_positive(row.get(k)) for k in ("pe_ratio", "market_cap", "price"))
+    if not filed or value is None or (today - date.fromisoformat(filed["to"])).days > MAX_AGE_DAYS:
+        return {"pe_ratio": row.get("pe_ratio"), "pe_from": YAHOO if yahoo else None, "pe_to": None}
+    profit = filed["profit"]
+    if profit <= 0:  # Yahoo publishes no P/E for a loss, so its silence agrees
+        return {"pe_ratio": None, "pe_from": LOSS if filed["sound"] or yahoo is None else UNCLEAR, "pe_to": filed["to"]}
+    pe = value / profit
+    near = yahoo is not None and 1 / FAR_APART <= pe / yahoo <= FAR_APART
+    counted = price is not None and any(abs(price * n / value - 1) <= CLOSE for n in filed["shares"])
+    if near or (filed["sound"] and counted):
+        return {"pe_ratio": round(pe, 2), "pe_from": FILINGS, "pe_to": filed["to"]}
+    return {"pe_ratio": None, "pe_from": UNCLEAR, "pe_to": filed["to"]}
+
+
+def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescore: bool = True) -> list[dict]:
+    """
+    Copies of the `stocks` rows with the P/E chosen, and the scores worked out again with it (each
+    depends on its peers' P/Es too). `rescore=False` when `rows` isn't the whole market.
+    """
+    from .blend import rescore_rows  # here, so the engine's export doesn't load the scoring
+
+    companies = (doc or {}).get("companies")
+    if not companies:
+        return rows
+    today = today or date.today()
+    # A row that says where its P/E came from is settled already (the offline snapshot's)
+    out = [dict(row) if "pe_from" in row else {**row, **choose(row, companies.get(row.get("symbol")), today)} for row in rows]
+    if rescore:
+        for row, score in zip(out, rescore_rows(out)):
+            row["composite_score"], row["score_coverage"] = score.composite, score.coverage
+    return out
+
+
+def note(stock) -> str | None:
+    """Where this P/E comes from, in a few words, for the page's explanation of it."""
+    to = f"{date.fromisoformat(stock.pe_to):%B %Y}" if stock.pe_to else None
+    if stock.pe_from == FILINGS:
+        return f"Worked out from the company's own filings: its market value divided by its profit over the four quarters to {to}."
+    if stock.pe_from == LOSS:
+        return f"The company's filings add up to a loss over the four quarters to {to}, so there is no P/E. The score gives it no points here."
+    if stock.pe_from == UNCLEAR:
+        return (f"No P/E is shown: the company's filings to {to} and Yahoo Finance are far apart, and we can't tell which is right. "
+                "The score leaves it out.")
+    if stock.pe_from == YAHOO:
+        return "From Yahoo Finance: we don't have four recent quarters of this company's filings to work it out."
+    return None

@@ -20,7 +20,7 @@ from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from .. import analytics, benchmarks, charts, company_news, geo, ipo, rhp
+from .. import analytics, benchmarks, blend, charts, company_news, earnings, geo, ipo, rhp
 from .. import dividends as dividends_mod
 from .. import events as events_mod
 from .. import insolvency as insolvency_mod
@@ -722,14 +722,16 @@ def create_app(
         if stock is None:
             raise HTTPException(404, f"No NSE stock with symbol {symbol.upper()}.")
         metrics = {"pe": stock.pe, "roe": stock.roe, "de": stock.de, "margin": stock.margin, "promoter": stock.promoter, "cagr": stock.cagr}
-        coverage = score_stock(metrics, stock.sector).coverage
+        known_loss = blend.scored_as_loss(stock)  # counted: no P/E, scored 0
+        coverage = score_stock(metrics, stock.sector).coverage + known_loss
         held_back = insolvency_mod.level_of(request.app.state.insolvency(), stock.symbol) == insolvency_mod.STOP
         value = None if held_back else stock.score
         stage = benchmarks.stage(stock)
         financials, holders = _financials_of(request, stock.symbol), _holders_of(request, stock.symbol)
         no_group = _no_promoter_group(holders)
         not_applicable = [GUIDE["promoter"]["label"]] if no_group and stock.promoter is None else []
-        missing = [GUIDE[k]["label"] for k, v in metrics.items() if v is None and GUIDE[k]["label"] not in not_applicable]
+        missing = [GUIDE[k]["label"] for k, v in metrics.items()
+                   if v is None and GUIDE[k]["label"] not in not_applicable and not (k == "pe" and known_loss)]
         breakdown = analytics.score_breakdown(stock, _benchmarks(request), request.app.state.valuation(), holders, financials)
         if no_group:
             for part in breakdown:
@@ -744,6 +746,7 @@ def create_app(
                 stage=stage, stage_text=benchmarks.STAGE_TEXT.get(stage),
                 breakdown=breakdown,
             ),
+            pe_note=earnings.note(stock),
             peers=[out(request, s) for s in analytics.peers(m.fresh_stocks(), stock, peers)] if peers else [],
             available=schemas.Available(financials=financials is not None, holders=holders is not None,
                                         dividends=_dividends_of(request, stock.symbol) is not None,

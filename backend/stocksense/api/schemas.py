@@ -29,7 +29,7 @@ class StockOut(BaseModel):
     change_pct: float | None = Field(description="Day change, %")
     week52_high: float | None
     week52_low: float | None
-    pe: float | None
+    pe: float | None = Field(description="Market value ÷ the owners' profit over the last four quarters, from filings; Yahoo's where filings can't give it")
     pb: float | None
     roe: float | None = Field(description="%")
     de: float | None = Field(description="Debt to equity, ratio")
@@ -41,6 +41,8 @@ class StockOut(BaseModel):
     updated_at: str | None = Field(description="When its fundamentals were last read")
     price_at: str | None = Field(description="When `price` was taken (UTC)")
     stale: bool = Field(description="Data is over a week older than the latest refresh — usually delisted or renamed")
+    pe_from: str | None = Field(None, description="filings | yahoo, or why there is no P/E: loss (four quarters add up to one) | unclear (filings and Yahoo far apart, neither backed up)")
+    pe_to: str | None = Field(None, description="The last of the four quarters behind the P/E, when it comes from filings")
     insolvency: InsolvencyCase | None = Field(None, description="Only for companies with an insolvency case of their own to mention")
 
 
@@ -102,7 +104,7 @@ class PeerContext(BaseModel):
 class ScorePart(BaseModel):
     metric: str
     column: str
-    value: float
+    value: float | None = Field(description="null only for the P/E of a company whose last four quarters add up to a loss: it scores 0")
     score: float = Field(description="0–100 for this metric: 70% peer_score + 30% absolute_score")
     peer_score: float | None = Field(None, description="Share of sector peers this company beats on the metric (0–100)")
     absolute_score: float = Field(description="The fixed scoring curve's 0–100 for this value")
@@ -459,6 +461,7 @@ class Dividends(BaseModel):
 class StockDetail(BaseModel):
     stock: StockOut
     score: ScoreDetail
+    pe_note: str | None = Field(None, description="Where the P/E comes from, or why there is none, in a sentence")
     peers: list[StockOut]
     available: Available = Field(description="Which company-page panels have data, so the UI can skip the rest")
     themes: list[ThemeRef] = Field(default_factory=list, description="Themes its own filings put it in (GET /themes)")

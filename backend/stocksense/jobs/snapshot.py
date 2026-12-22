@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import json
 
+from .. import earnings
 from ..config import SNAPSHOT_PATH
-from ..db import fetch_stock_rows, now_iso, supabase_client
+from ..db import now_iso, supabase_client
 from ..log import get_logger
+from .rescore import load_rows
 
 log = get_logger(__name__)
 
@@ -32,7 +34,9 @@ INDICES = ["NIFTY50", "SENSEX", "BANKNIFTY", "INDIAVIX"]
 
 def run(symbols: list[str] | None = None, path=SNAPSHOT_PATH) -> None:
     wanted = [s.upper() for s in symbols] if symbols else DEFAULT_SYMBOLS
-    stocks = fetch_stock_rows(wanted)
+    # P/Es and scores as the API works them out: both need the whole market, which the snapshot doesn't have
+    filed = json.loads(earnings.OUTPUT.read_text(encoding="utf-8")) if earnings.OUTPUT.exists() else None
+    stocks = {r["symbol"]: r for r in earnings.settle(load_rows(), filed) if r["symbol"] in set(wanted)}
     prices = (
         supabase_client()
         .table("live_prices")

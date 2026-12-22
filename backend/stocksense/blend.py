@@ -32,11 +32,19 @@ from .scoring import (BALANCE_SHEET, COLUMN_FOR_METRIC, MIN_METRICS, NEWAGE_SECT
 RELATIVE_WEIGHT = 0.7
 
 
+def scored_as_loss(stock) -> bool:
+    """No P/E to show, because its last four quarters add up to a loss (stocksense/earnings.py). It scores 0
+    for it, and isn't a gap. New-age companies aren't judged on P/E, so theirs is left out as before."""
+    return getattr(stock, "pe_from", None) == "loss" and stock.sector not in NEWAGE_SECTORS
+
+
 def metric_parts(stock, benches: bm.Benchmarks) -> dict[str, dict]:
     """{metric: {"peer": 0–100 or None, "absolute": 0–100, "score": blended 0–100}} for known metrics."""
     parts = {}
     for metric in WEIGHTS:
         value = getattr(stock, metric)
+        if metric == "pe" and scored_as_loss(stock):
+            value = 0.0
         if value is None:
             continue
         absolute = metric_score(metric, value, stock.sector)
@@ -69,7 +77,7 @@ def blended_score(stock, benches: bm.Benchmarks) -> ScoreResult:
 
 def as_stock(row: dict) -> SimpleNamespace:
     """A `stocks` table row as the attribute object benchmarks and blend expect."""
-    return SimpleNamespace(sector=row.get("sector") or "general",
+    return SimpleNamespace(sector=row.get("sector") or "general", pe_from=row.get("pe_from"),
                            **{metric: row.get(column) for metric, column in COLUMN_FOR_METRIC.items()})
 
 

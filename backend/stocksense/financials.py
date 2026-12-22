@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from . import earnings
 from . import filing_metrics
 from . import filing_units
 from . import results_reaction
@@ -117,13 +118,27 @@ def _reaction_rows(reactions: pd.DataFrame | None, symbol: str) -> list[dict]:
              for k, v in row.items() if k != "symbol"} for row in r.to_dict("records")]
 
 
-def build(df: pd.DataFrame, today: date | None = None, reactions: pd.DataFrame | None = None) -> dict:
+def _sound_rows(df: pd.DataFrame) -> pd.DataFrame:
     df = filing_units.usable(df).copy()
     df["period_end"] = pd.to_datetime(df["period_end"]).dt.date
     if "suspect" in df:
         df = df[~df["suspect"].fillna(False).astype(bool)]
     if "net_revenue" not in df:
         df["net_revenue"] = df["revenue"]
+    return df
+
+
+def build_earnings(df: pd.DataFrame, actions: pd.DataFrame | None = None) -> dict[str, dict]:
+    """Each company's profit over its last four quarters, for the P/E (stocksense/earnings.py)."""
+    df = _sound_rows(df)
+    latest = filing_metrics.latest(df).set_index("symbol").to_dict("index")
+    by_symbol = dict(list(actions.groupby("symbol"))) if actions is not None and len(actions) else {}
+    entries = {s: earnings.entry(rows, latest[s], by_symbol.get(s)) for s, rows in df.groupby("symbol") if s in latest}
+    return {s: e for s, e in entries.items() if e}
+
+
+def build(df: pd.DataFrame, today: date | None = None, reactions: pd.DataFrame | None = None) -> dict:
+    df = _sound_rows(df)
     latest = filing_metrics.latest(df).set_index("symbol").to_dict("index")
     companies = {}
     for symbol, rows in df.groupby("symbol"):
@@ -138,7 +153,7 @@ def build(df: pd.DataFrame, today: date | None = None, reactions: pd.DataFrame |
             "unit": "₹ crore", "companies": companies}
 
 
-def write(lake, output: Path = OUTPUT) -> dict:
+def write(lake, output: Path = OUTPUT, earnings_output: Path | None = None) -> dict:
     results = lake.query("select * from financial_results")
     reactions = None
     present = set(lake.datasets())
@@ -151,4 +166,12 @@ def write(lake, output: Path = OUTPUT) -> dict:
     doc = build(results, reactions=reactions)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")  # compact: whole market
+    write_earnings(lake, results, earnings_output or output.with_name(earnings.OUTPUT.name))
     return doc
+
+
+def write_earnings(lake, results: pd.DataFrame, output: Path = earnings.OUTPUT) -> dict:
+    actions = None
+    if "corporate_actions" in set(lake.datasets()):
+        actions = lake.query("select symbol, ex_date, multiplier from corporate_actions where kind in ('split', 'bonus')")
+    return earnings.write(build_earnings(results, actions), date.today(), output)

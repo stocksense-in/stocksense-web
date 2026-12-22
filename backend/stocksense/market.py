@@ -19,6 +19,7 @@ from typing import Callable
 
 import httpx
 
+from . import earnings
 from .config import DATA_DIR, SNAPSHOT_PATH, get_settings
 from .log import get_logger
 
@@ -32,6 +33,7 @@ PAGE_SIZE = 1000  # PostgREST's default maximum rows per request
 # stale — usually delisted or renamed (e.g. merged companies). Relative to the
 # newest row, so a paused pipeline doesn't make every stock stale at once.
 STALE_AFTER_DAYS = 7
+WHOLE_MARKET = 1000  # fewer rows (the offline snapshot's 70) can't be scored against their peers
 INDEX_SYMBOLS = {
     "NIFTY50": "NIFTY 50",
     "SENSEX": "SENSEX",
@@ -78,6 +80,8 @@ class Stock:
     updated_at: str | None  # when its fundamentals were read
     stale: bool = False
     price_at: str | None = None  # when `price` was taken; often newer than updated_at
+    pe_from: str | None = None  # filings | yahoo, or why there is none: loss | unclear (stocksense/earnings.py)
+    pe_to: str | None = None  # the last of the four quarters of profit behind it
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -117,6 +121,8 @@ def stock_from_row(row: dict, stale: bool = False) -> Stock:
         updated_at=row.get("last_updated"),
         stale=stale,
         price_at=row.get("last_updated") if _num(row.get("price")) is not None else None,
+        pe_from=row.get("pe_from"),
+        pe_to=row.get("pe_to"),
     )
 
 
@@ -229,12 +235,14 @@ class MarketData:
         price_rows: list[dict] | None = None,
         snapshot_path: Path = SNAPSHOT_PATH,
         charts: dict | None = None,
+        filed: dict | None = None,
     ):
         self._static = rows is not None
         self._rows = rows or []
         self._price_rows = price_rows or []
         self._snapshot_path = snapshot_path
         self._charts = charts
+        self._filed = filed
         self._cache = TTLCache()
         settings = get_settings()
         self._url = settings.supabase_url
@@ -259,7 +267,7 @@ class MarketData:
 
     def stocks(self) -> list[Stock]:
         """Every stock, including stale ones (flagged). Use fresh_stocks() for lists and rankings."""
-        rows = self._cache.get("stocks", STOCKS_TTL_SECONDS, lambda: self._load("stocks", "*", "stocks"))
+        rows = self._cache.get("stocks", STOCKS_TTL_SECONDS, self._load_stocks)
         quotes = self.quotes()
         latest = max((_timestamp(r.get("last_updated")) for r in rows), default=0.0)
         cutoff = latest - STALE_AFTER_DAYS * 86_400
@@ -267,6 +275,17 @@ class MarketData:
             with_quote(stock_from_row(r, stale=_timestamp(r.get("last_updated")) < cutoff), quotes.get(r["symbol"]))
             for r in rows
         ]
+
+    def _load_stocks(self) -> list[dict]:
+        """The rows with the P/E from filings in place of Yahoo's, and the scores that follow from it."""
+        rows = self._load("stocks", "*", "stocks")
+        filed = self._filed
+        if filed is None and not self._static:
+            try:
+                filed = json.loads(earnings.OUTPUT.read_text(encoding="utf-8"))
+            except (OSError, ValueError):  # missing, or being rewritten: Yahoo's figures and the saved scores stand
+                log.warning("earnings.json can't be read; P/Es are Yahoo's")
+        return earnings.settle(rows, filed, rescore=len(rows) >= WHOLE_MARKET or self._static)
 
     def fresh_stocks(self) -> list[Stock]:
         return [s for s in self.stocks() if not s.stale]

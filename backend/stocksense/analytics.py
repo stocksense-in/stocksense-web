@@ -197,6 +197,9 @@ def score_breakdown(stock: Stock, benchmarks: bm.Benchmarks | None = None, valua
         "cagr": stock.cagr,
     }
     known = {k: v for k, v in values.items() if v is not None}
+    no_profit = blend.scored_as_loss(stock)
+    if no_profit:  # it has no P/E, and scores 0 for it: shown as a part without a value
+        known = {"pe": 0.0, **known}
     total_weight = sum(WEIGHTS[k] for k in known) or 1
     blended = blend.metric_parts(stock, benchmarks) if benchmarks else {}
     parts = []
@@ -214,7 +217,7 @@ def score_breakdown(stock: Stock, benchmarks: bm.Benchmarks | None = None, valua
             {
                 "metric": key,
                 "column": COLUMN_FOR_METRIC[key],
-                "value": value,
+                "value": None if key == "pe" and no_profit else value,
                 "score": round(sub, 1),
                 "peer_score": mix["peer"],
                 "absolute_score": absolute,
