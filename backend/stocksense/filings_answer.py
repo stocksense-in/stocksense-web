@@ -11,6 +11,9 @@ answers with the page the answer is on, or says the document doesn't say.
   4. check   — every figure in the answer has to be printed on the cited page, and the quote has to be
      there too. If they are on another page the model was given, that page is cited instead; if on none,
      the answer is dropped. The reader is told nothing rather than something the page doesn't say.
+  5. look again — the model sees only the question, the answer and the passage around the quote, and says
+     whether that passage really answers it (an old meeting's date, a subsidiary's cases or the cost
+     auditor's name don't). If not, it reads the next pages once, and then says it isn't there.
 
 It describes what the filing says and never recommends anything.
 """
@@ -18,7 +21,7 @@ It describes what the filing says and never recommends anything.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from . import filings_qa
 from .filings_qa import PageHit, Source, terms
@@ -27,6 +30,10 @@ from .llm import Llm
 PAGES = 10            # pages the model reads
 PAGE_CHARS = 7_000    # a longer page (3% of them) is cut to its most relevant stretches
 CHUNK = 500
+FRONT = {"prospectus": 3}   # the cover pages name the banks and the registrar: always in the second reading
+FRONT_CHARS = 14_000  # and are read (almost) whole: they are dense
+SECOND_PAGES = 4      # with the covers; ten where a document has none to add
+PASSAGE = 700         # characters each side of the quote for the second look
 RRF = 10              # how fast a page's rank stops counting when rankings are merged
 QUOTE_WORDS = 0.8     # share of the quote's words the cited page must hold (tables get reordered)
 
@@ -48,11 +55,30 @@ READ_SYSTEM = """You answer a beginner's question about a company from pages of 
 table row with its label), and give the `page` number shown above it.
 - Then write `answer`: one plain sentence that answers the question directly. Copy names, dates and figures exactly \
 as printed, with their unit (crore, lakh, million). Don't convert or calculate.
-- If several names or items answer the question, give all of them.
-- If the figure is given for several years, give the latest and say which date or year it is for.
-- If the pages don't answer the question, set `found` to false and leave the rest empty. Never answer from memory, \
-and never give a figure for something else as if it were the one asked for.
+- If several names or items answer the question, give all of them, each with its full registered name \
+(prefer a page that prints the full names to one that shortens them).
+- If the figure is given for several dates or years, give only the latest one and say which it is for. The table's \
+column headings say which that is: a part-year such as "June 30, 2023" is later than "March 31, 2023".
+- The question is about the company itself: not a subsidiary, a promoter, a director or the group. "The auditor" is \
+the statutory auditor, not the internal, cost or secretarial one. "The meeting" is the coming one, not last year's.
+- If the pages don't answer the question, set `found` to false and leave the rest empty; don't write an answer that \
+says the document doesn't say. Never answer from memory, and never give a figure for something else as if it were \
+the one asked for.
 - Describe what the document says. No advice, no opinion on the company or its shares."""
+
+
+LOOK_SYSTEM = """You check an answer taken from {kind}. You get a question, the answer and the passage it was taken \
+from. Set `answers` to true only if the passage itself gives what the question asks for, about the same thing: the \
+company itself and not a subsidiary, director or the group; the statutory auditor and not another auditor; the \
+coming meeting and not a past one; the amount asked about and not another. A list or table that gives it is enough, \
+and so is "Nil" under the right heading. If it doesn't, set it to false and say why in a few words in `problem`."""
+
+LOOK_SCHEMA = {"type": "object", "properties": {"problem": {"type": "string", "maxLength": 200}, "answers": {"type": "boolean"}},
+               "required": ["problem", "answers"]}
+
+# "The document does not name the registrar": the model said found, but this is a no
+NOT_SAID = re.compile(r"\b(?:do(?:es)?|did|is|are|was|were)(?: not|n['’]t) (?:\w+ly )?(?:provided?|stated?|named?|specif(?:y|ied)|"
+                      r"mention(?:ed)?|contain(?:ed)?|give|given|disclosed?|include|identif(?:y|ied)|available)\b", re.I)
 
 
 @dataclass(frozen=True)
@@ -67,6 +93,8 @@ class Answer:
     model: str = ""
     pages_read: tuple[int, ...] = ()
     seconds: float = 0.0
+    positions: tuple[int, ...] = ()   # the same pages by their place in the source, from 0
+    phrases: tuple[str, ...] = ()
 
 
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
@@ -159,6 +187,26 @@ def retrieve(source: Source, question: str, phrases: list[str], k: int | None = 
     return sorted(total, key=lambda i: (-total[i], i))[:k]
 
 
+def passage(quote: str, page: str) -> str:
+    """The page around the quote, with the page's first lines (its heading)."""
+    words = re.findall(r"\w+", quote)
+    m = None
+    for n in (12, 6, 3):    # the PDF's spacing and line breaks differ from the quote's
+        if m := re.search(r"\W+".join(map(re.escape, words[:n])), page, re.I) if words else None:
+            break
+    if not m:
+        return condense(page, set(terms(quote)), 2 * PASSAGE)
+    a, b = max(0, m.start() - PASSAGE), min(len(page), m.start() + len(quote) + PASSAGE)
+    return (page[:200] + " … " if a > 200 else page[:a]) + page[a:b]
+
+
+def look_again(llm: Llm, question: str, said: str, quote: str, page: str, kind: str) -> str:
+    """"" when the passage alone answers the question, by the model's second look; else why not."""
+    reply = llm.ask(LOOK_SYSTEM.format(kind=KINDS[kind]),
+                    f"Question: {question}\n\nAnswer: {said}\n\nPassage:\n{passage(quote, page)}", LOOK_SCHEMA, max_tokens=200)
+    return "" if reply.data["answers"] else (reply.data["problem"].strip() or "the passage doesn't answer it")
+
+
 def read(llm: Llm, source: Source, question: str, kind: str, pages: list[int], phrases: list[str] = ()) -> Answer:
     """The model's answer from these pages, checked against them."""
     if not pages:
@@ -166,29 +214,55 @@ def read(llm: Llm, source: Source, question: str, kind: str, pages: list[int], p
     wanted = set(terms(filings_qa.expand(question))) | set(terms(" ".join(phrases)))
     # numbered by position: two documents can both have a page 12
     shown = {i + 1: source.index.pages[i] for i in pages}
-    text = "\n\n".join(f"=== Page {n} ===\n{condense(p, wanted)}" for n, p in shown.items())
+    front = FRONT.get(kind, 0)
+    text = "\n\n".join(f"=== Page {n} ===\n{condense(p, wanted, FRONT_CHARS if n <= front and len(pages) < PAGES else None)}"
+                       for n, p in shown.items())
     schema = {"type": "object", "properties": {
         "found": {"type": "boolean"}, "quote": {"type": "string", "maxLength": 500},
         "page": {"type": "integer", "enum": [0, *shown]}, "answer": {"type": "string", "maxLength": 500}},
         "required": ["found", "quote", "page", "answer"]}
-    reply = llm.ask(READ_SYSTEM.format(kind=KINDS[kind]), f"{text}\n\n=== Question ===\n{question}", schema)
-    said = reply.data
-    base = {"model": reply.model, "seconds": reply.seconds,
-            "pages_read": tuple(source.hit(PageHit(n, 0, "")).page for n in shown)}
-    answer, quote = str(said["answer"]).strip(), str(said["quote"]).strip()
-    if not said["found"] or not answer:
-        return Answer(False, why_not="not in the document", **base)
-    # the page the model named first, then the others it read
-    order = [n for n in (said["page"], *shown) if n in shown]
-    problems = {n: supported(answer, quote, shown[n]) for n in order}
-    good = next((n for n in order if not problems[n]), None)
-    if good is None:
+    ask = f"{text}\n\n=== Question ===\n{question}"
+    base = {"pages_read": tuple(source.hit(PageHit(n, 0, "")).page for n in shown), "positions": tuple(pages),
+            "phrases": tuple(phrases)}
+    seconds, note = 0.0, ""
+    for attempt in range(2):
+        reply = llm.ask(READ_SYSTEM.format(kind=KINDS[kind]), ask + note, schema)
+        said, seconds = reply.data, seconds + reply.seconds
+        base |= {"model": reply.model, "seconds": seconds}
+        answer, quote = str(said["answer"]).strip(), str(said["quote"]).strip()
+        if not said["found"] or not answer or NOT_SAID.search(answer):
+            return Answer(False, why_not="not in the document", **base)
+        # the page the model named first, then the others it read
+        order = [n for n in (said["page"], *shown) if n in shown]
+        problems = {n: supported(answer, quote, shown[n]) for n in order}
+        good = next((n for n in order if not problems[n]), None)
+        if good is not None:
+            break
+        note = (f"\n\nAn earlier try failed the check ({problems[order[0]]}). Quote one passage exactly, name its page, and put "
+                "only figures and dates printed on that page in the answer.")
+    else:
         return Answer(False, answer, quote=quote, why_not=problems[order[0]], **base)
+    if why := look_again(llm, question, answer, quote, shown[good], kind):
+        return Answer(False, answer, quote=quote, why_not=f"the passage doesn't answer it: {why}", **base)
     where = source.hit(PageHit(good, 0, ""))
     return Answer(True, answer, where.page, quote, where.document, where.link, **base)
 
 
-def answer(llm: Llm, source: Source, question: str, kind: str = "prospectus", k: int | None = None) -> Answer:
-    """Rewrite, search, read and check."""
+def answer(llm: Llm, source: Source, question: str, kind: str = "prospectus", k: int | None = None,
+           hide: frozenset[int] | set[int] = frozenset()) -> Answer:
+    """Rewrite, search, read and check; if that finds nothing, the covers and the next pages are read once.
+    `hide` leaves pages out (from 0), to test that a missing answer is called missing."""
+    k = k or PAGES
     phrases = rewrite(llm, question, kind)
-    return read(llm, source, question, kind, retrieve(source, question, phrases, k), phrases)
+    ranked = [i for i in retrieve(source, question, phrases, 50) if i not in hide]
+    first = read(llm, source, question, kind, ranked[:k], phrases)
+    if first.found:
+        return first
+    front = [i for i in range(min(FRONT.get(kind, 0), len(source.index.pages))) if i not in hide]
+    more = front + [i for i in ranked[k:] if i not in front][:SECOND_PAGES if front else k]
+    if not more:
+        return first
+    second = read(llm, source, question, kind, more, phrases)
+    both = {"pages_read": first.pages_read + second.pages_read, "positions": first.positions + second.positions,
+            "seconds": first.seconds + second.seconds}
+    return replace(second if second.found else first, **both)

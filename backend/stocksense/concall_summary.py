@@ -3,7 +3,8 @@ A written summary of a company's latest earnings call, every sentence backed by 
 
     python -m stocksense concall-summaries --largest 50     # needs the local model server (llm.py)
 
-The model reads the whole transcript with its sentences numbered, and writes three to five sentences:
+The model reads the whole transcript with the company's own sentences numbered (an analyst's have no
+number, so they can't be cited), and drafts up to seven sentences, of which three to five are kept:
 results, guidance, what changed and the risks raised. For each it names the numbered sentences it rests
 on. The quotes and pages shown to readers are those source sentences themselves, so they can't be
 misquoted. A sentence is dropped unless
@@ -11,7 +12,7 @@ misquoted. A sentence is dropped unless
   • the lines it cites were said by the company's people, not by an analyst
   • every figure in it is in those lines, with the same unit (crore isn't million, bps isn't %)
   • it gives no advice and no praise
-  • a second look by the model, at the sentence and its quotes alone, agrees they say it
+  • a second look by the model, at the sentence, its quotes and the two lines before them, agrees
 
 If fewer than three are left the model gets one more try, told what was wrong; after that the call has
 no summary. The rules-only quotes in `concalls.py` are there either way.
@@ -35,34 +36,41 @@ from .log import get_logger
 log = get_logger(__name__)
 
 FOLDER = "llm_runs/concall_summaries"
-VERSION = 1            # of the prompt and checks: a higher one rewrites every summary
+VERSION = 2            # of the prompt and checks: a higher one rewrites every summary
 MIN_SENTENCES, MAX_SENTENCES = 3, 5
+DRAFTS = 7             # asked for, so that a few can fail the checks
 MAX_WORDS = 45
 CONTEXT = 40_960       # tokens; the longest transcript is about 30,000 with its numbering
 KINDS = ("results", "guidance", "change", "risk")
 
-SYSTEM = """You summarise an Indian company's earnings call for a beginner investor. Every line of the \
-transcript has a number in brackets, its page and its speaker.
+SYSTEM = """You summarise an Indian company's earnings call for a beginner investor. Lines spoken by \
+the company's own people have a number in brackets; lines by analysts and the host start with a dash and can't be cited.
 
-Write 3 to 5 sentences, each about one thing:
-- results: what the company reported for the period (revenue, profit, margin, loans, volumes…). Always include this first.
+Write 5 to 7 sentences, the most important first, each about one thing:
+- results: what the company reported for the period (revenue, profit, margin, loans, volumes…). Always include one or two of these.
 - guidance: what management expects or targets, with the period it is for. Leave it out if they gave none.
 - change: something that is different from before: a plan, a target, a business started or closed, a new way of reporting.
 - risk: a problem or uncertainty that management itself talked about.
 
 Rules:
-- `lines`: the numbers of the 1 to 3 lines that say it. Only lines spoken by the company's own people, never an analyst's.
+- `lines`: the numbers of the 1 to 3 lines that say it. Every figure and every fact in the sentence must be in them, so \
+cite the line that has the figure, and leave out what the lines don't say.
 - `text`: one plain sentence of at most 35 words. Everything in it must be said in those lines. Copy every figure \
 exactly as it is there, with its unit and period. Never convert, add up or calculate, and never carry a figure over from another line.
 - Say what the company said: "Revenue grew 12%", "Management expects…", "Management said…".
 - Explain a hard term in a few words if there is room.
 - No advice, no praise and no opinion: not "strong", "impressive" or "attractive", and nothing about whether to buy or sell."""
 
-CHECK_SYSTEM = """You check a summary against its source. You get one claim and the quotes it rests on. Answer \
-`supported` true only if the quotes say everything in the claim: the same figures for the same thing, the same \
-direction (up or down), the same period, and a plan as a plan, not as something done. If any part isn't in the \
-quotes, answer false and say which part in `problem`."""
-CHECK_SCHEMA = {"type": "object", "properties": {"problem": {"type": "string"}, "supported": {"type": "boolean"}},
+CHECK_SYSTEM = """You check one sentence of a summary of a company's earnings call against its source. You get the \
+quotes it rests on, spoken by the company's management, and the lines just before them, which tell you what "we", "it" \
+or "this" means.
+
+Set `supported` to true when a fair reader would agree the quotes say it. Rewording, leaving details out, explaining a \
+term and opening with "Management said", "expects" or "The company reported" are all fine.
+Set it to false only when something in the sentence is wrong or made up: a figure given for another thing or period, up \
+instead of down, a hope or plan told as a fact already done, a cause nobody gave, or a fact that is in neither the \
+quotes nor the lines before. Then say what in `problem`, in at most 20 words; otherwise leave `problem` empty."""
+CHECK_SCHEMA = {"type": "object", "properties": {"problem": {"type": "string", "maxLength": 200}, "supported": {"type": "boolean"}},
                 "required": ["problem", "supported"]}
 
 ADVICE = re.compile(r"\b(buy|sell|invest in|good investment|attractive|undervalued|overvalued|recommend(?:s|ed)? (?:buying|selling)|"
@@ -143,15 +151,19 @@ def problem(d: Draft, sents: list[cc.Line], team: set[str] | None, everything: s
     return ""
 
 
-def transcript_text(sents: list[cc.Line]) -> str:
-    """The call with a number on every line; page and speaker only where they change."""
+def citable(line: cc.Line, team: set[str] | None) -> bool:
+    return (team is None or line.speaker is None or line.speaker in team) and not line.text.endswith("?")
+
+
+def transcript_text(sents: list[cc.Line], team: set[str] | None = None) -> str:
+    """The call with a number on every line that may be cited; page and speaker only where they change."""
     out, page, speaker = [], None, None
     for i, s in enumerate(sents, 1):
         head = ""
         if s.page != page or s.speaker != speaker:
             head = f"\n(page {s.page}, {s.speaker or 'speaker not named'})\n"
             page, speaker = s.page, s.speaker
-        out.append(f"{head}[{i}] {s.text}")
+        out.append(f"{head}[{i}] {s.text}" if citable(s, team) else f"{head}- {s.text}")
     return "\n".join(out)
 
 
@@ -161,7 +173,7 @@ def _schema(n: int) -> dict:
         "lines": {"type": "array", "items": {"type": "integer"}, "minItems": 1, "maxItems": 3},
         "text": {"type": "string"}}, "required": ["kind", "lines", "text"]}
     return {"type": "object", "required": ["sentences"], "properties": {
-        "sentences": {"type": "array", "items": item, "minItems": MIN_SENTENCES, "maxItems": n}}}
+        "sentences": {"type": "array", "items": item, "minItems": 5, "maxItems": n}}}
 
 
 def _drafts(data: dict) -> list[Draft]:
@@ -170,10 +182,19 @@ def _drafts(data: dict) -> list[Draft]:
 
 
 def supported(llm: Llm, d: Draft, sents: list[cc.Line]) -> str:
-    """"" when the quotes alone say the sentence, by the model's second look; else what's missing."""
-    quotes = "\n".join(f"- {sents[n - 1].text}" for n in d.lines)
-    said = llm.ask(CHECK_SYSTEM, f"Quotes:\n{quotes}\n\nClaim: {d.text}", CHECK_SCHEMA, max_tokens=300).data
+    """"" when the quotes say the sentence, by the model's second look; else what's wrong."""
+    before = sorted({k for n in d.lines for k in (n - 2, n - 1) if k >= 1} - set(d.lines))
+    ask = "\n".join(["Lines just before:", *(f"- {sents[k - 1].text}" for k in before),
+                     "\nQuotes:", *(f"- {sents[n - 1].text}" for n in d.lines), f"\nSentence: {d.text}"])
+    said = llm.ask(CHECK_SYSTEM, ask, CHECK_SCHEMA, max_tokens=200).data
     return "" if said["supported"] else (said["problem"] or "the lines cited don't say it")
+
+
+def _best(good: list[Draft]) -> list[Draft]:
+    """At most five, in reading order: the first of each kind, then the others as the model ranked them."""
+    first = [next(d for d in good if d.kind == k) for k in KINDS if any(d.kind == k for d in good)]
+    kept = (first + [d for d in good if d not in first])[:MAX_SENTENCES]
+    return sorted(kept, key=lambda d: (KINDS.index(d.kind), good.index(d)))
 
 
 def summarise(llm: Llm, pages: list[str], company: str = "") -> dict:
@@ -185,14 +206,14 @@ def summarise(llm: Llm, pages: list[str], company: str = "") -> dict:
     team = cc.management(sents)
     everything = " ".join(s.text for s in sents)
     people = f"The company's own people: {', '.join(sorted(team))}.\n" if team else ""
-    prompt = f"Company: {company}\n{people}\nTranscript:\n{transcript_text(sents)}"
+    prompt = f"Company: {company}\n{people}\nTranscript:\n{transcript_text(sents, team)}"
     good: list[Draft] = []
     dropped: list[dict] = []
     ask = prompt + "\n\nWrite the summary."
     for _ in range(2):
         failed = []
-        for d in _drafts(llm.ask(SYSTEM, ask, _schema(MAX_SENTENCES), max_tokens=1200).data):
-            if len(good) >= MAX_SENTENCES or any(d.text == g.text or d.lines == g.lines for g in good):
+        for d in _drafts(llm.ask(SYSTEM, ask, _schema(DRAFTS), max_tokens=1600).data):
+            if any(d.text == g.text or d.lines == g.lines for g in good):
                 continue
             why = problem(d, sents, team, everything) or supported(llm, d, sents)
             if why:
@@ -205,7 +226,7 @@ def summarise(llm: Llm, pages: list[str], company: str = "") -> dict:
         told = "\n".join(f'- "{f["text"]}": {f["why"]}' for f in failed)
         ask = (prompt + "\n\nWrite the summary. An earlier try had sentences that failed the check; write others, or "
                f"write them so that every part is in the lines cited:\n{told}")
-    good.sort(key=lambda d: KINDS.index(d.kind))
+    good = _best(good)
     if len(good) < MIN_SENTENCES:
         return {"sentences": [], "dropped": dropped, "why": f"only {len(good)} sentences passed the checks"}
     return {"sentences": [{"kind": d.kind, "text": d.text,

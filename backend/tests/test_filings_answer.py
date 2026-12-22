@@ -13,14 +13,21 @@ PAGES = [
 
 
 class FakeLlm:
-    """Rewrites every question to the phrases given, then reads as told."""
+    """Rewrites every question to the phrases given, then reads as told: one reading for every try, or a
+    list to go through. `agrees` is what the second look says."""
 
-    def __init__(self, reading, phrases=("Net worth", "Restated financial information", "Summary table")):
-        self.reading, self.phrases, self.prompts = reading, list(phrases), []
+    def __init__(self, reading, phrases=("Net worth", "Restated financial information", "Summary table"), agrees=True):
+        self.readings = reading if isinstance(reading, list) else [reading]
+        self.phrases, self.agrees, self.prompts, self.looks = list(phrases), agrees, [], []
 
     def ask(self, system, user, schema, max_tokens=0):
+        if "answers" in schema["properties"]:
+            self.looks.append(user)
+            return Reply({"answers": self.agrees, "problem": "" if self.agrees else "a subsidiary's"}, "fake@1", 0.1)
         self.prompts.append((user, schema))
-        return Reply({"phrases": self.phrases} if "phrases" in schema["properties"] else self.reading, "fake@1", 0.1)
+        if "phrases" in schema["properties"]:
+            return Reply({"phrases": self.phrases}, "fake@1", 0.1)
+        return Reply(self.readings.pop(0) if len(self.readings) > 1 else self.readings[0], "fake@1", 0.1)
 
 
 def reading(answer, quote, page, found=True):
@@ -54,7 +61,7 @@ def test_a_made_up_quote_or_no_answer_is_not_an_answer():
     assert not a.found and a.why_not == "quote not on the page"
     a = ask(FakeLlm(reading("", "", 0, found=False)))
     assert not a.found and a.why_not == "not in the document"
-    assert fa.answer(FakeLlm({}, phrases=["zzz"] * 3), Source(PageIndex(PAGES)), "qqq?").why_not == "no page mentions it"
+    assert fa.answer(FakeLlm(reading("", "", 0, found=False), phrases=["zzz"] * 3), Source(PageIndex(PAGES)), "qqq?").why_not == "no page mentions it"
 
 
 @pytest.mark.parametrize("answer,page,missing", [
@@ -87,3 +94,37 @@ def test_documents_searched_together_keep_their_own_page_numbers():
     a = fa.answer(FakeLlm(reading("Loans should grow 12%.", "Loan growth will be 12%.", 2), ["loan growth"] * 3), source,
                   "How fast will loans grow?", "call")
     assert (a.document, a.page, a.link, a.pages_read) == ("2026-10-20", 8, "a.pdf", (8,))
+
+
+NET_WORTH = reading("Net worth was ₹1,011.67 million.", "Net worth 1,011.67 as at March 31, 2023", 3)
+
+
+def test_the_second_look_can_turn_an_answer_down():
+    llm = FakeLlm(NET_WORTH, agrees=False)
+    a = ask(llm)
+    assert not a.found and "a subsidiary's" in a.why_not and a.page is None
+    assert "Net worth 1,011.67" in llm.looks[0] and "criminal" not in llm.looks[0]  # only the passage
+
+
+def test_a_failed_check_gets_one_more_try_told_what_was_wrong():
+    llm = FakeLlm([reading("Net worth was ₹1,101.67 million.", "Net worth 1,011.67 as at March 31, 2023", 3), NET_WORTH])
+    a = ask(llm)
+    assert a.found and a.page == 3 and "1101.67" in llm.prompts[2][0]
+
+
+def test_saying_the_document_does_not_say_is_not_an_answer():
+    a = ask(FakeLlm(reading("The document does not explicitly name the registrar.", "REGISTRAR TO THE OFFER", 1)))
+    assert not a.found and a.why_not == "not in the document"
+    assert not fa.NOT_SAID.search("There are no criminal proceedings against the Company.")
+
+
+def test_the_covers_are_read_when_the_first_pages_do_not_answer():
+    llm = FakeLlm([reading("", "", 0, found=False),
+                   reading("Link Intime India Private Limited is the registrar.", "REGISTRAR TO THE OFFER Link Intime India Private Limited", 1)])
+    a = ask(llm, k=1)
+    assert a.found and a.page == 1 and a.pages_read[0] == 3 and 1 in a.pages_read[1:]
+
+
+def test_hidden_pages_are_never_read():
+    a = ask(FakeLlm(NET_WORTH), hide={2})
+    assert not a.found and 2 not in a.positions

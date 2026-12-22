@@ -134,7 +134,8 @@ def failure(q: dict, a: dict, v: dict, shown: bool) -> str:
     if not shown:
         return "search missed the page"
     if not a["found"]:
-        return "said it isn't there" if a["why_not"] == "not in the document" else "dropped by the check"
+        return {"not in the document": "said it isn't there"}.get(
+            a["why_not"], "dropped by the second look" if a["why_not"].startswith("the passage") else "dropped by the check")
     return "right answer, other page" if v["answer_ok"] else "right page, wrong answer" if v["page_ok"] else "wrong answer"
 
 
@@ -172,15 +173,12 @@ def run(lake: Lake, llm: Llm, name: str, tag: str, hidden: bool = False, guard=N
             src = source(kind, q["symbol"], str(lake.root))
             gold = gold_positions(src, q)
             try:
-                phrases = filings_answer.rewrite(llm, q["question"], kind)
-                ranked = filings_answer.retrieve(src, q["question"], phrases, 50)
-                pages = [i for i in ranked if not (hidden and i in gold)][:filings_answer.PAGES]
-                a = asdict(filings_answer.read(llm, src, q["question"], kind, pages, phrases))
-                a["shown"] = bool(gold & set(pages))
+                a = asdict(filings_answer.answer(llm, src, q["question"], kind, hide=gold if hidden else frozenset()))
+                a["shown"] = bool(gold & set(a["positions"]))
             except LlmError as exc:
-                phrases, a = [], {**asdict(filings_answer.Answer(False, why_not=f"error: {exc}")), "shown": False}
+                a = {**asdict(filings_answer.Answer(False, why_not=f"error: {exc}")), "shown": False}
             row = {"id": q["id"], "kind": q["kind"], "phrasing": q["phrasing"], "question": q["question"],
-                   "gold": q["answer"], "gold_pages": q["gold_pages"], "phrases": phrases, "answer": a, **judge(q, a),
+                   "gold": q["answer"], "gold_pages": q["gold_pages"], "answer": a, **judge(q, a),
                    "at": datetime.now().isoformat(timespec="seconds")}
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
             f.flush()

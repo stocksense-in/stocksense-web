@@ -126,3 +126,14 @@ def test_a_call_the_model_could_not_do_is_left_for_the_next_run(tmp_path):
     lake = lake_with_a_call(tmp_path)
     assert cs.run(lake, Down())["failed"] == 1
     assert cs.run(lake, FakeLlm(GOOD))["written"] == 1
+
+
+def test_only_the_company_s_own_lines_have_a_number_to_cite():
+    text = cs.transcript_text(SENTS, TEAM)
+    assert f"[{line('Copper prices')}] Copper prices" in text
+    assert "- I think margins could reach 25%" in text
+
+
+def test_at_most_five_are_kept_with_every_kind_represented():
+    drafts = [cs.Draft("results", f"r{n}", (n,)) for n in range(1, 6)] + [cs.Draft("risk", "x", (9,)), cs.Draft("guidance", "g", (8,))]
+    assert [d.text for d in cs._best(drafts)] == ["r1", "r2", "r3", "g", "x"]
