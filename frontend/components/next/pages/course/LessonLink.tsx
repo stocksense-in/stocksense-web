@@ -1,10 +1,9 @@
 import Link from 'next/link';
-import { lessonById, lessonQuery } from '@/lib/course';
+import { LESSON_NAMES, type LinkedLesson } from '@/lib/lessonNames';
 import { pageHref } from '@/lib/nav';
 
 /** One line on another page that points to the lesson behind it: "Thinking of applying? IPOs: how they work, 5 min." */
-export function LessonLink({ id, ask }: { id: string; ask: string }) {
-  const lesson = lessonById(id);
-  if (!lesson) return null;
-  return <p className="nx-note">{ask} <Link href={pageHref('course', lessonQuery(id))} className="nx-text-link">{lesson.title}</Link>, a {lesson.minutes}-minute lesson.</p>;
+export function LessonLink({ id, ask }: { id: LinkedLesson; ask: string }) {
+  const { title, minutes } = LESSON_NAMES[id];
+  return <p className="nx-note">{ask} <Link href={pageHref('course', `?lesson=${id}`)} className="nx-text-link">{title}</Link>, a {minutes}-minute lesson.</p>;
 }
