@@ -138,6 +138,8 @@ Without Docker: `pip install -r requirements.txt` then
 | `python -m stocksense ingest-filings` | NSE corporate announcements and insider trades since 2015 (monthly windows; the latest two months refetched), plus today's FII/DII cash flows | Daily |
 | `python -m stocksense ingest-results` | Quarterly P&L history since 2005 from NSE filings (`--top N` largest companies, or `--symbols`); resumable | Weekly / after results season |
 | `python -m stocksense filings TCS` | A company's latest announcements and insider trades from the lake (`--since`, `--limit`) | Ad hoc |
+| `python -m stocksense ask TCS "question" --reports --answer` | A written answer from the filing with its quote and page, by a language model on the engine PC (`llm.py`). Off unless `STOCKSENSE_FILINGS_ANSWERS=on`: too many are wrong when the filing doesn't have the answer (`ml/reports/filings-answers-2026-12-22.md`) | Ad hoc |
+| `python -m stocksense concall-summaries --largest 50` | The latest earnings calls in 3 to 5 sentences, each with its quotes and pages, kept in the lake. `concalls-export` adds them only with `STOCKSENSE_CALL_SUMMARIES=on`, off until they pass their check (`ml/reports/concall-summaries-2026-12-22.md`) | After results season |
 
 Jobs accept `--symbols INFY TCS` or `--limit 20` to work on a few stocks,
 `--snapshot` to also write results to the JSON file, and `--no-db` to skip Supabase.

@@ -253,6 +253,24 @@ class GuidanceChange(BaseModel):
     before: CallQuote | None
 
 
+class SourceQuote(BaseModel):
+    page: int = Field(description="Page of the transcript PDF")
+    text: str = Field(description="The sentence, as said on the call")
+
+
+class SummarySentence(BaseModel):
+    kind: str = Field(description="results, guidance, change or risk")
+    text: str = Field(description="One plain sentence, written by a language model")
+    quotes: list[SourceQuote] = Field(description="What was said on the call that the sentence rests on")
+
+
+class CallSummary(BaseModel):
+    note: str = Field(description="Says a computer wrote it; show it with the summary, and each sentence with its quotes and pages")
+    written: str = Field(description="When the summary was written")
+    model: str = Field(description="The language model that wrote it, with its version")
+    sentences: list[SummarySentence]
+
+
 class Concall(BaseModel):
     symbol: str
     source_note: str
@@ -262,6 +280,8 @@ class Concall(BaseModel):
     highlights: list[CallQuote] = Field(description="Results management reported in its prepared remarks")
     guidance: list[CallQuote] = Field(description="Forward-looking figures management gave")
     changes: list[GuidanceChange]
+    summary: CallSummary | None = Field(None, description="The call in 3 to 5 sentences, each with its quotes; null when none "
+                                                          "was written or too few sentences passed the checks")
 
 
 class DividendYear(BaseModel):

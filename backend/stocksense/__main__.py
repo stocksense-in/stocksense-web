@@ -46,6 +46,7 @@ Jobs
     ingest-transcripts   earnings-call transcripts filed with NSE: last 4 calls of the 500 largest → lake
     ingest-annual-reports  annual reports filed with NSE: the latest of the 500 largest → lake
     concall        a company's latest earnings call: results, guidance and what changed, quoted with pages
+    concall-summaries    the latest calls in 3 to 5 sentences, each quoted (needs the local language model)
     concalls-export      every company's latest call, quoted → data/concalls.json  (weekly)
     engine-daily   update every lake source for the last N days, check the data, log the run  (daily)
     check-lake     data checks on the index, macro and GDELT datasets
@@ -238,6 +239,9 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("mf-export", help="fund returns, risk and category medians from the NAV history, for the API")
 
     jobs.add_parser("concalls-export", help="every company's latest earnings call, quoted, for the API")
+    p = jobs.add_parser("concall-summaries", help="write the latest calls' summaries with the local language model (M3.6)")
+    p.add_argument("symbols", nargs="*", help="NSE symbols (default: every company with a call)")
+    p.add_argument("--largest", type=int, metavar="N", help="only the N largest companies with a call")
     p = jobs.add_parser("concall", help="a company's latest earnings call: highlights, guidance, changes (M3.6)")
     p.add_argument("symbol", help="NSE symbol of a company whose transcripts `ingest-transcripts` has read")
 
@@ -245,6 +249,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("symbol", help="NSE symbol of a company whose prospectus `ingest-rhp` has read")
     p.add_argument("question", help="the question, in quotes")
     p.add_argument("-k", type=int, default=5, help="how many pages to show")
+    p.add_argument("--answer", action="store_true",
+                   help="have the local language model read the pages and answer, with the page it's on "
+                        "(only with STOCKSENSE_FILINGS_ANSWERS=on)")
     p.add_argument("--calls", action="store_true", help="search the latest earnings-call transcript instead")
     p.add_argument("--reports", action="store_true", help="search the latest annual report instead")
     p.add_argument("--last", type=int, default=1, metavar="N",
@@ -277,6 +284,27 @@ def _build_parser() -> argparse.ArgumentParser:
 def _add_range(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--start", type=date.fromisoformat, metavar="YYYY-MM-DD", help="first day")
     parser.add_argument("--end", type=date.fromisoformat, metavar="YYYY-MM-DD", help="last day (default today)")
+
+
+def _answer(lake, args: argparse.Namespace) -> None:
+    from . import filings_answer, filings_qa
+    from .llm import Llm, LlmError
+
+    if args.calls:
+        kind, source = "call", filings_qa.calls_source(lake, args.symbol, args.last)
+    elif args.reports:
+        kind, source = "report", filings_qa.reports_source(lake, args.symbol, args.last)
+    else:
+        kind, source = "prospectus", filings_qa.prospectus_source(lake, args.symbol)
+    try:
+        a = filings_answer.answer(Llm.from_settings(), source, args.question, kind)
+    except LlmError as exc:
+        raise SystemExit(str(exc)) from None
+    if a.found:
+        where = f"{a.document}, page {a.page}" if a.document else f"page {a.page}"
+        print(f"{a.text}\n  {where}: \"{a.quote}\"\n  ({a.model})")
+    else:
+        print(f"No answer found in the pages read ({', '.join(map(str, a.pages_read))}): {a.why_not}.")
 
 
 def _store(args: argparse.Namespace) -> Store:
@@ -577,6 +605,19 @@ def main() -> None:
         print(f"Wrote calls for {len(doc['companies'])} companies to {concalls.OUTPUT}")
         return
 
+    if args.job == "concall-summaries":
+        from . import concall_summary
+        from .lake import Lake
+        from .llm import Llm
+
+        lake = Lake.from_settings()
+        symbols = [s.upper() for s in args.symbols] or None
+        if args.largest:
+            symbols = concall_summary.largest(lake, args.largest)
+        counts = concall_summary.run(lake, Llm.from_settings(context=concall_summary.CONTEXT), symbols)
+        print(", ".join(f"{k}: {n}" for k, n in counts.items()))
+        return
+
     if args.job == "concall":
         from . import concalls
         from .lake import Lake
@@ -608,6 +649,13 @@ def main() -> None:
 
         try:
             lake = Lake.from_settings()
+            if args.answer:
+                if not get_settings().filings_answers:
+                    raise SystemExit("Written answers are switched off: too many are wrong when the filing doesn't have the "
+                                     "answer.\nLeave out --answer to see the pages, or set STOCKSENSE_FILINGS_ANSWERS=on to "
+                                     "try them.")
+                _answer(lake, args)
+                return
             if args.calls:
                 hits = filings_qa.ask_calls(lake, args.symbol, args.question, k=args.k, calls=args.last)
             elif args.reports:

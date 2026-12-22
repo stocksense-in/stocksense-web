@@ -1,6 +1,7 @@
 """
-Filings Q&A, the retrieval half (M3.5): find the pages of a company's offer document that answer
-a question, so an answer can cite them.
+Filings Q&A, the search half (M3.5): find the pages of a company's offer document, annual report or
+earnings call that answer a question. `filings_answer.py` is the other half: a language model reads
+the pages found here and writes the answer with its page.
 
     python -m stocksense ask ZAGGLE "who are the statutory auditors?"
 
@@ -17,9 +18,6 @@ entirely loses those.
 Plain-English words are mapped to the prospectus's own terms first ("lawsuits" → litigation,
 "set up" → incorporated): a reader asks about "investment banks", the document says "book running
 lead managers".
-
-A local LLM reading the top pages and writing the answer with citations is the other half; it waits
-for GPU time. Until then, the top page and its snippet are the answer.
 """
 
 from __future__ import annotations
@@ -180,9 +178,24 @@ CALLS = 1  # earnings calls searched: the latest (people asking about guidance m
            # searching four put an older call's page first for most questions, ml/calls_qa_eval.py)
 
 
-def ask_calls(lake, symbol: str, question: str, k: int = 5, calls: int = CALLS) -> list[PageHit]:
-    """The pages of the company's latest earnings-call transcripts most likely to answer the question,
-    each with its call's filing date and PDF. Uses what `ingest-transcripts` collected."""
+@dataclass(frozen=True)
+class Source:
+    """The pages a question is put to, and which document and page each one is."""
+    index: PageIndex
+    where: tuple[tuple[str, int, str], ...] = ()  # (document, page, link); empty for a single document
+
+    def hit(self, h: PageHit) -> PageHit:
+        if not self.where:
+            return h
+        document, page, link = self.where[h.page - 1]
+        return PageHit(page, h.score, h.snippet, document, link)
+
+    def search(self, question: str, k: int = 5) -> list[PageHit]:
+        return [self.hit(h) for h in self.index.search(question, k)]
+
+
+def calls_source(lake, symbol: str, calls: int = CALLS) -> Source:
+    """The company's latest earnings-call transcripts. Uses what `ingest-transcripts` collected."""
     from .jobs import ingest_transcripts
 
     rows = (lake.query("select filed, file, attachment from transcripts where symbol = ? and is_call "
@@ -196,14 +209,12 @@ def ask_calls(lake, symbol: str, question: str, k: int = 5, calls: int = CALLS) 
         filed = str(r.filed)[:10]
         pages += doc
         where += [(filed, n, r.attachment) for n in range(1, len(doc) + 1)]
-    index = PageIndex(pages)
-    return [PageHit(where[h.page - 1][1], h.score, h.snippet, where[h.page - 1][0], where[h.page - 1][2])
-            for h in index.search(question, k)]
+    return Source(PageIndex(pages), tuple(where))
 
 
-def ask_reports(lake, symbol: str, question: str, k: int = 5, years: int = 1) -> list[PageHit]:
-    """The pages of the company's latest annual reports most likely to answer the question, each with
-    its financial year (and part, when NSE's file held several PDFs). Uses `ingest-annual-reports`."""
+def reports_source(lake, symbol: str, years: int = 1) -> Source:
+    """The company's latest annual reports, by financial year (and part, when NSE's file held several
+    PDFs). Uses `ingest-annual-reports`."""
     from .jobs import ingest_annual_reports as ar
     from .jobs import ingest_transcripts
 
@@ -222,14 +233,27 @@ def ask_reports(lake, symbol: str, question: str, k: int = 5, years: int = 1) ->
         label = f"FY{r.from_yr}-{str(r.to_yr)[-2:]}" + (f" {r.member or f'part {r.part}'}" if multi else "")
         pages += doc
         where += [(label, n, r.url) for n in range(1, len(doc) + 1)]
-    index = PageIndex(pages, rows["company"].iloc[0])
-    return [PageHit(where[h.page - 1][1], h.score, h.snippet, where[h.page - 1][0], where[h.page - 1][2])
-            for h in index.search(question, k)]
+    return Source(PageIndex(pages, rows["company"].iloc[0]), tuple(where))
+
+
+def prospectus_source(lake, symbol: str) -> Source:
+    """The company's latest prospectus, as `ingest-rhp` extracted it."""
+    path = pages_file(lake, symbol)
+    if path is None:
+        raise LookupError(f"no prospectus text for {symbol}: run `python -m stocksense ingest-rhp` first")
+    return Source(_index(str(path), company_name(lake, symbol)))
+
+
+def ask_calls(lake, symbol: str, question: str, k: int = 5, calls: int = CALLS) -> list[PageHit]:
+    """The pages of the latest calls most likely to answer the question, each with its call's filing date."""
+    return calls_source(lake, symbol, calls).search(question, k)
+
+
+def ask_reports(lake, symbol: str, question: str, k: int = 5, years: int = 1) -> list[PageHit]:
+    """The pages of the latest annual reports most likely to answer the question, each with its year."""
+    return reports_source(lake, symbol, years).search(question, k)
 
 
 def ask(lake, symbol: str, question: str, k: int = 5) -> list[PageHit]:
     """The pages of the company's prospectus most likely to answer the question (best first)."""
-    path = pages_file(lake, symbol)
-    if path is None:
-        raise LookupError(f"no prospectus text for {symbol}: run `python -m stocksense ingest-rhp` first")
-    return _index(str(path), company_name(lake, symbol)).search(question, k)
+    return prospectus_source(lake, symbol).search(question, k)
