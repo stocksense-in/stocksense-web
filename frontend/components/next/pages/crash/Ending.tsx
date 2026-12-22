@@ -42,7 +42,7 @@ export function Ending({ ep, game, onAgain, onOther }: { ep: CrashEpisode; game:
           </div>
           <p className="nx-note">
             {r.sold.at != null ? `The first big fall is the first time you’d have seen prices ${BIG_FALL * 100}% or more below their highest: ${elapsed(ep, r.sold.at)} in. That seller never came back. ` : ''}
-            The SIP puts the same {rupees(amount)} in as {r.sip.parts} equal monthly parts.
+            The SIP puts the same {rupees(amount)} in as {r.sip.parts} equal monthly parts.{r.paidIn - amount >= 1 ? ` None of the other three had the extra ${rupees(r.paidIn - amount)} you put in.` : ''}
           </p>
           {same ? null : (
             <div className="cr-moves">
@@ -73,7 +73,7 @@ export function Ending({ ep, game, onAgain, onOther }: { ep: CrashEpisode; game:
       <Card>
         <Disclosure summary="Every step, with its date">
           <Table caption="Every step with its date" phone="scroll" rows={p.points} rowKey={x => String(x.at)} columns={[
-            { key: 'date', label: 'Date', cell: x => fullDate(ep.steps[x.at].date) },
+            { key: 'date', label: 'Date', cell: x => <span className="cr-date">{fullDate(ep.steps[x.at].date)}</span> },
             { key: 'close', label: ep.index, num: true, cell: x => x.close.toLocaleString('en-IN', { maximumFractionDigits: 0 }) },
             { key: 'value', label: 'Your money', num: true, cell: x => rupees(x.value) },
             { key: 'did', label: 'What you did', cell: x => { const m = moved(x.at); return m ? `${m.do === 'sell' ? 'Sold' : 'Put in'} ${rupees(m.amount)}` : x.at === 0 ? `Put in ${rupees(amount)}` : x.at === ep.steps.length - 1 ? 'The end' : 'Nothing'; } },
