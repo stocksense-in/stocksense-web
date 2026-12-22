@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, fmtRupees, type StockOut } from '@/lib/api';
 import { MAX_PRACTICE_QTY, sharesFor } from '@/lib/checklist';
-import { inSession } from '@/lib/market';
+import { holiday, inSession } from '@/lib/market';
 import {
   affordable, buy, dayOf, DEFAULT_STOP, FIRST_ORDER, newPortfolio, pricedTotal, sell, STARTERS, stopPrice, type Portfolio, type Side, type Trade,
 } from '@/lib/paper';
@@ -207,12 +207,13 @@ function Form({ id, draft, p, stock, set, offline, onRetry, ready, onReadAgain }
     : !buying && !p.held ? 'You no longer own this company.'
     : Number.isNaN(p.qty) || p.qty < 1 ? 'Type a whole number of shares, 1 or more.' : null;
   const step = (by: number) => set({ qty: String(Math.min(MAX_PRACTICE_QTY, Math.max(1, (Number.isNaN(p.qty) ? 0 : p.qty) + by))) });
+  const shutFor = holiday(new Date());
   return (
     <form id={id} className="nx-stack" onSubmit={e => { e.preventDefault(); if (ready) set({ step: 'review', qty: String(p.qty) }); }}>
       <div>
         <p className="pt-price"><Price value={price} /><Virtual /></p>
         <p className="nx-note">{pricedAt(stock.price_at ?? stock.updated_at)}{p.held ? `. You own ${shares(p.held.qty)}` : ''}.</p>
-        {inSession(new Date()) ? null : <p className="nx-note">The market is closed. This order uses the last price.</p>}
+        {inSession(new Date()) ? null : <p className="nx-note">{shutFor ? `The market is shut today (${shutFor}).` : 'The market is closed.'} This order uses the last price.</p>}
       </div>
       {buying ? <InsolvencyWarning stock={stock} /> : null}
       {offline ? <ErrorState title="Orders are paused" onRetry={onRetry}>{PAUSED}</ErrorState> : null}
