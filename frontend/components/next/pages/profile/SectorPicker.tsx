@@ -24,7 +24,7 @@ export function SectorPicker({ chosen, onChange }: { chosen: string[]; onChange:
     return () => ctl.abort();
   }, [wanted, attempt]);
 
-  const name = (code: string) => list?.find(s => s.code === code)?.label ?? code;
+  const name = (code: string) => list?.find(s => s.code === code)?.label ?? code.toUpperCase();
   const shown = (list ?? []).filter(s => s.label.toLowerCase().includes(q.trim().toLowerCase()));
   const full = chosen.length >= MAX_SECTORS;
   const toggle = (code: string) => {
