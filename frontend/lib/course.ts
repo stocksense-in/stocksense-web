@@ -419,7 +419,40 @@ export const LESSONS: Lesson[] = [
   },
 ];
 
+/** How the new interface groups the list. Display only: nothing is locked. */
+export const GROUPS: { title: string; ids: string[] }[] = [
+  { title: 'Get ready', ids: ['why-invest', 'options', 'demat'] },
+  { title: 'Buy your first share', ids: ['buying', 'reading', 'sizing'] },
+  { title: 'Keep going', ids: ['sips', 'mistakes', 'taxes'] },
+];
+
+export const totalMinutes = LESSONS.reduce((n, l) => n + l.minutes, 0);
+
+/** What the "Try it" button says for the page a lesson sends people to. */
+export const TRY_LABEL: Partial<Record<Page, string>> = {
+  profile: 'Open My profile', analysis: 'Open a company', paper: 'Open Practice', screener: 'Open the filters', goals: 'Plan a goal',
+};
+
 export const lessonById = (id: string): Lesson | undefined => LESSONS.find(l => l.id === id);
+
+/** 1 for the first lesson. */
+export const numberOf = (l: Lesson): number => LESSONS.indexOf(l) + 1;
+
+/** A paragraph's opening term ("Fixed deposits (FDs):") apart from the rest, so it can stand out. */
+export function splitLead(text: string): [lead: string, rest: string] {
+  const m = /^[^.:]{3,45}:(?= )/.exec(text);
+  return m ? [m[0], text.slice(m[0].length)] : ['', text];
+}
+
+// ── Addresses: /course?lesson=buying, and ?from=course&lesson=buying on a page a lesson sends people to ──
+
+export const lessonQuery = (id: string) => `?lesson=${id}`;
+export const fromLessonQuery = (id: string) => `?from=course&lesson=${id}`;
+
+type Params = { get(name: string): string | null } | null;
+export const lessonFromParams = (p: Params): Lesson | null => lessonById(p?.get('lesson') ?? '') ?? null;
+/** The lesson to go back to, when this page was opened from one. */
+export const cameFromLesson = (p: Params): Lesson | null => (p?.get('from') === 'course' ? lessonFromParams(p) : null);
 
 // ── Quiz ──
 
@@ -489,6 +522,9 @@ export function nextLesson(p: Progress): Lesson | null {
   if (at >= 0 && todo(LESSONS[at])) return LESSONS[at];
   return LESSONS.slice(at + 1).find(todo) ?? LESSONS.find(todo) ?? null;
 }
+
+/** Whether this browser has opened a lesson or tried a quiz. */
+export const started = (p: Progress) => p.last !== null || p.done.length > 0 || Object.keys(p.best).length > 0;
 
 export const percentDone = (p: Progress) => Math.round(100 * p.done.length / LESSONS.length);
 export const finished = (p: Progress) => p.done.length === LESSONS.length;
