@@ -180,3 +180,13 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   that has passed is not called a result until the filing is there; no price move is given a reason.
 - **Limits:** the first 20 companies and 10 funds are checked in full. Stake changes and big trades go back ten trading
   days, so after a longer break the owners are compared by quarter. A changed check is dated "between then and today".
+
+### 22. Practice shares get their bonuses, splits and dividends
+- **Chosen:** on each ex-date, practice holdings get what a real holder would: more shares after a split or bonus, cash
+  for a part share, and the dividend. The trade log keeps what was really ordered.
+- **Other options:** leave them out and say so, as before; or use split-adjusted prices for old purchases.
+- **Why:** a 1:1 bonus looked like a 50% loss, and a safety sale would have sold on it. That teaches the opposite of the
+  truth. Choice International's bonus on 18 December was the first real case.
+- **Careful with:** a safety sale waits when the ex-dates don't load, or when a business was split off and its value can't be
+  worked out. Better a late safety sale than a false one.
+- **Limits:** dividends arrive on the ex-date (really weeks later) and before tax. Rights issues aren't offered.
