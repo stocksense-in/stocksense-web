@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { apportion, basket, choose, STOCKS, type Mode, type Slice } from '@/lib/invest';
 import { type FundSummary, fmtDate } from '@/lib/mf';
 import { PATHS } from '@/lib/nav';
-import { charges, fundStamp, MIN_FUND_ORDER, newPortfolio, placeAll, pricedTotal, START_CASH, tradeCount, type Portfolio } from '@/lib/paper';
+import { charges, dayOf, fundStamp, MIN_FUND_ORDER, newPortfolio, placeAll, pricedTotal, START_CASH, tradeCount, type Portfolio } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { fits, reviewPlan, scaled, totalOf, type Found, type Kept, type PlanLine, type Tools } from '@/lib/practicePlan';
 import { Badge } from '../../ui/Badge';
@@ -62,7 +62,7 @@ function Sheet({ onClose, slices, mode, answers }: { onClose: () => void } & Pro
   for (const s of slices) {
     if (s.asset === 'stocks') {
       found[STOCKS] = stocks.loading ? undefined : stocks.failed ? 'failed' : {
-        companies: stocks.matches.map(({ stock: c }) => ({ symbol: c.symbol, name: c.name, sector: c.sector_label ?? c.sector, price: c.price })),
+        companies: stocks.matches.map(({ stock: c }) => ({ symbol: c.symbol, name: c.name, sector: c.sector_label ?? c.sector, price: c.price, priceDay: dayOf(c.price_at ?? c.updated_at) ?? undefined })),
         holdings: stocks.holdings, partial: stocks.partial, every: stocks.rhythm?.every,
       };
     } else {

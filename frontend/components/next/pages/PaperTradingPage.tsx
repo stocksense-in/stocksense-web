@@ -9,8 +9,8 @@ import { LESSONS, lessonQuery } from '@/lib/course';
 import { pricesTaken } from '@/lib/indices';
 import { fmtDate } from '@/lib/mf';
 import {
-  fundsAsOf, fundWorth, HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, missions, pricedTotal, START_CASH, STARTERS, stopPrice, tradeCount,
-  tradesCsv, valuation, type DayValue, type FundPosition, type FundTrade, type Mission, type Portfolio, type Position, type Trade,
+  dividendsOf, fundsAsOf, fundWorth, HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, missions, pricedTotal, START_CASH, STARTERS, stopPrice, tradeCount,
+  tradesCsv, valuation, type DayValue, type FundPosition, type FundTrade, type Mission, type Portfolio, type Position, type Trade, type Applied,
 } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { PageHeader } from '../shell/Shell';
@@ -30,7 +30,7 @@ import { InfoTip } from '../ui/Tooltip';
 import { FundOrderSheet, newFundDraft, type FundDraft } from './practice/FundOrderSheet';
 import { FundsLeftOut, units } from './practice/fundWords';
 import { newDraft, OrderSheet, SafetyTip, Starters, type Draft } from './practice/OrderSheet';
-import { Gain, pct, shares, signed, Virtual } from './practice/money';
+import { Gain, paise, pct, shares, signed, Virtual } from './practice/money';
 import { useFunds, useHistory, useQuotes, useSafetySales, type SafetySale } from './practice/usePractice';
 import './practice.css';
 
@@ -43,7 +43,7 @@ const navDays = (d: { from: string; to: string }) => d.from === d.to ? `on ${fmt
 export function PaperTradingPage() {
   const params = useSearchParams();
   const { portfolio: p, update, reset, current } = usePaperPortfolio();
-  const { sales, check, dismiss, clear } = useSafetySales();
+  const { sales, came, splitOff, check, dismiss, seen, clear } = useSafetySales();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [fundDraft, setFundDraft] = useState<FundDraft | null>(null);
   const [asking, setAsking] = useState(false);
@@ -84,6 +84,8 @@ export function PaperTradingPage() {
       <PageHeader title="Practice" sub={p ? (asOf ? `Real prices from the ${asOf}, with virtual money.`.replace(/the (\d)/, '$1') : 'Real prices, virtual money. Saved in this browser.') + (navs ? ` Funds are at their value ${navDays(navs)}.` : '') : 'What it’s like to buy a share or a fund, with nothing to lose.'}
         action={p ? <div className="nx-row pt-wide"><Button onClick={buyFund}>Buy a fund</Button><Button variant="primary" disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div> : undefined} />
       <div className="nx-stack pt">
+        {came.length ? <CameNotice came={came} onClose={seen} /> : null}
+        {splitOff.map(x => <Card key={x.symbol + x.exDate} className="pt-notice" role="status"><Icon name="info" /><p>{x.name ?? x.symbol} changed its shares on {fmtDate(x.exDate)} in a way Practice can’t copy, such as splitting off a business. Its price may have dropped for that reason, so its safety sale is paused.</p></Card>)}
         {sales.map(s => <SafetySaleNotice key={s.trade.id} sale={s} onClose={() => dismiss(s.trade.id)} />)}
         {offline ? <Card><ErrorState title="Prices aren’t loading" onRetry={again}>{p ? 'So share orders and safety sales are paused. Your portfolio is saved.' : 'You can place a practice order once they’re back.'}</ErrorState></Card> : null}
         {p ? (
@@ -157,6 +159,27 @@ function SafetySaleNotice({ sale: { trade: t, name }, onClose }: { sale: SafetyS
   );
 }
 
+/** "10 shares of X became 20", "₹60 of dividends from X": in words, one line each. */
+function cameText(a: Applied): string {
+  const name = a.name ?? a.symbol, now = a.before + a.added;
+  const grew = a.shares ? `${shares(a.before)} of ${name} became ${now.toLocaleString('en-IN')}${a.part ? `, and the part share left over was paid in cash` : ''}` : '';
+  const paid = a.dividend ? `${name} paid ${paise(a.before * a.dividend)} in dividends` : '';
+  return [grew, paid].filter(Boolean).join('. ');
+}
+
+function CameNotice({ came, onClose }: { came: Applied[]; onClose: () => void }) {
+  return (
+    <Card role="status" className="pt-notice">
+      <Icon name="info" />
+      <div>
+        {came.map(a => <p key={a.symbol + a.exDate}><strong>{cameText(a)}.</strong> <span className="nx-note">{fmtDate(a.exDate)}</span></p>)}
+        <p className="nx-note">{came.some(a => a.shares) ? 'After a split or bonus each share is worth less, so the holding is worth the same. ' : ''}{came.some(a => a.dividend) ? 'The price usually drops by about the dividend, so it isn’t extra money.' : ''}</p>
+      </div>
+      <IconButton icon="close" label="Dismiss" onClick={onClose} />
+    </Card>
+  );
+}
+
 function Total({ p, prices, waiting, history }: { p: Portfolio; prices: Record<string, number | null>; waiting: boolean; history: ReturnType<typeof useHistory> }) {
   const v = valuation(p, prices);
   const part = v.total === null ? pricedTotal(p, prices) : null;
@@ -179,6 +202,7 @@ function Total({ p, prices, waiting, history }: { p: Portfolio; prices: Record<s
           {p.positions.length || !p.funds?.length ? <Stat label="Shares you own" value={waiting ? <Skeleton w={80} h={22} /> : v.market === null ? 'Not all priced' : rupees(v.market - v.funds)} note={v.market !== null && p.positions.length ? <><Gain value={v.market - v.funds - paidForShares(p)} /> since you bought</> : undefined} /> : null}
           {p.funds?.length ? <Stat label="Funds you own" value={rupees(v.funds)} note={<><Gain value={v.funds - p.funds.reduce((s, f) => s + f.cost, 0)} /> since you bought</>} /> : null}
           <Stat label="Made on sales" value={[...p.trades, ...(p.fundTrades ?? [])].some(t => t.side === 'SELL') ? <Gain value={v.realised} /> : 'No sales yet'} />
+          {dividendsOf(p) ? <Stat label="Dividends received" value={rupees(dividendsOf(p))} /> : null}
           <Stat label="Charges paid" value={rupees(v.charges)} />
         </StatGrid>
       </div>
@@ -343,6 +367,7 @@ function Trades({ p }: { p: Portfolio }) {
           { key: 'charges', label: 'Charges', num: true, cell: t => <Price value={t.charges} /> },
           { key: 'made', label: 'Made after charges', num: true, cell: t => t.pnl === null ? '–' : <Gain value={t.pnl} /> },
         ]} />
+      {p.applied?.length ? <div className="nx-prose"><h3>Free shares, splits and dividends</h3><ul>{[...p.applied].reverse().map(a => <li key={a.symbol + a.exDate}>{fmtDate(a.exDate)}: {cameText(a)}.</li>)}</ul></div> : null}
       <div className="nx-row nx-wrap pt-csv">
         <Button size="sm" onClick={() => download(p)}>Download all trades (CSV)</Button>
         <span className="nx-note">{tradeCount(p) > recent.length ? `Showing the latest ${recent.length} of ${tradeCount(p)}. ` : ''}The last {MAX_TRADES} are kept.</span>
@@ -357,6 +382,7 @@ function HowItWorks() {
       <div className="nx-stack nx-prose">
         <p><strong>The price.</strong> Share orders use the latest price StockSense has. Outside market hours that is the last close. A real order fills at whatever the price is at that moment.</p>
         <p><strong>Safety sales.</strong> They are checked each time prices arrive while this page is open, about once a minute. After a sudden fall the sale can happen below your limit, as it can in a real market.</p>
+        <p><strong>Dividends, bonuses and splits.</strong> Added on the ex-date to the shares you held before it. Real dividends reach your bank a few weeks later and are taxed with your income; that tax isn’t counted here. If a company splits off a business or offers new shares at a lower price, Practice can’t copy it.</p>
         <p><strong>Charges.</strong> An estimate for buying shares and keeping them past the day, with a broker that charges no brokerage.</p>
         <h3>Mutual funds</h3>
         <FundsLeftOut />
