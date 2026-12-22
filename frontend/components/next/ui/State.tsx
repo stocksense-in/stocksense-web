@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
+import { StillLoading } from './StillLoading';
 
 /** A grey block the size of what is coming. Wrap a group in <Loading> so it is announced once. */
 export function Skeleton({ w = '100%', h = 16 }: { w?: number | string; h?: number | string }) {
@@ -8,7 +9,7 @@ export function Skeleton({ w = '100%', h = 16 }: { w?: number | string; h?: numb
 }
 
 export function Loading({ what, children }: { what: string; children: ReactNode }) {
-  return <div role="status" aria-busy="true" className="nx-stack"><span className="nx-sr">Loading {what}…</span>{children}</div>;
+  return <div role="status" aria-busy="true" className="nx-stack"><span className="nx-sr">Loading {what}…</span>{children}<StillLoading /></div>;
 }
 
 /** Rows of a list on their way. */
