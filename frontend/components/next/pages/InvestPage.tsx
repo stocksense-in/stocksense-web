@@ -5,7 +5,7 @@
 // page, and invest.css shows the one that is wanted.
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
-import { aimFor, categories, directShare, futureCost, futureValue, INFLATION, LOWER_BY, MAX_GOALS, mix, mixRate, RATES, savePlan, type PlanToSave } from '@/lib/goals';
+import { aimFor, categories, directShare, futureCost, growthPath, heldMix, INFLATION, LOWER_BY, MAX_GOALS, mix, RATES, reaches, savePlan, type PlanToSave } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
 import { inWords } from '@/lib/inr';
 import { allocate, apportion, effectiveMix, EMERGENCY_MONTHS, fullSplitFrom, horizonFor, MIN_SLICE, planSentence, roughly, yearsFor, type Asset, type Mode } from '@/lib/invest';
@@ -98,7 +98,8 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   // Rounding alone can move a small plan by a few points; only parts that were folded need explaining.
   const shifted = slices.some(s => s.merged.length) && Math.abs(held.equity - target.equity) >= 0.05;
   const per = mode === 'monthly' ? ' a month' : '';
-  const grow = (lowerBy: number) => futureValue(mode === 'monthly' ? amount : 0, years, mixRate(effectiveMix(slices), lowerBy), mode === 'once' ? amount : 0);
+  const later = heldMix(effectiveMix(slices), amount > 0 ? sumOf('emergency') / amount : 0, years, risk);
+  const grow = (lowerBy: number) => reaches(mode === 'monthly' ? amount : 0, mode === 'once' ? amount : 0, growthPath(Math.round(years * 12), later, lowerBy));
   const putIn = mode === 'monthly' ? amount * 12 * years : amount;
   const sentence = planSentence({ mode, slices, owes: form.owes }, rupees);
   const said = useSettled(sentence);
@@ -190,7 +191,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
               {invested > 0 ? (
                 <div className="iv-grow">
                   <h3>In {yearsText(years)}, if growth is near our estimate
-                    <InfoTip term="How we estimate growth">The higher figure assumes shares grow {percent(RATES.equity)} a year, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. The lower one takes {Math.round(LOWER_BY * 100)} points off each. Before tax. Prices rise too: the higher figure would buy what {rupees(roughly(grow(0) / futureCost(1, years)))} buys today.</InfoTip>
+                    <InfoTip term="How we estimate growth">The higher figure assumes shares grow {percent(RATES.equity)} a year, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. The lower one takes {Math.round(LOWER_BY * 100)} points off each. Both count the move from shares to bonds as the date nears. Before tax. Prices rise too: the higher figure would buy what {rupees(roughly(grow(0) / futureCost(1, years)))} buys today.</InfoTip>
                   </h3>
                   <p className="iv-range"><span className="nx-num">{rupees(roughly(grow(LOWER_BY)))}</span> to <span className="nx-num">{rupees(roughly(grow(0)))}</span></p>
                   <p className="nx-note">You’d have put in {rupees(putIn)}. Not a promise.{inShares > 0 ? ` In a bad year shares can fall by a third${mode === 'once' ? `: ${rupees(roughly(inShares / 3))} of this plan` : ''}, and take years to recover.` : ''}</p>

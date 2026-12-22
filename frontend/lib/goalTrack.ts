@@ -3,8 +3,7 @@
 // The planner's rules come in as an argument (PLANNER in lib/goals.ts), so they live in one place.
 //
 // The path follows the planner's mix at each point: a goal seven years away holds shares now and none in
-// its last three years, so it doesn't earn the first year's rate all the way. That is why the monthly
-// amount here is a little higher than plan().sip, which uses one rate throughout.
+// its last three years, so it doesn't earn the first year's rate all the way. plan().sip counts this too.
 import type { Holding, HoldingsState, Row } from './checkup';
 import type { Goal, GoalKind, GoalsState, Mix, Planner, Risk, Track, TrackUpdate } from './goals';
 
@@ -43,8 +42,7 @@ export function monthsBetween(a: string, b: string): number {
 
 /** Growth of ₹1 from the start of a plan `total` months long, month by month as its mix changes. */
 function growth(total: number, risk: Risk, kind: GoalKind, p: Planner, lowerBy = 0): (t: number) => number {
-  const g = [1];
-  for (let k = 0; k < total; k++) g.push(g[k] * (1 + p.mixRate(p.mix((total - k) / 12, risk, kind), lowerBy)) ** (1 / 12));
+  const g = p.growthPath(total, left => p.mix(left, risk, kind), lowerBy);
   return t => {
     const at = Math.max(0, Math.min(total, t)), k = Math.floor(at);
     return k === total ? g[total] : g[k] * (g[k + 1] / g[k]) ** (at - k);

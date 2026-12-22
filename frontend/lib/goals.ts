@@ -72,33 +72,47 @@ export function mixRate(m: Mix, lowerBy = 0): number {
   return m.equity * (RATES.equity - lowerBy) + m.debt * (RATES.debt - lowerBy) + m.gold * (RATES.gold - lowerBy);
 }
 
-/** The planner's rules, for modules that follow a plan without repeating them. */
-export const PLANNER = { mix, mixRate, lowerBy: LOWER_BY, inflation: INFLATION };
-export type Planner = typeof PLANNER;
-
 /** What `today` rupees will cost in `years`. */
 export function futureCost(today: number, years: number, inflation = INFLATION): number {
   return today * (1 + inflation) ** years;
 }
 
-const monthly = (yearly: number) => (1 + yearly) ** (1 / 12) - 1;
-
-/** Value after `years` of `sip` a month (paid at the start of each month) plus a lump sum now. */
-export function futureValue(sip: number, years: number, yearlyRate: number, lump = 0): number {
-  const i = monthly(yearlyRate);
-  const n = Math.round(years * 12);
-  const fromLump = lump * (1 + yearlyRate) ** years;
-  const fromSip = i === 0 ? sip * n : sip * (((1 + i) ** n - 1) / i) * (1 + i);
-  return fromLump + fromSip;
+/** What ₹1 becomes after each month of `months`, as the mix moves from shares to bonds near the date.
+ *  Money for a goal seven years away holds shares now and none in its last three years, so it can't
+ *  earn today's rate all the way. `mixAt` is the mix with that many years left. */
+export function growthPath(months: number, mixAt: (yearsLeft: number) => Mix, lowerBy = 0): number[] {
+  const g = [1];
+  for (let k = 0; k < months; k++) g.push(g[k] * (1 + mixRate(mixAt((months - k) / 12), lowerBy)) ** (1 / 12));
+  return g;
 }
 
-/** The monthly SIP that reaches `target` (future rupees) in `years`, after what `lump` grows to. */
-export function sipNeeded(target: number, years: number, yearlyRate: number, lump = 0): number {
-  const gap = target - lump * (1 + yearlyRate) ** years;
-  if (gap <= 0) return 0;
-  const perRupee = futureValue(1, years, yearlyRate);
-  return perRupee > 0 ? gap / perRupee : gap;
+/** Value at the end of a growth path of `sip` a month (paid at the start of each month) and a sum now. */
+export function reaches(sip: number, lump: number, g: number[]): number {
+  const end = g[g.length - 1];
+  let each = 0;
+  for (let k = 0; k < g.length - 1; k++) each += end / g[k];
+  return lump * end + sip * each;
 }
+
+/** The monthly SIP that reaches `target` (future rupees) along a growth path, after what `lump` grows to. */
+export function sipFor(target: number, lump: number, g: number[]): number {
+  const gap = target - reaches(0, lump, g), perRupee = reaches(1, 0, g);
+  return gap <= 0 ? 0 : perRupee > 0 ? gap / perRupee : gap;
+}
+
+/** The mix with `yearsLeft` to go of money that starts out in `held`, with `aside` of it (an emergency
+ *  fund) staying out of shares: `held` until the planner's own mix first moves, then the planner's. */
+export function heldMix(held: Mix, aside: number, years: number, risk: Risk): (yearsLeft: number) => Mix {
+  const first = mix(years, risk);
+  return left => {
+    const m = mix(left, risk), rest = 1 - aside;
+    return m.equity === first.equity ? held : { equity: m.equity * rest, gold: m.gold * rest, debt: m.debt * rest + aside };
+  };
+}
+
+/** The planner's rules, for modules that follow a plan without repeating them. */
+export const PLANNER = { mix, growthPath, lowerBy: LOWER_BY, inflation: INFLATION };
+export type Planner = typeof PLANNER;
 
 export interface Category { name: string; why: string }
 
@@ -132,8 +146,7 @@ export function categories(years: number, risk: Risk, kind?: GoalKind): { equity
 
 export interface Plan {
   cost: number;          // in future rupees
-  mix: Mix;
-  rate: number;
+  mix: Mix;              // today's; it moves to bonds as the date nears, and the SIP counts that
   sip: number;
   sipIfLower: number;    // if every asset returns LOWER_BY less a year
   invested: number;      // what you put in, SIPs plus what's saved
@@ -151,12 +164,13 @@ export function directShare(years: number, risk: Risk, equityRupeesNow: number, 
 export function plan(goal: Goal, risk: Risk): Plan {
   const m = mix(goal.years, risk, goal.kind);
   const cost = futureCost(goal.target, goal.years);
-  const rate = mixRate(m);
-  const sip = sipNeeded(cost, goal.years, rate, goal.saved);
-  const sipIfLower = sipNeeded(cost, goal.years, mixRate(m, LOWER_BY), goal.saved);
+  const months = Math.round(goal.years * 12), mixAt = (left: number) => mix(left, risk, goal.kind);
+  const g = growthPath(months, mixAt);
+  const sip = sipFor(cost, goal.saved, g);
+  const sipIfLower = sipFor(cost, goal.saved, growthPath(months, mixAt, LOWER_BY));
   return {
-    cost, mix: m, rate, sip, sipIfLower,
-    invested: goal.saved + sip * Math.round(goal.years * 12),
+    cost, mix: m, sip, sipIfLower,
+    invested: goal.saved + sip * months,
     directStocks: directShare(goal.years, risk, goal.saved * m.equity, sip * m.equity),
   };
 }
@@ -242,9 +256,9 @@ function round4(x: number): number {
   return Math.round(x * 10_000) / 10_000;
 }
 
-/** A monthly amount as people would set it up: to the nearest ₹100, never rounded away to nothing. */
+/** A monthly amount as people would set it up: up to the next ₹100, so that following it doesn't fall a little short. */
 export function monthlySip(sip: number): number {
-  return sip > 0 ? Math.max(100, Math.round(sip / 100) * 100) : 0;
+  return sip > 0 ? Math.max(100, Math.ceil(sip / 100 - 1e-6) * 100) : 0;
 }
 
 /** The order to fund goals in when there isn't enough for all: the emergency fund, then the soonest.
@@ -263,7 +277,7 @@ export function fundInOrder(goals: Goal[], needs: number[], budget: number): { g
 /** What a sum now and an amount a month reach at the planning rates, in today's rupees (as Goal.target
  *  is), rounded down to ₹100 so the goal made from it asks for no more than was put in. */
 export function aimFor(lump: number, sip: number, years: number, risk: Risk): number {
-  const later = futureValue(sip, years, mixRate(mix(years, risk)), lump);
+  const later = reaches(sip, lump, growthPath(Math.round(years * 12), left => mix(left, risk)));
   return Math.floor(later / futureCost(1, years) / 100) * 100;
 }
 

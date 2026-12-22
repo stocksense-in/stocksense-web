@@ -3,23 +3,31 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  addGoal, aimFor, categories, directShare, emptyState, fundInOrder, futureCost, futureValue, MAX_GOALS, mix, mixRate,
-  monthlySip, parse, plan, removeGoal, savePlan, sipNeeded, updateGoal,
+  addGoal, aimFor, categories, directShare, emptyState, fundInOrder, futureCost, growthPath, heldMix, MAX_GOALS, mix, mixRate,
+  monthlySip, parse, plan, reaches, removeGoal, savePlan, sipFor, updateGoal,
 } from './goals.ts';
 
 const close = (a: number, b: number, tol = 1) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
 
-test('a ₹10,000 SIP for 10 years at 12% a year', () => {
-  // monthly rate (1.12)^(1/12)-1, paid at the start of each month: about ₹22.4 lakh
-  close(futureValue(10_000, 10, 0.12), 2_240_359, 1); // (1.12^10 - 1) / i * (1 + i) * 10,000, i = 1.12^(1/12) - 1
-  close(futureValue(0, 10, 0.12, 100_000), 310_585, 1);
-  assert.equal(futureValue(1_000, 2, 0), 24_000);
+const DEBT = { equity: 0, debt: 1, gold: 0 }, SHARES = { equity: 1, debt: 0, gold: 0 };
+
+test('a ₹10,000 SIP for 10 years, all in shares at the planning rate of 11%', () => {
+  // (1.11^10 - 1) / i * (1 + i) * 10,000 with i = 1.11^(1/12) - 1, paid at the start of each month
+  const i = 1.11 ** (1 / 12) - 1, g = growthPath(120, () => SHARES);
+  close(reaches(10_000, 0, g), ((1.11 ** 10 - 1) / i) * (1 + i) * 10_000, 1);
+  close(reaches(0, 100_000, g), 283_942, 1);
+  assert.equal(reaches(1_000, 0, growthPath(24, () => DEBT, 0.07)), 24_000); // no growth at all
+});
+
+test('when the mix moves, each stretch earns its own rate', () => {
+  // two years in shares, then three in bonds
+  close(reaches(0, 100_000, growthPath(60, left => (left > 3 ? SHARES : DEBT))), 100_000 * 1.11 ** 2 * 1.07 ** 3, 0.01);
 });
 
 test('the SIP needed is the inverse of the future value', () => {
-  const sip = sipNeeded(2_000_000, 7, 0.09, 200_000);
-  close(futureValue(sip, 7, 0.09, 200_000), 2_000_000, 0.5);
-  assert.equal(sipNeeded(100_000, 5, 0.08, 500_000), 0); // what's saved already covers it
+  const g = growthPath(84, left => mix(left, 'moderate')), sip = sipFor(2_000_000, 200_000, g);
+  close(reaches(sip, 200_000, g), 2_000_000, 0.5);
+  assert.equal(sipFor(100_000, 500_000, g), 0); // what's saved already covers it
 });
 
 test('costs grow with inflation', () => {
@@ -64,7 +72,18 @@ test('a plan: lower returns need a bigger SIP', () => {
   const p = plan(s.goals[0], 'moderate');
   assert.ok(p.cost > s.goals[0].target);
   assert.ok(p.sipIfLower > p.sip && p.sip > 0);
-  close(futureValue(p.sip, 7, p.rate), p.cost, 1);
+  close(reaches(p.sip, 0, growthPath(84, left => mix(left, 'moderate'))), p.cost, 1);
+  // More than if today's mix, with its higher rate, were kept to the end.
+  assert.ok(p.sip > sipFor(p.cost, 0, growthPath(84, () => p.mix)) * 1.02);
+});
+
+test('money that starts in another mix keeps it until the planner first moves, and an emergency part never goes into shares', () => {
+  const start = { equity: 0.6, debt: 0.4, gold: 0 }, at = heldMix(start, 0.2, 10, 'moderate');
+  assert.deepEqual([at(10), at(8)], [start, start]);
+  const later = at(6), plan6 = mix(6, 'moderate');
+  close(later.equity, plan6.equity * 0.8, 1e-9);
+  close(later.equity + later.debt + later.gold, 1, 1e-9);
+  assert.equal(at(2).debt, 1);
 });
 
 test('goals can be added, edited within limits, removed, and read back', () => {
@@ -90,8 +109,8 @@ test('when money is short, the emergency fund comes first, then the soonest goal
   assert.equal(order.reduce((a, x) => a + x.gets, 0), 30_000);
 });
 
-test('a monthly amount is rounded to ₹100 and never disappears', () => {
-  assert.deepEqual([0, 12, 22_449, 22_450].map(monthlySip), [0, 100, 22_400, 22_500]);
+test('a monthly amount is rounded up to ₹100 and never disappears', () => {
+  assert.deepEqual([0, 12, 22_400, 22_401].map(monthlySip), [0, 100, 22_400, 22_500]);
 });
 
 test('a plan kept as a goal asks for no more than was put in', () => {

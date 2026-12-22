@@ -186,7 +186,7 @@ export function GoalsPage({ onNav }: { onNav: (p: Page) => void }) {
                 Costs rise {pct(INFLATION)} a year. Planning returns are {pct(RATES.equity)} a year for shares,{' '}
                 {pct(RATES.debt)} for bonds and {pct(RATES.gold)} for gold. These are rough long-run figures, not forecasts: any
                 ten years can be much better or worse, which is why each goal also shows the SIP if returns run{' '}
-                {pct(LOWER_BY)} lower. SIPs are taken as paid at the start of each month. Taxes and fund costs are not included.
+                {pct(LOWER_BY)} lower. The move from shares to bonds as the date nears is counted. SIPs are taken as paid at the start of each month. Taxes and fund costs are not included.
               </div>
             </div>
 

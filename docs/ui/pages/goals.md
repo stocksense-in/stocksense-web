@@ -110,8 +110,8 @@ Rules:
 
 - **On course** is anywhere between the plan's path at the planning rates and the same path with returns 2% a year lower, give or take
   one monthly payment. Before 60 days it is "Too early to tell".
-- **The path follows the planned mix.** It earns less as money moves to bonds, so following a goal asks for a little more a month
-  (3 to 12% for the starting goals) than the card's figure, which uses today's mix all the way. The sheet says so.
+- **The path follows the planned mix.** It earns less as money moves to bonds. `plan()` counts this too, so the card, An amount and
+  following a goal give the same monthly figure.
 - **A fall is never the person's mistake.** The wording for each cause is in `reasons`, with tests.
 - **Holdings** come from Check-up. One belongs to one goal, and practice shares aren't offered: virtual money can't pay for a real goal.
 - **Changing the plan** starts a new path from the last figures. Updates stay in the list.
