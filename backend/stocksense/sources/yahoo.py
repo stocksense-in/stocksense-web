@@ -5,6 +5,11 @@ Unit conventions returned by this module (Yahoo's raw units differ, see notes):
   roe, net_margin, promoter_holding, revenue_cagr_3yr, price_change_pct → percent (31.2 = 31.2%)
   debt_equity → ratio (0.08 = 0.08×). Yahoo reports it as a percentage (8.0).
   market_cap  → ₹ crore
+
+A few companies' accounts come in another currency (`financialCurrency`: US dollars for Infosys and
+HCL Technologies). Checked for Infosys on 22 Dec 2026: Yahoo converts EPS and book value to rupees, so
+P/E and P/B are right, and ROE, margin and debt to equity divide like by like. Only growth over years
+goes wrong, because the exchange rate moved in between.
 """
 
 from __future__ import annotations
@@ -128,8 +133,28 @@ def _round(value: float | None, digits: int) -> float | None:
     return round(value, digits) if value is not None else None
 
 
+RUPEE = "INR"
+
+
+def statement_currency(sym: Symbol) -> str | None:
+    """The currency Yahoo gives this company's accounts in; None if it didn't say."""
+    info = _with_backoff(lambda: yf.Ticker(sym.yahoo).info, f"{sym.symbol} currency")
+    return (info or {}).get("financialCurrency") or None
+
+
+def revenue_growth(sym: Symbol) -> tuple[float | None, str | None]:
+    """(yearly revenue growth in rupees, the currency of Yahoo's accounts).
+
+    Growth in another currency isn't growth in rupees: Infosys grew 3.4% a year in dollars from
+    FY2023 to FY2026 and 6.8% in rupees. So the figure is given only for accounts known to be in rupees."""
+    growth = revenue_cagr(sym)
+    currency = statement_currency(sym)  # asked even without a statement: a stored figure may need replacing
+    return (growth if currency == RUPEE else None), currency
+
+
 def revenue_cagr(sym: Symbol) -> float | None:
-    """Compound annual revenue growth across the annual statements Yahoo has (usually 3–4 years)."""
+    """Compound annual revenue growth across the annual statements Yahoo has (usually 3–4 years), in
+    whatever currency they are in: use `revenue_growth` for a figure to publish."""
     fin = _with_backoff(lambda: yf.Ticker(sym.yahoo).financials, f"{sym.symbol} financials")
     if fin is None or fin.empty:
         return None
