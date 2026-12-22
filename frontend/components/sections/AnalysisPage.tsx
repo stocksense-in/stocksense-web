@@ -262,10 +262,12 @@ export function AnalysisPage() {
         <div style={{ opacity: status === 'loading' ? 0.55 : 1, transition: 'opacity .2s' }}>
           {caseWords(s.insolvency) && s.insolvency ? (
             <div className="geo-alert" role="note" style={{ padding: '14px 16px', marginBottom: 14, fontSize: 12, lineHeight: 1.7, color: 'var(--cream-dim)' }}>
+             <div>
               <strong style={{ color: s.insolvency.level === 'note' ? 'var(--cream)' : 'var(--red)' }}>{caseWords(s.insolvency)!.head}. </strong>{caseWords(s.insolvency)!.text}
               <div style={{ marginTop: 4, color: 'var(--cream-mute)', fontSize: 11 }}>Its filing of {caseDay(s.insolvency.date)}: “{s.insolvency.quote}”{' '}
                 {s.insolvency.link ? <a href={s.insolvency.link} target="_blank" rel="noreferrer" style={{ color: 'var(--gold)' }}>Open the filing</a> : null}
               </div>
+             </div>
             </div>
           ) : null}
           {/* Hero */}

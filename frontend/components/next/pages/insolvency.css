@@ -2,5 +2,5 @@
 [data-ui="next"] {
   .sp-case, .sp-case-warn { display: flex; gap: var(--nx-3); align-items: flex-start; > svg { flex: none; margin-top: 2px; color: var(--nx-alert); } > div { min-width: 0; overflow-wrap: anywhere; } }
   .sp-case { h2 { font-size: var(--nx-t-lg); } p { max-width: 68ch; margin-top: var(--nx-1); } }
-  .sp-case-tag { display: inline-block; margin-top: var(--nx-1); }
+  .sp-case-tag { display: block; margin-top: var(--nx-1); }
 }
