@@ -201,6 +201,35 @@ export interface SipHistory {
   periods: SipPeriod[];
 }
 
+export interface CrashStep {
+  date: string;
+  close: number;
+  days: number;       // trading days since the step before
+  down_days: number;
+  worst_day: number | null;
+  best_day: number | null;
+  worst_day_record: number | null;  // years of records it was worse than all of
+  low_days: number | null;          // days since it was last this low; null when it never was
+  vix: number | null;
+  vix_usual: number | null;
+}
+
+/** One real fall from GET /learn/crashes. `path` and `fall` give away the ending. */
+export interface CrashEpisode {
+  id: string;
+  index: string;
+  every: string;
+  start: string;
+  end: string;
+  dividend_yield: number | null;
+  steps: CrashStep[];
+  monthly: [date: string, close: number][];
+  fall: { high_date: string; high: number; low_date: string; low: number; pct: number; back_date: string | null };
+  path: [date: string, close: number][];
+}
+
+export interface CrashReplay { as_of: string | null; includes_dividends: boolean; episodes: CrashEpisode[] }
+
 export interface Announcement {
   at: string;
   group: string;
@@ -457,6 +486,7 @@ export const api = {
   news: (q: { topic?: string; sector?: string; limit?: number } = {}, signal?: AbortSignal) => get<NewsEvent[]>(`/news${qs(q)}`, signal),
   learn: (sector = 'general', signal?: AbortSignal) => get<LearnMetrics>(`/learn/metrics?sector=${encodeURIComponent(sector)}`, signal),
   sipHistory: (signal?: AbortSignal) => get<SipHistory>('/learn/sip-history', signal),
+  crashes: (signal?: AbortSignal) => get<CrashReplay>('/learn/crashes', signal),
   prospectusRules: (signal?: AbortSignal) => get<ScanRule[]>('/prospectus/rules', signal),
   ipos: (signal?: AbortSignal) => get<IpoBoard>('/ipos', signal),
   listings: (signal?: AbortSignal) => get<Listing[]>('/ipos/listings', signal),

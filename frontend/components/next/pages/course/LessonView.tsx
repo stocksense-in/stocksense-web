@@ -81,6 +81,10 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
           <ButtonLink href={pageHref(lesson.tryIt.page, fromLessonQuery(lesson.id, lesson.tryIt.query))} iconEnd="arrow-right">{TRY_LABEL[lesson.tryIt.page] ?? 'Open it'}</ButtonLink>
         </Card>
 
+        {lesson.id === 'mistakes' ? (
+          <p className="cp-links">Would you sell in a fall? <Link className="cp-link" href={pageHref('crash', fromLessonQuery(lesson.id))}>Live through a real one</Link>, one decision at a time.</p>
+        ) : null}
+
         <Quiz lesson={lesson} progress={progress} onResult={c => result(lesson.id, c)} />
 
         {lesson.links ? (

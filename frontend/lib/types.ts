@@ -1,5 +1,6 @@
 export type Page =
   | 'dashboard'
+  | 'crash'
   | 'analysis'
   | 'ipo'
   | 'paper'
