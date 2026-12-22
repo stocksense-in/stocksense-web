@@ -27,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
-from .. import alerts, calendar_export, charts, concalls, crash_replay, dividends, eod, events, financials, holders, lake_checks, mf, share_actions, sip_history, themes, valuation
+from .. import alerts, calendar_export, charts, concalls, crash_replay, dividends, eod, events, financials, holders, insolvency, lake_checks, mf, share_actions, sip_history, themes, valuation
 from ..lake import Lake
 from ..log import get_logger
 
@@ -79,6 +79,7 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         Step("share_actions_export", lambda: share_actions.write(lake, today=today)),
         Step("alerts_export", lambda: alerts.write(lake)),
         Step("events_export", lambda: events.write(lake, today=today)),
+        Step("insolvency_export", lambda: insolvency.write(lake, today=today)),
         Step("charts_export", lambda: charts.write(lake, today=today)),
         # A few requests to SEBI a day; each new prospectus is downloaded and scanned once
         Step("ipo_pipeline", lambda: ipo_pipeline.run(lake=lake, today=today)),

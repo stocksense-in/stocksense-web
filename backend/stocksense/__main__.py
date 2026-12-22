@@ -32,6 +32,7 @@ Jobs
     ingest-calendar    board meetings, market holidays and IPO dates from NSE → lake  (daily)
     calendar-export    results, ex-dates, IPOs and RBI decisions, 7 days back to 60 ahead → data/calendar.json  (daily)
     events-export      each company's notable announcements + insider trades → data/events.json  (daily)
+    insolvency-export  companies in insolvency, each with the filing that says so → data/insolvency.json  (daily)
     economy-export     latest repo rate, inflation, output, reserves, bond yield → data/economy.json  (weekly)
     ingest-india-macro RBI repo rate, CPI, IIP, forex reserves, 10y yield (with release dates) → lake  (weekly)
     dividends-export   dividends by year + splits/bonuses → data/dividends.json  (weekly)
@@ -174,6 +175,7 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("ingest-calendar", help="board meetings, market holidays and IPO dates from NSE")
     jobs.add_parser("calendar-export", help="what is coming up for companies, for the API")
     jobs.add_parser("events-export", help="notable announcements and insider trades per company, for the API")
+    jobs.add_parser("insolvency-export", help="companies in insolvency by their own filings, for the API")
     jobs.add_parser("economy-export", help="India macro at a glance, for the API")
     jobs.add_parser("ingest-india-macro", help="RBI repo rate, CPI, IIP, forex reserves, 10y yield, with release dates")
     jobs.add_parser("dividends-export", help="dividends and capital actions, for the API")
@@ -490,6 +492,15 @@ def main() -> None:
 
         doc = events.write(Lake.from_settings())
         print(f"Wrote events for {len(doc['companies'])} companies to {events.OUTPUT}")
+        return
+
+    if args.job == "insolvency-export":
+        from . import insolvency
+        from .lake import Lake
+
+        doc = insolvency.write(Lake.from_settings())
+        stop = sum(c["level"] == insolvency.STOP for c in doc["companies"].values())
+        print(f"Wrote {len(doc['companies'])} companies, {stop} in insolvency or liquidation, to {insolvency.OUTPUT}")
         return
 
     if args.job == "holders-export":

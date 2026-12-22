@@ -7,6 +7,17 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+class InsolvencyCase(BaseModel):
+    """Where the company's own insolvency case stands, by what it told the exchange."""
+    status: str = Field(description="in_insolvency | in_liquidation | open_case | plan_approved | petition | ended | unclear")
+    level: str = Field(description="stop: in insolvency or liquidation; caution: open case or recent rescue plan; note: only worth a line")
+    why: str | None = Field(None, description="For open_case: admitted | stayed | quiet (no recent filing says how it stands)")
+    since: str | None = Field(None, description="Its first filing about the case")
+    date: str = Field(description="When the deciding filing was made")
+    quote: str = Field(description="The deciding filing's own words")
+    link: str | None = Field(None, description="The filing on NSE")
+
+
 class StockOut(BaseModel):
     symbol: str
     name: str
@@ -26,10 +37,11 @@ class StockOut(BaseModel):
     dividend_yield: float | None
     promoter: float | None = Field(description="Promoter holding, %")
     cagr: float | None = Field(description="3-year revenue CAGR, %")
-    score: int | None = Field(description="StockSense score 0–100; null when too little data")
+    score: int | None = Field(description="StockSense score 0–100; null when too little data, or when it is withheld because the company is in insolvency")
     updated_at: str | None = Field(description="When its fundamentals were last read")
     price_at: str | None = Field(description="When `price` was taken (UTC)")
     stale: bool = Field(description="Data is over a week older than the latest refresh — usually delisted or renamed")
+    insolvency: InsolvencyCase | None = Field(None, description="Only for companies with an insolvency case of their own to mention")
 
 
 class IndexQuote(BaseModel):

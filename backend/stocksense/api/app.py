@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import threading
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Callable, Literal
@@ -21,6 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .. import analytics, benchmarks, charts, company_news, geo, ipo, rhp
 from .. import dividends as dividends_mod
 from .. import events as events_mod
+from .. import insolvency as insolvency_mod
 from .. import holders as own
 from .. import mf as mf_mod
 from .. import themes as themes_mod
@@ -52,6 +54,7 @@ DIVIDENDS_PATH = DATA_DIR / "dividends.json"  # written by `python -m stocksense
 SHARE_ACTIONS_PATH = DATA_DIR / "share_actions.json"  # written daily by `python -m stocksense share-actions-export`
 CONCALLS_PATH = DATA_DIR / "concalls.json"  # written weekly by `python -m stocksense concalls-export`
 THEMES_PATH = DATA_DIR / "themes.json"  # written weekly by `python -m stocksense themes-export`
+INSOLVENCY_PATH = DATA_DIR / "insolvency.json"  # written daily by `python -m stocksense insolvency-export`
 EVENTS_PATH = DATA_DIR / "events.json"  # written daily by `python -m stocksense events-export`
 IPO_PROSPECTUS_PATH = DATA_DIR / "ipo_prospectus.json"  # written by `python -m stocksense ingest-rhp`
 IPO_PIPELINE_PATH = DATA_DIR / "ipo_pipeline.json"  # written daily by `python -m stocksense ipo-pipeline`
@@ -69,8 +72,20 @@ FundSort = Literal["return_1y", "return_3y", "return_5y", "rolling_3y_beat_pct",
                    "age_years", "expense_ratio", "name"]
 
 
-def _stock_out(s: Stock) -> schemas.StockOut:
-    return schemas.StockOut(**s.to_dict(), sector_label=SECTOR_LABELS.get(s.sector, "Other"))
+WITHHELD_NOTE = ("Not scored while the company is in insolvency. The score reads past profits and debts, and what happens to "
+                 "the shares now depends on the lenders and the tribunal instead.")
+
+
+def _stock_out(s: Stock, cases: dict | None = None) -> schemas.StockOut:
+    """`cases` is insolvency.json: a company in insolvency carries its status and never a score."""
+    case = ((cases or {}).get("companies") or {}).get(s.symbol)
+    if case:
+        case = {**case, "link": events_mod.full_link(case.get("link"))}
+    return schemas.StockOut(**_scored(s, cases).to_dict(), sector_label=SECTOR_LABELS.get(s.sector, "Other"), insolvency=case)
+
+
+def _scored(s: Stock, cases: dict | None) -> Stock:
+    return replace(s, score=None) if insolvency_mod.level_of(cases, s.symbol) == insolvency_mod.STOP else s
 
 
 NO_PROMOTER_NOTE = ("Its filings show no promoter group: it is owned by institutions and the public, which is normal for "
@@ -192,6 +207,11 @@ def load_events(path: Path = EVENTS_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_insolvency(path: Path = INSOLVENCY_PATH) -> dict | None:
+    """Companies with an insolvency case of their own, each with the filing that says so (backend/data/insolvency.json)."""
+    return _load_json(path)
+
+
 def load_concalls(path: Path = CONCALLS_PATH) -> dict | None:
     """Each company's latest earnings call, quoted: results, guidance, changes (backend/data/concalls.json)."""
     return _load_json(path)
@@ -247,6 +267,7 @@ def create_app(
     sip_history: Callable[[], dict | None] | None = None,
     crash_replay: Callable[[], dict | None] | None = None,
     themes: Callable[[], dict | None] | None = None,
+    insolvency: Callable[[], dict | None] | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -292,10 +313,19 @@ def create_app(
     app.state.sip_history = sip_history or load_sip_history
     app.state.crash_replay = crash_replay or load_crash_replay
     app.state.themes = themes or load_themes
+    app.state.insolvency = insolvency or load_insolvency
     app.state.scan_slots = threading.BoundedSemaphore(MAX_CONCURRENT_SCANS)
 
     def market_of(request: Request) -> MarketData:
         return request.app.state.market
+
+    def out(request: Request, s: Stock) -> schemas.StockOut:
+        return _stock_out(s, request.app.state.insolvency())
+
+    def scored(request: Request, stocks: list[Stock]) -> list[Stock]:
+        """The same companies with the scores of those in insolvency withheld, so none ranks or passes on one."""
+        cases = request.app.state.insolvency()
+        return [_scored(s, cases) for s in stocks]
 
     # ── health ──────────────────────────────────────────────────────────────
 
@@ -330,10 +360,10 @@ def create_app(
             breadth=analytics.breadth(stocks),
             sectors=analytics.sector_moves(stocks),
             movers=schemas.Movers(
-                gainers=[_stock_out(s) for s in moves["gainers"]],
-                losers=[_stock_out(s) for s in moves["losers"]],
+                gainers=[out(request, s) for s in moves["gainers"]],
+                losers=[out(request, s) for s in moves["losers"]],
             ),
-            top_scored=[_stock_out(s) for s in analytics.top_scored(stocks, top)],
+            top_scored=[out(request, s) for s in analytics.top_scored(scored(request, stocks), top)],
         )
 
     @app.get("/sectors", tags=["market"])
@@ -372,6 +402,8 @@ def create_app(
         pledges: Literal["none", "rising"] | None = Query(
             None, description="none: promoters have pledged none of their stake (or there's no promoter group); "
                               "rising: promoters pledged or tied up 5+ points more of their stake over the past year"),
+        ideas: bool = Query(False, description="true: leave out companies in insolvency or with an open case, for lists that "
+                                               "suggest companies. Ignored with `symbols`"),
     ):
         """The screener: every NSE stock passing the filters, sorted and paginated."""
         filters = analytics.ScreenFilters(
@@ -379,6 +411,9 @@ def create_app(
             sort=sort, descending=None if order is None else order == "desc",
         )
         stocks = market_of(request).fresh_stocks()
+        if ideas:
+            cases = request.app.state.insolvency()
+            stocks = [st for st in stocks if insolvency_mod.level_of(cases, st.symbol) not in (insolvency_mod.STOP, insolvency_mod.CAUTION)]
         if symbols:
             wanted = {x.strip().upper() for x in symbols.split(",") if x.strip()}
             if len(wanted) > 100:
@@ -398,16 +433,16 @@ def create_app(
                 stocks = [st for st in stocks if own.pledged_now(owners.get(st.symbol)) == 0]
             if pledges == "rising":
                 stocks = [st for st in stocks if own.pledges_rising(owners.get(st.symbol))]
-        rows = analytics.screen(stocks, filters)
+        rows = analytics.screen(scored(request, stocks), filters)
         start = (page - 1) * page_size
         return schemas.ScreenPage(
             total=len(rows), page=page, page_size=page_size,
-            results=[_stock_out(s) for s in rows[start : start + page_size]],
+            results=[out(request, s) for s in rows[start : start + page_size]],
         )
 
     @app.get("/stocks/search", response_model=list[schemas.StockOut], tags=["stocks"])
     def search(request: Request, q: str = Query(..., min_length=1, max_length=40), limit: int = Query(8, ge=1, le=25)):
-        return [_stock_out(s) for s in analytics.search(market_of(request).stocks(), q, limit)]
+        return [out(request, s) for s in analytics.search(market_of(request).stocks(), q, limit)]
 
     @app.get("/stocks/actions", response_model=schemas.ShareActions, tags=["stocks"])
     def share_actions_since(request: Request, symbols: str = Query(..., min_length=1, max_length=2000, description="Comma separated"),
@@ -574,7 +609,7 @@ def create_app(
         if theme is None:
             raise HTTPException(404, f"No theme called {theme_id}")
         stocks = {s.symbol: s for s in market_of(request).fresh_stocks()}
-        members = [{**c, "stock": _stock_out(stocks[c["symbol"]]), "red_flags": events_mod.red_flags(_events_of(request, c["symbol"])),
+        members = [{**c, "stock": out(request, stocks[c["symbol"]]), "red_flags": events_mod.red_flags(_events_of(request, c["symbol"])),
                     "evidence": [{**e, "link": events_mod.full_link(e.get("link"))} for e in c["evidence"]]}
                    for c in theme["companies"] if c["symbol"] in stocks]
         members.sort(key=lambda c: (c["stock"].market_cap is None, c["stock"].market_cap or 0))
@@ -667,6 +702,8 @@ def create_app(
             raise HTTPException(404, f"No NSE stock with symbol {symbol.upper()}.")
         metrics = {"pe": stock.pe, "roe": stock.roe, "de": stock.de, "margin": stock.margin, "promoter": stock.promoter, "cagr": stock.cagr}
         coverage = score_stock(metrics, stock.sector).coverage
+        held_back = insolvency_mod.level_of(request.app.state.insolvency(), stock.symbol) == insolvency_mod.STOP
+        value = None if held_back else stock.score
         stage = benchmarks.stage(stock)
         financials, holders = _financials_of(request, stock.symbol), _holders_of(request, stock.symbol)
         no_group = _no_promoter_group(holders)
@@ -678,15 +715,15 @@ def create_app(
                 if part["metric"] == "promoter" and not part.get("note"):
                     part["note"] = NO_PROMOTER_NOTE
         return schemas.StockDetail(
-            stock=_stock_out(stock),
+            stock=out(request, stock),
             score=schemas.ScoreDetail(
-                value=stock.score, verdict=_verdict(stock.score), coverage=coverage,
+                value=value, verdict=_verdict(value), coverage=coverage,
                 missing=missing, not_applicable=not_applicable,
-                coverage_note=_coverage_note(stock.score, missing, not_applicable),
+                coverage_note=WITHHELD_NOTE if held_back else _coverage_note(stock.score, missing, not_applicable),
                 stage=stage, stage_text=benchmarks.STAGE_TEXT.get(stage),
                 breakdown=breakdown,
             ),
-            peers=[_stock_out(s) for s in analytics.peers(m.fresh_stocks(), stock, peers)] if peers else [],
+            peers=[out(request, s) for s in analytics.peers(m.fresh_stocks(), stock, peers)] if peers else [],
             available=schemas.Available(financials=financials is not None, holders=holders is not None,
                                         dividends=_dividends_of(request, stock.symbol) is not None,
                                         events=_events_of(request, stock.symbol) is not None,
