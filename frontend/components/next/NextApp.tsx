@@ -6,6 +6,8 @@ import { Suspense, type ComponentType } from 'react';
 import { pageHref } from '@/lib/nav';
 import type { Page } from '@/lib/types';
 import { Shell } from './shell/Shell';
+import { Card } from './ui/Card';
+import { Skeleton, SkeletonRows } from './ui/State';
 
 export type OnNav = (page: Page, query?: string) => void;
 type PageView = ComponentType<{ onNav: OnNav }>;
@@ -35,13 +37,24 @@ const PAGES: Record<Page, PageView> = {
   geo: dynamic(() => import('./pages/GeoPage').then(m => m.GeoPage)),
 };
 
+/** What a page's HTML holds until its script runs, instead of nothing between the header and the footer. */
+function Opening() {
+  return (
+    <div className="nx-stack">
+      <Skeleton w="min(240px, 60%)" h={34} />
+      <Skeleton w="min(420px, 90%)" h={20} />
+      <Card><SkeletonRows rows={5} what="the page" /></Card>
+    </div>
+  );
+}
+
 export function NextApp({ page }: { page: Page }) {
   const router = useRouter();
   const onNav: OnNav = (p, query = '') => router.push(pageHref(p, query));
   const View = PAGES[page];
   return (
     <Shell page={page}>
-      <Suspense fallback={null}>
+      <Suspense fallback={<Opening />}>
         <View onNav={onNav} />
       </Suspense>
     </Shell>
