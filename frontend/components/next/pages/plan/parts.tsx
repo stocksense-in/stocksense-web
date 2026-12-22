@@ -11,6 +11,9 @@ export const rupees = (v: number) => fmtRupees(Math.round(v), 0);
 export const percent = (v: number) => `${Math.round(v * 100)}%`;
 export const yearsText = (n: number) => `${n} year${n === 1 ? '' : 's'}`;
 
+/** Moves focus once the change that shows the element is on the page. */
+export const focusOn = (id: string) => setTimeout(() => document.getElementById(id)?.focus(), 0);
+
 /** Risk asked as what someone would do, which they know, instead of a label they would have to guess. */
 export const RISK_CHOICES: { id: Risk; label: string }[] = [
   { id: 'conservative', label: 'Sell to stop the loss' }, { id: 'moderate', label: 'Wait it out' }, { id: 'aggressive', label: 'Add more' },

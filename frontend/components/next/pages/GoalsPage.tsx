@@ -23,13 +23,15 @@ import { InfoTip } from '../ui/Tooltip';
 import { SipOutcomes } from './goals/SipOutcomes';
 import { FundSheet } from './plan/FundSheet';
 import { RiskSheet } from './plan/RiskSheet';
-import { ASSET, kindName, percent, rupees, SplitList, useSettled, useWide, YearsField, yearsText, type Part } from './plan/parts';
+import { ASSET, focusOn, kindName, percent, rupees, SplitList, useSettled, useWide, YearsField, yearsText, type Part } from './plan/parts';
 import './goals.css';
 
 type Panel = 'add' | 'budget' | 'risk' | 'order' | null;
 const MOST = 1e11;
 const nameOf = (g: Goal) => g.name.trim() || (KINDS.find(k => k.id === g.kind)?.label ?? 'Goal');
 const byYear = (g: Goal) => new Date().getFullYear() + g.years;
+/** A cost years away isn't known to the rupee. */
+const about = (v: number) => rupees(Math.round(v / (v >= 100_000 ? 1000 : 100)) * (v >= 100_000 ? 1000 : 100));
 const sipText = (sip: number) => (sip > 0 ? `${rupees(sip)} a month` : 'Nothing more needed');
 
 export function GoalsPage() {
@@ -57,7 +59,7 @@ export function GoalsPage() {
     update(after);
     setPicked(before.nextId);
     setPanel(null);
-    requestAnimationFrame(() => document.getElementById(`goal-${before.nextId}`)?.focus());
+    focusOn(`goal-${before.nextId}`);
   };
   const editor = open ? (
     <Editor key={open.id} goal={open} risk={risk} wide={wide} onChange={patch => update(updateGoal(current(), open.id, patch))} onRemove={() => setRemoving(open)} />
@@ -77,7 +79,7 @@ export function GoalsPage() {
         <div className="gl">
           <div className="nx-stack">
             <div className="gl-total">
-              <p className="gl-sum"><strong className="nx-num">{rupees(total)}</strong> a month for {goals.length === 1 ? 'one goal' : `${goals.length} goals`}</p>
+              <p className="gl-sum">{total > 0 ? <><strong className="nx-num">{rupees(total)}</strong> a month</> : <strong>Nothing more needed</strong>} for {goals.length === 1 ? 'one goal' : `${goals.length} goals`}</p>
               <p>{budget === null ? 'How much can you invest a month? ' : over ? `You said you can invest ${rupees(budget)}. ` : `Within the ${rupees(budget)} you can invest. `}
                 <button type="button" className="nx-text-link" onClick={() => setPanel('budget')}>{budget === null ? 'Add' : 'Change'}<span className="nx-sr"> what you can invest a month</span></button></p>
               {over ? <button type="button" className="pl-heed gl-over" aria-haspopup="dialog" onClick={() => setPanel('order')}><Icon name="alert" size={18} /><span>More than you can invest. <strong>See what to do first</strong></span></button> : null}
@@ -98,7 +100,7 @@ export function GoalsPage() {
                 })}
               </ul>
             </Card>
-            <p className="nx-note">If shares fell: {RULES[risk].label.toLowerCase()}{profile ? '' : ', until you tell us'}. <button type="button" className="nx-text-link" onClick={() => setPanel('risk')}>Change<span className="nx-sr"> how you’d feel about a fall</span></button></p>
+            <p className="nx-note">Risk: {RULES[risk].label}{profile ? '' : ', until you tell us'}. <button type="button" className="nx-text-link" onClick={() => setPanel('risk')}>Change<span className="nx-sr"> how you’d feel about a fall</span></button></p>
           </div>
           {wide && open ? <Card aria-label={nameOf(open)}>{editor}</Card> : null}
         </div>
@@ -181,7 +183,9 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
   const cats = categories(g.years, risk, g.kind);
   const kindsOf = { equity: cats.equity, debt: cats.debt, gold: cats.gold };
   const assets = (['equity', 'debt', 'gold'] as const).filter(a => p.mix[a] > 0);
-  const amounts = apportion(assets.map(a => p.mix[a]), sip, 100);
+  // With nothing more to put in each month, the split is of what is there already.
+  const toSplit = sip > 0 ? sip : g.saved;
+  const amounts = apportion(assets.map(a => p.mix[a]), toSplit, 100);
   const pcts = apportion(assets.map(a => p.mix[a]), 100);
   const parts: Part[] = assets.map((asset, i) => ({ asset, amount: amounts[i], pct: pcts[i], sub: kindsOf[asset].map(c => kindName(c.name)).join(', ') })).filter(x => x.amount > 0);
   const said = useSettled(bad ? 'Enter what it costs today.' : sip > 0 ? `${rupees(sip)} a month` : 'You’ve already saved enough if returns match our estimate.');
@@ -204,15 +208,15 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
           <p className="gl-need"><strong className="nx-num">{rupees(sip)}</strong> a month
             <InfoTip term="How we work it out">Assumes shares grow {percent(RATES.equity)} a year, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. Real returns will differ, and some years will be negative.</InfoTip></p>
         ) : <p className="gl-enough">You’ve already saved enough if returns match our estimate.</p>}
-        <p>It will cost about {rupees(p.cost)} by {byYear(g)}, as prices rise.
+        <p>It will cost about {about(p.cost)} by {byYear(g)}, as prices rise.
           <InfoTip term="Future cost">Prices rise about {percent(INFLATION)} a year, so ₹100 of things today costs about ₹{Math.round(100 * (1 + INFLATION) ** 10)} in ten years.</InfoTip></p>
         {p.sipIfLower > 0 ? <p>If returns are {percent(LOWER_BY)} a year lower: {rupees(monthlySip(p.sipIfLower))} a month.</p> : null}
-        {sip > 0 ? (
+        {toSplit > 0 ? (
           <div className="gl-split">
-            <h3>Where it goes each month</h3>
+            <h3>{sip > 0 ? 'Where it goes each month' : 'How to split what you’ve saved'}</h3>
             {p.mix.equity === 0 ? <p className="nx-note">{g.kind === 'emergency' ? 'An emergency fund has to be there on a bad day, so none of it goes into shares: they can fall by a third and take years to recover.' : 'You need this money soon, so none of it goes into shares: they can fall by a third and take years to recover.'}</p> : null}
             <SplitList parts={parts} onOpen={setSheet} />
-            {p.directStocks > 0 ? <p className="nx-note">Up to {percent(p.directStocks)} of the shares part, about {rupees(shares * p.directStocks)} a month, could go into companies you pick yourself. <Link className="nx-text-link" href={PATHS.premium}>See stocks that fit your profile</Link></p> : null}
+            {p.directStocks > 0 && sip > 0 ? <p className="nx-note">Up to {percent(p.directStocks)} of the shares part, about {rupees(shares * p.directStocks)} a month, could go into companies you pick yourself. <Link className="nx-text-link" href={PATHS.premium}>See stocks that fit your profile</Link></p> : null}
           </div>
         ) : null}
       </div>

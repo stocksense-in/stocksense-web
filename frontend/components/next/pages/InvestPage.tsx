@@ -26,7 +26,7 @@ import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
 import { StockSheet } from './invest/StockSheet';
 import { FundSheet } from './plan/FundSheet';
-import { ASSET, Choice, kindName, percent, RISK_CHOICES, RISK_QUESTION, rupees, SplitList, useSettled, YearsField, yearsText, type Part } from './plan/parts';
+import { ASSET, Choice, focusOn, kindName, percent, RISK_CHOICES, RISK_QUESTION, rupees, SplitList, useSettled, YearsField, yearsText, type Part } from './plan/parts';
 import './invest.css';
 
 const PRESETS: Record<Mode, number[]> = { once: [25_000, 100_000, 500_000], monthly: [1_000, 5_000, 10_000, 25_000] };
@@ -89,7 +89,8 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
     return { asset, amount: sumOf(asset), pct: pcts[i], sub: asset === 'stocks' ? 'Optional' : of.length === 1 ? kindName(of[0].kind) : `${of.length} kinds of fund` };
   });
   const held = effectiveMix(slices.filter(s => s.asset !== 'emergency'));
-  const shifted = invested > 0 && Math.abs(held.equity - target.equity) >= 0.05;
+  // Rounding alone can move a small plan by a few points; only parts that were folded need explaining.
+  const shifted = slices.some(s => s.merged.length) && Math.abs(held.equity - target.equity) >= 0.05;
   const per = mode === 'monthly' ? ' a month' : '';
   const grow = (lowerBy: number) => futureValue(mode === 'monthly' ? amount : 0, years, mixRate(effectiveMix(slices), lowerBy), mode === 'once' ? amount : 0);
   const putIn = mode === 'monthly' ? amount * 12 * years : amount;
@@ -97,7 +98,6 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   const said = useSettled(sentence);
 
   // ── moving between questions, and to the plan ──
-  const focusOn = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus());
   const goTo = (step: number) => { set({ step, view: 'ask' }); focusOn(`q${step}`); };
   const showPlan = () => { set({ view: 'plan', step: 1 }); focusOn('plan-title'); };
   const answered = [true, true, profile !== null, ready !== undefined, form.owes !== undefined][form.step - 1];
@@ -121,7 +121,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
             <Question n={1} title={mode === 'once' ? 'How much do you have?' : 'How much can you invest a month?'}>
               <Segmented label="One time or every month" value={mode} onChange={m => { set({ mode: m, amount: undefined }); setBadAmount(false); }}
                 options={[{ id: 'once', label: 'One time' }, { id: 'monthly', label: 'Every month' }]} />
-              <RupeeInput key={mode} label={mode === 'once' ? 'Amount' : 'Amount each month'} min={LEAST} max={MOST} value={badAmount ? null : amount}
+              <RupeeInput key={mode} hideLabel label={mode === 'once' ? 'Amount' : 'Amount each month'} min={LEAST} max={MOST} value={badAmount ? null : amount}
                 error={badAmount ? 'Enter an amount, such as 50,000 or 1.5 lakh.' : null}
                 onChange={v => { if (v && v > 0) { setBadAmount(false); set({ amount: Math.min(MOST, Math.max(1, Math.floor(v))) }); } else setBadAmount(true); }} />
               <div className="nx-row nx-wrap iv-presets">
@@ -129,7 +129,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
               </div>
             </Question>
             <Question n={2} title="When might you need it?">
-              <YearsField label="Years from now" value={years} max={40} onChange={v => set({ years: v })}
+              <YearsField hideLabel label="Years from now" value={years} max={40} onChange={v => set({ years: v })}
                 hint={years < 3 ? 'Too soon for shares. They can fall by a third and take years to recover.' : undefined} />
             </Question>
             <Question n={3} title={RISK_QUESTION}>
@@ -179,7 +179,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
               {emergencyMonths !== null ? <p className="nx-prose iv-assumed">Your emergency fund is full in about {emergencyMonths} month{emergencyMonths === 1 ? '' : 's'}.{invested > 0 ? ` Then all ${rupees(amount)} a month follows the rest of the plan.` : ' Then you can start investing.'}</p> : null}
               <SplitList parts={parts} onOpen={setSheet} />
               {shifted ? (
-                <p className="nx-note">For {yearsText(years)} we’d aim for {percent(target.equity)} in shares. This plan has {percent(held.equity)}, because very small parts aren’t worth a fund of their own. {mode === 'once' ? 'With' : 'From'} about {rupees(fullSplitFrom({ mode, mix: target, kinds, stocksShare: share }))}{per} to invest, every part stands alone.</p>
+                <p className="nx-note">For {yearsText(years)} we’d aim for {percent(target.equity)} in shares. This plan has {percent(held.equity)}, because very small parts aren’t worth a fund of their own. From about {rupees(fullSplitFrom({ mode, mix: target, kinds, stocksShare: share }))}{per} invested, every part stands alone.</p>
               ) : null}
               {invested > 0 ? (
                 <div className="iv-grow">
@@ -245,11 +245,11 @@ function SaveDialog({ open, onClose, plan, aim, years, onSave }: {
   return (
     <Dialog open={open} onClose={close} title="Save this plan" foot={<><Button onClick={close}>Cancel</Button><Button variant="primary" onClick={save} disabled={!!i && !target}>Save</Button></>}>
       <div className="nx-stack">
-        <p className="nx-prose">It’s kept as {e && i ? 'two goals' : 'a goal'} in this browser, where you can see what to put in each month. No money moves.</p>
-        {e ? <p><strong>Emergency fund.</strong> {rupees(e.saved)} saved of {rupees(e.target)}.</p> : null}
+        <p className="nx-prose">It’s kept as {e && i ? 'two goals' : 'a goal'} in this browser, where you can see what to put in each month.{plan.budget ? '' : ' It counts the money as put in already.'} Nothing is bought.</p>
+        {e ? <p><strong>Emergency fund.</strong> {rupees(e.saved)} set aside of {rupees(e.target)}.</p> : null}
         {i ? (
           <>
-            <p><strong>Grow wealth.</strong> {i.saved ? `${rupees(i.saved)} saved, for ${yearsText(years)}.` : `A little each month, for ${yearsText(years)}.`}</p>
+            <p><strong>Grow wealth.</strong> {i.saved ? `${rupees(i.saved)} put in, for ${yearsText(years)}.` : `A little each month, for ${yearsText(years)}.`}</p>
             <RupeeInput label="Aim for, in today’s money" value={target} onChange={setTyped} max={MOST} error={target ? null : 'Enter what you want to reach.'}
               hint={typed === undefined ? 'What this plan would buy at today’s prices, if returns match our estimate. Change it if you have a figure in mind.' : undefined} />
           </>
