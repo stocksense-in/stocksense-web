@@ -351,6 +351,8 @@ export interface Listing {
 export interface PipelineFlag extends ProspectusFlag { track_record: string | null }
 export interface PipelineIssue {
   company: string; filed: string; url: string; price_band: string | null; price_band_url: string | null;
+  /** First and last day to apply, as printed in the prospectus */
+  opens?: string | null; closes?: string | null;
   pages: number; flags: PipelineFlag[]; clear: number; low: number;
   /** NSE symbol once it has listed and StockSense tracks it */
   symbol?: string | null;
@@ -395,6 +397,19 @@ export const ALERT_LABEL: Record<string, string> = {
   price_move: 'Big move', unusual_volume: 'Heavy trading', results_filed: 'Results',
   large_order: 'Order win', promoter_stake: 'Promoter stake', pledge_change: 'Pledges', big_deal: 'Big deal',
 };
+
+/** `date` is the ex-date for dividends, splits, bonuses and rights; `last_day` the last trading day before it.
+ *  `amount` is rupees a share: the dividend, the rights price, or an IPO's top price. `confirmed` is false when
+ *  the date is worked out from a filing or a usual timetable. Helpers: lib/calendar.ts. */
+export interface CalendarEvent {
+  date: string;
+  kind: 'results' | 'dividend' | 'split' | 'bonus' | 'rights' | 'ipo_open' | 'ipo_close' | 'ipo_listing' | 'rbi_policy' | string;
+  symbol: string | null; company: string | null; detail: string; amount: number | null;
+  last_day: string | null; confirmed: boolean; source_url: string | null;
+}
+
+/** `total` counts every match, before `limit`. */
+export interface Calendar { generated_at: string | null; start: string | null; end: string | null; total: number; events: CalendarEvent[] }
 
 export interface CompanyHeadline { title: string; link: string; source: string; published: string | null }
 
@@ -468,6 +483,7 @@ export const api = {
   events: (s: string, signal?: AbortSignal) => get<CompanyEvents>(`/stocks/${sym(s)}/events`, signal),
   concall: (s: string, signal?: AbortSignal) => get<Concall>(`/stocks/${sym(s)}/concall`, signal),
   alerts: (q: { symbols?: string; kind?: string; days?: number; limit?: number } = {}, signal?: AbortSignal) => get<Alerts>(`/alerts${qs(q)}`, signal),
+  calendar: (q: { symbols?: string; kinds?: string; from?: string; to?: string; limit?: number } = {}, signal?: AbortSignal) => get<Calendar>(`/calendar${qs(q)}`, signal),
   companyNews: (s: string, limit = 20, signal?: AbortSignal) => get<CompanyHeadline[]>(`/stocks/${sym(s)}/news?limit=${limit}`, signal),
   history: (s: string, range = '1y', signal?: AbortSignal) => get<History>(`/stocks/${sym(s)}/history?range=${range}`, signal),
 };

@@ -104,10 +104,15 @@ def _complete(path) -> bool:
     return doc.get("parser", 1) >= nse_shareholding.PARSER_VERSION
 
 
+def _has_file(url: str | None) -> bool:
+    """NSE writes "-" for a filing without an XBRL file, sometimes behind the usual address."""
+    return bool(url) and not url.rstrip().endswith("-")
+
+
 def _fetch_categories(c, lake: Lake, symbol: str, master: list[dict], pause: float, breaker: Breaker,
                       quarters: int = 1) -> int:
     """The FII/DII split for the last `quarters` quarters (the latest only, by default)."""
-    rows = [r for r in nse_shareholding.holdings(master) if r.get("xbrl")]
+    rows = [r for r in nse_shareholding.holdings(master) if _has_file(r.get("xbrl"))]
     return sum(_save_categories(c, lake, symbol, r, pause, breaker) for r in rows[-quarters:])
 
 

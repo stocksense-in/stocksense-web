@@ -1,0 +1,134 @@
+# Information architecture
+
+## The idea
+
+A beginner comes with a question, not a page name. The four we serve: **How do I start? What do I do with my money?
+Is this company or fund any good? How am I doing?** Navigation should read like those questions.
+
+## Five destinations, plus search
+
+| Destination | Question | Opens | Second row (tabs under the title) |
+|---|---|---|---|
+| **Home** | What should I do next? | `/dashboard` | none |
+| **Learn** | How does this work? | `/course` | Course · Metrics |
+| **Plan** | What do I do with my money? | `/invest` | An amount · A goal · My profile |
+| **Explore** | Is this any good? | `/screener` | Stocks · Funds · IPOs · World news |
+| **Portfolio** | How am I doing? | `/paper-trading` | Practice · What I own |
+
+- **Desktop:** the five in the top bar, search in the middle, market status and a settings menu (theme, new or classic look) on the right.
+  No drop-downs: the second row is always visible on the page, so nothing is hidden behind hover.
+- **Phone:** the five as a bottom tab bar with icon and word. Search is a field at the top of Home and Explore, and an icon in the
+  header elsewhere. **No "More" tab:** everything is reachable in two taps, and a junk drawer is where pages go to be forgotten.
+- A destination always opens the same page. It doesn't remember your last tab: predictable beats clever.
+- The current destination and tab are marked by weight and an underline as well as colour (`aria-current="page"`).
+
+**Why "Portfolio" holds both practice and real holdings.** Both answer "how am I doing?", and a beginner has only the first. The risk is mixing
+virtual with real money, so Practice always carries a "Virtual money" Badge beside every total, and the two are never added together.
+
+**Why IPO documents move under IPOs.** Nobody goes looking for a scanner; they go to an IPO and wonder if it is safe.
+
+## Where every page lives
+
+No address changes, and every query string in use today keeps working (`/analysis?s=&tab=`, `/funds?code=` and its view, `/screener?…`,
+`/paper-trading?s=&q=`). Only names and places change. The classic look keeps its sidebar and its names.
+
+| Address | Today's name | New name | Lives in |
+|---|---|---|---|
+| `/` | Landing | StockSense | outside the app |
+| `/dashboard` | Dashboard | Home | Home |
+| `/course` | Start Here | Course | Learn |
+| `/learn` | Learn the Metrics | Metrics | Learn |
+| `/invest` | Invest an Amount | An amount | Plan |
+| `/goals` | Goals & Mutual Funds | A goal | Plan |
+| `/profile` | Investment Profile | My profile | Plan |
+| `/screener` | Screener | Stocks: Find by numbers | Explore › Stocks |
+| `/premium` | Niche Stocks · PRO | Stocks: Fits my profile | Explore › Stocks |
+| `/analysis` | Stock Analysis | the company's name | Explore › Stocks |
+| `/funds` | Mutual Funds | Funds | Explore › Funds |
+| `/ipo` | IPO Analyser | IPOs: Open and coming | Explore › IPOs |
+| `/rhp-analyser` | RHP Scanner | IPOs: Check a prospectus | Explore › IPOs |
+| `/geopolitics-engine` | Geopolitics Engine | World news | Explore › World news |
+| `/paper-trading` | Paper Trading | Practice | Portfolio |
+| `/checkup` | Portfolio Check-up | What I own | Portfolio |
+| `/login` | Sign in | Sign in | Settings menu, once accounts exist |
+
+Stocks and IPOs each hold two pages: a `Segmented control` under the tabs switches between them. It is a link to the other
+address, not a state change, so back and sharing work.
+
+**Drop:** the PRO tag (nothing is paid), the words Engine, Analyser and Scanner, and the section names Core and Intelligence.
+
+### For the foundation session
+
+This differs from the interim menus in `lib/nav.ts` (Markets / Plan / Research / Learn, and Home / Stocks / Funds / Learn / More on phones).
+What changes is data, not components: the groups, `TAB_PAGES`, and a second-row list per group. `PATHS` and `NAV_BLURBS` stand.
+
+**Decided:** the foundation ships its interim menus, with `/invest` in the phone bar ("what do I do with my money" is a first-week question). The five
+destinations replace them in one change to that data, with the first group of new pages. Until then nobody waits, and going back is the same small change.
+
+## Search
+
+One field finds companies, funds, pages and words.
+
+- **Order of results:** exact symbol, companies (`api.search`), funds (`api.mfFunds({ q })`), pages, metric names (to `/learn`). At most four of each, under small headings.
+- **Empty field:** the last five opened, then "Try: Infosys · Nifty 50 index fund · P/E".
+- Terminal codes (`INFY FA`) keep working for people who know them, but they leave the placeholder. New placeholder: **"Search a company, fund or word"**.
+- **No match:** "Nothing found for 'xyz'. Try the company's full name, or browse stocks or funds." with both links.
+- `/` and `Ctrl K` open it. It is a combobox: arrows move, Enter opens, Esc closes, and the result count is announced.
+
+## Main journeys
+
+Each names its first screen, the one thing to press on each, and where people are likely to drop off.
+
+### 1. First visit to first paper trade (target: under 10 minutes, no account)
+
+| Step | Screen | They press | Risk of losing them | What the design does |
+|---|---|---|---|---|
+| 1 | `/` | **Start learning** | "Is this selling me something?" | "Free. No account. No tips." beside the button |
+| 2 | `/course` | **Start lesson 1** | Nine lessons looks long | Show about 40 minutes in total, 4–5 each; the lesson list says "do any one first" |
+| 3 | A lesson | **Check my answers** | Wall of text | One idea per screen part; the takeaway stays in view |
+| 4 | Lesson's "Try it" | **Try it now** | Leaves and never returns | The next page shows a slim "Lesson 4 of 9: back to the course" bar |
+| 5 | `/paper-trading` | **Buy with virtual money** | "Which stock? How many?" | Three well-known companies to start from, labelled as examples, not picks; quantity filled in for about ₹10,000 |
+| 6 | The order review | **Place practice order** | Fear of a real order | "Virtual money" Badge, and charges in plain words |
+| 7 | Confirmation | **See my portfolio** | "Now what?" | One line on what to watch, and the next lesson |
+
+People who skip the course can still trade: Practice asks "New to this? Take lesson 4 first (5 min)" once, and never blocks.
+
+### 2. "I have ₹X" to a plan (target: 2 minutes)
+
+`/` or Home **I have money to invest** → `/invest` asks one thing at a time: how much, when you need it, how you'd feel about a fall, emergency fund and
+costly debt → **See my plan** → the plan as a short list of parts in rupees → open a part to see the funds that pass and why → **Save and see the steps** →
+the five things to do outside StockSense.
+*Drop-off risk:* the fund names look like orders. Every one carries "passes the checks", never "recommended", and links to its page.
+
+### 3. Check a stock before buying (target: 3 minutes)
+
+Search from anywhere → `/analysis?s=X` (foundation session) → **Before you buy** checks → either **Practise buying** (`/paper-trading?s=X&q=n`) or **Compare similar
+companies** (`/screener?sector=…`). *Drop-off risk:* a tip from a friend and a hurry. The seven checks must be readable without opening anything.
+
+### 4. Review what I own (target: 5 minutes the first time, 1 minute after)
+
+Portfolio › **What I own** → **Add a holding** (one at a time, or bring in practice positions) → "Three things worth a look", worst first → open one for the reason and range →
+the plan's mix (`/invest` or `/goals`). *Drop-off risk:* typing in holdings. Show a useful result after the first one, not after the tenth.
+
+## Links between pages
+
+| After | Offer |
+|---|---|
+| A lesson | its "Try it" page, then the next lesson |
+| A plan (`/invest`) | save it as a goal; the funds in it |
+| A goal | the funds that pass, one kind at a time |
+| A fund | others of its kind; the goal planner |
+| A screen | open a company; save the screen |
+| A practice trade | the next lesson, or the next habit to try |
+| What I own, a stock | its Before-you-buy checks |
+| An IPO | its prospectus check |
+
+## Asked once, used everywhere
+
+Amount, time and risk live in the profile (`lib/profileStore.ts`). Pages that need them show one line, "Balanced risk · 5+ years · **Change**", which opens the same Sheet.
+Years stay exact on `/invest` and `/goals` because the mix depends on them (`mix(years, risk)`), and they start from `yearsFor(profile.horizon)`.
+
+## How we'll know it works
+
+Without analytics today, test with five beginners: can each (a) say what the site is for after 10 seconds on `/`, (b) reach a paper trade unaided, (c) get a plan for ₹50,000 and explain why it
+has a debt fund in it, (d) find Infosys and say one thing to watch? Fix whatever fewer than four of five manage.

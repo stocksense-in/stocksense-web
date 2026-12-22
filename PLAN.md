@@ -21,6 +21,8 @@
 1. **Keep the golden UI.** The frontend's look (dark, gold `#C9A84C`, green, cream text,
    Playfair Display / DM Sans / JetBrains Mono, constellation landing) is the design.
    Add features inside it; don't restyle. Two redesigns were tried and rejected.
+   *Since 22 Dec this covers the classic interface only (tag `ui-classic-2026-12-22`). The owner asked for a new
+   one, which lives beside it with a switch: `docs/ui/design-system.md`.*
 2. **Branch → PR → review.** Never commit to `main` directly. One milestone per branch
    (`m2-fundamentals-xbrl`, …). PRs list which acceptance criteria they meet.
 3. **No AI attribution** in commits, PRs, READMEs, changelogs or author fields.
@@ -117,6 +119,8 @@ backend/stocksense/
 | Shareholding patterns, SAST | Promoter/FII/DII/MF holdings, pledges | Public filings | ✅ | ✅ | Quarterly / event |
 | Insider trading (PIT), bulk & block deals | Who bought/sold | Public disclosures | ✅ | ✅ | Daily |
 | Corporate announcements | Orders, results dates, board meetings | NSE/BSE feeds | ✅ | ✅ (headline + link) | Live |
+| NSE board meetings, holiday list | Results dates, trading and settlement holidays | NSE website API | ✅ | ✅ (date + link) | Daily |
+| RBI policy schedule | Dates of the rate decisions | RBI press release, once a year | ✅ | ✅ | Yearly |
 | FII/DII flows | Daily cash-market flows | NSE reports | ✅ | ✅ | Daily |
 | NSE IPO data | Open/upcoming issues, subscription | NSE website API | ✅ | ⚠️ prototype only; prefer filings/BSE for production | 5 min while open |
 | SEBI DRHP/RHP PDFs | Prospectuses | Public | ✅ | ✅ (our analysis) | Per issue |
@@ -125,7 +129,8 @@ backend/stocksense/
 | GDELT 2.0 | Global events, themes, tone since 2015 | Public | ✅ | ✅ | 15 min |
 | News RSS (ET, Mint, BS, Google News) | Headlines | Public RSS | ✅ | ✅ (headline + link only) | 15 min |
 | RBI DBIE, MOSPI, data.gov.in | Rates, CPI, IIP, forex, trade | Public | ✅ | ✅ | As released |
-| AMFI NAV files (NAVAll, NAV history report, scheme master) | Every mutual fund scheme's daily NAV, category, launch date, minimum investment | Public download (portal.amfiindia.com) | ✅ | ✅ (NAVs and our analysis) | Daily |
+| AMFI NAV files (NAVAll, NAV history report, scheme master) | Every mutual fund scheme's daily NAV, category, launch date, minimum investment | Public download (portal.amfiindia.com) | ✅ | ✅ (NAVs and our analysis); AMFI's terms of use question this, owner to decide (M5.3) | Daily |
+| AMFI TER page (total expense ratios) | Every scheme's daily expense ratio, direct and regular plans | Public page, no login (amfiindia.com) | ❌ until the owner decides or AMFI agrees (M5.4) | ❌ same | — |
 | Screener.in | Promoter/CAGR fallback | Scraping (light) | ⚠️ gaps only | ❌ | — |
 
 Not allowed: logged-in/paid data from Trendlyne, Moneycontrol Pro, Bloomberg, Refinitiv,
@@ -231,7 +236,13 @@ with their reasons shown, never tips; the site stays educational, not SEBI-regis
   medians), volatility, max drawdown, age and weekly NAVs, plus category medians. Factsheet check (30 Nov 2026):
   Parag Parikh Flexi Cap 2.93/13.43/12.96% against 2.91/13.41/12.95% (1/3/5 years), Parag Parikh ELSS Tax Saver
   -1.77/10.10/12.66% against -1.76/10.09/12.65%, UTI Nifty 50 Index 3 years 10.12% against 10.11%. Expense ratios
-  aren't in AMFI's files (its TER page loads data by script), so cost waits.*
+  aren't in these files (see M5.4).*
+  *Open question for the owner, 22 Dec: AMFI's terms of use (https://www.amfiindia.com/terms-of-use, read 22 Dec
+  2026) allow personal, non-commercial use only, and bar publishing the site's content or storing a significant
+  part of it without written approval. The NAV data already in `data/mf.json` and the lake comes from AMFI, so the
+  question applies to it too (it comes from portal.amfiindia.com, where we found no separate terms). Data and
+  ingest left as they are until the owner decides; a permission request is drafted in
+  `docs/amfi-permission-request.md`, not sent.*
 - [ ] **M5.4 Funds and stocks that fit.** The planner's fund kinds filled with the funds that pass transparent
   checks (direct plans, age, consistency, cost when available), and the profile's stock screens sized to the
   amount. *Accept:* every pick shows why it passed and what would remove it.
@@ -242,10 +253,26 @@ with their reasons shown, never tips; the site stays educational, not SEBI-regis
   3-year periods (now 98.9%)"), with the next fund named; managed and debt funds must also beat the category
   median in more than half of the periods. Stocks on Niche Stocks: the nearest of the profile's score, size and
   debt lines (e.g. "score falls below 55 (now 62)") and what the per-stock amount buys at today's price.
-  Still to do: expense ratios (no plain AMFI file yet).*
+  Still to do: expense ratios.*
+  *22 Dec: ready for expense ratios, but none are loaded, so M5.4 stays open. AMFI's TER page has what we need
+  (daily, direct plans, no login), but its terms bar storing and publishing it without written approval (see M5.3),
+  so nothing was ingested. In place: `expense_ratio` and `expense_ratio_date` in `mf-export` and `/mf/*` with
+  `sort=expense_ratio`, null for every fund; `mf-export` reads them from the lake dataset `mf_expense_ratios`
+  (code, date, expense_ratio), which a cleared source only has to fill. `lib/funds.ts` ranks index trackers by cost
+  once it is known for 80% of them, and says the cost in the reason and in what would remove the pick; until then
+  picks and wording are unchanged. Left: a cleared source, its fetcher and daily step, the match to AMFI codes, and
+  a check of five funds against their factsheets.*
   *12 Dec: `/invest` turns an amount (once or monthly) into a plan: the emergency fund first, the planner's mix
   over the kinds of fund (index fund as the core), the fund for each part that passes the checks and meets its
   minimum, and direct stocks sized to the amount from the profile's screens (`lib/invest.ts`).*
+- [ ] **M5.5 Investor calendar.** What is coming up for the companies someone follows: results, ex-dates, IPOs and
+  RBI decisions, each with what it means and the filing behind it. *Accept:* sampled events match their filings;
+  a watchlist sees its own dates.
+  *Data and API done 22 Dec: `ingest-calendar` + `calendar-export` (daily), `/calendar`, `lib/calendar.ts`
+  (days, "today / tomorrow / this week", watchlist filter, `.ics`). 29 of 30 sampled events matched their filings
+  and the miss is fixed; replaying October–December, 98.9% of 2,452 results dates had an outcome filed that
+  day or the next. Corporate actions moved from weekly to daily, so a split is adjusted on its ex-date. Still to
+  do: the screen, in the new UI.*
 
 ---
 
@@ -317,3 +344,4 @@ with their reasons shown, never tips; the site stays educational, not SEBI-regis
 | 2026-11-26 | Promoter holding from NSE shareholding patterns, not Yahoo's "insiders" (13 of the 50 largest off by >5 points); promoter pledges read from the promoter fields, not all depository pledges. Shown to users as a trend note and a pledge warning (≥10% of the stake). |
 | 2026-11-26 | Revenue net of excise duty where filings separate it (margin), reported revenue for growth and history (like with like); royalty-type levies not netted. Promoter holding may switch to filings alone, before other metrics, because patterns cover the whole market — memo awaiting your decision. |
 | _open_ | Public prices: delayed/EOD vs licensed real-time. |
+| _open_ | AMFI data (NAVs in use since 12 Dec, expense ratios wanted): its terms of use bar storing and publishing without written approval. Ask AMFI (`docs/amfi-permission-request.md`), accept the risk, or stop using it. |

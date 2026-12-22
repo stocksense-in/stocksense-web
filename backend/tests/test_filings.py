@@ -118,6 +118,15 @@ def test_run_deals_keeps_the_trading_day(tmp_path, monkeypatch):
     assert lake.query("select count(*) from deals").iloc[0, 0] == 3
 
 
+def test_a_day_with_bulk_but_no_block_deals(tmp_path, monkeypatch):
+    # NSE's file then holds one "NO RECORDS" row; it used to turn every date into an object and lose the day
+    monkeypatch.setattr(ingest_filings, "PAUSE_SECONDS", 0)
+    lake = Lake(tmp_path)
+    for none in (BLOCK.splitlines()[0] + "\nNO RECORDS,,,,,,\n", ""):
+        df = ingest_filings.run_deals(lake, fetch=lambda c, kind, none=none: BULK if kind == "bulk" else none)
+        assert not df.empty and set(df["kind"]) == {"bulk"}
+
+
 def test_fii_dii_is_retried_and_a_refusal_still_lets_the_deals_in(tmp_path, monkeypatch):
     lake = Lake(tmp_path)
     monkeypatch.setattr(ingest_filings, "PAUSE_SECONDS", 0)

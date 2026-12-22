@@ -4,6 +4,7 @@ import pandas as pd
 import pytest
 
 from stocksense import mf
+from stocksense.lake import Lake
 
 
 def series(values, dates):
@@ -133,3 +134,50 @@ def test_face_value_changes_are_undone_but_real_falls_kept():
 ])
 def test_what_a_passive_fund_tracks(name, category, expected):
     assert mf.tracks(name, category) == expected
+
+
+# ── expense ratios (made-up figures: no source is cleared yet) ───────────────
+
+EXPENSES = pd.DataFrame({
+    "code": [101, 101, 102, 103],
+    "date": ["2026-11-30", "2026-10-31", "2026-11-30", "2026-11-30"],
+    "expense_ratio": [0.62, 0.70, 0.35, None],
+})
+
+
+def test_without_a_cleared_source_every_expense_ratio_is_null(lake_frames):
+    doc = mf.build(*lake_frames)
+    assert {(f["expense_ratio"], f["expense_ratio_date"]) for f in doc["funds"]} == {(None, None)}
+
+
+def test_expense_ratio_is_the_latest_published_with_its_date(lake_frames):
+    funds = {f["code"]: f for f in mf.build(*lake_frames, EXPENSES)["funds"]}
+    assert (funds[101]["expense_ratio"], funds[101]["expense_ratio_date"]) == (0.62, "2026-11-30")
+    assert (funds[102]["expense_ratio"], funds[102]["expense_ratio_date"]) == (0.35, "2026-11-30")
+    for code in (103, 104):  # published without a figure; not in the source at all: never filled in
+        assert funds[code]["expense_ratio"] is None and funds[code]["expense_ratio_date"] is None
+
+
+def test_costs_change_no_other_figure(lake_frames):
+    drop = ("expense_ratio", "expense_ratio_date")
+    without, with_costs = mf.build(*lake_frames), mf.build(*lake_frames, EXPENSES)
+    assert with_costs["categories"] == without["categories"]
+    assert [{k: v for k, v in f.items() if k not in drop} for f in with_costs["funds"]] \
+        == [{k: v for k, v in f.items() if k not in drop} for f in without["funds"]]
+
+
+def test_sorting_by_expense_ratio_puts_the_cheapest_first_and_unknown_last(lake_frames):
+    doc = mf.build(*lake_frames, EXPENSES)
+    _, funds = mf.find_funds(doc, category="Flexi Cap", sort="expense_ratio")
+    assert [f["code"] for f in funds][:2] == [102, 101] and {f["code"] for f in funds[2:]} == {103, 104, 105}
+    _, dearest = mf.find_funds(doc, category="Flexi Cap", sort="expense_ratio", order="desc")
+    assert [f["code"] for f in dearest][:2] == [101, 102]
+
+
+def test_expense_ratios_load_from_the_lake_once_a_source_fills_the_dataset(tmp_path):
+    lake = Lake(tmp_path)
+    lake.write_table(pd.DataFrame({"code": [1]}), "mf_schemes")
+    assert mf.load_expenses(lake).empty  # no dataset yet: nothing known, no error
+    for day, ter in (("2026-10-31", 0.70), ("2026-11-30", 0.62)):
+        lake.write_parquet(pd.DataFrame({"code": [101], "expense_ratio": [ter]}), mf.EXPENSES_DATASET, day=day)
+    assert sorted(mf.load_expenses(lake)["expense_ratio"]) == [0.62, 0.70]

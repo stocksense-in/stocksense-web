@@ -68,7 +68,7 @@ python -m stocksense api --reload        # http://localhost:8000/docs — intera
 | `GET /ipos` | Open and upcoming NSE IPOs with live category-wise subscription and a demand reading |
 | `GET /ipos/listings?days=` | Recent IPOs: return from issue price to today |
 | `GET /mf/categories` | SEBI fund categories: group, current direct-plan growth funds, median 1/3/5-year returns, consistency, volatility and drawdown, plus what each figure means (`data/mf.json`, from `mf-export`) |
-| `GET /mf/funds` | Direct-plan growth funds: `category`, `group`, `q` (name or AMC), `tracks` (NIFTY 50, Gold, ...), `sort` (return_1y/3y/5y, rolling_3y_beat_pct, volatility, max_drawdown, age_years, name), `order`, `limit`, `offset` |
+| `GET /mf/funds` | Direct-plan growth funds: `category`, `group`, `q` (name or AMC), `tracks` (NIFTY 50, Gold, ...), `sort` (return_1y/3y/5y, rolling_3y_beat_pct, volatility, max_drawdown, age_years, expense_ratio, name), `order`, `limit`, `offset` |
 | `GET /mf/funds/{code}` | One fund by AMFI scheme code: its figures, its category's medians and weekly NAVs for a chart |
 | `GET /prospectus/rules` | What the prospectus scanner checks |
 | `POST /prospectus/scan` | Upload a DRHP/RHP PDF (form field `file`); get red flags with page-numbered quotes |
@@ -124,13 +124,15 @@ Without Docker: `pip install -r requirements.txt` then
 | `python -m stocksense lake-prices` | Copies `live_prices` into the local data lake (`clean/prices/date=<IST day>/`) | Daily, after the close |
 | `python -m stocksense lake-query "SQL"` | Runs SQL against the data lake and prints the result | Ad hoc |
 | `python -m stocksense ingest-bhavcopy` | NSE end-of-day prices for every security, 2010 → today, into the lake (resumable; `--start`, `--end`, `--download-only`, `--build-only`, `--rebuild`) | Daily, after ~18:00 IST |
-| `python -m stocksense ingest-corporate-actions` | NSE corporate actions + symbol changes → split/bonus adjustment and the `eod_adjusted` view | Weekly, after `ingest-bhavcopy` |
+| `python -m stocksense ingest-corporate-actions` | NSE corporate actions + symbol changes → split/bonus adjustment and the `eod_adjusted` view | Daily, after `ingest-bhavcopy` and before the exports: a split must be known by its ex-date |
+| `python -m stocksense ingest-calendar` | Board meetings, market and settlement holidays, and IPO dates from NSE's public feeds, into the lake (five requests) | Daily |
+| `python -m stocksense calendar-export` | What is coming up for companies, a week back to 60 days ahead → `data/calendar.json` (`/calendar`) | Daily, after `ingest-calendar` |
 | `python -m stocksense check-eod` | Data checks on the price history: gaps, thin days, duplicates, impossible prices, unexplained jumps | After each ingest |
 | `python -m stocksense ingest-indices` | NSE closing values of every index (sector indices, VIX…), 2012 → today, into the lake | Daily, after ~18:00 IST |
 | `python -m stocksense ingest-macro` | Full daily history of crude, gold, copper, gas, USD/INR, dollar index, US 10-year, S&P 500, VIX | Daily |
 | `python -m stocksense ingest-gdelt` | GDELT world news events since Apr 2013 → daily aggregates + widely covered events, into the lake (`--workers N` for the build) | Daily |
 | `python -m stocksense event-study` | Historical sector reactions to each event type → lake tables + `data/geo_analogues.json` (what the API serves) | Weekly, after the ingests |
-| `python -m stocksense engine-daily` | Every lake source for the last 10 days (`--days N`), then the data checks; `--weekly` adds corporate actions, the event study, sector valuation and new quarterly results (100 largest companies). Logs to `<lake>/runs.jsonl`; non-zero exit on failures | Daily, after ~19:00 IST |
+| `python -m stocksense engine-daily` | Every lake source for the last 10 days (`--days N`), then the data checks; `--weekly` adds the event study, sector valuation and new quarterly results (100 largest companies). Logs to `<lake>/runs.jsonl`; non-zero exit on failures | Daily, after ~19:00 IST |
 | `python -m stocksense check-lake` | Data checks on the index, macro, GDELT and F&O datasets (gaps, duplicates, impossible values, staleness) | After each ingest |
 | `python -m stocksense ingest-fno` | NSE futures & options end-of-day file, 2010 → today: every contract plus a per-underlying summary (OI, put/call ratios, max-OI strikes) | Daily, after ~19:00 IST |
 | `python -m stocksense ingest-filings` | NSE corporate announcements and insider trades since 2015 (monthly windows; the latest two months refetched), plus today's FII/DII cash flows | Daily |
@@ -198,6 +200,9 @@ side wait for DuckDB's file lock instead of failing.
 |---|---|---|
 | `raw/nse_bhavcopy/<day>/` | NSE's daily bhavcopy zip, untouched (old `cm…bhav.csv` format until 5 Jul 2024, UDiFF after) | `ingest-bhavcopy` |
 | `eod_prices` | Every security on the bhavcopy, **as traded**: open, high, low, close, last, prev_close, volume, turnover (₹), trades | `ingest-bhavcopy` |
+| `board_meetings` | Notices of board meetings from 15 days back to 75 ahead: date, purpose, when filed, the letter | `ingest-calendar` |
+| `market_holidays` | This year's days without trading, and days that trade but don't settle (`trading`) | `ingest-calendar` |
+| `ipo_issues` | Public issues with open, close and listing dates and price band (NSE) | `ingest-calendar` |
 | `corporate_actions` | Every NSE corporate action since 2010: kind (split, bonus, dividend, rights…), share multiplier, dividend per share | `ingest-corporate-actions` |
 | `symbol_changes`, `symbol_map` | NSE's renames, resolved to today's symbol (chains followed; a reused symbol only maps its own period) | `ingest-corporate-actions` |
 | `price_adjustments` | One row per split/bonus/consolidation: the multiplier used and how it was checked | `ingest-corporate-actions` |
@@ -354,9 +359,29 @@ only if every filing figure is under 200 days old); the default stays Yahoo. Fin
   to one (old debt names → new, e.g. Low Duration → Ultra Short to Short Term; sectoral and thematic together).
 - `python -m stocksense mf-export` writes `data/mf.json` (`stocksense/mf.py`): direct-plan growth funds only;
   ETFs left out. Returns are point to point on the same dates as factsheets; a face-value change (NAV stepping
-  by a power of ten) is undone. Expense ratios aren't in AMFI's files.
+  by a power of ten) is undone.
+- `expense_ratio` (% a year, direct plan) and `expense_ratio_date` are null for every fund until a source is cleared
+  for use (PLAN.md M5.4). `mf-export` reads them from the lake dataset `mf_expense_ratios` (`code`, `date`,
+  `expense_ratio`), which doesn't exist yet: a source only has to fill it, one row per scheme code and date.
 
 ### Alerts (M2.4)
+
+**Investor calendar.** `calendar-export` writes what is coming up: results (board-meeting notices),
+ex-dates for dividends, splits, bonuses and rights, IPO open, close and listing dates, and RBI's rate
+decisions. `GET /calendar?symbols=&kinds=&from=&to=&limit=` serves it, soonest first; `total` counts the
+matches before `limit`.
+
+- A notice for the same quarter's results filed by the earlier meeting's day moves the meeting; a
+  cancellation removes it until a new letter comes. NSE's XBRL copy alone doesn't restore a date, because
+  companies file it again to report the postponement.
+- Ex-dates come from NSE's corporate actions. Before NSE lists one, the company's record-date filing gives
+  it, marked `confirmed: false`. A share goes ex on its record date, or the session before when the market
+  is shut or nothing settles that day (`TradingDays.ex_date`: right for all 1,547 share actions with a
+  record date from June to December 2026).
+- `last_day` is the last trading day before the ex-date. An IPO's listing day is three working days after it
+  closes (`confirmed: false`) until NSE sets it.
+- RBI's dates are a list in `calendar_export.py` (`RBI_DECISIONS`): add the new year's each March. The log
+  warns once they have run out.
 
 `python -m stocksense alerts --date 2023-01-27 --symbols ADANIENT TCS` lists what happened
 to companies on a day, from the lake: a 5%+ move (with NIFTY 50's move), volume 3× the
@@ -467,6 +492,7 @@ stocksense/
   financials.py      company financials export for the API (data/financials.json)
   holders.py         promoter holding + pledges export, trend note, pledge warning (M1.3)
   results_reaction.py  the market's move after each quarterly result, vs NIFTY 50
+  calendar_export.py what is coming up: results, ex-dates, IPOs, RBI decisions (/calendar)
   alerts.py          day alerts: moves, volume, results, orders, promoter stake, pledges (M2.4)
   dividends.py       dividends by fiscal year, streak, yield note, capital actions export
   sectors.py         Yahoo sector/industry → StockSense sector code
@@ -490,6 +516,7 @@ stocksense/
     news.py          RSS headlines (Economic Times, Livemint, Business Standard, Google News)
     nse_ipo.py       NSE IPO endpoints
     bhavcopy.py      NSE end-of-day bhavcopy (both archive formats)
+    nse_calendar.py  board meetings, holidays and IPO dates still to come
     nse_corporate.py NSE corporate actions and symbol changes; split/bonus ratio parsing
     nse_indices.py   NSE daily closing values of every index; stable codes across renames
     yahoo_history.py full daily history of global macro series (crude, gold, rupee, US markets)

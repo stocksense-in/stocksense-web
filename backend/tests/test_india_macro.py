@@ -80,6 +80,40 @@ def test_job_saves_what_it_can_and_answers_as_of_questions(tmp_path):
     assert job.as_of(df, "cpi_inflation", date(2026, 1, 12)) == 1.33
 
 
+def _feeds(fred):
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if "stats.bis.org" in url:
+            return httpx.Response(200, text=BIS)
+        return fred(url) if "fred" in url else httpx.Response(200, json={"data": []})
+
+    return httpx.MockTransport(handler)
+
+
+def test_a_series_that_fails_keeps_its_last_copy(tmp_path):
+    """One FRED timeout used to drop forex reserves from the lake, and from the site, until the next good week."""
+    lake = Lake(tmp_path)
+    out = tmp_path / "economy.json"
+    job.run(lake=lake, today=date(2026, 12, 13), economy_output=out, transport=_feeds(
+        lambda url: httpx.Response(200, text=FRED) if "TRESEGINM052N" in url else httpx.Response(503)))
+    df = job.run(lake=lake, today=date(2026, 12, 20), economy_output=out, transport=_feeds(lambda url: httpx.Response(403)))
+    assert (df["series"] == "fx_reserves").sum() > 0
+    assert (lake.query("select count(*) n from india_macro where series = 'fx_reserves'")["n"][0]) == (df["series"] == "fx_reserves").sum()
+
+
+def test_a_timeout_is_tried_again(tmp_path):
+    calls = []
+
+    def flaky(url):
+        calls.append(url)
+        if len(calls) == 1:
+            raise httpx.ReadTimeout("The read operation timed out")
+        return httpx.Response(200, text=FRED)
+
+    df = job.run(lake=Lake(tmp_path), today=date(2026, 12, 20), economy_output=tmp_path / "e.json", transport=_feeds(flaky))
+    assert {"fx_reserves", "gsec_10y"} <= set(df["series"])
+
+
 def test_economy_card_uses_only_published_values(market):
     from fastapi.testclient import TestClient
 

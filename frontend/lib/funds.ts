@@ -1,6 +1,7 @@
 // Which real funds to show under each kind of fund the goal planner suggests. Transparent rules,
 // shown on the page: enough history, then consistency for managed funds, and for index trackers the
-// best 3-year return among trackers of the same index (which mostly reflects lower costs). Each pick
+// lowest cost when it is known, else the best 3-year return among trackers of the same index (which
+// mostly reflects lower costs). No costs are known yet: a source has to be cleared first. Each pick
 // also says what would take it off the list: the figure where the next fund in line would pass it.
 // Pure, tested in lib/funds.test.ts. Data: /mf/funds (AMFI NAVs, direct plans, growth option).
 
@@ -19,6 +20,8 @@ export interface Fund {
   rolling_3y_periods: number | null;
   volatility: number | null;
   max_drawdown: number | null;
+  expense_ratio?: number | null;       // direct plan, % a year; missing or null when not known
+  expense_ratio_date?: string | null;  // the day it is for
 }
 
 export type Style = 'passive' | 'active' | 'debt';
@@ -43,8 +46,11 @@ export const FUND_QUERIES: Record<string, FundQuery> = {
 export const MIN_PERIODS = 52; // a year of weekly 3-year windows, so one lucky stretch can't top the list
 export const MIN_BEAT = 50;    // managed and debt funds must beat the category median more often than not
 export const SHOW = 3;
+// Trackers are ranked by cost only when it is known for at least this share of them; with fewer, a
+// dear fund would lead just because its cost is the one we have.
+export const COST_COVERAGE = 0.8;
 
-type Metric = 'rolling_3y_beat_pct' | 'volatility' | 'return_3y' | 'return_5y';
+type Metric = 'rolling_3y_beat_pct' | 'volatility' | 'return_3y' | 'return_5y' | 'expense_ratio';
 
 /** Something that would take a pick off the list: the fund's figure now and the line it would cross. */
 export interface Removal {
@@ -54,8 +60,9 @@ export interface Removal {
   rule: string; // in words, e.g. 'its 3-year return falls below 8.31% a year (now 8.32%)'
 }
 
-/** `next` is the fund next in line, the first one that passes the checks but isn't shown. */
-export interface Pick { fund: Fund; reason: string; removal: Removal[]; next: Fund | null }
+/** `next` is the fund next in line, the first one that passes the checks but isn't shown. `byCost` is
+ *  set when trackers were ranked by cost: pass it to rule() and nextInLine() so the page says so. */
+export interface Pick { fund: Fund; reason: string; removal: Removal[]; next: Fund | null; byCost?: true }
 
 // The order each style lists funds in, best first; `missing` sorts a fund without the figure last.
 interface Key { metric: Metric | 'age_years'; higher: boolean; missing: number }
@@ -65,6 +72,9 @@ const KEYS: Record<Style, Key[]> = {
   debt: [{ metric: 'rolling_3y_beat_pct', higher: true, missing: 0 }, { metric: 'volatility', higher: false, missing: 99 },
     { metric: 'return_3y', higher: true, missing: -99 }],
 };
+
+const COST_KEYS: Key[] = [{ metric: 'expense_ratio', higher: false, missing: 99 }, ...KEYS.passive];
+const keysFor = (q: FundQuery, byCost?: boolean) => (byCost && q.style === 'passive' ? COST_KEYS : KEYS[q.style]);
 
 const order = (keys: Key[]) => (a: Fund, b: Fund) => {
   for (const k of keys) {
@@ -82,6 +92,7 @@ function clause(metric: Metric, now: number, threshold: number, q: FundQuery): R
   const n = num(now), t = num(threshold);
   const rule = metric === 'rolling_3y_beat_pct'
     ? `it beats the typical ${q.category} fund in ${threshold === MIN_BEAT ? 'half or fewer' : `under ${t}%`} of its 3-year periods (now ${n}%)`
+    : metric === 'expense_ratio' ? `its cost rises above ${t}% a year (now ${n}%)`
     : metric === 'volatility' ? `its swings grow past ${t}% a year (now ${n}%)`
     : `its ${metric === 'return_3y' ? 3 : 5}-year return falls below ${t}% a year (now ${n}%)`;
   return { metric, now, threshold, rule };
@@ -90,12 +101,12 @@ function clause(metric: Metric, now: number, threshold: number, q: FundQuery): R
 /** What would take `f` off the list. The next fund in line overtakes it if `f` falls behind on the first
  *  figure where they differ, or slips at all on one where they are level (each assumes the rest hold).
  *  With nobody in line, only the screen's own line can: half of the periods for managed and debt funds. */
-export function removal(f: Fund, next: Fund | null, q: FundQuery): Removal[] {
+export function removal(f: Fund, next: Fund | null, q: FundQuery, byCost = false): Removal[] {
   if (!next) {
     return q.style === 'passive' || f.rolling_3y_beat_pct == null ? [] : [clause('rolling_3y_beat_pct', f.rolling_3y_beat_pct, MIN_BEAT, q)];
   }
   const out: Removal[] = [];
-  for (const k of KEYS[q.style]) {
+  for (const k of keysFor(q, byCost)) {
     if (k.metric === 'age_years') break; // both grow older at the same pace, so age never changes places
     const a = f[k.metric], b = next[k.metric];
     if (a == null || b == null) {
@@ -114,33 +125,51 @@ export function pickFunds(funds: Fund[], q: FundQuery, show = SHOW): Pick[] {
   const old = funds.filter(f => f.age_years != null && f.age_years >= q.minAge && f.return_3y != null);
   const passing = q.style === 'passive' ? old : old.filter(f => f.rolling_3y_beat_pct != null
     && f.rolling_3y_beat_pct > MIN_BEAT && (f.rolling_3y_periods ?? 0) >= MIN_PERIODS);
-  const ranked = [...passing].sort(order(KEYS[q.style]));
+  const costed = passing.filter(f => f.expense_ratio != null).length;
+  const byCost = q.style === 'passive' && costed > 0 && costed >= COST_COVERAGE * passing.length;
+  const ranked = [...passing].sort(order(keysFor(q, byCost)));
   const next = ranked[show] ?? null;
-  const why = (f: Fund) => q.style === 'passive'
+  const why = (f: Fund) => byCost
+    ? (f.expense_ratio == null
+      ? `Cost not known, so listed after the funds tracking ${q.tracks} with a known cost`
+      : `Costs ${pct(f.expense_ratio, 2)} a year, among the lowest of ${costed} funds tracking ${q.tracks} with a known cost`)
+      + `; ${pct(f.return_3y)} a year over 3 years`
+    : q.style === 'passive'
     ? `${pct(f.return_3y)} a year over 3 years, among the best of ${old.length} funds tracking ${q.tracks}; trackers differ mainly in cost`
     : `Beat the typical ${q.category} fund in ${pct(f.rolling_3y_beat_pct, 0)} of 3-year periods; ${pct(f.return_3y)} a year over 3 years`
       + (q.style === 'debt' ? `, swings ${pct(f.volatility)} a year` : `, worst fall ${pct(f.max_drawdown, 0)}`);
-  return ranked.slice(0, show).map(f => ({ fund: f, reason: why(f), removal: removal(f, next, q), next }));
+  return ranked.slice(0, show).map(f => ({ fund: f, reason: why(f), removal: removal(f, next, q, byCost), next, ...(byCost && { byCost }) }));
 }
 
 /** What would remove a pick, as one sentence for the page. */
 export function dropOut(p: Pick, q: FundQuery): string {
-  if (!p.removal.length) return 'Nothing in line would replace it: no other fund of this kind passes the checks yet.';
   const { fund: f, next } = p;
-  if (next && KEYS[q.style].every(k => f[k.metric] === next[k.metric])) {
+  if (!p.removal.length) {
+    return p.byCost && next ? 'Nothing in line would replace it on cost: the next fund in line has no known cost to compare.'
+      : 'Nothing in line would replace it: no other fund of this kind passes the checks yet.';
+  }
+  if (next && keysFor(q, p.byCost).every(k => (f[k.metric] ?? null) === (next[k.metric] ?? null))) {
     return 'Would drop out on any slip: the next fund in line is level with it on every figure the list is sorted by.';
   }
   return `Would drop out if ${p.removal.map(r => r.rule).join('; or if ')}.`;
 }
 
 /** The first fund that passes but isn't shown, with the figure that ranks it. */
-export function nextInLine(next: Fund, q: FundQuery): string {
+export function nextInLine(next: Fund, q: FundQuery, byCost = false): string {
+  if (byCost && q.style === 'passive') {
+    return `Next in line: ${next.name}, ` + (next.expense_ratio == null
+      ? `cost not known, ${exact(next.return_3y)} a year over 3 years.` : `costs ${exact(next.expense_ratio)} a year.`);
+  }
   return `Next in line: ${next.name}, `
     + (q.style === 'passive' ? `${exact(next.return_3y)} a year over 3 years.` : `ahead of the typical fund in ${exact(next.rolling_3y_beat_pct)} of 3-year periods.`);
 }
 
 /** The rule in words, for the page. */
-export function rule(q: FundQuery): string {
+export function rule(q: FundQuery, byCost = false): string {
+  if (byCost && q.style === 'passive') {
+    return `Funds tracking ${q.tracks} for ${q.minAge}+ years, lowest yearly cost first, then the highest 3-year return: `
+      + 'they hold the same things, so the difference is mostly cost.';
+  }
   return q.style === 'passive'
     ? `Funds tracking ${q.tracks} for ${q.minAge}+ years, highest 3-year return first: they hold the same things, so the difference is mostly cost.`
     : `Funds with ${q.minAge}+ years of history that beat the category's typical fund in more than half of rolling 3-year periods, most often ahead first`

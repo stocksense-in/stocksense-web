@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import time
+import xml.etree.ElementTree as ET
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -232,6 +233,12 @@ def fetch_integrated(c, lake: Lake, symbol: str, pause: float = PAUSE_SECONDS, b
         except Exception as exc:
             breaker.fail(f"{INTEGRATED}: {symbol} {end}", exc)
             continue
+        try:
+            ET.fromstring(xml)
+        except ET.ParseError as exc:  # NSE served an empty or cut-off file: don't keep it, ask again next run
+            log.warning(f"{INTEGRATED}: {symbol} {end}: NSE's file is broken ({exc})")
+            time.sleep(pause)
+            continue
         write_atomic(path, json.dumps({"filing": f, "xml": xml}))
         new += 1
         time.sleep(pause)
@@ -281,6 +288,10 @@ def build(lake: Lake) -> pd.DataFrame:
         for path in sorted((lake.raw / source).glob("*/*.json")):
             try:
                 row = parse(json.loads(path.read_text(encoding="utf-8")))
+            except ET.ParseError as exc:  # cut off on NSE's side: set aside, so the next run fetches it again
+                log.warning(f"{source}: set aside {path.name}: {exc}")
+                path.replace(path.with_name(path.name + ".bad"))
+                continue
             except Exception as exc:  # a broken file: report it, keep going
                 log.warning(f"{source}: could not read {path.name}: {exc}")
                 continue

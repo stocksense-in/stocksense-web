@@ -140,8 +140,34 @@ def pages_of(lake: Lake, item: dict) -> list[str] | None:
         return json.load(f)
 
 
+_ISSUE = r"(?:bid\s*/?\s*)?(?:issue|offer)"
+_COVER_DATE = r"\W{0,12}(?:\(\d\)\W{0,6})*(?:\w+day\W{1,3})?([a-z]{3,9}\s+\d{1,2}\s*,?\s*\d{4})"
+_OPENS = re.compile(rf"{_ISSUE}\s+open(?:s|ed)\s+on{_COVER_DATE}", re.I)
+_CLOSES = re.compile(rf"{_ISSUE}\s+close(?:s|d)\s+on{_COVER_DATE}", re.I)
+COVER_PAGES = 5
+
+
+def _cover_date(match: re.Match | None) -> date | None:
+    if match is None:
+        return None
+    try:
+        return datetime.strptime(re.sub(r"[\s,]+", " ", match.group(1)).title(), "%B %d %Y").date()
+    except ValueError:
+        return None
+
+
+def issue_dates(pages: list[str] | None) -> tuple[str | None, str | None]:
+    """(opens, closes) as printed on the prospectus's first pages, or (None, None) unless both read cleanly."""
+    text = " ".join(" ".join(p.split()) for p in (pages or [])[:COVER_PAGES])
+    opens, closes = _cover_date(_OPENS.search(text)), _cover_date(_CLOSES.search(text))
+    if opens is None or closes is None or not opens <= closes <= opens + timedelta(days=15):
+        return None, None
+    return opens.isoformat(), closes.isoformat()
+
+
 def scanned(item: dict, pages: list[str] | None) -> dict:
     out = {k: item[k] for k in ("company", "filed", "url", "price_band", "price_band_url")}
+    out["opens"], out["closes"] = issue_dates(pages)
     if not pages:
         return {**out, "pages": 0, "flags": [], "clear": 0, "low": 0}
     result = rhp.scan_pages(pages)

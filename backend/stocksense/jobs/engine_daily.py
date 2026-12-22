@@ -3,8 +3,8 @@ Daily engine run — one command that brings the lake up to date and checks it, 
 scheduler to call once a day (M0.4). Nothing here installs a scheduler.
 
     python -m stocksense engine-daily              # last 10 days of every daily source (prices, indices,
-                                                   # macro, GDELT, F&O)
-    python -m stocksense engine-daily --weekly     # also corporate actions, the event study, sector
+                                                   # macro, GDELT, F&O), corporate actions, the calendar
+    python -m stocksense engine-daily --weekly     # also the event study, sector
                                                    # valuation, SIP history, new quarterly results,
                                                    # shareholding
     python -m stocksense engine-daily --days 30    # catch up after the machine was off
@@ -27,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
-from .. import alerts, charts, concalls, dividends, eod, events, financials, holders, lake_checks, mf, sip_history, valuation
+from .. import alerts, calendar_export, charts, concalls, dividends, eod, events, financials, holders, lake_checks, mf, sip_history, valuation
 from ..lake import Lake
 from ..log import get_logger
 
@@ -62,7 +62,7 @@ SHAREHOLDING_RESTS = 6  # NSE throttles long runs; rest and resume up to this ma
 
 
 def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
-    from . import (event_study, ingest_bhavcopy, ingest_mf, ipo_pipeline, ingest_corporate_actions, ingest_filings, ingest_fno, ingest_india_macro,
+    from . import (event_study, ingest_bhavcopy, ingest_calendar, ingest_mf, ipo_pipeline, ingest_corporate_actions, ingest_filings, ingest_fno, ingest_india_macro,
                    ingest_gdelt, ingest_market, ingest_results, ingest_shareholding, ingest_transcripts)
 
     start = today - timedelta(days=days)
@@ -73,13 +73,18 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         Step("gdelt", lambda: ingest_gdelt.run(start, today, lake=lake)),
         Step("fno", lambda: ingest_fno.run(start, today, lake=lake)),
         Step("filings", lambda: ingest_filings.run(start, today, lake=lake)),
+        # Daily and before the exports: a split or bonus going ex tomorrow must be adjusted out of the
+        # charts and alerts that day, and the calendar needs ex-dates as NSE lists them
+        Step("corporate_actions", lambda: ingest_corporate_actions.run(lake=lake, today=today)),
         Step("alerts_export", lambda: alerts.write(lake)),
         Step("events_export", lambda: events.write(lake, today=today)),
-        Step("corporate_actions", lambda: ingest_corporate_actions.run(lake=lake, today=today), weekly=True),
-        # after corporate actions, so on Sundays a split in the week is adjusted out of the chart
         Step("charts_export", lambda: charts.write(lake, today=today)),
         # A few requests to SEBI a day; each new prospectus is downloaded and scanned once
         Step("ipo_pipeline", lambda: ipo_pipeline.run(lake=lake, today=today)),
+        # Board meetings, holidays and issue dates: five small requests to NSE. If they fail, the calendar is
+        # still written from yesterday's copy; it reads the prospectuses, so it comes after ipo_pipeline
+        Step("calendar", lambda: ingest_calendar.run(lake=lake, today=today)),
+        Step("calendar_export", lambda: calendar_export.write(lake, today=today)),
         # AMFI's NAVAll (1.5 MB) and only the history days not on disk yet: a few requests a day
         Step("mutual_funds", lambda: ingest_mf.run(lake=lake, today=today)),
         Step("mf_export", lambda: mf.write(lake)),

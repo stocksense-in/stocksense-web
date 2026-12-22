@@ -47,6 +47,7 @@ export const ROUTES: Route[] = [
     description: 'Which sectors today’s world news touches, and what those sectors did after similar events since 2012, with ranges and sample sizes.', priority: 0.5 },
   { path: '/dashboard', title: 'Market dashboard', description: 'Indices, sector moves, market breadth, the economy and your next step.', priority: 0.5 },
   { path: '/login', title: 'Sign in', description: DESCRIPTION, priority: 0, index: false },
+  { path: '/ui-gallery', title: 'Interface gallery', description: 'The building blocks of the StockSense interface, for people working on the site.', priority: 0, index: false },
 ];
 
 export function siteUrl(env: string | undefined = process.env.NEXT_PUBLIC_SITE_URL): string {
