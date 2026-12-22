@@ -56,6 +56,7 @@ Jobs
     check-lake     data checks on the index, macro and GDELT datasets
     ingest-fno     NSE futures & options end-of-day file, 2010 → today: OI, put/call ratios  (daily)
     ingest-filings NSE announcements + insider trades since 2015, today's FII/DII flows  (daily)
+    ingest-insider insider trades since May 2026 from NSE's XBRL filings (part of ingest-filings)
     filings        a company's latest announcements and insider trades, e.g. `filings TCS`
 
 Common options
@@ -281,6 +282,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p = jobs.add_parser("ingest-filings", help="NSE announcements, insider trades and FII/DII flows")
     _add_range(p)
+
+    p = jobs.add_parser("ingest-insider", help="insider trades since May 2026, from NSE's XBRL filings")
+    p.add_argument("--build-only", action="store_true", help="rebuild the clean rows from the saved files, without any request")
+    p.add_argument("--rests", type=int, default=0, metavar="N", help="when NSE stops answering, wait 15 minutes and go on, up to N times")
 
     p = jobs.add_parser("filings", help="a company's latest announcements and insider trades")
     p.add_argument("symbol")
@@ -584,6 +589,12 @@ def main() -> None:
         from .jobs import event_study
 
         event_study.run()
+        return
+
+    if args.job == "ingest-insider":
+        from .jobs import ingest_insider
+
+        ingest_insider.run(build_only=args.build_only, rests=args.rests)
         return
 
     if args.job in ("ingest-filings", "filings"):
