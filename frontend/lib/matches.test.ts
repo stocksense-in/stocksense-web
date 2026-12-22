@@ -1,0 +1,51 @@
+// node --test lib/matches.test.ts
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { buysLine, bySize, checkWords, profileLine, removalWords, SMALL_RISKS } from './matches.ts';
+import { type Candidate, defaultProfile, HORIZONS, pick, RULES } from './profile.ts';
+
+const stock = (over: Partial<Candidate> = {}): Candidate => ({
+  symbol: 'A', name: 'A Ltd', sector: 'it', sector_label: 'IT Services', market_cap: 50_000, price: 100,
+  pe: 15, roe: 20, de: 0.1, margin: 18, promoter: 55, cagr: 12, score: 70, ...over,
+});
+
+test('the checks in words are the ones the rules hold', () => {
+  assert.deepEqual(checkWords(RULES.conservative), ['Large companies', 'Score 60 or more', 'Debt 0.5× equity or less', 'No pledged shares', 'No red flags']);
+  assert.equal(checkWords(RULES.moderate)[0], 'Large or mid-sized');
+  assert.deepEqual(checkWords(RULES.aggressive), ['Worth ₹5,000 crore or more', 'Score 50 or more', 'No red flags']);
+});
+
+test('the profile reads as one line', () => {
+  const p = defaultProfile();
+  const h = HORIZONS.find(x => x.id === p.horizon)!.label;
+  assert.equal(profileLine(p, RULES[p.risk].label, h, []), 'Balanced growth, 3 years, ₹1,00,000, any sector');
+  assert.match(profileLine(p, 'Balanced growth', h, ['Banking', 'FMCG']), /Banking, FMCG$/);
+});
+
+test('what the money buys, or that one share is too much', () => {
+  assert.deepEqual(buysLine(8, 1115, 10_000), { main: '₹10,000 buys 8 shares', sub: '₹8,920 at today’s price' });
+  assert.equal(buysLine(1, 9_000, 10_000).main, '₹10,000 buys 1 share');
+  assert.deepEqual(buysLine(0, 12_400, 10_000), { main: 'One share costs ₹12,400', sub: 'More than your ₹10,000' });
+  assert.equal(buysLine(0, null, 10_000).main, 'No price today');
+});
+
+test('what would remove a company starts with its nearest limit and always ends with the filings', () => {
+  const [m] = pick([stock({ score: 56 })], defaultProfile());
+  const words = removalWords(m.removal, true);
+  assert.match(words[0], /^Its score falls below 55 \(now 56\)/);
+  assert.match(words.at(-1)!, /red flag.*pledge shares$/);
+  assert.doesNotMatch(removalWords([], false)[0], /pledge/);
+});
+
+test('splitting by size keeps every match and its order', () => {
+  const all = pick([stock({ symbol: 'S', score: 80 }), stock({ symbol: 'L', market_cap: 200_000, score: 75 }), stock({ symbol: 'M', score: 60, sector: 'fmcg' })], defaultProfile());
+  const { smaller, large } = bySize(all);
+  assert.deepEqual(smaller.map(m => m.stock.symbol), ['S', 'M']);
+  assert.deepEqual(large.map(m => m.stock.symbol), ['L']);
+});
+
+test('nothing here sounds like a tip', () => {
+  const words = JSON.stringify([SMALL_RISKS, Object.values(RULES).map(checkWords)]);
+  assert.doesNotMatch(words, /\b(best|top|recommend|premium)/i);
+});

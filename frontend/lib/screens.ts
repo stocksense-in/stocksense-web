@@ -158,3 +158,84 @@ export function profileFilters(
   }
   return { filters, notes };
 }
+
+// ── the new interface's screener page ────────────────────────────────────────
+
+/** Ready-made ways of looking at companies. Each leaves out red flags, as a filter people can see and remove. */
+export const IDEAS: { id: string; label: string; hint: string; screen: Screen }[] = [
+  { id: 'quality', label: 'Good returns, little debt', hint: 'ROE 18% or more, debt under half of equity',
+    screen: { filters: { ...EMPTY, min_roe: '18', max_de: '0.5', red_flags: 'none' }, sort: 'score' } },
+  { id: 'value', label: 'Lower price for its profits', hint: 'Large companies, P/E 15 or less, ROE 12% or more. Cheap can be cheap for a reason',
+    screen: { filters: { ...EMPTY, cap: 'large', max_pe: '15', min_roe: '12', red_flags: 'none' }, sort: 'score' } },
+  { id: 'healthy', label: 'Healthy across all six numbers', hint: 'Score 65 or more',
+    screen: { filters: { ...EMPTY, min_score: '65', red_flags: 'none' }, sort: 'score' } },
+  { id: 'large', label: 'Large companies', hint: 'Worth over ₹1 lakh crore, largest first',
+    screen: { filters: { ...EMPTY, cap: 'large', red_flags: 'none' }, sort: 'market_cap' } },
+  { id: 'owners', label: 'Owners buying their own shares', hint: 'Large companies whose promoters and directors bought more than they sold',
+    screen: { filters: { ...EMPTY, cap: 'large', insiders: 'buying', red_flags: 'none' }, sort: 'score' } },
+];
+
+/** What to show for an address. With nothing chosen that is the largest companies: an unfiltered list by
+ *  score would read as a tip sheet. An address that names a sort is honoured as it is. */
+export function shownScreen(q: string | URLSearchParams): { screen: Screen; chosen: boolean } {
+  const p = typeof q === 'string' ? new URLSearchParams(q.replace(/^\?/, '')) : q;
+  const screen = fromQuery(p);
+  const chosen = filterCount(screen.filters) > 0 || SORTS.some(s => s === p.get('sort')) || screen.order !== undefined;
+  return chosen ? { screen, chosen } : { screen: { filters: EMPTY, sort: 'market_cap' }, chosen };
+}
+
+export const filterCount = (f: Filters): number => KEYS.filter(k => f[k].trim() !== '').length;
+
+/** Each filter in force, in words, in the order they appear in a link. */
+export function filterChips(f: Filters, sectorLabel: (code: string) => string): { key: keyof Filters; label: string }[] {
+  const words: Record<keyof Filters, (v: string) => string> = {
+    sector: sectorLabel,
+    cap: v => ({ large: 'Large companies', mid: 'Mid-sized companies', small: 'Small companies' })[v] ?? v,
+    min_score: v => `Score ${v} or more`, max_pe: v => `P/E ${v} or less`, min_roe: v => `ROE ${v}% or more`, max_de: v => `Debt ${v} or less`,
+    insiders: () => 'Owners buying', red_flags: () => 'No red flags', funds: () => 'Funds buying',
+    pledges: v => (v === 'rising' ? 'Pledges rising' : 'No pledges'),
+  };
+  return KEYS.filter(k => f[k].trim() !== '').map(key => ({ key, label: words[key](f[key].trim()) }));
+}
+
+/** A typed number as a filter holds it: '' for none, null when it isn't a number the filter can use. */
+export function typedNumber(text: string, min = -Infinity, max = Infinity): string | null {
+  const t = text.replace(/[\s,%×]/g, '');
+  if (!t) return '';
+  return isNum(t) && Number(t) >= min && Number(t) <= max ? String(Number(t)) : null;
+}
+
+/** The order a sort starts in, matching the API: cheapest, least and A to Z first, otherwise highest first. */
+export const firstOrder = (s: Sort): Order => (s === 'pe' || s === 'de' || s === 'name' ? 'asc' : 'desc');
+
+/** Pressing a column: sort by it, or turn the order round when it is already the sort. */
+export function pressSort(s: Screen, by: Sort): Pick<Screen, 'sort' | 'order'> {
+  if (s.sort !== by) return { sort: by };
+  const next: Order = (s.order ?? firstOrder(by)) === 'asc' ? 'desc' : 'asc';
+  return next === firstOrder(by) ? { sort: by } : { sort: by, order: next };
+}
+
+const SORT_WORDS: Record<Sort, { asc: string; desc: string }> = {
+  score: { desc: 'Highest score', asc: 'Lowest score' }, market_cap: { desc: 'Largest', asc: 'Smallest' },
+  pe: { asc: 'Lowest P/E', desc: 'Highest P/E' }, roe: { desc: 'Highest ROE', asc: 'Lowest ROE' },
+  de: { asc: 'Least debt', desc: 'Most debt' }, name: { asc: 'Name, A to Z', desc: 'Name, Z to A' },
+  change_pct: { desc: 'Rose most today', asc: 'Fell most today' },
+};
+export const sortWords = (sort: Sort, order: Order = firstOrder(sort)): string => SORT_WORDS[sort][order];
+
+/** Large, mid or small by the screener's own size bands (market value in ₹ crore). */
+export function sizeOf(marketCap: number | null | undefined): Exclude<Cap, ''> | null {
+  if (marketCap === null || marketCap === undefined) return null;
+  return marketCap >= 100_000 ? 'large' : marketCap >= 30_000 ? 'mid' : 'small';
+}
+export const SIZE_WORDS: Record<Exclude<Cap, ''>, string> = { large: 'Large', mid: 'Mid-sized', small: 'Small' };
+
+/** The figures a row should show: what was filtered or sorted on, or P/E and ROE when neither names one. */
+export function rowFigures(s: Screen): ('pe' | 'roe' | 'de')[] {
+  const on = (['pe', 'roe', 'de'] as const).filter(k => s.sort === k || s.filters[({ pe: 'max_pe', roe: 'min_roe', de: 'max_de' } as const)[k]].trim() !== '');
+  return on.length ? on : ['pe', 'roe'];
+}
+
+/** "26–50 of 86" */
+export const pageRange = (page: number, size: number, total: number): string =>
+  `${((page - 1) * size + 1).toLocaleString('en-IN')}–${Math.min(page * size, total).toLocaleString('en-IN')} of ${total.toLocaleString('en-IN')}`;

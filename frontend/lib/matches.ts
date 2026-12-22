@@ -1,0 +1,49 @@
+// How the "Fits my profile" page words its checks, sizes and exits. The rules themselves are in
+// lib/profile.ts. Pure functions with only type imports, tested in lib/matches.test.ts.
+import type { Candidate, Match, Profile, Removal } from './profile';
+
+interface Rules { caps: readonly ('large' | 'mid' | 'small')[]; minCap: number; minScore: number; maxDe: number | null; noPledges: boolean }
+
+/** What every listed company has passed, a few words each. */
+export function checkWords(r: Rules): string[] {
+  const size = r.caps.includes('small') ? `Worth ₹${r.minCap.toLocaleString('en-IN')} crore or more` : r.caps.includes('mid') ? 'Large or mid-sized' : 'Large companies';
+  return [
+    size, `Score ${r.minScore} or more`, ...(r.maxDe === null ? [] : [`Debt ${r.maxDe}× equity or less`]),
+    ...(r.noPledges ? ['No pledged shares'] : []), 'No red flags',
+  ];
+}
+
+/** "Balanced growth, 3 years, ₹1,00,000, any sector" */
+export function profileLine(p: Profile, label: string, horizon: string, sectors: string[]): string {
+  return [label, horizon, `₹${p.capital.toLocaleString('en-IN')}`, sectors.length ? sectors.join(', ') : 'any sector'].join(', ');
+}
+
+/** What one position's money buys at today's price. */
+export function buysLine(shares: number, price: number | null, perStock: number): { main: string; sub: string } {
+  const rs = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`;
+  if (price === null) return { main: 'No price today', sub: '' };
+  if (shares < 1) return { main: `One share costs ${rs(price)}`, sub: `More than your ${rs(perStock)}` };
+  return { main: `${rs(perStock)} buys ${shares.toLocaleString('en-IN')} share${shares === 1 ? '' : 's'}`, sub: `${rs(shares * price)} at today’s price` };
+}
+
+/** What would take a company off the list: its nearest limits first, then the filings that always would. */
+export function removalWords(removal: Removal[], noPledges: boolean): string[] {
+  const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+  return [...removal.map(r => cap(r.rule)), `It files a red flag, such as a default or an auditor resigning${noPledges ? ', or its promoters pledge shares' : ''}`];
+}
+
+const LARGE = 100_000; // ₹ crore, the screener's own line for a large company
+
+/** The list in two parts, order kept: smaller companies few people have heard of, and large ones. */
+export function bySize<T extends Candidate>(matches: Match<T>[]): { smaller: Match<T>[]; large: Match<T>[] } {
+  const isLarge = (m: Match<T>) => (m.stock.market_cap ?? 0) >= LARGE;
+  return { smaller: matches.filter(m => !isLarge(m)), large: matches.filter(isLarge) };
+}
+
+/** What owning a smaller company asks of someone, without softening it. */
+export const SMALL_RISKS: { title: string; text: string }[] = [
+  { title: 'Prices swing harder', text: 'In a bad market smaller companies usually fall further than large ones, and can take years to come back. Some never do.' },
+  { title: 'Selling can be slow', text: 'Fewer people trade these shares. On a bad day you may have to accept a lower price, or wait, to get out.' },
+  { title: 'One setback hurts more', text: 'Losing one big customer, plant or loan can undo years of profit. A large company has more to fall back on.' },
+  { title: 'Problems surface late', text: 'Fewer analysts and reporters follow them, so trouble may reach the price before it reaches the news.' },
+];
