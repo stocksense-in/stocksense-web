@@ -6,7 +6,6 @@ import { fmtCrore, fmtRupees } from '@/lib/api';
 import type { Check } from '@/lib/checklist';
 import { type Finding, fundSplit, type Holding, type Row } from '@/lib/checkup';
 import { companyHref } from '@/lib/company';
-import { rule } from '@/lib/funds';
 import { fmtDate } from '@/lib/mf';
 import { fits, LENDERS, type Profile, reasons, RULES } from '@/lib/profile';
 import { Badge } from '../../ui/Badge';
@@ -15,6 +14,7 @@ import { Icon } from '../../ui/Icon';
 import { Meter } from '../../ui/Meter';
 import { Facts } from '../../ui/Stat';
 import { ErrorState, SkeletonRows } from '../../ui/State';
+import { ruleWords } from '../funds/shared';
 import { Gain, isVirtual, LevelMark, rupees, share, Virtual } from './shared';
 import type { Checks } from './useChecks';
 
@@ -135,7 +135,7 @@ function FundChecks({ code, c, retry }: { code: number; c: Checks; retry: () => 
           ? 'A sector or theme fund bets on one part of the economy, so comparing it with funds that bet on other parts says little. What matters more is how large a slice it is.'
           : 'There is no like-for-like rule for this kind of fund. Its factsheet shows what it holds.'}</p>
           : !k.verdict ? <ErrorState title="Checks not available" onRetry={retry}>The other funds of its kind didn’t load.</ErrorState>
-          : <><p>{k.verdict.why}</p><p className="nx-note">{rule(k.kind.query, k.byCost)}</p></>}
+          : <><p>{k.verdict.why}</p><p className="nx-note">{ruleWords(k.kind.query, k.byCost)}</p></>}
       </section>
       <section><h3>How it counts in your mix</h3><p>{f.category}.{note ? ` ${note}` : ''}</p></section>
       <p><Link href={`/funds?code=${code}`} className="nx-text-link">Open its page</Link></p>

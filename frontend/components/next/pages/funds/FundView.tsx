@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { fmtRupees } from '@/lib/api';
 import { ordinal } from '@/lib/checkup';
 import { loadFunds } from '@/lib/fundLoader';
-import { dropOut, type Fund, FUND_QUERIES, MIN_BEAT, MIN_PERIODS, nextInLine, pickFunds, rule, SHOW } from '@/lib/funds';
+import { dropOut, type Fund, FUND_QUERIES, MIN_BEAT, MIN_PERIODS, nextInLine, pickFunds, SHOW } from '@/lib/funds';
 import {
   fmtAge, fmtDate, type FundDetail, headline, inShort, isTracker, kindOf, lastYears, type Measure, medianOf, type Medians, minAge, navChange, pct, plannerKind,
   RANGES, readConsistency, readDrawdown, readReturn, readVolatility, type Reading, scaleOf, verdict, yearEnds,
@@ -23,7 +23,7 @@ import { Change } from '../../ui/Price';
 import { Segmented } from '../../ui/Tabs';
 import { InfoTip } from '../../ui/Tooltip';
 import { BEAT_MEANS, FALL_MEANS } from './FundList';
-import { type Loaded, minus, missing } from './shared';
+import { type Loaded, minus, missing, ruleWords } from './shared';
 
 const START = 10_000;
 const unit = (v: number) => fmtRupees(v, v >= 1000 ? 0 : 2);
@@ -192,7 +192,7 @@ function PlannerCard({ f, planner, peers }: { f: FundDetail; planner: ReturnType
               {run.listed ? <p>{dropOut(run.listed, q)} {run.listed.next ? nextInLine(run.listed.next, q, run.byCost) : ''}</p>
                 : run.own && q.style !== 'passive' ? <p>{dropOut(run.own, q)}</p>
                 : run.own ? <p>It passes on age and record alone, so only closing would take it off.</p> : null}
-              <p>{rule(q, run.byCost)}</p>
+              <p>{ruleWords(q, run.byCost)}</p>
             </Disclosure>
           </>
         )}

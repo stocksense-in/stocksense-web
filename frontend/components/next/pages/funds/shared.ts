@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { type FundQuery, rule } from '@/lib/funds';
 import type { FundSummary, Kind, Sort } from '@/lib/mf';
 
 /** undefined while loading, null when it couldn't be loaded. */
@@ -38,3 +39,6 @@ export function useSlow(loading: boolean): boolean {
   }, [loading]);
   return loading && slow;
 }
+
+/** The planner's rule in words. lib/funds.ts, which the classic pages share, says "the best return"; here it is the highest. */
+export const ruleWords = (q: FundQuery, byCost?: boolean) => rule(q, byCost).replace('the best ', 'the highest ');

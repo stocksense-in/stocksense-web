@@ -1,13 +1,13 @@
 'use client';
 // What someone already owns: what it is worth, the few things worth a look, each holding, and how it is
 // spread. Rules and wording of the findings are in lib/checkup.ts. The list stays in this browser.
-import Link from 'next/link';
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   allChecks, assetMix, emptyHoldings, type Finding, findings, fundSplit, hasVirtual, HORIZON_YEARS, importPaper, judgesSpread, LIMITS, mixGap, removeHolding, type Row, rows,
   sectorShares, setComplete, SPREAD_FROM, totals,
 } from '@/lib/checkup';
 import { mix } from '@/lib/goals';
+import { useSavingWorks } from '@/lib/browserStorage';
 import { useHoldings } from '@/lib/holdingsStore';
 import { pricesTaken } from '@/lib/indices';
 import { usePaperPortfolio } from '@/lib/paperStore';
@@ -30,6 +30,7 @@ import { AddSheet, type AddTab } from './checkup/AddSheet';
 import { Gain, isVirtual, rupees, share, Status, status, Virtual } from './checkup/shared';
 import { AllBody, FindingBody, FindingRow, HoldingBody } from './checkup/Sheets';
 import { useChecks } from './checkup/useChecks';
+import { ProfileSheet } from './profile/ProfileSheet';
 import './checkup.css';
 
 type Sheet = { is: 'add'; tab: AddTab } | { is: 'finding'; id: string } | { is: 'all' } | { is: 'holding'; id: number } | { is: 'clear' } | null;
@@ -55,6 +56,8 @@ export function CheckupPage() {
   const s = useMemo(() => state ?? emptyHoldings(), [state]);
   const c = useChecks(s);
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [asking, setAsking] = useState(false);
+  const saving = useSavingWorks();
   const close = () => setSheet(null);
 
   const priced = useMemo(() => rows(s, nonNull(c.quotes), nonNull(c.funds)), [s, c.quotes, c.funds]);
@@ -98,7 +101,7 @@ export function CheckupPage() {
 
   return (
     <>
-      <PageHeader title="What I own" sub={empty ? undefined : `${asOf ? `Share prices: ${asOf}. ` : ''}Saved only in this browser.`}
+      <PageHeader title="What I own" sub={empty ? undefined : `${asOf ? `Share prices: ${asOf}. ` : ''}${saving ? 'Saved only in this browser.' : 'Your browser isn’t saving this, so it will be forgotten when you leave.'}`}
         action={empty ? undefined : <span className="cu-desk"><Button variant="primary" icon="plus" onClick={() => add()}>Add a holding</Button></span>} />
       {!read ? <Card><SkeletonRows rows={5} what="your list" /></Card> : empty ? <Empty add={() => add()} /> : (
         <div className="nx-stack cu">
@@ -120,7 +123,7 @@ export function CheckupPage() {
 
           <div className="cu-split">
             <Look c={c} blind={blind} found={found} checks={checks} spread={spread} count={s.holdings.length} profile={!!profile} mixKnown={gaps.length > 0}
-              open={id => setSheet({ is: 'finding', id })} all={() => setSheet({ is: 'all' })} add={() => add()} everything={() => update(setComplete(current(), true))} />
+              ask={() => setAsking(true)} open={id => setSheet({ is: 'finding', id })} all={() => setSheet({ is: 'all' })} add={() => add()} everything={() => update(setComplete(current(), true))} />
             {!blind && (spread || !s.holdings.length) ? <Spread rs={rs} m={m} cash={s.cash} whole={t.whole} gaps={gaps} loading={c.pricing} c={c}
               plan={profile && target ? `Your plan is ${pc(target.equity)} shares, ${pc(target.debt)} bonds and cash and ${pc(target.gold)} gold: ${RULES[profile.risk].label.toLowerCase()}, over ${HORIZONS.find(h => h.id === profile.horizon)?.label}.${profile.horizon === '5y' ? ' We read “5+ years” as five to seven; a longer time allows more in shares.' : ''}` : null} /> : null}
           </div>
@@ -150,6 +153,7 @@ export function CheckupPage() {
             </div>
           ) : held && heldRow ? <HoldingBody key={held.id} h={held} r={heldRow} c={c} profile={profile} onRemove={() => remove(heldRow)} retry={c.retry} /> : null}
       </Dialog>
+      <ProfileSheet open={asking} onClose={() => setAsking(false)} />
     </>
   );
 }
@@ -176,8 +180,8 @@ function Empty({ add }: { add: () => void }) {
   );
 }
 
-function Look({ c, blind, found, checks, spread, count, profile, mixKnown, open, all, add, everything }: {
-  c: ReturnType<typeof useChecks>; blind: boolean; found: Finding[]; checks: Finding[]; spread: boolean; count: number; profile: boolean; mixKnown: boolean;
+function Look({ c, blind, found, checks, spread, count, profile, mixKnown, ask, open, all, add, everything }: {
+  c: ReturnType<typeof useChecks>; blind: boolean; found: Finding[]; checks: Finding[]; spread: boolean; count: number; profile: boolean; mixKnown: boolean; ask: () => void;
   open: (id: string) => void; all: () => void; add: () => void; everything: () => void;
 }) {
   const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'} worth a look`;
@@ -201,7 +205,7 @@ function Look({ c, blind, found, checks, spread, count, profile, mixKnown, open,
               <div className="nx-row nx-wrap"><Button size="sm" icon="plus" onClick={add}>Add another</Button><Button size="sm" variant="quiet" onClick={everything}>That’s everything</Button></div>
             </div>
           ) : null}
-          {spread && !profile ? <p className="cu-more"><Link href="/profile" className="nx-text-link">Tell us your time and risk</Link> to compare your mix.</p> : null}
+          {spread && !profile ? <p className="cu-more"><button type="button" className="nx-text-link" onClick={ask}>Tell us your time and risk</button> to compare your mix.</p> : null}
           {spread && profile && !mixKnown ? <p className="cu-more nx-note">Your mix is compared once there is a price to go on.</p> : null}
           {checks.length ? <Button size="sm" variant="quiet" iconEnd="chevron-right" className="cu-all" onClick={all}>All checks ({checks.length})</Button> : null}
         </>
