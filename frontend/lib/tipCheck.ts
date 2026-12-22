@@ -63,7 +63,7 @@ const ASK_SIGNS: Record<Ask, Sign> = {
     text: 'Nobody needs them to give advice, and a real broker won’t ask. Whoever has them can trade in your name. If you have shared them, change the password, tell your broker and call 1930.' },
   app: { id: 'app', title: 'Don’t install it from the message', places: ['apps', 'cyber'],
     text: 'SEBI has warned about fake trading apps that show profits nobody made, until you ask for your money back. Use only your own broker’s app, from its own website or your phone’s app store.' },
-  fee: { id: 'fee', title: 'Check who you’d be paying first', places: ['registered', 'check'],
+  fee: { id: 'fee', title: 'Check who you’d be paying first', places: ['registered', 'check', 'scores'],
     text: 'Anyone who is paid for advice on shares must be registered with SEBI. Look them up yourself, because certificates and logos are easy to copy. Being registered means there are rules and somewhere to complain. It doesn’t make the advice right.' },
 };
 const CLAIM_SIGNS: Partial<Record<Claim, Sign>> = {
@@ -83,7 +83,7 @@ const SOURCE_SIGNS: Record<Source, Sign> = {
     text: 'Someone who knew a price was about to rise would gain by buying quietly. SEBI’s advice is not to act on tips from groups run by people you don’t know, and fraudsters do use known firms’ names.' },
   video: { id: 'video', title: 'You can’t see what the person gains',
     text: 'Whoever made it may own the share already, or be paid to talk about it. Thousands of people watch the same video, and those who bought before it was posted gain from those who buy after.' },
-  paid: { id: 'paid', title: 'Look up the registration', places: ['registered'],
+  paid: { id: 'paid', title: 'Look up the registration', places: ['registered', 'scores'],
     text: 'Anyone who is paid for advice on shares must be registered with SEBI. Check the name yourself. Registration doesn’t make the advice right.' },
   friend: { id: 'friend', title: 'A friend means well, and may not know either',
     text: 'Most tips from friends began with someone else. Ask where it came from, why they bought, and what would make them sell. If they can’t say, you are both going on trust.' },

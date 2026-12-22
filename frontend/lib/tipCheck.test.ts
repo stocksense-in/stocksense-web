@@ -41,6 +41,8 @@ test('only money, a login, an app or a promise stop the page at the message', ()
 
 test('places are official addresses, each once', () => {
   assert.deepEqual(placesFor(signs(tip({ claims: ['sure', 'inside'], asks: ['money', 'login'] }))), ['check', 'cyber', 'registered', 'mi']);
+  const all = signs(tip({ claims: CLAIMS.map(c => c.id), asks: ASKS.map(a => a.id) }));
+  assert.deepEqual(placesFor(all).sort(), Object.keys(PLACES).sort(), 'every place is reached from some answer');
   for (const p of Object.values(PLACES)) assert.match(p.href, /^https:\/\/([a-z]+\.)?(sebi|cybercrime)\.gov\.in\//);
 });
 
