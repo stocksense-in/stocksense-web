@@ -268,8 +268,8 @@ function trades(e: CompanyEvents): Fact | null {
 function asked(e: CompanyEvents): Fact | null {
   const n = e.counts.exchange ?? 0;
   if (!n) return null;
-  return { id: 'asked', topic: 'filings', title: 'Has the exchange asked it about its share price?', tone: 'look', short: 'The exchange has asked it to explain something',
-    text: `In the past year ${n === 1 ? 'one filing answers' : `${n} filings answer`} a question from the exchange, about a sudden move in price or trading, or a report in the news. Read what it replied.`, links: linksOf(e, ['exchange']) };
+  return { id: 'asked', topic: 'filings', title: 'Has the exchange asked it to explain anything?', tone: 'look', short: 'The exchange has asked it to explain something',
+    text: `In the past year ${n === 1 ? 'one filing answers' : `${n} filings answer`} a question from the exchange. It asks about sudden moves in price or trading, reports in the news, and gaps in results. Read what it asked and what the company replied.`, links: linksOf(e, ['exchange']) };
 }
 
 const linksOf = (e: CompanyEvents, groups: string[]) => e.announcements.filter(a => groups.includes(a.group) && a.link)
