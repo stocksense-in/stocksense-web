@@ -84,7 +84,7 @@ export interface StockDetail {
   stock: StockOut;
   score: ScoreDetail;
   peers: StockOut[];
-  available: { financials: boolean; holders: boolean; dividends: boolean; events?: boolean; concall?: boolean };
+  available: { financials: boolean; holders: boolean; dividends: boolean; events?: boolean; concall?: boolean; trading?: boolean };
   /** Missing from an older API. */
   themes?: ThemeRef[];
 }
@@ -298,6 +298,21 @@ export interface Holders {
   pledge_warning: string | null;
   institutions_note?: string | null;
   pledge_note?: string | null;
+}
+
+/** GET /stocks/{symbol}/trading. Rupees a day; `moves` and `fall` in %. */
+export interface Trading {
+  symbol: string; source: string; as_of: string; last_day: string;
+  first_day: string | null; // null when it was on NSE before 2010
+  series: string; typical: number; recent: number; sessions: number; days_traded: number; one_price_days: number;
+  moves: Partial<Record<'1m' | '3m' | '1y', { pct: number; market_pct: number | null } | null>>;
+  fall: { pct: number; high_date: string; low_date: string; back_date: string | null } | null;
+  alike: SharesAlike | null;
+}
+/** What shares traded about as much did from every month-end: in % of `cases`, for each rise in `gains`. */
+export interface SharesAlike {
+  since: string | null; gains: number[]; from: number; to: number | null;
+  periods: Record<string, { cases: number; closed: number[]; touched: number[]; lower: number; halved: number; stopped: number }>;
 }
 
 export interface CallQuote {
@@ -538,6 +553,7 @@ export const api = {
   holders: (s: string, signal?: AbortSignal) => get<Holders>(`/stocks/${sym(s)}/holders`, signal),
   dividends: (s: string, signal?: AbortSignal) => get<Dividends>(`/stocks/${sym(s)}/dividends`, signal),
   events: (s: string, signal?: AbortSignal) => get<CompanyEvents>(`/stocks/${sym(s)}/events`, signal),
+  trading: (s: string, signal?: AbortSignal) => get<Trading>(`/stocks/${sym(s)}/trading`, signal),
   themes: (signal?: AbortSignal) => get<Themes>('/themes', signal),
   theme: (id: string, signal?: AbortSignal) => get<ThemeDetail>(`/themes/${encodeURIComponent(id)}`, signal),
   concall: (s: string, signal?: AbortSignal) => get<Concall>(`/stocks/${sym(s)}/concall`, signal),

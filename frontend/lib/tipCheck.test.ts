@@ -1,0 +1,170 @@
+// node --test lib/tipCheck.test.ts
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { CompanyEvents, Financials, SharesAlike, Trading } from './api';
+import type { Check } from './checklist';
+import { ASKS, CLAIMS, ending, facts, groupWords, inHundred, latestQuarter, NO_TIP, PERIODS, PLACES, placesFor, rupees, signs, SOURCES, stops, target, tipHref, tipSymbol, type Known, type Tip } from './tipCheck.ts';
+
+const tip = (part: Partial<Tip>): Tip => ({ ...NO_TIP, ...part });
+const TRADING: Trading = {
+  symbol: 'X', source: 'NSE', as_of: '2026-12-22', last_day: '2026-12-22', first_day: null, series: 'EQ', typical: 13_046_356_495, recent: 10_961_849_244, sessions: 60, days_traded: 60, one_price_days: 0,
+  moves: { '1m': { pct: 1.8, market_pct: -1.2 }, '3m': { pct: 8.6, market_pct: 4.4 }, '1y': { pct: 12, market_pct: -0.3 } },
+  fall: { pct: -50.7, high_date: '2024-12-13', low_date: '2026-07-01', back_date: null }, alike: null,
+};
+const ALIKE: SharesAlike = { since: '2011-01-31', gains: [5, 10, 25, 50, 100], from: 1, to: 100, periods: { '1y': { cases: 17_900, closed: [55, 46, 31, 14.87, 4], touched: [85, 77, 51, 24.16, 7], lower: 42.63, halved: 4.08, stopped: 0.7 } } };
+const check = (id: Check['id'], status: Check['status'], reason = 'Reason.', figure = 'F'): Check => ({ id, question: '', status, reason, figure });
+const EVENTS: CompanyEvents = { symbol: 'X', source: '', since: '2025-12-22', insiders_until: '2026-12-01', counts: {}, announcements: [], insiders: null, insider_note: null };
+const known = (part: Partial<Known>): Known => ({ stock: { symbol: 'X', market_cap: 500_000, price: 100 }, checks: [], trading: TRADING, fin: null, events: EVENTS, dates: null, claims: [], today: '2026-12-23', ...part });
+const fact = (k: Known, id: string) => facts(k).find(f => f.id === id);
+const trading = (part: Partial<Trading>) => known({ trading: { ...TRADING, ...part } });
+
+test('the link holds a symbol and nothing else', () => {
+  assert.equal(tipHref('m&m'), '/tip-check?s=M%26M');
+  assert.equal(tipHref(), '/tip-check');
+  assert.equal(tipSymbol(new URLSearchParams('s=infy&claims=sure')), 'INFY');
+  assert.equal(tipSymbol(new URLSearchParams('s=<script>')), null);
+  assert.equal(tipSymbol(null), null);
+});
+
+test('what a message asks for comes first, then what it promises, then where it came from', () => {
+  const s = signs(tip({ source: 'group', claims: ['target', 'hurry', 'sure'], asks: ['fee', 'money'] }));
+  assert.deepEqual(s.map(x => x.id), ['money', 'fee', 'sure', 'hurry', 'group']);
+  assert.deepEqual(signs(NO_TIP), []);
+  assert.deepEqual(signs(tip({ source: 'paid', asks: ['fee'] })).map(x => x.id), ['fee'], 'registration is said once');
+  assert.deepEqual(signs(tip({ claims: ['target', 'news', 'results'] })), [], 'a target or news isn’t a warning by itself');
+});
+
+test('only money, a login, an app or a promise stop the page at the message', () => {
+  for (const ask of ASKS) assert.equal(stops(tip({ asks: [ask.id] })), ask.id !== 'fee', ask.id);
+  for (const c of CLAIMS) assert.equal(stops(tip({ claims: [c.id] })), c.id === 'sure', c.id);
+});
+
+test('places are official addresses, each once', () => {
+  assert.deepEqual(placesFor(signs(tip({ claims: ['sure', 'inside'], asks: ['money', 'login'] }))), ['check', 'cyber', 'registered', 'mi']);
+  for (const p of Object.values(PLACES)) assert.match(p.href, /^https:\/\/([a-z]+\.)?(sebi|cybercrime)\.gov\.in\//);
+});
+
+test('selling: easy, thin, slow and impossible', () => {
+  assert.match(fact(trading({}), 'selling')!.text, /₹1,305 crore.*wouldn’t be noticed/);
+  assert.equal(fact(trading({}), 'selling')!.tone, 'plain');
+  const thin = fact(trading({ typical: 742_844, series: 'BZ' }), 'selling')!;
+  assert.equal(thin.tone, 'look');
+  assert.match(thin.text, /₹7\.4 lakh.*sold in a day.*series BZ/);
+  const be = fact(trading({ series: 'BE' }), 'selling')!;
+  assert.equal(be.tone, 'look');
+  assert.match(be.short, /separate series/, 'the short line says why it needs a look');
+  const slow = fact(trading({ typical: 10_657, one_price_days: 17 }), 'selling')!;
+  assert.match(slow.text, /about 24 trading days/); // 25,000 ÷ 1,065.7 = 23.5
+  assert.match(slow.text, /On 17 of the last 60 trading days every trade was at one price/);
+  assert.match(fact(trading({ typical: 0, days_traded: 13 }), 'selling')!.text, /changed hands on 13 of the last 60/);
+});
+
+test('busier than usual only from three times a typical day', () => {
+  assert.equal(fact(trading({ typical: 1_000_000, recent: 2_990_000 }), 'busy'), undefined);
+  assert.match(fact(trading({ typical: 1_000_000, recent: 5_000_000 }), 'busy')!.text, /5 times a typical day/);
+  assert.equal(fact(trading({ typical: 1_000_000, recent: 9_000_000, sessions: 6 }), 'busy'), undefined, 'too new to have a usual');
+  assert.equal(fact(trading({ typical: 438, recent: 7_978 }), 'busy'), undefined, 'a few people’s orders');
+});
+
+test('a run counts only when it is the share’s own and not the market’s', () => {
+  const up = fact(trading({ moves: { '1m': { pct: 5, market_pct: 1 }, '3m': { pct: 5, market_pct: 1 }, '1y': { pct: 442.8, market_pct: -0.3 } } }), 'moved')!;
+  assert.equal(up.short, 'It has already risen 443% in a year');
+  assert.match(up.text, /^In the last month it rose 5% \(the market rose 1%\)/);
+  assert.equal(fact(trading({ moves: { '1m': { pct: 22, market_pct: 15 }, '3m': null, '1y': null } }), 'moved')!.tone, 'plain');
+  assert.match(fact(trading({ moves: { '1m': null, '3m': null, '1y': { pct: -68, market_pct: -0.3 } } }), 'moved')!.text, /^In a year it fell 68%.*Find out why it fell/);
+  const fresh = fact(trading({ first_day: '2026-12-16', sessions: 5, moves: { '1m': null, '3m': null, '1y': null } }), 'moved')!;
+  assert.equal(fresh.short, 'It has been on NSE only since 16 December 2026');
+});
+
+test('the worst fall in rupees', () => {
+  assert.match(fact(trading({}), 'fall')!.text, /^51% in the last five years, from 13 December 2024 to 1 July 2026\. ₹25,000 would have become ₹12,325\. It hasn’t been back/);
+});
+
+test('news is held against what was filed', () => {
+  assert.equal(fact(known({}), 'claim'), undefined, 'only when the tip was about news');
+  assert.equal(fact(known({ claims: ['news'] }), 'claim')!.tone, 'look');
+  const filed = fact(known({ claims: ['news'], events: { ...EVENTS, counts: { orders: 2, results: 4 }, announcements: [
+    { at: '2026-10-01', group: 'orders', category: '', title: 'Order A', link: 'https://x/a' }, { at: '2026-11-01', group: 'orders', category: '', title: 'Order B', link: 'https://x/b' },
+    { at: '2026-12-01', group: 'results', category: '', title: 'Results', link: 'https://x/c' }] } }), 'claim')!;
+  assert.match(filed.text, /2 filings/);
+  assert.deepEqual(filed.links!.map(l => l.label), ['Order B', 'Order A']);
+});
+
+test('missing and not loaded are different, and neither passes for good news', () => {
+  const none = fact(known({ trading: null }), 'selling')!, away = fact(known({ trading: undefined }), 'selling')!;
+  assert.match(none.text, /We have no trading figures/);
+  assert.match(away.text, /didn’t load/);
+  assert.equal(none.tone, 'unknown');
+  assert.equal(fact(known({ events: undefined, checks: [check('filings', 'na', 'x', '—')] }), 'flags')!.short, 'Exchange filings didn’t load');
+  assert.equal(fact(known({ fin: undefined, checks: [check('profit', 'na', 'x', '—')] }), 'profit'), undefined);
+});
+
+test('the latest quarter is compared with the same one a year before', () => {
+  const q = (period_end: string, net_profit: number | null, revenue: number | null = null) => ({ period_end, net_profit, revenue, eps: null, margin_pct: null });
+  const fin = { quarters: [q('2026-09-30', 80, 1100), q('2025-09-30', 100, 1000), q('2026-06-30', 90)] } as unknown as Financials;
+  assert.deepEqual(latestQuarter(fin), { end: '2026-09-30', profit: 80, before: 100, sales: 1100, salesBefore: 1000 });
+  const f = fact(known({ fin }), 'results')!;
+  assert.equal(f.tone, 'look');
+  assert.match(f.text, /quarter to September 2026 it made a profit of ₹80 crore, against a profit of ₹100 crore a year earlier\. Its sales rose 10%/);
+  assert.match(fact(known({ fin: { quarters: [q('2026-09-30', -5)] } as unknown as Financials }), 'results')!.text, /a loss of ₹5 crore/);
+});
+
+test('results that newer ones should have replaced are called old', () => {
+  const fin = { years: [{ fiscal_year: 2024, net_profit: 53, revenue: 1, margin_pct: 1 }], quarters: [{ period_end: '2024-12-31', net_profit: 17, revenue: 1, eps: null, margin_pct: null }] } as unknown as Financials;
+  const k = known({ fin, checks: [check('profit', 'pass', 'Made a profit in FY24.')] });
+  assert.equal(fact(k, 'profit')!.tone, 'look');
+  assert.match(fact(k, 'profit')!.text, /no yearly results after the year to March 2024/);
+  assert.equal(fact(k, 'results')!.short, 'We have no quarterly results from it after December 2024');
+  assert.equal(fact({ ...k, today: '2025-02-20' }, 'results')!.tone, 'plain');
+  assert.equal(fact({ ...k, today: '2025-05-20' }, 'profit')!.tone, 'plain');
+});
+
+test('a target: the rise, the yearly pace and how often it happened', () => {
+  const year = target(100, 157, '1y', ALIKE)!;
+  assert.equal(Math.round(year.rise), 57);
+  assert.deepEqual([year.odds!.gain, year.odds!.closed, year.odds!.touched], [50, 14.87, 24.16], 'the counted rise is never above the target');
+  assert.match(target(100, 120, '1m', null)!.words, /20% in a month\. Kept up for a year, that would be 792%\./); // 1.2^12 = 8.916
+  assert.match(target(100, 200, '1w', null)!.words, /more than ten times your money/);
+  assert.equal(target(100, 121, '2y', null)!.words, 'It would have to rise 21% in two years, which is 10% a year.');
+  assert.equal(target(100, 103, '1y', ALIKE)!.odds, null);
+  assert.equal(target(100, 150, '3m', ALIKE)!.odds, null, 'no count for that time');
+  assert.match(target(100, 90, '1y', ALIKE)!.words, /below today’s price/);
+  assert.equal(target(null, 100, '1y', ALIKE), null);
+  assert.equal(target(100, 0, '1y', ALIKE), null);
+});
+
+test('a target exactly on a counted rise uses it', () => {
+  assert.equal(target(1118.1, 1118.1 * 1.5, '1y', ALIKE)!.odds!.gain, 50);
+});
+
+test('counts and amounts in words', () => {
+  assert.deepEqual([23.15, 0.97, 0.13, 0.02, 0].map(inHundred), ['23 in 100', '1 in 100', '1 in 1,000', 'fewer than 1 in 1,000', 'none']);
+  assert.deepEqual([13_046_356_495, 57_000_000, 742_844, 10_657, 1_096_123].map(rupees), ['₹1,305 crore', '₹5.7 crore', '₹7.4 lakh', '₹10,657', '₹11 lakh']);
+  assert.deepEqual([rupees(99_970), rupees(9_990_000)], ['₹1 lakh', '₹1 crore']);
+  assert.equal(groupWords({ from: 1, to: 100 }), 'the 100 most traded shares');
+  assert.equal(groupWords({ from: 1001, to: null }), 'the shares outside the 1,000 most traded');
+});
+
+test('the end lists what is known, what isn’t, and never a verdict', () => {
+  const list = facts(trading({ typical: 742_844 }));
+  const end = ending(tip({ claims: ['sure', 'operator'] }), list, null, 'This company is in insolvency');
+  assert.equal(end.known[0].text, 'This company is in insolvency');
+  assert.match(end.known[1].text, /The message itself has a warning/);
+  assert.ok(end.known.some(k => k.look && k.text === 'Only ₹7.4 lakh of it is traded on a typical day'));
+  assert.ok(end.known.some(k => !k.look), 'something plain is always said too');
+  assert.ok(end.open.some(o => /Prices alone can’t show it/.test(o)));
+  assert.equal(new Set(end.known.map(k => k.text)).size, end.known.length);
+  const none = ending(tip({ unlisted: true }), [], null);
+  assert.match(none.open[0], /listed at all/);
+  assert.ok(!none.open.some(o => /ASM/.test(o)), 'NSE’s lists hold only NSE’s shares');
+});
+
+test('no words that tip, blame or decide', () => {
+  const every = [
+    ...SOURCES.flatMap(s => signs(tip({ source: s.id }))), ...signs(tip({ claims: CLAIMS.map(c => c.id), asks: ASKS.map(a => a.id) })),
+  ].flatMap(s => [s.title, s.text]);
+  const runs = trading({ typical: 0, series: 'BZ', moves: { '1m': null, '3m': null, '1y': { pct: 400, market_pct: 0 } } });
+  every.push(...facts({ ...runs, claims: ['news'] }).flatMap(f => [f.title, f.text, f.short]), ...PERIODS.map(p => target(10, 100, p.id, ALIKE)!.words));
+  for (const t of every) assert.doesNotMatch(t, /\b(recommend|best|top pick|must buy|avoid this|scam|manipulated|pump)/i, t);
+  for (const t of every) assert.doesNotMatch(t, /undefined|NaN|null/, t);
+});

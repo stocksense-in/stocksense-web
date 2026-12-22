@@ -70,7 +70,7 @@ export function profitCheck(fin: Financials | null): Check {
   const grew = years.length > 1 && profit(latest) > profit(first);
   return {
     ...base, status: 'pass', figure,
-    reason: `Made a profit in each of the last ${years.length === 1 ? 'year' : `${years.length} years`}${grew ? `, and it grew from ${crore(profit(first))} to ${crore(profit(latest))}` : ''}.`,
+    reason: `Made a profit in ${years.length === 1 ? fy(latest.fiscal_year) : `each of the last ${years.length} years`}${grew ? `, and it grew from ${crore(profit(first))} to ${crore(profit(latest))}` : ''}.`,
   };
 }
 
