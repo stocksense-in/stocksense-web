@@ -7,7 +7,8 @@ into the data lake.
 
 Raw copies, one per month: raw/nse_announcements/<YYYY-MM-01>/announcements.json and
 raw/nse_insider/<YYYY-MM-01>/insider.json. Past months are fetched once; the latest two
-months are fetched again each run (late filings). Clean datasets, one partition per day:
+months of announcements are fetched again each run (late filings). NSE's old insider feed ends on
+2 May 2026; disclosures since then are XBRL filings, read by ingest_insider.py. Clean datasets, one partition per day:
   • announcements   by broadcast date (IST)
   • insider_trades  by disclosure date (IST) — the day the market could know
   • fii_dii         provisional FII/DII cash flows, ₹ crore (history starts when this job first ran)
@@ -24,7 +25,8 @@ import pandas as pd
 
 from ..lake import Lake, write_atomic
 from ..log import get_logger
-from ..sources import nse_filings
+from ..sources import nse_filings, nse_insider_xbrl
+from . import ingest_insider
 
 log = get_logger(__name__)
 
@@ -44,9 +46,9 @@ def months(start: date, end: date) -> list[tuple[date, date]]:
 
 
 def _sync(lake: Lake, source: str, name: str, fetch, frame, dataset: str, date_col: str,
-          start: date, end: date, pause: float) -> int:
+          start: date, end: date, pause: float, refetch: int = REFETCH_MONTHS) -> int:
     windows = months(start, end)
-    recent = {m for m, _ in windows[-REFETCH_MONTHS:]}
+    recent = {m for m, _ in windows[-refetch:]} if refetch else set()
     rows_written = 0
     with nse_filings.client() as c:
         for first, last in windows:
@@ -76,8 +78,15 @@ def run_announcements(lake: Lake, start: date, end: date, pause: float = PAUSE_S
 
 
 def run_insider(lake: Lake, start: date, end: date, pause: float = PAUSE_SECONDS) -> int:
-    return _sync(lake, "nse_insider", "insider.json", nse_filings.fetch_insider_trades,
-                 nse_filings.insider_frame, "insider_trades", "disclosed_at", start, end, pause)
+    """The old feed's months (Nov 2015 to 2 May 2026), once each, then the XBRL filings that replaced it."""
+    last = nse_insider_xbrl.FIRST_DAY - timedelta(days=1)
+    rows = 0
+    if start <= last:  # never fetched again: NSE now answers these months with nothing
+        rows = _sync(lake, "nse_insider", "insider.json", nse_filings.fetch_insider_trades, nse_filings.insider_frame,
+                     "insider_trades", "disclosed_at", start, min(end, last), pause, refetch=0)
+    if end > last:
+        rows += len(ingest_insider.run(lake, today=end))
+    return rows
 
 
 FII_DII_ATTEMPTS = 3
@@ -133,21 +142,25 @@ def run(start: date | None = None, end: date | None = None, lake: Lake | None = 
     lake = lake or Lake.from_settings()
     start, end = start or START, end or date.today()
     log.info(f"announcements: {run_announcements(lake, start, end)} rows written")
-    log.info(f"insider trades: {run_insider(lake, start, end)} rows written")
-    fii_dii_error = None
+    errors = []  # each part runs even if one before it failed; the step then fails, so it shows
+    try:
+        log.info(f"insider trades: {run_insider(lake, start, end)} rows written")
+    except Exception as exc:
+        errors.append(exc)
+        log.warning(f"insider trades: not updated ({exc}); the next run picks up from here")
     try:
         df = run_fii_dii(lake)
         log.info(f"FII/DII: {len(df)} rows for {', '.join(sorted({str(d.date()) for d in df['date']}))}")
-    except Exception as exc:  # fetch the deals anyway, then fail the step so the lost day shows
-        fii_dii_error = exc
+    except Exception as exc:  # fetch the deals anyway
+        errors.append(exc)
         log.warning(f"FII/DII: not fetched ({exc}); today's flows are lost")
     try:  # a missing deals file shouldn't fail the announcements already saved
         deals = run_deals(lake)
         log.info(f"deals: {len(deals)} bulk/block deals" + (f" on {deals['date'].max():%Y-%m-%d}" if len(deals) else ""))
     except Exception as exc:
         log.warning(f"deals: not fetched ({exc}); the next run tries again, but that day's deals are lost")
-    if fii_dii_error is not None:
-        raise fii_dii_error
+    if errors:
+        raise errors[-1]  # FII/DII last: its lost day can't be fetched later
 
 
 def show(symbol: str, since: date | None = None, limit: int = 20, lake: Lake | None = None) -> None:
