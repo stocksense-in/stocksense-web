@@ -47,7 +47,7 @@ DRAFTS = 7             # asked for, so that a few can fail the checks
 MAX_WORDS = 45
 CONTEXT = 40_960       # tokens; the longest transcript is about 30,000 with its numbering
 KINDS = ("results", "guidance", "change", "risk")
-BEFORE = 8             # lines before a quote that tell what it is about
+BEFORE = 12            # lines before a quote that tell what it is about
 GARBLED = 0.3          # share of long lines without small words from which a transcript can't be used
 
 SYSTEM = """You summarise an Indian company's earnings call for a beginner investor. Lines spoken by \
@@ -88,6 +88,10 @@ CLEAR = "nothing"
 CLEAR_SYSTEM = """You check whether one sentence of a summary of a company's earnings call can be understood by a \
 beginner who sees only that sentence and the company's name. You get the quotes it rests on and the lines just before them.
 
+`about`: first, in at most 15 words, which business, product or unit the lines before are about, and whether the figures in \
+the quotes are for that or for the whole company. A speaker going through oil, retail and telecom in turn gives each one's figures \
+without repeating its name. If the quotes themselves say "we" or "the company", don't tie them to one brand mentioned nearby.
+
 `missing`: what the reader would have to guess, or get wrong:
 - "what is measured": a figure, range or trend without what it measures ("stay around 20%": 20% of what?)
 - "which part": a figure that is only for one business, product, region or per store or unit, told as if for the whole company
@@ -96,7 +100,8 @@ beginner who sees only that sentence and the company's name. You get the quotes 
 
 `sentence`: when something is missing, the same sentence with it put in, using only what the quotes and the lines before \
 say, at most 35 words, no new figures. If those lines don't tell either, leave it empty. When nothing is missing, leave it empty."""
-CLEAR_SCHEMA = {"type": "object", "required": ["missing", "sentence"], "properties": {
+CLEAR_SCHEMA = {"type": "object", "required": ["about", "missing", "sentence"], "properties": {
+    "about": {"type": "string", "maxLength": 160},
     "missing": {"type": "string", "enum": [CLEAR, "what is measured", "which part", "level or growth"]},
     "sentence": {"type": "string", "maxLength": 400}}}
 
@@ -265,7 +270,7 @@ def supported(llm: Llm, d: Draft, sents: list[cc.Line], team: set[str] | None = 
 def clear(llm: Llm, d: Draft, sents: list[cc.Line], team: set[str] | None, company: str) -> tuple[Draft, str]:
     """The sentence, with its subject put in when a reader would have to guess it; or what's missing."""
     ask = f"Company: {company}\n{_beside_source(d, sents, team)}"
-    said = llm.ask(CLEAR_SYSTEM, ask, CLEAR_SCHEMA, max_tokens=250).data
+    said = llm.ask(CLEAR_SYSTEM, ask, CLEAR_SCHEMA, max_tokens=350).data
     if said["missing"] == CLEAR:
         return d, ""
     text = re.sub(r"\s+", " ", said["sentence"]).strip()
