@@ -226,9 +226,10 @@ with their reasons shown, never tips; the site stays educational, not SEBI-regis
   completes it) and a "Try it" link; progress in this browser (`lib/courseStore.ts`). Lesson 4 quotes the paper
   simulator's `CHARGES`; taxes are stated as of the 23 Jul 2024 rules. Tests check every quiz has one right answer
   and the worked rupee figures.*
-- [ ] **M5.2 Goal planner.** Goals with future cost, monthly SIP, a mix by horizon and risk, fund kinds, and when
+- [x] **M5.2 Goal planner.** Goals with future cost, monthly SIP, a mix by horizon and risk, fund kinds, and when
   direct stocks fit. *Accept:* the SIP maths tested against worked examples. *Started 12 Dec: `/goals`
-  (`lib/goals.ts`).*
+  (`lib/goals.ts`). Done 23 Dec: SIP, future value and inflation sums match an independent calculation to the rupee
+  (₹4,707 a month for ₹10 lakh in 10 years at 11%); goals are followed against their plan since 22 Dec.*
 - [x] **M5.3 Mutual fund data.** Every scheme from AMFI: NAV history, returns, consistency against its category,
   drawdown; served at `/mf/*`. *Accept:* returns for well-known funds match their factsheets.
   *Done 12 Dec: `ingest-mf` (daily in the engine) keeps every scheme's NAV from AMFI's public files: one day a week
@@ -268,14 +269,15 @@ with their reasons shown, never tips; the site stays educational, not SEBI-regis
   *12 Dec: `/invest` turns an amount (once or monthly) into a plan: the emergency fund first, the planner's mix
   over the kinds of fund (index fund as the core), the fund for each part that passes the checks and meets its
   minimum, and direct stocks sized to the amount from the profile's screens (`lib/invest.ts`).*
-- [ ] **M5.5 Investor calendar.** What is coming up for the companies someone follows: results, ex-dates, IPOs and
+- [x] **M5.5 Investor calendar.** What is coming up for the companies someone follows: results, ex-dates, IPOs and
   RBI decisions, each with what it means and the filing behind it. *Accept:* sampled events match their filings;
   a watchlist sees its own dates.
   *Data and API done 22 Dec: `ingest-calendar` + `calendar-export` (daily), `/calendar`, `lib/calendar.ts`
   (days, "today / tomorrow / this week", watchlist filter, `.ics`). 29 of 30 sampled events matched their filings
   and the miss is fixed; replaying October–December, 98.9% of 2,452 results dates had an outcome filed that
-  day or the next. Corporate actions moved from weekly to daily, so a split is adjusted on its ex-date. Still to
-  do: the screen, in the new UI.*
+  day or the next. Corporate actions moved from weekly to daily, so a split is adjusted on its ex-date. The
+  screen followed the same day. Done 23 Dec: a watchlist shows its own companies' dates, and exchange holidays are in the
+  calendar and the market status.*
 
 ---
 
