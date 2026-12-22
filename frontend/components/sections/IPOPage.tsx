@@ -152,7 +152,7 @@ export function IPOPage() {
 
           <div className="card" style={{ marginTop: 4 }}>
             <div className="ct">Before you bid</div>
-            <p className="mc-plain">SME IPOs are smaller, less liquid and lightly regulated: lots are large (often over ₹1 lakh) and prices can swing hard after listing.</p>
+            <p className="mc-plain">SME IPOs are smaller, less liquid and lightly regulated: you need over ₹2 lakh to apply, and prices can swing hard after listing.</p>
             <p className="mc-plain" style={{ marginTop: 6 }}>Read the risk factors and use of proceeds in the prospectus. The RHP scanner flags common warning signs.</p>
             <button className="btn-ghost" style={{ marginTop: 10 }} onClick={() => router.push('/rhp-analyser')}>Open the RHP scanner →</button>
           </div>
