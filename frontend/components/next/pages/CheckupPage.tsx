@@ -1,0 +1,301 @@
+'use client';
+// What someone already owns: what it is worth, the few things worth a look, each holding, and how it is
+// spread. Rules and wording of the findings are in lib/checkup.ts. The list stays in this browser.
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  allChecks, assetMix, emptyHoldings, type Finding, findings, fundSplit, hasVirtual, HORIZON_YEARS, importPaper, judgesSpread, LIMITS, mixGap, removeHolding, type Row, rows,
+  sectorShares, setComplete, SPREAD_FROM, totals,
+} from '@/lib/checkup';
+import { mix } from '@/lib/goals';
+import { useSavingWorks } from '@/lib/browserStorage';
+import { useHoldings } from '@/lib/holdingsStore';
+import { pricesTaken } from '@/lib/indices';
+import { usePaperPortfolio } from '@/lib/paperStore';
+import { HORIZONS, RULES } from '@/lib/profile';
+import { useProfile } from '@/lib/profileStore';
+import { PageHeader } from '../shell/Shell';
+import { Badge } from '../ui/Badge';
+import { Button } from '../ui/Button';
+import { Card, SectionHeader } from '../ui/Card';
+import { Dialog } from '../ui/Dialog';
+import { Disclosure } from '../ui/Disclosure';
+import { Select } from '../ui/Field';
+import { Meter } from '../ui/Meter';
+import { Facts } from '../ui/Stat';
+import { EmptyState, ErrorState, Skeleton, SkeletonRows } from '../ui/State';
+import { type Column, Table } from '../ui/Table';
+import { toast } from '../ui/Toast';
+import { InfoTip } from '../ui/Tooltip';
+import { AddSheet, type AddTab } from './checkup/AddSheet';
+import { Gain, isVirtual, rupees, share, Status, status, Virtual } from './checkup/shared';
+import { AllBody, FindingBody, FindingRow, HoldingBody } from './checkup/Sheets';
+import { useChecks } from './checkup/useChecks';
+import { ProfileSheet } from './profile/ProfileSheet';
+import './checkup.css';
+
+type Sheet = { is: 'add'; tab: AddTab } | { is: 'finding'; id: string } | { is: 'all' } | { is: 'holding'; id: number } | { is: 'clear' } | null;
+type Sort = 'value' | 'gain' | 'name' | 'added';
+const TOP = 3, FIRST = 10;
+const SORTS: { id: Sort; label: string }[] = [{ id: 'value', label: 'Largest first' }, { id: 'gain', label: 'Gain' }, { id: 'name', label: 'Name' }, { id: 'added', label: 'As added' }];
+
+function sorted(rs: Row[], by: Sort): Row[] {
+  if (by === 'added') return rs;
+  if (by === 'name') return [...rs].sort((a, b) => a.label.localeCompare(b.label));
+  const v = (r: Row) => (by === 'value' ? r.value : r.gainPct) ?? -Infinity;
+  return [...rs].sort((a, b) => (v(a) === v(b) ? 0 : v(b) - v(a)));
+}
+
+/** False in the server's HTML, where the saved list can't be known: someone with holdings shouldn't see "add your first" flash by. */
+const useRead = () => useSyncExternalStore(() => () => {}, () => true, () => false);
+
+export function CheckupPage() {
+  const read = useRead();
+  const { state, update, clear, current } = useHoldings();
+  const { portfolio } = usePaperPortfolio();
+  const { profile } = useProfile();
+  const s = useMemo(() => state ?? emptyHoldings(), [state]);
+  const c = useChecks(s);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [asking, setAsking] = useState(false);
+  const saving = useSavingWorks();
+  const close = () => setSheet(null);
+
+  const priced = useMemo(() => rows(s, nonNull(c.quotes), nonNull(c.funds)), [s, c.quotes, c.funds]);
+  const t = totals(priced, s.cash);
+  // Prices didn't load: a total, shares or a mix worked out from what is left would be wrong, so none is shown.
+  const blind = c.failed && t.missing.length > 0;
+  const rs = useMemo(() => (blind ? priced.map(r => ({ ...r, weight: null })) : priced), [priced, blind]);
+  const m = assetMix(rs, s.cash);
+  const target = profile ? mix(HORIZON_YEARS[profile.horizon], profile.risk) : null;
+  const gaps = target ? mixGap(m, target) : [];
+  const checks = c.pricing || blind ? [] : allChecks({ rows: rs, whole: t.whole, gaps, complete: s.complete, stocks: c.stocks, funds: c.fundResults });
+  const found = findings(checks);
+  const spread = judgesSpread(rs.length, s.complete);
+  const empty = s.holdings.length === 0 && s.cash === 0;
+
+  const add = (tab: AddTab = 'shares') => setSheet({ is: 'add', tab });
+  const undoable = (text: string, before = current()) => toast(text, { label: 'Undo', run: () => update(before) });
+  const bringIn = () => {
+    if (!portfolio) return;
+    const before = current();
+    update(importPaper(before, portfolio));
+    close();
+    undoable('Practice portfolio brought in', before);
+  };
+  const remove = (r: Row) => {
+    const before = current();
+    update(removeHolding(before, r.id));
+    close();
+    undoable(`${r.label} removed`, before);
+  };
+  const removeAll = () => { const before = current(); clear(); close(); undoable('Everything removed', before); };
+
+  const held = sheet?.is === 'holding' ? s.holdings.find(h => h.id === sheet.id) : undefined;
+  const heldRow = held && rs.find(r => r.id === held.id);
+  const finding = sheet?.is === 'finding' ? checks.find(f => f.id === sheet.id) : undefined;
+  const title = !sheet ? '' : sheet.is === 'add' ? 'Add a holding' : sheet.is === 'all' ? `All checks (${checks.length})` : sheet.is === 'clear' ? 'Remove everything?'
+    : sheet.is === 'finding' ? finding?.title ?? '' : heldRow?.label ?? '';
+
+  const quotes = Object.values(c.quotes).filter(q => q != null);
+  const asOf = pricesTaken(quotes);
+
+  return (
+    <>
+      <PageHeader title="What I own" sub={empty ? undefined : `${asOf ? `Share prices: ${asOf}. ` : ''}${saving ? 'Saved only in this browser.' : 'Your browser isn’t saving this, so it will be forgotten when you leave.'}`}
+        action={empty ? undefined : <span className="cu-desk"><Button variant="primary" icon="plus" onClick={() => add()}>Add a holding</Button></span>} />
+      {!read ? <Card><SkeletonRows rows={5} what="your list" /></Card> : empty ? <Empty add={() => add()} /> : (
+        <div className="nx-stack cu">
+          {c.failed && !c.pricing ? <Card><ErrorState title="We couldn’t load prices" onRetry={c.retry}>Your list is safe in this browser. Check your connection and try again.</ErrorState></Card> : null}
+          <Card className="cu-worth" aria-label="Worth now">
+            <div>
+              <p className="cu-label">Worth now{hasVirtual(s) ? <Badge>Includes virtual money</Badge> : null}</p>
+              {c.pricing ? <Skeleton w={190} h={40} /> : <p className="cu-total nx-num">{!blind && (t.whole > 0 || !t.missing.length) ? rupees(t.whole) : '–'}</p>}
+            </div>
+            <div className="cu-gain">
+              {c.pricing ? <Skeleton w={170} h={20} /> : t.value > 0 && !blind ? <Gain value={t.gain} pct={t.gainPct} period="in total" /> : null}
+              <p className="cu-label">
+                {c.pricing ? <Skeleton w={130} h={16} /> : <>{[t.value > 0 && !blind ? `Put in ${rupees(t.invested)}` : '', t.cash > 0 ? `${t.value > 0 && !blind ? 'plus ' : ''}${rupees(t.cash)} in cash` : ''].filter(Boolean).join(', ')}</>}
+                <InfoTip term="Gain">On paper until you sell, and taxed then. Over a year or more, compare it with a fixed deposit (about 7% a year) or the Nifty 50. Over a few months it says little.</InfoTip>
+              </p>
+            </div>
+            {!c.pricing && !blind && t.missing.length ? <p className="cu-missing">No price yet for {list(t.missing)}. {t.missing.length === 1 ? 'It’s' : 'They’re'} left out of the total.</p> : null}
+          </Card>
+
+          <div className="cu-split">
+            <Look c={c} blind={blind} found={found} checks={checks} spread={spread} count={s.holdings.length} profile={!!profile} mixKnown={gaps.length > 0}
+              ask={() => setAsking(true)} open={id => setSheet({ is: 'finding', id })} all={() => setSheet({ is: 'all' })} add={() => add()} everything={() => update(setComplete(current(), true))} />
+            {!blind && (spread || !s.holdings.length) ? <Spread rs={rs} m={m} cash={s.cash} whole={t.whole} gaps={gaps} loading={c.pricing} c={c}
+              plan={profile && target ? `Your plan is ${pc(target.equity)} shares, ${pc(target.debt)} bonds and cash and ${pc(target.gold)} gold: ${RULES[profile.risk].label.toLowerCase()}, over ${HORIZONS.find(h => h.id === profile.horizon)?.label}.${profile.horizon === '5y' ? ' We read “5+ years” as five to seven; a longer time allows more in shares.' : ''}` : null} /> : null}
+          </div>
+
+          <Holdings rs={rs} c={c} s={s} whole={blind ? 0 : t.whole} open={id => setSheet({ is: 'holding', id })} cash={() => add('cash')} clear={() => setSheet({ is: 'clear' })} />
+
+          <Card>
+            <Disclosure summary="How this works">
+              <p>Shares are valued at the latest NSE price, and funds at the direct plan’s latest unit value or the amount you entered. Everything you type stays in this browser: it isn’t sent to us, and clearing your browser’s data removes it.</p>
+              <p>A large share in one broad fund is normal, because the fund holds dozens of companies. So “one company” and “one sector” count only the shares you hold directly.</p>
+              <p>Each company goes through the seven questions on its Checklist tab. Each fund is judged by the goal planner’s rule for its kind. Your plan’s mix comes from your profile. None of this says to buy or sell anything.</p>
+              <p>Past returns say what happened, not what will.</p>
+            </Disclosure>
+          </Card>
+          <div className="cu-bar"><Button variant="primary" block icon="plus" onClick={() => add()}>Add a holding</Button></div>
+        </div>
+      )}
+
+      <Dialog kind="sheet" open={!!sheet} onClose={close} title={title} foot={sheet?.is === 'add' ? <Button onClick={close}>Done</Button> : sheet?.is === 'finding' && checks.length > 1 ? <Button variant="quiet" onClick={() => setSheet({ is: 'all' })}>All checks</Button> : undefined}>
+        {!sheet ? null : sheet.is === 'add' ? <AddSheet s={s} update={update} tab={sheet.tab} practice={portfolio} onImport={bringIn} />
+          : sheet.is === 'all' ? <AllBody checks={[...found, ...checks.filter(f => f.level === 'ok')]} onOpen={id => setSheet({ is: 'finding', id })} />
+          : sheet.is === 'finding' ? (finding ? <FindingBody f={finding} onHolding={id => setSheet({ is: 'holding', id })} /> : null)
+          : sheet.is === 'clear' ? (
+            <div className="nx-stack cu-sheet">
+              <p>This changes only what’s saved here, not your real shares or funds.</p>
+              <div className="nx-row"><Button variant="primary" onClick={removeAll}>Remove all</Button><Button onClick={close}>Keep</Button></div>
+            </div>
+          ) : held && heldRow ? <HoldingBody key={held.id} h={held} r={heldRow} c={c} profile={profile} onRemove={() => remove(heldRow)} retry={c.retry} /> : null}
+      </Dialog>
+      <ProfileSheet open={asking} onClose={() => setAsking(false)} />
+    </>
+  );
+}
+
+const pc = (v: number) => `${Math.round(v * 100)}%`;
+const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+const nonNull = <T,>(o: Record<string, T | null>) => Object.fromEntries(Object.entries(o).filter((e): e is [string, T] => e[1] != null));
+
+function Empty({ add }: { add: () => void }) {
+  return (
+    <div className="nx-stack cu">
+      <Card>
+        <EmptyState icon="pie" title="See how your investments hold together" actions={<Button variant="primary" icon="plus" onClick={add}>Add a holding</Button>}>
+          Add your first share or fund. It takes about a minute, and it stays in this browser.
+        </EmptyState>
+      </Card>
+      <Card>
+        <Disclosure summary="Where to find these numbers">
+          <p><strong>Shares.</strong> Your broker’s holdings page lists each company with its quantity and average price.</p>
+          <p><strong>Mutual funds.</strong> The statement (CAS) from CAMS or KFintech lists the units you hold and the amount you put in, across every fund company.</p>
+        </Disclosure>
+      </Card>
+    </div>
+  );
+}
+
+function Look({ c, blind, found, checks, spread, count, profile, mixKnown, ask, open, all, add, everything }: {
+  c: ReturnType<typeof useChecks>; blind: boolean; found: Finding[]; checks: Finding[]; spread: boolean; count: number; profile: boolean; mixKnown: boolean; ask: () => void;
+  open: (id: string) => void; all: () => void; add: () => void; everything: () => void;
+}) {
+  const things = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'} worth a look`;
+  const holdings = (n: number) => `${n} ${n === 1 ? 'holding' : 'holdings'}`;
+  const settled = !c.pricing && !c.checking && !blind;
+  const company = checks.find(f => f.id === 'company' && f.level === 'ok'), close = checks.some(f => f.id === 'mix' && f.level === 'ok');
+  return (
+    <Card className="cu-look">
+      <SectionHeader title={`Worth a look${!c.pricing && found.length ? ` (${found.length})` : ''}`} />
+      <p className="nx-sr" role="status">{settled && count ? (found.length ? things(found.length) : 'Nothing stands out') : ''}</p>
+      {c.pricing ? <><p className="cu-wait">Checking {holdings(count)}…</p><SkeletonRows rows={2} what="the checks" /></> : blind ? <p>We check your holdings once their prices load.</p> : (
+        <>
+          {found.length ? <ul className="nx-list cu-findings">{found.slice(0, TOP).map(f => <FindingRow key={f.id} f={f} onOpen={open} />)}</ul>
+            : settled && checks.length ? <p><strong>Nothing stands out.</strong>{company ? ` ${company.title}${close ? ', and your mix is close to your plan' : ''}.` : ''}{spread ? ' Come back in a few months.' : ''}</p>
+            : settled && count ? <p>There isn’t enough to check yet.</p>
+            : !count ? <p>Cash only so far. Add a share or a fund to have it checked.</p> : null}
+          {c.checking ? <p className="cu-wait">Still checking {holdings(c.checking)}…</p> : null}
+          {!spread && count ? (
+            <div className="cu-more">
+              <p>Add the rest to see how it’s spread. {count < SPREAD_FROM ? 'With one or two, a big share in one company says little.' : ''}</p>
+              <div className="nx-row nx-wrap"><Button size="sm" icon="plus" onClick={add}>Add another</Button><Button size="sm" variant="quiet" onClick={everything}>That’s everything</Button></div>
+            </div>
+          ) : null}
+          {spread && !profile ? <p className="cu-more"><button type="button" className="nx-text-link" onClick={ask}>Tell us your time and risk</button> to compare your mix.</p> : null}
+          {spread && profile && !mixKnown ? <p className="cu-more nx-note">Your mix is compared once there is a price to go on.</p> : null}
+          {checks.length ? <Button size="sm" variant="quiet" iconEnd="chevron-right" className="cu-all" onClick={all}>All checks ({checks.length})</Button> : null}
+        </>
+      )}
+    </Card>
+  );
+}
+
+function Spread({ rs, m, cash, whole, gaps, plan, loading, c }: {
+  rs: Row[]; m: ReturnType<typeof assetMix>; cash: number; whole: number; gaps: ReturnType<typeof mixGap>; plan: string | null; loading: boolean; c: ReturnType<typeof useChecks>;
+}) {
+  if (loading) return <Card className="cu-spread"><SectionHeader title="How it’s spread" /><SkeletonRows rows={3} what="the spread" /></Card>;
+  if (!(whole > 0)) return null;
+  const parts = [
+    { part: 'equity', name: 'Shares', have: m.stocks + m.equityFunds }, { part: 'debt', name: 'Bonds and cash', have: m.debtFunds + m.cash }, { part: 'gold', name: 'Gold', have: m.gold },
+  ].map(p => ({ ...p, share: p.have / whole, gap: gaps.find(g => g.part === p.part) })).filter(p => p.have > 0 || p.gap?.target);
+  const sector = sectorShares(rs, whole)[0];
+  const notes = rs.flatMap(r => { const f = r.kind === 'fund' ? c.funds[Number(r.key)] : null; const n = f ? fundSplit(f).note : f === null && r.value != null ? 'Its details didn’t load, so it’s counted as half shares and half bonds.' : null; return n ? [{ name: r.label, note: n }] : []; });
+  return (
+    <Card className="cu-spread">
+      <SectionHeader title="How it’s spread" />
+      {parts.map(p => (
+        <div key={p.part} className="cu-part">
+          <p><strong>{p.name}</strong><span className="nx-num">{pc(p.share)}{p.gap ? <span>, plan {pc(p.gap.target)}</span> : null}</span></p>
+          <Meter label={`${p.name}${p.gap ? `, plan ${pc(p.gap.target)}` : ''}`} value={p.share} min={0} max={1} format={pc} band="Close to your plan"
+            {...(p.gap && { low: Math.max(0, p.gap.target - LIMITS.mix.ok), high: Math.min(1, p.gap.target + LIMITS.mix.ok), mid: p.gap.target })} />
+        </div>
+      ))}
+      <Facts items={[...(sector ? [{ label: 'Biggest sector, by shares you hold', value: `${sector.sector}, ${share(sector.share)}` }] : []), ...(cash > 0 ? [{ label: 'Cash', value: `${rupees(cash)}, ${share(cash / whole)}` }] : [])]} />
+      <Disclosure summary="What counts as what">
+        {plan ? <p>{plan}</p> : null}
+        <p>Shares: {rupees(m.stocks)} held directly and {rupees(m.equityFunds)} through funds. Bonds and cash: {rupees(m.debtFunds)} through funds and {rupees(m.cash)} in cash.{m.gold > 0 ? ` Gold: ${rupees(m.gold)}.` : ''}</p>
+        {notes.map(n => <p key={n.name}><strong>{n.name}.</strong> {n.note}</p>)}
+      </Disclosure>
+    </Card>
+  );
+}
+
+function Holdings({ rs, c, s, whole, open, cash, clear }: {
+  rs: Row[]; c: ReturnType<typeof useChecks>; s: ReturnType<typeof emptyHoldings>; whole: number; open: (id: number) => void; cash: () => void; clear: () => void;
+}) {
+  const [by, setBy] = useState<Sort>('value');
+  const [all, setAll] = useState(false);
+  const order = sorted(rs, c.pricing ? 'added' : by);
+  const shown = all ? order : order.slice(0, FIRST);
+  const held = (r: Row) => s.holdings.find(h => h.id === r.id);
+  const waiting = (r: Row) => (r.kind === 'stock' ? c.quotes[r.key] : c.funds[Number(r.key)]) === undefined && r.value == null;
+  const detail = (r: Row) => { const h = held(r); return h?.kind === 'stock' ? `${h.qty.toLocaleString('en-IN')} ${h.qty === 1 ? 'share' : 'shares'}` : c.funds[Number(r.key)]?.category ?? 'Mutual fund'; };
+  const worth = (r: Row): ReactNode => (waiting(r) ? <Skeleton w={70} /> : r.value == null ? <span className="cu-none">No price yet</span> : rupees(r.value));
+  const cashShare = whole > 0 ? s.cash / whole : null;
+
+  type Line = { id: string; row: Row | null };
+  const lines: Line[] = [...shown.map(r => ({ id: String(r.id), row: r })), ...(s.cash > 0 ? [{ id: 'cash', row: null }] : [])];
+  const columns: Column<Line>[] = [
+    { key: 'name', label: 'Holding', sort: l => l.row?.label ?? 'Cash', cell: ({ row: r }) => (
+      <button type="button" className="cu-open" onClick={() => (r ? open(r.id) : cash())}><strong>{r ? r.label : 'Cash'}</strong><small>{r ? detail(r) : 'Set aside for investing'}{(r ? isVirtual(held(r)) : s.cashFrom) ? <Virtual /> : null}</small></button>
+    ) },
+    { key: 'put', label: 'Put in', num: true, sort: l => l.row?.invested ?? null, cell: l => (l.row ? rupees(l.row.invested) : '') },
+    { key: 'worth', label: 'Worth now', num: true, sort: l => (l.row ? l.row.value : s.cash), cell: l => (l.row ? worth(l.row) : rupees(s.cash)) },
+    { key: 'gain', label: 'Gain in total', num: true, sort: l => l.row?.gainPct ?? null, cell: l => (l.row ? <Gain value={l.row.gain} pct={l.row.gainPct} /> : '') },
+    { key: 'share', label: 'Share', num: true, sort: l => (l.row ? l.row.weight : cashShare), cell: l => (c.pricing ? '' : share(l.row ? l.row.weight : cashShare)) },
+    { key: 'checks', label: 'Checks', sort: l => (l.row ? status(l.row, c).text : null), cell: l => (l.row ? <Status r={l.row} c={c} /> : '') },
+  ];
+
+  return (
+    <Card>
+      <SectionHeader title={`Holdings${rs.length ? ` (${rs.length})` : ''}`} action={rs.length > 2 ? <span className="cu-phone cu-sort"><Select label="Sort" hideLabel value={by} options={SORTS} onChange={setBy} /></span> : undefined} />
+      <div className="cu-desk"><Table flush caption="What you own" columns={columns} rows={lines} rowKey={l => l.id} /></div>
+      <ul className="nx-list cu-phone">
+        {shown.map(r => (
+          <li key={r.id}>
+            <button type="button" className="nx-item cu-row" onClick={() => open(r.id)}>
+              <span>
+                <span className="nx-item-name">{r.label}</span>
+                <span className="nx-item-sub">{detail(r)}{r.weight == null ? '' : `, ${share(r.weight)} of everything`}</span>
+                {isVirtual(held(r)) ? <Virtual /> : null}
+                <Status r={r} c={c} />
+              </span>
+              <span className="nx-item-end"><span className="nx-num">{worth(r)}</span><Gain value={r.gain} pct={r.gainPct} /></span>
+            </button>
+          </li>
+        ))}
+        {s.cash > 0 ? (
+          <li><button type="button" className="nx-item cu-row" onClick={cash}><span><span className="nx-item-name">Cash</span><span className="nx-item-sub">{c.pricing || cashShare === null ? 'Set aside for investing' : `${share(cashShare)} of everything`}</span>{s.cashFrom ? <Virtual /> : null}</span><span className="nx-item-end"><span className="nx-num">{rupees(s.cash)}</span></span></button></li>
+        ) : null}
+      </ul>
+      <div className="cu-foot">
+        {order.length > FIRST ? <Button size="sm" onClick={() => setAll(a => !a)}>{all ? `Show the first ${FIRST}` : `Show all ${order.length}`}</Button> : null}
+        <Button size="sm" variant="quiet" onClick={clear}>Remove everything</Button>
+      </div>
+    </Card>
+  );
+}

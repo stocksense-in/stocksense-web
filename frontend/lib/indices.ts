@@ -1,7 +1,7 @@
 // The four headline indices, and when their prices were taken. The classic dashboard keeps its own copy
 // (it is frozen); anything new should use this one.
 import { api, type IndexQuote } from './api';
-import { CLOSE_MIN, OPEN_MIN, ist, parseTime } from './market';
+import { closeDay, parseTime } from './market';
 import { supabase } from './supabase';
 
 export const INDICES = [
@@ -22,11 +22,10 @@ export async function loadIndices(): Promise<IndexQuote[] | null> {
 }
 
 /** When the latest quote was taken: "close of 11 Dec", or "11 Dec, 10:07 IST" during a session. */
-export function pricesTaken(quotes: { updated_at: string | null }[] | null | undefined): string | null {
-  const at = (quotes ?? []).map(q => parseTime(q.updated_at)).reduce<Date | null>((a, b) => (b && (!a || b > a) ? b : a), null);
+export function pricesTaken(quotes: { updated_at: string | null; price_at?: string | null }[] | null | undefined): string | null {
+  const at = (quotes ?? []).map(q => parseTime(q.price_at ?? q.updated_at)).reduce<Date | null>((a, b) => (b && (!a || b > a) ? b : a), null);
   if (!at) return null;
-  const { minutes } = ist(at);
-  const closing = minutes >= CLOSE_MIN || minutes < OPEN_MIN;
-  const when = at.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', ...(closing ? {} : { hour: '2-digit', minute: '2-digit', hour12: false }) });
-  return closing ? `close of ${when}` : `${when} IST`;
+  const closed = closeDay(at);
+  const when = (closed ?? at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', ...(closed ? {} : { hour: '2-digit', minute: '2-digit', hour12: false }) });
+  return closed ? `close of ${when}` : `${when} IST`;
 }

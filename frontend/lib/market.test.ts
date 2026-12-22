@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { inSession, ist, marketStatus, parseTime } from './market.ts';
+import { closeDay, inSession, ist, marketStatus, parseTime } from './market.ts';
 
 test('timestamps without a zone are UTC; ones with a zone keep it', () => {
   assert.equal(parseTime('2026-12-11T04:37:12')?.toISOString(), '2026-12-11T04:37:12.000Z');
@@ -23,6 +23,16 @@ test('the session runs 09:15 to 15:30 IST on weekdays', () => {
   assert.ok(inSession(new Date('2026-12-11T09:59:00Z'))); // Fri 15:29
   assert.ok(!inSession(new Date('2026-12-11T10:00:00Z'))); // Fri 15:30
   assert.ok(!inSession(new Date('2026-12-12T05:00:00Z'))); // Saturday
+});
+
+test('a quote read at night, before the open or at a weekend is the last weekday’s close', () => {
+  const day = (iso: string) => { const d = closeDay(new Date(iso)); return d && ist(d).date; };
+  assert.equal(day('2026-12-21T20:24:04Z'), '2026-12-21'); // Tuesday 01:54 IST: Monday's close
+  assert.equal(day('2026-12-21T10:00:00Z'), '2026-12-21'); // 15:30 IST
+  assert.equal(day('2026-12-20T10:24:54Z'), '2026-12-18'); // Sunday: Friday's close
+  assert.equal(day('2026-12-21T03:00:00Z'), '2026-12-18'); // Monday 08:30 IST: Friday's close
+  assert.equal(day('2026-12-21T04:37:00Z'), null); // Monday 10:07 IST: trading
+  assert.equal(marketStatus(new Date('2026-12-22T04:00:00Z'), '2026-12-21T20:24:04').prices, 'Close 21 Dec');
 });
 
 test('the badge separates closing prices from prices taken during the day', () => {

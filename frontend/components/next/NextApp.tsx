@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { Suspense, type ComponentType } from 'react';
-import { NAV_ITEMS } from '@/lib/constants';
+import { PAGE_COMMANDS } from '@/lib/commands';
 import { NAV_BLURBS, pageHref } from '@/lib/nav';
 import type { Page } from '@/lib/types';
 import { PageHeader, Shell } from './shell/Shell';
@@ -15,6 +15,19 @@ type PageView = ComponentType<{ onNav: OnNav }>;
 const PAGES: Partial<Record<Page, PageView>> = {
   dashboard: dynamic(() => import('./pages/HomePage').then(m => m.HomePage)),
   analysis: dynamic(() => import('./pages/StockPage').then(m => m.StockPage)),
+  paper: dynamic(() => import('./pages/PaperTradingPage').then(m => m.PaperTradingPage)),
+  ipo: dynamic(() => import('./pages/IPOPage').then(m => m.IPOPage)),
+  rhp: dynamic(() => import('./pages/RHPPage').then(m => m.RHPPage)),
+  invest: dynamic(() => import('./pages/InvestPage').then(m => m.InvestPage)),
+  goals: dynamic(() => import('./pages/GoalsPage').then(m => m.GoalsPage)),
+  screener: dynamic(() => import('./pages/ScreenerPage').then(m => m.ScreenerPage)),
+  premium: dynamic(() => import('./pages/PremiumPage').then(m => m.PremiumPage)),
+  course: dynamic(() => import('./pages/CoursePage').then(m => m.CoursePage)),
+  profile: dynamic(() => import('./pages/ProfilePage').then(m => m.ProfilePage)),
+  learn: dynamic(() => import('./pages/LearnPage').then(m => m.LearnPage)),
+  funds: dynamic(() => import('./pages/FundsPage').then(m => m.FundsPage)),
+  checkup: dynamic(() => import('./pages/CheckupPage').then(m => m.CheckupPage)),
+  geo: dynamic(() => import('./pages/GeoPage').then(m => m.GeoPage)),
 };
 
 const CLASSIC: Record<Page, PageView> = {
@@ -45,7 +58,7 @@ export function NextApp({ page }: { page: Page }) {
       <Suspense fallback={null}>
         {New ? <New onNav={onNav} /> : (
           <>
-            <PageHeader title={page === 'dashboard' ? 'Home' : NAV_ITEMS.find(i => i.id === page)?.label} sub={NAV_BLURBS[page]} />
+            <PageHeader title={PAGE_COMMANDS.find(p => p.page === page)?.label} sub={NAV_BLURBS[page]} />
             <div className="nx-legacy"><Old onNav={onNav} /></div>
           </>
         )}

@@ -27,7 +27,8 @@ class StockOut(BaseModel):
     promoter: float | None = Field(description="Promoter holding, %")
     cagr: float | None = Field(description="3-year revenue CAGR, %")
     score: int | None = Field(description="StockSense score 0–100; null when too little data")
-    updated_at: str | None
+    updated_at: str | None = Field(description="When its fundamentals were last read")
+    price_at: str | None = Field(description="When `price` was taken (UTC)")
     stale: bool = Field(description="Data is over a week older than the latest refresh — usually delisted or renamed")
 
 

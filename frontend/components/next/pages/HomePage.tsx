@@ -30,6 +30,7 @@ import { Table } from '../ui/Table';
 import { Segmented } from '../ui/Tabs';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
+import { ComingUp } from './calendar/Upcoming';
 import './home.css';
 
 /** undefined while loading, null when it couldn't be loaded. */
@@ -74,6 +75,7 @@ export function HomePage() {
           </div>
           <div className="nx-stack hp">
             <Breadth overview={overview} />
+            <ComingUp />
             <EconomyCard />
             <Deals />
           </div>

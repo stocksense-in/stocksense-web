@@ -1,7 +1,6 @@
-// Where each page lives, and how the new interface groups them. The pages, names and sections come
-// from NAV_ITEMS and NAV_SECTIONS in lib/constants.ts; this adds addresses and one plain line each.
+// Where each page lives, and how the new interface groups them. The classic sidebar keeps its own list
+// (NAV_ITEMS in lib/constants.ts). Page names are in lib/commands.ts.
 // Pure, tested in lib/nav.test.ts.
-import type { NavSection } from './constants';
 import type { Page } from './types';
 
 export const PATHS: Record<Page, string> = {
@@ -13,7 +12,7 @@ export const PATHS: Record<Page, string> = {
 /** The address of a page; `query` is a ready query string such as "?s=INFY". */
 export const pageHref = (page: Page, query = ''): string => PATHS[page] + query;
 
-/** One line under each destination in the menus. */
+/** One line on what each page is for: under its title and in search. */
 export const NAV_BLURBS: Record<Page, string> = {
   dashboard: 'The market today, your watchlist and your next step',
   analysis: 'Any NSE company, scored and explained from its filings',
@@ -32,21 +31,33 @@ export const NAV_BLURBS: Record<Page, string> = {
   paper: 'Practise with a virtual ₹1,00,000 at real prices',
 };
 
-/** Section names as a visitor would say them. */
-export const SECTION_LABELS: Record<NavSection, string> = { Core: 'Markets', Plan: 'Plan', Intelligence: 'Research', Learning: 'Learn' };
+/** A place in the navigation: one address, or two that a switch under the tabs moves between. */
+export interface NavTab { label: string; pages: { page: Page; label: string }[]; /** Pages that belong here without a link of their own. */ also?: Page[] }
+export interface Destination { id: 'home' | 'learn' | 'plan' | 'explore' | 'portfolio'; label: string; question: string; opens: Page; tabs: NavTab[] }
 
-export interface NavEntry { id: Page; label: string; section: NavSection; pro?: boolean }
-export interface NavGroup { section: NavSection; label: string; items: (NavEntry & { href: string; blurb: string })[] }
+const one = (label: string, page: Page): NavTab => ({ label, pages: [{ page, label }] });
 
-/** The menus, in section order. Home is linked on its own, so it is left out of its section. */
-export function navGroups(items: NavEntry[], sections: NavSection[], home: Page = 'dashboard'): NavGroup[] {
-  return sections.map(section => ({
-    section, label: SECTION_LABELS[section],
-    items: items.filter(i => i.section === section && i.id !== home).map(i => ({ ...i, href: PATHS[i.id], blurb: NAV_BLURBS[i.id] })),
-  })).filter(g => g.items.length > 0);
-}
-
-/** The phone tab bar; everything else is one tap away under More. */
-export const TAB_PAGES: { page: Page; label: string }[] = [
-  { page: 'dashboard', label: 'Home' }, { page: 'analysis', label: 'Stocks' }, { page: 'invest', label: 'Invest' }, { page: 'course', label: 'Learn' },
+/** The whole navigation: five questions a beginner arrives with (docs/ui/ia.md). To move a page, move it here. */
+export const DESTINATIONS: Destination[] = [
+  { id: 'home', label: 'Home', question: 'What should I do next?', opens: 'dashboard', tabs: [one('Home', 'dashboard')] },
+  { id: 'learn', label: 'Learn', question: 'How does this work?', opens: 'course', tabs: [one('Course', 'course'), one('Metrics', 'learn')] },
+  { id: 'plan', label: 'Plan', question: 'What do I do with my money?', opens: 'invest', tabs: [one('An amount', 'invest'), one('A goal', 'goals'), one('My profile', 'profile')] },
+  { id: 'explore', label: 'Explore', question: 'Is this any good?', opens: 'screener', tabs: [
+    { label: 'Stocks', pages: [{ page: 'screener', label: 'Find by numbers' }, { page: 'premium', label: 'Fits my profile' }], also: ['analysis'] },
+    one('Funds', 'funds'),
+    { label: 'IPOs', pages: [{ page: 'ipo', label: 'Open and coming' }, { page: 'rhp', label: 'Check a prospectus' }] },
+    one('World news', 'geo'),
+  ] },
+  { id: 'portfolio', label: 'Portfolio', question: 'How am I doing?', opens: 'paper', tabs: [one('Practice', 'paper'), one('What I own', 'checkup')] },
 ];
+
+const holds = (t: NavTab, page: Page): boolean => t.pages.some(p => p.page === page) || (t.also ?? []).includes(page);
+
+/** Where a page sits: its destination, its tab, and the pages that share the tab when it is one of them. */
+export function placeOf(page: Page | undefined): { destination: Destination; tab: NavTab; siblings: NavTab['pages'] } | null {
+  for (const destination of DESTINATIONS) {
+    const tab = destination.tabs.find(t => page !== undefined && holds(t, page));
+    if (tab) return { destination, tab, siblings: tab.pages.length > 1 && tab.pages.some(p => p.page === page) ? tab.pages : [] };
+  }
+  return null;
+}

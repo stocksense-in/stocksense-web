@@ -295,9 +295,10 @@ export interface Verdict {
 /**
  * Whether a fund passes the planner's checks for its kind. `picks` is lib/funds.ts pickFunds over the
  * fund's peers with no limit, so passing and the order come from the planner itself; the checks only
- * say which threshold a fund that doesn't pass falls short of.
+ * say which threshold a fund that doesn't pass falls short of. With `minBeat` (that module's MIN_BEAT)
+ * they include how often it beat similar funds; without it, a fund that fails only there shows no miss.
  */
-export function verdict(fund: Fund, kind: string, q: FundQuery, picks: Pick[], show: number, minPeriods: number): Verdict {
+export function verdict(fund: Fund, kind: string, q: FundQuery, picks: Pick[], show: number, minPeriods: number, minBeat?: number): Verdict {
   const i = picks.findIndex(p => p.fund.code === fund.code);
   const age = fund.age_years ?? 0;
   const checks: Check[] = [
@@ -312,6 +313,9 @@ export function verdict(fund: Fund, kind: string, q: FundQuery, picks: Pick[], s
         : `Consistency over ${periods.toLocaleString('en-IN')} rolling 3-year periods (needs ${minPeriods}+)`,
       ok: fund.rolling_3y_beat_pct != null && periods >= minPeriods,
     });
+    if (minBeat != null && fund.rolling_3y_beat_pct != null) {
+      checks.push({ label: `Beat similar funds ${pct(fund.rolling_3y_beat_pct, 0)} of the time (needs over ${minBeat}%)`, ok: fund.rolling_3y_beat_pct > minBeat });
+    }
   }
   return {
     kind, checks, of: picks.length, passes: i >= 0, rank: i >= 0 ? i + 1 : null, listed: i >= 0 && i < show,
@@ -352,4 +356,182 @@ export function navChange(points: NavPoint[]): { total: number; yearly: number |
   const years = yearsBetween(a.date, b.date);
   const ratio = b.nav / a.nav;
   return { total: (ratio - 1) * 100, yearly: years >= 0.99 ? (ratio ** (1 / years) - 1) * 100 : null, years };
+}
+
+/** The last unit value of each calendar year in the points, newest first, with that year's change in %
+ *  (null for the first year held, which may be a part year). The table behind the chart. */
+export function yearEnds(points: NavPoint[]): { year: string; date: string; nav: number; change: number | null }[] {
+  const last = new Map<string, NavPoint>();
+  for (const p of points) last.set(p.date.slice(0, 4), p);
+  const ends = [...last.entries()];
+  return ends.map(([year, p], i) => {
+    const before = ends[i - 1]?.[1].nav;
+    return { year, date: p.date, nav: p.nav, change: before != null && before > 0 ? (p.nav / before - 1) * 100 : null };
+  }).reverse();
+}
+
+// ── the new look's two levels: choose a kind, then compare the funds in it ───
+
+/** A view of the new page: the classic one, plus a kind of fund being browsed, the index its funds
+ *  track, the fund to pin on top of the list (`with`), and `all` when a link asks for every fund. */
+export interface OpenView extends View { kind?: Kind; tracks?: string; with?: number; all?: true }
+
+/** Index trackers hold the same things as each other, so how often one beat the rest says little. */
+export const isTracker = (f: { category: string; tracks?: string | null }) => !!f.tracks || /^Index Fund\b/.test(f.category);
+
+/** What a list opens on when the address names no sort: consistency inside a category, except trackers. */
+export const openingSort = (v: { category: string; tracks?: string }): Sort =>
+  v.category && !isTracker(v) ? 'rolling_3y_beat_pct' : DEFAULT_SORT;
+
+/** A view from the new page's address. A sort the address names is kept; without one, see openingSort. */
+export function openView(q: string | URLSearchParams): OpenView {
+  const p = typeof q === 'string' ? new URLSearchParams(q.replace(/^\?/, '')) : q;
+  const v = fromQuery(p);
+  const named = SORTS.some(s => s.key === p.get('sort'));
+  const tracks = p.get('tracks')?.trim() ?? '';
+  const pin = p.get('with')?.trim() ?? '';
+  const kind = KINDS.find(k => k === p.get('kind'));
+  const out: OpenView = { ...v, ...(v.category && CATEGORY.test(tracks) ? { tracks } : {}) };
+  if (!named) out.sort = openingSort(out);
+  if (v.category && CODE.test(pin) && Number(pin) > 0) out.with = Number(pin);
+  if (!v.category && !v.q) {
+    if (named || v.order || v.page > 1) out.all = true;
+    else if (kind) out.kind = kind;
+  }
+  return out;
+}
+
+/** The address query for a view of the new page. Names the sort whenever it isn't the one the list opens on. */
+export function openQuery(v: OpenView): string {
+  const p = new URLSearchParams(toQuery(v));
+  p.delete('sort');
+  p.delete('code');
+  const listed = !!v.category || !!p.get('q');
+  if (v.category && v.tracks) p.set('tracks', v.tracks);
+  if (!listed && !v.all && v.kind) p.set('kind', v.kind);
+  if (listed ? v.sort !== openingSort(v) : v.all) p.set('sort', v.sort);
+  if (v.category && v.with) p.set('with', String(v.with));
+  if (v.code) p.set('code', String(v.code));
+  return p.toString();
+}
+
+/** Whether a view lists funds. The start and a kind of fund only offer choices: no ranking there. */
+export const isList = (v: OpenView) => !!(v.category || v.q || v.all);
+
+/** What each category holds, in one line. SEBI's names, so they match AMFI's lists. */
+const CATEGORY_NOTES: Record<string, string> = {
+  'Contra': 'Buys companies most investors are avoiding, hoping opinion turns.',
+  'Dividend Yield': 'Holds companies that pay out a good part of their profit.',
+  'ELSS (Tax Saver)': 'Shares of all sizes, locked in for three years, with a tax deduction in the old regime.',
+  'Flexi Cap': 'A manager picks companies of any size.',
+  'Focused': 'A manager picks at most 30 companies, so each one counts for more.',
+  'Large & Mid Cap': 'A blend of the biggest companies and the next size down.',
+  'Large Cap': 'Mostly the 100 biggest companies in India.',
+  'Mid Cap': 'Mostly medium-sized companies: more growth in good years, deeper falls in bad ones.',
+  'Multi Cap': 'Always holds a fair share of large, medium and small companies.',
+  'Sectoral/Thematic': 'Bets on one part of the economy, so it can fall further than the market.',
+  'Small Cap': 'Mostly small companies: the widest swings of the broad share funds.',
+  'Value': 'Looks for companies priced below what their business seems worth.',
+  'Aggressive Hybrid': 'About two-thirds shares or more, the rest bonds.',
+  'Arbitrage': 'Earns small, steady gains from price gaps between two share markets. Behaves like a bond fund.',
+  'Balanced Advantage': 'Moves between shares and bonds by itself as prices change.',
+  'Balanced Hybrid': 'Roughly half shares and half bonds.',
+  'Conservative Hybrid': 'Mostly bonds with a small part in shares.',
+  'Equity Savings': 'Part shares, part arbitrage, part bonds: calmer than a share fund.',
+  'Multi Asset Allocation': 'Holds at least three things, usually shares, bonds and gold.',
+  '10-year Constant Maturity Gilt': 'Government bonds of about ten years: safe from default, but it swings with interest rates.',
+  'Banking and PSU': 'Bonds of banks and government-owned companies.',
+  'Corporate Bond': 'Bonds of companies with the highest credit ratings.',
+  'Credit Risk': 'Lends to weaker companies for a higher rate. Some may not pay back.',
+  'Dynamic Term': 'A manager moves between short and long bonds as interest rates change.',
+  'Floating Rate': 'Bonds whose interest moves with market rates.',
+  'Gilt': 'Government bonds: safe from default, but the value swings with interest rates.',
+  'Liquid': 'Lends for up to about three months. For money you may need any day.',
+  'Long Term': 'Long bonds: the widest swings of the bond funds when interest rates move.',
+  'Medium Term': 'Bonds lent for about three to four years.',
+  'Medium to Long Term': 'Bonds lent for about four to seven years.',
+  'Money Market': 'Lends for up to a year to banks, companies and the government.',
+  'Overnight': 'Lends for a single day at a time: the steadiest kind there is.',
+  'Sectoral Debt': 'Bonds from one part of the economy.',
+  'Short Term': 'Bonds lent for about one to three years.',
+  'Ultra Short Term': 'Lends for about three to six months.',
+  'Ultra Short to Short Term': 'Lends for about six months to a year.',
+  'Index Fund (Debt)': 'Copies a list of bonds, with no manager choosing.',
+  'Index Fund (Equity)': 'Copies a list of companies, with no manager choosing. Compare funds that follow the same index.',
+  'Index Fund (Hybrid)': 'Copies a fixed mix of shares and bonds, with no manager choosing.',
+  'Children\'s': 'Saves for a child, usually locked in for five years or until they turn 18.',
+  'Retirement': 'Saves for retirement, usually locked in for five years or until 60.',
+  'FoF Domestic': 'Holds other Indian funds, including gold and silver ones.',
+  'FoF Overseas': 'Holds funds that invest outside India, so the rupee’s value matters too.',
+};
+
+export function categoryNote(category: string): string | null {
+  if (/^Life Cycle\b/.test(category)) return 'Starts with more shares and moves to bonds as its end date gets closer.';
+  return CATEGORY_NOTES[category] ?? null;
+}
+
+const mid = (values: (number | null | undefined)[]): number | null => {
+  const v = values.filter((x): x is number => x != null).sort((a, b) => a - b);
+  if (!v.length) return null;
+  const i = v.length >> 1;
+  return v.length % 2 ? v[i] : (v[i - 1] + v[i]) / 2;
+};
+
+/** The middle figures of a set of funds: for trackers, whose category mixes different indexes. Needs
+ *  five funds, like the server's own medians; null below that. */
+export function medianOf(funds: Fund[]): Medians | null {
+  if (funds.length < 5) return null;
+  const m = (key: keyof Medians) => mid(funds.map(f => f[key]));
+  return {
+    return_1y: m('return_1y'), return_3y: m('return_3y'), return_5y: m('return_5y'),
+    rolling_3y_beat_pct: m('rolling_3y_beat_pct'), volatility: m('volatility'), max_drawdown: m('max_drawdown'),
+  };
+}
+
+/** A fund's record in one sentence, from the same readings the page shows. Describes, never judges. */
+export function headline(f: Fund, median: Medians | null, need: number): string {
+  if (readAge(f.age_years, need).tone === 'weak') return `Too new to judge: it needs about ${need} years of history.`;
+  if (isTracker(f)) {
+    return f.tracks === 'Gold' || f.tracks === 'Silver'
+      ? `It follows the price of ${f.tracks.toLowerCase()}, so it should move with it, less its cost.`
+      : `It copies ${f.tracks ? `the ${f.tracks}` : 'an index'}, so it should move with it, less its cost.`;
+  }
+  const beat = readConsistency(f.rolling_3y_beat_pct, f.rolling_3y_periods).tone;
+  const fall = readDrawdown(f.max_drawdown, median?.max_drawdown).tone;
+  if (beat === null) return 'There isn’t enough to compare it with similar funds yet.';
+  if (beat === 'good') return fall === 'weak' ? 'Often ahead of similar funds, with deeper falls on the way.' : 'Steady, and ahead of similar funds most of the time.';
+  return beat === 'weak' ? 'Behind similar funds more often than not.' : 'About the same as similar funds.';
+}
+
+export type Measure = 'return_3y' | 'rolling_3y_beat_pct' | 'max_drawdown' | 'volatility';
+
+const SHORT: Record<Measure, Record<Tone, string>> = {
+  return_3y: { good: 'Ahead of the typical fund', fair: 'In line with the typical fund', weak: 'Behind the typical fund' },
+  rolling_3y_beat_pct: { good: 'Ahead most of the time', fair: 'Ahead about as often as behind', weak: 'Behind more often than not' },
+  max_drawdown: { good: 'Shallower than the typical fund', fair: 'About as deep as the typical fund', weak: 'Deeper than the typical fund' },
+  volatility: { good: 'Steadier than the typical fund', fair: 'As bumpy as the typical fund', weak: 'Bumpier than the typical fund' },
+};
+/** A reading's tone in a few words, for beside the figure. The full reading is one tap away. */
+export const inShort = (m: Measure, tone: Tone | null): string | null => (tone ? SHORT[m][tone] : null);
+
+/** Where a figure's scale starts and ends, the healthy stretch on it and the typical fund's tick. */
+export interface Scale { min: number; max: number; low?: number; high?: number; mid?: number; band?: string }
+
+export function scaleOf(m: Measure, value: number, median: number | null | undefined): Scale {
+  if (m === 'rolling_3y_beat_pct') return { min: 0, max: 100, low: 50, high: 100, band: 'Ahead more often than behind', ...(median != null && { mid: median }) };
+  const far = Math.max(Math.abs(value), Math.abs(median ?? 0));
+  if (m === 'max_drawdown') {
+    const min = -niceUp(Math.max(1, far * 1.2));
+    return median != null && median < 0 ? { min, max: 0, low: median, high: 0, mid: median, band: 'Shallower than typical' } : { min, max: 0 };
+  }
+  const max = niceUp(Math.max(1, far * 1.3));
+  if (m === 'volatility') return median != null && median > 0 ? { min: 0, max, low: 0, high: median, mid: median, band: 'Steadier than typical' } : { min: 0, max };
+  const min = Math.min(value, median ?? 0) < 0 ? -max : 0;
+  return median != null ? { min, max, low: median, high: max, mid: median, band: 'Typical or better' } : { min, max };
+}
+
+/** The next round number up: 1, 2, 2.5, 5 or 10 times a power of ten. */
+function niceUp(v: number): number {
+  const p = 10 ** Math.floor(Math.log10(v));
+  return (([1, 2, 2.5, 5, 10].find(s => s * p >= v - 1e-9)) ?? 10) * p;
 }

@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import type { Fund, Pick } from './funds.ts';
 import { categories, directShare, mix, type Risk } from './goals.ts';
 import {
-  allocate, choose, effectiveMix, fullSplitFrom, horizonFor, MIN_POSITION, MIN_SLICE, STOCKS, stockRhythm, yearsFor,
+  allocate, apportion, basket, choose, effectiveMix, fullSplitFrom, horizonFor, MIN_POSITION, MIN_SLICE, planSentence, roughly,
+  STOCKS, stockRhythm, yearsFor,
   type Mode, type Slice, type Split,
 } from './invest.ts';
 import { MIN_POSITION as PROFILE_MIN_POSITION } from './profile.ts';
@@ -125,4 +126,36 @@ test('the first fund whose minimum the part meets', () => {
 test('horizons and years', () => {
   assert.deepEqual(['3m', '1y', '3y', '5y'].map(h => yearsFor(h as never)), [1, 1, 3, 7]);
   assert.deepEqual([0, 1, 4, 5, 20].map(horizonFor), ['3m', '1y', '3y', '5y', '5y']);
+});
+
+test('parts shared out in steps add up to the total', () => {
+  assert.deepEqual(apportion([0.55, 0.35, 0.1], 22_500, 100), [12_400, 7_900, 2_200]);
+  assert.deepEqual(apportion([1, 1, 1], 100), [34, 33, 33]);
+  assert.deepEqual(apportion([0, 0], 100), [0, 0]);
+  assert.deepEqual(apportion([3, 1], 1_050, 100), [850, 200]);
+  for (const total of [100, 700, 12_300]) assert.equal(apportion([0.7, 0.25, 0.05], total, 100).reduce((a, v) => a + v, 0), total);
+});
+
+test('an estimate is given to three figures', () => {
+  assert.deepEqual([0, 107.3, 148_731, 1_234_567].map(roughly), [0, 107, 149_000, 1_230_000]);
+});
+
+test('the plan in a sentence: debts, then the emergency fund, then what is invested', () => {
+  const money = (v: number) => `₹${v}`;
+  const at = (amount: number, emergencyGap: number, mode: Mode = 'once', years = 10) => ({ mode, slices: allocate({ ...split(mode, years, 'moderate'), amount, emergencyGap }).slices });
+  assert.equal(planSentence(at(100_000, 0), money), 'Invest ₹100000: ₹70000 in shares, ₹25000 in bonds and ₹5000 in gold.');
+  assert.equal(planSentence(at(100_000, 60_000), money), 'Put ₹60000 aside for emergencies first, and invest ₹40000.');
+  assert.equal(planSentence(at(10_000, 60_000, 'monthly'), money), 'Put ₹5000 a month aside for emergencies first, and invest ₹5000 a month.');
+  assert.equal(planSentence(at(100_000, 0, 'once', 1), money), 'Invest all ₹100000 in bonds.');
+  assert.match(planSentence(at(100_000, 200_000), money), /^All of this goes to your emergency fund/);
+  assert.equal(planSentence({ ...at(100_000, 60_000), owes: true }, money), 'Pay off your card or loan first. After that, put ₹60000 aside for emergencies first, and invest ₹40000.');
+});
+
+test('a basket holds whole shares only, and shares, charges and cash left add up to the budget', () => {
+  const fee = (v: number) => v * 0.0012;
+  const b = basket([{ price: 100, shares: 100 }, { price: 3_333, shares: 3 }, { price: 25_000, shares: 0 }], 20_000, fee);
+  assert.deepEqual(b.shares, [99, 3, 0]); // 100 shares would leave nothing for the charges
+  assert.ok(b.left >= 0);
+  assert.ok(Math.abs(b.cost + b.fees + b.left - 20_000) < 1e-6);
+  assert.deepEqual(basket([{ price: 50_000, shares: 0 }], 10_000, fee), { shares: [0], cost: 0, fees: 0, left: 10_000 });
 });

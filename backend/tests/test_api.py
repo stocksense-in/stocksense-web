@@ -200,3 +200,15 @@ def test_after_the_switch_promoter_is_not_applicable(market):
     score = c.get("/stocks/TCS").json()["score"]
     assert score["not_applicable"] == ["Promoter holding"] and score["missing"] == []
     assert score["coverage_note"] == NOT_APPLICABLE_NOTE
+
+
+def test_a_price_carries_its_own_date_not_the_fundamentals_date():
+    from conftest import PRICES, ROWS
+    from stocksense.market import MarketData
+
+    newer = {"symbol": "INFY", "price": 1098.9, "change_pct": 0.3, "updated_at": "2026-10-15T10:00:00"}
+    m = MarketData(rows=ROWS, price_rows=[*PRICES, newer])
+    assert (m.stock("INFY").price, m.stock("INFY").price_at) == (1098.9, "2026-10-15T10:00:00")
+    assert m.stock("INFY").updated_at == "2026-10-14T00:00:00"
+    assert m.stock("SBIN").price_at == "2026-10-14T00:00:00"  # no quote: the price came with the fundamentals
+    assert m.stock("NOPRICE").price_at is None
