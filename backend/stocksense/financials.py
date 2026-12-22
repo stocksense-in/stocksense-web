@@ -173,6 +173,6 @@ def write(lake, output: Path = OUTPUT, earnings_output: Path | None = None) -> d
 def write_earnings(lake, results: pd.DataFrame, output: Path = earnings.OUTPUT) -> dict:
     actions = None
     if "corporate_actions" in set(lake.datasets()):
-        actions = lake.query("select symbol, ex_date, kind, multiplier from corporate_actions "
+        actions = lake.query("select symbol, ex_date, kind, multiplier, face_value from corporate_actions "
                              "where kind in ('split', 'bonus', 'restructuring')")
     return earnings.write(build_earnings(results, actions), date.today(), output)

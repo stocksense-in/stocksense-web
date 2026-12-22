@@ -113,6 +113,23 @@ def test_nothing_else_in_the_row_changes_and_the_input_is_left_alone():
     assert {k: out[k] for k in kept} == {k: before[k] for k in kept}
 
 
+def test_a_market_value_that_missed_a_bonus_is_put_right():
+    lic = {**filed(profit=62_096.0, shares=(1265.0,), sound=False), "changes": [2.0]}
+    shown = row("LICI", pe=8.0, cap=259_641.0, price=410.5)
+    got = earnings.settle([shown], {"companies": {"LICI": lic}}, TODAY, rescore=False)[0]
+    assert got["market_cap"] == round(410.5 * 1265) and got["pe_from"] == "filings" and got["pe_ratio"] == pytest.approx(8.36, abs=0.01)
+    assert shown["market_cap"] == 259_641.0
+
+
+def test_a_market_value_is_left_alone_without_a_change_of_exactly_that_size():
+    r = row(cap=2000.0, price=200.0)  # 10 crore shares
+    assert earnings.true_value(r, {**filed(shares=(10.0,)), "changes": [2.0]}) is None          # already right
+    assert earnings.true_value(r, {**filed(shares=(10.0, 20.0)), "changes": [2.0]}) is None     # one of the two counts makes it
+    assert earnings.true_value(r, {**filed(shares=(30.0,)), "changes": [2.0]}) is None          # some other gap: a slip in the filing?
+    assert earnings.true_value(r, filed(shares=(20.0,))) is None                                # no split or bonus
+    assert earnings.true_value(r, {**filed(shares=(100.0,)), "changes": [2.0, 10.0]}) == 20000  # it missed the last two
+
+
 def test_a_part_of_the_market_keeps_its_scores_and_settled_rows_stay_settled():
     rows = [row(pe=70.0, composite_score=61)]
     once = earnings.settle(rows, {"companies": {"ACME": filed()}}, TODAY, rescore=False)
@@ -201,3 +218,10 @@ def test_screener_leaves_companies_without_a_pe_out_of_the_filter_and_last(clien
     assert {r["symbol"] for r in rows[-2:]} == {"ACME", "P2"}
     under = client.get("/stocks?max_pe=25&page_size=100").json()["results"]
     assert {r["symbol"] for r in under} == {"P1"}
+
+
+def test_an_insurers_shares_use_the_face_value_given_with_its_bonus():
+    q = pd.DataFrame({"face_value": [None, None], "paid_up_capital": [6325.0, 12650.0]})
+    acts = pd.DataFrame({"kind": ["bonus"], "when": [date(2026, 5, 29)], "face_value": [10.0], "multiplier": [2.0]})
+    assert list(earnings._shares(q, acts)) == [632.5, 1265.0]
+    assert earnings._shares(q).isna().all()
