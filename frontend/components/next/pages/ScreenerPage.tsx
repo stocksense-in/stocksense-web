@@ -132,8 +132,6 @@ function FilterSheet({ open, start, sectors, onClose, onShow }: { open: boolean;
   );
 }
 
-const SHORT = 6; // chips shown before "more"
-
 function Results({ heading, screen, chosen, page, typical, sectorLabel, notes, onSave }: {
   heading: React.RefObject<HTMLHeadingElement | null>; screen: Screen; chosen: boolean; page: number; typical: ReturnType<typeof useTypical>;
   sectorLabel: (code: string) => string; notes: string[]; onSave: () => void;
@@ -146,7 +144,8 @@ function Results({ heading, screen, chosen, page, typical, sectorLabel, notes, o
 
   const { filters: f } = screen;
   const chips = filterChips(f, sectorLabel);
-  const shownChips = allChips ? chips : chips.slice(0, SHORT);
+  const room = wide ? 6 : 4; // about two rows
+  const shownChips = allChips ? chips : chips.slice(0, room);
   const largest = !chips.length && screen.sort === 'market_cap' && !screen.order;
   const title = largest ? 'Largest companies' : loading ? 'Counting…' : data ? companies(data.total) : 'Companies';
   const numeric = f.min_score || f.max_pe || f.min_roe || f.max_de;
@@ -190,7 +189,7 @@ function Results({ heading, screen, chosen, page, typical, sectorLabel, notes, o
           {shownChips.map(c => (
             <Chip key={c.key} ref={el => { if (el) buttons.current.set(c.key, el); else buttons.current.delete(c.key); }} aria-label={`Remove filter: ${c.label}`} onClick={() => drop(c.key)}>{c.label}<Icon name="close" size={14} /></Chip>
           ))}
-          {chips.length > SHORT ? <Button size="sm" variant="quiet" aria-expanded={allChips} onClick={() => setAllChips(a => !a)}>{allChips ? 'Fewer' : `+${chips.length - SHORT} more`}</Button> : null}
+          {chips.length > room ? <Button size="sm" variant="quiet" aria-expanded={allChips} onClick={() => setAllChips(a => !a)}>{allChips ? 'Fewer' : `+${chips.length - room} more`}</Button> : null}
           <Button size="sm" variant="quiet" onClick={() => { heading.current?.focus({ preventScroll: true }); visit({ filters: EMPTY, sort: 'score' }); }}>Clear all</Button>
         </div>
       ) : null}

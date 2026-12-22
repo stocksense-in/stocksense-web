@@ -37,7 +37,8 @@ export function PremiumPage() {
     // Focus goes back to "Change". The first time, the button that opened the form has gone: go to the list.
     setTimeout(() => { if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true }); });
   };
-  const names = p?.sectors.map(c => sectors?.find(s => s.code === c)?.label ?? c) ?? [];
+  // Until the sectors' names are here, say how many rather than show their codes.
+  const names = !p?.sectors.length ? [] : sectors ? p.sectors.map(c => sectors.find(s => s.code === c)?.label ?? c) : [`${p.sectors.length} ${p.sectors.length === 1 ? 'sector' : 'sectors'}`];
   const line = p && profileLine(p, RULES[p.risk].label, HORIZONS.find(h => h.id === p.horizon)!.label.toLowerCase(), names);
 
   return (
