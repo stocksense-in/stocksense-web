@@ -1,0 +1,285 @@
+'use client';
+// "I have ₹X. What should I do with it?" Five questions, then the amount split into parts that add up to
+// it, each with what it goes into and why. The rules are in lib/invest.ts, lib/goals.ts, lib/funds.ts and
+// lib/profile.ts. On phones the questions come one at a time and the plan after them; both are always in the
+// page, and invest.css shows the one that is wanted.
+import Link from 'next/link';
+import { useRef, useState, type ReactNode } from 'react';
+import { aimFor, categories, directShare, futureCost, futureValue, INFLATION, LOWER_BY, MAX_GOALS, mix, mixRate, RATES, savePlan, type PlanToSave } from '@/lib/goals';
+import { useGoals } from '@/lib/goalsStore';
+import { inWords } from '@/lib/inr';
+import { allocate, apportion, effectiveMix, EMERGENCY_MONTHS, fullSplitFrom, horizonFor, MIN_SLICE, planSentence, roughly, yearsFor, type Asset, type Mode } from '@/lib/invest';
+import { PATHS } from '@/lib/nav';
+import { defaultProfile, RULES, type Risk } from '@/lib/profile';
+import { useProfile } from '@/lib/profileStore';
+import type { OnNav } from '../NextApp';
+import { PageHeader } from '../shell/Shell';
+import { Chip } from '../ui/Badge';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
+import { Dialog } from '../ui/Dialog';
+import { Disclosure } from '../ui/Disclosure';
+import { RupeeInput } from '../ui/Field';
+import { Icon } from '../ui/Icon';
+import { Segmented } from '../ui/Tabs';
+import { toast } from '../ui/Toast';
+import { InfoTip } from '../ui/Tooltip';
+import { StockSheet } from './invest/StockSheet';
+import { FundSheet } from './plan/FundSheet';
+import { ASSET, Choice, kindName, percent, RISK_CHOICES, RISK_QUESTION, rupees, SplitList, useSettled, YearsField, yearsText, type Part } from './plan/parts';
+import './invest.css';
+
+const PRESETS: Record<Mode, number[]> = { once: [25_000, 100_000, 500_000], monthly: [1_000, 5_000, 10_000, 25_000] };
+const STEPS = 5;
+const LEAST = 100, MOST = 1e11;
+
+interface Form {
+  step: number; view?: 'ask' | 'plan';
+  mode?: Mode; amount?: number; years?: number; ready?: boolean; expenses?: number; setAside?: number; owes?: boolean;
+}
+// Kept while the site is open, so that reading about a fund and coming back doesn't lose the answers.
+let kept: Form = { step: 1 };
+const keep = (patch: Partial<Form>): Form => (kept = { ...kept, ...patch });
+
+const yesNo = (v: boolean | undefined) => (v === undefined ? undefined : v ? 'yes' : 'no');
+
+export function InvestPage({ onNav }: { onNav: OnNav }) {
+  const { profile, update: setProfile } = useProfile();
+  const { state: goals, current: currentGoals, update: setGoals } = useGoals();
+  const [form, setForm] = useState<Form>(() => kept);
+  const [badAmount, setBadAmount] = useState(false);
+  const [sheet, setSheet] = useState<Asset | null>(null);
+  const [saving, setSaving] = useState(false);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const set = (patch: Partial<Form>) => setForm(keep(patch));
+
+  // ── answers ──
+  const fund = goals?.goals.find(g => g.kind === 'emergency');
+  const mode: Mode = form.mode ?? 'once';
+  const amount = form.amount ?? (mode === 'once' ? Math.floor(profile?.capital ?? 100_000) : 10_000);
+  const years = form.years ?? (profile ? yearsFor(profile.horizon) : 7);
+  const risk: Risk = profile?.risk ?? 'moderate';
+  const ready = form.ready ?? (fund ? fund.saved >= fund.target : undefined);
+  const expenses = form.expenses ?? (fund ? Math.round(fund.target / EMERGENCY_MONTHS) : 30_000);
+  const setAside = form.setAside ?? fund?.saved ?? 0;
+  const gap = ready === false ? Math.max(0, EMERGENCY_MONTHS * expenses - setAside) : 0;
+  const view = form.view ?? (profile ? 'plan' : 'ask');
+
+  // A first profile takes its time and amount from the answers here, so that choosing a risk doesn't move them.
+  const setRisk = (r: Risk) => {
+    if (!profile) set({ years, amount });
+    setProfile(profile ? { ...profile, risk: r } : { ...defaultProfile(), risk: r, horizon: horizonFor(years), ...(mode === 'once' ? { capital: amount } : {}) });
+  };
+
+  // ── the plan ──
+  const target = mix(years, risk);
+  const kinds = categories(years, risk);
+  const base = { mode, mix: target, kinds, amount, emergencyGap: gap };
+  const funds = allocate({ ...base, stocksShare: 0 });
+  const toInvest = amount - (funds.slices.find(s => s.asset === 'emergency')?.amount ?? 0);
+  const share = directShare(years, risk, mode === 'once' ? toInvest * target.equity : 0, mode === 'monthly' ? toInvest * target.equity : 0);
+  const { slices, emergencyMonths } = share > 0 ? allocate({ ...base, stocksShare: share }) : funds;
+  const sumOf = (a: Asset) => slices.filter(s => s.asset === a).reduce((x, s) => x + s.amount, 0);
+  const emergency = sumOf('emergency');
+  const invested = amount - emergency;
+  const assets = (['emergency', 'equity', 'debt', 'gold', 'stocks'] as const).filter(a => sumOf(a) > 0);
+  const pcts = apportion(assets.map(sumOf), 100);
+  const parts: Part[] = assets.map((asset, i) => {
+    const of = slices.filter(s => s.asset === asset);
+    return { asset, amount: sumOf(asset), pct: pcts[i], sub: asset === 'stocks' ? 'Optional' : of.length === 1 ? kindName(of[0].kind) : `${of.length} kinds of fund` };
+  });
+  const held = effectiveMix(slices.filter(s => s.asset !== 'emergency'));
+  const shifted = invested > 0 && Math.abs(held.equity - target.equity) >= 0.05;
+  const per = mode === 'monthly' ? ' a month' : '';
+  const grow = (lowerBy: number) => futureValue(mode === 'monthly' ? amount : 0, years, mixRate(effectiveMix(slices), lowerBy), mode === 'once' ? amount : 0);
+  const putIn = mode === 'monthly' ? amount * 12 * years : amount;
+  const sentence = planSentence({ mode, slices, owes: form.owes }, rupees);
+  const said = useSettled(sentence);
+
+  // ── moving between questions, and to the plan ──
+  const focusOn = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus());
+  const goTo = (step: number) => { set({ step, view: 'ask' }); focusOn(`q${step}`); };
+  const showPlan = () => { set({ view: 'plan', step: 1 }); focusOn('plan-title'); };
+  const answered = [true, true, profile !== null, ready !== undefined, form.owes !== undefined][form.step - 1];
+  const next = () => {
+    if (badAmount && form.step === 1) return;
+    if (form.step < STEPS) goTo(form.step + 1); else showPlan();
+  };
+  // Only while questions come one at a time; on a wide screen every answer applies at once.
+  const stepping = () => !!nextButton.current?.getClientRects().length;
+  const moveOn = () => { if (stepping()) next(); };
+  const cameFromPlan = form.step === 1 && (profile !== null && ready !== undefined && form.owes !== undefined);
+
+  return (
+    <>
+      <PageHeader title="An amount" />
+      <div className="iv" data-view={view} data-step={form.step}>
+        <form className="iv-ask" onSubmit={e => { e.preventDefault(); if (stepping() && answered) next(); }}>
+          <div className="iv-progress"><p role="status">{view === 'ask' ? `Step ${form.step} of ${STEPS}` : ''}</p><span aria-hidden="true">{Array.from({ length: STEPS }, (_, i) => <i key={i} data-on={i < form.step || undefined} />)}</span></div>
+          <Card as="div" className="iv-questions">
+            <h2 className="iv-wide">Your answers</h2>
+            <Question n={1} title={mode === 'once' ? 'How much do you have?' : 'How much can you invest a month?'}>
+              <Segmented label="One time or every month" value={mode} onChange={m => { set({ mode: m, amount: undefined }); setBadAmount(false); }}
+                options={[{ id: 'once', label: 'One time' }, { id: 'monthly', label: 'Every month' }]} />
+              <RupeeInput key={mode} label={mode === 'once' ? 'Amount' : 'Amount each month'} min={LEAST} max={MOST} value={badAmount ? null : amount}
+                error={badAmount ? 'Enter an amount, such as 50,000 or 1.5 lakh.' : null}
+                onChange={v => { if (v && v > 0) { setBadAmount(false); set({ amount: Math.min(MOST, Math.max(1, Math.floor(v))) }); } else setBadAmount(true); }} />
+              <div className="nx-row nx-wrap iv-presets">
+                {PRESETS[mode].map(v => <Chip key={v} pressed={!badAmount && v === amount} onClick={() => { setBadAmount(false); set({ amount: v }); }}>₹{v < 100_000 ? v.toLocaleString('en-IN') : inWords(v)}</Chip>)}
+              </div>
+            </Question>
+            <Question n={2} title="When might you need it?">
+              <YearsField label="Years from now" value={years} max={40} onChange={v => set({ years: v })}
+                hint={years < 3 ? 'Too soon for shares. They can fall by a third and take years to recover.' : undefined} />
+            </Question>
+            <Question n={3} title={RISK_QUESTION}>
+              <Choice labelledBy="q3" options={RISK_CHOICES} value={profile?.risk} onChange={setRisk} onPick={moveOn} />
+              <p className="nx-hint">Saved to your profile.</p>
+            </Question>
+            <Question n={4} title="Do you have six months of expenses you could reach in a day?">
+              <Choice labelledBy="q4" options={[{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'Not yet' }]} value={yesNo(ready)}
+                onChange={v => set({ ready: v === 'yes' })} onPick={v => { if (v === 'yes') moveOn(); }} />
+              {ready === false ? (
+                <div className="iv-pair">
+                  <RupeeInput label="You spend a month" min={LEAST} max={MOST} value={expenses} onChange={v => { if (v && v > 0) set({ expenses: v }); }} />
+                  <RupeeInput label="Set aside so far" max={MOST} value={setAside} onChange={v => set({ setAside: v ?? 0 })} />
+                </div>
+              ) : null}
+            </Question>
+            <Question n={5} title="Do you owe anything on a credit card or personal loan?">
+              <Choice labelledBy="q5" options={[{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }]} value={yesNo(form.owes)}
+                onChange={v => set({ owes: v === 'yes' })} onPick={() => { if (stepping()) showPlan(); }} />
+            </Question>
+          </Card>
+          <div className="pl-action">
+            {form.step > 1 ? <Button onClick={() => goTo(form.step - 1)}>Back</Button> : cameFromPlan ? <Button onClick={showPlan}>Back to my plan</Button> : null}
+            <button ref={nextButton} type="submit" className="nx-btn nx-btn-primary" disabled={!answered || (form.step === 1 && badAmount)}>{form.step === STEPS ? 'See my plan' : 'Next'}</button>
+          </div>
+        </form>
+
+        <div className="iv-plan nx-stack">
+          <div className="iv-recap">
+            <p>{rupees(amount)}{mode === 'once' ? ' once' : ' a month'}, for {yearsText(years)}, {RULES[risk].label.toLowerCase()}</p>
+            <Button size="sm" onClick={() => goTo(1)}>Change answers</Button>
+          </div>
+          {form.owes ? (
+            <Card tone="alert" aria-labelledby="debt-first">
+              <h2 id="debt-first" className="iv-first">Pay off your card or loan first</h2>
+              <p>Clear this first. Cards often charge 36–42% a year; no investment reliably earns that.</p>
+            </Card>
+          ) : null}
+          <Card aria-labelledby="plan-title">
+            <h2 id="plan-title" tabIndex={-1} className="iv-title">{form.owes ? 'After that: your plan for ' : 'Your plan for '}{rupees(amount)}{per}</h2>
+            {badAmount ? <p className="pl-heed">Enter an amount to update the plan.</p> : null}
+            {ready === undefined ? <Ask onAnswer={() => goTo(4)}>Answer the emergency question: it changes this plan.</Ask>
+              : form.owes === undefined ? <Ask onAnswer={() => goTo(5)}>Answer the card and loan question: clearing one comes before this plan.</Ask> : null}
+            <div className="iv-body" data-stale={badAmount || undefined}>
+              <p className="iv-sentence">{sentence}</p>
+              {profile === null ? <p className="nx-note iv-assumed">This assumes you’d wait out a fall. Answer that question to fit it to you.</p> : null}
+              {emergencyMonths !== null ? <p className="nx-prose iv-assumed">Your emergency fund is full in about {emergencyMonths} month{emergencyMonths === 1 ? '' : 's'}.{invested > 0 ? ` Then all ${rupees(amount)} a month follows the rest of the plan.` : ' Then you can start investing.'}</p> : null}
+              <SplitList parts={parts} onOpen={setSheet} />
+              {shifted ? (
+                <p className="nx-note">For {yearsText(years)} we’d aim for {percent(target.equity)} in shares. This plan has {percent(held.equity)}, because very small parts aren’t worth a fund of their own. {mode === 'once' ? 'With' : 'From'} about {rupees(fullSplitFrom({ mode, mix: target, kinds, stocksShare: share }))}{per} to invest, every part stands alone.</p>
+              ) : null}
+              {invested > 0 ? (
+                <div className="iv-grow">
+                  <h3>In {yearsText(years)} this could be
+                    <InfoTip term="How we estimate growth">The higher figure assumes shares grow {percent(RATES.equity)} a year, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. The lower one takes {Math.round(LOWER_BY * 100)} points off each. Before tax. Prices rise too: the higher figure would buy what {rupees(roughly(grow(0) / futureCost(1, years)))} buys today.</InfoTip>
+                  </h3>
+                  <p className="iv-range"><span className="nx-num">{rupees(roughly(grow(LOWER_BY)))}</span> to <span className="nx-num">{rupees(roughly(grow(0)))}</span></p>
+                  <p className="nx-note">You’d have put in {rupees(putIn)}. Not a promise: it can also fall.</p>
+                </div>
+              ) : null}
+            </div>
+            <div className="pl-action iv-save"><Button variant="primary" disabled={badAmount} onClick={() => setSaving(true)}>Save this plan</Button></div>
+          </Card>
+          <Card>
+            <Disclosure summary="What to do next"><NextSteps mode={mode} /></Disclosure>
+            <Disclosure summary="How this works"><HowItWorks mode={mode} /></Disclosure>
+          </Card>
+        </div>
+      </div>
+      <p className="nx-sr" role="status">{said}</p>
+
+      <FundSheet open={sheet !== null && sheet !== 'stocks'} onClose={() => setSheet(null)} title={sheet ? ASSET[sheet].name : ''} mode={mode} parts={slices.filter(s => s.asset === sheet)} />
+      <StockSheet open={sheet === 'stocks'} onClose={() => setSheet(null)} amount={sumOf('stocks')} mode={mode} risk={risk} years={years} sectors={profile?.sectors ?? []} />
+      <SaveDialog open={saving} onClose={() => setSaving(false)} aim={aimFor(mode === 'once' ? invested : 0, mode === 'monthly' ? invested : 0, years, risk)} years={years}
+        plan={{
+          emergency: gap > 0 ? { target: EMERGENCY_MONTHS * expenses, saved: setAside + (mode === 'once' ? emergency : 0), years: Math.max(1, Math.ceil((emergencyMonths ?? 0) / 12)) } : undefined,
+          invested: invested > 0 ? { target: 0, saved: mode === 'once' ? invested : 0, years } : undefined,
+          budget: mode === 'monthly' ? amount : undefined,
+        }}
+        onSave={p => {
+          const done = savePlan(currentGoals(), p);
+          if (!done) return false;
+          setGoals(done.state);
+          toast('Plan saved in this browser');
+          onNav('goals', `?goal=${done.id}`);
+          return true;
+        }} />
+    </>
+  );
+}
+
+function Question({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return <section className="iv-q" data-n={n} aria-labelledby={`q${n}`}><h3 id={`q${n}`} tabIndex={-1}>{title}</h3>{children}</section>;
+}
+
+function Ask({ children, onAnswer }: { children: ReactNode; onAnswer: () => void }) {
+  return <p className="pl-heed"><Icon name="alert" size={18} /><span>{children} <button type="button" className="nx-text-link" onClick={onAnswer}>Answer it</button></span></p>;
+}
+
+/** Says exactly what will be kept, with the target open to change. */
+function SaveDialog({ open, onClose, plan, aim, years, onSave }: {
+  open: boolean; onClose: () => void; plan: PlanToSave; aim: number; years: number; onSave: (p: PlanToSave) => boolean;
+}) {
+  const [typed, setTyped] = useState<number | null | undefined>(undefined);
+  const [full, setFull] = useState(false);
+  const target = typed === undefined ? aim : typed;
+  const close = () => { setTyped(undefined); setFull(false); onClose(); };
+  const { emergency: e, invested: i } = plan;
+  const save = () => {
+    if (i && !target) return;
+    if (onSave({ ...plan, invested: i && { ...i, target: target ?? 0 } })) close(); else setFull(true);
+  };
+  return (
+    <Dialog open={open} onClose={close} title="Save this plan" foot={<><Button onClick={close}>Cancel</Button><Button variant="primary" onClick={save} disabled={!!i && !target}>Save</Button></>}>
+      <div className="nx-stack">
+        <p className="nx-prose">It’s kept as {e && i ? 'two goals' : 'a goal'} in this browser, where you can see what to put in each month. No money moves.</p>
+        {e ? <p><strong>Emergency fund.</strong> {rupees(e.saved)} saved of {rupees(e.target)}.</p> : null}
+        {i ? (
+          <>
+            <p><strong>Grow wealth.</strong> {i.saved ? `${rupees(i.saved)} saved, for ${yearsText(years)}.` : `A little each month, for ${yearsText(years)}.`}</p>
+            <RupeeInput label="Aim for, in today’s money" value={target} onChange={setTyped} max={MOST} error={target ? null : 'Enter what you want to reach.'}
+              hint={typed === undefined ? 'What this plan would buy at today’s prices, if returns match our estimate. Change it if you have a figure in mind.' : undefined} />
+          </>
+        ) : null}
+        {full ? <p className="nx-error" role="alert"><Icon name="alert" size={16} />There’s no room for this: we keep up to {MAX_GOALS} goals. Remove one on the A goal page to add another.</p> : null}
+      </div>
+    </Dialog>
+  );
+}
+
+function NextSteps({ mode }: { mode: Mode }) {
+  return (
+    <ol className="pl-steps">
+      <li>Finish KYC once, with your PAN and bank account. It covers every fund house.</li>
+      <li>Choose the <strong>direct</strong> plan of each fund: same fund, lower cost.</li>
+      <li>{mode === 'monthly' ? 'Set the SIP for just after payday.' : 'If a fall would worry you, spread it over 6–12 months.'}</li>
+      <li><Link className="nx-text-link" href={PATHS.paper}>Practise any share buys</Link> first.</li>
+      <li>Look again once a year. If one part has grown far ahead, move some back to this split.</li>
+    </ol>
+  );
+}
+
+function HowItWorks({ mode }: { mode: Mode }) {
+  return (
+    <>
+      <p><strong>What comes first.</strong> Costly debt, then {EMERGENCY_MONTHS} months of expenses, then investing. {mode === 'monthly' ? 'Until the emergency fund is full, half of each month goes to it.' : ''}</p>
+      <p><strong>The split.</strong> More years and more comfort with falls mean more in shares. Money needed within three years stays out of them. The index fund gets the largest share, small companies the smallest.</p>
+      <p><strong>Small parts.</strong> A part under {rupees(MIN_SLICE[mode])}{mode === 'monthly' ? ' a month' : ''} joins a related one, and parts are rounded to ₹100. They always add up to your amount.</p>
+      <p><strong>Growth.</strong> The rates are rough long-run figures, not forecasts, before tax and fund costs. Prices are taken to rise {percent(INFLATION)} a year.</p>
+      <p>Everyone with the same answers sees the same plan. New to this? <Link className="nx-text-link" href={PATHS.course}>Start the course</Link>, or <Link className="nx-text-link" href={PATHS.goals}>plan for a goal</Link>.</p>
+    </>
+  );
+}
