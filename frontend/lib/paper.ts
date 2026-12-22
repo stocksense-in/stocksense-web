@@ -54,6 +54,7 @@ export interface Applied {
   part: number;         // the part of a share that was paid in cash instead
   dividend: number | null; // ₹ a share
   cash: number;         // ₹ that came: the dividend, and the part share
+  bonus?: number;       // the bonus part of `shares`: 2 for 1:1, 1 for a split alone. Tax tells the two apart; not saved before Dec 2026
 }
 
 /** Units of one mutual fund. `nav` is the newest value of one unit seen, and `navDate` its day: a fund has one
@@ -82,6 +83,7 @@ export interface FundTrade {
   amount: number;       // ₹ out of cash (BUY, stamp duty included) or into it (SELL)
   charges: number;
   pnl: number | null;   // SELL only: after stamp duty
+  category?: string | null; // SELL only, for its tax once none is held
 }
 
 export interface Portfolio {
@@ -284,7 +286,7 @@ export function sellFund(p: Portfolio, code: number, units: number, now: Date): 
   const funds = all ? p.funds!.filter(f => f.code !== code)
     : p.funds!.map(f => (f.code === code ? { ...f, units: r6(f.units - sold), cost: r2(f.cost - cost), buyCharges: r2(f.buyCharges - stamp) } : f));
   const { trade, rest } = logFund(p, {
-    at: now.toISOString(), code, name: held.name, side: 'SELL', units: sold, nav: held.nav, navDate: held.navDate, amount, charges: 0, pnl: r2(amount - cost - stamp),
+    at: now.toISOString(), code, name: held.name, side: 'SELL', units: sold, nav: held.nav, navDate: held.navDate, amount, charges: 0, pnl: r2(amount - cost - stamp), category: held.category,
   });
   return { ok: true, trade, portfolio: { ...p, cash: r2(p.cash + amount), funds, ...rest } };
 }
@@ -356,6 +358,15 @@ export function dayOf(at: string | null | undefined): string | null {
 /** The day whose price a trade used. Older trades didn't keep it: before 15:30 the last close was an earlier day's. */
 const tradeDay = (t: Trade) => t.priceDay ?? new Date(Date.parse(t.at) + (IST - 15.5 * 3600) * 1000).toISOString().slice(0, 10);
 
+/** How many shares each one became through a bonus, leaving out any split the same day; undefined when the words don't say. */
+export function bonusPart(a: Pick<ShareAction, 'shares' | 'subject'>): number | undefined {
+  if (!a.shares) return undefined;
+  if (!/bonus/i.test(a.subject)) return 1;
+  if (!/split|sub-?\s?division/i.test(a.subject)) return a.shares;
+  const m = /bonus\D{0,20}(\d+)\s*:\s*(\d+)/i.exec(a.subject);
+  return m && Number(m[2]) > 0 ? 1 + Number(m[1]) / Number(m[2]) : undefined;
+}
+
 /** Gives each holding what its ex-dates gave a real holder, once the price shown is from that day or later: a price
  *  that has halved for a bonus is only right with twice the shares. `unsure` are holdings whose price may have dropped
  *  for a reason that can't be worked out here, so nothing should be sold on it: the ex-dates didn't load (`actions` null
@@ -371,7 +382,11 @@ export function applyActions(p: Portfolio, actions: Record<string, ShareAction[]
     if (!at?.day || !((at.price ?? 0) > 0)) continue;
     for (const a of [...known].sort((x, y) => x.ex_date.localeCompare(y.ex_date))) {
       if (a.ex_date > at.day || a.ex_date < start.openedAt.slice(0, 10)) continue;
-      if (out.applied?.some(x => x.symbol === s && x.exDate === a.ex_date)) continue;
+      const done = out.applied?.find(x => x.symbol === s && x.exDate === a.ex_date), bonus = bonusPart(a);
+      if (done) {
+        if (done.shares && done.bonus === undefined && bonus !== undefined) out = { ...out, applied: out.applied!.map(x => (x === done ? { ...x, bonus } : x)) };
+        continue;
+      }
       const pos = out.positions.find(x => x.symbol === s)!;
       const since = out.trades.filter(t => t.symbol === s && tradeDay(t) >= a.ex_date).reduce((n, t) => n + (t.side === 'BUY' ? t.qty : -t.qty), 0);
       const before = Math.min(pos.qty, pos.qty - since);
@@ -381,7 +396,7 @@ export function applyActions(p: Portfolio, actions: Record<string, ShareAction[]
       const after = before * (a.shares ?? 1), whole = Math.floor(after + 1e-6), part = r6(Math.max(0, after - whole));
       const qty = pos.qty - before + whole;
       const cash = r2(before * (a.dividend ?? 0) + part * (at.price as number));
-      const entry: Applied = { symbol: s, name: pos.name, exDate: a.ex_date, before, shares: a.shares, added: whole - before, part, dividend: a.dividend, cash };
+      const entry: Applied = { symbol: s, name: pos.name, exDate: a.ex_date, before, shares: a.shares, added: whole - before, part, dividend: a.dividend, cash, ...(bonus !== undefined && { bonus }) };
       came.push(entry);
       out = {
         ...out, cash: r2(out.cash + cash), applied: [...(out.applied ?? []), entry],
