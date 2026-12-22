@@ -168,3 +168,15 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   have to guess the price of most due dates.
 - **Not counted:** exit load and tax, which aren't in the data. The order says so.
 - **To undo:** remove the buttons; saved funds do no harm where they aren't shown.
+
+### 21. "What changed" tells owners what happened, and says when nothing did
+- **Chosen:** `/what-changed` and a card on Home list results, changed checks, dividend and bonus dates, stake changes and
+  filings since the last day someone looked, each with what it usually means and whether anything needs doing. Price moves
+  are one line beside NIFTY 50. "Nothing new, and that's normal" is a finished page, not an empty one.
+- **Other options:** a feed of price alerts; a badge with a count; or a new endpoint that works it all out on the server.
+- **Why:** alerts and counts bring people back by worrying them, and worried beginners trade. What is held and what was
+  seen exist only in the browser, and the API already serves the rest, so the server has nothing to add.
+- **Careful with:** a promoter's smaller percentage is not called a sale, because new shares lower it too; a results day
+  that has passed is not called a result until the filing is there; no price move is given a reason.
+- **Limits:** the first 20 companies and 10 funds are checked in full. Stake changes and big trades go back ten trading
+  days, so after a longer break the owners are compared by quarter. A changed check is dated "between then and today".
