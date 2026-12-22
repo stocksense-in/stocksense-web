@@ -57,13 +57,11 @@ address, not a state change, so back and sharing work.
 
 **Drop:** the PRO tag (nothing is paid), the words Engine, Analyser and Scanner, and the section names Core and Intelligence.
 
-### For the foundation session
+### In the code
 
-This differs from the interim menus in `lib/nav.ts` (Markets / Plan / Research / Learn, and Home / Stocks / Funds / Learn / More on phones).
-What changes is data, not components: the groups, `TAB_PAGES`, and a second-row list per group. `PATHS` and `NAV_BLURBS` stand.
-
-**Decided:** the foundation ships its interim menus, with `/invest` in the phone bar ("what do I do with my money" is a first-week question). The five
-destinations replace them in one change to that data, with the first group of new pages. Until then nobody waits, and going back is the same small change.
+`DESTINATIONS` in `lib/nav.ts` holds all of this, and `lib/nav.test.ts` checks every page has exactly one place. The second row and the
+switch between two pages sit under the header (`shell/SubNav.tsx`), so pages don't draw them. Page titles and search names are in `lib/commands.ts`.
+On phones, theme and the way back to the classic look are behind the settings icon in the header.
 
 ## Search
 
