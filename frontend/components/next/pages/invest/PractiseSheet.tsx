@@ -73,6 +73,7 @@ function Sheet({ onClose, slices, mode, answers }: { onClose: () => void } & Pro
   }
   const r = reviewPlan(mine, found, tools);
   const orders = r.orders.length;
+  const nothing = r.failed && !r.loading && !orders;
   const after = (where === 'fresh' ? fresh : cash) - (r.total - r.kept);
   const retry = () => { if (fundsFailed) retryFunds(); if (stocks.failed || stocks.partial) stocks.retry(); };
 
@@ -89,7 +90,7 @@ function Sheet({ onClose, slices, mode, answers }: { onClose: () => void } & Pro
   const title = step === 'done' ? 'Done' : step === 'clear' ? 'Clear your practice portfolio?' : month ? 'Practise one month of this plan' : 'Practise this plan';
   const foot = step === 'done' ? <><Button onClick={onClose}>Back to my plan</Button><ButtonLink variant="primary" href={PATHS.paper}>See it in Practice</ButtonLink></>
     : step === 'clear' ? <><Button onClick={() => setStep('review')}>Keep my portfolio</Button><Button variant="primary" onClick={place}>Clear it and place {count(orders, 'order')}</Button></>
-    : <><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={r.loading || !orders} onClick={() => (wipes ? setStep('clear') : place())}>{r.loading ? 'Getting prices…' : wipes ? 'Next' : `Place ${orders > 1 ? 'all ' : ''}${count(orders, 'practice order')}`}</Button></>;
+    : <><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={r.loading || !orders} onClick={() => (wipes ? setStep('clear') : place())}>{r.loading ? 'Getting prices…' : !orders ? 'Nothing to place' : wipes ? 'Next' : `Place ${orders > 1 ? 'all ' : ''}${count(orders, 'practice order')}`}</Button></>;
 
   return (
     <Dialog open onClose={onClose} title={title} kind="sheet" foot={foot}>
@@ -99,10 +100,11 @@ function Sheet({ onClose, slices, mode, answers }: { onClose: () => void } & Pro
             <div><Virtual /></div>
             <p className="nx-prose">{month ? 'The first month’s orders, placed today' : 'Every part of the plan, placed today'} at real prices. Nothing is bought for real.</p>
             {short ? <Size fresh={fresh} month={month} room={room} cash={cash} portfolio={portfolio} where={where} onPick={w => { setPicked(w); setFailed(null); }} /> : null}
-            {r.failed ? <ErrorState title="Part of this didn’t load" onRetry={retry}>You can try again, or practise the rest: the money for the missing part stays in cash.</ErrorState> : null}
+            {nothing ? <ErrorState title="The funds and prices didn’t load" onRetry={retry}>Practice orders need them. Your plan and your practice portfolio are safe.</ErrorState>
+              : r.failed ? <ErrorState title="Part of this didn’t load" onRetry={retry}>You can try again, or practise the rest: the money for the missing part stays in cash.</ErrorState> : null}
             {failed ? <p className="nx-error" role="alert">{failed}</p> : null}
-            <Lines lines={r.lines} month={month} every={stocks.rhythm?.every ?? 1} />
-            {r.loading ? <SkeletonRows rows={r.lines.length ? 2 : slices.length} what="the funds and prices" /> : (
+            {nothing ? null : <Lines lines={r.lines} month={month} every={stocks.rhythm?.every ?? 1} />}
+            {nothing ? null : r.loading ? <SkeletonRows rows={r.lines.length ? 2 : slices.length} what="the funds and prices" /> : (
               <section>
                 <h3>Where the {rupees(size)} goes</h3>
                 <Facts items={[
