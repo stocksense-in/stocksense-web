@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  addGoal, categories, directShare, emptyState, futureCost, futureValue, mix, mixRate, parse, plan, removeGoal,
-  sipNeeded, updateGoal,
+  addGoal, aimFor, categories, directShare, emptyState, fundInOrder, futureCost, futureValue, MAX_GOALS, mix, mixRate,
+  monthlySip, parse, plan, removeGoal, savePlan, sipNeeded, updateGoal,
 } from './goals.ts';
 
 const close = (a: number, b: number, tol = 1) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
@@ -80,4 +80,37 @@ test('goals can be added, edited within limits, removed, and read back', () => {
   assert.equal(back?.nextId, 3);
   for (const bad of [null, '', '{', '{"version":2,"goals":[]}', '{"version":1}']) assert.equal(parse(bad), null);
   assert.equal(parse('{"version":1,"goals":[{"id":1,"kind":"yacht"}],"nextId":2}')?.goals.length, 0);
+});
+
+test('when money is short, the emergency fund comes first, then the soonest goal, and no more than the budget is used', () => {
+  let s = addGoal(addGoal(addGoal(emptyState(), 'retirement'), 'house'), 'emergency');
+  s = updateGoal(s, 3, { years: 30 }); // first even when it is far off
+  const order = fundInOrder(s.goals, [53_000, 22_500, 20_400], 30_000);
+  assert.deepEqual(order.map(x => [x.goal.kind, x.gets]), [['emergency', 20_400], ['house', 9_600], ['retirement', 0]]);
+  assert.equal(order.reduce((a, x) => a + x.gets, 0), 30_000);
+});
+
+test('a monthly amount is rounded to ₹100 and never disappears', () => {
+  assert.deepEqual([0, 12, 22_449, 22_450].map(monthlySip), [0, 100, 22_400, 22_500]);
+});
+
+test('a plan kept as a goal asks for no more than was put in', () => {
+  for (const years of [1, 4, 7, 20]) for (const risk of ['conservative', 'moderate', 'aggressive'] as const) {
+    const once = savePlan(emptyState(), { invested: { target: aimFor(40_000, 0, years, risk), saved: 40_000, years } });
+    assert.equal(plan(once!.state.goals[0], risk).sip, 0);
+    const sip = savePlan(emptyState(), { invested: { target: aimFor(0, 5_000, years, risk), saved: 0, years }, budget: 5_000 });
+    assert.equal(monthlySip(plan(sip!.state.goals[0], risk).sip), 5_000);
+    assert.equal(sip!.state.monthlyBudget, 5_000);
+  }
+});
+
+test('keeping a plan updates the emergency fund already there, keeps a budget already set, and says when goals are full', () => {
+  const before = { ...addGoal(emptyState(), 'emergency'), monthlyBudget: 9_000 };
+  const kept = savePlan(before, { emergency: { target: 180_000, saved: 60_000, years: 3 }, invested: { target: 50_000, saved: 40_000, years: 7 }, budget: 5_000 })!;
+  assert.deepEqual(kept.state.goals.map(g => [g.kind, g.target, g.saved, g.years]), [['emergency', 180_000, 60_000, 1], ['wealth', 50_000, 40_000, 7]]);
+  assert.equal(kept.id, 2);
+  assert.equal(kept.state.monthlyBudget, 9_000);
+  let full = emptyState();
+  for (let i = 0; i < MAX_GOALS; i++) full = addGoal(full, 'car');
+  assert.equal(savePlan(full, { invested: { target: 1, saved: 1, years: 1 } }), null);
 });
