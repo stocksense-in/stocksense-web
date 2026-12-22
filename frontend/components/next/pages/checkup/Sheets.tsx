@@ -1,0 +1,144 @@
+'use client';
+// What opens from the check-up: one finding, every check, and one holding with its own checks.
+import Link from 'next/link';
+import { useState } from 'react';
+import { fmtCrore, fmtRupees } from '@/lib/api';
+import type { Check } from '@/lib/checklist';
+import { type Finding, fundSplit, type Holding, type Row } from '@/lib/checkup';
+import { companyHref } from '@/lib/company';
+import { rule } from '@/lib/funds';
+import { fmtDate } from '@/lib/mf';
+import { fits, LENDERS, type Profile, reasons, RULES } from '@/lib/profile';
+import { Badge } from '../../ui/Badge';
+import { Button, ButtonLink } from '../../ui/Button';
+import { Icon } from '../../ui/Icon';
+import { Meter } from '../../ui/Meter';
+import { Facts } from '../../ui/Stat';
+import { ErrorState, SkeletonRows } from '../../ui/State';
+import { Gain, isVirtual, LevelMark, rupees, share, Virtual } from './shared';
+import type { Checks } from './useChecks';
+
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+export function FindingBody({ f, onHolding }: { f: Finding; onHolding: (id: number) => void }) {
+  return (
+    <div className="nx-stack cu-sheet">
+      <p>{f.level === 'ok' ? <Badge icon="check">Within range</Badge> : <Badge tone="alert" icon="alert">{f.level === 'high' ? 'Look at this first' : 'Worth a look'}</Badge>}</p>
+      <p>{f.reason}</p>
+      {f.scale ? <Meter label={f.title} value={f.scale.value} min={0} max={f.scale.max} low={f.scale.low} high={f.scale.high} format={pct} band="Comfortable" /> : null}
+      <section><h3>The range, and why</h3><p>{f.range}</p></section>
+      <section><h3>What people usually do</h3><p>{f.usually}</p></section>
+      {f.holding != null ? <Button onClick={() => onHolding(f.holding!)}>See this holding</Button>
+        : f.id === 'mix' ? <ButtonLink href="/invest">Plan where new money goes</ButtonLink> : null}
+    </div>
+  );
+}
+
+export function AllBody({ checks, onOpen }: { checks: Finding[]; onOpen: (id: string) => void }) {
+  return <ul className="nx-list cu-findings">{checks.map(f => <FindingRow key={f.id} f={f} onOpen={onOpen} />)}</ul>;
+}
+
+export function FindingRow({ f, onOpen }: { f: Finding; onOpen: (id: string) => void }) {
+  return (
+    <li>
+      <button type="button" className="cu-finding" onClick={() => onOpen(f.id)}>
+        <LevelMark level={f.level} />
+        <span><strong>{f.title}</strong><small>{f.reason}</small></span>
+        <Icon name="chevron-right" size={18} />
+      </button>
+    </li>
+  );
+}
+
+export function HoldingBody({ h, r, c, profile, onRemove, retry }: { h: Holding; r: Row; c: Checks; profile: Profile | null; onRemove: () => void; retry: () => void }) {
+  const [asking, setAsking] = useState(false);
+  if (asking) {
+    return (
+      <div className="nx-stack cu-sheet" role="group" aria-label={`Remove ${r.label}`}>
+        <p><strong>Remove {r.label} from this list?</strong></p>
+        <p>This changes only what’s saved here, not your real {h.kind === 'stock' ? 'shares' : 'fund'}.</p>
+        <div className="nx-row"><Button variant="primary" onClick={onRemove}>Remove</Button><Button autoFocus onClick={() => setAsking(false)}>Keep</Button></div>
+      </div>
+    );
+  }
+  const quote = h.kind === 'stock' ? c.quotes[h.symbol] : null;
+  const fund = h.kind === 'fund' ? c.funds[h.code] : null;
+  return (
+    <div className="nx-stack cu-sheet">
+      {isVirtual(h) ? <p><Virtual /> Brought in from Paper Trading.</p> : null}
+      <Facts items={[
+        ...(h.kind === 'stock'
+          ? [{ label: 'Shares', value: h.qty.toLocaleString('en-IN') }, { label: 'Average price paid', value: fmtRupees(h.avg) }, { label: 'Price now', value: quote?.price != null ? fmtRupees(quote.price) : 'No price yet' }]
+          : h.units != null
+            ? [{ label: 'Units', value: h.units.toLocaleString('en-IN') }, { label: `Value of one unit${fund ? `, ${fmtDate(fund.nav_date)}` : ''}`, value: fund ? fmtRupees(fund.nav) : 'No value yet' }]
+            : []),
+        { label: 'Put in', value: rupees(r.invested) },
+        { label: h.kind === 'fund' && !r.fromNav ? 'Worth, as you entered it' : 'Worth now', value: r.value == null ? '–' : rupees(r.value) },
+        { label: 'Gain in total', value: <Gain value={r.gain} pct={r.gainPct} /> },
+        { label: 'Share of everything', value: share(r.weight) },
+      ]} />
+      {h.kind === 'stock' ? <StockChecks symbol={h.symbol} c={c} profile={profile} retry={retry} /> : <FundChecks code={h.code} c={c} retry={retry} />}
+      <div><Button size="sm" variant="quiet" icon="close" onClick={() => setAsking(true)}>Remove from this list</Button></div>
+    </div>
+  );
+}
+
+const ORDER: Record<Check['status'], number> = { fail: 0, watch: 1, na: 2, pass: 3 };
+const WORD: Record<Check['status'], string> = { fail: 'Missed', watch: 'Worth a look', na: 'Not known', pass: 'Passes' };
+
+function StockChecks({ symbol, c, profile, retry }: { symbol: string; c: Checks; profile: Profile | null; retry: () => void }) {
+  const list = c.stockChecks[symbol], quote = c.quotes[symbol];
+  const r = profile ? RULES[profile.risk] : null;
+  const good = quote ? reasons(quote) : [];
+  return (
+    <>
+      <section>
+        <h3>The seven checks</h3>
+        {list === undefined ? <SkeletonRows rows={4} what="the checks" />
+          : list === null ? <ErrorState title="Checks not available" onRetry={retry}>This company’s data didn’t load.</ErrorState>
+          : (
+            <ul className="cu-checks">
+              {[...list].sort((a, b) => ORDER[a.status] - ORDER[b.status]).map(x => (
+                <li key={x.id}>
+                  <span className="cu-mark" data-level={x.status === 'pass' ? 'ok' : x.status === 'na' ? 'none' : 'watch'}><Icon name={x.status === 'pass' ? 'check' : x.status === 'na' ? 'minus' : 'alert'} size={18} /></span>
+                  <div><strong>{x.question}</strong> <span className="cu-word">{WORD[x.status]}</span>{x.status === 'pass' ? null : <p>{x.reason}</p>}</div>
+                </li>
+              ))}
+            </ul>
+          )}
+      </section>
+      {profile && r && quote ? (
+        <section>
+          <h3>{fits(quote, profile) ? 'Fits your profile' : 'Outside your profile’s limits'}</h3>
+          <p>
+            {r.label}: score {quote.score ?? 'not known'} (needs {r.minScore} or more), size {fmtCrore(quote.market_cap)} (needs {fmtCrore(r.minCap)} or more)
+            {r.maxDe != null && !(quote.sector && LENDERS.has(quote.sector)) ? `, debt to equity ${quote.de?.toFixed(2) ?? 'not known'} (needs ${r.maxDe} or less)` : ''}{profile.sectors.length ? ', in your chosen sectors' : ''}.
+          </p>
+        </section>
+      ) : null}
+      {good.length ? <section><h3>Its strengths</h3><p>{good.join('; ')}.</p></section> : null}
+      <ButtonLink href={companyHref(symbol, 'checklist')}>Open its page</ButtonLink>
+    </>
+  );
+}
+
+function FundChecks({ code, c, retry }: { code: number; c: Checks; retry: () => void }) {
+  const f = c.funds[code], k = c.fundChecks[code];
+  if (f === null) return <ErrorState title="Checks not available" onRetry={retry}>This fund’s record didn’t load, or the fund has closed.</ErrorState>;
+  if (!f || !k) return <SkeletonRows rows={2} what="the checks" />;
+  const note = fundSplit(f).note;
+  return (
+    <>
+      <section>
+        <h3>The goal planner’s rule</h3>
+        {!k.kind ? <p>{f.category === 'Sectoral/Thematic'
+          ? 'A sector or theme fund bets on one part of the economy, so comparing it with funds that bet on other parts says little. What matters more is how large a slice it is.'
+          : 'There is no like-for-like rule for this kind of fund. Its factsheet shows what it holds.'}</p>
+          : !k.verdict ? <ErrorState title="Checks not available" onRetry={retry}>The other funds of its kind didn’t load.</ErrorState>
+          : <><p>{k.verdict.why}</p><p className="nx-note">{rule(k.kind.query, k.byCost)}</p></>}
+      </section>
+      <section><h3>How it counts in your mix</h3><p>{f.category}.{note ? ` ${note}` : ''}</p></section>
+      <p><Link href={`/funds?code=${code}`} className="nx-text-link">Open its page</Link></p>
+    </>
+  );
+}
