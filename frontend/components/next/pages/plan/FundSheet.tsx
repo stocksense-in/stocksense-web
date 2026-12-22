@@ -24,8 +24,9 @@ export function FundSheet({ open, onClose, title, parts, mode }: {
   return <Dialog kind="sheet" open={open} onClose={onClose} title={title}><Body parts={parts} mode={mode} /></Dialog>;
 }
 
-function Body({ parts, mode }: { parts: FundPart[]; mode?: Mode }) {
-  const key = parts.map(p => p.kind).join('|');
+/** The funds that pass for each kind, ready to choose from. undefined while loading; a kind is null when its funds didn't load. */
+export function usePicks(kinds: string[]): { picks: Record<string, Pick[] | null> | undefined; failed: boolean; retry: () => void } {
+  const key = kinds.join('|');
   const [attempt, setAttempt] = useState(0);
   const [picks, setPicks] = useState<Record<string, Pick[] | null> | undefined>(undefined);
   useEffect(() => {
@@ -38,8 +39,11 @@ function Body({ parts, mode }: { parts: FundPart[]; mode?: Mode }) {
     return () => { alive = false; };
   }, [key, attempt]);
   const retry = () => { setPicks(undefined); setAttempt(a => a + 1); };
-  const failed = picks !== undefined && Object.values(picks).some(p => p === null);
+  return { picks, failed: picks !== undefined && Object.values(picks).some(p => p === null), retry };
+}
 
+function Body({ parts, mode }: { parts: FundPart[]; mode?: Mode }) {
+  const { picks, failed, retry } = usePicks(parts.map(p => p.kind));
   return (
     <div className="nx-stack pl-sheet">
       <p className="nx-note">Funds that pass the checks. Same checks for everyone. Not a recommendation.</p>

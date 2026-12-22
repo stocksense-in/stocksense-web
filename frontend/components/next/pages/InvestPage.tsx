@@ -24,6 +24,7 @@ import { Icon } from '../ui/Icon';
 import { Segmented } from '../ui/Tabs';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
+import { PlanFunds } from './invest/PlanFunds';
 import { StockSheet } from './invest/StockSheet';
 import { FundSheet } from './plan/FundSheet';
 import { ASSET, Choice, focusOn, kindName, percent, RISK_CHOICES, RISK_QUESTION, rupees, SplitList, useSettled, YearsField, yearsText, type Part } from './plan/parts';
@@ -82,6 +83,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   const sumOf = (a: Asset) => slices.filter(s => s.asset === a).reduce((x, s) => x + s.amount, 0);
   const emergency = sumOf('emergency');
   const invested = amount - emergency;
+  const inShares = sumOf('equity') + sumOf('stocks');
   const assets = (['emergency', 'equity', 'debt', 'gold', 'stocks'] as const).filter(a => sumOf(a) > 0);
   const pcts = apportion(assets.map(sumOf), 100);
   const parts: Part[] = assets.map((asset, i) => {
@@ -183,16 +185,17 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
               ) : null}
               {invested > 0 ? (
                 <div className="iv-grow">
-                  <h3>In {yearsText(years)} this could be
+                  <h3>In {yearsText(years)}, if growth is near our estimate
                     <InfoTip term="How we estimate growth">The higher figure assumes shares grow {percent(RATES.equity)} a year, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. The lower one takes {Math.round(LOWER_BY * 100)} points off each. Before tax. Prices rise too: the higher figure would buy what {rupees(roughly(grow(0) / futureCost(1, years)))} buys today.</InfoTip>
                   </h3>
                   <p className="iv-range"><span className="nx-num">{rupees(roughly(grow(LOWER_BY)))}</span> to <span className="nx-num">{rupees(roughly(grow(0)))}</span></p>
-                  <p className="nx-note">You’d have put in {rupees(putIn)}. Not a promise: it can also fall.</p>
+                  <p className="nx-note">You’d have put in {rupees(putIn)}. Not a promise.{inShares > 0 ? ` In a bad year shares can fall by a third${mode === 'once' ? `: ${rupees(roughly(inShares / 3))} of this plan` : ''}, and take years to recover.` : ''}</p>
                 </div>
               ) : null}
             </div>
             <div className="pl-action iv-save"><Button variant="primary" disabled={badAmount} onClick={() => setSaving(true)}>Save this plan</Button></div>
           </Card>
+          {badAmount ? null : <PlanFunds slices={slices} mode={mode} onOpen={setSheet} />}
           <Card>
             <Disclosure summary="What to do next"><NextSteps mode={mode} /></Disclosure>
             <Disclosure summary="How this works"><HowItWorks mode={mode} /></Disclosure>

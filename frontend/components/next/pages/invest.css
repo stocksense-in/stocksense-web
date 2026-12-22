@@ -1,5 +1,12 @@
 /* An amount. Scoped like app/next.css; its tokens and parts come from there, shared Plan parts from plan.css. */
 [data-ui="next"] {
+  .iv-fund {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; gap: var(--nx-3); align-items: center; width: 100%; min-height: 60px; padding: var(--nx-2) 0;
+    > strong { text-align: right; small { font-weight: 400; } }
+    > svg { color: var(--nx-ink-3); }
+    .pl-part-name { overflow-wrap: anywhere; }
+    &:hover .pl-part-name { text-decoration: underline; text-decoration-color: var(--nx-line-strong); text-underline-offset: 3px; }
+  }
   .iv { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 9fr); gap: var(--nx-5); align-items: start; }
   .iv-ask { position: sticky; top: calc(var(--nx-header) + var(--nx-5)); }
   .iv-questions { max-height: calc(100dvh - var(--nx-header) - var(--nx-10)); overflow-y: auto; scrollbar-width: thin; h2 { font-size: var(--nx-t-lg); } }
