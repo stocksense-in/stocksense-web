@@ -31,6 +31,8 @@ export function shortDay(day: string, today: string): string {
   return `${d} ${MONTHS[m - 1]}${day.slice(0, 4) === today.slice(0, 4) ? '' : ` ${y}`}`;
 }
 const quarterName = (end: string): string => `${MONTHS[Number(end.slice(5, 7)) - 1]} ${end.slice(0, 4)}`;
+/** Companies also file who owns them on other days, after issuing shares for one: those keep their own date. */
+const ownersAt = (end: string, today: string): string => (/(03-31|06-30|09-30|12-31)$/.test(end) ? `the quarter to ${quarterName(end)}` : shortDay(end, today));
 
 /** The last quarter that had ended by a day: results filed on 23 October are for the quarter to 30 September. */
 export function quarterBefore(day: string): string {
@@ -221,6 +223,8 @@ const page = (symbol: string, tab = ''): string => `/analysis?s=${encodeURICompo
 const NOTHING = 'Nothing to do.';
 
 type Company = Held & { label: string };
+/** "Infosys Limited" reads as Infosys in a sentence. */
+export const shortName = (name: string): string => name.replace(/\s+(limited|ltd\.?)$/i, '') || name;
 const one = (v: number): string => Math.abs(v).toLocaleString('en-IN', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 const crore = (v: number): string => `₹${Math.abs(v).toLocaleString('en-IN', { maximumFractionDigits: Math.abs(v) < 100 ? 1 : 0 })} crore`;
 const safeLink = (url: string | null | undefined): string | undefined => (url && /^https:\/\//.test(url) ? url : undefined);
@@ -277,7 +281,7 @@ function resultItems(c: Company, start: string, today: string, alerts: Alert[], 
       ...base(c, `results:${c.symbol}:${quarter}`, 'results', f.date), when: `Filed ${shortDay(f.date, today)}`,
       what: `${c.label} filed ${f.sure ? `its results for the quarter to ${quarterName(quarter)}` : 'financial results'}${late ? ', later than usual' : ''}. ${figures?.text ?? 'We don’t have the figures yet.'}`,
       means: figures?.means ?? 'Results show whether the business earned more or less than a year ago, which matters more to an owner than a week’s price.',
-      todo: 'Nothing to do. If you have five minutes, read the figures yourself.', nothing: true,
+      todo: figures ? 'Nothing to do. If you have five minutes, read the figures yourself.' : NOTHING, nothing: true,
       href: page(c.symbol, 'financials'), learn: LESSON.results, source: f.source,
     };
   });
@@ -294,7 +298,7 @@ const CHECK_LEARN: Record<Check['id'], Item['learn']> = {
   profit: METRIC.margin, debt: METRIC.de, promoters: METRIC.promoter, filings: LESSON.checking, price: METRIC.pe, size: LESSON.small, score: LESSON.checking,
 };
 const WORSE: Partial<Record<Status, number>> = { pass: 0, watch: 1, fail: 2 };
-const NOW_IS: Partial<Record<Status, string>> = { watch: 'now worth a look', fail: 'now doesn’t pass' };
+const NOW_IS: Partial<Record<Status, string>> = { watch: 'is now worth a look', fail: 'now doesn’t pass' };
 /** These move with the share price, which a split or bonus cuts before the other figures catch up. */
 const PRICED: Check['id'][] = ['price', 'size', 'score'];
 
@@ -357,7 +361,7 @@ function dateItems(c: Company, start: string, today: string, calendar: CalendarE
     found.set(`${e.kind}:${e.date}`, {
       ...base(c, `date:${c.symbol}:${e.kind}:${e.date}${ahead ? '' : ':past'}`, 'dates', e.date), ...words, ahead,
       when: `${label}${e.confirmed ? '' : ahead ? ', expected' : ', not confirmed'}: ${e.date === today ? 'today' : shortDay(e.date, today)}`,
-      what: `${c.label}. ${e.detail}`, href: page(c.symbol, 'dividends'), source: safeLink(e.source_url),
+      what: `${c.label}: ${e.detail}`, href: page(c.symbol, 'dividends'), source: safeLink(e.source_url),
     });
   }
   const past = (kind: string, date: string, text: string) => {
@@ -401,13 +405,17 @@ function ownerItems(c: Company, start: string, today: string, alerts: Alert[], s
         what: `Promoters of ${c.label} have ${up ? 'more' : 'less'} of their stake pledged or tied up than before: ${level ? `${level}%, ` : ''}${one(a.value)} points ${up ? 'more' : 'less'}.`,
         means: up ? 'Pledged shares are security for a loan. If the price falls far enough, the lender may sell them, which can push it down further.' : 'Pledged shares are security for a loan. Less of it means less risk that a lender sells them in a falling market.',
       });
-    } else if (a.kind === 'big_deal') {
-      const text = a.text.replace(` of ${c.symbol} in a `, ` of ${c.label} in a `);
-      out.push({
-        ...base(c, id, 'owners', a.date), when: `Traded ${when}`, what: text,
-        means: 'One large trade between big investors. It says who traded, not why, and every such trade has someone on the other side.', todo: NOTHING, nothing: true, href: page(c.symbol, 'events'),
-      });
     }
+  }
+  // Some companies see such trades daily, often the same few traders buying and selling: the largest, once.
+  const deals = alerts.filter(a => a.kind === 'big_deal' && a.date >= start && a.date <= today).sort((a, b) => Math.abs(b.value ?? 0) - Math.abs(a.value ?? 0));
+  if (deals.length) {
+    const [top] = deals, days = [...new Set(deals.map(a => a.date))].sort();
+    out.push({
+      ...base(c, `big_deal:${c.symbol}:${days[days.length - 1]}`, 'owners', top.date), when: `Traded ${shortDay(top.date, today)}`,
+      what: `${top.text.replace(` of ${c.symbol} in a `, ` of ${c.label} in a `)}${days.length > 1 ? ` It was the largest: trades of ₹10 crore or more were reported on ${days.length} days, from ${shortDay(days[0], today)} to ${shortDay(days[days.length - 1], today)}.` : ''}`,
+      means: 'A large trade between big investors. It says who traded, not why, and every trade has someone on the other side.', todo: NOTHING, nothing: true, href: page(c.symbol, 'events'),
+    });
   }
   // Back after months: the newest quarter against the one seen last time.
   const latest = quarters[quarters.length - 1], seen = snap?.quarter ? quarters.find(q => q.quarter_end === snap.quarter) : undefined;
@@ -420,8 +428,8 @@ function ownerItems(c: Company, start: string, today: string, alerts: Alert[], s
       const promoter = moves.find(m => m.k === 'promoter_pct');
       const text = moves.map(m => m.text).join(', ');
       out.push({
-        ...base(c, `holders:${c.symbol}:${latest.quarter_end}`, 'owners', latest.quarter_end), ...read, when: `Quarter to ${quarterName(latest.quarter_end)}`,
-        what: `${c.label}: ${text}, since the quarter to ${quarterName(seen.quarter_end)}.`,
+        ...base(c, `holders:${c.symbol}:${latest.quarter_end}`, 'owners', latest.quarter_end), ...read, when: `As of ${ownersAt(latest.quarter_end, today)}`,
+        what: `${c.label}: ${text}, since ${ownersAt(seen.quarter_end, today)}.`,
         means: promoter ? STAKE_MEANS(promoter.b < promoter.a) : `Big investors change their holdings for many reasons, including money moving in and out of their own funds. ${WHY_UNKNOWN}`,
       });
     }
@@ -508,7 +516,7 @@ export function whatChanged({ mine, now, base: look, alerts, calendar, companies
 
   for (const held of mine.companies) {
     const s = held.symbol, d = companies[s], snap = look?.snaps[s];
-    const c: Company = { ...held, label: d?.name || held.name || s };
+    const c: Company = { ...held, label: shortName(d?.name || held.name || s) };
     const start = startFor(s, look, span, today);
     const mineOnly = (alerts ?? []).filter(a => a.symbol === s);
     const events = (calendar ?? []).filter(e => e.symbol === s);
@@ -593,6 +601,11 @@ export function priceLine(moves: Move[], nifty: { pct: number } | null, today: s
   const mine = moves.length === 1 ? `${low.name} was ${signed(low.pct)}` : `your ${moves.length} companies ranged from ${signed(low.pct)} (${low.name}) to ${signed(high.pct)} (${high.name})`;
   return `From ${from} to ${to}: ${mine}.${nifty ? ` NIFTY 50, the 50 largest companies together, was ${signed(nifty.pct)}.` : ''}`;
 }
+
+/** What to make of the line above. A large move is not called ordinary, and is given no reason. */
+export const priceNote = (moves: Move[]): string => (moves.some(m => Math.abs(m.pct) >= 15)
+  ? 'A large move on its own doesn’t say whether the business changed. Its results and filings are where to look.'
+  : 'Moves like these are what shares do from week to week.');
 
 /** "since you last looked on 14 Dec", "in the last 30 days". */
 export function spanWords(span: Span, base: Look | null, today: string): string {

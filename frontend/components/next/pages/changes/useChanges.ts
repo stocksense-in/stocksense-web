@@ -8,7 +8,7 @@ import { useHoldings } from '@/lib/holdingsStore';
 import type { NavPoint } from '@/lib/mf';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { useWatchlist } from '@/lib/watchlist';
-import { addDays, AHEAD_DAYS, baseOf, closesByDay, collect, dayIST, MAX_DAYS, moveSince, samePeriod, whatChanged, type Close, type CompanyData, type FundData, type Mine } from '@/lib/whatChanged';
+import { addDays, AHEAD_DAYS, baseOf, closesByDay, collect, dayIST, MAX_DAYS, moveSince, samePeriod, shortName, whatChanged, type Close, type CompanyData, type FundData, type Mine } from '@/lib/whatChanged';
 import { checkFund } from '../checkup/useChecks';
 import { loadOnce } from '../compare/useCompare';
 
@@ -102,7 +102,7 @@ export function useChanges(full: boolean) {
     const { since } = changes.span;
     // A split or bonus resets the price, so its change isn't what an owner gained or lost.
     const priced = named.companies.filter(c => ready.companies[c.symbol] && !changes.repriced.includes(c.symbol) && !ready.noPrices.includes(c.symbol))
-      .map(c => ({ key: c.symbol, name: ready.companies[c.symbol].name ?? c.name ?? c.symbol, closes: ready.companies[c.symbol].closes }));
+      .map(c => ({ key: c.symbol, name: shortName(ready.companies[c.symbol].name ?? c.name ?? c.symbol), closes: ready.companies[c.symbol].closes }));
     const prices = samePeriod(priced, closesByDay(ready.nifty?.points ?? []), since);
     const funds = named.funds.flatMap(f => {
       const m = moveSince((ready.funds[f.code]?.weekly ?? []).map(p => ({ day: p.date, value: p.nav })), since);

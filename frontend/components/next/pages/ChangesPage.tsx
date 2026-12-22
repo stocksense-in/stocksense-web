@@ -7,7 +7,7 @@ import { useSavingWorks } from '@/lib/browserStorage';
 import { savedLook, saveLook } from '@/lib/changesStore';
 import { companyHref } from '@/lib/company';
 import { PATHS } from '@/lib/nav';
-import { dayIST, fundKey, GROUPS, isBehind, priceLine, remember, shortDay, spanWords, WHO_LABEL, type Group, type Item } from '@/lib/whatChanged';
+import { dayIST, fundKey, GROUPS, isBehind, priceLine, priceNote, remember, shortDay, spanWords, WHO_LABEL, type Group, type Item } from '@/lib/whatChanged';
 import { openSearch } from '../shell/Search';
 import { PageHeader } from '../shell/Shell';
 import { Badge } from '../ui/Badge';
@@ -114,7 +114,7 @@ function Prices({ view, today }: { view: NonNullable<ChangesState['view']>; toda
   const all = [...prices.moves, ...funds].sort((a, b) => b.pct - a.pct);
   return (
     <div className="chg-prices">
-      {line ? <p>{line} Moves like these are what shares do from week to week.</p> : null}
+      {line ? <p>{line} {priceNote(prices.moves)}</p> : null}
       {funds.length ? <p className="nx-note">{funds.length === 1 ? 'Your fund’s value is' : `Your ${funds.length} funds’ values are`} from {shortDay(funds.reduce((a, f) => (f.to > a ? f.to : a), ''), today)}, so {funds.length === 1 ? 'it isn’t' : 'they aren’t'} compared with NIFTY 50 here.</p> : null}
       {changes.repriced.length ? <p className="nx-note">Left out because a split or bonus reset the price: {changes.repriced.join(', ')}.</p> : null}
       {prices.left.length ? <p className="nx-note">Left out because the prices don’t cover the same days: {prices.left.join(', ')}.</p> : null}
