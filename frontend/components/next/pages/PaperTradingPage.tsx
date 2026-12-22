@@ -64,7 +64,7 @@ export function PaperTradingPage() {
   const prices = Object.fromEntries(Object.entries(quotes).map(([s, q]) => [s, q?.price ?? null]));
   const waiting = !!p && !offline && p.positions.some(x => quotes[x.symbol] === undefined);
   const buyMore = () => setDraft(newDraft('BUY', null));
-  const asOf = pricesTaken((p?.positions ?? []).map(x => ({ updated_at: quotes[x.symbol]?.updated_at ?? null })));
+  const asOf = pricesTaken((p?.positions ?? []).map(x => ({ updated_at: quotes[x.symbol]?.updated_at ?? null, price_at: quotes[x.symbol]?.price_at })));
 
   return (
     <>

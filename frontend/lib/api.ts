@@ -28,7 +28,8 @@ export interface StockOut {
   promoter: number | null;
   cagr: number | null;
   score: number | null;
-  updated_at: string | null;
+  updated_at: string | null; // when its fundamentals were read
+  price_at?: string | null; // when `price` was taken
   stale: boolean;
 }
 
