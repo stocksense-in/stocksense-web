@@ -1,0 +1,108 @@
+/* The course: the lesson list, a lesson and its questions. */
+[data-ui="next"] {
+  .cp-terms { font-size: var(--nx-t-sm); color: var(--nx-ink-3); }
+  .cp-unsaved { margin-bottom: var(--nx-4); color: var(--nx-alert); }
+  .nx h1:focus, .cp-result:focus { outline: none; }
+
+  /* the list */
+  .cp-list { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--nx-8); align-items: start; }
+  .cp-next {
+    display: grid; gap: var(--nx-1); padding: var(--nx-6);
+    h2 { font-size: var(--nx-t-xl); overflow-wrap: anywhere; }
+    .cp-wide { justify-self: start; margin-top: var(--nx-3); }
+  }
+  .cp-next-at { font-size: var(--nx-t-sm); font-weight: 600; color: var(--nx-brass); }
+  .cp-next-more { display: grid; gap: 6px; align-content: center; min-height: 52px; margin-top: var(--nx-2); font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
+  .cp-groups { --nx-gap: var(--nx-8); h2 { font-size: var(--nx-t-lg); margin-bottom: var(--nx-1); } }
+  .cp-groups .nx-item { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: var(--nx-3); align-items: center; min-height: 52px; }
+  .cp-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--nx-line-strong); border-radius: 50%; font-size: var(--nx-t-sm); font-weight: 600; color: var(--nx-ink-2); }
+  [data-state="done"] .cp-mark { background: var(--nx-brass); border-color: var(--nx-brass); color: var(--nx-surface); }
+  [data-state="next"] .cp-mark { border: 2px solid var(--nx-brass); color: var(--nx-ink); }
+  .cp-name { font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+  [data-state="next"] .cp-name { font-weight: 600; }
+  .cp-when { font-size: var(--nx-t-sm); color: var(--nx-ink-3); white-space: nowrap; }
+  [data-state="next"] .cp-when { font-weight: 600; color: var(--nx-brass); }
+
+  /* a lesson */
+  .cp-lesson { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 8fr); gap: var(--nx-6) var(--nx-10); align-items: start; }
+  .cp-top { grid-column: 1 / -1; .nx-progress { display: none; } }
+  .cp-back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -5px; font-weight: 500; color: var(--nx-ink-2); svg { transform: scaleX(-1); } &:hover { color: var(--nx-ink); } }
+  .cp-at { font-size: var(--nx-t-sm); color: var(--nx-ink-3); }
+  .cp-side {
+    position: sticky; top: calc(var(--nx-header) + var(--nx-6));
+    a { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--nx-2); padding: var(--nx-2) var(--nx-3); border-left: 3px solid transparent; font-size: var(--nx-t-sm); line-height: 1.4; color: var(--nx-ink-2); &:hover { color: var(--nx-ink); } }
+    a[aria-current] { border-left-color: var(--nx-brass-fill); color: var(--nx-ink); font-weight: 600; }
+  }
+  .cp-side-n { color: var(--nx-ink-3); svg { margin-top: 2px; color: var(--nx-brass); } }
+  .cp-article {
+    --nx-gap: var(--nx-6); max-width: 720px;
+    h1 { font-size: var(--nx-t-2xl); overflow-wrap: anywhere; }
+    h2 { font-size: var(--nx-t-lg); }
+  }
+  .cp-meta { min-height: 28px; margin-top: var(--nx-1); font-size: var(--nx-t-sm); color: var(--nx-ink-3); }
+  .cp-article .cp-short { font-size: var(--nx-t-sm); color: var(--nx-brass); }
+  .cp-takeaway { margin-top: 2px; font-size: 17px; font-weight: 500; line-height: 1.5; text-wrap: pretty; }
+  .cp-body { display: grid; gap: var(--nx-4); max-width: 68ch; font-size: 17px; line-height: 1.6; color: var(--nx-ink-2); text-wrap: pretty; strong { font-weight: 600; color: var(--nx-ink); } }
+  .cp-charges { display: grid; gap: var(--nx-2); > p { max-width: 68ch; color: var(--nx-ink-2); } tr[data-current] td { font-weight: 600; } }
+  .cp-rates { display: grid; gap: var(--nx-2); margin-bottom: var(--nx-4); padding-left: 18px; max-width: 68ch; list-style: disc; line-height: 1.5; color: var(--nx-ink-2); }
+  .cp-broker { margin-top: var(--nx-3); max-width: 68ch; }
+  .cp-try { display: flex; align-items: center; justify-content: space-between; gap: var(--nx-4); flex-wrap: wrap; p { color: var(--nx-ink-2); } > div { flex: 1 1 240px; } }
+
+  .cp-quiz {
+    fieldset { min-width: 0; padding: 0; border: 0; + fieldset { margin-top: var(--nx-6); } }
+    legend { padding: 0; margin-bottom: var(--nx-2); font-weight: 600; line-height: 1.4; }
+  }
+  .cp-option {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--nx-3); align-items: center; min-height: 44px; margin-top: var(--nx-2); padding: var(--nx-2) var(--nx-3); border: 1px solid var(--nx-line); border-radius: var(--nx-r-sm); line-height: 1.4; cursor: pointer;
+    input { width: 18px; height: 18px; accent-color: var(--nx-ink); cursor: inherit; }
+    &:hover:not(:has(:disabled)) { border-color: var(--nx-line-strong); }
+    &:has(:checked) { border-color: var(--nx-ink); }
+    &:has(:focus-visible) { outline: 2px solid var(--nx-ink); outline-offset: 2px; }
+    &:has(:disabled) { cursor: default; }
+    &[data-mark="right"] { border-color: var(--nx-brass-line); background: var(--nx-brass-tint); }
+    &[data-mark="wrong"] { border-color: var(--nx-alert-line); background: var(--nx-alert-tint); }
+  }
+  .cp-verdict { display: inline-flex; align-items: center; gap: 4px; font-size: var(--nx-t-sm); font-weight: 600; [data-mark="right"] > & { color: var(--nx-brass); } [data-mark="wrong"] > & { color: var(--nx-alert); } }
+  .cp-why { margin-top: var(--nx-2); font-size: var(--nx-t-sm); color: var(--nx-ink-2); max-width: 68ch; }
+  .cp-quiz .nx-error { margin-top: var(--nx-2); }
+  .cp-result { margin-top: var(--nx-6); padding-top: var(--nx-5); border-top: 1px solid var(--nx-line); font-size: var(--nx-t-lg); scroll-margin-block: 120px; }
+  .cp-result-do { margin-top: var(--nx-3); .nx-btn { white-space: normal; padding-block: var(--nx-2); text-align: left; } }
+  .cp-links { font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
+  .cp-link { text-decoration: underline; text-underline-offset: 3px; color: var(--nx-ink); }
+  .cp-ends {
+    display: grid; grid-template-columns: 1fr 1fr; gap: var(--nx-4); padding-top: var(--nx-4); border-top: 1px solid var(--nx-line);
+    a { padding: var(--nx-2) 0; font-weight: 500; line-height: 1.35; &:hover { text-decoration: underline; text-underline-offset: 3px; } }
+    a:last-child { text-align: right; }
+    small { display: block; font-size: var(--nx-t-xs); font-weight: 400; color: var(--nx-ink-3); }
+  }
+
+  /* On phones the main action stays in reach, above the tabs, until its own place on the page is reached. */
+  .cp-bar { display: none; }
+  .cp-bar-quiz { display: block; margin-top: var(--nx-6); }
+
+  /* on the page a lesson sent someone to */
+  .cp-return {
+    display: flex; align-items: center; gap: var(--nx-3); min-height: 44px; padding: 0 max(var(--nx-gutter), calc(50vw - var(--nx-page) / 2)); background: var(--nx-brass-tint); border-bottom: 1px solid var(--nx-brass-line); font-size: var(--nx-t-sm);
+    > span { color: var(--nx-ink-2); }
+    a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; svg { transform: scaleX(-1); } &:hover { text-decoration: underline; text-underline-offset: 3px; } }
+    > button { margin-left: auto; }
+  }
+
+  @media (max-width: 1023px) {
+    .cp-list, .cp-lesson { grid-template-columns: minmax(0, 1fr); }
+    .cp-list { gap: var(--nx-6); }
+    .cp-lesson { gap: var(--nx-4); }
+    .cp-side, .cp-next .cp-wide { display: none; }
+    .cp-top .nx-progress { display: block; }
+    .cp-article { max-width: none; }
+    .cp-bar {
+      display: block; position: sticky; z-index: 30; bottom: calc(var(--nx-tabbar) + env(safe-area-inset-bottom)); margin: var(--nx-4) calc(-1 * var(--nx-gutter)) 0; padding: var(--nx-3) var(--nx-gutter); background: var(--nx-canvas); border-top: 1px solid var(--nx-line);
+    }
+    .cp-bar-quiz { margin: var(--nx-5) calc(-1 * var(--nx-6)) calc(-1 * var(--nx-5)); padding: var(--nx-3) var(--nx-6); background: var(--nx-surface); border-radius: 0 0 var(--nx-r-md) var(--nx-r-md); .nx-btn { width: 100%; } }
+  }
+  @media (max-width: 767px) {
+    .cp-next { padding: var(--nx-4); }
+    .cp-bar-quiz { margin: var(--nx-4) calc(-1 * var(--nx-4)) calc(-1 * var(--nx-4)); padding: var(--nx-3) var(--nx-4); }
+    .cp-result-do .nx-btn { width: 100%; }
+  }
+}
