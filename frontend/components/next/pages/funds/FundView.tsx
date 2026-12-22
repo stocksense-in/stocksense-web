@@ -24,6 +24,7 @@ import { Segmented } from '../../ui/Tabs';
 import { InfoTip } from '../../ui/Tooltip';
 import { BEAT_MEANS, FALL_MEANS } from './FundList';
 import { type Loaded, minus, missing, ruleWords } from './shared';
+import { LessonLink } from '../course/LessonLink';
 
 const START = 10_000;
 const unit = (v: number) => fmtRupees(v, v >= 1000 ? 0 : 2);
@@ -59,6 +60,7 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
         <div className="fd-side">
           <PlannerCard f={f} planner={planner} peers={peers} />
           <div className="fd-compare">{compare}</div>
+          <LessonLink id="choosing-fund" ask="Not sure what to compare?" />
         </div>
         <div className="fd-rest">
           <Card>
