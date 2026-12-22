@@ -91,7 +91,7 @@ export function categories(years: number, risk: Risk, kind?: GoalKind): { equity
         { name: 'Banking and PSU Fund', why: 'Bonds of banks and public sector firms: similar role, a little more conservative.' }];
   const equity: Category[] = [];
   if (years >= 3) {
-    equity.push({ name: 'Index Fund (NIFTY 50)', why: 'The 50 largest companies at the lowest cost. A sound core for almost anyone.' });
+    equity.push({ name: 'Index Fund (NIFTY 50)', why: 'The 50 largest companies at a low cost. A sound core for almost anyone.' });
     if (years < 5) equity.push({ name: 'Balanced Advantage Fund', why: 'Moves between shares and bonds on its own, which softens falls.' });
   }
   if (years >= 5) {
