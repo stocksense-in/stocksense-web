@@ -202,7 +202,7 @@ function Form({ id, draft, p, stock, set, offline, onRetry, ready }: {
     <form id={id} className="nx-stack" onSubmit={e => { e.preventDefault(); if (ready) set({ step: 'review', qty: String(p.qty) }); }}>
       <div>
         <p className="pt-price"><Price value={price} /><Virtual /></p>
-        <p className="nx-note">{pricedAt(stock.updated_at)}{p.held ? `. You own ${shares(p.held.qty)}` : ''}.</p>
+        <p className="nx-note">{pricedAt(stock.price_at ?? stock.updated_at)}{p.held ? `. You own ${shares(p.held.qty)}` : ''}.</p>
         {inSession(new Date()) ? null : <p className="nx-note">The market is closed. This order uses the last price.</p>}
       </div>
       {offline ? <ErrorState title="Orders are paused" onRetry={onRetry}>{PAUSED}</ErrorState> : null}
