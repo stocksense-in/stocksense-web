@@ -280,6 +280,20 @@ class CapitalAction(BaseModel):
     subject: str
 
 
+class ShareAction(BaseModel):
+    ex_date: str
+    shares: float | None = Field(description="How many shares each one held becomes: 2 after a 1:1 bonus")
+    dividend: float | None = Field(description="₹ a share, before tax")
+    other: str | None = Field(description="rights, restructuring, or a split or bonus whose ratio isn't known")
+    subject: str
+
+
+class ShareActions(BaseModel):
+    as_of: str
+    since: str
+    symbols: dict[str, list[ShareAction]]
+
+
 class Dividends(BaseModel):
     symbol: str
     source: str

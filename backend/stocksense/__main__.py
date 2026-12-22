@@ -35,6 +35,7 @@ Jobs
     economy-export     latest repo rate, inflation, output, reserves, bond yield → data/economy.json  (weekly)
     ingest-india-macro RBI repo rate, CPI, IIP, forex reserves, 10y yield (with release dates) → lake  (weekly)
     dividends-export   dividends by year + splits/bonuses → data/dividends.json  (weekly)
+    share-actions-export  what a holder got on each ex-date, two years back → data/share_actions.json  (daily)
     ingest-mf          mutual-fund NAVs from AMFI (daily; --backfill-years N: one day a week, N years back) → lake
     mf-export          direct-plan growth funds: returns, risk, category medians, weekly NAVs → data/mf.json  (daily)
     sip-history        what monthly SIPs into NIFTY 50 returned from every start month → data/sip_history.json  (weekly)
@@ -174,6 +175,7 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("economy-export", help="India macro at a glance, for the API")
     jobs.add_parser("ingest-india-macro", help="RBI repo rate, CPI, IIP, forex reserves, 10y yield, with release dates")
     jobs.add_parser("dividends-export", help="dividends and capital actions, for the API")
+    jobs.add_parser("share-actions-export", help="splits, bonuses and dividends by ex-date, for practice portfolios")
     jobs.add_parser("sip-history", help="what monthly SIPs into NIFTY 50 returned, for the API")
     jobs.add_parser("crash-replay", help="past market falls, step by step, for the API")
     p = jobs.add_parser("alerts", help="alerts for a day (any past day replays)")
@@ -397,6 +399,14 @@ def main() -> None:
         for a in found:
             print(f"{a['symbol']:<12} {a['kind']:<15} {a['text']}")
         print(f"{len(found)} alerts for {day}")
+        return
+
+    if args.job == "share-actions-export":
+        from . import share_actions
+        from .lake import Lake
+
+        doc = share_actions.write(Lake.from_settings())
+        print(f"Wrote ex-dates for {len(doc['symbols'])} companies to {share_actions.OUTPUT}")
         return
 
     if args.job == "dividends-export":
