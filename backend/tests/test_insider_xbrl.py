@@ -113,6 +113,12 @@ def test_values_that_cannot_be_right(typed, after, value, check):
     assert pd.isna(row["value"]) if value is None else row["value"] == pytest.approx(value)
 
 
+def test_the_unit_that_fits_best_wins():
+    df = frame(parsed("1", "05-Jun-2026 18:00:00", {VALUE: "1580", QUANTITY: "82313"}))  # 1,580 a share, or 15.8 crore in lakh
+    row = source.check_values(df, pd.Series([1585.0])).iloc[0]
+    assert row["value_check"] == "per share" and row["value"] == 1580 * 82313
+
+
 def test_gifts_have_no_market_value_to_check():
     df = frame(parsed("1", "05-Jun-2026 18:00:00", {VALUE: "0", MODE: "Gift"}))
     assert source.check_values(df, pd.Series([100.0])).iloc[0]["value"] == 0
