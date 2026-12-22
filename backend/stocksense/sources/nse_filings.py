@@ -7,8 +7,9 @@ foreign and domestic institutions bought and sold.
     one-line summary, the PDF link and broadcast time. A month fits in one request
     (~3k filings a month in 2015, ~17k now).
   • Insider trades under SEBI's PIT regulations (…/api/corporates-pit): who, their
-    role, buy/sell, quantity, value, holdings before/after. NSE's endpoint returns
-    data from Nov 2015 to May 2026; later months come back empty (a change on NSE's side).
+    role, buy/sell, quantity, value, holdings before/after. This endpoint covers Nov 2015
+    to 2 May 2026; NSE's circular of 4 May 2026 moved the disclosures to XBRL filings,
+    which nse_insider_xbrl.py reads.
   • FII/DII cash-market flows (…/api/fiidiiTradeReact): today's provisional buy/sell/net
     in ₹ crore. NSE serves only the latest day, so history builds up day by day.
 
