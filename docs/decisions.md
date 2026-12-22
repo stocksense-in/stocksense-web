@@ -146,3 +146,11 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Also:** sales growth is worked out from the results each company filed, in rupees. The ready-made figure behind the
   score comes from Yahoo and can be far off (Infosys 3.4% a year against 6.8% filed, most likely from its dollar accounts),
   which would have put the wrong company ahead.
+
+### 19. A crash to live through, including one where holding was wrong
+- **Chosen:** `/crash` replays four real falls with no dates or names until the end, and Hold, Sell and Put in more
+  drawn as equals. One of them, government-owned banks from 2014 to 2019, never recovers in time: selling early did
+  better, and the page says so.
+- **Other options:** a chart of past crashes with a lesson beside it; or only falls that bounced back.
+- **Why:** selling at the bottom is learnt by feeling it, and "it always comes back" is not true.
+- **Limits:** index closes only. Dividends, interest on cash, charges and tax are left out, and the page says so.
