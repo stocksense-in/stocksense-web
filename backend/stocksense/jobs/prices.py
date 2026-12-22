@@ -12,6 +12,8 @@ Replaces fetch_live_prices.py, fetch_price.py and upstox_live.py.
 
 from __future__ import annotations
 
+from datetime import date, datetime, time, timezone
+
 from ..db import Store, now_iso
 from ..log import get_logger
 from ..sources import upstox, yahoo
@@ -27,6 +29,12 @@ YAHOO_INDICES = {
 }
 
 
+def priced_at(day: date, now: datetime | None = None) -> str:
+    """When a daily bar's price was true: now during its own session, otherwise that day's 15:30 IST close."""
+    now = now or datetime.now(timezone.utc)
+    return min(now, datetime.combine(day, time(10, 0), timezone.utc)).isoformat(timespec="seconds")
+
+
 def _yahoo_rows(targets, batch_size: int):
     indices = yahoo.index_quotes(list(YAHOO_INDICES.values()))
     yield [
@@ -38,7 +46,8 @@ def _yahoo_rows(targets, batch_size: int):
     for batch in chunks(pairs, batch_size):
         quotes = yahoo.latest_prices([ticker for _, ticker in batch])
         yield [
-            {"symbol": symbol, "price": quotes[ticker][0], "change_pct": quotes[ticker][1]}
+            {"symbol": symbol, "price": quotes[ticker][0], "change_pct": quotes[ticker][1],
+             "updated_at": priced_at(quotes[ticker][2])}
             for symbol, ticker in batch
             if ticker in quotes
         ]
@@ -67,7 +76,7 @@ def run(
     for rows in batches:
         stamp = now_iso()
         for row in rows:
-            row["updated_at"] = stamp
+            row.setdefault("updated_at", stamp)
         store.upsert_prices(rows)
         total += len(rows)
     log.info(f"Done — {total} prices saved.")
