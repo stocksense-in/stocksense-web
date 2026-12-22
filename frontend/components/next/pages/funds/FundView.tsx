@@ -51,7 +51,7 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
 
   const median: Medians | null = tracker ? (f.tracks && peers ? medianOf(peers) : null) : f.category_median;
   const compare = <ButtonLink href={compareHref} scroll={false} variant="primary" block>Compare with similar funds</ButtonLink>;
-  const practise = <ButtonLink href={practiceFundHref(f.code)} block>Practise buying it</ButtonLink>;
+  const practise = (text: string) => <ButtonLink href={practiceFundHref(f.code)} block>{text}</ButtonLink>;
 
   return (
     <>
@@ -61,7 +61,7 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
         <Measures f={f} median={median} tracker={tracker} />
         <div className="fd-side">
           <PlannerCard f={f} planner={planner} peers={peers} />
-          <div className="fd-compare nx-stack">{compare}{practise}</div>
+          <div className="fd-compare nx-stack">{compare}{practise('Practise buying it')}</div>
           <LessonLink id="choosing-fund" ask="Not sure what to compare?" />
         </div>
         <div className="fd-rest">
@@ -88,7 +88,7 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
           </Card>
         </div>
       </div>
-      <div className="fp-bar fp-two">{practise}{compare}</div>
+      <div className="fp-bar fp-two">{practise('Practise it')}{compare}</div>
     </>
   );
 }

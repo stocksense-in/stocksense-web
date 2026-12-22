@@ -20,11 +20,12 @@ export interface PlanShares {
 }
 
 export type Kept = 'failed' | 'none' | 'saving' | 'whole-shares';
-/** `passed` on what is left from the shares: fewer companies passed today than the part is shared between. */
+/** `passed` on what is left from the shares: fewer companies passed today than the part is shared between.
+ *  `dear`: companies whose one share costs more than their equal part. */
 export type PlanLine =
   | { is: 'fund'; kind: string; amount: number; charges: number; order: FundOrder; units: number; belowMin: number | null }
   | { is: 'shares'; kind: string; amount: number; charges: number; order: Extract<AnyOrder, { is: 'shares' }> }
-  | { is: 'cash'; kind: string; amount: number; charges: 0; why: Kept; passed?: { n: number; of: number } };
+  | { is: 'cash'; kind: string; amount: number; charges: 0; why: Kept; passed?: { n: number; of: number }; dear?: { names: string[]; each: number } };
 
 export interface PlanReview {
   lines: PlanLine[];
@@ -96,7 +97,8 @@ export function reviewPlan(slices: Slice[], found: Record<string, Found>, tools:
       // No safety sale: a plan for years has to sit through falls.
       lines.push({ is: 'shares', kind: s.kind, amount, charges, order: { is: 'shares', ...c, qty: shares[i], price, stopPct: null } });
     });
-    if (left > 0) lines.push({ is: 'cash', kind: s.kind, amount: left, charges: 0, why: 'whole-shares', ...(!f.every && buys.length < f.holdings && { passed: { n: buys.length, of: f.holdings } }) });
+    const dear = buys.filter((b, i) => b.price && !shares[i]).map(b => b.name ?? b.symbol);
+    if (left > 0) lines.push({ is: 'cash', kind: s.kind, amount: left, charges: 0, why: 'whole-shares', ...(!f.every && buys.length < f.holdings && { passed: { n: buys.length, of: f.holdings } }), ...(dear.length && { dear: { names: dear, each: Math.floor(each) } }) });
   }
   const sum = (pick: (l: PlanLine) => number) => r2(lines.reduce((a, l) => a + pick(l), 0));
   return {

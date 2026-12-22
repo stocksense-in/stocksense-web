@@ -171,6 +171,7 @@ function Lines({ lines, month, every }: { lines: PlanLine[]; month: boolean; eve
             <span className="pl-part-name">{name}
               <small>{l.is === 'fund' ? `${kindName(l.kind)}: ${units(l.units)} at ${navText(l.order.nav)}, its value on ${fmtDate(l.order.navDate)}`
                 : l.is === 'shares' ? `${count(l.order.qty, 'share')} at ${paise(l.order.price)}` : l.passed ? `Stays in cash: only ${l.passed.n} of ${l.passed.of} companies pass today, and only whole shares can be bought` : WHY[l.why](every)}</small>
+              {l.is === 'cash' && l.dear ? <small>One share of {l.dear.names.join(', ')} costs more than its part of {rupees(l.dear.each)}.</small> : null}
               {l.is === 'fund' && l.belowMin ? <small>A real first purchase needs {rupees(l.belowMin)} or more.</small> : null}
             </span>
             <span className="nx-item-end"><strong className="nx-num">{paise(l.amount)}</strong>{l.charges ? <small>with {paise(l.charges)} charges</small> : null}</span>

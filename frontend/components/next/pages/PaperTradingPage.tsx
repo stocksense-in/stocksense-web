@@ -297,10 +297,10 @@ function Holdings({ p, quotes, offline, onOrder, onFund, onBuy }: {
             { key: 'name', label: funds ? 'Company or fund' : 'Company', cell: h => <Link href={h.is === 'fund' ? `/funds?code=${h.x.code}` : companyHref(h.x.symbol)} title={name(h)}><strong className="pt-two">{name(h)}</strong><small>{h.is === 'fund' ? h.x.category?.includes('Fund') ? h.x.category : ['Fund', h.x.category].filter(Boolean).join(', ') : [h.x.symbol, h.x.sector].filter(Boolean).join(', ')}</small></Link> },
             { key: 'qty', label: funds ? 'Shares or units' : 'Shares', num: true, cell: h => h.is === 'fund' ? h.x.units.toLocaleString('en-IN', { maximumFractionDigits: 3 }) : h.x.qty.toLocaleString('en-IN') },
             { key: 'paid', label: funds ? 'Paid for each' : 'Paid', num: true, cell: h => <Price value={h.is === 'fund' ? h.x.cost / h.x.units : h.x.avgCost} /> },
-            { key: 'now', label: 'Now', num: true, cell: h => waiting(h) ? <Skeleton w={64} /> : price(h) === null ? 'No price yet' : <><Price value={price(h)} />{h.is === 'fund' ? <small>{fmtDate(h.x.navDate)}</small> : null}</> },
+            { key: 'now', label: 'Now', num: true, cell: h => waiting(h) ? <Skeleton w={64} /> : price(h) === null ? 'No price yet' : <><Price value={price(h)} />{h.is === 'fund' ? <small>{day(h.x.navDate)}</small> : null}</> },
             ...(funds ? [{ key: 'worth', label: 'Worth', num: true, cell: (h: Held) => worth(h) === null ? '–' : rupees(worth(h)!) }] : []),
             { key: 'gain', label: 'Gain', num: true, cell: h => { const now = worth(h); return now === null ? '–' : <Gain value={now - paid(h)} percent={(now / paid(h) - 1) * 100} />; } },
-            ...(p.positions.length ? [{ key: 'stop', label: 'Safety sale', num: true, tip: <SafetyTip />, cell: (h: Held) => { if (h.is === 'fund') return 'Shares only'; const s = stopPrice(h.x); return s === null ? 'None' : rupees(s); } }] : []),
+            ...(p.positions.length ? [{ key: 'stop', label: 'Safety sale', num: true, tip: <SafetyTip />, cell: (h: Held) => { if (h.is === 'fund') return <><span aria-hidden="true">–</span><span className="nx-sr">Only for shares</span></>; const s = stopPrice(h.x); return s === null ? 'None' : rupees(s); } }] : []),
             { key: 'act', label: '', cell: h => {
               const order = (side: 'BUY' | 'SELL') => (h.is === 'fund' ? onFund(side, h.x.code) : onOrder(side, h.x.symbol));
               const off = h.is === 'shares' && offline;

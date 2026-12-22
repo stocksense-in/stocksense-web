@@ -90,6 +90,8 @@ test('a share without a price, or dearer than its part, is not bought and its mo
   const r = reviewPlan(one, { [STOCKS]: { companies, holdings: 2 } }, tools);
   assert.deepEqual(r.lines.map(l => l.is), ['shares', 'cash']);
   const buy = r.lines[0];
+  const left = r.lines[1];
+  assert.deepEqual(left.is === 'cash' && left.dear, { names: ['Company 1'], each: 6_666 }); // the one without a price isn't called dear
   assert.ok(buy.is === 'shares' && buy.order.qty === 66 && buy.order.stopPct === null); // a third of ₹20,000
   assert.equal(r.total, 20_000);
   assert.equal(reviewPlan(one, { [STOCKS]: { companies: [], holdings: 2 } }, tools).kept, 20_000);
