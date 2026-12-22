@@ -40,6 +40,11 @@ test('pages match by code, name, then description', () => {
   assert.deepEqual(matchPages('zzz'), []);
 });
 
+test('the classic names still find their pages', () => {
+  for (const [old, page] of [['screener', 'screener'], ['analyser', 'ipo'], ['geopolitics', 'geo'], ['scanner', 'rhp'], ['niche', 'premium'], ['paper', 'paper'], ['checkup', 'checkup'], ['goals', 'goals']])
+    assert.ok(matchPages(old).some(p => p.page === page), old);
+});
+
 test('an exact symbol comes first', () => {
   const s = (symbol: string) => ({ symbol }) as StockOut;
   assert.deepEqual(rankCompanies([s('ITCHOTELS'), s('ITC')], 'itc').map(x => x.symbol), ['ITC', 'ITCHOTELS']);
