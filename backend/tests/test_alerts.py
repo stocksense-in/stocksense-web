@@ -22,7 +22,7 @@ def test_big_fall_on_heavy_volume():
     found = alerts.price_and_volume(prices(), NIFTY, DAY)
     kinds = {a["kind"]: a for a in found}
     assert kinds["price_move"]["value"] == round(100 * (2677 / 3300 - 1), 2)
-    assert "fell 18.9% today (NIFTY 50 -2.2%)" in kinds["price_move"]["text"]
+    assert "fell 18.9% on 27 Jan (NIFTY 50 -2.2%)" in kinds["price_move"]["text"]
     assert kinds["unusual_volume"]["value"] > 9
 
 
@@ -61,20 +61,41 @@ def test_pledge_change_from_a_pattern_filed_today():
     out = alerts.pattern_pledge_change(sh, date(2026, 10, 17))
     assert [a["symbol"] for a in out] == ["PAKKA"] and round(out[0]["value"], 1) == 73.9
     assert "82.8% of their stake at the end of Sep 2026" in out[0]["text"]
+    assert out[0]["text"].endswith("(shareholding pattern filed on 17 Oct 2026).")
     assert alerts.pattern_pledge_change(sh, date(2026, 10, 18)) == []
     assert alerts.pattern_pledge_change(sh.drop(columns="promoter_encumbered_pct"), date(2026, 10, 17)) == []
+
+
+def test_a_pattern_filed_between_quarters_gives_its_own_date():
+    sh = pd.DataFrame([
+        {"symbol": "PAKKA", "quarter_end": date(2026, 9, 30), "submitted": date(2026, 10, 17), "promoter_pct": 43.8,
+         "promoter_encumbered_pct": 10.0},
+        {"symbol": "PAKKA", "quarter_end": date(2026, 12, 4), "submitted": date(2026, 12, 9), "promoter_pct": 43.8,
+         "promoter_encumbered_pct": 4.0},
+    ])
+    text = alerts.pattern_pledge_change(sh, date(2026, 12, 9))[0]["text"]
+    assert "4.0% of their stake on 4 Dec 2026, 6.0 points less than in the filing before" in text
 
 
 def test_export_covers_recent_sessions_newest_first(tmp_path, monkeypatch):
     import json
     days = [date(2026, 11, 24), date(2026, 11, 25), date(2026, 11, 26)]
     monkeypatch.setattr(alerts, "sessions", lambda lake, count, today=None: days[-count:])
-    monkeypatch.setattr(alerts, "for_day", lambda lake, day, symbols=None: [alerts._alert(day, "TCS", "price_move", 5.5, f"moved on {day}")])
+    monkeypatch.setattr(alerts, "for_day", lambda lake, day, symbols=None, prices_too=True: [alerts._alert(day, "TCS", "price_move", 5.5, f"moved on {day}")])
     out = tmp_path / "alerts.json"
     doc = alerts.write(object(), output=out, count=2)
     assert doc["days"] == ["2026-11-26", "2026-11-25"]
     assert [a["date"] for a in doc["alerts"]] == ["2026-11-26", "2026-11-25"]
     assert json.loads(out.read_text(encoding="utf-8"))["alerts"][0]["text"] == "moved on 2026-11-26"
+
+
+def test_export_leaves_price_alerts_out_of_older_sessions(tmp_path, monkeypatch):
+    days = [date(2026, 11, d) for d in range(2, 2 + alerts.PRICE_SESSIONS + 3)]
+    asked = {}
+    monkeypatch.setattr(alerts, "sessions", lambda lake, count, today=None: days[-count:])
+    monkeypatch.setattr(alerts, "for_day", lambda lake, day, symbols=None, prices_too=True: asked.update({day: prices_too}) or [])
+    assert len(alerts.recent(object())["days"]) == len(days)
+    assert [asked[d] for d in days] == [False] * 3 + [True] * alerts.PRICE_SESSIONS
 
 
 def test_big_deals_one_line_per_company():
