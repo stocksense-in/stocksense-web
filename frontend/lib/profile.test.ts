@@ -62,6 +62,8 @@ test('sizing keeps each position at ₹10,000 or more', () => {
 test('reasons come from the numbers', () => {
   assert.deepEqual(reasons(stock('A', { de: 0 })), ['Return on equity 20%', 'Revenue up 12% a year over 3 years', 'Almost no debt']);
   assert.deepEqual(reasons(stock('H', { roe: 5, cagr: 2, de: 2, margin: 949, promoter: 62, pe: 30 })), ['Promoters hold 62%']);
+  // Too good to take at face value: a warning elsewhere, never a reason.
+  assert.deepEqual(reasons(stock('O', { roe: 88, cagr: 845, de: 2, margin: 92, pe: 30, promoter: 10 })), []);
   assert.deepEqual(reasons(stock('L', { sector: 'bank', roe: 5, cagr: 2, de: 0.1, margin: 53, pe: 30, promoter: 10 })), []);
   assert.deepEqual(reasons(stock('B', { roe: 5, cagr: 2, de: 2, margin: 5, promoter: 30, pe: 12 })), ['P/E 12.0']);
 });

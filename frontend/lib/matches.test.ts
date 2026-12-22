@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { buysLine, bySize, checkWords, lookCloser, profileLine, removalWords, SMALL_RISKS } from './matches.ts';
-import { type Candidate, defaultProfile, HORIZONS, pick, RULES } from './profile.ts';
+import { ODD, type Candidate, defaultProfile, HORIZONS, pick, RULES } from './profile.ts';
 
 const stock = (over: Partial<Candidate> = {}): Candidate => ({
   symbol: 'A', name: 'A Ltd', sector: 'it', sector_label: 'IT Services', market_cap: 50_000, price: 100,
@@ -54,6 +54,9 @@ test('nothing here sounds like a tip', () => {
 test('figures too good to take at face value are pointed out', () => {
   assert.deepEqual(lookCloser(stock(), false), []);
   assert.deepEqual(lookCloser(stock({ roe: null, cagr: null, margin: null }), false), []);
+  // The limits are the ones past which lib/profile.ts stops calling a figure a reason.
+  assert.equal(lookCloser(stock({ ...ODD }), false).length, 3);
+  assert.equal(lookCloser(stock({ roe: ODD.roe - 1, cagr: ODD.cagr - 1, margin: ODD.margin - 1 }), false).length, 0);
   const odd = lookCloser(stock({ cagr: 845, margin: 92, roe: 88 }), false);
   assert.equal(odd.length, 3);
   assert.match(odd[0], /845% a year/);
