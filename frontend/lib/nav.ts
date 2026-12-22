@@ -6,7 +6,7 @@ import type { Page } from './types';
 export const PATHS: Record<Page, string> = {
   dashboard: '/dashboard', analysis: '/analysis', ipo: '/ipo', paper: '/paper-trading', rhp: '/rhp-analyser',
   geo: '/geopolitics-engine', screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals',
-  funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash',
+  funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', changes: '/what-changed',
 };
 
 /** The address of a page; `query` is a ready query string such as "?s=INFY". */
@@ -30,6 +30,7 @@ export const NAV_BLURBS: Record<Page, string> = {
   course: 'Nine lessons to your first trade, seven for after it',
   learn: 'P/E, ROE, debt and more, with healthy ranges',
   crash: 'A real market fall, one decision at a time',
+  changes: 'What happened to what you own, practise with or watch',
   paper: 'Practise with a virtual ₹1,00,000 at real prices',
 };
 
@@ -50,7 +51,7 @@ export const DESTINATIONS: Destination[] = [
     { label: 'IPOs', pages: [{ page: 'ipo', label: 'Open and coming' }, { page: 'rhp', label: 'Check a prospectus' }] },
     one('World news', 'geo'),
   ] },
-  { id: 'portfolio', label: 'Portfolio', question: 'How am I doing?', opens: 'paper', tabs: [one('Practice', 'paper'), one('What I own', 'checkup')] },
+  { id: 'portfolio', label: 'Portfolio', question: 'How am I doing?', opens: 'paper', tabs: [one('Practice', 'paper'), one('What I own', 'checkup'), one('Changes', 'changes')] },
 ];
 
 const holds = (t: NavTab, page: Page): boolean => t.pages.some(p => p.page === page) || (t.also ?? []).includes(page);
