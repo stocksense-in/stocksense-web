@@ -246,7 +246,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("question", help="the question, in quotes")
     p.add_argument("-k", type=int, default=5, help="how many pages to show")
     p.add_argument("--answer", action="store_true",
-                   help="have the local language model read the pages and answer, with the page it's on")
+                   help="have the local language model read the pages and answer, with the page it's on "
+                        "(only with STOCKSENSE_FILINGS_ANSWERS=on)")
     p.add_argument("--calls", action="store_true", help="search the latest earnings-call transcript instead")
     p.add_argument("--reports", action="store_true", help="search the latest annual report instead")
     p.add_argument("--last", type=int, default=1, metavar="N",
@@ -628,6 +629,10 @@ def main() -> None:
         try:
             lake = Lake.from_settings()
             if args.answer:
+                if not get_settings().filings_answers:
+                    raise SystemExit("Written answers are switched off: too many are wrong when the filing doesn't have the "
+                                     "answer.\nLeave out --answer to see the pages, or set STOCKSENSE_FILINGS_ANSWERS=on to "
+                                     "try them.")
                 _answer(lake, args)
                 return
             if args.calls:

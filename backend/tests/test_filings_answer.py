@@ -134,3 +134,24 @@ def test_a_firm_s_full_name_has_to_be_on_the_page():
     page = "The managers to the Offer, namely, Kotak and IIFL"
     assert fa.missing_names("The managers are Kotak Mahindra Capital Limited and IIFL.", page) == ["Mahindra", "Capital"]
     assert fa.missing_names("The managers of Acme Foods Limited are Kotak and IIFL.", page, "Who manages Acme Foods' IPO?") == []
+
+
+def test_written_answers_are_off_unless_switched_on(monkeypatch, tmp_path):
+    import sys
+
+    from stocksense import __main__ as cli
+    from stocksense.config import get_settings
+
+    asked = []
+    monkeypatch.setattr(cli, "_answer", lambda lake, args: asked.append(args.question))
+    monkeypatch.setattr(sys, "argv", ["stocksense", "ask", "ACME", "Who is the auditor?", "--answer"])
+    monkeypatch.setenv("STOCKSENSE_LAKE_DIR", str(tmp_path))
+    monkeypatch.setenv("STOCKSENSE_FILINGS_ANSWERS", "")  # as when it isn't set
+    get_settings.cache_clear()
+    with pytest.raises(SystemExit, match="switched off"):
+        cli.main()
+    monkeypatch.setenv("STOCKSENSE_FILINGS_ANSWERS", "on")
+    get_settings.cache_clear()
+    cli.main()
+    get_settings.cache_clear()
+    assert asked == ["Who is the auditor?"]

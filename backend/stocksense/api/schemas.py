@@ -265,6 +265,7 @@ class SummarySentence(BaseModel):
 
 
 class CallSummary(BaseModel):
+    note: str = Field(description="Says a computer wrote it; show it with the summary, and each sentence with its quotes and pages")
     written: str = Field(description="When the summary was written")
     model: str = Field(description="The language model that wrote it, with its version")
     sentences: list[SummarySentence]

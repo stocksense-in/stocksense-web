@@ -159,7 +159,7 @@ def test_export_and_api(tmp_path, market):
     assert client.get(f"/stocks/{symbol}").json()["available"]["concall"] is True
     assert client.get("/stocks/NOPE/concall").status_code == 404
     assert body["summary"] is None  # optional: a call without one is served as before
-    entry["summary"] = {"written": "2026-12-22", "model": "gemma4:12b@6114515d63c1", "sentences": [
+    entry["summary"] = {"note": "Written by a computer.", "written": "2026-12-22", "model": "gemma4:12b@6114515d63c1", "sentences": [
         {"kind": "results", "text": "Revenue grew 12%.", "quotes": [{"page": 1, "text": "Revenue grew 12% in the quarter."}]}]}
     assert client.get(f"/stocks/{symbol}/concall").json()["summary"] == entry["summary"]
 

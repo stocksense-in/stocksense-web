@@ -10,7 +10,8 @@ Reads the transcripts `ingest-transcripts` collected and picks out, without a la
                  repeated (same figures) or changed
 
 Everything is a quote from the company's own filing with its page, so a reader can check it. The written
-summaries (`concall_summary.py`, a local language model) are added to the export when there is one.
+summaries (`concall_summary.py`, a local language model) are added to the export when they are switched on
+(STOCKSENSE_CALL_SUMMARIES) and there is one.
 """
 
 from __future__ import annotations
@@ -426,7 +427,9 @@ def _short(q: dict | None) -> dict | None:
 def build(lake, symbols: list[str] | None = None, today: date | None = None) -> dict:
     """Every company with a call transcript: the latest call's quotes and the guidance changes."""
     from . import concall_summary
+    from .config import get_settings
 
+    with_summaries = get_settings().call_summaries
     if "transcripts" not in set(lake.datasets()):
         return {"generated": (today or date.today()).isoformat(), "companies": {}}
     found = lake.query("select distinct symbol from transcripts where is_call order by 1")["symbol"].tolist()
@@ -442,7 +445,7 @@ def build(lake, symbols: list[str] | None = None, today: date | None = None) -> 
             "highlights": [_short(q) for q in doc["highlights"]], "guidance": [_short(q) for q in doc["guidance"]],
             "changes": [{"topic": c["topic"], "status": c["status"], "now": _short(c["now"]),
                          "before": _short(c["before"])} for c in doc["changes"]]}
-        if summary := concall_summary.saved(lake, files[symbol]):
+        if with_summaries and (summary := concall_summary.saved(lake, files[symbol])):
             companies[symbol]["summary"] = summary
     return {"generated": (today or date.today()).isoformat(),
             "source": "Earnings-call transcripts the companies filed with NSE", "companies": companies}

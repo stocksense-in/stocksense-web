@@ -31,6 +31,11 @@ def _load_dotenv_files() -> None:
             load_dotenv(candidate, override=False)
 
 
+def _switch(name: str, default: bool) -> bool:
+    value = os.getenv(name, "").strip().lower()
+    return value in ("1", "true", "yes", "on") if value else default
+
+
 def _first_env(*names: str) -> str:
     for name in names:
         value = os.getenv(name)
@@ -56,6 +61,9 @@ class Settings:
     # Local language model (Ollama) on the engine machine. See llm.py.
     llm_url: str = "http://127.0.0.1:11434"
     llm_model: str = "gemma4:12b-it-q4_K_M"
+    # Off until they are right often enough to show anyone (the bars and scores: ml/reports/).
+    filings_answers: bool = False  # the model's answers about filings; anything that shows them must check this
+    call_summaries: bool = False   # written call summaries in the export the API serves
 
     @property
     def has_supabase(self) -> bool:
@@ -85,4 +93,6 @@ def get_settings() -> Settings:
         lake_dir=_first_env("STOCKSENSE_LAKE_DIR"),
         llm_url=_first_env("STOCKSENSE_LLM_URL") or Settings.llm_url,
         llm_model=_first_env("STOCKSENSE_LLM_MODEL") or Settings.llm_model,
+        filings_answers=_switch("STOCKSENSE_FILINGS_ANSWERS", Settings.filings_answers),
+        call_summaries=_switch("STOCKSENSE_CALL_SUMMARIES", Settings.call_summaries),
     )

@@ -39,6 +39,7 @@ from .log import get_logger
 
 log = get_logger(__name__)
 
+NOTE = "Written by a computer from the call's transcript. Beside each sentence is what was said, with its page."
 FOLDER = "llm_runs/concall_summaries"
 VERSION = 4            # of the prompt and checks: a higher one rewrites every summary
 MIN_SENTENCES, MAX_SENTENCES = 3, 5
@@ -334,14 +335,14 @@ def path_for(lake, file: str) -> Path:
 
 
 def saved(lake, file: str) -> dict | None:
-    """The summary of a transcript, if one was written and passed."""
+    """The summary of a transcript, if one was written by these checks (not an older version) and passed."""
     path = path_for(lake, file)
     if not path.exists():
         return None
     doc = json.loads(path.read_text(encoding="utf-8"))
-    if not doc["sentences"]:
+    if not doc["sentences"] or doc.get("version") != VERSION:
         return None
-    return {"written": doc["written"], "model": doc["model"], "sentences": doc["sentences"]}
+    return {"note": NOTE, "written": doc["written"], "model": doc["model"], "sentences": doc["sentences"]}
 
 
 def latest_calls(lake, symbols: list[str] | None = None) -> list[tuple[str, str]]:

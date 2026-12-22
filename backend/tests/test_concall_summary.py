@@ -7,6 +7,7 @@ import pytest
 
 from stocksense import concall_summary as cs
 from stocksense import concalls
+from stocksense.config import get_settings
 from stocksense.lake import Lake
 from stocksense.llm import LlmError, Reply
 
@@ -111,14 +112,34 @@ def lake_with_a_call(tmp_path):
     return lake
 
 
-def test_run_writes_once_resumes_and_the_export_carries_the_summary(tmp_path):
+@pytest.fixture
+def switched_on(monkeypatch):
+    monkeypatch.setenv("STOCKSENSE_CALL_SUMMARIES", "on")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
+def test_run_writes_once_resumes_and_the_export_carries_the_summary(tmp_path, switched_on):
     lake = lake_with_a_call(tmp_path)
     assert "summary" not in concalls.build(lake)["companies"]["ACME"]
     assert cs.run(lake, FakeLlm(GOOD), today=date(2026, 12, 22))["written"] == 1
     assert cs.run(lake, FakeLlm())["kept"] == 1  # nothing asked again
     summary = concalls.build(lake)["companies"]["ACME"]["summary"]
     assert summary["model"] == "fake@1" and summary["written"] == "2026-12-22" and len(summary["sentences"]) == 3
-    assert set(summary) == {"written", "model", "sentences"}  # what was dropped stays in the lake
+    assert set(summary) == {"note", "written", "model", "sentences"}  # what was dropped stays in the lake
+    assert "Written by a computer" in summary["note"]
+
+
+def test_the_export_leaves_out_summaries_by_an_older_version_and_all_when_switched_off(tmp_path, switched_on, monkeypatch):
+    lake = lake_with_a_call(tmp_path)
+    cs.run(lake, FakeLlm(GOOD))
+    monkeypatch.setattr(cs, "VERSION", cs.VERSION + 1)
+    assert "summary" not in concalls.build(lake)["companies"]["ACME"]
+    monkeypatch.undo()
+    monkeypatch.setenv("STOCKSENSE_CALL_SUMMARIES", "off")
+    get_settings.cache_clear()
+    assert "summary" not in concalls.build(lake)["companies"]["ACME"]
 
 
 def test_a_call_the_model_could_not_do_is_left_for_the_next_run(tmp_path):
