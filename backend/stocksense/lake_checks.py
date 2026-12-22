@@ -19,6 +19,7 @@ from .lake import Lake
 
 MAIN_INDICES = ("NIFTY_50", "NIFTY_BANK", "NIFTY_IT", "NIFTY_AUTO", "NIFTY_PHARMA", "NIFTY_FMCG", "NIFTY_METAL")
 STALE_AFTER_DAYS = 5  # a daily series whose latest value is older than this is flagged
+INSIDERS_STALE_AFTER_DAYS = 10  # since 2019 there has never been a gap of more than 4 days
 THIN_DAY_SHARE = 0.3  # a GDELT day with < 30% of its 30-day median events is flagged
 CAN_BE_NEGATIVE = ("US10Y", "WTI")
 LIQUID_CALL_OI = 1_000_000  # put/call ratios are judged only above this call OI
@@ -151,7 +152,8 @@ def check_fno(lake: Lake, today: date | None = None) -> dict:
 
 
 def check_filings(lake: Lake, today: date | None = None) -> dict:
-    """Announcements must be fresh; insider trades are reported, not failed (NSE's feed stops in ~Mar 2026)."""
+    """Announcements and insider trades must be fresh. NSE moved insider trades to a new address in May 2026
+    and the old one just answered with nothing, so for seven months no one noticed."""
     today = today or date.today()
     q = lake.query
     present = set(lake.datasets())
@@ -172,6 +174,10 @@ def check_filings(lake: Lake, today: date | None = None) -> dict:
         ins = q("select count(*) as n, min(date) as first, max(date) as last from insider_trades").iloc[0]
         out["insider_trades"] = {"rows": int(ins["n"]), "first": str(pd.Timestamp(ins["first"]).date()),
                                  "last": str(pd.Timestamp(ins["last"]).date())}
+        if (today - pd.Timestamp(ins["last"]).date()).days > INSIDERS_STALE_AFTER_DAYS:
+            problems.append(f"latest insider trade {out['insider_trades']['last']} is stale: has NSE changed its feed?")
+    else:
+        problems.append("no insider trades")
     if "fii_dii" in present:
         out["fii_dii_days"] = int(q("select count(distinct date) from fii_dii").iloc[0, 0])
     out["problems"] = problems

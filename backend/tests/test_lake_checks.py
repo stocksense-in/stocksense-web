@@ -75,11 +75,12 @@ def test_fno_checks(tmp_path):
 def test_filings_checks(tmp_path):
     lake = Lake(tmp_path)
     lake.write_parquet(pd.DataFrame({"seq_id": ["1", "2"], "symbol": ["TCS", "INFY"]}), "announcements", day="2026-10-15")
-    lake.write_parquet(pd.DataFrame({"symbol": ["TCS"], "person": ["X"]}), "insider_trades", day="2026-03-20")
+    lake.write_parquet(pd.DataFrame({"symbol": ["TCS"], "person": ["X"]}), "insider_trades", day="2026-10-10")
     r = lake_checks.check_filings(lake, TODAY)
     assert r["announcements"] == 2 and r["problems"] == []
-    assert r["insider_trades"]["last"] == "2026-03-20"  # reported, not a problem
-    assert lake_checks.check_filings(lake, date(2026, 12, 1))["problems"] == ["latest announcement 2026-10-15 is stale"]
+    assert r["insider_trades"]["last"] == "2026-10-10"
+    problems = lake_checks.check_filings(lake, date(2026, 12, 1))["problems"]
+    assert problems[0] == "latest announcement 2026-10-15 is stale" and "insider trade 2026-10-10 is stale" in problems[1]
 
 
 def test_results_checks(tmp_path):
