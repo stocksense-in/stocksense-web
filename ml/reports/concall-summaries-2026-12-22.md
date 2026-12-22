@@ -2,7 +2,7 @@
 
 `stocksense/concall_summary.py` with `gemma4:12b-it-q4_K_M` on the engine PC: the model reads a company's latest transcript, writes up to seven sentences and names the lines each rests on; three to five are kept after the checks. The quotes shown are the transcript's own lines, with their pages.
 
-**They are switched off** (`STOCKSENSE_CALL_SUMMARIES`), and none are in `data/concalls.json`. The bar for showing them is a misleading sentence in at most 1 summary in 50. Read by hand, 7 of 60 have one. The quotes picked by rules (`concalls.py`) stay as they are.
+**They are switched off** (`STOCKSENSE_CALL_SUMMARIES`), and none are in `data/concalls.json`. The bar for showing them is a misleading sentence in at most 1 summary in 50. Read against the transcripts, 8 of 60 have one. The quotes picked by rules (`concalls.py`) stay as they are.
 
 ## What was written
 
@@ -21,7 +21,7 @@ Read: all 35 summaries of the 50 largest, and 25 of the other 299 drawn at rando
 | Checks | Summaries read | With a misleading sentence |
 |---|---:|---:|
 | Version 3 (figures, units, quotes, advice) | 46 | about 11 (24%), counting unclear ones |
-| Version 4 (also: which part, which measure, filed results) | 60 | **7 (12%)** |
+| Version 4 (also: which part, which measure, filed results) | 60 | **8 (13%)** |
 
 The two rows aren't a strict comparison: the first also counts sentences that were only unclear, and has no smaller companies.
 
@@ -29,13 +29,14 @@ The two rows aren't a strict comparison: the first also counts sentences that we
 |---|---|---|
 | M&M | The full-year growth outlook is cut from 5% to flattish | That is the tractor industry's outlook, not the company's |
 | TMPV | FY27 EBIT of 2–3% and a GBP 1.25 billion cash outflow | That is JLR, not the whole company |
+| Titan | The company's margin target is about 11% | That is the jewellery division's margin |
 | Bajaj Finance | There will be a transient impact on AUM and margins | Only if RBI bans a type of loan it has proposed rules for |
 | Piramal Finance | Management expects lower insurance commissions, 18–24 bps off FY28 return on assets | Only if the regulator's consultation paper is adopted as it is, and before an offset |
 | Nykaa | Long-term guidance of "high single digits" for Beauty | A margin; the sentence doesn't say of what |
 | Dr Lal PathLabs | EBITDA margin similar to the 27.2% guidance | 27.2% was last year's result; they expect slightly better |
 | BHEL | FY23 capex of ₹231 crore, with ₹200 crore and ₹140 crore on two items | The two items are longer-term plans, outside the ₹231 crore |
 
-Every figure in these seven is in its quote. What is lost is the condition, or what the figure belongs to, usually said a few lines before. The same small model writes the sentence and checks it, and it misses this both times.
+Every figure in these eight is in its quote. What is lost is the condition, or what the figure belongs to, usually said a few lines before. The same small model writes the sentence and checks it, and it misses this both times.
 
 Not counted: sentences that say little ("we'll stick to the guidance given at the start of the year"), and a few that leave the reader to guess the measure (Bajaj Finance's "26–27% growth", M&M's capacity of "82").
 
@@ -47,7 +48,7 @@ Not counted: sentences that say little ("we'll stick to the guidance given at th
 2. A check for the speaker's subject: in a company with several businesses, name the business or the market a figure is for from the section of the call it was said in, or drop the sentence.
 3. A stronger second reader than the model that wrote it. One that disagrees often enough to catch these will also drop more good sentences.
 4. No summary for a call older than about six months.
-5. A new sample of at least 50 after that, not these 60, with at most one misleading. The seven above are now known, so passing them proves little.
+5. A new sample of at least 50 after that, not these 60, with at most one misleading. The eight above are now known, so passing them proves little.
 
 ## Running it
 
