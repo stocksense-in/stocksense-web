@@ -18,6 +18,7 @@ from typing import Callable, Literal
 
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from .. import analytics, benchmarks, charts, company_news, geo, ipo, rhp
 from .. import dividends as dividends_mod
@@ -292,6 +293,8 @@ def create_app(
             "exposure and a prospectus risk scanner. For learning, not investment advice."
         ),
     )
+    # Lists of companies and dates shrink to about a sixth: seconds saved on a slow phone connection.
+    app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(get_settings().api_cors_origins),

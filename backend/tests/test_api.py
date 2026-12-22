@@ -21,6 +21,16 @@ def test_health_reports_source_and_counts(client):
     assert body["stale"] == 1
 
 
+def test_long_answers_are_compressed_for_browsers_that_ask(client):
+    path = "/stocks?page_size=100"
+    packed = client.get(path, headers={"Accept-Encoding": "gzip"})
+    plain = client.get(path, headers={"Accept-Encoding": "identity"})
+    assert packed.headers["content-encoding"] == "gzip"
+    assert "content-encoding" not in plain.headers
+    assert packed.json() == plain.json()
+    assert "content-encoding" not in client.get("/health", headers={"Accept-Encoding": "gzip"}).headers
+
+
 def test_overview(client):
     body = client.get("/market/overview").json()
     assert body["indices"][0]["symbol"] == "NIFTY50"
