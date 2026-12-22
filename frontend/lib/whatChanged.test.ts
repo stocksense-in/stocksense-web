@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  addDays, baseOf, closesByDay, collect, dayIST, fundKey, isBehind, moveSince, parseSaved, priceLine, quarterBefore, quarterIn, remember, samePeriod,
+  addDays, baseOf, closesByDay, collect, dayIST, fundKey, isBehind, moveSince, parseSaved, priceLine, priceNote, quarterBefore, quarterIn, remember, samePeriod,
   shortDay, spanOf, spanWords, weekdaysBehind, whatChanged, type CompanyData, type Input, type Look, type Saved,
 } from './whatChanged.ts';
 import type { Alert, Announcement, CalendarEvent, Dividends, Financials, HolderQuarter } from './api.ts';
@@ -206,11 +206,20 @@ test('stakes, pledges and big deals say what the source says and no reason', () 
   assert.match(c.items.find(i => i.id.startsWith('promoter'))?.means ?? '', /issues new shares.*doesn’t say why/);
 });
 
+test('daily big trades are one item: the largest, and how often', () => {
+  const deal = (date: string, value: number) => alert('big_deal', { date, value, text: `T ${value > 0 ? 'bought' : 'sold'} ₹${Math.abs(value)} cr of INFY in a bulk deal.` });
+  const c = run({ name: 'Infosys Limited' }, { alerts: [deal('2026-12-18', 12), deal('2026-12-16', -40), deal('2026-12-11', 30)] });
+  assert.deepEqual(c.items.map(i => [i.id, i.when, i.what]), [['big_deal:INFY:2026-12-18', 'Traded 16 Dec', 'T sold ₹40 cr of Infosys in a bulk deal. It was the largest: trades of ₹10 crore or more were reported on 3 days, from 11 Dec to 18 Dec.']]);
+});
+
 test('a new shareholding quarter is compared with the one last seen', () => {
   const quarters = [holders('2026-12-31', 48, 20), holders('2026-09-30', 50, 21)];
   const now = new Date('2027-01-25T10:00:00+05:30');
   const c = run({ quarters }, { now, base: look({ snaps: { INFY: snap({}) } }) });
   assert.deepEqual(c.items.map(i => i.what), ['Infosys: the promoters’ share went from 50.0% to 48.0%, since the quarter to Sep 2026.']);
+  // Filed after an issue of shares, on a day that ends no quarter
+  const odd = run({ quarters: [holders('2026-12-11', 48), holders('2026-09-30', 50)] }, { base: look({ snaps: { INFY: snap({}) } }) });
+  assert.equal(odd.items[0].when, 'As of 11 Dec');
   const told = run({ quarters }, { now, base: look({ snaps: { INFY: snap({}) } }), alerts: [alert('promoter_stake', { date: '2027-01-20', value: -2, text: 'Promoters cut their stake in INFY from 50.0% to 48.0%.' })] });
   assert.deepEqual(told.items.map(i => i.id), ['promoter_stake:INFY:2027-01-20']);
 });
@@ -274,6 +283,8 @@ test('price moves use the same two closes as the index, and no reason is given',
   assert.deepEqual(r.left, ['Suspended']);
   assert.equal(priceLine(r.moves, r.nifty, TODAY), 'From 11 Dec to 21 Dec: your 2 companies ranged from down 5.0% (A) to up 2.0% (B). NIFTY 50, the 50 largest companies together, was down 1.0%.');
   assert.equal(priceLine([], null, TODAY), null);
+  assert.match(priceNote(r.moves), /from week to week/);
+  assert.match(priceNote([{ ...r.moves[0], pct: 62 }]), /doesn’t say whether the business changed/);
   assert.deepEqual(closesByDay([{ t: Date.parse('2026-12-21T10:00:00Z') / 1000, close: 5 }]), pts(['2026-12-21', 5]));
 });
 
