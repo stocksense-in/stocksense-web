@@ -22,6 +22,13 @@ export interface Fund {
   max_drawdown: number | null;
   expense_ratio?: number | null;       // direct plan, % a year; missing or null when not known
   expense_ratio_date?: string | null;  // the day it is for
+  regular?: RegularPlan | null;        // its regular plan (lib/regular.ts); null when none was matched for certain
+}
+
+/** The same fund's regular plan: its own code and unit value, and how many points a year less it earned. */
+export interface RegularPlan {
+  code: number; isin: string | null; nav: number; nav_date: string;
+  gap_1y: number | null; gap_3y: number | null; gap_5y: number | null;
 }
 
 export type Style = 'passive' | 'active' | 'debt';
