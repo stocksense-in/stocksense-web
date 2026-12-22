@@ -19,6 +19,7 @@ export const PAGE_COMMANDS: PageCommand[] = [
   { page: 'profile', codes: ['PROF'], label: 'My profile', words: 'investment risk horizon capital' },
   { page: 'checkup', codes: ['CHECK'], label: 'What I own', words: 'portfolio check-up checkup holdings diversification' },
   { page: 'premium', codes: ['NICHE'], label: 'Stocks that fit my profile', words: 'niche shortlist premium' },
+  { page: 'changes', codes: ['CHANGED', 'NEW'], label: 'What changed', words: 'news results filings dividends portfolio since last visit updates' },
   { page: 'compare', codes: ['COMPARE', 'VS'], label: 'Compare companies', words: 'side by side versus difference peers' },
   { page: 'paper', codes: ['PT'], label: 'Practice trading', words: 'paper practise portfolio virtual simulator' },
   { page: 'course', codes: ['COURSE', 'START'], label: 'Learn to invest', words: 'course lessons beginner start' },

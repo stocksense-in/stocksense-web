@@ -36,7 +36,7 @@ async function load(symbol: string): Promise<Loaded> {
 // Adding a third company shouldn't fetch the first two again. Prices move, so nothing is kept for long.
 const KEEP_MS = 5 * 60_000;
 const cache = new Map<string, { at: number; got: Promise<Loaded> }>();
-function loadOnce(symbol: string): Promise<Loaded> {
+export function loadOnce(symbol: string): Promise<Loaded> {
   const had = cache.get(symbol);
   if (had && Date.now() - had.at < KEEP_MS) return had.got;
   const got = load(symbol);
