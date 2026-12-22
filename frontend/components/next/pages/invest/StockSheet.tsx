@@ -7,7 +7,8 @@ import { api, type StockOut } from '@/lib/api';
 import { practiceHref } from '@/lib/checklist';
 import { apportion, basket, horizonFor, stockRhythm, type Mode } from '@/lib/invest';
 import { charges } from '@/lib/paper';
-import { pick, queries, RULES, sizing, type Profile, type Risk } from '@/lib/profile';
+import { lookCloser } from '@/lib/matches';
+import { LENDERS, pick, queries, RULES, sizing, type Profile, type Risk } from '@/lib/profile';
 import { Dialog } from '../../ui/Dialog';
 import { Disclosure } from '../../ui/Disclosure';
 import { List, StockRow } from '../../ui/Rows';
@@ -73,6 +74,7 @@ function Body({ amount, mode, risk, years, sectors }: Props) {
                       sub={shares[i] > 0 ? `${shares[i]} share${shares[i] === 1 ? '' : 's'}, ${rupees(shares[i] * (s.price ?? 0))}` : `One share costs more than ${rupees(perStock)}`}
                       note={<>
                         Passes with a score of {s.score} of 100{reasons.length ? `. ${reasons.join(', ')}` : ''}.
+                        {lookCloser(s, !!s.sector && LENDERS.has(s.sector)).map(t => <strong key={t}> Look closer: {t[0].toLowerCase() + t.slice(1)}.</strong>)}
                         {removal[0] ? ` It would leave if ${removal[0].rule}.` : ''}{' '}
                         <Link className="nx-text-link" href={practiceHref(s.symbol, shares[i] > 0 ? shares[i] : null)}>Practise this buy<span className="nx-sr"> of {s.name ?? s.symbol}</span></Link>
                       </>} />
