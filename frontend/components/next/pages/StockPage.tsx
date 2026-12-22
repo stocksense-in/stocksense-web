@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import type { Alert, CompanyEvents, CompanyHeadline, Concall, Dividends, Financials, History, Holders, StockDetail } from '@/lib/api';
@@ -8,6 +9,7 @@ import { compareHref } from '@/lib/compare';
 import { COMPANY_TABS, companyFromParams, companyHref, type CompanyTab } from '@/lib/company';
 import { sizing } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
+import { themeHref } from '@/lib/themes';
 import { useWatchlist } from '@/lib/watchlist';
 import { openSearch } from '../shell/Search';
 import { PageHeader } from '../shell/Shell';
@@ -120,6 +122,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
       <PageHeader title={name} sub={[`${s.symbol} on NSE`, s.sector_label].filter(Boolean).join(', ')}
         action={<div className="nx-row sp-actions"><WatchButton symbol={s.symbol} /><ButtonLink href={compareHref([s.symbol])} icon="swap">Compare</ButtonLink><ButtonLink href={practiceHref(s.symbol, profile ? sharesFor(sizing(profile).perStock, s.price) : null)} variant="primary">Practise buying</ButtonLink></div>} />
       <div className="nx-stack sp">
+        {detail.themes?.length ? <p className="nx-note sp-themes">Part of: {detail.themes.map((t, i) => <span key={t.id}>{i ? ', ' : ''}<Link href={themeHref(t.id)} className="nx-text-link">{t.name}</Link></span>)}</p> : null}
         {example ? <p className="nx-note sp-example">This is an example company. <button type="button" onClick={openSearch}>Find the one you’re curious about</button></p> : null}
         <div className="sp-top">
           <PriceCard symbol={symbol} detail={detail} />
