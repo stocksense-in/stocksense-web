@@ -120,3 +120,10 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** hide the dates; or let the run pass with a warning, as it did on 21 December for 2,552 stocks.
 - **Why:** a wrong date makes a right price look wrong, and nobody reads the log of a run marked as successful.
 - **Needs the owner:** a source for fundamentals that doesn't depend on Yahoo before a public launch.
+
+### 16. The front page shows one real number explained
+- **Chosen:** a real company's P/E on a ruler with similar companies around it, two ways in ("Start learning", "I have
+  money to invest"), and what we don't do. If live figures fail, an example marked as an example.
+- **Other options:** screenshots of the product; or the usual rows of features, user counts and testimonials.
+- **Why:** it shows the product's idea in one look, and we have no user counts or testimonials to show honestly.
+- **To undo:** "Switch to the classic look" brings the old front page back.
