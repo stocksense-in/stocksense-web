@@ -385,7 +385,7 @@ const STAKE_MEANS = (fell: boolean) => fell
   : `Promoters are the people who control the company, and more of their own money now rides on it. Their share can also rise without a purchase, when the company buys back shares. ${WHY_UNKNOWN}`;
 
 /** Stake, pledge and big-deal alerts, and what a new shareholding quarter shows since the last one seen. */
-function ownerItems(c: Company, start: string, today: string, alerts: Alert[], snap: Snap | undefined, quarters: HolderQuarter[]): Item[] {
+function ownerItems(c: Company, start: string, today: string, alerts: Alert[], snap: Snap | undefined, quarters: HolderQuarter[], shown: Set<string>): Item[] {
   const out: Item[] = [];
   const read = { todo: 'Nothing to do today. The company’s filings around that date may say more.', nothing: true, href: page(c.symbol, 'holders'), learn: METRIC.promoter };
   let stake = false;
@@ -408,7 +408,8 @@ function ownerItems(c: Company, start: string, today: string, alerts: Alert[], s
     }
   }
   // Some companies see such trades daily, often the same few traders buying and selling: the largest, once.
-  const deals = alerts.filter(a => a.kind === 'big_deal' && a.date >= start && a.date <= today).sort((a, b) => Math.abs(b.value ?? 0) - Math.abs(a.value ?? 0));
+  const told = [...shown].filter(i => i.startsWith(`big_deal:${c.symbol}:`)).map(i => i.slice(-10)).sort().pop() ?? '';
+  const deals = alerts.filter(a => a.kind === 'big_deal' && a.date > told && a.date >= start && a.date <= today).sort((a, b) => Math.abs(b.value ?? 0) - Math.abs(a.value ?? 0));
   if (deals.length) {
     const [top] = deals, days = [...new Set(deals.map(a => a.date))].sort();
     out.push({
@@ -531,7 +532,7 @@ export function whatChanged({ mine, now, base: look, alerts, calendar, companies
     items.push(
       ...resultItems(c, start, today, mineOnly.filter(a => a.kind === 'results_filed'), d?.fin, d?.filings ?? []),
       ...checkItems(c, snap, d?.checks, today, reset).filter(i => !(flagged && i.id.startsWith(`check:${s}:filings:`))),
-      ...dates, ...ownerItems(c, start, today, mineOnly, snap, quarters), ...filings,
+      ...dates, ...ownerItems(c, start, today, mineOnly, snap, quarters, seen), ...filings,
     );
     if (d?.checks) {
       // Not known, or not to be trusted today: keep what was known, so a gap in the data isn't taken for a change.
