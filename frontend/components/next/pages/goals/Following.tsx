@@ -40,7 +40,7 @@ export function Following({ goal: g, risk, state, current, update }: { goal: Fol
   const over = now >= t.by;
   const short = c && c.state !== 'early' && !enough(c, t) && !(c.state === 'past' && c.value >= t.cost);
   const ways = c && short ? options(t, g.kind, c, now, PLANNER) : null;
-  const why = c && c.state !== 'early' && c.state !== 'past' ? reasons(c, t, rupees) : null;
+  const why = c && c.state !== 'early' && c.state !== 'past' ? reasons(c, t, rupees, about) : null;
   const put = (s: GoalsState, said: string) => {
     const before = current().goals.find(x => x.id === g.id);
     update(s);
@@ -59,7 +59,7 @@ export function Following({ goal: g, risk, state, current, update }: { goal: Fol
       <div className="gf-answer">
         <p className="gf-head" id={`gf-${g.id}`} tabIndex={-1} data-state={c?.state}>{c ? headline(c, t, about) : over ? 'The date has passed without an update.' : 'Following since ' + nice(t.from) + '.'}</p>
         {c ? (
-          <p>On {nice(c.on)} you had {rupees(c.value)}{c.state === 'past' ? '.' : c.state === 'early' ? ` and had put in ${rupees(c.put)}. In the first ${EARLY_DAYS} days, the day a payment goes in matters more than anything else.` : `. The plan expects ${about(c.low)} to ${about(c.normal)} by then.`}</p>
+          <p>{c.state === 'past' ? `That was on ${nice(c.on)}, your last update.` : <>On {nice(c.on)} you had {rupees(c.value)}{c.state === 'early' ? ` and had put in ${rupees(c.put)}. In the first ${EARLY_DAYS} days, the day a payment goes in matters more than anything else.` : `. The plan expects ${about(c.low)} to ${about(c.normal)} by then.`}</>}</p>
         ) : over ? null : <p>Add your first update once a payment has gone in: what you’ve put in and what it is worth.</p>}
         {why ? <p>{sureness(c!)}</p> : null}
         {stale !== null ? <p className="gf-stale"><Icon name="clock" size={18} />{latest(t) ? `Last updated ${stale} days ago.` : `Started ${stale} days ago, with no update yet.`} One line brings it up to date.</p> : null}
@@ -83,7 +83,7 @@ export function Following({ goal: g, risk, state, current, update }: { goal: Fol
       {ways ? (
         <section>
           <h3>{over ? 'What can still change' : 'What would close the gap'}</h3>
-          <p className="nx-note">Any one of these is enough if returns are as planned. A mix of them works too, and so does waiting to see.</p>
+          <p className="nx-note">Any one of these is enough if returns are as planned. {over ? 'A mix of them works too.' : 'A mix of them works too, and so does waiting to see.'}</p>
           <ul className="nx-list gf-ways">
             {ways.sip !== null ? <li><span>Put in more<small>Same date, same target</small></span><strong className="nx-num">{rupees(ways.sip)} a month<small>instead of {rupees(t.sip)}</small></strong></li> : null}
             {ways.later ? <li><span>Give it longer<small>{t.sip > 0 ? 'Same amount a month' : 'Nothing more put in'}</small></span><strong className="nx-num">{monthOf(ways.later.by)}<small>{ways.later.months < 12 ? span(ways.later.months) : `about ${span(ways.later.months)}`} later</small></strong></li> : null}
@@ -179,7 +179,7 @@ function MixAhead({ g, now, value, actual, onOpen }: { g: Followed; now: string;
         </ul>
         {actual && Math.abs(actual.equity - m.now.equity) >= 0.05 ? <p>You hold about {about(Math.abs(off))} {off > 0 ? 'more' : 'less'} in shares than the plan has for the time left. Where new money goes can bring it closer without selling anything.</p> : null}
         {m.next ? (
-          <p>With {span(monthsBetween(now, t.by))} left, shares have time to recover from a fall. That time runs out as the date nears, so with {yearsText(m.next.yearsLeft)} left the plan moves part of the money to bonds, which move less.{moves >= 100 ? ` On ${rupees(value)}, that is about ${about(moves)}.` : ''}</p>
+          <p>With {span(monthsBetween(now, t.by))} left, shares have time to recover from a fall. That time runs out as the date nears, so with {yearsText(m.next.yearsLeft)} left the plan moves {m.next.mix.equity > 0 ? 'part of what is in shares' : 'everything still in shares'} to bonds, which go up and down less.{moves >= 100 ? ` On ${rupees(value)}, that is about ${about(moves)}.` : ''}</p>
         ) : g.kind === 'emergency' ? <p>An emergency fund has to be there on a bad day, so none of it is ever in shares.</p>
           : <p>The plan now keeps all of this out of shares: a fall this close to the date might not be made up in time.</p>}
       </section>

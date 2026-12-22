@@ -137,6 +137,10 @@ test('a goal past its date says what there was, and only the date or the target 
   assert.equal(headline(c, t, money), 'The date has passed with ₹1,90,000 of the ₹2,24,720.');
   assert.equal(staleFor(t, '2028-06-01'), null);
   assert.deepEqual(glide(t, 'car', '2028-02-01', P).next, null);
+  const late = options(t, 'car', c, '2028-02-01', P);
+  assert.equal(late.sip, null);
+  assert.deepEqual(late.smaller, { then: 190_000, today: 190_000 });
+  assert.ok(late.later!.by > '2028-02-01');
   const after = at(twoYears(), '2028-03-01', 230_000, 211_200);
   const done = course(after, 'car', '2028-03-01', P)!;
   assert.equal(done.monthsLeft, 0);

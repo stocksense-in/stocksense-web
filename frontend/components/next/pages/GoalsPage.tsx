@@ -104,7 +104,7 @@ export function GoalsPage() {
                     <li key={g.id} data-on={(wide && on) || undefined}>
                       <button type="button" id={`goal-${g.id}`} className="gl-goal" aria-expanded={wide ? undefined : on} aria-current={wide && on ? 'true' : undefined} onClick={() => setPicked(!wide && on ? null : g.id)}>
                         <span className="gl-name">{nameOf(g)}</span><span className="gl-by">by {byYear(g)}</span>
-                        <span className="nx-num gl-sip-of">{sipText(sips[i])}{g.track ? <small>{inShort(g, day, PLANNER)}</small> : null}</span><Icon name={wide ? 'chevron-right' : 'chevron-down'} size={18} />
+                        <span className="nx-num gl-sip-of">{g.track && day >= g.track.by ? null : sipText(sips[i])}{g.track ? <small>{inShort(g, day, PLANNER)}</small> : null}</span><Icon name={wide ? 'chevron-right' : 'chevron-down'} size={18} />
                       </button>
                       {!wide && on ? editor : null}
                     </li>

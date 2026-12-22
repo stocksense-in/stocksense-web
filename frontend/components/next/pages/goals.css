@@ -62,7 +62,7 @@
     small { display: block; font-size: var(--nx-t-sm); font-weight: 400; color: var(--nx-ink-3); }
     strong { text-align: right; }
   }
-  .gf-chart-head { margin-bottom: var(--nx-3); h3 { margin: 0; } }
+  .gf-chart-head { flex-wrap: wrap; margin-bottom: var(--nx-3); h3 { margin: 0; } }
   .gf-mix {
     display: grid; gap: var(--nx-3); margin-bottom: var(--nx-3);
     span { font-size: var(--nx-t-sm); font-weight: 600; color: var(--nx-ink); }
@@ -96,7 +96,8 @@
     .gl { grid-template-columns: minmax(0, 1fr); }
     .gl-add { display: none; }
     .gl-goal { padding: var(--nx-3) var(--nx-4); }
-    .gl-edit .nx-btn-sm, .gl-sip .nx-seg button { min-height: 44px; }
+    .gl-edit .nx-btn-sm, .gl-sip .nx-seg button, .gf .nx-seg button, .gf-fill { min-height: 44px; }
+    .gf .nx-table .nx-iconbtn { width: 44px; height: 44px; }
     .gl-more + .pl-action { margin-top: var(--nx-5); }
   }
 }
