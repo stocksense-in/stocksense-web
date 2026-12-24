@@ -66,12 +66,12 @@ const RULES: Record<ListId, { name: string; why: string; stages: Record<number, 
     why: 'NSE lists companies worth under ₹1,000 crore whose price has moved a lot over months.',
   },
   ibc: {
-    name: 'its watch list for companies in insolvency (IBC)',
+    name: 'Additional Surveillance Measure for companies in insolvency (ASM-IBC)',
     stages: { 0: { margin: 100, delivery: true, band: 5 }, 1: { margin: 100, delivery: true, band: 2, deposit: 100 }, 2: { margin: 100, delivery: true, band: 2, deposit: 100, weekly: true } },
     why: 'NSE lists companies that told it about an insolvency case, and ones that trade again after one.',
   },
   ica: {
-    name: 'its watch list for companies in an agreement with their lenders (ICA)', stages: { 1: { margin: 100, band: 5 }, 2: { margin: 100, delivery: true, band: 5 } },
+    name: 'Additional Surveillance Measure for companies with an agreement between lenders (ICA)', stages: { 1: { margin: 100, band: 5 }, 2: { margin: 100, delivery: true, band: 5 } },
     why: 'NSE lists companies whose lenders have agreed to sort out its debts together, once the price moves a lot.',
   },
 };
@@ -103,7 +103,7 @@ export function watchWords(w: Watch | null | undefined): WatchWords | null {
     if (most('deposit')) means.push(`On top of the price, a buyer puts down ${most('deposit') === 100 ? 'the same amount again' : 'half of it again'} as a deposit, which NSE keeps for about two months.`);
     if (most('margin') === 100) means.push('The whole price has to be in your account before you order. You can’t trade it with borrowed money.');
     else if (most('margin') === 50) means.push('At least half the price has to be in your account before you order. That changes little if you pay in full and keep the shares.');
-    if (n?.kind === 'z') means.push(`${w.delivery_only ? 'NSE will keep it delivery only' : 'NSE will make it delivery only'}${w.delivery_only ? '' : `, in its Z category, from ${watchDay(n.effective)}`}${n.comply_by ? `, unless the company sends in what is missing by ${watchDay(n.comply_by)}` : ''}.`);
+    if (n?.kind === 'z') means.push(`${w.delivery_only ? 'NSE will keep it delivery only' : 'NSE will make it delivery only'}${w.delivery_only ? '' : `, in its Z category, from ${watchDay(n.effective)}`}${n.comply_by ? `, unless the company sends in what is missing by ${watchDay(n.comply_by)}` : ''}.${delivery ? '' : ' You then can’t sell it on the day you buy it.'}`);
     if (!means.length) means.push('NSE hasn’t added limits on trading it at this stage. It can add them later, at short notice.');
   }
 
