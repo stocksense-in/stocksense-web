@@ -1,0 +1,167 @@
+"""Margin, ROE, growth and promoter holding from filings: when each is used, and what stands in for it (filed.py)."""
+
+from datetime import date
+
+import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
+
+from stocksense import filed, financials
+from stocksense.api.app import create_app
+from stocksense.market import MarketData
+
+TODAY = date(2026, 12, 25)
+
+
+def row(**over):
+    return {"symbol": "ACME", "name": "Acme", "sector": "it", "price": 200.0, "market_cap": 2000.0, "pe_ratio": 20.0, "pe_from": "filings",
+            "net_margin": 10.0, "roe": 15.0, "revenue_cagr_3yr": 8.0, "promoter_holding": 20.0, "debt_equity": 0.3,
+            "last_updated": "2026-12-24T18:00:00", **over}
+
+
+def entry(**over):
+    return {"to": "2026-09-30", "profit": 100.0, "shares": [10.0], "sound": True, "revenue": 1000.0, "equity": 600.0,
+            "growth": {"pct": 12.0, "to": "2026-03-31"}, **over}
+
+
+def pick(metric, r=None, e=None, promoters=None, today=TODAY):
+    got = filed.choose(r or row(), e, promoters, today)
+    return got[filed.COLUMNS[metric]], got["sources"].get(metric, [None])[0]
+
+
+def test_filed_figures_are_used_when_the_two_are_close():
+    e = entry(sound=False)
+    assert pick("margin", row(net_margin=10.4), e) == (10.0, "filings")
+    assert pick("roe", row(roe=15.0), e) == (16.67, "filings")
+
+
+def test_far_apart_the_profit_needs_backing():
+    r = row(net_margin=40.0, roe=60.0)
+    assert pick("margin", r, entry()) == (10.0, "filings") and pick("roe", r, entry()) == (16.67, "filings")
+    assert pick("margin", r, entry(sound=False)) == (None, "unclear") and pick("roe", r, entry(sound=False)) == (None, "unclear")
+
+
+def test_a_profit_both_sources_agree_on_backs_the_roe():
+    assert pick("roe", row(net_margin=10.0, roe=-1.0), entry(sound=False)) == (16.67, "filings")  # GREAVESCOT
+    assert pick("roe", row(net_margin=10.0, roe=-1.0), entry(sound=False, demerged=True)) == (None, "unclear")  # VEDL
+
+
+def test_the_parents_own_accounts_dont_stand_for_the_group():
+    e = entry(own=True)
+    r = row(net_margin=-1.0, roe=-4.3, revenue_cagr_3yr=30.0)
+    assert [pick(m, r, e) for m in ("margin", "roe", "cagr")] == [(-1.0, "yahoo"), (-4.3, "yahoo"), (30.0, "yahoo")]  # TEGA
+    assert pick("margin", row(net_margin=9.0), e) == (10.0, "filings")  # no subsidiary to speak of
+
+
+def test_the_same_profit_stands_behind_the_pe_the_margin_and_the_roe():
+    e = entry(continuing=70.0, sound=False)
+    r = row(pe_from="continuing", net_margin=10.0, roe=11.7)
+    assert pick("margin", r, e) == (7.0, "continuing") and pick("roe", r, e) == (11.67, "continuing")  # HINDUNILVR
+
+
+def test_yahoos_zero_margin_is_a_blank():
+    assert pick("margin", row(net_margin=0.0), entry(profit=-900.0)) == (-90.0, "filings")  # SAMMAANCAP
+    assert pick("margin", row(net_margin=0.0), None) == (None, None)
+
+
+def test_old_or_missing_filings_leave_yahoos_where_it_measures_the_same():
+    for e in (None, entry(to="2026-03-31")):
+        assert pick("margin", None, e) == (10.0, "yahoo") and pick("roe", None, e) == (15.0, "yahoo")
+        assert pick("margin", row(sector="bank"), e) == (None, None)  # not measured on net interest
+        assert pick("roe", row(sector="bank"), e) == (15.0, "yahoo")
+    assert pick("roe", None, entry(equity=0.0)) == (None, "no_equity")
+    assert pick("margin", None, {k: v for k, v in entry().items() if k != "revenue"}) == (10.0, "yahoo")  # a file from before
+
+
+def test_growth_from_a_faulty_filing_needs_yahoo_to_agree():
+    assert pick("cagr", None, entry()) == (12.0, "filings")
+    bad = entry(growth={"pct": -5.1, "to": "2026-03-31", "fault": True})
+    assert pick("cagr", row(revenue_cagr_3yr=5.5), bad) == (5.5, "yahoo")  # SHREECEM
+    assert pick("cagr", row(revenue_cagr_3yr=-4.0), bad) == (-5.1, "filings")
+    assert pick("cagr", None, entry(), today=date(2027, 7, 1)) == (8.0, "yahoo")  # the next year is overdue
+
+
+def test_promoters_come_from_the_pattern_or_not_at_all():
+    p = {"ACME": [75.0, "2026-09-30"]}
+    assert pick("promoter", None, None, p) == (75.0, "filings")
+    assert pick("promoter", None, None, {"ACME": [0.0, "2026-09-30"]}) == (None, "no_group")
+    assert pick("promoter", None, None, {"ACME": [75.0, "2026-03-31"]}) == (None, None)
+    assert pick("promoter", None, None, {"OTHER": [1.0, "2026-09-30"]}) == (None, None)
+    assert "promoter_holding" not in filed.choose(row(), None, None, TODAY)  # no file at all: everyone keeps Yahoo's
+
+
+def test_debt_is_left_alone():
+    assert "debt_equity" not in filed.choose(row(), entry(), None, TODAY)
+
+
+# ── the export ──────────────────────────────────────────────────────────────
+
+def quarters(sales):
+    ends = pd.date_range("2022-06-30", periods=len(sales), freq="QE")
+    return pd.DataFrame({"period_end": ends, "revenue": [float(s) for s in sales]})
+
+
+def test_growth_covers_three_fiscal_years():
+    q = quarters([25] * 4 + [27] * 4 + [30] * 4 + [33.275] * 4 + [90, 90])  # two later quarters don't count
+    assert filed.growth(q) == {"pct": 10.0, "to": "2026-03-31"}
+    assert filed.growth(q.iloc[1:]) is None  # the first year is incomplete
+
+
+def test_growth_sees_the_faults():
+    ok = [25] * 4 + [27] * 4 + [30] * 4 + [33] * 4
+    assert filed.growth(quarters([110, *ok[1:]]))["fault"]  # one quarter holding four quarters' sales
+    assert filed.growth(quarters([100] * 8 + [30] * 8))["fault"]  # ASTERDM: a business left
+    assert filed.growth(quarters(ok), excise_moved=True)["fault"]
+    acts = pd.DataFrame({"kind": ["restructuring"], "ex_date": ["2024-08-01"]})
+    assert filed.growth(quarters(ok), acts)["fault"] and "fault" not in filed.growth(quarters(ok))
+
+
+def results(consolidated=True, **over):
+    base = pd.DataFrame({"symbol": "ACME", "period_end": [date(2025, 9, 30), date(2025, 12, 31), date(2026, 3, 31), date(2026, 6, 30), date(2026, 9, 30)],
+                         "consolidated": consolidated, "revenue": 250.0, "net_revenue": 250.0, "net_profit": 25.0, "eps": 2.5, "face_value": 10.0,
+                         "paid_up_capital": 100.0, "profit_before_tax": 33.0, "tax": 8.0, "equity": [500.0, None, 560.0, None, 700.0], "borrowings": 10.0,
+                         "suspect": False})
+    return base.assign(**over)
+
+
+def test_the_engine_writes_what_the_figures_need():
+    e = financials.build_earnings(results())["ACME"]
+    assert (e["revenue"], e["equity"], e["profit"]) == (1000.0, 600.0, 100.0) and "own" not in e and "growth" not in e
+    assert financials.build_earnings(results(equity=-5.0))["ACME"]["equity"] == 0.0
+    group = results(suspect=[False, False, False, True, False])
+    assert financials.build_earnings(pd.concat([group, results(False)]))["ACME"]["own"] is True
+
+
+def test_promoters_file_takes_the_latest_pattern(tmp_path):
+    sh = pd.DataFrame({"symbol": ["A", "A", "B"], "quarter_end": ["2026-06-30", "2026-09-30", "2026-09-30"], "promoter_pct": [50.0, 51.234, 0.0]})
+    doc = filed.write_promoters(sh, TODAY, tmp_path / "promoters.json")
+    assert doc["companies"] == {"A": [51.23, "2026-09-30"], "B": [0.0, "2026-09-30"]}
+
+
+# ── the API ─────────────────────────────────────────────────────────────────
+
+@pytest.fixture
+def client():
+    recent = date.today().isoformat()
+    doc = {"companies": {"ACME": entry(to=recent, growth={"pct": 12.0, "to": recent})}}
+    fin = {"source": "NSE", "unit": "₹ crore", "companies": {"ACME": {
+        "basis": "consolidated", "kind": "company", "revenue_means": "revenue from operations", "quarters": [], "years": [], "margin_history": None,
+        "metrics": {"as_of": recent, "net_margin": 1.0, "revenue_cagr_3yr": 2.0, "roe": 3.0, "debt_equity": 4.0}}}}
+    market = MarketData(rows=[{k: v for k, v in row(symbol=s).items() if k != "pe_from"} for s in ("ACME", "BARE")], filed=doc, promoters={"companies": {"ACME": [75.0, recent]}})
+    return TestClient(create_app(market=market, financials=lambda: fin, holders=lambda: None, valuation=lambda: None))
+
+
+def test_every_page_gets_the_same_figure_and_where_it_came_from(client):
+    d = client.get("/stocks/ACME").json()
+    parts = {p["metric"]: p for p in d["score"]["breakdown"]}
+    assert (d["stock"]["margin"], d["stock"]["roe"], d["stock"]["cagr"], d["stock"]["promoter"]) == (10.0, 16.67, 12.0, 75.0)
+    assert {k: parts[k]["value"] for k in ("margin", "roe", "cagr", "promoter", "de")} == {"margin": 10.0, "roe": 16.67, "cagr": 12.0, "promoter": 75.0, "de": 0.3}
+    assert all("own" in parts[k]["source_note"] or "filed" in parts[k]["source_note"] for k in ("margin", "roe", "cagr", "promoter"))
+    assert "leases" in parts["de"]["source_note"]
+    m = client.get("/stocks/ACME/financials").json()["metrics"]
+    assert (m["net_margin"], m["revenue_cagr_3yr"], m["roe"], m["debt_equity"]) == (10.0, 12.0, 16.67, 0.3)
+
+
+def test_a_missing_figure_says_why(client):
+    d = client.get("/stocks/BARE").json()
+    assert d["stock"]["promoter"] is None and "shareholding filing" in d["score"]["missing_notes"]["Promoter holding"]

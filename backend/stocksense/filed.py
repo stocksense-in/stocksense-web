@@ -202,7 +202,10 @@ def note(metric: str, stock) -> str | None:
     source, to = (stock.sources or {}).get(metric) or (None, None)
     when = f"{date.fromisoformat(to):%B %Y}" if to else None
     if metric == "promoter":
-        return f"From the company’s own shareholding filing for {when}." if source == FILINGS else None
+        if source == FILINGS:
+            return f"From the company’s own shareholding filing for {when}."
+        blank = stock.sources and source is None  # not Yahoo's insiders, which is another figure
+        return "Not shown: we have no shareholding filing from the last few months for this company." if blank else None
     if metric == "cagr" and source == FILINGS:
         year = int(to[:4])
         return f"Worked out from the results the company filed: sales in the year to March {year} against the year to March {year - 3}."
