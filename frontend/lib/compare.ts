@@ -55,6 +55,22 @@ export function growthOf(fin: Pick<Financials, 'years'> | null, cagr: number | n
   return cagr == null ? null : { pct: cagr, from: null, to: null };
 }
 
+/** The company's own filing, where it says something clearly different from the ready-made figure still inside the score.
+ *  The rest of the site shows the filed one, so without this a page contradicts itself. */
+export function filedInstead(metric: string, value: number | null, fin: Pick<Financials, 'years'> | null | undefined, holders: Pick<Holders, 'quarters'> | null | undefined): string | null {
+  if (value == null) return null;
+  const say = (what: string) => `${what} The score still uses ${value.toFixed(1)}%, a ready-made figure from a data service.`;
+  if (metric === 'cagr') {
+    const g = growthOf(fin ?? null, null);
+    return g && Math.abs(g.pct - value) >= 2 ? say(`The results it filed say ${g.pct.toFixed(1)}% a year, from FY${String(g.from).slice(-2)} to FY${String(g.to).slice(-2)}.`) : null;
+  }
+  if (metric === 'promoter') {
+    const held = [...(holders?.quarters ?? [])].sort((a, b) => b.quarter_end.localeCompare(a.quarter_end))[0]?.promoter_pct;
+    return held && Math.abs(held - value) >= 1 ? say(`Its latest shareholding filing says ${held.toFixed(1)}%.`) : null; // none at all has its own note
+  }
+  return null;
+}
+
 export function sideOf(i: { stock: SideStock; score: Pick<ScoreDetail, 'breakdown'>; fin: Pick<Financials, 'years'> | null; holders: Pick<Holders, 'quarters' | 'pledge'> | null; lender: boolean; /** ODD in lib/profile.ts */ oddFrom: { roe: number; cagr: number; margin: number } }): Side {
   const { stock: s, fin, holders, lender, oddFrom } = i;
   const last = (fin?.years ?? []).filter(y => y.net_profit != null).sort((a, b) => b.fiscal_year - a.fiscal_year)[0];

@@ -1,20 +1,22 @@
 import type { ScoreDetail, ScorePart } from '@/lib/api';
 import { fmtNum } from '@/lib/api';
+import { filedInstead } from '@/lib/compare';
 import { METRIC_CONTENT, type MetricExplainer } from '@/lib/metricContent';
 import { LevelBadge } from '../../ui/Badge';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Disclosure } from '../../ui/Disclosure';
 import { Meter } from '../../ui/Meter';
 import { Facts } from '../../ui/Stat';
+import type { CompanyData } from '../StockPage';
 
 const UNIT: Record<string, string> = { pe: '×', de: '×', roe: '%', margin: '%', promoter: '%', cagr: '%' };
 
 /** Every measure behind the score: the figure, where it stands among peers, and what to make of it. */
-export function ScorePanel({ score, peNote }: { score: ScoreDetail; peNote?: string | null }) {
+export function ScorePanel({ score, peNote, data }: { score: ScoreDetail; peNote?: string | null; data: Pick<CompanyData, 'fin' | 'holders'> }) {
   return (
     <Card>
       <SectionHeader title="What the score is made of" sub={['Each measure is set against companies in the same sector (70%) and a fixed yardstick (30%).', score.coverage_note].filter(Boolean).join(' ')} />
-      <div className="sp-parts">{score.breakdown.map(p => <Part key={p.metric} part={p} source={p.metric === 'pe' ? peNote : null} />)}</div>
+      <div className="sp-parts">{score.breakdown.map(p => <Part key={p.metric} part={p} source={p.metric === 'pe' ? peNote : filedInstead(p.metric, p.value ?? null, data.fin, data.holders)} />)}</div>
     </Card>
   );
 }

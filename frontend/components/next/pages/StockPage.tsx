@@ -161,7 +161,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
         <p className="nx-note">Did someone tell you to buy it? <Link href={tipHref(symbol)} className="nx-text-link">Check the tip</Link> first.</p>
         <Tabs name="company" label={`More about ${name}`} tabs={COMPANY_TABS.filter(t => has[t.id])} value={shown} onChange={setTab} />
         <TabPanel name="company" value={shown}>
-          {shown === 'score' ? <ScorePanel score={score} peNote={detail.pe_note} /> : null}
+          {shown === 'score' ? <ScorePanel score={score} peNote={detail.pe_note} data={data} /> : null}
           {shown === 'checklist' ? <ChecklistPanel stock={s} score={score} data={data} available={available} /> : null}
           {shown === 'financials' ? panel('results', data.fin, v => <FinancialsPanel fin={v} name={name} />) : null}
           {shown === 'holders' ? panel('shareholding', data.holders, v => <HoldersPanel h={v} />) : null}
