@@ -102,8 +102,8 @@ COPY: dict[str, dict] = {
 }
 
 LEFT_OUT: list[dict[str, str]] = [
-    {"name": "Drones", "why": "Only a few listed companies have filed work with drones, and for most it is one product or a handful of orders. The filings of one whose main business is drones don't say what its orders are for, so a list would miss it."},
-    {"name": "Space and nuclear power", "why": "A few engineering companies have filed an order for one or the other. For each it looks like a small part of the business, and none says how much of its sales it is. An order doesn't make a company a space or nuclear company."},
+    {"name": "Drones", "why": "Only a few listed companies have filed work with drones, and for most it is one product or a handful of orders. The short texts filed by one whose main business is drones don't mention them, so a list would miss it."},
+    {"name": "Space and nuclear power", "why": "A few engineering companies have filed an order for one or the other. For each it looks like a small part of the business, and none gives a figure for it alone. An order doesn't make a company a space or nuclear company."},
     {"name": "Ethanol and biofuels", "why": "Most of it is made by sugar companies, whose filings with NSE mostly announce new plants. Too few have filed what they sold."},
     {"name": "Semiconductors", "why": "Most filings are plans, agreements to talk and approvals. Very few listed companies have shown chips made or sold yet."},
     {"name": "Electronics manufacturing", "why": "Only a handful of companies could be proved from their own filings. The rest file orders without saying for what."},
