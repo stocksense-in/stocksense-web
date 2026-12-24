@@ -610,7 +610,7 @@ def main() -> None:
         from . import published
 
         manifest = published.publish() if args.apply else published.pack()[1]
-        old = published.too_old(manifest["files"], date.today())
+        old = published.too_old(manifest["files"], date.today(), get_settings().delayed_prices)
         for name, day in sorted(manifest["files"].items()):
             print(f"  {day}  {name}{'  TOO OLD' if name in old else ''}")
         print(f"{len(manifest['files'])} files, {manifest['bytes'] / 1e6:.1f} MB. " +

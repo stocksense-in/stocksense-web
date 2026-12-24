@@ -97,7 +97,7 @@ def test_every_file_the_api_reads_is_published():
 
 def test_health_says_when_the_files_are_old(market, monkeypatch):
     api = sys.modules["stocksense.api.app"]
-    monkeypatch.setattr(api, "_file_dates", lambda: {name: "2020-01-01" for name in published.FILES})
+    monkeypatch.setattr(api, "_file_dates", lambda *_: {name: "2020-01-01" for name in published.FILES})
     body = TestClient(create_app(market=market, headlines=lambda: [])).get("/health").json()
     assert body["status"] == "degraded" and "events.json" in body["old_files"] and body["files"]["events.json"] == "2020-01-01"
 

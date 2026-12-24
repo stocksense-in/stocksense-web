@@ -31,6 +31,8 @@ import tempfile
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
+import pandas as pd
+
 from . import earnings
 from .config import DATA_DIR
 from .files import write_atomic
@@ -47,6 +49,7 @@ HEADER = "X-Prices-As-Of"
 NO_PRICES = "none"
 LATE_DAYS = 6     # the export runs daily: further behind the cut-off than this, and /health says so
 ACTIVE_DAYS = 30  # a share that hadn't traded for this long had no price to speak of, as in charts.py
+UNTIMED_DAYS = 75  # results are due 45 days after a quarter, 60 after a year
 SERIES = ("EQ", "BE", "BZ", "SM", "ST", "SZ")
 UNDATED = "undated"  # why a P/E is missing: only Yahoo has one, and it doesn't say which quarters are in it
 
@@ -147,15 +150,22 @@ def _indices(lake, day: date) -> dict[str, dict]:
     return {names[r.code]: {"day": str(r.date)[:10], "price": _r2(r.close), "change_pct": _change(r.close, r.before)} for r in rows.itertuples()}
 
 
+def _filed_by(results: pd.DataFrame, filed: pd.Series, moment: datetime) -> pd.Series:
+    """Which results were public at `moment`. NSE gives no time for about one in twenty. A company files its own and its group's
+    together, so the other's time stands in; with neither, they count from UNTIMED_DAYS after the quarter, when even late ones are in."""
+    when = pd.to_datetime(filed)
+    when = when.fillna(when.groupby([results["symbol"], results["period_end"]]).transform("max"))
+    when = when.fillna(pd.to_datetime(results["period_end"]) + timedelta(days=UNTIMED_DAYS))
+    return when <= moment
+
+
 def _profits(lake, day: date) -> dict[str, dict]:
     """earnings.json as it would have been at that day's close: only what companies had filed by then."""
     from . import financials
     from .results_reaction import filed_time
 
     results = lake.query("select * from financial_results")
-    close = datetime.combine(day, time(15, 30))
-    filed = [filed_time(v) for v in results["filed_at"]]
-    results = results[[at is not None and at <= close for at in filed]]
+    results = results[_filed_by(results, results["filed_at"].map(filed_time), datetime.combine(day, time(15, 30)))]
     # Splits, bonuses and demergers since then stay in: the prices are in today's shares too
     actions = lake.query("select symbol, ex_date, kind, multiplier, face_value from corporate_actions "
                          "where kind in ('split', 'bonus', 'restructuring')")
