@@ -3,7 +3,7 @@
 // The checks are in lib/funds.ts; nothing here ranks or filters on its own.
 import { useEffect, useState } from 'react';
 import { loadFunds } from '@/lib/fundLoader';
-import { dropOut, FUND_QUERIES, nextInLine, pickFunds, rule, type Pick } from '@/lib/funds';
+import { dropOut, FUND_QUERIES, nextInLine, overMinimum, picksFor, rule, type Fund as FundData, type Pick } from '@/lib/funds';
 import { choose, type Mode } from '@/lib/invest';
 import { Dialog } from '../../ui/Dialog';
 import { Disclosure } from '../../ui/Disclosure';
@@ -13,34 +13,52 @@ import { kindName, rupees } from './parts';
 
 export interface FundPart { kind: string; why: string; amount?: number; merged?: string[] }
 
-export function FundSheet({ open, onClose, title, parts, mode }: {
+/** Money that the parts share, when how it divides between them is up to the reader. */
+export interface Shared { amount: number; mode: Mode }
+
+export function FundSheet({ open, onClose, title, parts, mode, shared }: {
   open: boolean; onClose: () => void; title: string; parts: FundPart[];
-  /** With a mode each part shows one fund that fits its amount, and the rest to compare; without, up to three. */
-  mode?: Mode;
+  /** With a mode each part shows one fund that takes its amount, and the rest to compare; without, up to three. */
+  mode?: Mode; shared?: Shared;
 }) {
-  return <Dialog kind="sheet" open={open} onClose={onClose} title={title}><Body parts={parts} mode={mode} /></Dialog>;
+  return <Dialog kind="sheet" open={open} onClose={onClose} title={title}><Body parts={parts} mode={mode} shared={shared} /></Dialog>;
 }
 
-/** The funds that pass for each kind, ready to choose from. undefined while loading; a kind is null when its funds didn't load. */
-export function usePicks(kinds: string[]): { picks: Record<string, Pick[] | null> | undefined; failed: boolean; retry: () => void } {
-  const key = kinds.join('|');
+/** What to know about a fund's minimum before putting `amount` in it; null when it takes that much. AMFI's list has the
+ *  minimum for a one-time purchase only, so a monthly amount below it may still be fine. */
+export function minimumNote(fund: FundData, amount: number, mode: Mode): string | null {
+  if (fund.min_investment === null) return 'We don’t have its minimum. Check it with the fund house first.';
+  const min = overMinimum(fund, amount);
+  if (min === null) return null;
+  return mode === 'monthly' ? `Needs ${rupees(min)} or more as a one-time purchase. A SIP can often start lower: check with the fund house.`
+    : `Needs ${rupees(min)} or more to start. This part can wait and be added with your next amount.`;
+}
+
+/** The funds that pass for each kind and take its amount, ready to choose from; `dearer` counts those that pass but ask for
+ *  more. undefined while loading; a kind is null when its funds didn't load. */
+export function usePicks(parts: { kind: string; amount?: number }[]): { picks: Record<string, Pick[] | null> | undefined; dearer: Record<string, number>; failed: boolean; retry: () => void } {
+  const key = parts.map(p => p.kind).join('|');
   const [attempt, setAttempt] = useState(0);
-  const [picks, setPicks] = useState<Record<string, Pick[] | null> | undefined>(undefined);
+  const [loaded, setLoaded] = useState<Record<string, FundData[] | null> | undefined>(undefined);
   useEffect(() => {
     let alive = true;
     Promise.all(key.split('|').map(async kind => {
       const q = FUND_QUERIES[kind];
-      const funds = q ? await loadFunds(q) : null;
-      return [kind, funds && pickFunds(funds, q)] as const;
-    })).then(all => { if (alive) setPicks(Object.fromEntries(all)); });
+      return [kind, q ? await loadFunds(q) : null] as const;
+    })).then(all => { if (alive) setLoaded(Object.fromEntries(all)); });
     return () => { alive = false; };
   }, [key, attempt]);
-  const retry = () => { setPicks(undefined); setAttempt(a => a + 1); };
-  return { picks, failed: picks !== undefined && Object.values(picks).some(p => p === null), retry };
+  const retry = () => { setLoaded(undefined); setAttempt(a => a + 1); };
+  const found = parts.filter(p => loaded?.[p.kind]).map(p => [p.kind, picksFor(loaded![p.kind]!, FUND_QUERIES[p.kind], p.amount)] as const);
+  return {
+    picks: loaded && { ...Object.fromEntries(Object.keys(loaded).filter(k => !loaded[k]).map(k => [k, null])), ...Object.fromEntries(found.map(([k, f]) => [k, f.picks])) },
+    dearer: Object.fromEntries(found.map(([k, f]) => [k, f.dearer])),
+    failed: loaded !== undefined && Object.values(loaded).some(f => f === null), retry,
+  };
 }
 
-function Body({ parts, mode }: { parts: FundPart[]; mode?: Mode }) {
-  const { picks, failed, retry } = usePicks(parts.map(p => p.kind));
+function Body({ parts, mode, shared }: { parts: FundPart[]; mode?: Mode; shared?: Shared }) {
+  const { picks, dearer, failed, retry } = usePicks(parts);
   return (
     <div className="nx-stack pl-sheet">
       <p className="nx-note">Funds that pass the checks. Same checks for everyone. Not a recommendation.</p>
@@ -50,7 +68,7 @@ function Body({ parts, mode }: { parts: FundPart[]; mode?: Mode }) {
           <div className="nx-row nx-row-between"><h3>{kindName(p.kind)}</h3>{p.amount ? <strong className="nx-num">{rupees(p.amount)}{mode === 'monthly' ? ' a month' : ''}</strong> : null}</div>
           <p>{p.why}</p>
           {p.merged?.length ? <p className="nx-note">Includes your share for {p.merged.map(kindName).join(', ')}: too little for a fund of its own.</p> : null}
-          {picks === undefined ? <SkeletonRows rows={mode ? 1 : 3} what={kindName(p.kind)} /> : picks[p.kind] ? <Funds kind={p.kind} picks={picks[p.kind]!} amount={p.amount} mode={mode} /> : null}
+          {picks === undefined ? <SkeletonRows rows={mode ? 1 : 3} what={kindName(p.kind)} /> : picks[p.kind] ? <Funds kind={p.kind} picks={picks[p.kind]!} dearer={dearer[p.kind]} amount={p.amount} mode={mode} shared={shared} /> : null}
         </section>
       ))}
       <Disclosure summary="How we choose">
@@ -63,32 +81,31 @@ function Body({ parts, mode }: { parts: FundPart[]; mode?: Mode }) {
   );
 }
 
-function Funds({ kind, picks, amount = 0, mode }: { kind: string; picks: Pick[]; amount?: number; mode?: Mode }) {
+function Funds({ kind, picks, dearer, amount = 0, mode, shared }: { kind: string; picks: Pick[]; dearer: number; amount?: number; mode?: Mode; shared?: Shared }) {
   const q = FUND_QUERIES[kind];
   const chosen = choose(picks, amount);
   if (!chosen) return <p className="nx-note">No fund of this kind passes the checks today. This part can wait until one does.</p>;
   const { next, byCost } = picks[0];
   const line = next ? <p className="nx-note">{nextInLine(next, q, byCost)}</p> : null;
-  if (!mode) return <>{picks.map(p => <Fund key={p.fund.code} pick={p} kind={kind} />)}{line}</>;
+  if (!mode) return <>{picks.map(p => <Fund key={p.fund.code} pick={p} kind={kind} money={shared} />)}{line}</>;
+  const money = { amount, mode };
   const others = picks.filter(p => p !== chosen.pick);
   return (
     <>
-      <Fund pick={chosen.pick} kind={kind} />
-      {chosen.belowMin ? (
-        <p className="pl-heed">{mode === 'monthly'
-          ? 'This part is below the fund’s minimum first investment. Many funds take SIPs from ₹100 to ₹500 a month, so check its SIP minimum.'
-          : 'This part is below every listed fund’s minimum. It can wait and be added with your next amount.'}</p>
-      ) : null}
-      {others.length ? <Disclosure summary={`Compare with ${others.length === 1 ? 'another that passes' : `${others.length} others that pass`}`}>{others.map(p => <Fund key={p.fund.code} pick={p} kind={kind} />)}{line}</Disclosure> : null}
+      <Fund pick={chosen.pick} kind={kind} money={money} />
+      {dearer > 0 ? <p className="nx-note">{dearer} more {dearer === 1 ? 'fund passes the checks but asks' : 'funds pass the checks but ask'} for more than {rupees(amount)} to start{mode === 'monthly' ? ' with a one-time purchase. A SIP in one can often start lower: check with the fund house' : ''}.</p> : null}
+      {others.length ? <Disclosure summary={`Compare with ${others.length === 1 ? 'another that passes' : `${others.length} others that pass`}`}>{others.map(p => <Fund key={p.fund.code} pick={p} kind={kind} money={money} />)}{line}</Disclosure> : null}
     </>
   );
 }
 
-function Fund({ pick: p, kind }: { pick: Pick; kind: string }) {
+function Fund({ pick: p, kind, money }: { pick: Pick; kind: string; money?: Shared }) {
+  const note = money ? minimumNote(p.fund, money.amount, money.mode) : null;
   return (
     <div className="pl-fund">
       <ul><FundRow fund={p.fund} /></ul>
       <p>Passes because: {p.reason}.{p.fund.min_investment == null ? '' : ` Minimum first investment ${rupees(p.fund.min_investment)}.`}</p>
+      {note ? <p className="pl-heed">{note}</p> : null}
       <Disclosure summary="What would remove it"><p>{dropOut(p, FUND_QUERIES[kind])}</p></Disclosure>
     </div>
   );

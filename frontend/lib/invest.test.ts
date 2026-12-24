@@ -113,6 +113,16 @@ test('monthly money for stocks is saved up and spent one stock at a time', () =>
   assert.deepEqual(stockRhythm(0), { every: 1, perBuy: 0 });
 });
 
+test('no part of a plan is too small for a fund of its own', () => {
+  for (const mode of ['once', 'monthly'] as const) for (const years of [1, 4, 7, 15]) for (const risk of ['conservative', 'moderate', 'aggressive'] as const) {
+    for (const amount of [2_000, 5_000, 50_000, 500_000]) {
+      const { slices } = allocate({ ...split(mode, years, risk), amount, emergencyGap: 0 });
+      assert.equal(slices.reduce((a, s) => a + s.amount, 0), amount);
+      for (const s of slices) assert.ok(s.amount >= MIN_SLICE[mode], `${amount} ${mode} ${years} ${risk}: ${s.kind} ${s.amount}`);
+    }
+  }
+});
+
 test('the first fund whose minimum the part meets', () => {
   const fund = (code: number, min: number | null) => ({ code, name: `F${code}`, min_investment: min }) as Fund;
   const picks: Pick[] = [{ fund: fund(1, 5_000), reason: '' }, { fund: fund(2, 500), reason: '' }];

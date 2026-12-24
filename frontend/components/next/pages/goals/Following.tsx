@@ -16,7 +16,7 @@ import { Table } from '../../ui/Table';
 import { Segmented } from '../../ui/Tabs';
 import { toast } from '../../ui/Toast';
 import { FundSheet } from '../plan/FundSheet';
-import { ASSET, focusOn, kindName, percent, rupees, SplitList, yearsText, type Part } from '../plan/parts';
+import { ASSET, focusOn, kindName, percent, rupees, SmallParts, SplitList, yearsText, type Part } from '../plan/parts';
 import { ChangeSheet, monthOf, nice, UpdateSheet, withUpdate, type Followed } from './FollowSheets';
 import { useOwned } from './useOwned';
 
@@ -190,12 +190,13 @@ function MixAhead({ g, now, value, actual, unpriced, onOpen }: { g: Followed; no
         ) : g.kind === 'emergency' ? <p>An emergency fund has to be there on a bad day, so none of it is ever in shares.</p>
           : <p>The plan now keeps all of this out of shares: a fall this close to the date might not be made up in time.</p>}
       </section>
-      {parts.length ? <section><h3>Where each month’s {rupees(t.sip)} goes now</h3><SplitList parts={parts} onOpen={onOpen} /></section> : null}
+      {parts.length ? <section><h3>Where each month’s {rupees(t.sip)} goes now</h3><SplitList parts={parts} onOpen={onOpen} /><SmallParts parts={parts} mode="monthly" /></section> : null}
     </>
   );
 }
 
 function Funds({ g, now, asset, onClose }: { g: Followed; now: string; asset: Asset | null; onClose: () => void }) {
-  const cats = categories(glide(g.track, g.kind, now, PLANNER).years, g.track.risk, g.kind);
-  return <FundSheet open={asset !== null} onClose={onClose} title={asset ? ASSET[asset].name : ''} parts={asset && asset in cats ? cats[asset as keyof typeof cats].map(c => ({ kind: c.name, why: c.why })) : []} />;
+  const t = g.track, m = glide(t, g.kind, now, PLANNER), cats = categories(m.years, t.risk, g.kind);
+  const amount = asset && asset in cats ? apportion(PARTS.map(a => m.now[a]), t.sip, 100)[PARTS.indexOf(asset as typeof PARTS[number])] : 0;
+  return <FundSheet shared={amount > 0 ? { amount, mode: 'monthly' } : undefined} open={asset !== null} onClose={onClose} title={asset ? ASSET[asset].name : ''} parts={asset && asset in cats ? cats[asset as keyof typeof cats].map(c => ({ kind: c.name, why: c.why })) : []} />;
 }

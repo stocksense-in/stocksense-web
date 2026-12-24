@@ -126,10 +126,16 @@ export function removal(f: Fund, next: Fund | null, q: FundQuery, byCost = false
   return out;
 }
 
+/** The fund's smallest first purchase, when that is more than `amount`. Null when it fits, or isn't known. */
+export const overMinimum = (f: { min_investment: number | null }, amount: number): number | null =>
+  (f.min_investment !== null && f.min_investment > amount ? f.min_investment : null);
+
 /** Up to `SHOW` funds that pass the checks for this kind of fund, each with why it is listed and what
- *  would remove it. */
-export function pickFunds(funds: Fund[], q: FundQuery, show = SHOW): Pick[] {
-  const old = funds.filter(f => f.age_years != null && f.age_years >= q.minAge && f.return_3y != null);
+ *  would remove it. With an `amount`, only among the funds that take one that small. */
+export function pickFunds(funds: Fund[], q: FundQuery, show = SHOW, amount?: number): Pick[] {
+  const near = amount === undefined ? funds : funds.filter(f => overMinimum(f, amount) === null);
+  const among = near.length < funds.length ? ' that take this amount' : '';
+  const old = near.filter(f => f.age_years != null && f.age_years >= q.minAge && f.return_3y != null);
   const passing = q.style === 'passive' ? old : old.filter(f => f.rolling_3y_beat_pct != null
     && f.rolling_3y_beat_pct > MIN_BEAT && (f.rolling_3y_periods ?? 0) >= MIN_PERIODS);
   const costed = passing.filter(f => f.expense_ratio != null).length;
@@ -139,13 +145,23 @@ export function pickFunds(funds: Fund[], q: FundQuery, show = SHOW): Pick[] {
   const why = (f: Fund) => byCost
     ? (f.expense_ratio == null
       ? `Cost not known, so listed after the funds tracking ${q.tracks} with a known cost`
-      : `Costs ${pct(f.expense_ratio, 2)} a year, among the lowest of ${costed} funds tracking ${q.tracks} with a known cost`)
+      : `Costs ${pct(f.expense_ratio, 2)} a year, among the lowest of ${costed} funds tracking ${q.tracks}${among} with a known cost`)
       + `; ${pct(f.return_3y)} a year over 3 years`
     : q.style === 'passive'
-    ? `${pct(f.return_3y)} a year over 3 years, among the highest of ${old.length} funds tracking ${q.tracks}; trackers differ mainly in cost`
+    ? `${pct(f.return_3y)} a year over 3 years, among the highest of ${old.length} funds tracking ${q.tracks}${among}; trackers differ mainly in cost`
     : `Beat the typical ${q.category} fund in ${pct(f.rolling_3y_beat_pct, 0)} of 3-year periods; ${pct(f.return_3y)} a year over 3 years`
       + (q.style === 'debt' ? `, swings ${pct(f.volatility)} a year` : `, worst fall ${pct(f.max_drawdown, 0)}`);
   return ranked.slice(0, show).map(f => ({ fund: f, reason: why(f), removal: removal(f, next, q, byCost), next, ...(byCost && { byCost }) }));
+}
+
+/** The picks for a part of a plan: funds whose minimum it meets, and how many more pass but ask for more (`dearer`).
+ *  When no fund that passes takes so little, the usual picks: the page then says what each asks for. */
+export function picksFor(funds: Fund[], q: FundQuery, amount = 0): { picks: Pick[]; dearer: number } {
+  const usual = pickFunds(funds, q);
+  if (!(amount > 0)) return { picks: usual, dearer: 0 };
+  const picks = pickFunds(funds, q, SHOW, amount);
+  if (!picks.length) return { picks: usual, dearer: 0 };
+  return { picks, dearer: pickFunds(funds, q, funds.length).filter(p => overMinimum(p.fund, amount) !== null).length };
 }
 
 /** What would remove a pick, as one sentence for the page. */
