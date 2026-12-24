@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { sizeOf } from './screens.ts';
 import { countWords, filedOn, oldNews, priceWords, shareWords, sizeGroups, themeHref, themeId } from './themes.ts';
 
 const at = (q: string) => themeId(new URLSearchParams(q));
@@ -18,7 +19,7 @@ test('an address names a theme, or shows the list', () => {
 
 test('smaller companies come first, in the screener’s sizes', () => {
   const m = (symbol: string, market_cap: number | null) => ({ stock: { symbol, market_cap } }) as never;
-  const groups = sizeGroups([m('BIG', 100_000), m('B', 900), m('NONE', null), m('MID', 30_000), m('A', 29_999)] as { stock: { symbol: string; market_cap: number | null } }[] as never) as unknown as { size: string; members: { stock: { symbol: string } }[] }[];
+  const groups = sizeGroups([m('BIG', 100_000), m('B', 900), m('NONE', null), m('MID', 30_000), m('A', 29_999)] as { stock: { symbol: string; market_cap: number | null } }[] as never, sizeOf) as unknown as { size: string; members: { stock: { symbol: string } }[] }[];
   assert.deepEqual(groups.map(g => [g.size, ...g.members.map(x => x.stock.symbol)]), [['small', 'B', 'A'], ['mid', 'MID'], ['large', 'BIG'], ['unknown', 'NONE']]);
 });
 

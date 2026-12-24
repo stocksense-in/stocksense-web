@@ -80,7 +80,7 @@ export const RULES: Record<Risk, Rules> = {
   aggressive: {
     minCap: 5_000, caps: ['large', 'mid', 'small'], minScore: 50, maxDe: null, noPledges: false, holdings: 7,
     label: 'Growth seeker',
-    desc: 'Includes smaller companies (worth ₹5,000 crore or more, so shares trade easily) with a fair score and no '
+    desc: 'Includes mid-sized and small companies (worth ₹5,000 crore or more, so shares trade easily) with a fair score and no '
       + 'red-flag filings. Fewer, larger positions: bigger swings both ways.',
   },
 };
@@ -242,7 +242,7 @@ export const notes = (p: Profile): string[] => notesByAnswer(p).map(n => n.text)
 export const RISK_ANSWERS: Record<Risk, { answer: string; short: string }> = {
   conservative: { answer: 'Sell to stop the loss', short: 'Large companies with little debt' },
   moderate: { answer: 'Wait it out', short: 'Large and mid-sized companies' },
-  aggressive: { answer: 'Add more', short: 'Smaller companies too, with bigger swings' },
+  aggressive: { answer: 'Add more', short: 'Small companies too, with bigger swings' },
 };
 
 /** The checks a company has to pass, one short phrase each, from RULES. */

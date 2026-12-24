@@ -226,7 +226,9 @@ const SORT_WORDS: Record<Sort, { asc: string; desc: string }> = {
 };
 export const sortWords = (sort: Sort, order: Order = firstOrder(sort)): string => SORT_WORDS[sort][order];
 
-/** Large, mid or small by the screener's own size bands (market value in ₹ crore). */
+/** Large, mid-sized or small, by market value in ₹ crore. The one definition: every page that puts a company in a size
+ *  uses this, and `cap` in the API has the same lines. Fund houses go by rank instead (the 100th and 250th largest),
+ *  which came to about the same on 25 December 2026: ₹1.12 lakh crore and ₹35,500 crore. */
 export function sizeOf(marketCap: number | null | undefined): Exclude<Cap, ''> | null {
   if (marketCap === null || marketCap === undefined) return null;
   return marketCap >= 100_000 ? 'large' : marketCap >= 30_000 ? 'mid' : 'small';

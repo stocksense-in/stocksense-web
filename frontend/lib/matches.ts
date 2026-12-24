@@ -41,12 +41,14 @@ export function lookCloser(s: Pick<Candidate, 'roe' | 'cagr' | 'margin'>, lender
   return out;
 }
 
-const LARGE = 100_000; // ₹ crore, the screener's own line for a large company
+type Size = 'large' | 'mid' | 'small';
 
-/** The list in two parts, order kept: smaller companies few people have heard of, and large ones. */
-export function bySize<T extends Candidate>(matches: Match<T>[]): { smaller: Match<T>[]; large: Match<T>[] } {
-  const isLarge = (m: Match<T>) => (m.stock.market_cap ?? 0) >= LARGE;
-  return { smaller: matches.filter(m => !isLarge(m)), large: matches.filter(isLarge) };
+/** The list in two parts, order kept: large companies, and the rest under a title that names the sizes in it.
+ *  `sizeOf` is the one in lib/screens.ts. */
+export function bySize<T extends Candidate>(matches: Match<T>[], sizeOf: (cap: number | null) => Size | null): { rest: Match<T>[]; title: string; large: Match<T>[] } {
+  const is = (size: Size) => matches.filter(m => sizeOf(m.stock.market_cap) === size);
+  const large = is('large'), mid = is('mid').length > 0, small = is('small').length > 0;
+  return { rest: matches.filter(m => !large.includes(m)), title: mid && small ? 'Mid-sized and small companies' : mid ? 'Mid-sized companies' : 'Small companies', large };
 }
 
 /** What owning a smaller company asks of someone, without softening it. */

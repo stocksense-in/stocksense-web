@@ -18,12 +18,11 @@ export const GROUP_WORDS: Record<SizeGroup, { title: string; sub: string }> = {
   unknown: { title: 'Size not known', sub: 'We have no market value for these today.' },
 };
 
-/** Smallest first, in the screener's sizes. Empty groups are left out. */
-export function sizeGroups<T extends Pick<ThemeCompany, 'stock'>>(members: T[]): { size: SizeGroup; members: T[] }[] {
-  const of = (cap: number | null): SizeGroup => (cap === null ? 'unknown' : cap >= 100_000 ? 'large' : cap >= 30_000 ? 'mid' : 'small');
+/** Smallest first, by size (`sizeOf` in lib/screens.ts). Empty groups are left out. */
+export function sizeGroups<T extends Pick<ThemeCompany, 'stock'>>(members: T[], sizeOf: (cap: number | null) => Exclude<SizeGroup, 'unknown'> | null): { size: SizeGroup; members: T[] }[] {
   const sorted = [...members].sort((a, b) => (a.stock.market_cap ?? Infinity) - (b.stock.market_cap ?? Infinity));
   return (['small', 'mid', 'large', 'unknown'] as const)
-    .map(size => ({ size, members: sorted.filter(m => of(m.stock.market_cap) === size) }))
+    .map(size => ({ size, members: sorted.filter(m => (sizeOf(m.stock.market_cap) ?? 'unknown') === size) }))
     .filter(g => g.members.length > 0);
 }
 

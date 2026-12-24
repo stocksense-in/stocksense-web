@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { buysLine, bySize, checkWords, lookCloser, profileLine, removalWords, SMALL_RISKS } from './matches.ts';
+import { sizeOf } from './screens.ts';
 import { ODD, type Candidate, defaultProfile, HORIZONS, pick, RULES } from './profile.ts';
 
 const stock = (over: Partial<Candidate> = {}): Candidate => ({
@@ -41,9 +42,17 @@ test('what would remove a company starts with its nearest limit and always ends 
 
 test('splitting by size keeps every match and its order', () => {
   const all = pick([stock({ symbol: 'S', score: 80 }), stock({ symbol: 'L', market_cap: 200_000, score: 75 }), stock({ symbol: 'M', score: 60, sector: 'fmcg' })], defaultProfile());
-  const { smaller, large } = bySize(all);
-  assert.deepEqual(smaller.map(m => m.stock.symbol), ['S', 'M']);
+  const { rest, title, large } = bySize(all, sizeOf);
+  assert.deepEqual(rest.map(m => m.stock.symbol), ['S', 'M']);
   assert.deepEqual(large.map(m => m.stock.symbol), ['L']);
+  assert.equal(title, 'Mid-sized companies'); // both are worth ₹50,000 crore, which the screener calls mid-sized
+});
+
+test('a list is called what the sizes in it are called everywhere else', () => {
+  const titled = (...caps: number[]) => bySize(caps.map(market_cap => ({ stock: stock({ market_cap }), reasons: [], shares: 1, removal: [] })), sizeOf).title;
+  assert.equal(titled(29_999, 200_000), 'Small companies');
+  assert.equal(titled(30_000, 99_999), 'Mid-sized companies');
+  assert.equal(titled(6_000, 60_000), 'Mid-sized and small companies');
 });
 
 test('nothing here sounds like a tip', () => {
