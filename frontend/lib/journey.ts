@@ -25,6 +25,7 @@ export interface Step {
 }
 
 export function steps(f: JourneyFacts): Step[] {
+  const classic = f.rehearsals === undefined; // its pages keep their own names
   return [
     {
       id: 'learn', title: 'Learn the basics', page: 'course', action: f.lessonsDone ? 'Continue the course' : 'Start the course',
@@ -38,11 +39,12 @@ export function steps(f: JourneyFacts): Step[] {
     },
     {
       id: 'profile', title: 'Describe yourself as an investor', page: 'profile', action: 'Set your profile',
-      why: 'Your amount, horizon and risk set which stocks pass the checks and how much goes into each.',
+      why: classic ? 'Your amount, horizon and risk set which stocks pass the checks and how much goes into each.'
+        : 'How much you have, how long you can leave it and how you’d take a fall decide which companies we show and how much goes into each.',
       done: f.profile, progress: f.profile ? 'saved' : 'not set',
     },
     {
-      id: 'practise', title: 'Practise with virtual money', page: 'paper', action: 'Make a paper trade',
+      id: 'practise', title: 'Practise with virtual money', page: 'paper', action: classic ? 'Make a paper trade' : 'Practise buying a share',
       why: 'Buy and sell at real prices with real charges before any real rupee is at stake.',
       done: f.paperTrades > 0, progress: f.paperTrades ? `${f.paperTrades} trade${f.paperTrades === 1 ? '' : 's'}` : 'no trades yet',
     },

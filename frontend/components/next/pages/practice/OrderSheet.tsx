@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, fmtRupees, type StockOut } from '@/lib/api';
 import { MAX_PRACTICE_QTY, sharesFor } from '@/lib/checklist';
+import { goOn } from '@/lib/course';
+import { useCourse } from '@/lib/courseStore';
 import { holiday, inSession } from '@/lib/market';
 import {
   affordable, buy, dayOf, DEFAULT_STOP, FIRST_ORDER, newPortfolio, pricedTotal, sell, STARTERS, stopPrice, type Portfolio, type Side, type Trade,
@@ -92,6 +94,7 @@ export function OrderSheet({ draft, onDraft, onClose, quotes, offline, onRetry, 
   const verb = draft?.side === 'SELL' ? 'Sell' : 'Buy';
   const title = !draft || !p ? '' : draft.step === 'pick' ? 'Choose a company' : draft.step === 'form' ? `${verb} ${p.name}` : draft.step === 'review' ? 'Review your order' : 'Done';
 
+  const lesson = goOn(useCourse().progress);
   const ready = !!p && p.result.ok && !offline;
   const place = () => {
     if (!p) return;
@@ -102,7 +105,7 @@ export function OrderSheet({ draft, onDraft, onClose, quotes, offline, onRetry, 
   const foot = !draft || !p || draft.step === 'pick' || (draft.step === 'form' && !p.price) ? undefined
     : draft.step === 'form' ? <Button type="submit" form={formId} variant="primary" block disabled={!ready}>Review order</Button>
     : draft.step === 'review' ? <><Button onClick={() => set({ step: 'form' })}>Change</Button><Button variant="primary" onClick={place} disabled={!ready}>Place practice order</Button></>
-    : <><ButtonLink href="/course">Next lesson</ButtonLink><Button variant="primary" onClick={onClose}>See my portfolio</Button></>;
+    : <>{lesson ? <ButtonLink href={`/course${lesson.query}`}>{lesson.label}</ButtonLink> : null}<Button variant="primary" onClick={onClose}>See my portfolio</Button></>;
 
   return (
     <Dialog open={!!draft} onClose={onClose} title={title} kind="sheet" foot={foot}>
