@@ -4,8 +4,8 @@ import { test } from 'node:test';
 
 import type { HoldingsState, Row } from './checkup.ts';
 import {
-  addMonths, changedElsewhere, claim, course, currentKeys, enough, glide, headline, held, latest, monthsBetween, options, ownerOf, path, plannedPut, realHoldings,
-  reasons, replan, setAside, staleFor, start, sureness, today, willCost,
+  addMonths, changedElsewhere, claim, course, currentKeys, enough, fall, glide, headline, held, lastStep, latest, lookDue, monthsBetween, nextLook, options, outlook, ownerOf, path,
+  plannedPut, realHoldings, reasons, replan, setAside, sooner, staleFor, start, sureness, timeLeft, today, willCost,
 } from './goalTrack.ts';
 import { addGoal, emptyState, futureCost, mixRate, monthlySip, mix, parse, plan, PLANNER as P, startYears, updateGoal, type Goal, type GoalKind, type Track } from './goals.ts';
 
@@ -145,7 +145,7 @@ test('a goal past its date says what there was, and only the date or the target 
   assert.deepEqual(glide(t, 'car', '2028-02-01', P).next, null);
   const late = options(t, 'car', c, '2028-02-01', P);
   assert.equal(late.sip, null);
-  assert.deepEqual(late.smaller, { then: 190_000, today: 190_000 });
+  assert.deepEqual(late.smaller, { then: 190_000, today: 190_000, less: 34_720 });
   assert.ok(late.later!.by > '2028-02-01');
   const after = at(twoYears(), '2028-03-01', 230_000, 211_200);
   const done = course(after, 'car', '2028-03-01', P)!;
@@ -299,4 +299,107 @@ test('a goal shows the same mix before it is followed as on the day it is', () =
     assert.deepEqual(mix(startYears(years, risk, kind), risk, kind), glide(t, kind, from, P).now, `${kind}, ${risk}, ${years} years`);
   }
   assert.equal(startYears(7, 'moderate'), 7); // only a goal on the edge is read as under it
+});
+
+// ── over the years ──
+
+/** A five-year house and a 25-year retirement, both at balanced risk, as someone would start them. */
+const house = (from: string): Track => start(goal('house', 2_000_000, 5, 200_000), { from, by: addMonths(from, 60), cost: futureCost(2_000_000, 5), lump: 200_000, risk: 'moderate' }, P);
+const retire = (from: string): Track => start(goal('retirement', 15_000_000, 25, 300_000), { from, by: addMonths(from, 300), cost: futureCost(15_000_000, 25), lump: 300_000, risk: 'moderate' }, P);
+/** An update on the planned amounts, worth `part` of the plan's path after `month` months. */
+const after = (t: Track, kind: GoalKind, month: number, part: number): Track => {
+  const p = path(t, kind, P)[month];
+  return at(t, p.day, p.normal * part, plannedPut(t, p.day));
+};
+
+test('where it is heading is a range, from returns 2% a year lower up to the planning rates', () => {
+  const t = after(house(FROM), 'house', 12, 1), day = '2027-01-10', c = course(t, 'house', day, P)!;
+  assert.ok(c.finishLow < c.finish);
+  close(c.finish, outlook(t, 'house', P).normal, 1);
+  assert.ok(c.finishLow > outlook(t, 'house', P).low); // a year of it has already gone as planned
+});
+
+test('in the last year, short of the goal is said as it is, even close to the path', () => {
+  const t = after(house(FROM), 'house', 59, 0.95), day = path(t, 'house', P)[59].day, c = course(t, 'house', day, P)!;
+  assert.ok(c.value > c.low);
+  assert.equal(c.state, 'behind');
+  assert.match(headline(c, t, money), /^About ₹1,2\d,\d{3} short of the goal, with 1 month left\.$/);
+  const fine = after(house(FROM), 'house', 59, 0.995);
+  assert.equal(course(fine, 'house', day, P)!.state, 'on');
+  assert.deepEqual([0.4, 1, 11.9, 12, 23, 24, 35.6, 270].map(timeLeft), ['less than a month', '1 month', '11 months', '1 year', '23 months', '2 years', '3 years', '23 years']);
+});
+
+test('each way to close a gap says what it costs in rupees', () => {
+  const t = at(twoYears(), '2027-01-10', 80_000, 85_000), c = course(t, 'car', '2027-01-10', P)!, o = options(t, 'car', c, '2027-01-10', P);
+  assert.equal(o.extra, (12_300 - 8_800) * 11); // February to December
+  close(o.later!.paid, 8_800 * o.later!.months, 0.01);
+  close(o.later!.dearer, 224_720 * (1.06 ** (o.later!.months / 12) - 1), 0.01);
+  close(o.smaller!.less, 224_720 / 1.06 - o.smaller!.today, 0.01);
+});
+
+test('a fall is seen through the money put in meanwhile', () => {
+  // Shares down 25%: 17.5% off a retirement that has 70% in them.
+  const fell = after(after(retire(FROM), 'retirement', 23, 1.02), 'retirement', 24, 0.825), day = latest(fell)!.on;
+  const f = fall(fell, 'retirement', course(fell, 'retirement', day, P)!, P)!;
+  assert.equal(f.since, '2027-12-10');
+  assert.ok(f.part > 0.17 && f.part < 0.2, String(f.part));
+  // Taking a third out is not a fall, and neither is an ordinary bad month.
+  const out = at(after(retire(FROM), 'retirement', 23, 1), day, latest(after(retire(FROM), 'retirement', 23, 1))!.value - 500_000, latest(after(retire(FROM), 'retirement', 23, 1))!.put - 500_000);
+  assert.equal(fall(out, 'retirement', course(out, 'retirement', day, P)!, P), null);
+  const slip = after(after(retire(FROM), 'retirement', 23, 1), 'retirement', 24, 0.95);
+  assert.equal(fall(slip, 'retirement', course(slip, 'retirement', day, P)!, P), null);
+});
+
+test('with one figure after two years, a big shortfall by the market counts too; money out of shares doesn’t', () => {
+  const t = after(house(FROM), 'house', 24, 0.9125), c = course(t, 'house', latest(t)!.on, P)!;
+  assert.deepEqual([fall(t, 'house', c, P)!.since, Math.round(fall(t, 'house', c, P)!.part * 1000)], [null, 88]);
+  // The same gap from not paying in is not the market's.
+  const lazy = at(house(FROM), latest(t)!.on, 1_000_000, 960_000);
+  assert.equal(fall(lazy, 'house', course(lazy, 'house', latest(t)!.on, P)!, P), null);
+  const safe = after(after(house(FROM), 'house', 40, 1), 'house', 48, 0.85);
+  assert.equal(fall(safe, 'house', course(safe, 'house', latest(safe)!.on, P)!, P), null);
+});
+
+test('the yearly look comes round a year after the start or the last one, and stops at the date', () => {
+  const t = house(FROM);
+  assert.deepEqual([lookDue(t, '2027-01-09'), lookDue(t, '2027-01-10'), lookDue(t, '2031-01-10')], [false, true, false]);
+  const looked = { ...t, looked: '2027-02-01' };
+  assert.equal(nextLook(looked), '2028-02-01');
+  assert.equal(lookDue(looked, '2027-06-01'), false);
+  // Changing the plan starts it again.
+  assert.equal(nextLook({ ...looked, from: '2027-08-10' }), '2028-08-10');
+});
+
+test('a monthly amount of one’s own is kept, and says how much sooner it gets there', () => {
+  const g = { ...goal('house', 2_000_000, 5, 200_000), track: after(house(FROM), 'house', 12, 1) };
+  const ask = { target: 2_120_000, by: '2031-01-10', now: '2027-01-10', risk: 'moderate' as const };
+  const same = replan(g, ask, P), more = replan(g, { ...ask, sip: 45_000 }, P), less = replan(g, { ...ask, sip: 10_000 }, P);
+  assert.equal(sooner(same.track, 'house', P), 0);
+  assert.equal(more.track.sip, 45_000);
+  const months = sooner(more.track, 'house', P);
+  assert.ok(months >= 8 && months <= 14, String(months));
+  assert.ok(outlook(more.track, 'house', P).normal > more.track.cost);
+  assert.equal(sooner(less.track, 'house', P), 0);
+  assert.ok(outlook(less.track, 'house', P).normal < less.track.cost);
+  assert.equal(changedElsewhere(more), false);
+});
+
+test('the step the plan has just taken is remembered for a year', () => {
+  const t = house(FROM); // 35% in shares, none from 10 January 2028
+  assert.equal(lastStep(t, 'house', '2027-06-01', P), null);
+  assert.deepEqual(lastStep(t, 'house', '2028-01-10', P), { on: '2028-01-10', equity: 0.35 });
+  assert.deepEqual(lastStep(t, 'house', '2028-12-01', P), { on: '2028-01-10', equity: 0.35 });
+  assert.equal(lastStep(t, 'house', '2029-02-01', P), null);
+  assert.equal(lastStep(house('2028-01-10'), 'house', '2028-02-01', P), null); // five years away from the start
+});
+
+test('what is in shares and the yearly look are kept, and a plan without them loads as it was', () => {
+  const plain = after(house(FROM), 'house', 3, 1), s = { ...emptyState(), goals: [{ ...goal('house', 2_000_000, 5, 200_000), track: plain }], nextId: 2 };
+  assert.deepEqual(parse(JSON.stringify(s))!.goals[0].track, plain);
+  const full = { ...plain, looked: '2027-01-12', updates: [{ on: '2026-04-10', value: 300_000, put: 290_000, shares: 105_000 }] };
+  const load = (track: unknown) => parse(JSON.stringify({ ...s, goals: [{ ...s.goals[0], track }] }))!.goals[0].track!;
+  assert.deepEqual(load(full), full);
+  assert.equal(load({ ...full, updates: [{ ...full.updates[0], shares: 400_000 }] }).updates[0].shares, 300_000); // never more than it all
+  const bad = load({ ...full, looked: 'x', updates: [{ ...full.updates[0], shares: -5 }] });
+  assert.deepEqual([bad.looked, 'shares' in bad.updates[0]], [undefined, false]);
 });
