@@ -398,6 +398,17 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** on a demerger day the share's own move can't be told from the step down, so that day counts as no change. Large special dividends still show as a fall in price.
 - **Undo:** the rules are in `spell_out` (`sources/nse_corporate.py`), `observed_ratios` and `infer_splits` (`eod.py`); then run `ingest-corporate-actions`.
 
+### 40. A plan shows the split it will have next week, and says why it holds no single companies
+- **Chosen:** a goal exactly three, five or eight years away gets the split of the shorter side from the start, because it is on that side the day after money goes in.
+  A five-year goal at balanced risk shows 35% in shares both before and after it is followed. It used to show 55%, then 35% the moment it was followed.
+- **It follows** that a three-year plan holds no shares, which is what the page already said about money needed within three years.
+- **The other half:** Fits my profile sizes companies you pick yourself, while An amount puts all of ₹50,000 in funds. Both rules stay. Each page now says what the other does
+  and why, instead of leaving two answers side by side.
+- **Other options:** let a followed goal keep the larger share until it is well under five years, which holds more in shares as the date gets close; or have one page hide what the
+  other says.
+- **Limits:** the classic look keeps its old splits on its own pages. The same amount can still be planned on both pages; nothing adds them up.
+- **Undo:** `startYears` in `frontend/lib/goals.ts`.
+
 ### 41. Insider buying is described by what followed it, with the catch in the same breath
 - **Chosen:** a test on 18 dates since 2016, its rules fixed first (`ml/reports/insider-buying-2026-12.md`). After insiders bought, shares did about 7 points better over a year than
   others their size, and lost money just as often (45 in 100). The stock page says both. The site now looks back one year, the window that held up, and not two.
