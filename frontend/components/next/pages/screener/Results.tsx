@@ -14,11 +14,8 @@ import { Icon } from '../../ui/Icon';
 import { Price } from '../../ui/Price';
 import { InfoTip } from '../../ui/Tooltip';
 import type { Typical } from './data';
+import { ScoreTip } from './ScoreTip';
 import { noPe } from '@/lib/pe';
-
-export const ScoreTip = () => (
-  <InfoTip term="StockSense score">Six numbers from the company’s filings, mostly compared with similar companies. It describes the business today, not where the price will go. 65 and up is Strong, under 45 is Weak.</InfoTip>
-);
 
 const FIGURES = {
   pe: { label: 'P/E', full: 'P/E', show: (s: StockOut) => (s.pe === null ? null : fmtNum(s.pe)) },

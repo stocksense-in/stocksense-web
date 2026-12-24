@@ -11,7 +11,7 @@ import { Card, SectionHeader } from '../../ui/Card';
 import { Disclosure } from '../../ui/Disclosure';
 import { Icon } from '../../ui/Icon';
 import { Price } from '../../ui/Price';
-import { ScoreTip } from '../screener/Results';
+import { ScoreTip } from '../screener/ScoreTip';
 
 /** Companies that pass, each with why it is here, what the person's money buys and what would remove it. */
 export function MatchList({ title, sub, matches, perStock, noPledges, children }: {

@@ -15,7 +15,7 @@ import { Icon } from '../../ui/Icon';
 import { Price } from '../../ui/Price';
 import { WatchTag } from '../stock/ExtraWatch';
 import { InsolvencyTag } from '../stock/Insolvency';
-import { ScoreTip } from '../screener/Results';
+import { ScoreTip } from '../screener/ScoreTip';
 
 const FIRST = 8;
 
