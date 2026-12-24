@@ -71,8 +71,9 @@ test('funds that ask for more than the amount are left out, however far down the
   assert.equal(small.picks[0].next, null); // a fund that asks for more isn't next in line
   assert.deepEqual(picksFor(all, q, 5_000), { picks: pickFunds(all, q), dearer: 0 });
   assert.deepEqual(picksFor(all, q), { picks: pickFunds(all, q), dearer: 0 }); // no amount, nothing left out
-  // Nothing takes so little: the usual list, for the page to say what each asks for.
-  assert.deepEqual(picksFor(dear, q, 1_000), { picks: pickFunds(dear, q), dearer: 0 });
+  // Nothing takes so little: the ones that ask for the least, for the page to say how much that is.
+  const least = picksFor([...dear, fund(8, { rolling_3y_beat_pct: 51, min_investment: 2_000 })], q, 1_000);
+  assert.deepEqual([least.picks.map(p => p.fund.code), least.dearer], [[8], 4]);
   assert.deepEqual([overMinimum(dear[0], 4_999), overMinimum(dear[0], 5_000), overMinimum(fund(1, { min_investment: null }), 1)], [5_000, null, null]);
 });
 

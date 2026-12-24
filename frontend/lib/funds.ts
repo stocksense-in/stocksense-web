@@ -155,13 +155,16 @@ export function pickFunds(funds: Fund[], q: FundQuery, show = SHOW, amount?: num
 }
 
 /** The picks for a part of a plan: funds whose minimum it meets, and how many more pass but ask for more (`dearer`).
- *  When no fund that passes takes so little, the usual picks: the page then says what each asks for. */
+ *  When no fund that passes takes so little, those that ask for the least: the page then says how much that is. */
 export function picksFor(funds: Fund[], q: FundQuery, amount = 0): { picks: Pick[]; dearer: number } {
-  const usual = pickFunds(funds, q);
-  if (!(amount > 0)) return { picks: usual, dearer: 0 };
-  const picks = pickFunds(funds, q, SHOW, amount);
-  if (!picks.length) return { picks: usual, dearer: 0 };
-  return { picks, dearer: pickFunds(funds, q, funds.length).filter(p => overMinimum(p.fund, amount) !== null).length };
+  if (!(amount > 0)) return { picks: pickFunds(funds, q), dearer: 0 };
+  const over = pickFunds(funds, q, funds.length).flatMap(p => overMinimum(p.fund, amount) ?? []);
+  let picks = pickFunds(funds, q, SHOW, amount), dearer = over.length;
+  if (!picks.length && over.length) {
+    picks = pickFunds(funds, q, SHOW, Math.min(...over));
+    dearer -= picks.length;
+  }
+  return { picks, dearer };
 }
 
 /** What would remove a pick, as one sentence for the page. */
