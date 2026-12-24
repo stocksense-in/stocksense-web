@@ -478,6 +478,12 @@ class ShareActions(BaseModel):
     symbols: dict[str, list[ShareAction]]
 
 
+class ShareNames(BaseModel):
+    names: list[tuple[str, str]] = Field(description="[symbol, name] of every covered company, the largest first")
+    was: dict[str, str] = Field(description="Earlier symbol: today's symbol, for covered companies")
+    sme: list[tuple[str, str | None]] = Field(description="[symbol, name] of shares on NSE's SME board, which aren't covered")
+
+
 class PriceMove(BaseModel):
     pct: float
     market_pct: float | None = Field(None, description="NIFTY 500 over the same days")

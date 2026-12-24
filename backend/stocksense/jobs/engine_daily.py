@@ -27,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
-from .. import alerts, calendar_export, charts, concalls, crash_replay, dividends, eod, events, extra_watch, financials, holders, insolvency, ipo_record, lake_checks, mf, published, share_actions, sip_history, themes, trading, valuation
+from .. import alerts, calendar_export, charts, concalls, crash_replay, dividends, eod, events, extra_watch, financials, holders, insolvency, ipo_record, lake_checks, mf, published, share_actions, share_names, sip_history, themes, trading, valuation
 from ..config import get_settings
 from ..lake import Lake
 from ..log import get_logger
@@ -78,6 +78,7 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         # charts and alerts that day, and the calendar needs ex-dates as NSE lists them
         Step("corporate_actions", lambda: ingest_corporate_actions.run(lake=lake, today=today)),
         Step("share_actions_export", lambda: share_actions.write(lake, today=today)),
+        Step("share_names_export", lambda: share_names.write(lake)),
         Step("alerts_export", lambda: alerts.write(lake)),
         Step("events_export", lambda: events.write(lake, today=today)),
         Step("insolvency_export", lambda: insolvency.write(lake, today=today)),

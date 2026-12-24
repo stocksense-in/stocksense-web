@@ -58,6 +58,7 @@ ALERTS_PATH = DATA_DIR / "alerts.json"  # written daily by `python -m stocksense
 CALENDAR_PATH = DATA_DIR / "calendar.json"  # written daily by `python -m stocksense calendar-export`
 HOLDERS_PATH = DATA_DIR / "holders.json"  # written by `python -m stocksense holders-export`
 DIVIDENDS_PATH = DATA_DIR / "dividends.json"  # written by `python -m stocksense dividends-export`
+SHARE_NAMES_PATH = DATA_DIR / "share_names.json"  # written daily by `python -m stocksense share-names-export`
 SHARE_ACTIONS_PATH = DATA_DIR / "share_actions.json"  # written daily by `python -m stocksense share-actions-export`
 TRADING_PATH = DATA_DIR / "trading.json"  # written daily by `python -m stocksense trading-export`
 CONCALLS_PATH = DATA_DIR / "concalls.json"  # written weekly by `python -m stocksense concalls-export`
@@ -207,6 +208,11 @@ def load_share_actions(path: Path = SHARE_ACTIONS_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_share_names(path: Path = SHARE_NAMES_PATH) -> dict | None:
+    """Earlier symbols, and the shares on the SME board (backend/data/share_names.json)."""
+    return _load_json(path)
+
+
 def load_trading(path: Path = TRADING_PATH) -> dict | None:
     """Traded value, past moves, and how often shares rose by how much (backend/data/trading.json)."""
     return _load_json(path)
@@ -308,6 +314,7 @@ def create_app(
     holders: Callable[[], dict | None] | None = None,
     dividends: Callable[[], dict | None] | None = None,
     share_actions: Callable[[], dict | None] | None = None,
+    share_names: Callable[[], dict | None] | None = None,
     company_headlines: Callable[[str], list[news.Headline]] | None = None,
     alerts: Callable[[], dict | None] | None = None,
     events: Callable[[], dict | None] | None = None,
@@ -370,6 +377,7 @@ def create_app(
     app.state.holders = holders or load_holders
     app.state.dividends = dividends or load_dividends
     app.state.share_actions = share_actions or load_share_actions
+    app.state.share_names = share_names or load_share_names
     app.state.events = events or load_events
     app.state.economy = economy or load_economy
     app.state.ipo_prospectus = ipo_prospectus or load_ipo_prospectus
@@ -558,6 +566,18 @@ def create_app(
             "funds": [{"code": f["code"], "name": f["name"], "isin": f.get("isin"), "regular": bool(f.get("regular")),
                        "regular_isin": (f.get("regular") or {}).get("isin")} for f in funds],
         }
+
+    @app.get("/stocks/names", response_model=schemas.ShareNames, tags=["stocks"])
+    def share_names(request: Request):
+        """
+        Every covered company's symbol and name, the largest first, with earlier symbols and the shares on NSE's SME board.
+        The same answer for everybody: "Check a tip" searches it in the browser, so a pasted message is never sent.
+        """
+        doc = request.app.state.share_names() or {"was": {}, "sme": []}
+        stocks = {st.symbol: st for st in market_of(request).stocks()}
+        was = {old: new for old, new in doc["was"].items() if new in stocks}
+        rows = sorted((st for st in stocks.values() if st.symbol not in was), key=lambda st: -(st.market_cap or 0))
+        return {"names": [(st.symbol, st.name) for st in rows], "was": was, "sme": [(s, n) for s, n in doc["sme"] if s not in stocks]}
 
     @app.get("/stocks/actions", response_model=schemas.ShareActions, tags=["stocks"])
     def share_actions_since(request: Request, symbols: str = Query(..., min_length=1, max_length=2000, description="Comma separated"),
