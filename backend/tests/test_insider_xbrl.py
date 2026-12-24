@@ -129,6 +129,7 @@ class FakeNse:
 
     def __init__(self, monkeypatch, lists: dict[str, list[dict]], files: dict[str, bytes | None]):
         self.lists, self.files, self.asked = lists, files, []
+        monkeypatch.setattr(ingest_insider.time, "sleep", lambda seconds: None)  # the pauses are for NSE, not for tests
         monkeypatch.setattr(source, "fetch_index", self.index)
         monkeypatch.setattr(source, "fetch_xml", self.file)
 
