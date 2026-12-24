@@ -836,6 +836,8 @@ class FundCategory(BaseModel):
     category: str = Field(description="SEBI category, one name for AMFI's old and new spellings")
     funds: int = Field(description="Current direct-plan growth funds in it")
     median: FundMedians
+    fall_through_2020: float | None = Field(None, description="Median worst fall of the funds already open before the crash of 2020, %; "
+                                                              "the plain median also has younger funds that never went through one")
 
 
 class FundCategories(BaseModel):
@@ -885,6 +887,8 @@ class FundSummary(BaseModel):
     rolling_3y_periods: int = Field(description="How many rolling periods that share is over")
     volatility: float | None = Field(description="Annualised volatility of weekly returns over the last 3 years, %")
     max_drawdown: float | None = Field(description="Worst fall from a peak in the history held, % (negative)")
+    similar_drawdown: float | None = Field(None, description="The middle worst fall of similar funds open for all of this fund's "
+                                                             "history, over the same weeks, %; null with fewer than five")
     drawdown_peak: str | None
     drawdown_trough: str | None
 
@@ -900,10 +904,23 @@ class NavPoint(BaseModel):
     nav: float
 
 
+class AverageFund(BaseModel):
+    """Money spread evenly over every fund of a kind, closed and merged ones included, as an index from mid-2018."""
+    by: Literal["category", "tracks"]
+    name: str = Field(description="The category, or the index its funds follow")
+    funds: int = Field(description="Its funds that are open now")
+    closed: int = Field(description="Its funds that have closed or merged since the index starts, counted until they did")
+    values: list[float | None] = Field(description="The index in the same weeks as `weekly`; null before it starts")
+
+
 class FundDetail(FundSummary):
+    average: AverageFund | None = Field(None, description="The average fund of its kind; null for kinds that mix too much")
+    nifty: AverageFund | None = Field(None, description="For share funds, the average index fund that copies the NIFTY 50")
     category_median: FundMedians | None
     category_funds: int
     weekly: list[NavPoint] = Field(description="Each week's last NAV, oldest first (for a chart)")
+
+
 class SipOutcome(BaseModel):
     start: str = Field(description="Month of the first instalment, YYYY-MM")
     xirr: float = Field(description="Yearly return on the SIP's cash flows (0.12 = 12%)")
