@@ -20,7 +20,7 @@ from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from .. import analytics, benchmarks, blend, charts, company_news, earnings, geo, ipo, rhp
+from .. import analytics, benchmarks, blend, charts, company_news, earnings, filed, geo, ipo, rhp
 from .. import dividends as dividends_mod
 from .. import events as events_mod
 from .. import extra_watch as watch_mod
@@ -785,6 +785,10 @@ def create_app(
         data = _financials_of(request, symbol)
         if data is None:
             raise HTTPException(404, f"No filed results for {symbol.upper()} yet")
+        # The summary figures are the ones the score and every other page use (stocksense/filed.py)
+        if (stock := market_of(request).stock(symbol)) is not None and stock.sources is not None:
+            data = {**data, "metrics": {**data["metrics"], "net_margin": stock.margin, "revenue_cagr_3yr": stock.cagr,
+                                        "roe": stock.roe, "debt_equity": stock.de}}
         return {"symbol": symbol.upper(), "source": doc["source"], "unit": doc["unit"], **data}
 
     @app.get("/stocks/{symbol}", response_model=schemas.StockDetail, tags=["stocks"])
@@ -815,6 +819,8 @@ def create_app(
             score=schemas.ScoreDetail(
                 value=value, verdict=_verdict(value), coverage=coverage,
                 missing=missing, not_applicable=not_applicable,
+                missing_notes={GUIDE[k]["label"]: why for k, v in metrics.items() if v is None and GUIDE[k]["label"] in missing
+                               and (why := earnings.note(stock) if k == "pe" else filed.note(k, stock))},
                 coverage_note=WITHHELD_NOTE if held_back else _coverage_note(stock.score, missing, not_applicable),
                 stage=stage, stage_text=benchmarks.STAGE_TEXT.get(stage),
                 breakdown=breakdown,

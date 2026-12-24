@@ -150,6 +150,7 @@ class ScorePart(BaseModel):
     market_note: str | None = Field(None, description="Layer 3 (P/E only): the sector's valuation today vs its own history")
     history_note: str | None = Field(None, description="The company against its own history (promoter stake over a year)")
     guardrail: str | None = Field(None, description="An absolute warning that holds whatever peers do")
+    source_note: str | None = Field(None, description="Where the figure comes from: the company's own filings or Yahoo Finance")
 
 
 class ScoreDetail(BaseModel):
@@ -158,6 +159,7 @@ class ScoreDetail(BaseModel):
     coverage: int = Field(description="How many of the six metrics were available")
     missing: list[str] = Field(default_factory=list, description="Metrics with no data, by label")
     coverage_note: str | None = Field(None, description="What the missing metrics mean for this score")
+    missing_notes: dict[str, str] = Field(default_factory=dict, description="Why a missing metric has no figure, by label, where we know")
     not_applicable: list[str] = Field(default_factory=list, description="Metrics that don't apply to this company (e.g. promoter holding with no promoter group)")
     stage: str | None = Field(None, description="loss-making | high growth | steady | unknown — how to read the metrics")
     stage_text: str | None = None

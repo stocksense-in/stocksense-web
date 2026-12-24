@@ -1,0 +1,221 @@
+"""
+Net margin, ROE, sales growth and promoter holding from the companies' own filings, beside the P/E
+(stocksense/earnings.py). Chosen per company when MarketData reads the stocks; Supabase is never changed.
+The rules were fixed before any score was looked at (docs/decisions.md 43):
+
+  • margin, ROE  the last four quarters' profit, the same one the P/E uses, ÷ revenue or average owners'
+                 equity. Near Yahoo's, it is used. Far apart, only if the filings back the profit (`sound`), or
+                 for ROE if Yahoo's own margin does, and no business was split off meanwhile.
+                 If the group's quarters can't be used and only the parent's own accounts are left, Yahoo's
+                 group figure stands (TEGA). Otherwise there is no figure: a guess is worse than a gap.
+  • growth       the last fiscal year's sales against three years before, as Yahoo measures it. Far apart,
+                 the filing's is used unless it shows a fault: a quarter holding several quarters' sales
+                 (Shree Cement, June 2022), a business that left (Aster DM), or excise that moved.
+  • promoters    the latest shareholding pattern or nothing. Yahoo counts "insiders", another thing, and is
+                 over 5 points out for half the market. No promoter group: the measure doesn't apply.
+  • debt         stays Yahoo's. Filings have no line for lease debt (IndiGo's would read 0.5, not 17), and
+                 what we keep of them would set a group's borrowings against the owners' part of its equity.
+
+With no recent filing Yahoo's figure is the fallback where it measures the same thing: not a lender's margin,
+nor a margin of exactly 0, which is how Yahoo leaves one blank.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import date, timedelta
+from pathlib import Path
+
+import pandas as pd
+
+from . import filing_metrics
+from .config import DATA_DIR
+from .filing_metrics import MAX_AGE_DAYS
+from .files import write_atomic
+from .scoring import BANK_SECTORS
+
+PROMOTERS = DATA_DIR / "promoters.json"
+FAR_POINTS, FAR_TIMES = 5.0, 1.5  # margin and ROE: far apart when beyond both
+GROWTH_CLOSE = 2.0                # points: both measure the same fiscal years
+YEAR_AGE_DAYS = 425               # a year's results are due 60 days after it ends
+UNEVEN = 2.0                      # a quarter over twice, or a year under half, what is beside it
+
+FILINGS, CONTINUING, YAHOO, UNCLEAR, NO_GROUP, NO_EQUITY = "filings", "continuing", "yahoo", "unclear", "no_group", "no_equity"
+COLUMNS = {"margin": "net_margin", "roe": "roe", "cagr": "revenue_cagr_3yr", "promoter": "promoter_holding"}
+
+
+# ── export, on the engine ───────────────────────────────────────────────────
+
+def growth(q: pd.DataFrame, acts: pd.DataFrame | None = None, excise_moved: bool = False) -> dict | None:
+    """Yearly sales growth over the last three fiscal years, from one basis's quarters (`period_end`, `revenue`
+    as filing_metrics._prepare gives them), and whether the filings show a fault in it."""
+    q = q.dropna(subset=["revenue"]).drop_duplicates("period_end")
+    ends = pd.to_datetime(q["period_end"])
+    by_year = {int(y): g for y, g in q["revenue"].groupby((ends.dt.year + (ends.dt.month > 3)).to_numpy())}
+    whole = [y for y, g in by_year.items() if len(g) == 4]
+    if not whole or max(whole) - 3 not in whole:
+        return None
+    last, first = max(whole), max(whole) - 3
+    now, then = by_year[last].sum(), by_year[first].sum()
+    if not (now > 0 and then > 0):
+        return None
+    uneven = any(by_year[y].max() > UNEVEN * by_year[y].median() for y in (first, last))
+    totals = [by_year[y].sum() for y in range(first, last + 1) if y in whole]
+    left = any(b < a / UNEVEN for a, b in zip(totals, totals[1:]))
+    if acts is not None and len(acts):
+        when = pd.to_datetime(acts["ex_date"])
+        left = left or bool(((acts["kind"] == "restructuring") & (when > f"{first - 1}-03-31")).any())
+    return {"pct": round(float(100 * ((now / then) ** (1 / 3) - 1)), 2), "to": f"{last}-03-31",
+            **({"fault": True} if uneven or left or excise_moved else {})}
+
+
+def _equity(q: pd.DataFrame, end: date) -> float | None:
+    """Owners' equity, averaged with a year before, as filing_metrics works out ROE. 0 when it is used up."""
+    if "equity" not in q:
+        return None
+    s = q.dropna(subset=["equity"]).drop_duplicates("period_end").sort_values("period_end")
+    s = s[s["period_end"] <= end]
+    if not len(s) or (end - s["period_end"].iloc[-1]).days > filing_metrics.BALANCE_SHEET_LAG_DAYS:
+        return None
+    when, now = s["period_end"].iloc[-1], float(s["equity"].iloc[-1])
+    if now <= 0:
+        return 0.0
+    before = s[(s["period_end"] >= when - timedelta(days=380)) & (s["period_end"] <= when - timedelta(days=350))]
+    ago = float(before["equity"].iloc[-1]) if len(before) else 0.0
+    return round((now + ago) / 2 if ago > 0 else now, 3)
+
+
+def entry(rows: pd.DataFrame, latest: dict, acts: pd.DataFrame | None = None, group_files: bool = False,
+          excise_moved: bool = False) -> dict:
+    """What earnings.json carries for these figures, on the basis filing_metrics.latest chose."""
+    basis, end = bool(latest["consolidated"]), latest["as_of"]
+    q = rows[(rows["consolidated"] == basis) & (rows["period_end"] <= end)].sort_values("period_end")
+    out = {"revenue": round(float(q.drop_duplicates("period_end").tail(4)["net_revenue"].sum()), 3)}
+    if (equity := _equity(q, end)) is not None:
+        out["equity"] = equity
+    if group_files and not basis:
+        out["own"] = True  # the group reports too, but its four quarters can't be used
+    if (g := growth(filing_metrics._prepare(q, net=False), acts, excise_moved)) is not None:
+        out["growth"] = g
+    return out
+
+
+def group_filers(results: pd.DataFrame) -> set[str]:
+    """Companies with group results in the last year, whether or not those can be used."""
+    ends = pd.to_datetime(results["period_end"])
+    return set(results.loc[results["consolidated"].astype(bool) & (ends > ends.max() - timedelta(days=370)), "symbol"])
+
+
+def write_promoters(shareholding: pd.DataFrame, today: date, output: Path = PROMOTERS) -> dict:
+    """Each company's latest filed promoter holding and the date of the pattern; 0 when it has no promoter group."""
+    sh = shareholding.dropna(subset=["promoter_pct"]).assign(quarter_end=lambda d: pd.to_datetime(d["quarter_end"]).dt.date)
+    last = sh.sort_values("quarter_end").groupby("symbol").last()
+    doc = {"generated": today.isoformat(), "source": "Shareholding patterns filed with NSE",
+           "companies": {r.Index: [round(float(r.promoter_pct), 2), r.quarter_end.isoformat()] for r in last.itertuples()}}
+    output.parent.mkdir(parents=True, exist_ok=True)
+    head = json.dumps({k: v for k, v in doc.items() if k != "companies"})
+    lines = ",\n".join(f"{json.dumps(s)}:{json.dumps(e)}" for s, e in doc["companies"].items())
+    write_atomic(output, f'{head[:-1]}, "companies": {{\n{lines}\n}}}}\n')
+    return doc
+
+
+# ── reading, in the API ─────────────────────────────────────────────────────
+
+def _num(value) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number == number else None
+
+
+def far(a: float, b: float) -> bool:
+    if abs(a - b) <= FAR_POINTS:
+        return False
+    return a * b <= 0 or max(abs(a), abs(b)) > FAR_TIMES * min(abs(a), abs(b))
+
+
+def _of_profit(base: float | None, filed: dict | None, yahoo: float | None, pe_from: str | None, agreed: bool = False) -> tuple[float | None, str | None] | None:
+    """Profit as a percentage of `base` and where it came from; None when no filing gives one. `agreed`: Yahoo's
+    own margin confirms the profit, so only the base can differ (Greaves Cotton)."""
+    if not filed or base is None or base <= 0:
+        return None
+    if pe_from == CONTINUING:
+        return round(100 * filed["continuing"] / base, 2), CONTINUING
+    value = round(100 * filed["profit"] / base, 2)
+    if (yahoo is not None and not far(value, yahoo)) or (
+            (filed["sound"] or agreed) and not filed.get("own") and not filed.get("demerged")):
+        return value, FILINGS
+    return (yahoo, YAHOO) if filed.get("own") and yahoo is not None else (None, UNCLEAR)
+
+
+def choose(row: dict, filed: dict | None, promoters: dict | None, today: date) -> dict:
+    """The four figures for one `stocks` row whose P/E is settled, as columns, plus `sources`:
+    {metric: [where it came from, the date it runs to or None]}."""
+    def recent(day: str, days: int) -> bool:
+        return (today - date.fromisoformat(day)).days <= days
+
+    yahoo = {k: _num(row.get(c)) for k, c in COLUMNS.items()}
+    yahoo["margin"] = yahoo["margin"] or None  # exactly 0 is Yahoo's blank
+    fresh = filed if filed and "revenue" in filed and recent(filed["to"], MAX_AGE_DAYS) else None
+    lender = row.get("sector") in BANK_SECTORS
+    pe_from, found = row.get("pe_from"), {}
+
+    found["margin"] = _of_profit(fresh and fresh["revenue"], fresh, yahoo["margin"], pe_from)
+    if found["margin"] is None and lender:
+        found["margin"] = (None, None)  # Yahoo's isn't measured on net interest
+    found["roe"] = ((None, NO_EQUITY) if fresh and fresh.get("equity") == 0
+                    else _of_profit(fresh and fresh.get("equity"), fresh, yahoo["roe"], pe_from,
+                                       agreed=yahoo["margin"] is not None and (found["margin"] or (None, None))[1] == FILINGS
+                                       and not far(found["margin"][0], yahoo["margin"])))
+    out, sources = {}, {}
+    for key in ("margin", "roe"):
+        value, source = found[key] or (yahoo[key], YAHOO if yahoo[key] is not None else None)
+        out[COLUMNS[key]] = value
+        sources[key] = [source, filed["to"] if fresh and source not in (YAHOO, None) else None]
+
+    g = (filed or {}).get("growth")
+    if g and recent(g["to"], YEAR_AGE_DAYS) and (
+            not (g.get("fault") or filed.get("own")) or (yahoo["cagr"] is not None and abs(g["pct"] - yahoo["cagr"]) <= GROWTH_CLOSE)):
+        out[COLUMNS["cagr"]], sources["cagr"] = g["pct"], [FILINGS, g["to"]]
+    else:
+        out[COLUMNS["cagr"]], sources["cagr"] = yahoo["cagr"], [YAHOO if yahoo["cagr"] is not None else None, None]
+
+    if promoters:  # without the file, everyone keeps Yahoo's rather than nobody having one
+        held = promoters.get(row.get("symbol"))
+        if held and recent(held[1], MAX_AGE_DAYS):
+            out[COLUMNS["promoter"]] = held[0] if held[0] > 0 else None
+            sources["promoter"] = [FILINGS if held[0] > 0 else NO_GROUP, held[1]]
+        else:
+            out[COLUMNS["promoter"]], sources["promoter"] = None, [None, None]
+    return {**out, "sources": sources}
+
+
+DEBT_NOTE = ("From Yahoo Finance, which counts what is still owed on leases as debt and measures it against everyone’s share of the "
+             "equity. The results companies file don’t show lease debt on its own.")
+
+
+def note(metric: str, stock) -> str | None:
+    """Where one figure on the page comes from, or why there is none, in a sentence."""
+    if metric == "de":
+        return DEBT_NOTE if stock.de is not None else None
+    source, to = (stock.sources or {}).get(metric) or (None, None)
+    when = f"{date.fromisoformat(to):%B %Y}" if to else None
+    if metric == "promoter":
+        return f"From the company’s own shareholding filing for {when}." if source == FILINGS else None
+    if metric == "cagr" and source == FILINGS:
+        year = int(to[:4])
+        return f"Worked out from the results the company filed: sales in the year to March {year} against the year to March {year - 3}."
+    part = {"margin": "its profit over the four quarters to {} as a share of its sales",
+            "roe": "its profit over the four quarters to {} on the owners’ money in it"}.get(metric, "").format(when)
+    if source == FILINGS:
+        return f"Worked out from the company’s own filings: {part}."
+    if source == CONTINUING:
+        return f"Worked out from the company’s own filings: {part}, leaving out a gain that didn’t come from its continuing business."
+    if source == YAHOO:
+        return "From Yahoo Finance: we don’t have filings we can use for this figure."
+    if source == UNCLEAR:
+        return f"Not shown: the company’s filings to {when} and Yahoo Finance are far apart, and we can’t tell which is right. The score leaves it out."
+    if source == NO_EQUITY:
+        return f"Not shown: by its filings to {when}, losses have used up the owners’ money. The score leaves it out."
+    return None

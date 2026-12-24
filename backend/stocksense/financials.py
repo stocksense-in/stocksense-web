@@ -20,6 +20,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import earnings
+from . import filed
 from . import filing_metrics
 from . import filing_units
 from . import results_reaction
@@ -130,11 +131,18 @@ def _sound_rows(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_earnings(df: pd.DataFrame, actions: pd.DataFrame | None = None) -> dict[str, dict]:
-    """Each company's profit over its last four quarters, for the P/E (stocksense/earnings.py)."""
+    """Each company's profit over its last four quarters, for the P/E (stocksense/earnings.py), with the revenue,
+    equity and growth behind its margin, ROE and sales growth (stocksense/filed.py)."""
+    group, moved = filed.group_filers(df), filing_metrics.excise_shifts(df)
     df = _sound_rows(df)
     latest = filing_metrics.latest(df).set_index("symbol").to_dict("index")
     by_symbol = dict(list(actions.groupby("symbol"))) if actions is not None and len(actions) else {}
     entries = {s: earnings.entry(rows, latest[s], by_symbol.get(s)) for s, rows in df.groupby("symbol") if s in latest}
+    for symbol, rows in df.groupby("symbol"):
+        if entries.get(symbol):
+            basis = bool(latest[symbol]["consolidated"])
+            entries[symbol].update(filed.entry(rows, latest[symbol], by_symbol.get(symbol), symbol in group,
+                                               abs(moved.get((symbol, basis), 0.0)) > filing_metrics.EXCISE_SHIFT))
     return {s: e for s, e in entries.items() if e}
 
 

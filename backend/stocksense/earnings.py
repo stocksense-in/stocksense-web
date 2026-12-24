@@ -102,7 +102,7 @@ def entry(rows: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = None)
     # A demerger since the four quarters began: they hold the profit of a business the share no longer includes (VEDL)
     began = q["period_end"].iloc[0] - timedelta(days=91)
     if acts is not None and out["profit"] > 0 and ((acts["kind"] == "restructuring") & (acts["when"] > began)).any():
-        out["sound"] = False
+        out["sound"], out["demerged"] = False, True
     after_tax = (q["profit_before_tax"] - q["tax"]).sum(min_count=len(q))
     if after_tax > 0 and out["profit"] > EXTRA * after_tax:
         out["continuing"] = round(float(after_tax), 3)
@@ -167,11 +167,12 @@ def choose(row: dict, filed: dict | None, today: date) -> dict:
     return {"pe_ratio": None, "pe_from": UNCLEAR, "pe_to": filed["to"]}
 
 
-def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescore: bool = True) -> list[dict]:
+def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescore: bool = True, promoters: dict | None = None) -> list[dict]:
     """
-    Copies of the `stocks` rows with the P/E chosen, a market value that missed a split put right, and the scores worked out again with it (each
-    depends on its peers' P/Es too). `rescore=False` when `rows` isn't the whole market.
+    Copies of the `stocks` rows with the P/E, margin, ROE, growth and promoter holding chosen (filed.py; `promoters` is promoters.json), a market
+    value that missed a split put right, and the scores worked out again with them (each depends on its peers' figures too). `rescore=False` when `rows` isn't the whole market.
     """
+    from . import filed as others
     from .blend import rescore_rows  # here, so the engine's export doesn't load the scoring
 
     companies = (doc or {}).get("companies")
@@ -187,6 +188,7 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
             if (value := true_value(row, filed)) is not None:
                 row["market_cap"] = value
             row.update(choose(row, filed, today))
+            row.update(others.choose(row, filed, (promoters or {}).get("companies"), today))
         out.append(row)
     if rescore:
         for row, score in zip(out, rescore_rows(out)):
