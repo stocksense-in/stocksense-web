@@ -4,6 +4,7 @@
 import dynamic from 'next/dynamic';
 import { NextApp } from '@/components/next/NextApp';
 import { useUiVersion } from '@/lib/uiStore';
+import { ClassicFonts } from '@/components/classic/ClassicFonts';
 import type { Page } from '@/lib/types';
 
 const ClassicApp = dynamic(() => import('@/components/classic/ClassicApp'));
@@ -14,7 +15,7 @@ export default function StockSensePage({ initialPage }: { initialPage?: Page } =
   if (ui === 'classic') {
     // The classic landing has no data-shell of its own. This box draws nothing; it lets app/next.css hide
     // the landing until it matches the saved choice, as it does for every other page.
-    return initialPage ? <ClassicApp initialPage={initialPage} /> : <div data-shell="classic" style={{ display: 'contents' }}><ClassicApp /></div>;
+    return <><ClassicFonts />{initialPage ? <ClassicApp initialPage={initialPage} /> : <div data-shell="classic" style={{ display: 'contents' }}><ClassicApp /></div>}</>;
   }
   return initialPage ? <NextApp page={initialPage} /> : <LandingPage />;
 }
