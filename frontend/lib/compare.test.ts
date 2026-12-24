@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { StockOut } from './api';
-import { compareHref, difference, doubtful, growthOf, judge, parseCompare, sameDates, shortName, sideOf, suggest, type Side } from './compare.ts';
+import { compareHref, difference, doubtful, filedInstead, growthOf, judge, parseCompare, sameDates, shortName, sideOf, suggest, type Side } from './compare.ts';
 
 const side = (o: Partial<Side>): Side => ({
   symbol: 'A', name: 'A', sector: 'it', sectorLabel: 'IT Services', lender: false, marketCap: 200_000, profit: { year: 2026, value: 1000 },
@@ -154,4 +154,15 @@ test('prices share their days and start at 100', () => {
 test('suggestions: the largest others in the sector', () => {
   const s = (symbol: string, market_cap: number | null) => ({ symbol, market_cap }) as StockOut;
   assert.deepEqual(suggest([s('A', 1), s('B', 9), s('C', null), s('D', 5)], ['B'], 2).map(x => x.symbol), ['D', 'A']);
+});
+
+test('the score says when a filing disagrees with the figure inside it', () => {
+  const years = [{ fiscal_year: 2023, revenue: 100 }, { fiscal_year: 2026, revenue: 121.8 }] as never; // 6.8% a year
+  const quarters = [{ quarter_end: '2026-06-30', promoter_pct: 14.3 }, { quarter_end: '2026-09-30', promoter_pct: 13.9 }] as never;
+  assert.match(filedInstead('cagr', 3.4, { years }, null)!, /filed say 6\.8% a year, from FY23 to FY26\. The score still uses 3\.4%/);
+  assert.match(filedInstead('promoter', 16.1, null, { quarters })!, /filing says 13\.9%\. The score still uses 16\.1%/);
+  assert.equal(filedInstead('cagr', 6, { years }, null), null); // close enough
+  assert.equal(filedInstead('promoter', 14.2, null, { quarters }), null);
+  assert.equal(filedInstead('promoter', 29, null, { quarters: [{ quarter_end: '2026-09-30', promoter_pct: 0 }] as never }), null);
+  for (const m of ['pe', 'roe', 'cagr', 'promoter']) assert.equal(filedInstead(m, 10, undefined, undefined), null);
 });
