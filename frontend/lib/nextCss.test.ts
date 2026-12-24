@@ -62,3 +62,32 @@ test('text and controls meet WCAG AA in both themes', () => {
     check('line-strong', 'canvas', 3);
   }
 });
+
+test('a page loads the stylesheet of every class it uses', () => {
+  // Styles stay once loaded, so a class from another page's file works only for people who came from that page.
+  const files = readdirSync(new URL('components/next', root), { recursive: true }).map(f => `components/next/${String(f).replaceAll('\\', '/')}`);
+  const homes = new Map<string, Set<string>>();
+  for (const css of ['app/next.css', ...files.filter(f => f.endsWith('.css'))])
+    for (const [, c] of read(css).matchAll(/\.([a-z][\w-]*-[\w-]+)/g)) homes.set(c, (homes.get(c) ?? new Set()).add(css));
+  const reach = (file: string, seen = new Set<string>()): Set<string> => {
+    if (seen.has(file)) return seen;
+    seen.add(file);
+    if (file.endsWith('.css')) return seen;
+    for (const [, from] of read(file).matchAll(/(?:from|import\(|import) ?'(\.[^']+)'/g)) {
+      const at = new URL(from, new URL(file, root)).href.slice(root.href.length);
+      const found = [at, `${at}.tsx`, `${at}.ts`].find(f => /\.\w+$/.test(f) && existsSync(new URL(f, root)));
+      if (found) reach(found, seen);
+    }
+    return seen;
+  };
+  for (const page of files.filter(f => /pages\/\w+Page\.tsx$/.test(f))) {
+    const seen = reach(page);
+    for (const file of seen) {
+      if (!file.endsWith('.tsx')) continue;
+      for (const [, c] of read(file).matchAll(/(?<=['"`\s])([a-z][a-z\d]*-[\w-]+)(?=['"`\s])/g)) {
+        const from = homes.get(c);
+        if (from) assert.ok(from.has('app/next.css') || [...from].some(f => seen.has(f)), `${page}: ${file} uses .${c}, which only ${[...from].join(', ')} has. Import that file, or move the class to app/next.css.`);
+      }
+    }
+  }
+});
