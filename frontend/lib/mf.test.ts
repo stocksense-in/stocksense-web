@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { FUND_QUERIES, type Fund, MIN_BEAT, MIN_PERIODS, pickFunds, SHOW } from './funds.ts';
 import {
-  categoryNote, EMPTY_VIEW, type FundCategory, fmtAge, fmtDate, fromQuery, groupCategories, headline, inShort, isList, kindOf, lastYears, listQuery, medianOf,
+  categoryNote, EMPTY_VIEW, lockIn, sidesHref, similarName, type FundCategory, fmtAge, fmtDate, fromQuery, groupCategories, headline, inShort, isList, kindOf, lastYears, listQuery, medianOf,
   navChange, pages, plannerKind, pts, readConsistency, readDrawdown, readReturn, readVolatility,
   openQuery, openView, scaleOf, sortBy, toQuery, verdict, yearEnds, yearsBefore,
 } from './mf.ts';
@@ -246,4 +246,21 @@ test('a fund behind similar funds says so in the planner\'s checks', () => {
   const { kind, q } = plannerKind({ category: 'Flexi Cap', tracks: null }, FUND_QUERIES)!;
   const behind = fund(1, { rolling_3y_beat_pct: 40 });
   assert.deepEqual(verdict(behind, kind, q, [], SHOW, MIN_PERIODS, MIN_BEAT).checks.map(c => c.ok), [true, true, true, false]);
+});
+
+test('funds side by side travel in the address, and nothing else does', () => {
+  assert.deepEqual(openView('compare=122639,120716,122639,abc,0,5,6'), { ...EMPTY_VIEW, compare: [122639, 120716, 5] });
+  assert.equal(openQuery({ ...EMPTY_VIEW, category: 'Flexi Cap', compare: [122639, 120716] }), 'compare=122639,120716');
+  assert.equal(sidesHref([1]), '/funds?compare=1');
+  assert.deepEqual(openView('compare=').compare, []);
+  assert.equal(isList(openView('compare=1,2&category=Liquid')), false);
+  assert.equal(openView('category=Liquid').compare, undefined);
+});
+
+test('similar funds are named the way a sentence needs them', () => {
+  assert.equal(similarName({ by: 'category', name: 'Flexi Cap' }), 'Flexi Cap funds');
+  assert.equal(similarName({ by: 'tracks', name: 'NIFTY 50' }), 'NIFTY 50 index funds');
+  assert.equal(similarName({ by: 'tracks', name: 'Gold' }), 'gold funds');
+  assert.match(lockIn('ELSS (Tax Saver)')!, /three years/);
+  assert.equal(lockIn('Flexi Cap'), null);
 });
