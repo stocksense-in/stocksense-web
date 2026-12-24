@@ -13,6 +13,7 @@ import { inWords } from '@/lib/inr';
 import { next, steps } from '@/lib/journey';
 import { DESTINATIONS, PATHS } from '@/lib/nav';
 import { charges, FIRST_ORDER, START_CASH, tradeCount } from '@/lib/paper';
+import { amountGiven } from '@/lib/profile';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { useProfile } from '@/lib/profileStore';
 import { useUiVersion } from '@/lib/uiStore';
@@ -39,7 +40,7 @@ function useReturning(): { step: ReturnType<typeof next> } | null {
   const [order] = useFirstOrder();
   const all = steps({
     lessonsDone: progress.done.length, lessonsTotal: LESSONS.length, goals: goals?.goals.length ?? 0,
-    profile: profile !== null, paperTrades: tradeCount(portfolio), watched: list.length, rehearsals: order?.tries ?? 0,
+    profile: profile !== null && amountGiven(profile), paperTrades: tradeCount(portfolio), watched: list.length, rehearsals: order?.tries ?? 0,
   });
   const saved = progress.done.length > 0 || goals !== null || profile !== null || portfolio !== null || holdings !== null || list.length > 0;
   return saved ? { step: next(all) } : null;
