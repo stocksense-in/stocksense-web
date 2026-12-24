@@ -75,10 +75,6 @@ RESAMPLES, SEED = 5000, 7
 SCREENS = {"conservative": (100_000, 60), "moderate": (30_000, 55), "aggressive": (5_000, 50)}
 CAPS = {"conservative": ("large",), "moderate": ("large", "mid"), "aggressive": ("large", "mid", "small")}
 SHOWN = 12
-# Mistakes in the lake found by reading every one-day move beyond −40% and +45% and every dividend over a fifth of the
-# price: a demerger it skipped, a split it couldn't read ("Fv Splt Frm Rs 10 To Rs 2"), and "Rs.0125" read as ₹125.
-MISSED = {("ADANIENT", "2015-06-03"): 637.0 / 109.8, ("ICIL", "2016-11-11"): 5.0}
-NOT_PAID = {("GENESYS", "2019-09-18")}
 BIG_DIVIDEND = 0.2          # of the price: kept as cash from then on, not put back into what little is left
 SIZES = (("largest 100", 1, 100), ("101 to 250", 101, 250), ("251 to 500", 251, 500), ("smaller", 501, 10**6))
 
@@ -224,10 +220,6 @@ def load_prices(lake: Lake) -> Prices:
         idx = con.execute(f"""select date, close, div_yield from read_parquet('{root}/index_prices/*/*.parquet', hive_partitioning = true,
                               union_by_name = true) where index in {INDEX} and close > 0 order by date""").df()
     df["date"] = pd.to_datetime(df["date"])
-    for (symbol, day), multiple in MISSED.items():
-        df.loc[(df["symbol"] == symbol) & (df["date"] < day), "factor"] *= multiple
-    for symbol, day in NOT_PAID:
-        df.loc[(df["symbol"] == symbol) & (df["date"] == day), "dividend"] = 0.0
     df["total"] = total_return(df)
     g = df.groupby("symbol", sort=False)
     wide = lambda c: df.pivot(index="date", columns="symbol", values=c)  # noqa: E731
