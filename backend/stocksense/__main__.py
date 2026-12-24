@@ -43,6 +43,7 @@ Jobs
     sip-history        what monthly SIPs into NIFTY 50 returned from every start month → data/sip_history.json  (weekly)
     crash-replay       past market falls, step by step, to live through → data/crash_replay.json  (weekly)
     track-record       would the score have helped? rebuilds it on past dates, prints the study's tables (by hand; ~5 min)
+    insider-record     did shares do better after promoters and directors bought? prints the study's tables (by hand; ~1 min)
     alerts         what happened to companies on a day: big moves, volume, results, orders, stakes, pledges
     ingest-results quarterly P&L history since 2005 from NSE filings (default: 20 largest companies)
     ingest-shareholding  promoter holding by quarter + promoter pledges (default: 50 largest; --all)
@@ -187,6 +188,7 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("sip-history", help="what monthly SIPs into NIFTY 50 returned, for the API")
     jobs.add_parser("crash-replay", help="past market falls, step by step, for the API")
     jobs.add_parser("track-record", help="would the score have helped? prints the tables of the study (reads the lake only)")
+    jobs.add_parser("insider-record", help="did shares do better after insiders bought? prints the tables of the study (reads the lake only)")
     p = jobs.add_parser("alerts", help="alerts for a day (any past day replays)")
     p.add_argument("--date", help="YYYY-MM-DD (default: today)")
     p.add_argument("--symbols", nargs="+", metavar="SYM", help="only these companies (a watchlist)")
@@ -559,6 +561,13 @@ def main() -> None:
         from .lake import Lake
 
         print(track_record.run(Lake.from_settings()))
+        return
+
+    if args.job == "insider-record":
+        from . import insider_record
+        from .lake import Lake
+
+        print(insider_record.run(Lake.from_settings()))
         return
 
     if args.job == "charts-export":
