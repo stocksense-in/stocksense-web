@@ -523,3 +523,20 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   fund it joined. 22 closed funds whose plans can't be told apart stay out, and so do 101 closed schemes that share a
   name with an open fund: nearly all look like its old share classes, but a merged namesake would be missed. The classic look gets the corrected figures but none of the new parts.
 - **Undo:** `load_closed` in `backend/stocksense/mf.py` and `mf_peers.py` for the figures; `funds/Held.tsx`, `Sides.tsx` and `BeforeYouBuy.tsx` for the page.
+
+### 50. A practice buy is looked back on in two halves, and a rise is never called a good decision
+- **Tried first,** as someone with three lessons done and two practice buys six weeks old. The notes from decision 27 were there, but nothing asked for them for 90 days. A company bought "because it has been going
+  up" and now 4.4% higher only said "Can't be checked", so the gain was the only lesson. No company was compared with the market. After a sale the reasons were never seen again.
+- **Chosen:** *How you decided* reads only what was written and known when buying. *How it turned out* reads only prices, beside the same rupees in NIFTY 50 on the same days. A last part sets them side by side, and
+  a test checks that the price can't change a word of the first half. It shows under a note after a week, after each sale, and for every past sale.
+- **One lesson, or none:** the gap that matters most picks it. A tip leads to "Is it research, or a tip?", a rising price or a worried sale to "Common mistakes", an untrue reason to "Reading a company", over a
+  quarter of the money to "How much to put in one stock", and no reason or no plan for selling to "When to sell".
+- **Sooner and optional:** the first reading is asked for after a month, then every three. "What would make you sell?" is asked in the open once a reason is chosen. Nothing blocks an order.
+- **Written later is said to be later.** Reasons added after buying don't count as how someone decided, and neither does a plan for selling added afterwards.
+- **No push to trade:** the habit "Finish a trade", which asked for a sale, gave way to "Know your reasons" in the new look. "Next: hold a second company" is gone from the end of an order, and the lessons on size, mistakes and tax
+  can be tried without placing one.
+- **Other options:** a score or a badge for good decisions, which rewards trading more; asking "would you do it again?", which people answer from the price; showing the price since a sale, which teaches regret more than judgement; or a
+  new lesson, when a paragraph in "Common mistakes" and one in "Reading a company" cover it.
+- **Limits:** we can only judge reasons that a figure speaks to; for the person's own words the page asks instead. The size is of the starting money, not of the portfolio on that day. Dividends are left out on both sides. A
+  portfolio that has dropped its oldest trades (over 500) can't be compared. Funds have no notes. What I own shows the note without the look back, because it doesn't know the days someone bought.
+- **Undo:** take `LookBack` out of `PaperTradingPage.tsx` and `OrderSheet.tsx`. `sellAt` and `stood` are optional in saved data, and nothing else reads them.
