@@ -51,11 +51,11 @@ def test_a_file_that_changed_is_refused_instead_of_misread():
         nse.parse_indicators(good.replace(b",ESM,", b",Something,", 1), min_rows=1)
     with pytest.raises(nse.SurveillanceFormatError, match="only"):
         nse.parse_indicators(good)
-    header, first, rest = good.decode("latin-1").split("\r\n", 2)
+    header, first, *rest = good.decode("latin-1").splitlines()  # git may change the line ends
     cells = first.split(",")
     cells[3] = "X"
     with pytest.raises(nse.SurveillanceFormatError, match="status"):
-        nse.parse_indicators("\r\n".join([header, ",".join(cells), rest]).encode("latin-1"), min_rows=1)
+        nse.parse_indicators("\r\n".join([header, ",".join(cells), *rest]).encode("latin-1"), min_rows=1)
 
 
 def test_price_bands():
