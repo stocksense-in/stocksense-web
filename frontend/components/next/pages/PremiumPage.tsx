@@ -9,7 +9,7 @@ import { bySize, checkWords, profileLine, SMALL_RISKS } from '@/lib/matches';
 import { pageHref, PATHS } from '@/lib/nav';
 import { amountGiven, defaultProfile, fits, HORIZONS, LENDERS, notes, pick, type Profile, queries, RULES, sizing, watchLeftOut } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
-import { profileFilters, toQuery } from '@/lib/screens';
+import { profileFilters, sizeOf, toQuery } from '@/lib/screens';
 import { PageHeader } from '../shell/Shell';
 import { Badge } from '../ui/Badge';
 import { Button, ButtonLink } from '../ui/Button';
@@ -47,7 +47,7 @@ export function PremiumPage() {
 
   return (
     <>
-      <PageHeader title="Stocks" sub="Companies that pass the checks your profile sets, including smaller ones few people have heard of." />
+      <PageHeader title="Stocks" sub="Companies that pass the checks your profile sets, including ones few people have heard of." />
       <div className="nx-stack pf">
         {!p ? (
           <Card tone="brass" aria-labelledby="pf-start" className="pf-first">
@@ -108,7 +108,7 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
     };
   }, [pages, p, holdings]);
   const { matches, passing, more, missed, left } = found;
-  const { smaller, large } = bySize(matches);
+  const { rest, title: restTitle, large } = bySize(matches, sizeOf);
   const retry = () => { setPages(null); setAttempt(a => a + 1); };
   const failed = pages !== null && missed === pages.length;
   const count = matches.length;
@@ -145,11 +145,11 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
                 {count < holdings ? (
                   <Card as="div" className="pf-heed"><p>Only {count} of the {holdings} companies you’d spread across {count === 1 ? 'passes' : 'pass'} today. The rest can wait in an index fund.</p><ButtonLink href={INDEX_FUNDS}>See index funds</ButtonLink></Card>
                 ) : null}
-                <MatchList title="Smaller, lesser-known companies" sub="Worth less than ₹1 lakh crore. More room to grow, and more that can go wrong." matches={smaller} perStock={perStock} noPledges={r.noPledges}>
+                <MatchList title={restTitle} sub="Worth less than ₹1 lakh crore. Often less known, with more room to grow and more that can go wrong." matches={rest} perStock={perStock} noPledges={r.noPledges}>
                   <div className="pf-risks">
                     <h3>Before you look at these</h3>
                     <dl>{SMALL_RISKS.map(x => <div key={x.title}><dt>{x.title}</dt><dd>{x.text}</dd></div>)}</dl>
-                    <p>Passing our checks lowers none of these risks to zero. Keep any one small company to a small part of your money.</p>
+                    <p>Passing our checks lowers none of these risks to zero. Keep any one of them to a small part of your money.</p>
                   </div>
                 </MatchList>
                 <MatchList title="Large companies" sub="Worth over ₹1 lakh crore. Steadier as a group, but their prices fall in bad markets too." matches={large} perStock={perStock} noPledges={r.noPledges} />

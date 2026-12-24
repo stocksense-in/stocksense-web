@@ -6,6 +6,7 @@ import { apart } from '@/lib/insolvency';
 import { SMALL_RISKS } from '@/lib/matches';
 import { eachStock } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
+import { sizeOf } from '@/lib/screens';
 import { countWords, filedOn, GROUP_WORDS, priceWords, sizeGroups, themeHref } from '@/lib/themes';
 import { PageHeader } from '../../shell/Shell';
 import { ButtonLink } from '../../ui/Button';
@@ -90,7 +91,7 @@ export function ThemeView({ id }: { id: string }) {
         </section>
 
         {!data.members.length ? <Card><EmptyState icon="funnel" title="No companies to show today" actions={<ButtonLink size="sm" href={themeHref()}>See all themes</ButtonLink>}>Their figures aren’t available right now.</EmptyState></Card> : null}
-        {sizeGroups(usual).map(g => (
+        {sizeGroups(usual, sizeOf).map(g => (
           <Companies key={g.size} title={GROUP_WORDS[g.size].title} sub={GROUP_WORDS[g.size].sub} members={g.members} perStock={perStock} today={today}>
             {g.size === 'small' ? (
               <div className="pf-risks">

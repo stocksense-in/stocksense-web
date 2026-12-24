@@ -51,7 +51,7 @@ export function Chooser({ symbols, got, onAdd, onRemove }: { symbols: string[]; 
               hint={again ? `${again} is already here.` : undefined} picked={null} onPick={s => { if (s) { add(s.symbol); setRound(r => r + 1); } }}
               row={s => <><span className="nx-clip">{s.name ?? s.symbol}</span><small>{[s.symbol, s.sector_label].filter(Boolean).join(', ')}</small></>} />
           </div>
-          {peers.length ? <Suggestions label={`Large companies in ${first && typeof first === 'object' ? first.detail.stock.sector_label ?? 'the same sector' : ''}`} items={peers.map(p => ({ symbol: p.symbol, name: p.name }))} onAdd={add} /> : null}
+          {peers.length ? <Suggestions label={`${first && typeof first === 'object' ? first.detail.stock.sector_label ?? 'The same sector' : ''}, largest first`} items={peers.map(p => ({ symbol: p.symbol, name: p.name }))} onAdd={add} /> : null}
           <Watched chosen={symbols} onAdd={add} />
         </>
       )}

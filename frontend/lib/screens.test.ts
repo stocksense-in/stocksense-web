@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { sizeCheck } from './checklist.ts';
 import { defaultProfile, type Profile, queries, RULES } from './profile.ts';
 import {
   addScreen, cleanName, EMPTY, filterChips, filterCount, fromQuery, IDEAS, MAX_SCREENS, pageRange, parseScreens, pressSort,
@@ -168,6 +169,13 @@ test('a row shows what was filtered or sorted on', () => {
   assert.deepEqual(rowFigures(fromQuery('min_roe=18&max_de=0.5')), ['roe', 'de']);
   assert.deepEqual(rowFigures(fromQuery('sort=pe')), ['pe']);
   assert.deepEqual(rowFigures(fromQuery('cap=large')), ['pe', 'roe']);
+});
+
+test('the checklist and the profiles draw the size lines where sizeOf does', () => {
+  const said = { large: 'large', mid: 'mid-sized', small: 'small' };
+  for (const cap of [200_000, 100_000, 99_999, 30_000, 29_999, 5_000]) assert.ok(sizeCheck(cap).figure.endsWith(` · ${said[sizeOf(cap)!]}`), String(cap));
+  assert.match(sizeCheck(4_999).figure, /very small$/); // the smallest of the small
+  for (const r of Object.values(RULES)) assert.equal(sizeOf(r.minCap), r.caps.at(-1));
 });
 
 test('sizes and page ranges', () => {
