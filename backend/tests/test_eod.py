@@ -22,6 +22,13 @@ from stocksense.sources import nse_corporate as nc
     ("Bonus 1:1 /Dividend- Rs 29 Per Share", 2.0),
     ("Annual General Meeting / Dividend - Rs 5/- Per Share / Face Value Split - From Rs 10/- Per Share To Rs 2/- Per Share", 5.0),
     ("Consolidation Of Equity Shares From Re 1 Per Share To Rs 10 Per Share", 0.1),
+    ("Fv Splt Frm Rs 10 To Rs 2", 5.0),
+    ("Fv Splt Frm Rs 10 To Re 1", 10.0),
+    ("Bon 1:1/Fv Spl Rs.5tore.1", 10.0),
+    ("Fv Spl-Rs10tors5/Bon-2:1", 6.0),
+    ("Fv Spl-Rs10tore1/Div-1.50", 10.0),
+    ("Sch Of Agmt- Bonus Deb1:1", None),
+    ("Bonus 1 Dvr : 10 Eq Share", None),
     ("Bonus Debentures 1:1", None),
     ("Bonus Preference Shares 1:1", None),
     ("Interim Dividend - Rs 10 Per Share", None),
@@ -39,6 +46,11 @@ def test_share_multiplier(subject, expected):
     ("Interim Dividend - Rs 10 Per Share", "dividend"),
     ("Rights 1:5 @ Premium Rs 50/-", "rights"),
     ("Demerger", "restructuring"),
+    ("Fv Splt Frm Rs 10 To Rs 2", "split"),
+    ("Bon 1:1/Fv Spl Rs.5tors.2", "bonus_split"),
+    ("Agm/Div-Rs.3.70 Per Share", "dividend"),
+    ("Spl Div-Rs.80/- Per Share", "dividend"),
+    ("Interim Divdend", "dividend"),
     ("Annual General Meeting", "other"),
     ("Bonus Debentures 1:1", "other"),
 ])
@@ -49,6 +61,21 @@ def test_classify(subject, kind):
 def test_dividend_per_share():
     assert nc.dividend_per_share("Interim Dividend - Rs 3.50 Per Share") == 3.5
     assert nc.dividend_per_share("Bonus 1:1") is None
+
+
+@pytest.mark.parametrize("subject, amount", [
+    ("Annual General Meeting/Dividend - Rs.0125 Per Share", 0.0125),  # GENESYS, 2019: was read as ₹125
+    ("Agm/Div-Re.0.50 Per Share", 0.5),
+    ("Int Div-Rs.1.80 Per Sharepurpose Revised", 1.8),
+    ("Div-Fin Rs.5+Spl Rs.10 Purpose Revised", 15.0),
+    ("Div - Fin Rs.3 + Spl Rs.5", 8.0),
+    ("Agm/Div. Of Rs.8 Per Share + Spl. Div Of Rs.3/- Per Share", 11.0),
+    ("Annual General Meeting/Div.@1.20 Per Share", 1.2),
+    ("Agm/Spl Div- Rs.5/- Div-7.5/-", 12.5),
+    ("Div-Int Re 2.5+Spl Re 2.5purpose Revised", 5.0),
+])
+def test_dividends_in_the_feeds_short_forms(subject, amount):
+    assert nc.dividend_per_share(subject) == pytest.approx(amount)
 
 
 def test_dividend_with_several_amounts():
