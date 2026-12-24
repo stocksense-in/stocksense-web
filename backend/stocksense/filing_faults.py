@@ -14,9 +14,10 @@ it out (`readable`). A year missing a quarter isn't added up, so no yearly figur
                         The same quarter a year away is ordinary too, so it isn't the season (Dhanuka sells most
                         of its crop protection in July to September). The newest quarter can't be judged, because
                         nothing follows it yet.
-    a profit too big    a profit over ten times everything the company took in and spent, when its EPS and its profit
-                        before tax less tax agree on another, is a slip in one line (Kaynes, March 2023: ₹58 lakh
-                        crore, where both make about ₹60 crore). Only the profit is left blank.
+    a profit too big    Kaynes's profit for March 2023 is filed as ₹58 lakh crore; its EPS makes about ₹40 crore. No
+                        company in India has made ₹1 lakh crore in a quarter, so a profit beyond that is left blank.
+                        A lower line would hide real ones: Reliance Communications lost ₹2,000 crore a quarter in a
+                        business it had closed, on almost no sales and with an EPS that leaves it out.
 
 The rules were fixed before looking at which companies they touch (docs/decisions.md 49). The lake keeps every filing.
 """
@@ -38,8 +39,7 @@ LINES = ("revenue", "total_expenses", "depreciation")
 SHARE = (0.5, 1.5)         # what is left after the year's earlier quarters, in ordinary quarters
 STEADY = (0.7, 1.35)       # the same for depreciation, which hardly moves
 FALLS_BACK = 0.75          # the next quarter, and the same quarter a year before and after, are under this much of it
-IMPOSSIBLE = 10
-AGREE = 1 / 3              # EPS can be on fewer shares than the quarter ended with (Kaynes had just listed)
+IMPOSSIBLE = 100_000       # ₹ crore
 
 
 def _in_order(df: pd.DataFrame) -> pd.DataFrame:
@@ -101,24 +101,8 @@ def year_so_far(df: pd.DataFrame) -> pd.Series:
 
 
 def impossible_profit(df: pd.DataFrame) -> pd.Series:
-    """True where the profit line alone can't be right: many times the company's income and costs, while profit before tax
-    less tax and the EPS on its usual shares agree on something else. A real one, such as an associate's profit (Bajaj
-    Holdings) or a closed business's loss (Reliance Communications), has no two figures agreeing against it."""
-    need = ["net_profit", "total_income", "total_expenses", "profit_before_tax", "tax", "eps"]
-    out = pd.Series(False, index=df.index)
-    if not {*need, "paid_up_capital", "face_value"} <= set(df.columns):
-        return out
-    v = df[need].apply(pd.to_numeric, errors="coerce").astype("float64")
-    size = v[["total_income", "total_expenses"]].abs().max(axis=1)
-    after_tax = (v["profit_before_tax"] - v["tax"].fillna(0)).abs()
-    ask = (size > 0) & v["eps"].notna() & (v["net_profit"].abs() > IMPOSSIBLE * size) & (v["net_profit"].abs() > IMPOSSIBLE * after_tax)
-    ends = pd.to_datetime(df["period_end"])
-    shares = (pd.to_numeric(df["paid_up_capital"]) / df["face_value"].where(df["face_value"] > 0)).astype("float64")
-    for i in df.index[ask]:
-        by_eps = v.at[i, "eps"] * shares[_near(df.index[df["symbol"] == df.at[i, "symbol"]], ends, i)].median()
-        ours = v.at[i, "profit_before_tax"] - (v.at[i, "tax"] if v.at[i, "tax"] == v.at[i, "tax"] else 0)
-        out[i] = bool(ours != 0 and abs(by_eps / ours - 1) <= AGREE)
-    return out
+    """True where the profit is more than any company here has made in a quarter, many times over."""
+    return pd.to_numeric(df["net_profit"], errors="coerce").abs() > IMPOSSIBLE
 
 
 def faults(df: pd.DataFrame) -> pd.Series:

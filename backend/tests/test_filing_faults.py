@@ -87,15 +87,15 @@ def test_growth_that_stays_and_the_newest_quarter_arent_judged():
 
 
 def test_one_impossible_profit_is_blanked_and_the_rest_kept():
-    # Kaynes, March 2023: the profit is ₹58 lakh crore, its EPS and its tax lines say about ₹60 crore
+    # Kaynes, March 2023: ₹58 lakh crore
     ok, left = filing_faults.readable(put(filings(), JUNE, net_profit=5_814_249.6))
     assert not len(left) and ok.loc[ok["period_end"] == JUNE, "net_profit"].isna().all() and ok["net_profit"].notna().sum() == len(ENDS) - 1
 
 
 def test_an_associates_profit_or_a_closed_business_isnt_impossible():
     small = dict(revenue=1.0, total_income=1.0, total_expenses=0.5, profit_before_tax=0.4, tax=0.1)
-    assert not filing_faults.impossible_profit(put(filings(), JUNE, **small, net_profit=300.0, eps=30.0)).any()   # Bajaj Holdings: the EPS agrees
-    assert not filing_faults.impossible_profit(put(filings(), JUNE, **small, net_profit=-300.0, eps=-0.05)).any()  # Reliance Communications
+    df = put(put(filings(), JUNE, **small, net_profit=300.0, eps=30.0), SEPTEMBER, **small, net_profit=-19_776.0, eps=-0.29)  # Reliance Communications
+    assert not filing_faults.impossible_profit(df).any()
 
 
 def test_no_year_is_added_up_with_one_and_the_page_says_why():
