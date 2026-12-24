@@ -151,6 +151,9 @@ test('keeping a plan updates the emergency fund already there, keeps a budget al
   assert.deepEqual(kept.state.goals.map(g => [g.kind, g.target, g.saved, g.years]), [['emergency', 180_000, 60_000, 1], ['wealth', 50_000, 40_000, 7]]);
   assert.equal(kept.id, 2);
   assert.equal(kept.state.monthlyBudget, 9_000);
+  // The amount is this plan's alone, so it can't be the budget for goals that already ask for money.
+  assert.equal(savePlan(addGoal(emptyState(), 'car'), { invested: { target: 50_000, saved: 0, years: 7 }, budget: 5_000 })!.state.monthlyBudget, null);
+  assert.equal(savePlan(addGoal(emptyState(), 'emergency'), { invested: { target: 50_000, saved: 0, years: 7 }, budget: 5_000 })!.state.monthlyBudget, 5_000);
   let full = emptyState();
   for (let i = 0; i < MAX_GOALS; i++) full = addGoal(full, 'car');
   assert.equal(savePlan(full, { invested: { target: 1, saved: 1, years: 1 } }), null);

@@ -307,7 +307,7 @@ export function withLess(goal: Goal, monthly: number, risk: Risk): { aim: number
 export interface PlanToSave {
   emergency?: { target: number; saved: number; years: number };
   invested?: { target: number; saved: number; years: number };
-  budget?: number; // a month; kept only when none is set yet
+  budget?: number; // a month; kept only when none is set yet and no other goal wants money: it is this plan's alone
 }
 
 /** Adds the plan to the goals, updating an emergency fund that is already there. `id` is the goal to
@@ -334,5 +334,5 @@ export function savePlan(s: GoalsState, p: PlanToSave): { state: GoalsState; id:
     state = updateGoal(state, id, p.invested);
   }
   if (id === null) return null;
-  return { state: p.budget && state.monthlyBudget === null ? { ...state, monthlyBudget: p.budget } : state, id };
+  return { state: p.budget && state.monthlyBudget === null && s.goals.every(g => g.kind === 'emergency') ? { ...state, monthlyBudget: p.budget } : state, id };
 }

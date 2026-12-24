@@ -5,8 +5,9 @@
 // page, and invest.css shows the one that is wanted.
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
-import { aimFor, categories, directShare, futureCost, growthPath, heldMix, inCompanies, INFLATION, LOWER_BY, MAX_GOALS, mix, RATES, reaches, savePlan, startYears, type PlanToSave } from '@/lib/goals';
+import { aimFor, categories, directShare, futureCost, growthPath, heldMix, inCompanies, INFLATION, KINDS, LOWER_BY, MAX_GOALS, mix, RATES, reaches, savePlan, startYears, type Goal, type PlanToSave } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
+import { setAside as asideFor } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
 import { allocate, apportion, effectiveMix, EMERGENCY_MONTHS, fullSplitFrom, horizonFor, MIN_SLICE, planSentence, roughly, yearsFor, type Asset, type Mode } from '@/lib/invest';
 import { pageHref, PATHS } from '@/lib/nav';
@@ -225,7 +226,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
       <FundSheet open={sheet !== null && sheet !== 'stocks'} onClose={() => setSheet(null)} title={sheet ? ASSET[sheet].name : ''} mode={mode} parts={slices.filter(s => s.asset === sheet)} />
       <StockSheet open={sheet === 'stocks'} onClose={() => setSheet(null)} amount={sumOf('stocks')} mode={mode} risk={risk} years={years} sectors={profile?.sectors ?? []} />
       <PractiseSheet open={practising} onClose={() => setPractising(false)} slices={slices} mode={mode} answers={{ risk, years, sectors: profile?.sectors ?? NONE }} />
-      <SaveDialog open={saving} onClose={() => setSaving(false)} aim={aimFor(mode === 'once' ? invested : 0, mode === 'monthly' ? invested : 0, years, risk)} years={years}
+      <SaveDialog open={saving} onClose={() => setSaving(false)} goals={goals?.goals ?? []} amount={amount} onOpenGoal={id => onNav('goals', `?goal=${id}`)} aim={aimFor(mode === 'once' ? invested : 0, mode === 'monthly' ? invested : 0, years, risk)} years={years}
         plan={{
           emergency: gap > 0 ? { target: EMERGENCY_MONTHS * expenses, saved: setAside + (mode === 'once' ? emergency : 0), years: Math.max(1, Math.ceil((emergencyMonths ?? 0) / 12)) } : undefined,
           invested: invested > 0 ? { target: 0, saved: mode === 'once' ? invested : 0, years } : undefined,
@@ -252,23 +253,39 @@ function Ask({ children, onAnswer }: { children: ReactNode; onAnswer: () => void
 }
 
 /** Says exactly what will be kept, with the target open to change. */
-function SaveDialog({ open, onClose, plan, aim, years, onSave }: {
-  open: boolean; onClose: () => void; plan: PlanToSave; aim: number; years: number; onSave: (p: PlanToSave) => boolean;
+function SaveDialog({ open, onClose, plan, aim, years, amount, goals, onOpenGoal, onSave }: {
+  open: boolean; onClose: () => void; plan: PlanToSave; aim: number; years: number; amount: number; goals: Goal[]; onOpenGoal: (id: number) => void; onSave: (p: PlanToSave) => boolean;
 }) {
+  const [part, setPart] = useState<string | undefined>(undefined);
   const [typed, setTyped] = useState<number | null | undefined>(undefined);
   const [full, setFull] = useState(false);
   const target = typed === undefined ? aim : typed;
-  const close = () => { setTyped(undefined); setFull(false); onClose(); };
+  const close = () => { setPart(undefined); setTyped(undefined); setFull(false); onClose(); };
   const { emergency: e, invested: i } = plan;
+  // Someone with goals may be planning money that one of them counts already. An emergency fund the plan adds to is shown as it changes.
+  const fund = e && goals.find(g => g.kind === 'emergency');
+  const others = goals.filter(g => g !== fund);
+  const same = others.find(g => String(g.id) === part);
+  const asked = others.length > 0 && part === undefined;
+  const monthly = plan.budget !== undefined;
   const save = () => {
-    if (i && !target) return;
+    if (asked || (i && !target)) return;
     if (onSave({ ...plan, invested: i && { ...i, target: target ?? 0 } })) close(); else setFull(true);
   };
   return (
-    <Dialog open={open} onClose={close} title="Save this plan" foot={<><Button onClick={close}>Cancel</Button><Button variant="primary" onClick={save} disabled={!!i && !target}>Save</Button></>}>
+    <Dialog open={open} onClose={close} title="Save this plan" foot={<><Button onClick={close}>Cancel</Button>{same ? <Button variant="primary" onClick={() => { close(); onOpenGoal(same.id); }}>Open that goal</Button>
+      : <Button variant="primary" onClick={save} disabled={asked || (!!i && !target)}>Save</Button>}</>}>
       <div className="nx-stack">
+        {others.length ? (
+          <div className="iv-same">
+            <h3 id="iv-same">Is this {rupees(amount)}{monthly ? ' a month' : ''} for a goal you already have?</h3>
+            <Choice labelledBy="iv-same" value={part} onChange={setPart}
+              options={[{ id: 'new', label: 'No, it’s separate money' }, ...others.map(g => ({ id: String(g.id), label: `Yes, for ${goalName(g)}` }))]} />
+          </div>
+        ) : null}
+        {same ? <p className="nx-prose">Then it stays in that goal, and we don’t save it a second time. {goalName(same)} has {rupees(asideFor(same))} set aside{same.track ? ` and asks for ${rupees(same.track.sip)} a month` : ''}. {monthly ? '' : `If this money isn’t in that yet, ${same.track ? 'add an update there' : 'change “Saved so far” there'}. `}Nothing has been changed.</p> : <>
         <p className="nx-prose">It’s kept as {e && i ? 'two goals' : 'a goal'} in this browser, where you can see what to put in each month.{plan.budget ? '' : ' It counts the money as put in already.'} Nothing is bought.</p>
-        {e ? <p><strong>Emergency fund.</strong> {rupees(e.saved)} set aside of {rupees(e.target)}.</p> : null}
+        {e ? <p><strong>Emergency fund.</strong> {fund ? `Now ${rupees(fund.saved)} of ${rupees(fund.target)}. After saving, ` : ''}{rupees(e.saved)} {fund ? '' : 'set aside '}of {rupees(e.target)}.{fund && fund.saved > 0 && e.saved > fund.saved ? ' If the first figure already counts this money, don’t save it again.' : ''}</p> : null}
         {i ? (
           <>
             <p><strong>Grow wealth.</strong> {i.saved ? `${rupees(i.saved)} put in, for ${yearsText(years)}.` : `A little each month, for ${yearsText(years)}.`}</p>
@@ -277,16 +294,20 @@ function SaveDialog({ open, onClose, plan, aim, years, onSave }: {
           </>
         ) : null}
         {full ? <p className="nx-error" role="alert"><Icon name="alert" size={16} />There’s no room for this: we keep up to {MAX_GOALS} goals. Remove one on the A goal page to add another.</p> : null}
+        </>}
       </div>
     </Dialog>
   );
 }
+
+const goalName = (g: Goal) => g.name.trim() || (KINDS.find(k => k.id === g.kind)?.label ?? 'Goal');
 
 function HowItWorks({ mode }: { mode: Mode }) {
   return (
     <>
       <p><strong>What comes first.</strong> Costly debt, then {EMERGENCY_MONTHS} months of expenses, then investing. {mode === 'monthly' ? 'Until the emergency fund is full, half of each month goes to it.' : ''}</p>
       <p><strong>The split.</strong> More years and more comfort with falls mean more in shares. Money needed within three years stays out of them. The index fund gets the largest share, small companies the smallest.</p>
+      <p><strong>Minimums.</strong> Funds that ask for more than a part has are left out when another passes. The minimums are AMFI’s, for a one-time purchase. We don’t have SIP minimums, which are often lower.</p>
       <p><strong>Small parts.</strong> A part under {rupees(MIN_SLICE[mode])}{mode === 'monthly' ? ' a month' : ''} joins a related one, and parts are rounded to ₹100. They always add up to your amount.</p>
       <p><strong>Growth.</strong> The rates are rough long-run figures, not forecasts, before tax and fund costs. Prices are taken to rise {percent(INFLATION)} a year.</p>
       <p>Everyone with the same answers sees the same plan. New to this? <Link className="nx-text-link" href={PATHS.course}>Start the course</Link>, or <Link className="nx-text-link" href={PATHS.goals}>plan for a goal</Link>.</p>

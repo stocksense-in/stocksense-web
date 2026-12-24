@@ -114,6 +114,9 @@ export const changedElsewhere = (g: Goal): boolean =>
 /** The last update of the plan being followed now; one from before it was changed doesn't count twice. */
 export const latest = (t: Track): TrackUpdate | null => t.updates.filter(u => u.on >= t.from).at(-1) ?? null;
 
+/** What a goal counts as its own money: the last figure entered when it is followed, else what was saved for it. */
+export const setAside = (g: Goal): number => (g.track ? latest(g.track)?.value ?? g.track.lump : g.saved);
+
 /** Everything that should have been put in by a day, counting what was there at the start. */
 export function plannedPut(t: Track, on: string): number {
   return on < t.from ? t.put : t.put + t.sip * paid(monthsBetween(t.from, on), total(t));
