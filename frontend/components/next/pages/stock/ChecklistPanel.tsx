@@ -68,7 +68,7 @@ function HowMuch({ stock }: { stock: StockOut }) {
         <>
           {size.holdings > 1
             ? <p>Your profile ({RULES[profile.risk].label.toLowerCase()}, {fmtRupees(profile.capital, 0)}) spreads money over {size.holdings} companies, so that no single one can hurt much.</p>
-            : <p>Your profile has {fmtRupees(profile.capital, 0)} for shares. That is too little to spread, so all of it would ride on one company. <Link href={pageHref('funds', '?category=Index+Fund+(Equity)')}>An index fund</Link> spreads the same money over 50.</p>}
+            : <p>Your profile has {fmtRupees(profile.capital, 0)} for shares. That is too little to spread, so all of it would ride on one company. <Link href={pageHref('funds', '?category=Index+Fund+(Equity)')}>An index fund</Link> spreads the same money over 50 or more.</p>}
           {off.length ? <p><strong>It doesn’t pass your profile’s checks:</strong> {off.join('; ')}. <Link href={PATHS.premium}>See companies that do</Link></p> : null}
           <Facts items={[
             { label: size.holdings > 1 ? 'For each company' : 'For one company', value: fmtRupees(size.perStock, 0) },
