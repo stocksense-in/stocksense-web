@@ -14,6 +14,8 @@ import {
   tradesCsv, valuation, type DayValue, type FundPosition, type FundTrade, type Mission, type Portfolio, type Position, type Trade, type Applied,
 } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
+import { LAG_DAYS, longDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { PageHeader } from '../shell/Shell';
 import { Badge } from '../ui/Badge';
 import { Button, IconButton } from '../ui/Button';
@@ -48,6 +50,7 @@ const SHOWN = 10, TRADES_SHOWN = 15;
 const navDays = (d: { from: string; to: string }) => d.from === d.to ? `on ${fmtDate(d.to)}` : `from ${fmtDate(d.from)} to ${fmtDate(d.to)}`;
 
 export function PaperTradingPage() {
+  const late = useLate();
   const params = useSearchParams();
   const { portfolio: p, update, reset, current } = usePaperPortfolio();
   const { sales, came, splitOff, check, dismiss, seen, clear } = useSafetySales();
@@ -101,7 +104,7 @@ export function PaperTradingPage() {
 
   return (
     <>
-      <PageHeader title="Practice" sub={p ? (asOf ? `Real prices from the ${asOf}, with virtual money.`.replace(/the (\d)/, '$1') : 'Real prices, virtual money. Saved in this browser.') + (navs ? ` Funds are at their value ${navDays(navs)}.` : '') : 'What it’s like to buy a share or a fund, with nothing to lose.'}
+      <PageHeader title="Practice" sub={p ? (asOf ? `Real prices from the ${asOf}, with virtual money.${late ? ' Orders fill at those prices.' : ''}`.replace(/the (\d)/, '$1') : 'Real prices, virtual money. Saved in this browser.') + (navs ? ` Funds are at their value ${navDays(navs)}.` : '') : 'What it’s like to buy a share or a fund, with nothing to lose.'}
         action={p ? <div className="nx-row pt-wide"><Button onClick={buyFund}>Buy a fund</Button><Button variant="primary" disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div> : undefined} />
       <div className="nx-stack pt">
         <InsolvencyNotices stocks={(p?.positions ?? []).map(x => quotes[x.symbol])} />
@@ -246,10 +249,11 @@ function Total({ p, prices, waiting, history }: { p: Portfolio; prices: Record<s
 const paidForShares = (p: Portfolio) => p.positions.reduce((s, x) => s + x.qty * x.avgCost, 0);
 
 function Benchmark({ p, mine, history }: { p: Portfolio; mine: number | null; history: ReturnType<typeof useHistory> }) {
+  const late = useLate();
   const tip = <InfoTip term="NIFTY 50">The 50 largest companies on NSE. If a fund that simply follows them does better than you, that’s worth knowing.</InfoTip>;
   if (history.loading) return <p className="pt-nifty"><Skeleton w="70%" /></p>;
   if (history.failed) return <p className="pt-nifty">The comparison with NIFTY 50 didn’t load.</p>;
-  if (history.benchmark === null) return <p className="pt-nifty">Compare with the market once the next trading day closes.{tip}</p>;
+  if (history.benchmark === null) return <p className="pt-nifty">Compare with the market once {late ? 'prices from after your first order are shown here' : 'the next trading day closes'}.{tip}</p>;
   const { funds } = p;
   if (funds?.length && !history.sameDay) return <p className="pt-nifty">Compare with the market once your funds have a value from after you started. They get one each trading day, at night.{tip}</p>;
   const market = history.sameDay?.nifty ?? history.benchmark;
@@ -500,7 +504,7 @@ function Trades({ p }: { p: Portfolio }) {
       <Table caption="Your latest practice trades" rows={recent} rowKey={t => String(t.id)}
         columns={[
           { key: 'what', label: 'Order', cell: t => <><strong className="pt-two">{t.side === 'BUY' ? 'Bought' : 'Sold'} {isFund(t) ? `${units(t.units)} of ${t.name}` : `${t.qty.toLocaleString('en-IN')} ${t.symbol}`}</strong>{!isFund(t) && t.reason === 'stop' ? <> <Badge tone="alert">Safety sale</Badge></> : null}<small>{when(t.at)}</small></> },
-          { key: 'price', label: 'Price', num: true, cell: t => isFund(t) ? <><Price value={t.nav} /><small>{fmtDate(t.navDate)}</small></> : <Price value={t.price} /> },
+          { key: 'price', label: 'Price', num: true, cell: t => isFund(t) ? <><Price value={t.nav} /><small>{fmtDate(t.navDate)}</small></> : <><Price value={t.price} />{t.sharesDay && t.priceDay ? <small>{fmtDate(t.priceDay)}</small> : null}</> },
           { key: 'charges', label: 'Charges', num: true, cell: t => <Price value={t.charges} /> },
           { key: 'made', label: 'Made after charges', num: true, cell: t => t.pnl === null ? '–' : <Gain value={t.pnl} /> },
         ]} />
@@ -514,11 +518,13 @@ function Trades({ p }: { p: Portfolio }) {
 }
 
 function HowItWorks() {
+  const late = useLate();
   return (
     <Disclosure summary={<h2 className="pt-sum">How this works</h2>}>
       <div className="nx-stack nx-prose">
-        <p><strong>The price.</strong> Share orders use the latest price StockSense has. Outside market hours that is the last close. A real order fills at whatever the price is at that moment.</p>
-        <p><strong>Safety sales.</strong> They are checked each time prices arrive while this page is open, about once a minute. After a sudden fall the sale can happen below your limit, as it can in a real market.</p>
+        <p><strong>The price.</strong> {late ? `Share orders fill at the closing price shown${late.day ? `, now that of ${longDay(late.day)}` : ''}: this site shows prices at least ${LAG_DAYS} days late, so an order today is one you could have placed then.` : 'Share orders use the latest price StockSense has. Outside market hours that is the last close.'} A real order fills at whatever the price is at that moment.</p>
+        {late ? <p><strong>What follows from that.</strong> What you own, your gains and the comparison with NIFTY 50 move with those older prices, one trading day at a time. Splits, bonuses and dividends arrive on their real dates.</p> : null}
+        <p><strong>Safety sales.</strong> They are checked each time prices arrive while this page is open{late ? '' : ', about once a minute'}. After a sudden fall the sale can happen below your limit, as it can in a real market.</p>
         <p><strong>Dividends, bonuses and splits.</strong> Added on the ex-date to the shares you held before it. Real dividends reach your bank a few weeks later and are taxed with your income; that tax isn’t counted here. If a company splits off a business or offers new shares at a lower price, Practice can’t copy it.</p>
         <p><strong>Charges.</strong> An estimate for buying shares and keeping them past the day, with a broker that charges no brokerage.</p>
         <p><strong>Tax.</strong> Shown when you sell and under “Tax this year”, never taken from your practice cash. A broker doesn’t take it from a real sale either: you’d pay it yourself later.</p>

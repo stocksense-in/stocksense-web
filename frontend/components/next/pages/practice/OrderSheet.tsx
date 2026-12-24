@@ -6,8 +6,11 @@ import { MAX_PRACTICE_QTY, sharesFor } from '@/lib/checklist';
 import { goOn } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
 import { holiday, inSession } from '@/lib/market';
+import { longDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
+import { pricedBy, soldBy } from '@/lib/practiceActions';
 import {
-  affordable, buy, dayOf, DEFAULT_STOP, FIRST_ORDER, newPortfolio, pricedTotal, sell, STARTERS, stopPrice, type Portfolio, type Side, type Trade,
+  affordable, buy, DEFAULT_STOP, FIRST_ORDER, newPortfolio, pricedTotal, sell, STARTERS, stopPrice, type Portfolio, type Side, type Trade,
 } from '@/lib/paper';
 import { EMPTY_NOTE, makeNote, readNote, withWhy, type NoteDraft, type Reading, type SaleWhy } from '@/lib/notes';
 import { Badge, Chip } from '../../ui/Badge';
@@ -67,8 +70,8 @@ function plan(d: Draft, quotes: Quotes, portfolio: Portfolio | null, reading: Re
   const stopPct = stop === 'none' ? null : stop === 'usual' ? DEFAULT_STOP : otherStop.trim() === '' ? NaN : Number(otherStop);
   const name = stock?.name ?? held?.name ?? STARTERS.find(s => s.symbol === d.symbol)?.name ?? d.symbol ?? '';
   const place = (on: Portfolio, now: Date) => d.side === 'BUY'
-    ? buy(on, { symbol: d.symbol ?? '', name: stock?.name, sector: stock?.sector_label ?? stock?.sector, qty, price: price ?? 0, stopPct, priceDay: dayOf(stock?.price_at ?? stock?.updated_at) ?? undefined, note: readNote(held?.note) ? undefined : makeNote(d.note, reading?.facts ?? null, now) }, now)
-    : withWhy(sell(on, d.symbol ?? '', qty, price ?? 0, now), d.why, held ? stoodBy(held, reading) : null);
+    ? buy(on, { symbol: d.symbol ?? '', name: stock?.name, sector: stock?.sector_label ?? stock?.sector, qty, price: price ?? 0, stopPct, ...pricedBy(stock), note: readNote(held?.note) ? undefined : makeNote(d.note, reading?.facts ?? null, now) }, now)
+    : withWhy(sell(on, d.symbol ?? '', qty, price ?? 0, now, 'order', soldBy(stock)), d.why, held ? stoodBy(held, reading) : null);
   const result = place(base, new Date());
   const note = readNote(held?.note);
   const worth = pricedTotal(base, Object.fromEntries(Object.entries(quotes).map(([s, q]) => [s, q?.price]))).total;
@@ -213,13 +216,13 @@ function Form({ id, draft, p, stock, set, offline, onRetry, ready, onReadAgain }
     : !buying && !p.held ? 'You no longer own this company.'
     : Number.isNaN(p.qty) || p.qty < 1 ? 'Type a whole number of shares, 1 or more.' : null;
   const step = (by: number) => set({ qty: String(Math.min(MAX_PRACTICE_QTY, Math.max(1, (Number.isNaN(p.qty) ? 0 : p.qty) + by))) });
-  const shutFor = holiday(new Date());
+  const shutFor = holiday(new Date()), late = useLate();
   return (
     <form id={id} className="nx-stack" onSubmit={e => { e.preventDefault(); if (ready) set({ step: 'review', qty: String(p.qty) }); }}>
       <div>
         <p className="pt-price"><Price value={price} /><Virtual /></p>
         <p className="nx-note">{pricedAt(stock.price_at ?? stock.updated_at)}{p.held ? `. You own ${shares(p.held.qty)}` : ''}.</p>
-        {inSession(new Date()) ? null : <p className="nx-note">{shutFor ? `The market is shut today (${shutFor}).` : 'The market is closed.'} This order uses the last price.</p>}
+        {late ? <p className="nx-note">This order fills at that price, not at today’s. Real orders fill at the price of the moment, which may be quite different.</p> : inSession(new Date()) ? null : <p className="nx-note">{shutFor ? `The market is shut today (${shutFor}).` : 'The market is closed.'} This order uses the last price.</p>}
       </div>
       {buying ? <InsolvencyWarning stock={stock} /> : null}
       {buying || stock.watch?.level === 'stop' ? <WatchWarning stock={stock} /> : null}
@@ -289,11 +292,16 @@ function Review({ draft, p, offline, failed }: { draft: Draft; p: Plan; offline:
       {trade.pnl !== null ? <p className="nx-prose">On these shares that is <Gain value={trade.pnl} /> after every charge, buying and selling.</p> : null}
       {trade.side === 'SELL' ? <KeepLine sale={saleOf(p.base, trade)} /> : null}
       {draft.side === 'BUY' && !p.note ? <NoteRecap draft={draft.note} reading={p.reading} /> : null}
-      <p className="nx-note">The price can move until you place the order; the figures here follow it.</p>
+      <p className="nx-note">{trade.sharesDay && trade.priceDay ? `Filled at the closing price of ${longDay(trade.priceDay)}. This site shows share prices at least 30 days late.` : 'The price can move until you place the order; the figures here follow it.'}</p>
       {offline ? <p className="nx-error" role="alert">{PAUSED}</p> : null}
       {failed ? <p className="nx-error" role="alert">{failed}</p> : null}
     </>
   );
+}
+
+/** Which day's price it was, when that isn't the newest one there is. */
+function FilledAt({ trade: t }: { trade: Trade }) {
+  return t.sharesDay && t.priceDay ? <p className="nx-prose">Filled at {fmtRupees(t.price)}, the closing price of {longDay(t.priceDay)}.</p> : null;
 }
 
 function Done({ trade, name, portfolio, nifty }: { trade: Trade; name: string; portfolio: Portfolio | null; nifty: Nifty }) {
@@ -303,6 +311,7 @@ function Done({ trade, name, portfolio, nifty }: { trade: Trade; name: string; p
     return (
       <div className="nx-stack">
         <p role="status" className="pt-say">You sold <strong>{shares(trade.qty)}</strong> of {name} at {fmtRupees(trade.price)}: <strong className="nx-num">{signed(trade.pnl ?? 0)}</strong> after charges.</p>
+        <FilledAt trade={trade} />
         <p className="nx-prose">{now ? `You still own ${shares(now.qty)}. ` : ''}The money is back in your practice cash.</p>
         {look ? <LookBack look={look} /> : null}
       </div>
@@ -311,6 +320,7 @@ function Done({ trade, name, portfolio, nifty }: { trade: Trade; name: string; p
   return (
     <div role="status" className="nx-stack">
       <p className="pt-say">You own <strong>{shares(now?.qty ?? trade.qty)}</strong> of {name}.</p>
+      <FilledAt trade={trade} />
       <p className="nx-prose">The price will move every day; that’s normal. There’s nothing more you need to do today.</p>
       <p className="nx-prose">{readNote(now?.note) ? 'Your reasons are saved beside it. In about a month, or when new results come out, we’ll ask you to read them again and see how they’ve held up.' : 'If you like, write down why you bought it. The link is under its name in your portfolio.'}</p>
       <div><Badge icon="check">Practice order placed</Badge></div>
