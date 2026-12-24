@@ -144,15 +144,28 @@ test('nothing tells anyone what to do with the shares', () => {
   for (const t of texts) assert.doesNotMatch(t, /\b(should|sell|hold on|best|recommend)/i);
 });
 
-test('it is time to look again after new results or three months', () => {
+test('it is time to look again after new results, after a first month, and then every three', () => {
   const n = noted(['debt']);
-  assert.equal(due(n, '2026-06-30', after(89)), null);
-  assert.equal(due(n, '2026-06-30', after(90)), 'time');
+  assert.equal(due(n, '2026-06-30', after(29)), null);
+  assert.equal(due(n, '2026-06-30', after(30)), 'first');
+  const once = lookedAgain(n, '2026-06-30', after(30));
+  assert.equal(due(once, '2026-06-30', after(119)), null);
+  assert.equal(due(once, '2026-06-30', after(120)), 'time');
   assert.equal(due(n, '2026-09-30', after(20)), 'results');
   const seen = lookedAgain(n, '2026-09-30', after(20));
   assert.equal(due(seen, '2026-09-30', after(100)), null);
   assert.equal(due(seen, '2026-12-31', after(100)), 'results');
   assert.equal(due(n, null, after(20)), null);
+});
+
+test('what has been filed since is said, whatever the reason was', () => {
+  const news = (id: ReasonId, now: Company) => review(noted([id]), company(now, after(40)), null).news;
+  assert.deepEqual(news('rising', {}), ['No new results have come out since you wrote this.']);
+  assert.match(news('debt', {})[0], /the same ones/);
+  assert.deepEqual(news('rising', { quarter: '2026-09-30', ownersAt: '2026-09-30', promoter: 48.5 }), ['New results have come out since you wrote this.', 'Its promoters held 52% then and hold 48.5% now.']);
+  assert.match(news('tip', { ownersAt: '2026-09-30' })[1], /as much as before/);
+  assert.equal(news('owners', { ownersAt: '2026-09-30', promoter: 40 }).length, 1); // its own line says it
+  assert.deepEqual(review(makeNote({ ...EMPTY_NOTE, reasons: ['tip'] }, null, DAY0)!, company(), null).news, []);
 });
 
 test('saved notes are read carefully', () => {
