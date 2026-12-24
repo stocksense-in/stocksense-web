@@ -37,6 +37,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from . import exceptional
 from .config import DATA_DIR
 from .filing_metrics import MAX_AGE_DAYS
 from .files import write_atomic
@@ -106,6 +107,8 @@ def entry(rows: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = None)
     after_tax = (q["profit_before_tax"] - q["tax"]).sum(min_count=len(q))
     if after_tax > 0 and out["profit"] > EXTRA * after_tax:
         out["continuing"] = round(float(after_tax), 3)
+    if (item := exceptional.of(q)):
+        out["one_off"] = [item["exceptional"], item["before_exceptional"]]
     return out
 
 
@@ -191,6 +194,7 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
                 row["market_cap"] = value
             row.update(choose(row, filed, today))
             row.update(others.choose(row, filed, (promoters or {}).get("companies"), today))
+            row["one_off"] = (filed or {}).get("one_off")
         out.append(row)
     if rescore:
         for row, score in zip(out, rescore_rows(out)):
@@ -201,13 +205,14 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
 def note(stock) -> str | None:
     """Where this P/E comes from, in a few words, for the page's explanation of it."""
     to = f"{date.fromisoformat(stock.pe_to):%B %Y}" if stock.pe_to else None
+    inside = f" {text}" if (text := exceptional.profit_note(stock.one_off)) else ""
     if stock.pe_from == FILINGS:
-        return f"Worked out from the company's own filings: its market value divided by its profit over the four quarters to {to}."
+        return f"Worked out from the company's own filings: its market value divided by its profit over the four quarters to {to}.{inside}"
     if stock.pe_from == CONTINUING:
         return (f"Worked out from the company's own filings: its market value divided by its profit over the four quarters to {to}, "
                 "leaving out a gain that didn't come from its continuing business.")
     if stock.pe_from == LOSS:
-        return f"The company's filings add up to a loss over the four quarters to {to}, so there is no P/E. The score gives it no points here."
+        return f"The company's filings add up to a loss over the four quarters to {to}, so there is no P/E.{inside} The score gives it no points here."
     if stock.pe_from == UNCLEAR:
         return (f"No P/E is shown: the company's filings to {to} and Yahoo Finance are far apart, and we can't tell which is right. "
                 "The score leaves it out.")

@@ -33,7 +33,7 @@ import numpy as np
 import pandas as pd
 
 FLOWS = ["revenue", "other_income", "total_income", "total_expenses", "depreciation", "finance_cost",
-         "profit_before_tax", "tax", "net_profit", "excise_duty"]
+         "profit_before_tax", "tax", "net_profit", "excise_duty", "exceptional_items"]
 SIZES = ["revenue", "total_income", "total_expenses"]
 SHEET = ["equity", "borrowings", "total_assets"]
 FACE_VALUES = {1, 2, 3, 4, 5, 6, 8, 10, 20, 25, 50, 100, 1000}

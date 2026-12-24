@@ -24,7 +24,7 @@ def filings(n=12, symbol="ABC", **columns) -> pd.DataFrame:
     return pd.DataFrame(rows).assign(**columns)
 
 
-STATEMENT = [f for f in filing_units.FLOWS if f != "excise_duty"]
+STATEMENT = [f for f in filing_units.FLOWS if f not in ("excise_duty", "exceptional_items")]
 
 
 def fixes(df: pd.DataFrame, i: int) -> dict[str, int]:
