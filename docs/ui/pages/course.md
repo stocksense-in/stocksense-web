@@ -108,6 +108,9 @@ Each is a block with its own next-lesson card, groups, progress and "Start over"
 block has the page's one primary button. That is the first course until it is finished, then the second. Lessons are
 numbered within their course, and `?lesson=` works for both. The classic page shows only the first.
 
+**What to try** (decision 50). `tryOf()` gives the new look's own line and page where the classic one names a page by its old name or asks for a trade. No lesson needs a trade to be tried: sizing and taxes are read off an
+order that needn't be placed. "Reading a company" ends with two sentences to finish, *I'm buying this because…* and *I'd change my mind if…*, and "Common mistakes" ends with judging a choice by how it turned out.
+
 ## Accessibility
 
 - Each question is a `fieldset` with radio inputs, not pressed buttons. Results are words ("Right", "Not quite") with an icon.
