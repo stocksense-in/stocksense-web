@@ -2,7 +2,7 @@
 // "Why I bought it": writing the note, reading it beside today, and seeing it again when selling. Shared by Practice
 // and What I own. The rules and the wording of every comparison are in lib/notes.ts.
 import Link from 'next/link';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { companyHref, type CompanyTab } from '@/lib/company';
 import { lessonById, lessonQuery } from '@/lib/course';
 import { fmtDate } from '@/lib/mf';
@@ -35,6 +35,7 @@ export function NoteEditor({ draft, onChange, reading, onRetry, asked = true }: 
   const id = useId();
   const tips = lessonById('tips');
   const chosen = offered(reading ?? null).filter(r => draft.reasons.includes(r.id));
+  const started = draft.reasons.length > 0;
   return (
     <div className="nt nx-stack">
       <div role="group" aria-labelledby={asked ? `${id}-q` : undefined} aria-label={asked ? undefined : 'Your reasons'}>
@@ -58,14 +59,11 @@ export function NoteEditor({ draft, onChange, reading, onRetry, asked = true }: 
           );
         })}
       </ul>
-      <Disclosure summary="In your own words, and what would make you sell">
+      {started ? <SellIf id={id} draft={draft} onChange={onChange} /> : null}
+      <Disclosure summary={started ? 'In your own words' : 'In your own words, and what would make you sell'}>
         <div className="nx-stack">
-          <TextArea label="In your own words" value={draft.words} maxLength={MAX_WORDS} onChange={e => onChange({ ...draft, words: e.target.value })} />
-          <div role="group" aria-labelledby={`${id}-s`}>
-            <p className="nx-label" id={`${id}-s`}>What would make you sell?</p>
-            <p className="nx-hint">Easier to decide now than on a bad day.</p>
-            <div className="nt-chips">{SELL_IF.map(x => <Chip key={x.id} pressed={draft.sellIf.includes(x.id)} onClick={() => onChange({ ...draft, sellIf: toggle<SellId>(draft.sellIf, x.id) })}>{x.label}</Chip>)}</div>
-          </div>
+          <TextArea label="Why you’re buying it" value={draft.words} maxLength={MAX_WORDS} onChange={e => onChange({ ...draft, words: e.target.value })} />
+          {started ? null : <SellIf id={id} draft={draft} onChange={onChange} />}
           <TextArea label="Anything else that would make you sell" value={draft.sellWords} maxLength={MAX_WORDS} onChange={e => onChange({ ...draft, sellWords: e.target.value })} />
         </div>
       </Disclosure>
@@ -73,7 +71,18 @@ export function NoteEditor({ draft, onChange, reading, onRetry, asked = true }: 
   );
 }
 
-function Mark({ icon, tone }: { icon: IconName; tone: 'ok' | 'look' | 'none' }) {
+/** Asked in the open once a reason is chosen: with nothing chosen yet, there is nothing to change one's mind about. */
+function SellIf({ id, draft, onChange }: { id: string; draft: NoteDraft; onChange: (d: NoteDraft) => void }) {
+  return (
+    <div role="group" aria-labelledby={`${id}-s`}>
+      <p className="nx-label" id={`${id}-s`}>What would make you sell?<span className="nt-opt">Optional</span></p>
+      <p className="nx-hint">Easier to decide now than on a bad day.</p>
+      <div className="nt-chips">{SELL_IF.map(x => <Chip key={x.id} pressed={draft.sellIf.includes(x.id)} onClick={() => onChange({ ...draft, sellIf: toggle<SellId>(draft.sellIf, x.id) })}>{x.label}</Chip>)}</div>
+    </div>
+  );
+}
+
+export function Mark({ icon, tone }: { icon: IconName; tone: 'ok' | 'look' | 'none' }) {
   return <span className="nt-mark" data-tone={tone}><Icon name={icon} size={18} /></span>;
 }
 
@@ -121,7 +130,7 @@ export function NoteReview({ symbol, note, reading, gainPct, onRetry, links = tr
                 </li>
               ))}
             </ul>
-            {r.results ? <p className="nx-note">{r.results}</p> : null}
+            {r.news.length ? <p className="nx-note">{r.news.join(' ')}</p> : null}
           </>
         )}
       {sells.length ? <div><p className="nx-label">What you said would make you sell</p><ul className="nt-sells">{sells.map(x => <li key={x}>{x}</li>)}</ul></div> : null}
@@ -130,8 +139,9 @@ export function NoteReview({ symbol, note, reading, gainPct, onRetry, links = tr
 }
 
 /** A holding's note, whole: read it, mark it as read again, or write one. */
-export function HoldingNote({ symbol, note, reading, gainPct, boughtOn, onRetry, onSave }: {
+export function HoldingNote({ symbol, note, reading, gainPct, boughtOn, onRetry, onSave, look }: {
   symbol: string; note: BuyNote | null; reading: Maybe; gainPct: number | null; /** ISO day, when it is known. */ boughtOn: string | null; onRetry: () => void; onSave: (n: BuyNote | null, said: string) => void;
+  /** How it was decided and how it turned out, where the page can work that out. */ look?: ReactNode;
 }) {
   const [draft, setDraft] = useState<NoteDraft | null>(null);
   const [removing, setRemoving] = useState(false);
@@ -146,6 +156,7 @@ export function HoldingNote({ symbol, note, reading, gainPct, boughtOn, onRetry,
           <Button variant="primary" disabled={!ready} onClick={() => { onSave(ready, 'Note saved in this browser'); setDraft(null); }}>Save note</Button>
           {note ? <Button onClick={() => setDraft(null)}>Keep the old one</Button> : null}
         </div>
+        {note ? null : look}
       </div>
     );
   }
@@ -153,13 +164,15 @@ export function HoldingNote({ symbol, note, reading, gainPct, boughtOn, onRetry,
   return (
     <div className="nx-stack">
       <p className="nx-note">Written on {fmtDate(note.at.slice(0, 10))}{boughtOn ? `, ${writtenWhen(note, boughtOn)}` : ''}.</p>
+      {/* With a look back below, the price is said there, beside the market. */}
+      <NoteReview symbol={symbol} note={note} reading={reading} gainPct={look ? null : gainPct} onRetry={onRetry} />
+      {look}
       {why ? (
         <div className="nt-due" role="status">
           <p>{DUE_TEXT[why]}</p>
           <Button size="sm" onClick={() => onSave(lookedAgain(note, reading?.facts.quarter ?? null, new Date()), 'We’ll ask again after new results, or in about three months')}>I’ve read it</Button>
         </div>
       ) : null}
-      <NoteReview symbol={symbol} note={note} reading={reading} gainPct={gainPct} onRetry={onRetry} />
       {removing ? (
         <div className="nx-row nx-wrap" role="group" aria-label="Delete this note?"><span>Delete this note? It can’t be undone.</span><Button size="sm" onClick={() => onSave(null, 'Note deleted')}>Delete</Button><Button size="sm" autoFocus onClick={() => setRemoving(false)}>Keep</Button></div>
       ) : (
@@ -169,15 +182,15 @@ export function HoldingNote({ symbol, note, reading, gainPct, boughtOn, onRetry,
   );
 }
 
-/** In the sell sheet: the note, and in one tap what led to the sale. */
-export function SellNote({ symbol, note, reading, gainPct, why, onWhy, onRetry }: {
-  symbol: string; note: BuyNote; reading: Maybe; gainPct: number | null; why: SaleWhy | null; onWhy: (w: SaleWhy | null) => void; onRetry: () => void;
+/** In the sell sheet: the note, the price since, and in one tap what led to the sale. */
+export function SellNote({ symbol, note, reading, outcome, why, onWhy, onRetry }: {
+  symbol: string; note: BuyNote | null; reading: Maybe; /** The price beside the market since buying. */ outcome: string[]; why: SaleWhy | null; onWhy: (w: SaleWhy | null) => void; onRetry: () => void;
 }) {
   const id = useId();
   return (
-    <section className="nt-sell nx-stack" aria-label="Why you bought it">
-      <h3>Why you bought it</h3>
-      <NoteReview symbol={symbol} note={note} reading={reading} gainPct={gainPct} onRetry={onRetry} links={false} />
+    <section className="nt-sell nx-stack" aria-label="Before you sell">
+      {note ? <><h3>Why you bought it</h3><NoteReview symbol={symbol} note={note} reading={reading} gainPct={null} onRetry={onRetry} links={false} /></> : null}
+      {outcome.length ? <><h3>The price since then</h3><p className="nt-out">{outcome.join(' ')}</p></> : null}
       <div role="group" aria-labelledby={id}>
         <p className="nx-label" id={id}>What made you sell?<span className="nt-opt">Optional</span></p>
         <div className="nt-chips">{saleOptions(note).map(o => <Chip key={o.id} pressed={why === o.id} onClick={() => onWhy(why === o.id ? null : o.id)}>{o.label}{o.written && o.id !== 'words' ? <span className="nx-sr">, as you wrote</span> : null}</Chip>)}</div>
