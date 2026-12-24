@@ -540,3 +540,17 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** we can only judge reasons that a figure speaks to; for the person's own words the page asks instead. The size is of the starting money, not of the portfolio on that day. Dividends are left out on both sides. A
   portfolio that has dropped its oldest trades (over 500) can't be compared. Funds have no notes. What I own shows the note without the look back, because it doesn't know the days someone bought.
 - **Undo:** take `LookBack` out of `PaperTradingPage.tsx` and `OrderSheet.tsx`. `sellAt` and `stood` are optional in saved data, and nothing else reads them.
+
+### 52. The site says how it works and what it couldn't show; its legal pages stay hidden until one setting says they are approved
+- **How it works** (`/how-it-works`) opens with the least flattering fact: we tested whether the score tells how a share will do, and couldn't show it. Then what the score is made of, where each figure
+  comes from and how old it can be, five tests with links to the studies, and what is missing. The dates our data runs to are read from `/health`; without the API the rest still works.
+- **About** (`/about`) says what the site is for and that nobody can pay to be shown. How it makes money and who runs it are left as marked gaps, visible to anyone, because an invented or a quietly missing answer is worse.
+- **Both are in the footer and the search,** not in a tab: they answer no question a beginner comes with, and the five destinations are full.
+- **Terms, privacy policy and disclaimer are drafts.** They are written from the code, and each clause is a fact with the files it rests on, a term we suggest, or a gap. `docs/legal-review.md` is that list for the lawyer.
+- **One setting,** `NEXT_PUBLIC_LEGAL=approved`, puts them in the footer and the sitemap. Without it a public build answers "not found", and the words aren't in anything it sends. With it, the build stops while a gap is left.
+- **Tests hold the words to the code:** weights and limits are read from the backend, and a new stored name, request, outside host or browser package fails a test until the privacy draft mentions it.
+- **Put right on the way:** What I own said that nothing typed is sent to us, but prices are asked for by name. The menu promised "every listed stock", when we cover NSE's main board. The second course has eight lessons, not seven.
+- **Other options:** public drafts with a "draft" banner, which people would still read as our terms; keeping them in a document only, where nobody sees how they read; asking the owner first, which stops the lawyer from starting.
+- **Limits:** the tests can't tell whether a sentence is fair, only whether its facts moved. What the hosts log is unknown until they are chosen. The classic look shows the legal pages plainly but has no footer to link them from,
+  and still says "every company listed on NSE" in places. Whether the server should keep its request log at all, which can hold a visitor's address beside the shares they own, is for the owner.
+- **Undo:** remove `SITE_PAGES` from `frontend/lib/nav.ts` and the two routes. The drafts vanish from public builds by leaving the setting out.
