@@ -116,9 +116,17 @@ class Issue:
     size_crore: float | None
     subscription: Subscription
     demand: Demand
+    seller: str | None = None  # company | owners | both: who gets the money
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+def who_sells(issue_type: str | None) -> str | None:
+    """NSE's issue type ("Offer for Sale + Fresh Issue") → who gets the money: the company, its owners, or both."""
+    text = (issue_type or "").lower()
+    fresh, sale = "fresh" in text, "sale" in text
+    return "both" if fresh and sale else "company" if fresh else "owners" if sale else None
 
 
 def build_issue(raw: dict, subscription: Subscription | None = None, today: date | None = None) -> Issue:
@@ -145,6 +153,7 @@ def build_issue(raw: dict, subscription: Subscription | None = None, today: date
         size_crore=round(shares * band[1] / 1e7, 1) if shares and band else None,
         subscription=sub,
         demand=assess_demand(sub, status),
+        seller=who_sells(raw.get("issueType")),
     )
 
 
@@ -155,6 +164,9 @@ def build_issue(raw: dict, subscription: Subscription | None = None, today: date
 # issues "SME"; DEBT, InvIT and REIT issues are skipped.
 EQUITY_TYPES = {"EQ", "EQUITY", "BE", "SME"}
 _DEBT_SYMBOL = re.compile(r"^\d+[A-Z]+\d{2}[A-Z]?$")
+# An IPO trades within days of closing. When a company moves from the SME board to the main board, or a partly paid
+# or rights line of it starts trading, NSE writes that day and price over its IPO's, years after the issue closed.
+LISTED_WITHIN_DAYS = 45
 
 
 def recent_listings(past: list[dict], prices: dict[str, float], days: int = 90, today: date | None = None) -> list[dict]:
@@ -171,6 +183,9 @@ def recent_listings(past: list[dict], prices: dict[str, float], days: int = 90, 
             continue
         listed = parse_date(p.get("listingDate"))
         if not listed or (today - listed).days > days or listed > today:
+            continue
+        closed = parse_date(p.get("ipoEndDate"))
+        if closed and (listed - closed).days > LISTED_WITHIN_DAYS:
             continue
         issue_price = parse_number(p.get("issuePrice"))
         band = parse_band(p.get("priceRange"))

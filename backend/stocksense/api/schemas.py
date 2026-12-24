@@ -750,6 +750,7 @@ class Ipo(BaseModel):
     size_crore: float | None = Field(description="Issue size at the top of the price band, ₹ crore")
     subscription: Subscription
     demand: Demand
+    seller: str | None = Field(None, description="Who gets the money: company (new shares) | owners (an offer for sale) | both")
 
 
 class IpoBoard(BaseModel):
@@ -804,6 +805,61 @@ class Listing(BaseModel):
     price: float | None = Field(description="Latest price, when StockSense tracks the stock")
     return_pct: float | None = Field(description="Return from issue price to latest price, %")
     prospectus: ListingProspectus | None = Field(None, description="Its prospectus, scanned (mainboard IPOs)")
+    day_one_pct: float | None = Field(None, description="From the issue price to the first day's close, %")
+    close: float | None = Field(None, description="Last close in the exchange's daily file, for followed companies and others")
+    close_date: str | None = None
+
+
+class IpoSpread(BaseModel):
+    """Returns of a group of IPOs; 0.114 = +11.4%."""
+
+    n: int
+    p10: float = Field(description="One in ten did worse than this")
+    p25: float
+    p50: float
+    p75: float
+    p90: float = Field(description="One in ten did better than this")
+    mean: float
+    below: int = Field(description="How many were below the price paid")
+    bands: list[int] = Field(description="How many fell in each band; the edges are the document's `bands`")
+
+
+class IpoAgainst(IpoSpread):
+    index_p50: float = Field(description="The index over the same dates, median")
+    behind: int = Field(description="How many did worse than the index over their own dates")
+
+
+class IpoAfter(BaseModel):
+    stopped: int = Field(description="Had stopped trading by then; counted at their last price")
+    allotted: IpoAgainst = Field(description="Paid the issue price; the index from the day the issue closed")
+    bought: IpoAgainst = Field(description="Paid the first day's close; the index from that day")
+
+
+class IpoYear(BaseModel):
+    year: int
+    n: int
+    p50: float = Field(description="Median first day")
+    below: int
+    over40: int = Field(description="Closed the first day 40% or more above the issue price")
+
+
+class IpoBoardRecord(BaseModel):
+    issues: int
+    first: str
+    last: str
+    gone: int = Field(description="Have stopped trading since: failed, suspended or merged")
+    day_one: IpoSpread
+    after: dict[str, IpoAfter] = Field(description="6m, 1y and 3y, for issues old enough")
+    years: list[IpoYear]
+
+
+class IpoRecord(BaseModel):
+    as_of: str | None = Field(description="Last trading day in the data")
+    index: str = "NIFTY 500"
+    includes_dividends: bool = False
+    bands: list[float] = Field(default_factory=list, description="Edges of the bands counted in `bands`")
+    left_out: dict[str, int] = Field(default_factory=dict, description="Issues not counted, by reason")
+    boards: dict[str, IpoBoardRecord]
 
 
 class Announcement(BaseModel):
