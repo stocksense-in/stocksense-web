@@ -31,17 +31,38 @@ SYMBOL_CHANGES_URL = "https://nsearchives.nseindia.com/content/equities/symbolch
 _NUM = r"(\d+(?:\.\d+)?)"
 _RUPEES = r"(?:rs\.?|re\.?|₹)?\s*"
 # Bonus on something other than ordinary equity shares doesn't change the share count.
-_NOT_EQUITY_BONUS = re.compile(r"debenture|preference|ncrps|dvr", re.I)
+_NOT_EQUITY_BONUS = re.compile(r"\bdeb|preference|ncrps|dvr", re.I)
 _BONUS = re.compile(rf"bonus\D{{0,30}}?{_NUM}\s*:\s*{_NUM}", re.I)
 _SPLIT = re.compile(rf"(?:split|sub-?\s?division).*?{_RUPEES}{_NUM}\s*(?:/-)?.*?\bto\b\s*(?:face value\s*)?{_RUPEES}{_NUM}", re.I)
 _CONSOLIDATION = re.compile(rf"consolidation\D*?{_RUPEES}{_NUM}\D*?\bto\b\s*{_RUPEES}{_NUM}", re.I)
 _DIVIDEND = re.compile(rf"dividend\D{{0,25}}?{_RUPEES}{_NUM}", re.I)
 # A second amount named by its kind only: "Dividend - Final - Rs.23/- And Special - Rs.28/-".
 _KIND_AMOUNT = re.compile(rf"\b(?:special|final|interim)\W{{0,12}}{_RUPEES}{_NUM}", re.I)
+# The feed's short forms: "Fv Splt Frm Rs 10 To Rs 2", "Bon 1:1/Fv Spl Rs.5tore.1", "Div-Fin Rs.5+Spl Rs.10",
+# "Agm/Div-Rs.3.70". "Spl" is a split after "Fv" and "special" elsewhere. A typed "Rs.0125" is 1¼ paise, not ₹125.
+_SHORT_FORMS = [(re.compile(p, re.I), full) for p, full in (
+    (r"\bfv\W{0,2}splt?\b", "Face Value Split"),
+    (r"\bsplt\b", "Split"),
+    (r"\bsub\W?div\b", "Sub-Division"),
+    (r"(?<=\d)\s*to\s*r([se])(?![a-z])", r" To R\1"),
+    (r"\bbon\b", "Bonus"),
+    (r"\b(?:div|divdend)\b", "Dividend"),
+    (r"\bspl\b", "Special"),
+    (r"\bfin\b", "Final"),
+    (r"\bint\b", "Interim"),
+    (r"\b(r[se])\.(0\d+)(?![\d.])", r"\1 0.\2"),
+)]
+
+
+def spell_out(subject: str) -> str:
+    """The action's wording with the feed's short forms written in full, for reading; the stored subject stays as NSE typed it."""
+    for short, full in _SHORT_FORMS:
+        subject = short.sub(full, subject)
+    return subject
 
 
 def classify(subject: str) -> str:
-    s = subject.lower()
+    s = spell_out(subject).lower()
     if "consolidat" in s:
         return "consolidation"
     if "split" in s or "sub-division" in s or "sub division" in s:
@@ -66,6 +87,7 @@ def share_multiplier(subject: str) -> float | None:
     """
     m = 1.0
     found = False
+    subject = spell_out(subject)
     if not _NOT_EQUITY_BONUS.search(subject):
         if b := _BONUS.search(subject):
             new, held = float(b.group(1)), float(b.group(2))
@@ -104,6 +126,7 @@ def dividend_per_share(subject: str) -> float | None:
     """Total dividend per share on this ex-date. Subjects often announce two at once ("Final Rs 4
     And Special Rs 10" → 14); one that states a total and then its parts ("Rs 50 (Special Rs 25 And
     Final Rs 25)") counts the total once."""
+    subject = spell_out(subject)
     if not _DIVIDEND.search(subject):
         return None
     found = {m.start(1): float(m.group(1)) for rx in (_DIVIDEND, _KIND_AMOUNT) for m in rx.finditer(subject)}
