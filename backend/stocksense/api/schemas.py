@@ -510,10 +510,19 @@ class PricePoint(BaseModel):
     close: float
 
 
+class ChartDividend(BaseModel):
+    t: int = Field(description="The first point from the ex-date on")
+    ex_date: str
+    per_share: float
+    pct: float = Field(description="Of the price the evening before")
+
+
 class History(BaseModel):
     symbol: str
     range: str
     points: list[PricePoint]
+    dividends: list[ChartDividend] = Field([], description="Days in this period when a dividend of 3% of the price or more was paid, which look like a fall")
+    with_dividends_pct: float | None = Field(None, description="The change over the period with those dividends counted, when there are any")
 
 
 class SectorEffect(BaseModel):

@@ -56,3 +56,43 @@ def test_streak_back_to_the_start_of_the_data():
     x = dividends.build(rows, today=TODAY)["companies"]["X"]
     assert x["streak_since_data_start"] and x["data_from_fiscal_year"] == 2012
     assert dividends.note(x).startswith("Paid a dividend every year since FY2012 (as far back as this data goes).")
+
+
+def paid(symbol, day, amount):
+    return {"symbol": symbol, "series": "EQ", "ex_date": day, "kind": "dividend", "dividend": amount, "subject": f"Dividend Rs {amount}"}
+
+
+def test_dividends_large_enough_to_look_like_a_fall():
+    acts = pd.DataFrame([paid("TVTODAY", date(2023, 2, 22), 67.0), paid("TVTODAY", date(2024, 9, 13), 1.0), paid("ACME", date(2024, 6, 3), 2.0),
+                         {**paid("ACME", date(2024, 6, 3), 3.0), "subject": "Special Dividend Rs 3"}, paid("WRONG", date(2024, 6, 3), 90.0)])
+    prices = pd.DataFrame([("TVTODAY", date(2023, 2, 22), 307.65), ("TVTODAY", date(2024, 9, 13), 230.0), ("ACME", date(2024, 6, 3), 100.0),
+                           ("WRONG", date(2024, 6, 3), 100.0)], columns=["symbol", "date", "prev_close"])
+    big = dividends.large(acts, prices, TODAY)
+    assert big == {"TVTODAY": [{"ex_date": "2023-02-22", "per_share": 67.0, "pct": 21.8}],
+                   "ACME": [{"ex_date": "2024-06-03", "per_share": 5.0, "pct": 5.0}]}  # two on one day count together
+    assert dividends.large(acts, prices, date(2029, 1, 1)).keys() == {"ACME"}  # five years back
+
+
+def at(day):
+    return int(pd.Timestamp(day, tz="UTC").timestamp())
+
+
+def test_the_chart_marks_them_and_counts_the_cash():
+    entry = {"large": [{"ex_date": "2023-02-22", "per_share": 60.0, "pct": 20.0}]}
+    points = [(at("2023-02-20"), 250.0), (at("2023-02-21"), 300.0), (at("2023-02-22"), 240.0), (at("2023-02-23"), 245.0)]
+    marks, total = dividends.on_chart(points, entry)
+    assert marks == [{"t": at("2023-02-22"), "ex_date": "2023-02-22", "per_share": 60.0, "pct": 20.0}]
+    assert total == 22.0  # 245 + 60 over 250, where the price alone is down 2%
+    halved = [(t, c / 2) for t, c in points]
+    assert dividends.on_chart(halved, entry)[1] == 22.0  # prices adjusted for a later split
+    assert dividends.on_chart(points[2:], entry) == dividends.on_chart(points[:2], entry) == dividends.on_chart(points, None) == ([], None)
+
+
+def test_history_carries_them(market):
+    symbol = ROWS[0]["symbol"]
+    doc = {"companies": {symbol: {"years": [], "large": [{"ex_date": "2023-02-22", "per_share": 60.0, "pct": 20.0}]}}}
+    points = [(at("2023-02-21"), 300.0), (at("2023-02-22"), 240.0)]
+    client = TestClient(create_app(market=market, headlines=lambda: [], history=lambda s, r: points, dividends=lambda: doc))
+    body = client.get(f"/stocks/{symbol}/history?range=1y").json()
+    assert body["with_dividends_pct"] == 0.0 and body["dividends"][0]["per_share"] == 60.0
+    assert client.get(f"/stocks/{symbol}/history?range=1d").json()["dividends"] == []

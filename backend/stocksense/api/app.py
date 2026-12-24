@@ -847,7 +847,8 @@ def create_app(
                 lambda: some(request.app.state.history(sym, range)))) if known else []
         except (LookupError, TimeoutError):
             points = []
-        return schemas.History(symbol=sym, range=range, points=[{"t": t, "close": c} for t, c in points])
+        marks, total = dividends_mod.on_chart(points, _dividends_of(request, sym)) if range != "1d" else ([], None)
+        return schemas.History(symbol=sym, range=range, points=[{"t": t, "close": c} for t, c in points], dividends=marks, with_dividends_pct=total)
 
     # ── news & geopolitics ──────────────────────────────────────────────────
 
