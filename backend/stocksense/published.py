@@ -26,7 +26,8 @@ from pathlib import Path
 
 import httpx
 
-from .config import DATA_DIR
+from . import delayed
+from .config import DATA_DIR, get_settings
 from .files import write_atomic
 from .log import get_logger
 
@@ -50,6 +51,15 @@ FILES: dict[str, int | None] = {
 }
 
 
+# With delayed prices on, the files with prices in them are left out and their twins go up instead (stocksense/delayed.py).
+DELAYED_FILES = tuple(f"{delayed.FOLDER}/{name}" for name in (*delayed.TWINS, delayed.PRICES))
+
+
+def bundled(delayed_prices: bool | None = None) -> tuple[str, ...]:
+    on = get_settings().delayed_prices if delayed_prices is None else delayed_prices
+    return (*(n for n in FILES if n not in delayed.PRICED), *DELAYED_FILES) if on else tuple(FILES)
+
+
 def date_of(doc: dict | None) -> str | None:
     """The day a file's data runs to, or the day it was made when it doesn't say."""
     for key in ("as_of", "generated_at", "generated"):
@@ -59,24 +69,29 @@ def date_of(doc: dict | None) -> str | None:
     return None
 
 
-def too_old(dates: dict[str, str | None], today: date) -> list[str]:
+def too_old(dates: dict[str, str | None], today: date, delayed_prices: bool = False) -> list[str]:
     """Files that should have been rewritten by now, or are missing."""
-    return [name for name, limit in FILES.items()
-            if limit is not None and (dates.get(name) is None or date.fromisoformat(dates[name]) < today - timedelta(days=limit))]
+    late = [f"{delayed.FOLDER}/{delayed.PRICES}"] if delayed_prices and delayed.is_late(dates.get(f"{delayed.FOLDER}/{delayed.PRICES}")) else []
+    return late + [name for name, limit in FILES.items()
+            if not (delayed_prices and name in delayed.PRICED) and limit is not None and (dates.get(name) is None or date.fromisoformat(dates[name]) < today - timedelta(days=limit))]
 
 
 # ── the engine's side ────────────────────────────────────────────────────────
 
 
-def pack(folder: Path = DATA_DIR) -> tuple[bytes, dict]:
-    """(zip, manifest). Refuses to pack a file that isn't whole JSON."""
+def pack(folder: Path = DATA_DIR, delayed_prices: bool | None = None) -> tuple[bytes, dict]:
+    """(zip, manifest). Refuses to pack a file that isn't whole JSON. With delayed prices on, nothing newer goes in: the
+    release is public."""
     out, dates = io.BytesIO(), {}
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for name in FILES:
+        for name in bundled(delayed_prices):
             path = folder / name
             if path.exists():
                 raw = path.read_bytes()
-                dates[name] = date_of(json.loads(raw))
+                doc = json.loads(raw)
+                if name in DELAYED_FILES and not delayed.old_enough(doc):
+                    raise ValueError(f"{name} holds prices that are too new to publish")
+                dates[name] = date_of(doc)
                 z.writestr(name, raw)
     data = out.getvalue()
     return data, {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data), "files": dates,
@@ -116,7 +131,7 @@ def fetch(base_url: str, folder: Path = DATA_DIR, have: str | None = None, clien
     taken = []
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         for info in z.infolist():
-            if info.filename not in FILES or info.file_size > MAX_FILE_BYTES:
+            if info.filename not in (*FILES, *DELAYED_FILES) or info.file_size > MAX_FILE_BYTES:
                 continue
             raw, path = z.read(info), folder / info.filename
             new = json.loads(raw)
@@ -126,6 +141,7 @@ def fetch(base_url: str, folder: Path = DATA_DIR, have: str | None = None, clien
                 old = None
             if old and (date_of(new) or "") < old:
                 continue
+            path.parent.mkdir(exist_ok=True)
             write_atomic(path, raw)
             taken.append(info.filename)
     log.info(f"Data files of {manifest.get('made_at')}: {len(taken)} brought up to date")
