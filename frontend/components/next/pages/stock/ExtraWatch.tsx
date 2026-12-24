@@ -31,7 +31,7 @@ export function WatchBanner({ stock: s, lesson = true }: { stock: StockOut; less
         {w.why.map(t => <p key={t} className="nx-note">{t}</p>)}
         <p className="nx-note">
           {w.names.length ? <>NSE’s name for it: {w.names.join('; ')}. </> : null}
-          By NSE’s file of {watchDay(s.watch.as_of)}, which holds from the next trading day.{s.watch.lists.length ? ' Being listed doesn’t mean the company did something wrong.' : ''}{' '}
+          By NSE’s file of {watchDay(s.watch.as_of)}, which holds from the next trading day.{s.watch.lists.length && s.watch.series !== 'BZ' ? ' Being listed doesn’t mean the company did something wrong.' : ''}{' '}
           <Out href={listHref(s.watch)} where="on NSE’s website">What NSE says</Out>
           {s.watch.notice ? <> · <Out href={s.watch.notice.link} where="on NSE’s website">Read NSE’s notice</Out></> : null}
         </p>
