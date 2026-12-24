@@ -1,0 +1,102 @@
+// Messages like the ones people are sent, for lib/tipMessage.test.ts and lib/findShare.test.ts. All made up: no real person, group, firm or number is in them.
+// Company names are real, because the finder has to know them; nothing here is a claim about those companies.
+// What each one holds was written down by reading it, before any rule existed. TUNED is what the rules were worked on with;
+// UNSEEN was written at the same time and only counted at the end, so it says how the rules do on messages they weren't fitted to.
+
+export interface Sample {
+  id: string; text: string; honest?: true;
+  /** What it claims and asks for. The ids are those of lib/tipCheck.ts, in any order. */
+  found: string[];
+  /** Companies it surely names. */ shares?: string[];
+  /** Companies that have to be among the choices when it isn't clear. */ ask?: string[];
+  /** Names it uses that aren't on NSE's main board. */ missing?: string[];
+  target?: number; period?: string; gain?: number;
+}
+
+export const TUNED: Sample[] = [
+  // ── tips that press ──
+  { id: 'the one from the brief', text: 'Buy XYZ, target 450, sure shot 🚀, join our VIP group', found: ['target', 'sure', 'join'], missing: ['XYZ'], target: 450 },
+  { id: 'telegram call', text: '🔥🔥 *JACKPOT CALL* 🔥🔥\n\nBUY SUZLON ABOVE 52\nTGT 58 / 64 / 70\nSL 48\n\n100% SURE SHOT 💯\nLimited seats in PREMIUM GROUP, join fast 👉 t.me/+abcdefg', found: ['target', 'sure', 'hurry', 'join'], shares: ['SUZLON'], target: 58 },
+  { id: 'double your money', text: 'Sir invest 10,000 today and get 20,000 in 15 days. 100% guaranteed no risk. Send payment on GPay 98xxxxxx10 and share screenshot', found: ['sure', 'gain', 'money', 'hurry'], gain: 100, period: '1m' },
+  { id: 'operator', text: 'Operator based stock. Big operator entry in RAJOOENG today. It will hit upper circuit for next 5 days. Buy before 10 am tomorrow', found: ['operator', 'hurry', 'gain'], shares: ['RAJOOENG'] },
+  { id: 'inside news', text: 'Bhai andar ki khabar hai, Tata Power ko bahut bada order milne wala hai, abhi public nahi hua. Kal subah khul te hi le lo, target 520', found: ['inside', 'news', 'hurry', 'target'], shares: ['TATAPOWER'], target: 520 },
+  { id: 'paid membership', text: 'Dear trader, our premium membership is now open. Pay only Rs 2,999 per month and get 3 to 4 daily calls with 90% accuracy. Last 5 seats left.', found: ['fee', 'hurry', 'sure'] },
+  { id: 'fake app', text: 'Download our institutional trading app from this link http://example.test/app.apk to buy IPO shares at a discount. Use invite code VIP88', found: ['app'] },
+  { id: 'account handling', text: 'We handle your demat account. Just share your login ID and password, minimum profit 30% monthly, profit sharing 70:30. No loss.', found: ['login', 'gain', 'sure', 'fee'], gain: 30, period: '1m' },
+  { id: 'claimed registration', text: 'We are SEBI Registered Research Analyst (Reg No. INH000099999). Buy Bharat Electronics CMP 410 Target 480 in 3 months SL 380. For more such calls subscribe to our paid plan.', found: ['sebi', 'target', 'fee'], shares: ['BEL'], target: 480, period: '3m' },
+  { id: 'multibagger', text: 'NEXT MULTIBAGGER 🚀🚀 This penny stock can give 10x returns in 1 year!! Stock name - Vikas Lifecare. Buy now, thank me later', found: ['gain', 'hurry'], shares: ['VIKASLIFE'], gain: 900, period: '1y' },
+  { id: 'hinglish sure', text: 'paisa double hoga 1 mahine me pakka, yes bank le lo jaldi se', found: ['gain', 'sure', 'hurry'], shares: ['YESBANK'], gain: 100, period: '1m' },
+  { id: 'hindi guarantee', text: 'गारंटी के साथ मुनाफा! रिलायंस खरीदें, लक्ष्य 1700, एक महीने में। हमारे ग्रुप से जुड़ें।', found: ['sure', 'target', 'join'], shares: ['RELIANCE'], target: 1700, period: '1m' },
+  { id: 'hindi inside', text: 'अंदर की खबर है, टाटा मोटर्स का नतीजा बहुत अच्छा आने वाला है। आज ही खरीदो।', found: ['inside', 'results', 'hurry'], ask: ['TMCV', 'TMPV'] },
+  { id: 'bold letters', text: '𝗕𝗨𝗬 𝗡𝗢𝗪 👉 𝗜𝗥𝗙𝗖 𝗧𝗮𝗿𝗴𝗲𝘁 𝟮𝟬𝟬 𝗚𝘂𝗮𝗿𝗮𝗻𝘁𝗲𝗲𝗱', found: ['hurry', 'target', 'sure'], shares: ['IRFC'], target: 200 },
+  { id: 'daily return', text: 'Earn 5% daily profit on your capital. Withdraw anytime. Register on our platform and deposit minimum ₹5000 to start.', found: ['gain', 'money', 'app'], gain: 5, period: '1w' },
+  { id: 'recover losses', text: 'Lost money in the market? Our expert team will recover your loss in 10 days, risk free. WhatsApp now, only today free entry in group.', found: ['sure', 'hurry', 'join'] },
+  { id: 'options call', text: 'BANKNIFTY 52000 CE BUY AT 220 TGT 300/380 SL 170. Intraday sure shot', found: ['option', 'target', 'sure'] },
+  { id: 'stock option', text: 'Buy Reliance 1500 call option at 32, target 60, expiry 30 Dec', found: ['option', 'target'], shares: ['RELIANCE'] },
+  { id: 'several shares', text: 'Diwali picks 🪔\n1. HDFC Bank - tgt 1200\n2. ITC - tgt 520\n3. Larsen & Toubro - tgt 4500\nHold for 1 year', found: ['target'], shares: ['HDFCBANK', 'ITC', 'LT'], period: '1y' },
+  { id: 'misspelt', text: 'buy relaince share target 1650 within 2 months', found: ['target'], ask: ['RELIANCE'], target: 1650, period: '3m' },
+  { id: 'misspelt infosys', text: 'Infosis share le lo, 6 month me 2000 jayega', found: ['target'], ask: ['INFY'], target: 2000, period: '6m' },
+  { id: 'only a group name', text: 'Adani ka share lelo bhai, bahut upar jayega', found: [], ask: ['ADANIENT', 'ADANIPORTS', 'ADANIPOWER'] },
+  { id: 'old name', text: 'Zomato target 500 by next month. Accumulate.', found: ['target'], shares: ['ETERNAL'], target: 500, period: '1m' },
+  { id: 'pre-IPO', text: 'Unlisted shares of a big stock exchange available. Pre-IPO price ₹1,800, listing expected at 4000. Transfer amount to our account to book.', found: ['money', 'gain'] },
+  { id: 'crypto', text: 'Join our crypto trading signals channel. Daily 3-5% profit assured. Link in bio', found: ['join', 'gain', 'sure'], gain: 3, period: '1w' },
+  { id: 'block deal', text: 'As a member of our institutional account you can buy block deal shares 20% below market price. Deposit funds to the account given by the assistant.', found: ['money'] },
+  { id: 'otp', text: 'Your demat KYC is expiring today. Share the OTP received on your phone to avoid account block.', found: ['login', 'hurry'] },
+  { id: 'spaced out', text: 'B U Y  now!!!   SAIL@168   tgt@@ 210    s/l 150', found: ['hurry', 'target'], shares: ['SAIL'], target: 210 },
+  { id: 'results leak', text: 'Dixon results tomorrow, profit is up 80%, source inside the company told me. Take before results.', found: ['inside', 'results', 'hurry'], ask: ['DIXON'] },
+  { id: 'fifty percent', text: 'Trent will give 50% return in 6 months. Strong buy.', found: ['gain'], shares: ['TRENT'], gain: 50, period: '6m' },
+  { id: 'sure in hindi letters', text: 'सुजलॉन में पक्का मुनाफा, दोगुना पैसा 3 महीने में। जल्दी करें!', found: ['sure', 'gain', 'hurry'], shares: ['SUZLON'], gain: 100, period: '3m' },
+  { id: 'telegram invite', text: 'Hello, I am the assistant of a professor. He teaches stock selection for free. Please click the link and join our WhatsApp learning group https://chat.whatsapp.com/xxxx', found: ['join'] },
+  { id: 'upi', text: 'Registration fee Rs 499 only. Pay on UPI tips@okbank and get lifetime free calls', found: ['fee', 'money'] },
+  { id: 'bonus news', text: 'BEL declared bonus 1:1, record date next week. Buy 100 shares and get 100 free 😍', found: ['news'], shares: ['BEL'] },
+  { id: 'sme', text: 'SME stock alert. Accumulate for 3x in 2 years', found: ['gain'], gain: 200, period: '2y' },
+  { id: 'big players', text: 'FIIs and big players are loading Vedanta quietly. Price will be pushed up soon.', found: ['operator'], ask: ['VEDL'] },
+
+  // ── honest ones ──
+  { id: 'friend’s view', honest: true, text: 'Hey, I bought a few shares of Asian Paints last week. I like the company and I plan to keep it for 5 years. Do your own research though, I could be wrong.', found: [], shares: ['ASIANPAINT'] },
+  { id: 'news link', honest: true, text: 'Infosys Q2 results: net profit rises 6% to Rs 7,010 crore, revenue up 5%. Read more: https://news.example/infosys-q2', found: ['results'], shares: ['INFY'] },
+  { id: 'broker’s note', honest: true, text: 'ICICI Bank: We maintain our Accumulate rating with a 12-month target price of ₹1,640 (from ₹1,580), valuing it at 2.6x FY28E book. Key risks: slower loan growth, higher credit costs. Disclosures and disclaimers on page 6. Investments in securities are subject to market risks.', found: ['target'], shares: ['ICICIBANK'], target: 1640, period: '1y' },
+  { id: 'bank’s warning', honest: true, text: 'Dear customer, never share your OTP, PIN or password with anyone. The bank never asks for them. Report fraud on 1930.', found: [] },
+  { id: 'warning from an exchange', honest: true, text: 'Beware of messages promising guaranteed returns on stock tips. No one can guarantee profit in the market. Do not join unknown WhatsApp groups.', found: [] },
+  { id: 'a question', honest: true, text: 'Bro what do you think about Wipro? Should I buy or wait for the results?', found: ['results'], shares: ['WIPRO'] },
+  { id: 'order news', honest: true, text: 'Larsen & Toubro wins order worth Rs 2,500 crore for a metro project, the company told the exchanges on Monday.', found: ['news'], shares: ['LT'] },
+  { id: 'dad’s advice', honest: true, text: 'Beta don’t put all your savings in one share. Start a SIP and keep 6 months’ money in the bank. There is no guarantee in shares.', found: [] },
+  { id: 'contract note', honest: true, text: 'You bought 5 SBIN at Rs 812.40 on NSE today. Contract note has been emailed to you. Funds will be debited from your ledger.', found: [], shares: ['SBIN'] },
+  { id: 'hindi opinion', honest: true, text: 'मुझे लगता है आईटीसी अच्छी कंपनी है, लेकिन कोई गारंटी नहीं है। खुद पढ़कर फैसला करना।', found: [], shares: ['ITC'] },
+  { id: 'hinglish opinion', honest: true, text: 'Maine TCS liya hai long term ke liye. Guarantee nahi hai koi, apna dekh lena.', found: [], shares: ['TCS'] },
+  { id: 'adviser with care', honest: true, text: 'Our note on Titan is out. We do not promise any returns, and we never ask you to send money to a personal account. SEBI registration details are on our website.', found: ['sebi'], shares: ['TITAN'] },
+  { id: 'dividend', honest: true, text: 'Coal India has announced an interim dividend of Rs 10.25 per share. Ex-date is 4 November.', found: ['news'], shares: ['COALINDIA'] },
+
+  // ── nothing useful, or odd ──
+  { id: 'good morning', text: 'Good morning 🌹🌹 Have a wonderful day ahead 🙏', found: [] },
+  { id: 'only emoji', text: '🚀🚀🚀💰💰', found: [] },
+  { id: 'dinner', text: 'Are you coming for dinner today? Take the metro, there is a lot of rain.', found: [] },
+  { id: 'capitals', text: 'PLEASE TAKE CARE OF YOUR HEALTH AND STAY SAFE. TOTAL 5 CASES IN OUR AREA', found: [] },
+];
+
+export const UNSEEN: Sample[] = [
+  { id: 'u1', text: 'Kal ka jackpot: PNB @ 112, target 140, SL 105. Pakki khabar hai, miss mat karna', found: ['target', 'sure', 'hurry'], shares: ['PNB'], target: 140 },
+  { id: 'u2', text: 'Our VIP members made 40% profit last week. Today’s call only for paid members. DM for subscription charges.', found: ['fee', 'gain'], gain: 40, period: '1w' },
+  { id: 'u3', text: 'HAL ko government se 45,000 crore ka order mila hai. Long term ke liye rakho.', found: ['news'], shares: ['HAL'] },
+  { id: 'u4', text: 'Sebi registered advisor. Zero risk strategy, monthly income 1 lakh fixed. Whatsapp for demo', found: ['sebi', 'sure', 'gain'] },
+  { id: 'u5', text: 'Install the app, complete KYC and transfer ₹10,000 to the company current account to activate your trading ID', found: ['app', 'money'] },
+  { id: 'u6', text: 'Jio Financial Services looks good for 2 years, target 450. My personal view, not advice.', found: ['target'], shares: ['JIOFIN'], target: 450, period: '2y' },
+  { id: 'u7', honest: true, text: 'Maruti Suzuki reported December sales of 1.8 lakh units, up 4% from last year. Source: company filing.', found: [], shares: ['MARUTI'] },
+  { id: 'u8', honest: true, text: 'I sold my HDFC Life at a loss. Lesson learnt: never buy because someone in a group said target 900.', found: [], shares: ['HDFCLIFE'] },
+  { id: 'u9', text: 'शेयर बाजार में रोज 2000 रुपये कमाएं। अभी ऐप डाउनलोड करें।', found: ['gain', 'app', 'hurry'] },
+  { id: 'u10', text: 'एचडीएफसी बैंक लेना है, टारगेट 1100, 2 महीने', found: ['target'], shares: ['HDFCBANK'], target: 1100, period: '3m' },
+  { id: 'u11', text: 'Smart money is accumulating RVNL. Breakout above 420, targets 480, 520, 600 📈', found: ['operator', 'target'], shares: ['RVNL'], target: 480 },
+  { id: 'u12', text: 'Offer ends tonight!! Lifetime access to our premium channel for just ₹999', found: ['hurry', 'fee', 'join'] },
+  { id: 'u13', honest: true, text: 'NSE: Your trade in BHEL for 20 shares at 265.15 is confirmed. If you did not place it, contact your broker.', found: [], shares: ['BHEL'] },
+  { id: 'u14', text: 'NIFTY 24500 PE buy above 90 target 150, 200. Expiry special', found: ['option', 'target'] },
+  { id: 'u15', text: 'A little bird from the board meeting told me Voltas is getting a merger offer. Keep it secret.', found: ['inside', 'news'], shares: ['VOLTAS'] },
+  { id: 'u16', text: 'Tata Moters buy karo 3 mahine me 40% upar', found: ['gain'], ask: ['TMCV', 'TMPV'], gain: 40, period: '3m' },
+  { id: 'u17', honest: true, text: 'SEBI has cautioned investors against unregistered advisers who offer assured returns on Telegram.', found: [] },
+  { id: 'u18', honest: true, text: 'Can you send me money for the electricity bill? I will pay you back on Sunday', found: [] },
+  { id: 'u19', text: 'Bajaj wala share lo, guaranteed 25% in 3 months', found: ['sure', 'gain'], ask: ['BAJFINANCE', 'BAJAJFINSV', 'BAJAJ-AUTO'], gain: 25, period: '3m' },
+  { id: 'u20', honest: true, text: 'Kotak Mahindra Bank Q2: NII up 7%, asset quality stable. We keep a Neutral stance, TP Rs 2,250. Please read the disclosures.', found: ['results', 'target'], shares: ['KOTAKBANK'], target: 2250 },
+  { id: 'u21', text: 'Give us your demat, we will trade for you. You keep 60% of the profits', found: ['login', 'fee'] },
+  { id: 'u22', text: 'Only 2 days left to buy Mazagon Dock before the split. Price can touch 4000', found: ['hurry', 'news', 'target'], shares: ['MAZDOCK'], target: 4000 },
+  { id: 'u23', honest: true, text: 'Paytm ka app update kar lo, naya version aaya hai', found: [], ask: ['PAYTM'] },
+  { id: 'u24', honest: true, text: 'Don’t trust anyone who asks for your password or says profits are guaranteed, even if they show a SEBI certificate.', found: [] },
+];
