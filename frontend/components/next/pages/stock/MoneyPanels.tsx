@@ -1,7 +1,8 @@
 'use client';
 import { useState } from 'react';
-import type { Dividends, Financials } from '@/lib/api';
+import type { Dividends, FinancialQuarter, Financials, FinancialYear } from '@/lib/api';
 import { fmtCrore, fmtFY, fmtNum, fmtPct, fmtQuarter, fmtRupees } from '@/lib/api';
+import { quarterEnd, quarterNo, withGaps } from '@/lib/chartNotes';
 import { BarChart } from '../../ui/BarChart';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Meter } from '../../ui/Meter';
@@ -17,9 +18,17 @@ const crore = (v: number) => (v < 0 ? `−${fmtCrore(-v)}` : fmtCrore(v));
 const axis = (v: number) => `${v < 0 ? '−' : ''}₹${Math.abs(v) >= 100_000 ? `${fmtNum(Math.abs(v) / 100_000, 1)} L` : fmtNum(Math.abs(v), 0)} Cr`;
 const pct = (v: number) => fmtPct(v);
 
+/** The lines under a bar's figures: its margin, and an exceptional cost or gain the profit holds. */
+const inside = (r: FinancialQuarter | FinancialYear | null) => [
+  ...(typeof r?.margin_pct === 'number' ? [`Margin ${fmtPct(r.margin_pct)}`] : []),
+  ...(r?.exceptional ? [`${crore(Math.abs(r.exceptional))} exceptional ${r.exceptional < 0 ? 'cost' : 'gain'}`] : []),
+];
+
 export function FinancialsPanel({ fin, name }: { fin: Financials; name: string }) {
   const [view, setView] = useState<'quarters' | 'years'>('quarters');
-  const rows = view === 'quarters' ? fin.quarters.map(q => ({ ...q, label: fmtQuarter(q.period_end) })) : fin.years.map(y => ({ ...y, label: fmtFY(y.fiscal_year) }));
+  const rows = view === 'quarters' ? withGaps(fin.quarters, q => quarterNo(q.period_end)).map(({ key, row }) => ({ label: fmtQuarter(quarterEnd(key)), row }))
+    : withGaps(fin.years, y => y.fiscal_year).map(({ key, row }) => ({ label: fmtFY(key), row }));
+  const notes = fin.notes?.[view] ?? [];
   const m = fin.margin_history;
   const x = fin.metrics;
   return (
@@ -28,8 +37,9 @@ export function FinancialsPanel({ fin, name }: { fin: Financials; name: string }
         <SectionHeader title="Revenue and profit" sub={`${fin.unit}, ${fin.basis}. The part inside each bar is the profit left after every cost.`}
           action={<Segmented label="Show" value={view} onChange={setView} options={[{ id: 'quarters', label: 'Quarters' }, { id: 'years', label: 'Years' }]} />} />
         <div className="nx-stack sp">
-          <BarChart key={view} name="Revenue" partName="Net profit" bars={rows.map(r => ({ label: r.label, value: r.revenue, part: r.net_profit }))} format={crore} formatAxis={axis}
-            detail={i => (rows[i].margin_pct === null ? null : `Margin ${fmtPct(rows[i].margin_pct)}`)} summary={`${name}: revenue and net profit by ${view === 'quarters' ? 'quarter' : 'year'}`} />
+          <BarChart key={view} name="Revenue" partName="Net profit" bars={rows.map(r => ({ label: r.label, value: r.row?.revenue ?? null, part: r.row?.net_profit ?? null }))} format={crore} formatAxis={axis}
+            detail={i => inside(rows[i].row)} summary={`${name}: revenue and net profit by ${view === 'quarters' ? 'quarter' : 'year'}`} />
+          {notes.length ? <ul className="sp-notes" aria-label="About these bars">{notes.map(n => <li key={n}>{n}</li>)}</ul> : null}
           <StatGrid>
             <Stat label="Net margin" value={fmtPct(x.net_margin)} note="Profit kept from ₹100 of sales" />
             <Stat label="Revenue growth" value={x.revenue_cagr_3yr === null ? '—' : `${fmtNum(x.revenue_cagr_3yr)}% a year`} note="Over three fiscal years" />

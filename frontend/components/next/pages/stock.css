@@ -12,6 +12,7 @@
   .sp-price { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--nx-3); margin-bottom: var(--nx-4); }
   .sp-price-now { font-size: var(--nx-t-3xl); font-weight: 600; line-height: 1.1; }
   .sp-price-move { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--nx-3); margin-top: var(--nx-1); }
+  .sp-notes { display: grid; gap: var(--nx-2); max-width: 72ch; margin: 0; padding: 0; list-style: none; font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
   .sp-chart { transition: opacity var(--nx-fast); &[aria-busy="true"] { opacity: .55; } }
   .sp-range { margin-top: var(--nx-1); padding-top: var(--nx-3); border-top: 1px solid var(--nx-line); p { margin-bottom: var(--nx-3); font-size: var(--nx-t-sm); color: var(--nx-ink-2); } }
   .sp-score { display: flex; align-items: baseline; gap: var(--nx-2); margin: 0 0 var(--nx-3); strong { font-size: var(--nx-t-3xl); line-height: 1; } span { color: var(--nx-ink-3); } .nx-badge { margin-left: auto; align-self: center; } }

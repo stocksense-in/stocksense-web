@@ -13,10 +13,12 @@ const TOP = 10, BOTTOM = 26;
  * Lines over time on one axis. Point, drag or use the arrow keys to read any date; `summary` says in
  * words what the line shows. A missing value leaves a gap, unless the series is `sparse`. Up to four series.
  */
-export function LineChart({ x, series, format, formatAxis = format, formatX, summary, height = 260, reference, band, axisLabels = 4 }: {
+export function LineChart({ x, series, format, formatAxis = format, formatX, summary, height = 260, reference, band, marks = [], axisLabels = 4 }: {
   x: (string | number)[]; series: Series[]; format: (v: number) => string; formatAxis?: (v: number) => string;
   formatX: (v: string | number, place: 'axis' | 'tip') => string; summary: string; height?: number;
   reference?: { value: number; label: string }; band?: Band; axisLabels?: number;
+  /** Points of the first series where something happened, each a ring on the line; its words show when you point near it. */
+  marks?: { at: number; label: string }[];
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640);
@@ -64,7 +66,8 @@ export function LineChart({ x, series, format, formatAxis = format, formatX, sum
     const gap = (from: number) => Math.min(...series.flatMap(s => s.values.slice(from, from + reach)).map(v => (typeof v === 'number' ? Math.abs(g.py(v) - y) : Infinity)));
     return gap(n - reach) > gap(0);
   })() : false;
-  const readout = at === null ? '' : `${formatX(x[at], 'tip')}: ${series.filter(s => !s.sparse || typeof s.values[at] === 'number').map(s => `${series.length > 1 || band ? `${s.label} ` : ''}${typeof s.values[at] === 'number' ? format(s.values[at]) : 'no figure'}`).concat(band ? `${band.label} ${format(band.low[at])} to ${format(band.high[at])}` : []).join(', ')}`;
+  const near = at === null ? null : marks.reduce<{ at: number; label: string } | null>((a, m) => (Math.abs(g.px(m.at) - g.px(at)) <= 6 && (!a || Math.abs(m.at - at) < Math.abs(a.at - at)) ? m : a), null);
+  const readout = at === null ? '' : `${formatX(x[at], 'tip')}: ${series.filter(s => !s.sparse || typeof s.values[at] === 'number').map(s => `${series.length > 1 || band ? `${s.label} ` : ''}${typeof s.values[at] === 'number' ? format(s.values[at]) : 'no figure'}`).concat(band ? `${band.label} ${format(band.low[at])} to ${format(band.high[at])}` : []).concat(near ? near.label : []).join(', ')}`;
   const tipLeft = at !== null && g.px(at) > (width - g.right) / 2;
 
   return (
@@ -85,6 +88,7 @@ export function LineChart({ x, series, format, formatAxis = format, formatX, sum
           {g.paths.map((d, i) => <path key={series[i].label} className="nx-chart-line" d={d} style={{ stroke: color(i) }} />)}
           {reference ? <text className="nx-chart-reflabel" x={refRight ? width - g.right - 4 : 4} textAnchor={refRight ? 'end' : 'start'} y={g.py(reference.value) - 7}>{reference.label}</text> : null}
           {at !== null ? <line className="nx-chart-cross" x1={g.px(at)} x2={g.px(at)} y1={TOP} y2={height - BOTTOM} /> : null}
+          {marks.map(m => { const v = series[0].values[m.at]; return typeof v === 'number' ? <circle key={m.at} className="nx-chart-mark" cx={g.px(m.at)} cy={g.py(v)} r="5" /> : null; })}
           {series.map((s, i) => (s.sparse ? s.values.map((v, k) => (typeof v === 'number' ? <circle key={k} className="nx-chart-dot" cx={g.px(k)} cy={g.py(v)} r={k === at ? 6 : 4} style={{ fill: color(i) }} /> : null)) : null))}
           {series.map((s, i) => {
             if (s.sparse) return null;
@@ -97,6 +101,7 @@ export function LineChart({ x, series, format, formatAxis = format, formatX, sum
             {series.map((s, i) => s.sparse && typeof s.values[at] !== 'number' ? null : <div key={s.label}>{series.length > 1 || band ? <i style={{ background: color(i) }} /> : null}<b>{typeof s.values[at] === 'number' ? format(s.values[at]) : 'No figure'}</b>{series.length > 1 || band ? <span>{s.label}</span> : null}</div>)}
             {band ? <div><i data-band /><b>{format(band.low[at])} to {format(band.high[at])}</b></div> : null}
             <div><span>{formatX(x[at], 'tip')}</span></div>
+            {near ? <div className="nx-chart-tip-mark"><span>{near.label}</span></div> : null}
           </div>
         ) : null}
         <span id={hint} className="nx-sr">Use the left and right arrow keys to read each point.</span>
