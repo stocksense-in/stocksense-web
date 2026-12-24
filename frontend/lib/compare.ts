@@ -44,31 +44,17 @@ export interface Side {
 
 type SideStock = Pick<StockOut, 'symbol' | 'name' | 'sector' | 'sector_label' | 'market_cap' | 'margin' | 'roe' | 'de' | 'pe' | 'cagr' | 'promoter'>;
 
-/** Yearly sales growth over three years from the filed results, in rupees; the ready-made figure when a year is missing. */
+/** Yearly sales growth over three years: the figure the score uses, on every page, with the years it covers where the filed results show them. */
 export function growthOf(fin: Pick<Financials, 'years'> | null, cagr: number | null): Growth | null {
+  if (cagr == null) return null;
   const years = (fin?.years ?? []).filter(y => y.revenue != null).sort((a, b) => a.fiscal_year - b.fiscal_year);
   const last = years[years.length - 1];
   const first = last && years.find(y => y.fiscal_year === last.fiscal_year - 3);
   if (first && (first.revenue as number) > 0 && (last.revenue as number) > 0) {
-    return { pct: (((last.revenue as number) / (first.revenue as number)) ** (1 / 3) - 1) * 100, from: first.fiscal_year, to: last.fiscal_year };
+    const filed = (((last.revenue as number) / (first.revenue as number)) ** (1 / 3) - 1) * 100;
+    if (Math.abs(filed - cagr) < 0.6) return { pct: cagr, from: first.fiscal_year, to: last.fiscal_year };
   }
-  return cagr == null ? null : { pct: cagr, from: null, to: null };
-}
-
-/** The company's own filing, where it says something clearly different from the ready-made figure still inside the score.
- *  The rest of the site shows the filed one, so without this a page contradicts itself. */
-export function filedInstead(metric: string, value: number | null, fin: Pick<Financials, 'years'> | null | undefined, holders: Pick<Holders, 'quarters'> | null | undefined): string | null {
-  if (value == null) return null;
-  const say = (what: string) => `${what} The score still uses ${value.toFixed(1)}%, a ready-made figure from a data service.`;
-  if (metric === 'cagr') {
-    const g = growthOf(fin ?? null, null);
-    return g && Math.abs(g.pct - value) >= 2 ? say(`The results it filed say ${g.pct.toFixed(1)}% a year, from FY${String(g.from).slice(-2)} to FY${String(g.to).slice(-2)}.`) : null;
-  }
-  if (metric === 'promoter') {
-    const held = [...(holders?.quarters ?? [])].sort((a, b) => b.quarter_end.localeCompare(a.quarter_end))[0]?.promoter_pct;
-    return held && Math.abs(held - value) >= 1 ? say(`Its latest shareholding filing says ${held.toFixed(1)}%.`) : null; // none at all has its own note
-  }
-  return null;
+  return { pct: cagr, from: null, to: null };
 }
 
 export function sideOf(i: { stock: SideStock; score: Pick<ScoreDetail, 'breakdown'>; fin: Pick<Financials, 'years'> | null; holders: Pick<Holders, 'quarters' | 'pledge'> | null; lender: boolean; /** ODD in lib/profile.ts */ oddFrom: { roe: number; cagr: number; margin: number } }): Side {

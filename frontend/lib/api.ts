@@ -71,6 +71,7 @@ export interface ScorePart {
   market_note: string | null;
   history_note: string | null;
   guardrail: string | null;
+  source_note?: string | null; // the company's own filings or Yahoo Finance
 }
 
 export interface ScoreDetail {
@@ -79,6 +80,8 @@ export interface ScoreDetail {
   coverage: number;
   missing: string[];
   coverage_note: string | null;
+  /** Why a missing measure has no figure, by its label. Missing from an older API. */
+  missing_notes?: Record<string, string>;
   not_applicable?: string[];
   stage: string | null;
   stage_text: string | null;

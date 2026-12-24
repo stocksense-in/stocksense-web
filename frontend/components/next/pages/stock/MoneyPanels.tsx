@@ -32,18 +32,18 @@ export function FinancialsPanel({ fin, name }: { fin: Financials; name: string }
             detail={i => (rows[i].margin_pct === null ? null : `Margin ${fmtPct(rows[i].margin_pct)}`)} summary={`${name}: revenue and net profit by ${view === 'quarters' ? 'quarter' : 'year'}`} />
           <StatGrid>
             <Stat label="Net margin" value={fmtPct(x.net_margin)} note="Profit kept from ₹100 of sales" />
-            <Stat label="Revenue growth" value={x.revenue_cagr_3yr === null ? '—' : `${fmtNum(x.revenue_cagr_3yr)}% a year`} note="Over three years" />
+            <Stat label="Revenue growth" value={x.revenue_cagr_3yr === null ? '—' : `${fmtNum(x.revenue_cagr_3yr)}% a year`} note="Over three fiscal years" />
             <Stat label="Return on equity" value={fmtPct(x.roe)} note="Profit on shareholders’ money" />
             <Stat label="Debt to equity" value={x.debt_equity === null ? '—' : `${fmtNum(x.debt_equity, 2)}×`} note="Borrowed against owned" />
           </StatGrid>
-          <p className="nx-note">From the company’s own filings ({fin.source}), figures to {fmtQuarter(x.as_of)}. Revenue means {fin.revenue_means}.</p>
+          <p className="nx-note">From the company’s own filings ({fin.source}), figures to {fmtQuarter(x.as_of)}. Revenue means {fin.revenue_means}. The four figures above are the ones in the score; its tab says where each comes from.</p>
         </div>
       </Card>
       {m ? (
         <Card>
           <SectionHeader title="Margin against its own past" sub={`${fmtPct(m.now)} over the last twelve months, higher than in ${m.percentile}% of quarters since ${fmtQuarter(m.since)}.`} />
           {m.high > m.low ? <Meter label="Net margin" value={m.now} min={m.low} max={m.high} mid={m.median} format={pct} ends={[`Lowest ${fmtPct(m.low)}`, `Highest ${fmtPct(m.high)}`]} /> : null}
-          <p className="nx-note">The small tick is the median, {fmtPct(m.median)}. Near its low, costs may be rising or prices under pressure; near its high, business is as profitable as it has been.{m.includes_excise ? ' Earlier years count excise duty as revenue, which makes those margins look lower.' : ''}</p>
+          <p className="nx-note">The small tick is the median, {fmtPct(m.median)}. Near its low, costs may be rising or prices under pressure; near its high, business is as profitable as it has been.{m.includes_excise ? ' Earlier years count excise duty as revenue, which makes those margins look lower.' : ''}{x.net_margin !== null && m.now !== null && Math.abs(m.now - x.net_margin) > 1 ? ' This card counts all the profit filed, one-off gains and duty included, so its latest margin differs from the one above.' : ''}</p>
         </Card>
       ) : null}
       {fin.reactions.length ? (
