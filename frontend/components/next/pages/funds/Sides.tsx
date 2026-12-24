@@ -14,7 +14,7 @@ import { ErrorState, Loading, Skeleton } from '../../ui/State';
 import { type Column, Table } from '../../ui/Table';
 import { Segmented } from '../../ui/Tabs';
 import { Picker } from '../checkup/Picker';
-import { KIND_NAMES, minus } from './shared';
+import { minus } from './shared';
 import '../checkup.css'; // the search box's list
 import '../compare.css'; // the chosen ones, as on the page that compares companies
 
@@ -95,6 +95,7 @@ function Beside({ funds }: { funds: FundDetail[] }) {
     { key: 'fall', label: 'Worst fall', num: true, cell: r => (r.s.fall < -0.05 ? <>{figure(r.s.fall, r.s.fall > -1 ? 1 : 0)}<small>{month(r.s.fallFrom)} to {month(r.s.fallTo)}</small></> : 'None') },
     { key: 'swing', label: 'Swings a year', num: true, cell: r => figure(r.s.swing) },
     ...(three ? [{ key: 'three', label: 'Any 3 years', num: true, cell: (r: Row) => <>{figure(r.s.low3)} to {figure(r.s.high3)}<small>a year</small></> }] : []),
+    { key: 'min', label: 'One-time minimum', num: true, cell: r => (r.f.min_investment === null ? 'Not known' : rupees(r.f.min_investment)) },
   ];
   const pairs = funds.flatMap((a, i) => funds.slice(i + 1).map((b, k) => ({ a, b, r: inStep(everything.values[i], everything.values[i + 1 + k]) })));
   return (
@@ -103,7 +104,7 @@ function Beside({ funds }: { funds: FundDetail[] }) {
         <SectionHeader id="fs-same" title="Over the same dates" sub={`${rupees(START)} in each on ${fmtDate(t.dates[0])}, up to ${fmtDate(t.dates[t.dates.length - 1])}.`}
           action={<Segmented label="How far back" value={range} onChange={setRange} options={RANGES.map(r => ({ id: r.key, label: r.label, name: r.years ? `${r.years} ${r.years === 1 ? 'year' : 'years'}` : 'Every date they share' }))} />} />
         {kinds.length > 1 ? <p className="fs-fair">{broad.length > 1
-          ? `These are different kinds of fund (${broad.map(k => KIND_NAMES[k].what.toLowerCase()).join('; ')}). The one that earned more also took a different risk, so the figures say what each did, not which to choose.`
+          ? `These are different kinds of fund: ${kinds.join(', ')}. The one that earned more also took a different risk, so the figures say what each did, not which to choose.`
           : `These funds have different jobs: ${kinds.join(', ')}. Read the return and the worst fall together.`}</p> : null}
         {!t.whole ? <p className="fs-fair">They share only {t.years < 1 ? 'months' : `${t.years.toFixed(1)} years`}, because {newest.name} is the newest here. {t.years < 5 ? 'That is short for judging a fund.' : ''}</p> : null}
         <LineChart x={t.dates} series={series} height={300} format={rupees} formatAxis={v => fmtRupees(v, 0)} reference={{ value: START, label: 'Put in' }}
@@ -123,7 +124,7 @@ function Beside({ funds }: { funds: FundDetail[] }) {
         <Disclosure summary="How this works">
           <p>Every figure uses only the dates all of these funds have, so an older fund gets no credit, and no blame, for years the others weren’t there. Figures on a fund’s own page use its own dates and can differ.</p>
           <p>Swings a year is how far the value usually moves in a year, up or down. Any 3 years is the lowest and highest return a year over every three-year stretch inside these dates.</p>
-          <p>Values are from AMFI, for the direct plan with the growth option, after the fund’s cost. We don’t have yearly costs yet, so they aren’t compared here.</p>
+          <p>Values are from AMFI, for the direct plan with the growth option, after the fund’s cost. We don’t have yearly costs yet, so they aren’t compared here. The minimum is AMFI’s, for a one-time purchase; a SIP can often start lower.</p>
         </Disclosure>
       </Card>
     </>

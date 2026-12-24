@@ -32,11 +32,12 @@ function share(title: string) {
   else navigator.clipboard?.writeText(url).then(() => toast('Link copied'), () => toast('Copy the address bar to share this page'));
 }
 
-/** A fund by code. The API says "not found" and "not working" the same way, so ask it something else to tell. */
+/** A fund by code. The API says "not found" and "not working" the same way, so search for the code to tell: an answer the
+ *  browser kept from earlier, such as the list of kinds, would hide that the API is down. */
 async function loadFund(code: number, signal: AbortSignal): Promise<FundDetail | 'unknown' | null> {
   const f = await api.mfFund(code, signal);
   if (f || signal.aborted) return f;
-  return (await api.mfCategories(signal)) ? 'unknown' : null;
+  return (await api.mfFunds({ q: String(code), limit: 1 }, signal)) ? 'unknown' : null;
 }
 
 export function FundsPage() {

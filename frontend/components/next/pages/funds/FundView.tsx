@@ -78,7 +78,7 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
             <SectionHeader title="Facts" />
             <Facts items={[
               { label: 'Age', value: `${fmtAge(f.age_years)}${f.launched ? `, since ${fmtDate(f.launched)}` : ''}` },
-              { label: 'Smallest first amount', value: f.min_investment != null ? fmtRupees(f.min_investment, 0) : 'Not reported' },
+              { label: 'Smallest one-time purchase', value: f.min_investment != null ? fmtRupees(f.min_investment, 0) : 'Not reported' },
               { label: <>Yearly cost <InfoTip term="Yearly cost">{f.expense_ratio == null ? 'We don’t have this fund’s yearly cost yet. The returns here are after it.' : 'What the fund takes each year, a little every day. The returns here are after it.'} Also called the expense ratio.</InfoTip></>,
                 value: f.expense_ratio != null ? `${pct(f.expense_ratio, 2)} a year` : 'Not reported' },
               { label: 'Kind', value: f.category },
