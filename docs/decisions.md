@@ -431,3 +431,13 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   buying points in the score, which one study over nine mostly good years doesn't justify.
 - **To revisit:** once a full market fall is in the period.
 - **Undo:** `INSIDER_DAYS` and `insider_note` in `backend/stocksense/events.py`.
+
+### 42. How a public StockSense would run: one small server behind a CDN, its data files from a GitHub release
+- **Chosen:** (a) the evening's data files go up as one 8 MB zip on a GitHub release that is overwritten each day, and a deployed API fetches it when it changes (`backend/stocksense/published.py`).
+  Free, no new account, no keys on the server, and the history of the code doesn't grow. It is built and switched off. (b) One API process with old data served while new data loads, and a CDN in front:
+  nothing new to run. (c) Any website may read the API's answers in a browser, because a CDN keeps one copy for everybody and there is nothing private in them; uploads stay limited to our own site.
+  (d) `/health` says `degraded` when a data file is older than it should be, so stale data is noticed by a monitor and not by a visitor.
+- **Other options:** for (a), a data branch (the same cost, but every day's 40 MB stays in the repository until it is cleaned), Cloudflare R2 (free at this size, needs an account with a card), Supabase Storage
+  (free at this size, but shares its 5 GB of monthly traffic and its outages with the database), or a new deploy every evening. For (b), Redis or several servers, not needed for a few thousand visitors a day.
+- **To revisit:** when accounts open (answers would no longer be the same for everybody), or if a prospectus takes longer than 90 seconds on the chosen host.
+- **Undo:** leave `STOCKSENSE_PUBLISH_DATA` and `STOCKSENSE_DATA_URL` empty; the rest is `backend/stocksense/api/edge.py`.
