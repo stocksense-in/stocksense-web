@@ -111,11 +111,11 @@ export function PaperTradingPage() {
         {offline ? <Card><ErrorState title="Prices aren’t loading" onRetry={again}>{p ? 'So share orders and safety sales are paused. Your portfolio is saved.' : 'You can place a practice order once they’re back.'}</ErrorState></Card> : null}
         {p ? (
           <>
+            <DueNotes p={p} readings={readings} onNote={setNoteOf} />
             <div className="pt-top">
               <Total p={p} prices={prices} waiting={waiting} history={history} />
               <Habits p={p} prices={prices} />
             </div>
-            <DueNotes p={p} readings={readings} onNote={setNoteOf} />
             <Holdings p={p} quotes={quotes} offline={offline} readings={readings} onNote={setNoteOf} onOrder={(side, symbol) => setDraft(newDraft(side, symbol))} onFund={(side, code) => setFundDraft(newFundDraft(side, code))} onBuy={buyMore} />
             <PracticeTaxYear p={p} prices={prices} waiting={waiting} />
             <Card>
