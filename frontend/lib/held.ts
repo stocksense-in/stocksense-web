@@ -66,6 +66,7 @@ export interface Ahead { ahead: number; of: number }
 
 export const LENGTHS = [1, 3, 5, 7];
 const SLACK = 10;           // days a week-end may miss the exact date by
+const LEVEL = 0.25;         // points a year that make two stretches as good as level
 const SETTLED = 12;         // payments before a SIP's low counts: before that a few rupees swing it
 
 /** The lengths a fund's history can speak to: at least a year of different starting dates. */
@@ -151,11 +152,19 @@ export function held(points: NavPoint[], how: How, years: number, average?: Besi
     return both.length ? { ahead: both.filter(s => s.yearly > s[key]!).length, of: both.length } : null;
   };
   return {
-    how, years, list, worst: ranked[0], middle: ranked[ranked.length >> 1], best: ranked[ranked.length - 1],
+    how, years, list, worst: ranked[0], middle: middleOf(ranked), best: ranked[ranked.length - 1],
     lost: list.filter(s => s.worth < 1).length, lowest: list.reduce((a, b) => (b.low < a.low ? b : a)),
     average: against('average'), nifty: against('nifty'),
-    separate: Math.max(1, Math.floor((at(points[points.length - 1].date) - at(points[0].date)) / YEAR / years)),
+    separate: Math.max(1, Math.floor((at(points[points.length - 1].date) - at(points[0].date)) / YEAR / years + 0.05)),
   };
+}
+
+/** The middle of the ranked stretches, or one all but level with it that has something to stand beside. */
+function middleOf(ranked: Stretch[]): Stretch {
+  const mid = ranked[ranked.length >> 1];
+  if (mid.average !== null) return mid;
+  const near = ranked.filter(s => s.average !== null && Math.abs(s.yearly - mid.yearly) <= LEVEL).sort((a, b) => Math.abs(a.yearly - mid.yearly) - Math.abs(b.yearly - mid.yearly));
+  return near[0] ?? mid;
 }
 
 /** "all 262", "none of the 262", "3 of the 262". */

@@ -492,7 +492,7 @@ export function categoryNote(category: string): string | null {
 export const usualYears = (kind: Kind): number => ({ equity: 5, hybrid: 3, debt: 1, other: 3 })[kind];
 
 /** The similar funds in a sentence: "Flexi Cap funds", "NIFTY 50 index funds", "gold funds". */
-export function similarName(a: Pick<AverageFund, 'by' | 'name'>): string {
+export function similarName(a: { by: AverageFund['by']; name: string }): string {
   if (a.by === 'category') return /funds?$/i.test(a.name) ? a.name : `${a.name} funds`;
   return a.name === 'Gold' || a.name === 'Silver' ? `${a.name.toLowerCase()} funds` : `${a.name} index funds`;
 }
