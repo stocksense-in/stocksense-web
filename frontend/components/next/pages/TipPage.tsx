@@ -23,8 +23,8 @@ export function TipPage() {
   const symbol = tipSymbol(useSearchParams());
   const { got, retry } = useTip(symbol);
   const [tip, setTip] = useState<Tip>(NO_TIP);
-  // A target belongs to one share, so it goes when the share changes. The rest of the message stays.
-  const pick = (s: string | null) => { setTip(t => ({ ...t, target: null, unlisted: false })); window.history.pushState(null, '', tipHref(s ?? undefined)); };
+  // A target belongs to one share, so it goes when the share changes, but not when the first one is chosen after it.
+  const pick = (s: string | null) => { setTip(t => ({ ...t, target: symbol ? null : t.target, unlisted: false })); window.history.pushState(null, '', tipHref(s ?? undefined)); };
   const share = () => {
     const manual = () => toast('Copy the address bar to share this page');
     if (!navigator.clipboard) return manual();
