@@ -73,6 +73,14 @@ test('one lesson, for the gap that matters most, and none without a gap', () => 
   for (const l of ['tips', 'mistakes', 'reading', 'selling', 'sizing']) assert.ok(lessonById(l), l);
 });
 
+test('deciding when to sell after buying isn’t counted as part of the buy', () => {
+  const said = (n: BuyNote) => look(n, spell(5)).decision[1];
+  const ends = { sellIf: ['gone' as const] };
+  assert.equal(said(note(['debt'], { debt: 'yes' }, ends)).ok, true);
+  assert.equal(said(note(['debt'], { debt: 'yes' }, { ...ends, sellAt: '2026-12-20T06:00:00.000Z' })).ok, null);
+  assert.equal(said(note(['debt'], { debt: 'yes' })).ok, false);
+});
+
 test('a sale is told apart from the buy, and from what it made', () => {
   const n = note(['debt'], { debt: 'yes' }, { sellIf: ['limit'] });
   const sale = (more: object) => look(n, spell(-9, 0, { to: '2026-11-13' }), { sale: { why: null, planned: false, safety: false, stood: { debt: 'holds' }, ...more } }).sale;

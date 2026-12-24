@@ -7,7 +7,7 @@ import { debtCheck, priceCheck, promoterCheck } from './checklist.ts';
 import { addStock, emptyHoldings, importPaper, parse as parseHoldings, setNote as setHoldingNote } from './checkup.ts';
 import { growthOf } from './compare.ts';
 import {
-  due, EMPTY_NOTE, LINES, lookedAgain, makeNote, notSo, noteStatus, offered, ownRecord, readNote, reading, reasonWords, review, saleOptions, withWhy, writtenWhen,
+  addSellIf, due, EMPTY_NOTE, LINES, lookedAgain, makeNote, notSo, noteStatus, offered, ownRecord, readNote, reading, reasonWords, review, saleOptions, withWhy, writtenWhen,
   type BuyNote, type ReasonId, type SellId,
 } from './notes.ts';
 import { applyStops, buy, newPortfolio, parse, sell, setNote, type Portfolio } from './paper.ts';
@@ -156,6 +156,13 @@ test('it is time to look again after new results, after a first month, and then 
   assert.equal(due(seen, '2026-09-30', after(100)), null);
   assert.equal(due(seen, '2026-12-31', after(100)), 'results');
   assert.equal(due(n, null, after(20)), null);
+});
+
+test('what would make them sell can be added without touching the reasons or their figures', () => {
+  const n = noted(['debt']), more = addSellIf(n, { sellIf: ['gone'], sellWords: '' }, after(40))!;
+  assert.deepEqual([more.at, more.then, more.reasons, more.sellIf, more.sellAt], [n.at, n.then, n.reasons, ['gone'], after(40).toISOString()]);
+  assert.deepEqual(readNote(JSON.parse(JSON.stringify(more))), more);
+  assert.equal(addSellIf(n, { sellIf: [], sellWords: '  ' }, after(40)), null);
 });
 
 test('what has been filed since is said, whatever the reason was', () => {
