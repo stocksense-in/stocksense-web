@@ -540,3 +540,28 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** we can only judge reasons that a figure speaks to; for the person's own words the page asks instead. The size is of the starting money, not of the portfolio on that day. Dividends are left out on both sides. A
   portfolio that has dropped its oldest trades (over 500) can't be compared. Funds have no notes. What I own shows the note without the look back, because it doesn't know the days someone bought.
 - **Undo:** take `LookBack` out of `PaperTradingPage.tsx` and `OrderSheet.tsx`. `sellAt` and `stood` are optional in saved data, and nothing else reads them.
+
+### 51. A followed goal is looked after for years: a yearly look, new money before selling, and calm after a fall
+- **What was wrong,** using it as someone with a house in five years and a retirement in 25, who comes back later:
+  - Two years on, after shares fell 25%, the house goal said all of it was now out of shares. It didn't say that about a third might still be there, or how to move it.
+  - The retirement goal, 23 years away, met the same fall with "Behind the plan" and three ways to pay more.
+  - "Aim for less" offered ₹21,49,000 to someone who had typed ₹20,00,000, without saying that the same home costs ₹22,47,000 by now. No way to close a gap could be taken, and none had its cost.
+  - Where a goal leads was one number. In the last month, ₹1.3 lakh short was "On course". Nothing asked about a raise, or came back after a year.
+- **Chosen:**
+  - **A yearly look** with two questions, what it costs today and what they can put in a month. It shows the range that leads to. Leaving both as they are is a fine answer.
+  - **A range everywhere,** from returns 2% a year lower up to the planning rates, set against the cost. The page says that a bad stretch can do worse.
+  - **Each way to close a gap has its cost in rupees** and can be tried. An amount a month of one's own is kept.
+  - **After a big fall,** a goal with years left is told that nothing has to be done today. One near its step out of shares is shown the real choice: move in parts, move the date, or take the bet.
+  - **Drift:** new money to the short side for as many months as it takes, up to a year. Selling comes after that, with the most it could cost in tax and exit load.
+  - **Steps out of shares in parts:** the planner's own steps, days and mixes stay. New money goes to bonds for the year before; the rest moves in up to four parts, or three monthly ones once the step has passed.
+- **The part in shares is asked for,** optional, with an update. Without it, the page goes by the plan around a step, and says so.
+- **Changing a plan keeps its own risk** unless they switch to the profile's. It used to take the profile's without saying, which could move a five-year goal from 35% to 50% in shares.
+- **Also fixed:** a plan changed on the day of an update asked for that day's payment twice, so "Put in more" and the changed plan gave different amounts.
+- **Not changed, but worth a look:**
+  - The low end is close to the high one for money in shares. Of 142 three-year SIPs in the NIFTY 50 since 2012, 30% returned under 9% a year, the low end's rate, before dividends of about 1.3%. A tenth were
+    under 3.4%. Over ten years 1 in 58 was under 9%. The middle result was 12 to 13%, so 11% before fund costs isn't out of line.
+  - A retirement goal is out of shares three years before the date, as if all of it were needed that day. The planner has no idea of spending a sum over 25 years.
+- **Other options:** move the mix by selling each year, which costs tax for little; a sliding mix without steps, which changes every plan already saved; or a yearly rise built into the plan, which asks people to promise a raise.
+- **Limits:** the most tax assumes that all of the goal's gain is in what is sold, because we don't know each purchase. Exit load is taken as the common 1% within a year. Neither is in the figures of the plan. The page can't remind anyone who
+  doesn't open it.
+- **Undo:** the sections are in `goals/Care.tsx` and `goals/YearlyLook.tsx`, their sums in `lib/goalMix.ts`. `shares` and `looked` in a saved goal are optional, and older code ignores them.

@@ -19,7 +19,7 @@ export function DoItSteps({ mode, children }: { mode: Mode; children: ReactNode 
       <li>Choose the <strong>direct</strong> plan of each fund: same fund, lower cost.</li>
       <li>{mode === 'monthly' ? 'Set the SIP for just after payday.' : 'If a fall would worry you, spread it over 6–12 months.'}</li>
       <li>{children}</li>
-      <li>Look again once a year. If one part has grown far ahead, move some back to this split.</li>
+      <li>Look again once a year. If one part has grown far ahead, put new money into the others before selling any.</li>
     </ol>
   );
 }
