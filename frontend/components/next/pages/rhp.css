@@ -31,7 +31,6 @@
     a { display: block; font-weight: 500; &:hover { text-decoration: underline; text-underline-offset: 3px; } }
     small { font-size: var(--nx-t-xs); color: var(--nx-ink-3); }
   }
-  .rp-warning { scroll-margin-top: 140px; }
   .rp-warning, .rp-minor li {
     h3 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nx-1) var(--nx-2); margin-bottom: var(--nx-1); font-size: var(--nx-t-md); color: var(--nx-ink); }
     p { max-width: 68ch; }

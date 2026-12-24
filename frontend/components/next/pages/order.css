@@ -1,6 +1,5 @@
 /* Your first real order: the set-up, the broker's screen, the day, and the papers after it. */
 [data-ui="next"] {
-  #before-real { scroll-margin-top: calc(var(--nx-header) + var(--nx-4)); }
   .fo h2 { font-size: var(--nx-t-lg); overflow-wrap: anywhere; &:focus { outline: none; } }
   .fo-stack { --nx-gap: var(--nx-6); .nx-stack > .nx-sechead { margin-bottom: 0; } .nx-stack > .fo-next { margin-top: 0; } }
   .fo-steps {

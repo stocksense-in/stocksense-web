@@ -7,7 +7,7 @@
   .lm-metric {
     border-top: 1px solid var(--nx-line);
     &:first-child { border-top: 0; }
-    h2 { font-size: var(--nx-t-md); scroll-margin-top: calc(var(--nx-header) + var(--nx-4)); }
+    h2 { font-size: var(--nx-t-md); }
     h2 > button {
       display: flex; align-items: center; justify-content: space-between; gap: var(--nx-3); width: 100%; min-height: 64px; padding: var(--nx-3) var(--nx-5); font-weight: 600; line-height: 1.35;
       > svg { color: var(--nx-ink-3); transition: transform var(--nx-fast); }
