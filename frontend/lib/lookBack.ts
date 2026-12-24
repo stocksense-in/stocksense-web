@@ -158,7 +158,7 @@ function lessonFor(basis: Basis, n: BuyNote | null, big: boolean, stood: Stood |
   if (sale?.why === 'worried') return { id: 'mistakes', ask: 'On selling because a price fell:' };
   if (basis === 'tip') return { id: 'tips', ask: 'On telling research from a tip:' };
   if (basis === 'rising') return { id: 'mistakes', ask: 'On buying because a price has been rising:' };
-  if (big) return { id: 'sizing', ask: 'On how much to put in one company:' };
+  if (big) return { id: 'sizing', ask: 'On spreading your money:' };
   if (basis === 'untrue' || basis === 'part') return { id: 'reading', ask: 'On checking a reason before you buy:' };
   if (basis === 'none' || basis === 'late') return { id: 'selling', ask: 'On what to write down when you buy:' };
   if (!sale && count(stood, 'changed')) return { id: 'selling', ask: 'On what to do when a reason stops being true:' };
