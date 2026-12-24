@@ -965,6 +965,25 @@ class AverageFund(BaseModel):
     values: list[float | None] = Field(description="The index in the same weeks as `weekly`; null before it starts")
 
 
+class DirectoryCompany(BaseModel):
+    symbol: str
+    name: str | None
+    isin: str | None = Field(description="From NSE's list of companies; null for one that isn't in the copy we hold")
+
+
+class DirectoryFund(BaseModel):
+    code: int = Field(description="AMFI scheme code of the direct plan's growth option")
+    name: str
+    isin: str | None = Field(description="Of the direct plan's growth option")
+    regular: bool = Field(description="Whether its regular plan is known")
+    regular_isin: str | None
+
+
+class Directory(BaseModel):
+    companies: list[DirectoryCompany]
+    funds: list[DirectoryFund]
+
+
 class FundDetail(FundSummary):
     average: AverageFund | None = Field(None, description="The average fund of its kind; null for kinds that mix too much")
     nifty: AverageFund | None = Field(None, description="For share funds, the average index fund that copies the NIFTY 50")
