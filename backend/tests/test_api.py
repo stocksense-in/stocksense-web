@@ -28,7 +28,7 @@ def test_long_answers_are_compressed_for_browsers_that_ask(client):
     assert packed.headers["content-encoding"] == "gzip"
     assert "content-encoding" not in plain.headers
     assert packed.json() == plain.json()
-    assert "content-encoding" not in client.get("/health", headers={"Accept-Encoding": "gzip"}).headers
+    assert "content-encoding" not in client.get("/market/indices", headers={"Accept-Encoding": "gzip"}).headers
 
 
 def test_overview(client):

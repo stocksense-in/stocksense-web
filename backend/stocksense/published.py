@@ -39,7 +39,8 @@ MAX_BUNDLE_BYTES, MAX_FILE_BYTES = 60 * 1024 * 1024, 80 * 1024 * 1024
 
 DAILY, WEEKLY, SELDOM = 6, 16, None  # days a file may be old: a long weekend, a missed week, or it changes by hand
 FILES: dict[str, int | None] = {
-    "alerts.json": DAILY, "calendar.json": DAILY, "charts.json": DAILY, "events.json": DAILY, "insolvency.json": DAILY,
+    "alerts.json": DAILY, "calendar.json": DAILY, "charts.json": DAILY, "events.json": DAILY,
+    "extra_watch.json": DAILY, "insolvency.json": DAILY,
     "ipo_pipeline.json": DAILY, "mf.json": DAILY, "share_actions.json": DAILY, "trading.json": DAILY,
     "concalls.json": WEEKLY, "crash_replay.json": WEEKLY, "dividends.json": WEEKLY, "economy.json": WEEKLY,
     "financials.json": WEEKLY, "geo_analogues.json": WEEKLY, "holders.json": WEEKLY, "sip_history.json": WEEKLY,

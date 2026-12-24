@@ -76,7 +76,7 @@ Cost: none. About an hour.
 
 `backend/data/*.json` is rewritten every evening on the college PC only. The copies in the repository are old (company filings
 stop at 27 November), so an API deployed from it alone would serve old filings, fund returns and charts.
-The way out is built and switched off: the PC uploads all 23 files as one zip (8 MB) to a GitHub release, and the API fetches it
+The way out is built and switched off: the PC uploads all 24 files as one zip (8 MB) to a GitHub release, and the API fetches it
 when it changes. Tried here with a local server: 2 seconds, every file up to date.
 
 | Way | Cost | Why, or why not |
