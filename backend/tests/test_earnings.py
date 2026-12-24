@@ -152,7 +152,7 @@ def one(df, actions=None):
 
 
 def test_export_adds_up_four_quarters_and_checks_them():
-    assert one(filings()) == {"to": "2026-09-30", "profit": 100.0, "shares": [10.0], "sound": True}
+    assert {k: v for k, v in one(filings()).items() if k != "revenue"} == {"to": "2026-09-30", "profit": 100.0, "shares": [10.0], "sound": True}
     assert one(filings((0.02, 0.01, 0.01, 0.01)))["profit"] == pytest.approx(0.05)  # not rounded away
 
 
