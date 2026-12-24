@@ -57,7 +57,7 @@ export function FilingsPanel({ e, name }: { e: CompanyEvents; name: string }) {
         </Card>
         <Card>
           <SectionHeader title="Insiders’ own trades" sub="Promoters, directors and key managers buying or selling on the market." />
-          {!ins ? <p>None{e.insiders_until ? ` in the two years to ${day(e.insiders_until)}` : ''}.</p> : (
+          {!ins ? <p>None{e.insiders_until ? ` in the year to ${day(e.insiders_until)}` : ''}.</p> : (
             <>
               <Facts items={[{ label: `Bought, ${ins.buys} trade${ins.buys === 1 ? '' : 's'}`, value: fmtCrore(ins.bought_cr ?? 0) }, { label: `Sold, ${ins.sells} trade${ins.sells === 1 ? '' : 's'}`, value: fmtCrore(ins.sold_cr ?? 0) }]} />
               {e.insider_note ? <p>{e.insider_note}</p> : null}

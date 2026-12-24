@@ -72,7 +72,7 @@ export function EventsPanel({ e, name }: { e: CompanyEvents; name: string }) {
           <div className="ct">Insiders&apos; own trades</div>
           {!ins && (
             <p className="mc-plain">
-              No market purchases or sales by promoters, directors or key managers{e.insiders_until ? ` in the two years to ${month(e.insiders_until)}` : ''}.
+              No market purchases or sales by promoters, directors or key managers{e.insiders_until ? ` in the year to ${month(e.insiders_until)}` : ''}.
             </p>
           )}
           {ins && (

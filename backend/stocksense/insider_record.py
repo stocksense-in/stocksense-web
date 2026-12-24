@@ -20,7 +20,7 @@ Overlap    a year's holding every half year overlaps, so intervals resample runs
 "Helped" means: buyers did better on average, the 95% interval is above zero, and they were ahead on at least two
 dates in three. The opposite is "hurt". Anything else is "no clear difference".
 
-Also run   the site's two years of disclosures; at least ₹1 crore more bought than sold; a comparison within the
+Also run   the two years of disclosures the site showed then; at least ₹1 crore more bought than sold; a comparison within the
            same third by the past year's return as well, since insiders buy after falls; the middle share instead
            of the average; and shares insiders sold, the same way. None can become the headline.
 """
@@ -36,6 +36,7 @@ from .lake import Lake
 
 FIRST = pd.Timestamp("2016-12-31")
 KNOWN_DAYS = 365
+TWO_YEARS = 730  # what the site looked back over before this study
 FIFTHS, THIRDS = 5, 3
 CRORE = 1e7
 
@@ -69,7 +70,7 @@ def shares_on(p: T.Prices, day: pd.Timestamp, broke: set[str]) -> pd.DataFrame:
 
 TESTS = {  # name: (days of disclosures, which shares are picked, cells, middle share)
     "Insiders bought": (KNOWN_DAYS, lambda net: net > 0, ["fifth"], False),
-    "Also: the site's two years": (events.INSIDER_DAYS, lambda net: net > 0, ["fifth"], False),
+    "Also: the site's two years": (TWO_YEARS, lambda net: net > 0, ["fifth"], False),
     "Also: ₹1 crore or more": (KNOWN_DAYS, lambda net: net >= CRORE, ["fifth"], False),
     "Also: same past year too": (KNOWN_DAYS, lambda net: net > 0, ["fifth", "third"], False),
     "Also: the middle share": (KNOWN_DAYS, lambda net: net > 0, ["fifth"], True),

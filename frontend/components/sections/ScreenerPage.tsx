@@ -244,7 +244,7 @@ function Screener() {
         </div>
         <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', marginBottom: 16 }}>
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 11, color: 'var(--cream-dim)', cursor: 'pointer' }}
-            title="Promoters and directors bought more of their own company's shares on the market than they sold (two years to the end of NSE's insider feed)">
+            title="Promoters and directors bought more of their own company's shares on the market than they sold (the year to the end of NSE's insider feed)">
             <input type="checkbox" checked={draft.insiders === 'buying'} onChange={e => setDraft(d => ({ ...d, insiders: e.target.checked ? 'buying' : '' }))} />
             Insiders buying
           </label>

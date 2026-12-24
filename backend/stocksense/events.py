@@ -22,7 +22,7 @@ tagged with a group:
   exchange    the exchange asking about a price or volume spike or a news report
 
 Insider trades: market purchases and sales by promoters, directors and key managers over
-the two years to the newest disclosure in the lake.
+the year to the newest disclosure in the lake.
 
 Bulk and block deals: the past year's largest-holder-sized trades (over 0.5% of the company in
 a day, or ₹10 crore+ in the block window), with who bought or sold. Collected daily from
@@ -43,7 +43,7 @@ from .config import DATA_DIR
 OUTPUT = DATA_DIR / "events.json"
 WINDOW_DAYS = 365        # announcements kept from the past year
 PER_COMPANY = 8          # announcements per company (warnings always make the cut)
-INSIDER_DAYS = 730       # insider trades over two years
+INSIDER_DAYS = 365       # insider trades over a year, the window insider_record.py tested
 # Bought or sold on the exchange too, but no sign of what insiders think of the share: Bajaj Finance's
 # debentures at Rs 1 lakh each came to a "purchase" of Rs 300 crore. Units of a REIT or InvIT are its shares.
 NOT_SHARES = r"(?i)debenture|bond|preference|warrant|rights|government|loan"
@@ -268,12 +268,14 @@ def insider_note(entry: dict | None, until: str | None) -> str | None:
     ins = (entry or {}).get("insiders")
     if not ins or not (ins["buys"] or ins["sells"]):
         return None
-    when = f" in the two years to {date.fromisoformat(until).strftime('%b %Y')}" if until else ""
+    when = f" in the year to {date.fromisoformat(until).strftime('%b %Y')}" if until else ""
     bought, sold = ins["bought_cr"] or 0, ins["sold_cr"] or 0
     text = (f"Promoters, directors and key managers bought {money(bought)} and sold {money(sold)} "
             f"of shares on the market{when}.")
     if bought > sold:
-        return text + " Insiders buying with their own money is one of the clearer signals of confidence."
+        return text + (" From 2016 to 2025, shares whose insiders had bought went on to do better over the next year than others "
+                       "their size, by about 7 points on average. They lost money about as often, though, at 45 in 100, "
+                       "so it is a reason to look closer and not a reason to buy.")
     return text + (" Insiders sell for many reasons (taxes, spreading their wealth, a family split), "
                    "so selling alone says less than buying.")
 

@@ -150,3 +150,8 @@ def test_debentures_and_warrants_are_not_buying_the_share():
                         "mode": "Market Purchase", "value": 1e7, "pct_after": 50.0, "date": date(2026, 10, 1)} for k in kinds])
     trades, _ = ev.insider_trades(df)
     assert trades["BAJFINANCE"]["buys"] == 3 and trades["BAJFINANCE"]["bought_cr"] == 3.0
+
+
+def test_insider_buying_is_described_with_its_catch():
+    note = ev.insider_note({"insiders": {"bought_cr": 3.0, "sold_cr": 1.0, "buys": 2, "sells": 1}}, "2026-12-24")
+    assert "in the year to Dec 2026" in note and "lost money about as often" in note and "not a reason to buy" in note

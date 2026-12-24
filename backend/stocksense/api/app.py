@@ -407,7 +407,7 @@ def create_app(
         page_size: int = Query(50, ge=1, le=200),
         symbols: str | None = Query(None, description="Only these comma-separated symbols (a watchlist), up to 100"),
         insiders: Literal["buying"] | None = Query(None, description="buying: promoters and directors bought more than "
-                                                   "they sold on the market (two years to the end of NSE's feed)"),
+                                                   "they sold on the market (the year to the end of NSE's feed)"),
         red_flags: Literal["none"] | None = Query(None, description="none: no red-flag filings in the past year"),
         funds: Literal["buying"] | None = Query(None, description="buying: foreign investors or mutual funds raised "
                                                 "their stake by a point or more over the past year"),
