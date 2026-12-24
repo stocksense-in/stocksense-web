@@ -168,6 +168,13 @@ export function directShare(years: number, risk: Risk, equityRupeesNow: number, 
   return risk === 'aggressive' ? 0.3 : 0.2;
 }
 
+/** What a plan for this money would put into companies they pick, in rupees; and when that is nothing, why. */
+export function inCompanies(amount: number, years: number, risk: Risk, monthly = false): { rupees: number; why: 'soon' | 'time' | 'risk' | 'size' | null } {
+  const from = startYears(years, risk), equity = amount * mix(from, risk).equity;
+  const share = directShare(from, risk, monthly ? 0 : equity, monthly ? equity : 0);
+  return { rupees: Math.round(equity * share), why: share > 0 ? null : equity === 0 ? 'soon' : from < 5 ? 'time' : risk === 'conservative' ? 'risk' : 'size' };
+}
+
 export function plan(goal: Goal, risk: Risk): Plan {
   const m = mix(goal.years, risk, goal.kind);
   const cost = futureCost(goal.target, goal.years);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  withLess, addGoal, aimFor, categories, directShare, emptyState, fundInOrder, futureCost, growthPath, heldMix, MAX_GOALS, mix, mixRate,
+  inCompanies, withLess, addGoal, aimFor, categories, directShare, emptyState, fundInOrder, futureCost, growthPath, heldMix, MAX_GOALS, mix, mixRate,
   monthlySip, parse, plan, reaches, removeGoal, savePlan, sipFor, updateGoal,
 } from './goals.ts';
 
@@ -84,6 +84,16 @@ test('money that starts in another mix keeps it until the planner first moves, a
   close(later.equity, plan6.equity * 0.8, 1e-9);
   close(later.equity + later.debt + later.gold, 1, 1e-9);
   assert.equal(at(2).debt, 1);
+});
+
+test('companies wait for time, comfort with falls and enough money, and the plan says which is missing', () => {
+  assert.deepEqual(inCompanies(50_000, 7, 'moderate'), { rupees: 0, why: 'size' });
+  assert.deepEqual(inCompanies(500_000, 7, 'moderate'), { rupees: 55_000, why: null }); // a fifth of the 55% in shares
+  assert.equal(inCompanies(500_000, 7, 'conservative').why, 'risk');
+  assert.equal(inCompanies(500_000, 5, 'moderate').why, 'time');
+  assert.equal(inCompanies(500_000, 3, 'moderate').why, 'soon');
+  assert.equal(inCompanies(10_000, 7, 'moderate', true).why, 'size');
+  assert.equal(inCompanies(25_000, 7, 'moderate', true).why, null);
 });
 
 test('less a month than a goal needs still reaches part of it, or all of it later', () => {

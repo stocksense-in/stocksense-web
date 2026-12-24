@@ -5,11 +5,11 @@
 // page, and invest.css shows the one that is wanted.
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
-import { aimFor, categories, directShare, futureCost, growthPath, heldMix, INFLATION, LOWER_BY, MAX_GOALS, mix, RATES, reaches, savePlan, startYears, type PlanToSave } from '@/lib/goals';
+import { aimFor, categories, directShare, futureCost, growthPath, heldMix, inCompanies, INFLATION, LOWER_BY, MAX_GOALS, mix, RATES, reaches, savePlan, startYears, type PlanToSave } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
 import { inWords } from '@/lib/inr';
 import { allocate, apportion, effectiveMix, EMERGENCY_MONTHS, fullSplitFrom, horizonFor, MIN_SLICE, planSentence, roughly, yearsFor, type Asset, type Mode } from '@/lib/invest';
-import { PATHS } from '@/lib/nav';
+import { pageHref, PATHS } from '@/lib/nav';
 import { amountGiven, confirmed, fromRisk, RULES, type Risk } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import type { OnNav } from '../NextApp';
@@ -44,6 +44,13 @@ let kept: Form = { step: 1 };
 const keep = (patch: Partial<Form>): Form => (kept = { ...kept, ...patch });
 
 const NONE: string[] = [];
+/** Why a plan has no companies in it. Fits my profile lists some, so saying nothing would look like a contradiction. */
+const NO_COMPANIES = {
+  soon: 'You need this within three years, so none of it goes into shares: they can fall by a third and take years to recover.',
+  time: 'No single companies here: with under five years, one bad company may not have time to recover.',
+  risk: 'No single companies here: you’d sell in a fall, and one company can fall much further than a fund.',
+  size: 'No single companies here: the shares part is too small to spread over several, so funds do it for you.',
+};
 
 const yesNo = (v: boolean | undefined) => (v === undefined ? undefined : v ? 'yes' : 'no');
 
@@ -87,6 +94,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   const toInvest = amount - (funds.slices.find(s => s.asset === 'emergency')?.amount ?? 0);
   const share = directShare(from, risk, mode === 'once' ? toInvest * target.equity : 0, mode === 'monthly' ? toInvest * target.equity : 0);
   const { slices, emergencyMonths } = share > 0 ? allocate({ ...base, stocksShare: share }) : funds;
+  const why = toInvest > 0 ? inCompanies(toInvest, years, risk, mode === 'monthly').why : null;
   const sumOf = (a: Asset) => slices.filter(s => s.asset === a).reduce((x, s) => x + s.amount, 0);
   const emergency = sumOf('emergency');
   const invested = amount - emergency;
@@ -191,6 +199,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
               {shifted ? (
                 <p className="nx-note">For {yearsText(years)} we’d aim for {percent(target.equity)} in shares. This plan has {percent(held.equity)}, because very small parts aren’t worth a fund of their own. From about {rupees(fullSplitFrom({ mode, mix: target, kinds, stocksShare: share }))}{per} invested, every part stands alone.</p>
               ) : null}
+              {why ? <p className="nx-note">{NO_COMPANIES[why]}{why === 'soon' ? '' : <> Curious about one? <Link className="nx-text-link" href={pageHref('themes')}>Read about a theme</Link>, and <Link className="nx-text-link" href={PATHS.paper}>practise</Link> before using real money.</>}</p> : null}
               {invested > 0 ? (
                 <div className="iv-grow">
                   <h3>In {yearsText(years)}, if growth is near our estimate
