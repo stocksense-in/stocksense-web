@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  amountGiven, type Candidate, checks, confirmed, defaultProfile, fits, fromRisk, notes, notesByAnswer, parse, pick, type Profile, queries, reasons, removal,
+  amountGiven, type Candidate, checks, confirmed, defaultProfile, fits, fromRisk, misses, notes, notesByAnswer, parse, pick, type Profile, queries, reasons, removal,
   RISK_ANSWERS, RISKS, sizing, spreadSentence,
 } from './profile.ts';
 
@@ -36,6 +36,19 @@ test('with any sector, one query per size band the risk allows', () => {
   const aggressive = queries(profile({ risk: 'aggressive' }));
   assert.deepEqual(aggressive.map(x => x.cap), ['large', 'mid', 'small']);
   assert.ok(aggressive.every(x => x.pledges === undefined && x.max_de === undefined));
+});
+
+test('a company off the list says which of the profile’s checks it misses, and one on it says nothing', () => {
+  const small = stock('SMALL', { score: 16, market_cap: 785, de: 1.62 });
+  assert.deepEqual(misses(small, profile()), [
+    'its score is 16, and yours asks for 55 or more', 'it is worth ₹785 crore, and yours asks for ₹30,000 crore or more', 'it owes 1.62× what its owners have in it, and yours allows 1×',
+  ]);
+  for (const risk of RISKS) for (const sectors of [[], ['it'], ['bank']]) {
+    for (const over of [{}, { score: null }, { score: 58 }, { market_cap: 20_000 }, { market_cap: null }, { de: 0.7 }, { de: null }, { sector: 'bank', de: 8 }, { sector: null }]) {
+      const s = stock('A', over), p = profile({ risk, sectors });
+      assert.equal(misses(s, p).length === 0, fits(s, p), JSON.stringify([risk, sectors, over]));
+    }
+  }
 });
 
 test('fits checks size, score, debt and sector', () => {

@@ -1,24 +1,26 @@
 'use client';
 import Link from 'next/link';
+import { useState } from 'react';
 import type { ScoreDetail, StockDetail, StockOut } from '@/lib/api';
 import { fmtRupees } from '@/lib/api';
 import { checklist, practiceHref, sharesFor, tally, type Check, type Status } from '@/lib/checklist';
-import { PATHS } from '@/lib/nav';
-import { LENDERS, RULES, sizing } from '@/lib/profile';
+import { pageHref, PATHS } from '@/lib/nav';
+import { eachStock, LENDERS, misses, RULES, sizing } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { Badge, type BadgeTone } from '../../ui/Badge';
-import { ButtonLink } from '../../ui/Button';
+import { Button, ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
 import type { IconName } from '../../ui/Icon';
 import { Skeleton } from '../../ui/State';
 import { Facts } from '../../ui/Stat';
+import { ProfileSheet } from '../profile/ProfileSheet';
 import type { CompanyData } from '../StockPage';
 
 export const LOOK: Record<Status, { label: string; tone: BadgeTone; icon: IconName }> = {
   pass: { label: 'Passes', tone: 'ink', icon: 'check' }, watch: { label: 'Look closer', tone: 'brass', icon: 'eye' },
   fail: { label: 'Fails', tone: 'alert', icon: 'alert' }, na: { label: 'Doesn’t apply', tone: 'neutral', icon: 'minus' },
 };
-const PAPER_CASH = 100_000; // what a Paper Trading portfolio starts with
+const PAPER_CASH = 100_000; // what a practice portfolio starts with
 
 /** What a beginner should check before buying any share, answered with this company's figures (lib/checklist.ts). */
 export function ChecklistPanel({ stock, score, data, available }: { stock: StockOut; score: ScoreDetail; data: CompanyData; available: StockDetail['available'] }) {
@@ -48,7 +50,9 @@ export function ChecklistPanel({ stock, score, data, available }: { stock: Stock
 
 function HowMuch({ stock }: { stock: StockOut }) {
   const { profile } = useProfile();
-  const size = profile ? sizing(profile) : null;
+  const [asking, setAsking] = useState(false);
+  const size = profile && eachStock(profile) !== null ? sizing(profile) : null;
+  const off = size && profile ? misses(stock, profile) : [];
   const price = stock.price;
   const shares = size ? sharesFor(size.perStock, price) : 0;
   const cost = price ? shares * price : 0;
@@ -56,21 +60,28 @@ function HowMuch({ stock }: { stock: StockOut }) {
     <Card tone="brass" className="sp-how">
       <SectionHeader title="How much, if you did" />
       {!size || !profile ? (
-        <p>What one share should cost you depends on how much you have and how much risk you can take. <Link href={PATHS.profile}>Save an investment profile</Link> and this works out the amount.</p>
+        <>
+          <p>How much to put in one company depends on how much you have and how you’d take a fall.</p>
+          <div><Button aria-haspopup="dialog" onClick={() => setAsking(true)}>Work out my amount</Button></div>
+        </>
       ) : (
         <>
-          <p>Your profile ({RULES[profile.risk].label.toLowerCase()}, {fmtRupees(profile.capital, 0)}) spreads money over {size.holdings} stock{size.holdings === 1 ? '' : 's'}, so that no single one can hurt much.</p>
+          {size.holdings > 1
+            ? <p>Your profile ({RULES[profile.risk].label.toLowerCase()}, {fmtRupees(profile.capital, 0)}) spreads money over {size.holdings} companies, so that no single one can hurt much.</p>
+            : <p>Your profile has {fmtRupees(profile.capital, 0)} for shares. That is too little to spread, so all of it would ride on one company. <Link href={pageHref('funds', '?category=Index+Fund+(Equity)')}>An index fund</Link> spreads the same money over 50.</p>}
+          {off.length ? <p><strong>It doesn’t pass your profile’s checks:</strong> {off.join('; ')}. <Link href={PATHS.premium}>See companies that do</Link></p> : null}
           <Facts items={[
-            { label: 'For each stock', value: fmtRupees(size.perStock, 0) },
+            { label: size.holdings > 1 ? 'For each company' : 'For one company', value: fmtRupees(size.perStock, 0) },
             ...(price !== null && shares > 0 ? [{ label: `At ${fmtRupees(price)} a share`, value: `${shares} share${shares === 1 ? '' : 's'}, ${fmtRupees(cost, 0)}` }] : []),
           ]} />
           {price === null ? <p>There is no current price for {stock.symbol}, so the number of shares can’t be worked out.</p>
             : shares === 0 ? <p>One share costs {fmtRupees(price)}, more than that. Even a single share would be a bigger bet than you planned.</p> : null}
-          {cost > PAPER_CASH ? <p>Paper Trading starts with {fmtRupees(PAPER_CASH, 0)}, so practise with fewer shares.</p> : null}
+          {cost > PAPER_CASH ? <p>Practice starts with {fmtRupees(PAPER_CASH, 0)}, so practise with fewer shares.</p> : null}
         </>
       )}
-      <ButtonLink href={practiceHref(stock.symbol, shares > 0 ? shares : null)} iconEnd="arrow-right">Try it in Paper Trading</ButtonLink>
+      <ButtonLink href={practiceHref(stock.symbol, shares > 0 ? shares : null)} iconEnd="arrow-right">Practise buying it</ButtonLink>
       <p className="nx-note">Virtual money, real prices and charges.</p>
+      <ProfileSheet open={asking} onClose={() => setAsking(false)} />
     </Card>
   );
 }

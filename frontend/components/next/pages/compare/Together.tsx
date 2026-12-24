@@ -1,12 +1,10 @@
 'use client';
-import Link from 'next/link';
 import { useState } from 'react';
 import { fmtRupees } from '@/lib/api';
 import { practiceHref, sharesFor } from '@/lib/checklist';
 import { difference, sameDates } from '@/lib/compare';
 import { buysLine, lookCloser } from '@/lib/matches';
-import { PATHS } from '@/lib/nav';
-import { RULES, sizing } from '@/lib/profile';
+import { eachStock, RULES } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
@@ -15,6 +13,7 @@ import { LineChart } from '../../ui/LineChart';
 import { Change } from '../../ui/Price';
 import { ErrorState, Loading, Skeleton } from '../../ui/State';
 import { Segmented } from '../../ui/Tabs';
+import { ProfileSheet } from '../profile/ProfileSheet';
 import { useHistories, type Company } from './useCompare';
 
 /** The answer first: what sets them apart, and any figure too unusual to take at face value. */
@@ -71,17 +70,19 @@ export function PriceTogether({ companies }: { companies: Company[] }) {
 /** What the amount the profile sets for one stock buys of each. */
 export function WithYourMoney({ companies }: { companies: Company[] }) {
   const { profile } = useProfile();
-  const size = profile ? sizing(profile) : null;
+  const each = eachStock(profile);
+  const [asking, setAsking] = useState(false);
+  const ask = (words: string) => <button type="button" className="nx-text-link" aria-haspopup="dialog" onClick={() => setAsking(true)}>{words}</button>;
   return (
     <Card aria-labelledby="cmp-money">
-      <SectionHeader id="cmp-money" title="With your money" sub={profile && size
-        ? <>Your profile ({RULES[profile.risk].label.toLowerCase()}, {fmtRupees(profile.capital, 0)}) puts about {fmtRupees(size.perStock, 0)} in each stock. <Link className="nx-text-link" href={PATHS.profile}>Change</Link></>
-        : <><Link className="nx-text-link" href={PATHS.profile}>Save an investment profile</Link> and this shows how many shares of each your amount buys.</>} />
+      <SectionHeader id="cmp-money" title="With your money" sub={profile && each !== null
+        ? <>Your profile ({RULES[profile.risk].label.toLowerCase()}, {fmtRupees(profile.capital, 0)}) puts about {fmtRupees(each, 0)} in one company. {ask('Change')}</>
+        : <>{ask('Say how much you could put into shares')} and this shows how many shares of each your amount buys.</>} />
       <ul className="cmp-money">
         {companies.map((c, i) => {
           const { symbol, price } = c.detail.stock;
-          const shares = size ? sharesFor(size.perStock, price) : 0;
-          const buys = size ? buysLine(shares, price, size.perStock) : price === null ? { main: 'No price today', sub: '' } : { main: `One share costs ${fmtRupees(price)}`, sub: '' };
+          const shares = each !== null ? sharesFor(each, price) : 0;
+          const buys = each !== null ? buysLine(shares, price, each) : price === null ? { main: 'No price today', sub: '' } : { main: `One share costs ${fmtRupees(price)}`, sub: '' };
           return (
             <li key={symbol} data-n={i + 1}>
               <p className="cmp-tag">{c.side.name}</p>
@@ -92,6 +93,7 @@ export function WithYourMoney({ companies }: { companies: Company[] }) {
         })}
       </ul>
       <p className="nx-note">Virtual money, real prices and charges. A lower share price doesn’t make a company cheaper.</p>
+      <ProfileSheet open={asking} onClose={() => setAsking(false)} />
     </Card>
   );
 }

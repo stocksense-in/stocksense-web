@@ -4,7 +4,7 @@ import { api, type ThemeDetail } from '@/lib/api';
 import { todayIST } from '@/lib/calendar';
 import { apart } from '@/lib/insolvency';
 import { SMALL_RISKS } from '@/lib/matches';
-import { sizing } from '@/lib/profile';
+import { eachStock } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { countWords, filedOn, GROUP_WORDS, priceWords, sizeGroups, themeHref } from '@/lib/themes';
 import { PageHeader } from '../../shell/Shell';
@@ -48,7 +48,7 @@ export function ThemeView({ id }: { id: string }) {
   }
 
   const price = priceWords(data.pe, data.market_pe);
-  const perStock = profile ? sizing(profile).perStock : null;
+  const perStock = eachStock(profile);
   const today = todayIST();
   const { usual, closed } = apart(data.members, m => m.stock.insolvency);
   return (
