@@ -116,6 +116,7 @@ def test_a_share_is_quoted_as_it_stood_in_todays_shares(worlds):
     assert acme["price"] == round(day, 2) and acme["change_pct"] == round((day / before - 1) * 100, 2)
     assert acme["dividends"] == 2.0  # ₹4 before the split is ₹2 a share now; the ₹9 came later
     assert set(doc["indices"]) == {"NIFTY50", "INDIAVIX"}
+    assert doc["shares_as_of"] == TODAY.isoformat()  # the split of 1 December is in these prices
 
 
 def test_the_profit_behind_a_pe_is_what_had_been_filed(worlds):

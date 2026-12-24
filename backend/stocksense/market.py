@@ -500,7 +500,11 @@ class DelayedMarket(MarketData):
         return doc
 
     def prices_as_of(self) -> str | None:
-        return (self._late() or {}).get("as_of")
+        """For the X-Prices-As-Of header: the day of the prices, and the day whose shares they are in (splits and bonuses since)."""
+        doc = self._late()
+        if doc is None:
+            return None
+        return doc["as_of"] + (f"; shares={doc['shares_as_of']}" if doc.get("shares_as_of") else "")
 
     def quotes(self) -> dict[str, Quote]:
         """The indices. The stocks' own prices are in their rows."""

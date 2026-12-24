@@ -188,7 +188,7 @@ def prices_file(until: str = OLD) -> dict:
     """delayed/prices.json. FRESH was listed after the cut-off, so it isn't there."""
     quotes = {s: {"day": until, "price": 90.0 * (n + 1), "change_pct": n - 1.5, "high": 120.0 * (n + 1), "low": 50.0, "dividends": 3.0}
               for n, s in enumerate(SYMBOLS) if s != "FRESH"}
-    return {"as_of": until, "generated": NEW, "lag_days": 30, "source": "NSE", "stocks": quotes,
+    return {"as_of": until, "shares_as_of": NEW, "generated": NEW, "lag_days": 30, "source": "NSE", "stocks": quotes,
             "indices": {"NIFTY50": {"day": until, "price": 24_000.0, "change_pct": 0.4}},
             "profits": {s: {"to": "2026-09-30", "profit": 9000.0 + n, "shares": [cap / (100.0 * (n + 1))], "sound": True}
                         for n, (s, (_, cap)) in enumerate(SYMBOLS.items()) if s != "SBIN"}}  # only Yahoo has a P/E for SBIN
@@ -298,7 +298,7 @@ def test_with_the_switch_on_no_price_is_dated_after_the_cut_off(monkeypatch):
     for path, (_, urls) in ROUTES.items():
         for url in urls:
             res = ask(c, path, url)
-            assert res.headers[delayed.HEADER] == OLD
+            assert res.headers[delayed.HEADER] == f"{OLD}; shares={NEW}"  # the day of the prices, and the splits they allow for
             newer = {(key, day) for key, day in dates_in(res.json()) if day > OLD and key not in NEWER and (path, key) not in NEWER}
             assert not newer, f"{url} dates a price after {OLD}, or a new kind of date has to go in NEWER"
 

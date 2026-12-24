@@ -218,7 +218,9 @@ def write(lake, folder: Path = OUTPUT, live: Path = DATA_DIR, now: datetime | No
                 source = live / name
                 docs[name] = without_new_prices(name, json.loads(source.read_text(encoding="utf-8")) if source.exists() else None, day)
             log.info(f"Delayed prices: {name} {'left out' if docs[name] is None else 'ready'}")
-    docs[PRICES] = {"as_of": day.isoformat(), "generated": today.isoformat(), "lag_days": LAG_DAYS,
+    # Which splits and bonuses the prices allow for: practice portfolios need it, or a halved price would look like a fall
+    shares = str(lake.query("select max(date)::varchar as day from eod_prices")["day"].iloc[0])[:10]
+    docs[PRICES] = {"as_of": day.isoformat(), "shares_as_of": shares, "generated": today.isoformat(), "lag_days": LAG_DAYS,
                     "source": "NSE end-of-day prices, adjusted for splits, bonuses, rights and demergers; profits filed by that day",
                     "indices": _indices(old, day), "stocks": _quotes(old, day), "profits": _profits(old, day)}
     folder.mkdir(parents=True, exist_ok=True)
@@ -274,7 +276,12 @@ def settle(rows: list[dict], doc: dict | None, filed: dict | None, promoters: di
 
 
 class PricesAsOf:
-    """Says on every answer which day the prices are from, so that no page has to guess. Only added with the switch on."""
+    """
+    Says on every answer which day the prices are from, so that no page has to guess. Only added with the switch on.
+
+        X-Prices-As-Of: 2026-11-23; shares=2026-12-24    closing prices of 23 November, in the shares of 24 December
+        X-Prices-As-Of: none                             switched on, but there are no prices that are old enough
+    """
 
     def __init__(self, app, as_of):
         self.app, self.as_of = app, as_of
