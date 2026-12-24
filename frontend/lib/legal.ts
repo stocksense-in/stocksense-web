@@ -45,7 +45,7 @@ export const PRIVACY: LegalDoc = {
     { title: 'In short', clauses: [
       fact('There is no account and no sign-in. The site doesn’t ask for your name, e-mail address, phone number, PAN, or bank details.', 'frontend/components/next/pages/LoginPage.tsx', 'frontend/components/classic/ClassicLogin.tsx'),
       fact('What you save, such as goals, holdings and practice trades, is kept in your own browser.', 'frontend/lib/goalsStore.ts', 'frontend/lib/holdingsStore.ts', 'frontend/lib/paperStore.ts'),
-      fact('To show prices and figures, the site asks our server about companies and funds by name. The server’s log can hold those names next to your internet address.', CLIENT, 'backend/Dockerfile'),
+      fact('To show prices and figures, the site asks our server about companies and funds by name. Our server keeps no list of these requests.', CLIENT, 'backend/Dockerfile'),
       fact('The site’s own code sets no cookies and has no analytics, adverts or trackers.', 'frontend/app/layout.tsx', 'frontend/package.json', 'frontend/lib/headers.ts'),
       gap('This policy is from {owner: full legal name of the person or company that runs StockSense, and its address}. In it, “we” means them.'),
     ] },
@@ -61,7 +61,7 @@ export const PRIVACY: LegalDoc = {
       fact('In “Fits my profile”, the sectors you chose and the limits that follow from your risk level. The amount isn’t sent.', 'frontend/lib/profile.ts', 'frontend/components/next/pages/PremiumPage.tsx'),
       fact('Which kinds of fund a plan or goal needs. Its amounts, dates and name aren’t sent.', 'frontend/lib/fundLoader.ts', 'frontend/lib/funds.ts'),
       fact('What every website receives: your internet (IP) address, the kind of browser you use, and the address of the page.', 'backend/Dockerfile', 'backend/stocksense/api/edge.py'),
-      fact('Our server writes a log line for each request, with your internet address and everything asked for. It doesn’t hold your name, and the server saves nothing else about you.', 'backend/Dockerfile', 'backend/stocksense/log.py'),
+      fact('Our server doesn’t write down who asked for what. It sees your internet address while it answers, uses it to allow one prospectus upload at a time from each address, and doesn’t save it.', 'backend/Dockerfile', 'backend/stocksense/log.py'),
       gap('Logs are kept for {owner: how long, at each company chosen to host the site and its server}, and used only for {owner: what for, such as finding faults and stopping abuse}.'),
     ] },
     { title: 'If you upload a prospectus', clauses: [
@@ -79,7 +79,7 @@ export const PRIVACY: LegalDoc = {
       fact('The site has nothing that passes what you save or look at to advertisers or to companies that sell data.', 'frontend/lib/headers.ts', 'frontend/package.json'),
     ] },
     { title: 'Your rights, and how to complain', clauses: [
-      gap('{lawyer: the notice, consent and rights that the Digital Personal Data Protection Act asks of a site like this one, given that logs hold internet addresses beside names of shares}'),
+      gap('{lawyer: the notice, consent and rights that the Digital Personal Data Protection Act asks of a site like this one, given that hosts’ own logs may hold internet addresses beside names of shares}'),
       gap('{lawyer: what applies to visitors under 18}'),
       gap('To ask or complain about your data, write to {owner: name of the grievance officer or contact person, and how to reach them}.'),
     ] },
@@ -236,9 +236,8 @@ addresses with "not found" until \`NEXT_PUBLIC_LEGAL=approved\` is set, and refu
 
 - **The hosts.** Vercel, Fly.io and Cloudflare are suggestions in \`docs/launch-checklist.md\`. Each keeps its own logs and may set its own
   cookies (Cloudflare does for some protections). The policy says that the site's *own code* sets none. Check again once they are chosen.
-- **The server's log** is what uvicorn, the web server, writes by default: the visitor's address and the full request. A request for someone's
-  prices lists their shares, so a log line can show an address beside a portfolio, without amounts. Turning this log off (\`--no-access-log\`
-  in \`backend/Dockerfile\`) would let the policy say less.
+- **The server's log.** The request log is switched off (\`--no-access-log\` in \`backend/Dockerfile\`), because a request for someone's prices
+  lists their shares. The hosts in front of the server may still log each request with the visitor's address: check their settings.
 - **Upstox.** The price table can hold real-time prices from a personal Upstox account while the owner uses that job. They must be out
   before launch (\`docs/launch-checklist.md\`, step 2), and the drafts are written as if they were.
 - **Supabase in the browser** is used only if \`NEXT_PUBLIC_SUPABASE_URL\` is set for the site. The launch checklist doesn't set it. If it stays unset, the
