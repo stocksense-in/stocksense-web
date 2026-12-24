@@ -283,9 +283,17 @@ export function fundInOrder(goals: Goal[], needs: number[], budget: number): { g
 
 /** What a sum now and an amount a month reach at the planning rates, in today's rupees (as Goal.target
  *  is), rounded down to ₹100 so the goal made from it asks for no more than was put in. */
-export function aimFor(lump: number, sip: number, years: number, risk: Risk): number {
-  const later = reaches(sip, lump, growthPath(Math.round(years * 12), left => mix(left, risk)));
+export function aimFor(lump: number, sip: number, years: number, risk: Risk, kind?: GoalKind): number {
+  const later = reaches(sip, lump, growthPath(Math.round(years * 12), left => mix(left, risk, kind)));
   return Math.floor(later / futureCost(1, years) / 100) * 100;
+}
+
+/** What less a month than a goal needs still does: the part of it reached by the date, in today's rupees, and the years
+ *  until it pays for all of it. Null when it never does, because the price rises faster than the money grows. */
+export function withLess(goal: Goal, monthly: number, risk: Risk): { aim: number; years: number | null } {
+  let years: number | null = null;
+  for (let y = goal.years; y <= 50 && years === null; y++) if (monthlySip(plan({ ...goal, years: y }, risk).sip) <= monthly) years = y;
+  return { aim: aimFor(goal.saved, monthly, goal.years, risk, goal.kind), years };
 }
 
 /** A plan from the "An amount" page, to be kept as goals. */

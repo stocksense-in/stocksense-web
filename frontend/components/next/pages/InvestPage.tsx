@@ -28,7 +28,7 @@ import { PlanFunds } from './invest/PlanFunds';
 import { PractiseSheet } from './invest/PractiseSheet';
 import { StockSheet } from './invest/StockSheet';
 import { FundSheet } from './plan/FundSheet';
-import { ASSET, Choice, focusOn, kindName, percent, RISK_CHOICES, RISK_QUESTION, rupees, SplitList, useSettled, YearsField, yearsText, type Part } from './plan/parts';
+import { ASSET, Choice, DoItSteps, focusOn, kindName, percent, RISK_CHOICES, RISK_QUESTION, rupees, SplitList, useSettled, YearsField, yearsText, type Part } from './plan/parts';
 import './invest.css';
 
 const PRESETS: Record<Mode, number[]> = { once: [25_000, 100_000, 500_000], monthly: [1_000, 5_000, 10_000, 25_000] };
@@ -61,7 +61,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   // ── answers ──
   const fund = goals?.goals.find(g => g.kind === 'emergency');
   const mode: Mode = form.mode ?? 'once';
-  const amount = form.amount ?? (mode === 'once' ? Math.floor(profile?.capital ?? 100_000) : 10_000);
+  const amount = form.amount ?? (mode === 'once' ? Math.floor(profile?.capital ?? 100_000) : goals?.monthlyBudget ?? 10_000);
   const years = form.years ?? (profile ? yearsFor(profile.horizon) : 7);
   const risk: Risk = profile?.risk ?? 'moderate';
   const ready = form.ready ?? (fund ? fund.saved >= fund.target : undefined);
@@ -203,7 +203,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
           </Card>
           {badAmount ? null : <PlanFunds slices={slices} mode={mode} onOpen={setSheet} />}
           <Card>
-            <Disclosure summary="What to do next"><NextSteps mode={mode} onPractise={() => setPractising(true)} /></Disclosure>
+            <Disclosure summary="What to do next"><DoItSteps mode={mode}><button type="button" className="nx-text-link" onClick={() => setPractising(true)}>Practise the whole plan</button> with virtual money first.</DoItSteps></Disclosure>
             <Disclosure summary="How this works"><HowItWorks mode={mode} /></Disclosure>
           </Card>
         </div>
@@ -267,18 +267,6 @@ function SaveDialog({ open, onClose, plan, aim, years, onSave }: {
         {full ? <p className="nx-error" role="alert"><Icon name="alert" size={16} />There’s no room for this: we keep up to {MAX_GOALS} goals. Remove one on the A goal page to add another.</p> : null}
       </div>
     </Dialog>
-  );
-}
-
-function NextSteps({ mode, onPractise }: { mode: Mode; onPractise: () => void }) {
-  return (
-    <ol className="pl-steps">
-      <li>Finish KYC once, with your PAN and bank account. It covers every fund house.</li>
-      <li>Choose the <strong>direct</strong> plan of each fund: same fund, lower cost.</li>
-      <li>{mode === 'monthly' ? 'Set the SIP for just after payday.' : 'If a fall would worry you, spread it over 6–12 months.'}</li>
-      <li><button type="button" className="nx-text-link" onClick={onPractise}>Practise the whole plan</button> with virtual money first.</li>
-      <li>Look again once a year. If one part has grown far ahead, move some back to this split.</li>
-    </ol>
   );
 }
 

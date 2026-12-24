@@ -2,7 +2,7 @@
 // What the two Plan pages share: choosing by behaviour, a year field, the split of an amount, and small hooks.
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import { fmtRupees } from '@/lib/api';
-import type { Asset } from '@/lib/invest';
+import type { Asset, Mode } from '@/lib/invest';
 import type { Risk } from '@/lib/profile';
 import { Icon } from '../../ui/Icon';
 import '../plan.css';
@@ -10,6 +10,19 @@ import '../plan.css';
 export const rupees = (v: number) => fmtRupees(Math.round(v), 0);
 export const percent = (v: number) => `${Math.round(v * 100)}%`;
 export const yearsText = (n: number) => `${n} year${n === 1 ? '' : 's'}`;
+
+/** From a plan to a real purchase, for both Plan pages. `children` is how to practise it first. */
+export function DoItSteps({ mode, children }: { mode: Mode; children: ReactNode }) {
+  return (
+    <ol className="pl-steps">
+      <li>Finish KYC once, with your PAN and bank account. It covers every fund house.</li>
+      <li>Choose the <strong>direct</strong> plan of each fund: same fund, lower cost.</li>
+      <li>{mode === 'monthly' ? 'Set the SIP for just after payday.' : 'If a fall would worry you, spread it over 6–12 months.'}</li>
+      <li>{children}</li>
+      <li>Look again once a year. If one part has grown far ahead, move some back to this split.</li>
+    </ol>
+  );
+}
 
 /** Moves focus once the change that shows the element is on the page. */
 export const focusOn = (id: string) => setTimeout(() => document.getElementById(id)?.focus(), 0);
