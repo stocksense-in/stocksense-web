@@ -48,6 +48,8 @@ CLEAR_JUMP = 0.25  # an unexplained overnight jump this big is taken as the acti
 DEMERGER_MIN_DROP = 0.03  # a named demerger with at least this overnight drop is adjusted for
 INFERRED_RATIOS = (2, 4, 5, 10, 20, 50, 100)  # split ratios recognised from the price alone
 INFER_MIN_PRICE = 10  # below ₹10, one 5-paise tick can look like a split
+STALE_OPEN = 0.25  # a first trade this far from the same day's close was not at the new price
+UNITS_WITHIN = 0.25  # fund units fall by a round number, give or take a first day of thin trading
 MAX_RENAME_CHAIN = 20
 
 
@@ -112,7 +114,7 @@ def share_actions(actions: pd.DataFrame) -> pd.DataFrame:
     `price_only` marks demergers: the price steps down, the share count doesn't change. A scheme
     listed together with a dividend counts too (WEIZMANIND, Dec 2010).
     """
-    demerger = (actions["kind"] == "restructuring") & actions["subject"].str.contains(_DEMERGER, regex=True)
+    demerger = ~actions["kind"].isin(SHARE_KINDS) & actions["subject"].str.contains(_DEMERGER, regex=True)
     df = actions[(actions["kind"].isin(SHARE_KINDS) | demerger) & (actions["series"] == "EQ")].copy()
     if df.empty:
         return pd.DataFrame(columns=["symbol", "ex_date", "parsed", "subject", "price_only"])
@@ -133,10 +135,10 @@ def observed_ratios(actions: pd.DataFrame, prices: pd.DataFrame) -> pd.Series:
     The price jump the market shows for each action: last close before the ex-date
     divided by the open on the first trading day from the ex-date. NaN when either
     day is missing (or the first trade is more than 10 days after the ex-date).
-    `prices` has date, symbol, open, close for the traded symbols.
-    """
     When the open is over 25% from that day's close, the first trade was still at the old
     price (ADANIENT's demerger, 3 Jun 2015: closed 637, opened 573, closed 110), so the close is used.
+    `prices` has date, symbol, open, close for the traded symbols.
+    """
     prices = prices.sort_values(["symbol", "date"])
     ratios = []
     by_symbol = {s: g for s, g in prices.groupby("symbol", sort=False)}
@@ -236,13 +238,21 @@ def infer_splits(jumps: pd.DataFrame, known: pd.DataFrame, within_days: int = 10
     """
     Splits missing from NSE's feed (ETF unit splits, a few old equity splits such as
     JSWSTEEL 1:10 in Jan 2017): an overnight price ratio within 3% of a round split
-    ratio, with no recorded action for that symbol within `within_days`.
-    `jumps`: symbol (current), ex_date, observed. `known`: symbol, ex_date of recorded actions.
+    ratio, with no recorded action for that symbol within `within_days`. A fund holds a basket
+    that doesn't lose four fifths overnight, so its units (ISIN INF…) are read from the day's close
+    and need only be near a round number: the first trades after a split are often far off.
+    `jumps`: symbol (current), ex_date, observed, and optionally isin and observed_close.
+    `known`: symbol, ex_date of recorded actions.
     """
     cols = ["symbol", "ex_date", "parsed", "observed", "subject", "price_only", "status", "multiplier"]
     if jumps.empty:
         return pd.DataFrame(columns=cols)
     ratios = np.array(INFERRED_RATIOS)
+    within = np.full(len(jumps), 0.03)
+    if "isin" in jumps:
+        units = jumps["isin"].fillna("").str.startswith("INF") & (jumps["observed_close"] >= 4)
+        jumps = jumps.assign(observed=jumps["observed_close"].where(units, jumps["observed"]))
+        within = np.where(units, UNITS_WITHIN, within)
     nearest = ratios[np.abs(np.log(jumps["observed"].to_numpy()[:, None]) - np.log(ratios)).argmin(axis=1)]
     close = np.abs(jumps["observed"] / nearest - 1) <= within
     cand = jumps[close.to_numpy()].assign(multiplier=nearest[close.to_numpy()])
@@ -369,11 +379,11 @@ def build_adjustments(lake: Lake, actions: pd.DataFrame, changes: pd.DataFrame) 
     if "eod_prices" in lake.datasets():
         jumps = lake.query(f"""
             with r as (
-              select symbol, date, open, lag(close) over w as prev_close, lag(date) over w as prev_date
+              select symbol, date, isin, open, close, lag(close) over w as prev_close, lag(date) over w as prev_date
               from eod_prices where series in {EQUITY_SERIES}
               window w as (partition by symbol order by date)
             )
-            select symbol, date as ex_date, prev_close / open as observed from r
+            select symbol, date as ex_date, isin, prev_close / open as observed, prev_close / close as observed_close from r
             where open > 0 and prev_close >= {INFER_MIN_PRICE} and datediff('day', prev_date, date) <= 5
               and prev_close / open > 1.8
         """)
