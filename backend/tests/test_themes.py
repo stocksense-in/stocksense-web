@@ -296,3 +296,23 @@ def test_theme_detail_without_trading_or_results():
                               financials=lambda: None, trading=lambda: None))
     body = c.get("/themes/railways").json()
     assert body["odds"] is None and all(m["order"] is None and m["trading"] is None for m in body["members"])
+
+
+@pytest.mark.parametrize(("text", "industry", "expected"), [
+    ("Receipt of LOA for National Highways Authority of India (NHAI) Project", "Engineering & Construction", "order"),
+    ("Highway Infrastructure Limited Receives Work Order for Rs. 24.46 Crore Toll Operations Contract from NHAI", "Infrastructure Operations", "order"),
+    ("Refex bags order for Ash Transportation for the construction site of road projects of NHAI", "Engineering & Construction", None),
+    ("Office Supply on Noida Expressway", "Engineering & Construction", None),
+    ("Secures $13.16 Million USD Contract for Rear Axle & Off-Highway Business", "Metal Fabrication", None),
+    ("change in accounting estimate relating to toll contracts with NHAI", "Engineering & Construction", None),
+])
+def test_roads_are_roads(text, industry, expected):
+    assert kind("roads", text, industry, "Highway Infrastructure Limited") == expected
+
+
+def test_carrying_goods_by_road_is_not_road_building():
+    roads = th.BY_ID["roads"]
+    assert th.share_in_report(roads, [("Land transport via road", 93.3), ("Other", 6.7)]) is None
+    assert th.share_in_report(roads, [("Construction of roads and highways", 80.0), ("Other", 20.0)])[0] == 80
+    pages = ["Off-highway contributed 12% to our total revenue in H1 FY2027, compared to 10% in H1 FY2026."]
+    assert "roads" not in th.from_call("HAPPYFORGE", "Metal Fabrication", pages, TODAY, None)

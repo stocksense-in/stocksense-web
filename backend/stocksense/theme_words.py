@@ -72,6 +72,15 @@ COPY: dict[str, dict] = {
                         ("Few orders, large ones", "One cancelled or delayed project can be a large part of a small company's year.")),
         "counts": "An order for water supply, treatment or sewage work, or a plant handed over.",
     },
+    "roads": {
+        "name": "Roads and highways", "line": "Highways, bridges, road repair and toll plazas.",
+        "what": "Companies that build highways and bridges for the government, repair the surface, or run toll plazas. Many of the smaller ones have only a few projects at a time.",
+        "why": "The central government pays for most national highways from its budget and from tolls, and states build their own. In some projects the builder puts in part of the money and is paid back over many years.",
+        "wrong": _wrong(("Fewer projects, more bidders", "Most of the work comes from one authority. When it gives out less, many builders bid for the same few roads, and the winner may earn very little."),
+                        ("Money stuck in the road", "A builder often borrows to finish the work and is paid later. Profit in the accounts isn't cash in the bank, and interest keeps running."),
+                        ("Delays and faults", "Land and permissions hold work up. After poor work the authority can stop a company from bidding for new roads.")),
+        "counts": "A road, bridge or toll contract from a highway authority or a government, or a line for roads in the annual report. Lowest bids count as work won, though a few are never signed.",
+    },
     "contract-pharma": {
         "name": "Making medicines for others", "line": "Research and manufacturing done for other drug and chemical companies.",
         "what": "These companies develop or make medicines and fine chemicals that are sold under someone else's name. You will see it called CDMO: contract development and manufacturing.",
@@ -93,6 +102,9 @@ COPY: dict[str, dict] = {
 }
 
 LEFT_OUT: list[dict[str, str]] = [
+    {"name": "Drones", "why": "Only a few listed companies have filed work with drones, and for most it is one product or a handful of orders. The filings of one whose main business is drones don't say what its orders are for, so a list would miss it."},
+    {"name": "Space and nuclear power", "why": "A few engineering companies have filed an order for one or the other. For each it looks like a small part of the business, and none says how much of its sales it is. An order doesn't make a company a space or nuclear company."},
+    {"name": "Ethanol and biofuels", "why": "Most of it is made by sugar companies, whose filings with NSE mostly announce new plants. Too few have filed what they sold."},
     {"name": "Semiconductors", "why": "Most filings are plans, agreements to talk and approvals. Very few listed companies have shown chips made or sold yet."},
     {"name": "Electronics manufacturing", "why": "Only a handful of companies could be proved from their own filings. The rest file orders without saying for what."},
     {"name": "Speciality chemicals", "why": "The label covers more than a hundred companies, and their filings rarely say which chemicals they make."},
