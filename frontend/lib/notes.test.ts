@@ -35,7 +35,7 @@ function company(c: Company = {}, now = DAY0) {
   const dividends = dividend === null ? null : { ttm_per_share: dividend, last_dividend: lastDividend && { ex_date: lastDividend, per_share: 5 }, capital_actions: splits.map(ex_date => ({ ex_date, kind: 'split', subject: '' })) } as unknown as Dividends;
   const stock = { symbol: 'ACME', market_cap: 1e5, price, pe, roe, de, promoter, sector, sector_label: sector };
   const input = { stock, score, fin, holders, events: null, lender };
-  return reading({ stock, score, fin, holders, dividends, lender, growth: growthOf(fin, null), checks: { debt: debtCheck(input), price: priceCheck(input), promoters: promoterCheck(holders, promoter) } }, now);
+  return reading({ stock, score, fin, holders, dividends, lender, growth: growthOf(fin, sales.length > 3 && sales[sales.length - 4] > 0 ? ((sales[sales.length - 1] / sales[sales.length - 4]) ** (1 / 3) - 1) * 100 : null), checks: { debt: debtCheck(input), price: priceCheck(input), promoters: promoterCheck(holders, promoter) } }, now);
 }
 const noted = (reasons: ReasonId[], c: Company = {}, more: { sellIf?: SellId[]; sellWords?: string } = {}): BuyNote => makeNote({ ...EMPTY_NOTE, reasons, ...more }, company(c).facts, DAY0)!;
 const one = (id: ReasonId, then: Company, now: Company) => review(noted([id], then), company(now, after(100)), null).lines[0];
