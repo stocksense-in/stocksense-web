@@ -15,8 +15,9 @@ export interface Goal {
   track?: Track;   // set once it is being followed (lib/goalTrack.ts); absent in goals saved before that
 }
 
-/** One line someone enters: what the goal's money was worth that day and everything put in until then. */
-export interface TrackUpdate { on: string; value: number; put: number }
+/** One line someone enters: what the goal's money was worth that day and everything put in until then. `shares` is the part
+ *  of the value in shares and share funds, when they know it; absent in updates saved before it was asked. */
+export interface TrackUpdate { on: string; value: number; put: number; shares?: number }
 
 /** A plan being followed. It is fixed when it starts, so that later figures have something to be compared with. */
 export interface Track {
@@ -31,6 +32,7 @@ export interface Track {
   seen: { target: number; years: number; saved: number }; // the goal's own fields at that point, to notice a change made elsewhere
   updates: TrackUpdate[]; // oldest first, one a day
   holds: string[]; // what they own that belongs to this goal: "fund:119551", "stock:TCS"
+  looked?: string; // the day of the last yearly look; absent until the first
 }
 export const MAX_UPDATES = 240;
 
@@ -258,11 +260,12 @@ function parseTrack(v: unknown): Track | null {
   const seen = t.seen;
   if (!seen || ![seen.target, seen.years, seen.saved].every(isRupees)) return null;
   const updates = (Array.isArray(t.updates) ? t.updates : [])
-    .filter(u => u && isDay(u.on) && isRupees(u.value) && isRupees(u.put)).map(u => ({ on: u.on, value: u.value, put: u.put }));
+    .filter(u => u && isDay(u.on) && isRupees(u.value) && isRupees(u.put)).map(u => ({ on: u.on, value: u.value, put: u.put, ...(isRupees(u.shares) && { shares: Math.min(u.shares, u.value) }) }));
   const holds = (Array.isArray(t.holds) ? t.holds : []).filter(k => typeof k === 'string' && /^(stock|fund):[A-Z0-9&_-]{1,20}$/.test(k));
   return {
     began: isDay(t.began) && t.began <= t.from ? t.began : t.from, from: t.from, by: t.by, cost: t.cost, lump: t.lump, put: t.put, sip: t.sip, risk: t.risk,
     seen: { target: seen.target, years: seen.years, saved: seen.saved }, updates: tidyUpdates(updates), holds: [...new Set(holds)],
+    ...(isDay(t.looked) && { looked: t.looked }),
   };
 }
 
