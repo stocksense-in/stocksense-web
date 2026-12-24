@@ -102,6 +102,17 @@ def group_of(category: str | None, summary: str | None = None) -> str | None:
     return None
 
 
+# NSE's text has a "?" where a character was lost. Two of them can only have been one thing: the rupee sign before an
+# amount in crore, lakh or "/-", and the apostrophe before an s. The rest stay as filed: "? 800 kV" may have been ± or
+# nothing at all, and a guess would put words in the company's mouth.
+_LOST_RUPEE = re.compile(r"(?<![\w.?])\?\s?(?=\d[\d,.]*(?:\s*(?:cr|crores?|lakhs?|lacs?)\b|\s*/-))", re.I)
+_LOST_APOSTROPHE = re.compile(r"(?<=[A-Za-z])\?(?=s\b)")
+
+
+def repaired(text: str) -> str:
+    return _LOST_APOSTROPHE.sub("’", _LOST_RUPEE.sub("₹", text))
+
+
 def title_of(summary: str | None, category: str) -> str:
     """The announcement's own words without NSE's "X Limited has informed the Exchange regarding" wrapper."""
     text = " ".join((summary or "").split())
@@ -113,7 +124,7 @@ def title_of(summary: str | None, category: str) -> str:
         text = titled.group(1)
     for wrapper in _WRAPPERS:
         text = wrapper.sub("", text)
-    text = text.strip(" .'-–:,") or category
+    text = repaired(text).strip(" .'-–:,\ufffd") or category
     text = text[0].upper() + text[1:]
     return text if len(text) <= TITLE_CHARS else text[: TITLE_CHARS - 1].rstrip() + "…"
 
@@ -186,7 +197,7 @@ def insider_trades(df: pd.DataFrame) -> tuple[dict[str, dict], str | None]:
         out[symbol] = {
             "bought_cr": _cr(value[g["side"] == "buy"].sum()), "sold_cr": _cr(value[g["side"] == "sell"].sum()),
             "buys": int((g["side"] == "buy").sum()), "sells": int((g["side"] == "sell").sum()),
-            "trades": [{"date": r.day.date().isoformat(), "person": r.person, "role": r.person_category,
+            "trades": [{"date": r.day.date().isoformat(), "person": person_name(r.person), "role": r.person_category,
                         "side": r.side, "value_cr": _cr(r.value),
                         "pct_after": None if pd.isna(r.pct_after) else round(float(r.pct_after), 2)}
                        for r in g.head(INSIDER_TRADES).itertuples()],
@@ -213,6 +224,24 @@ def client_name(raw: str) -> str:
         initialism = core.isalpha() and up not in ABBREVIATIONS and (
             up in INITIALISMS or not set(up) & set("AEIOUY") or (len(up) == 2 and up not in SHORT_WORDS))
         words.append(w if initialism or not core.isalpha() else w.replace(core, core.capitalize()))
+    return " ".join(words)
+
+
+TITLES = {"MR", "MRS", "MS", "DR", "SMT", "SHRI", "SH", "KUM", "JR", "SR"}
+SHORT_NAMES = {"OM", "JI", "DE", "LA", "DA"}  # two letters, but a name and not initials
+_LOST_SPACE = re.compile("(?<=[a-z])\ufffd+(?=[A-Z])")
+
+
+def person_name(raw: str) -> str:
+    """An insider's name as filed, except that one all in capitals is made readable: MRS. OM DEVI JAIN -> Mrs. Om Devi Jain.
+    Letters that may be initials stay (B N AGARWAL -> B N Agarwal), and so does any name already in small letters."""
+    name = " ".join(_LOST_SPACE.sub(" ", str(raw)).split())
+    if name != name.upper():
+        return name
+    words = []
+    for w in client_name(name).split():
+        core = w.strip(".,()&-")
+        words.append(w.replace(core, core.capitalize()) if core.upper() in TITLES | SHORT_NAMES else w)
     return " ".join(words)
 
 
