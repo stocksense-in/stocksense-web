@@ -187,7 +187,8 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("trading-export", help="traded value, past moves and how often shares rose, for checking a tip")
     jobs.add_parser("sip-history", help="what monthly SIPs into NIFTY 50 returned, for the API")
     jobs.add_parser("crash-replay", help="past market falls, step by step, for the API")
-    jobs.add_parser("track-record", help="would the score have helped? prints the tables of the study (reads the lake only)")
+    p = jobs.add_parser("track-record", help="would the score have helped? prints the tables of the study (reads the lake only)")
+    p.add_argument("--departed", metavar="DIR", help="also results fetched for companies that have left the exchange")
     jobs.add_parser("insider-record", help="did shares do better after insiders bought? prints the tables of the study (reads the lake only)")
     p = jobs.add_parser("alerts", help="alerts for a day (any past day replays)")
     p.add_argument("--date", help="YYYY-MM-DD (default: today)")
@@ -560,7 +561,7 @@ def main() -> None:
         from . import track_record
         from .lake import Lake
 
-        print(track_record.run(Lake.from_settings()))
+        print(track_record.run(Lake.from_settings(), extra=Path(args.departed) if args.departed else None))
         return
 
     if args.job == "insider-record":
@@ -734,7 +735,6 @@ def main() -> None:
         return
 
     if args.job == "backup":
-        from pathlib import Path
 
         from .jobs import backup
         from .lake import Lake
