@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect } from 'react';
-import { AFTER, courseOf, fromLessonQuery, lessonQuery, START, numberOf, splitLead, TRY_LABEL, tryText, type Lesson } from '@/lib/course';
+import { AFTER, courseOf, fromLessonQuery, lessonQuery, START, numberOf, splitLead, TRY_LABEL, tryOf, type Lesson } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
 import { pageHref } from '@/lib/nav';
 import { useSavingWorks } from '@/lib/browserStorage';
@@ -21,6 +21,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
   const { progress, open, result } = useCourse(course.id);
   const saving = useSavingWorks();
   const n = numberOf(lesson);
+  const task = tryOf(lesson);
   const done = progress.done.includes(lesson.id);
   const [prev, next] = [lessons[n - 2], lessons[n]];
 
@@ -76,9 +77,9 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
         <Card as="section" aria-labelledby="cp-try" className="cp-try">
           <div>
             <h2 id="cp-try">Try it</h2>
-            <p>{tryText(lesson)}.</p>
+            <p>{task.label}.</p>
           </div>
-          <ButtonLink href={pageHref(lesson.tryIt.page, fromLessonQuery(lesson.id, lesson.tryIt.query))} iconEnd="arrow-right">{TRY_LABEL[lesson.tryIt.page] ?? 'Open it'}</ButtonLink>
+          <ButtonLink href={pageHref(task.page, fromLessonQuery(lesson.id, task.query))} iconEnd="arrow-right">{TRY_LABEL[task.page] ?? 'Open it'}</ButtonLink>
         </Card>
 
         {lesson.id === 'buying' ? (
@@ -95,7 +96,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
 
         {lesson.links ? (
           <p className="cp-links">Read more: {lesson.links.map((l, i) => (
-            <span key={l.page}>{i ? ', ' : ''}<Link className="cp-link" href={pageHref(l.page, fromLessonQuery(lesson.id))}>{l.label}</Link></span>
+            <span key={l.page}>{i ? ', ' : ''}<Link className="cp-link" href={pageHref(l.page, fromLessonQuery(lesson.id, l.query))}>{l.label}</Link></span>
           ))}</p>
         ) : null}
 

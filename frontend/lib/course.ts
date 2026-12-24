@@ -166,7 +166,7 @@ export const LESSONS: Lesson[] = [
     body: [
       'When you buy, you choose an order type. A market order buys straight away at the best price sellers are asking now: it is sure to fill, but you do not know the exact price in advance. A limit order names the most you will pay, say ₹500, and fills only at that price or lower; it may not fill at all. Limit orders stop a sudden jump in price from catching you out.',
       'Indian shares settle on T+1: you trade on day T and the shares arrive in your demat account on the next working day. Delivery means you take the shares and can keep them as long as you like. Intraday means buying and selling on the same day without taking delivery; it is a bet on short price moves, and a SEBI study found that about 7 in 10 individual intraday traders lost money in 2022–23.',
-      'Every trade also costs something beyond the price of the shares. Even with a zero-brokerage broker, taxes and market fees apply. For an equity delivery trade on NSE they are:',
+      'Every trade also costs something beyond the price of the shares. Even with a zero-brokerage broker, taxes and market fees apply. For shares you buy to keep (a delivery trade) on NSE, they are:',
     ],
     takeaway: 'Use limit orders, expect your shares the next working day, and remember a trade has to beat the charges on both the buy and the sell before it makes money.',
     quiz: [
@@ -211,6 +211,7 @@ export const LESSONS: Lesson[] = [
       'Net margin: how much of each ₹100 of sales is left as profit. Promoter holding: how much of the company its founders own; a high, steady holding means their money rides with yours, while promoters selling or pledging shares is a warning sign. Revenue growth: how fast sales have grown over the last few years.',
       'No single number decides, and what is healthy depends on the sector. A bank normally borrows many times its equity; the same debt would be alarming in a software company. That is why StockSense compares each company with others in its sector.',
       'The StockSense score combines the six metrics into one number out of 100: 70% from how the company ranks among its sector peers and 30% from a fixed scale used for every company. It describes the business; it is not a signal to buy or sell. A good company bought at too high a price can still be a poor investment, and the score says nothing about where the price goes next.',
+      'Before you buy, finish two sentences in writing: “I’m buying this because…” and “I’d change my mind if…”. The first should be about the company and something you can check, such as low debt or growing sales. It takes a minute, and it is the only way to know later whether you chose well or were just lucky.',
     ],
     takeaway: 'Judge the business before the share price: profit, debt, growth and who owns it, always compared with companies in the same sector.',
     quiz: [
@@ -257,18 +258,18 @@ export const LESSONS: Lesson[] = [
       'Keep any one stock to a modest share of your portfolio. Many investors keep it to about 10%, and a quarter is a sensible upper limit for a beginner. With ₹1,00,000, a 10% limit means no more than ₹10,000 in any one company.',
       'Diversification means owning things that do not all fall together. Five bank stocks are really one bet on banks. Spread your money across at least three or four sectors, and remember that a single index fund already holds dozens of companies.',
       'A stop loss is a price, decided in advance, at which you will sell: for example 10% below what you paid. It turns a vague hope into a rule and limits the loss on one idea. Set it when you buy, not after the price has already fallen. It is not perfect: if a stock opens far below your stop after bad news, it sells at that lower price.',
-      'Sizing and stops work together. Decide how much of your whole portfolio you are willing to lose on one idea, say 1%, which is ₹1,000 out of ₹1,00,000. If your stop is 10% below your buying price, the position can be at most ₹10,000, because 10% of ₹10,000 is ₹1,000.',
+      'Sizing and stops work together. Decide how much of your whole portfolio you are willing to lose on one idea, say 1%, which is ₹1,000 out of ₹1,00,000. If your stop is 10% below your buying price, the most you can put in is ₹10,000, because 10% of ₹10,000 is ₹1,000.',
     ],
-    takeaway: 'Size every position so that being wrong costs little: a modest share per stock, several sectors, and a stop loss set before you buy.',
+    takeaway: 'Decide how much before you buy, so that being wrong costs little: a modest share per stock, several sectors, and a stop loss set before you buy.',
     quiz: [
       {
-        q: 'You have ₹1,00,000, will risk at most 1% on one idea, and set your stop 5% below your buying price. What is the largest position?',
+        q: 'You have ₹1,00,000, will risk at most 1% on one idea, and set your stop 5% below your buying price. What is the most you can put in?',
         options: [
           { text: '₹5,000' },
           { text: '₹20,000', correct: true },
           { text: '₹50,000' },
         ],
-        why: '1% of ₹1,00,000 is ₹1,000. A 5% fall loses ₹1,000 on a ₹20,000 position (₹1,000 ÷ 0.05).',
+        why: '1% of ₹1,00,000 is ₹1,000. A 5% fall on ₹20,000 loses ₹1,000 (₹1,000 ÷ 0.05).',
       },
       {
         q: 'Which portfolio is best diversified?',
@@ -300,7 +301,7 @@ export const LESSONS: Lesson[] = [
       'Start from goals, not products. Write each one down with an amount and a date: a bike in two years, a home deposit in eight, retirement in thirty. Before any of them, keep an emergency fund of about six months of expenses somewhere safe and quick to reach, such as a savings account, an FD or a liquid fund.',
       'Then match the fund to the time left. For goals less than about three years away, stay with steady options such as FDs or debt funds. For five years or more, equity funds can work, and a NIFTY 50 index fund is a simple, low-cost start that gives compounding room to work through the ups and downs.',
       'Small amounts add up. ₹5,000 a month for 15 years is ₹9,00,000 put in. If the fund grew 12% a year, it would be worth about ₹23,79,657; at 10% a year, about ₹20,08,106. These are assumptions for illustration: equity returns are never guaranteed, and some years will be negative.',
-      'Choose the direct plan of a fund: it pays no distributor commission, so its expense ratio is lower than the regular plan of the same fund. Check exit loads and lock-ins; ELSS tax-saving funds, for example, lock your money in for three years. And keep the SIP going through falls: stopping when markets drop is how many investors miss the recovery.',
+      'Choose the direct plan of a fund: it pays no distributor commission, so its expense ratio is lower than the regular plan of the same fund. Check for an exit load (a fee for taking money out early) and a lock-in; ELSS tax-saving funds, for example, lock your money in for three years. And keep the SIP going through falls: stopping when markets drop is how many investors miss the recovery.',
     ],
     takeaway: 'Write goals with amounts and dates, keep an emergency fund, then run SIPs into low-cost funds matched to how far away each goal is.',
     quiz: [
@@ -340,21 +341,22 @@ export const LESSONS: Lesson[] = [
     minutes: 4,
     body: [
       'Tips. Messages on WhatsApp, Telegram or social media promising that a stock will “double” are a classic trap. Often the senders bought earlier and need buyers to sell to: a pump and dump. SEBI-registered advisers may not guarantee returns. If you did not research it, do not buy it.',
-      'Chasing momentum. Buying a stock only because it has gone up a lot means you are often buying from the people who bought early and are now taking their profit. A rising price is not a reason on its own; check the business and its valuation first.',
+      'Chasing momentum. Buying a stock only because it has gone up a lot means you are often buying from the people who bought early and are now taking their profit. A rising price is not a reason on its own; check the business first, and whether its price is sensible.',
       'Leverage. Borrowing to invest, through margin trading or futures and options, multiplies losses as well as gains, and the losses can be bigger than the money you put in. SEBI’s studies of futures and options traders found that about 9 in 10 individuals lost money. Beginners should stay away.',
       'Panic selling. Markets fall sharply every few years. Selling everything in a fall locks in the loss and often misses the recovery. If the reasons you bought still hold, a fall is something to sit through, which is easier when you only invested money you will not need soon.',
       'Over-trading. Every buy and sell pays charges, and selling within a year means short-term tax. Trading often feels productive but mostly moves your money into charges. Most long-term wealth comes from buying well and then waiting.',
+      'Judging a choice by how it turned out. A share bought on a tip can double, and one you checked with care can fall 20%. Over a few months, luck and the whole market move a price more than your homework does. So ask what you knew on the day: was the reason about the company, and was it true? Then a lucky gain won’t teach you a bad habit, and an unlucky loss won’t scare you off a good one.',
     ],
-    takeaway: 'Skip tips, price-chasing, borrowed money, panic and constant trading. Patient, unexciting investing usually wins.',
+    takeaway: 'Skip tips, price-chasing, borrowed money, panic and constant trading. Judge a choice by what you knew when you made it, not by what the price did next.',
     quiz: [
       {
-        q: 'A Telegram group says a small stock will double this week. What should you do?',
+        q: 'You buy a share on a tip from a Telegram group, and it rises 30%. What does that tell you about the tip?',
         options: [
-          { text: 'Buy quickly before it rises' },
-          { text: 'Ignore it: promised returns and urgency are red flags', correct: true },
-          { text: 'Buy a little to test the tip' },
+          { text: 'The group knows what it is doing' },
+          { text: 'Very little: it can rise by luck, or because the group is pushing it up to sell', correct: true },
+          { text: 'To put in more next time' },
         ],
-        why: 'Promises of quick, certain gains are the hallmark of pump-and-dump schemes, and the late buyers are the ones who lose.',
+        why: 'A rise doesn’t make a reason right. You had nothing about the company to check, so you couldn’t have told this tip from one that falls. In a pump and dump the price rises first, and the late buyers lose.',
       },
       {
         q: 'Why is trading with borrowed money dangerous for a beginner?',
@@ -383,7 +385,7 @@ export const LESSONS: Lesson[] = [
     minutes: 4,
     body: [
       'Profit from selling shares is a capital gain, and it is taxed according to how long you held the shares. The rates below are for listed shares and equity mutual funds sold on or after 23 July 2024, when the Union Budget changed them. The new Income-tax Act, in force since 1 April 2026, kept them. Tax rules change with Budgets, so check the current rates before you file.',
-      'Short-term capital gains (STCG): if you sell listed shares within 12 months of buying them, the gain is taxed at 20%. Long-term capital gains (LTCG): if you held them for more than 12 months, the gain is taxed at 12.5%, but the first ₹1.25 lakh of long-term gains in a financial year is tax-free. These rates apply when STT was paid, as it is on normal exchange trades, and cess is added on top.',
+      'Short-term capital gains (STCG): if you sell listed shares within 12 months of buying them, the gain is taxed at 20%. Long-term capital gains (LTCG): if you held them for more than 12 months, the gain is taxed at 12.5%, but the first ₹1.25 lakh of long-term gains in a financial year is tax-free. These rates apply when STT was paid, as it is on normal exchange trades, and cess, an extra 4% of the tax, is added on top.',
       'An example: you bought shares for ₹1,00,000 and sold them for ₹1,30,000. Sold after 8 months, the ₹30,000 gain is short-term, and the tax is ₹6,000 (20%) plus cess. Sold after 14 months, it is long-term and inside the ₹1.25 lakh yearly exemption, so there is no tax on it if you have no other long-term gains that year.',
       'Losses count too. A short-term loss can be set against short-term or long-term gains; a long-term loss only against long-term gains. Losses you cannot use this year can be carried forward for up to 8 years, but only if you file your income-tax return on time.',
       'Dividends are added to your income and taxed at your slab rate. Intraday trading is treated as business income, not as a capital gain. Your broker’s yearly capital-gains statement helps you fill in your return. This lesson is an outline for beginners, not tax advice; for your own situation, ask a chartered accountant.',
@@ -566,7 +568,8 @@ export const AFTER_LESSONS: Lesson[] = [
         why: 'Held for 12 months or less, the gain is short-term and taxed at 20%. The ₹1.25 lakh exemption is only for long-term gains.',
       },
     ],
-    tryIt: { label: 'Pick a company you own or follow, see what it has told the exchange lately, and ask whether your reason for owning it has changed', page: 'analysis', query: 'tab=events' },
+    tryIt: { label: 'Read why you bought each company in Practice beside what has happened since, and add what would make you sell it', page: 'paper' },
+    links: [{ label: 'What a company has told the exchange lately', page: 'analysis', query: 'tab=events' }],
   },
   {
     id: 'choosing-fund',
@@ -818,14 +821,17 @@ export const TRY_LABEL: Partial<Record<Page, string>> = {
   checkup: 'Open What I own', funds: 'Open the funds', premium: 'See the companies', ipo: 'See the IPOs',
 };
 
-/** The "Try it" lines that name a page by its classic name, in the new look's words. */
-const TRY_TEXT: Record<string, string> = {
-  'why-invest': 'Set your amount, and how long you can leave it, in My profile',
-  reading: 'Find companies by their figures',
-  sizing: 'Practise the “Spread out” and “Set a safety sale” habits',
-  mistakes: 'Practise patience with virtual money',
+/** What the new look asks for where the classic line names a page by its old name, or asks for a trade that nobody
+ *  needs to make in order to learn the thing. */
+const TRY: Record<string, CourseLink> = {
+  'why-invest': { label: 'Set your amount, and how long you can leave it, in My profile', page: 'profile' },
+  buying: { label: 'Fill in a practice order and read its charges. Place it only if you want to', page: 'paper' },
+  reading: { label: 'Open a company, find these six numbers, and finish the two sentences about it', page: 'analysis' },
+  sizing: { label: 'Start a practice order, change the number of shares, and watch how much of your money it would be. You don’t have to place it', page: 'paper' },
+  mistakes: { label: 'In Practice, write down why you own each company. If the only reason is a tip or a rising price, that’s worth knowing', page: 'paper' },
+  taxes: { label: 'In Practice, press Sell on a company and read what you’d keep after charges and tax. You don’t have to sell it', page: 'paper' },
 };
-export const tryText = (l: Lesson): string => TRY_TEXT[l.id] ?? l.tryIt.label;
+export const tryOf = (l: Lesson): CourseLink => TRY[l.id] ?? l.tryIt;
 
 /** A lesson of either course. */
 export const lessonById = (id: string): Lesson | undefined => COURSES.flatMap(c => c.lessons).find(l => l.id === id);
