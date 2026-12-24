@@ -58,13 +58,19 @@ export function ThemeList() {
             )}
         </Card>
 
+        {data?.themes.length && data.left_out.length ? (
+          <Card aria-labelledby="th-left">
+            <SectionHeader id="th-left" title="Heard about something that isn’t here?" sub="We looked for these too, and their companies’ filings don’t show enough. A popular name with little behind it is a reason to be careful." />
+            <dl className="th-wrong">{data.left_out.map(x => <div key={x.name}><dt>{x.name}</dt><dd>{x.why}</dd></div>)}</dl>
+          </Card>
+        ) : null}
+
         {data?.themes.length ? (
           <Card>
-            <Disclosure summary="How a company gets in, and what we left out">
+            <Disclosure summary="How a company gets in, and what we can miss">
               <div className="nx-stack pf-how">
                 <div><h3>Its own filing, not our opinion</h3><p>We read what companies told NSE{data.since ? ` since ${filedOn(data.since)}` : ''}, the product tables in annual reports and the latest earnings calls. A company is listed when a filing shows work won or done in the theme, or states how much of its sales come from it. A plan or a mention isn’t enough.</p></div>
                 <div><h3>What this misses</h3><p>Many small companies file “we received an order” without saying for what, so they aren’t here even if they belong. The rules get about one company in twenty-five wrong: open the filing before you rely on it.</p></div>
-                {data.left_out.map(x => <div key={x.name}><h3>Left out: {x.name}</h3><p>{x.why}</p></div>)}
               </div>
             </Disclosure>
           </Card>
