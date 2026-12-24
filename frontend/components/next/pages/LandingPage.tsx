@@ -65,6 +65,7 @@ export function LandingPage() {
             <p className="lp-promise">
               {back ? <>Welcome back. {back.step ? <>Next: <Link href={PATHS[back.step.page]}>{back.step.title.toLowerCase()}</Link></> : 'You’ve done every step.'}</> : 'Free. No account. No tips.'}
             </p>
+            <p className="lp-promise">Someone sent you a tip? <Link href={PATHS.tip}>Check it before you act</Link></p>
           </div>
         </section>
         <LiveExample />
