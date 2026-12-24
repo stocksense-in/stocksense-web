@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from .. import filing_metrics
+from .. import filing_faults, filing_metrics
 from ..blend import rescore_rows
 from ..db import Store, supabase_client
 from ..log import get_logger
@@ -66,7 +66,7 @@ def filing_inputs(lake, only: list[str] | None = None) -> pd.DataFrame:
     present = set(lake.datasets())
     empty = pd.DataFrame(columns=["symbol", "as_of"])
     needs_results = not only or set(only) - {"promoter"}
-    metrics = (filing_metrics.latest(lake.query("select * from financial_results"))
+    metrics = (filing_metrics.latest(filing_faults.readable(lake.query("select * from financial_results"))[0])
                if needs_results and "financial_results" in present else empty)
     if "shareholding" in present and (not only or "promoter" in only):
         metrics = filing_metrics.with_promoter(metrics, lake.query("select * from shareholding"))

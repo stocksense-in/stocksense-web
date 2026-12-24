@@ -221,6 +221,11 @@ class ResultReaction(BaseModel):
     excess_5d_pct: float | None
 
 
+class FinancialNotes(BaseModel):
+    quarters: list[str] = []
+    years: list[str] = []
+
+
 class Financials(BaseModel):
     symbol: str
     source: str
@@ -234,6 +239,7 @@ class Financials(BaseModel):
     reactions: list[ResultReaction] = []
     reaction_note: str | None = None
     metrics: FilingMetrics
+    notes: FinancialNotes = Field(FinancialNotes(), description="What a reader needs to know about the bars: a period left out and why, or one holding an exceptional item")
 
 
 class HolderQuarter(BaseModel):
