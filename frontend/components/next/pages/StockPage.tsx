@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import type { Alert, CompanyEvents, CompanyHeadline, Concall, Dividends, Financials, History, Holders, StockDetail } from '@/lib/api';
 import { ALERT_LABEL, api, fmtCrore, fmtNum, fmtPct, fmtRupees } from '@/lib/api';
+import { dividendMarks, dividendNote } from '@/lib/chartNotes';
 import { practiceHref, sharesFor } from '@/lib/checklist';
 import { compareHref } from '@/lib/compare';
 import { COMPANY_TABS, companyFromParams, companyHref, type CompanyTab } from '@/lib/company';
@@ -225,9 +226,10 @@ function PriceCard({ symbol, detail, year }: { symbol: string; detail: StockDeta
     return () => ctl.abort();
   }, [symbol, range, year]);
 
-  const points = got?.history?.points ?? [];
+  const points = got?.history?.points ?? [], paid = got?.history?.dividends ?? [];
   const words = RANGES.find(r => r.id === (got?.range ?? range))!.words;
   const change = points.length > 1 ? (points[points.length - 1].close / points[0].close - 1) * 100 : null;
+  const about = dividendNote(paid, words, change, got?.history?.with_dividends_pct ?? null);
   return (
     <Card aria-label="Price">
       <div className="sp-price">
@@ -241,9 +243,10 @@ function PriceCard({ symbol, detail, year }: { symbol: string; detail: StockDeta
       <div aria-busy={got?.range !== range} className="sp-chart">
         {!got ? <Loading what="the price chart"><Skeleton h={344} /></Loading>
           : got.history === null ? <div style={{ minHeight: 344 }}><ErrorState title="The price history didn’t load">Try another period, or come back in a minute.</ErrorState></div>
-          : <LineChart height={344} x={points.map(p => p.t)} series={[{ label: 'Closing price', values: points.map(p => p.close) }]} format={rupees} formatAxis={wholeRupees}
+          : <LineChart height={344} x={points.map(p => p.t)} series={[{ label: 'Closing price', values: points.map(p => p.close) }]} format={rupees} formatAxis={wholeRupees} marks={dividendMarks(points, paid)}
               formatX={got.range === '1y' || got.range === '5y' ? chartDay : chartDayShort} summary={`Closing price over the ${words}${change === null ? '' : `: ${change < 0 ? 'down' : 'up'} ${Math.abs(change).toFixed(1)}%`}`} />}
       </div>
+      {about ? <p className="nx-note">{about}</p> : null}
     </Card>
   );
 }

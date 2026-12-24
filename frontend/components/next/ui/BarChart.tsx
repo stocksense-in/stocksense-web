@@ -11,8 +11,8 @@ export function BarChart({ bars, name, partName, format, formatAxis = format, su
   bars: Bar[]; name: string; partName?: string; format: (v: number) => string; formatAxis?: (v: number) => string; summary: string; height?: number;
   /** Write every figure above its bar (for up to about eight bars). */
   values?: boolean;
-  /** One more line in the tooltip, such as the margin. */
-  detail?: (i: number) => string | null;
+  /** More lines in the tooltip, such as the margin. */
+  detail?: (i: number) => string[];
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640);
@@ -46,7 +46,7 @@ export function BarChart({ bars, name, partName, format, formatAxis = format, su
   };
   const say = (v: Num) => (typeof v === 'number' ? format(v) : 'no figure');
   const b = at === null ? null : bars[at];
-  const more = at === null ? null : detail?.(at) ?? null;
+  const more = at === null ? [] : detail?.(at) ?? [];
 
   return (
     <div className="nx-stack" style={{ '--nx-gap': '8px' } as React.CSSProperties}>
@@ -69,12 +69,12 @@ export function BarChart({ bars, name, partName, format, formatAxis = format, su
           <div className="nx-chart-tip" aria-hidden="true" style={at > n / 2 ? { right: width - mid(at) + w / 2 + 6 } : { left: mid(at) + w / 2 + 6 }}>
             <div><b>{say(b.value)}</b><span>{name}</span></div>
             {partName ? <div><b>{say(b.part)}</b><span>{partName}</span></div> : null}
-            {more ? <div><span>{more}</span></div> : null}
+            {more.map(m => <div key={m}><span>{m}</span></div>)}
             <div><span>{b.label}</span></div>
           </div>
         ) : null}
         <span id={hint} className="nx-sr">Use the left and right arrow keys to read each bar.</span>
-        <span className="nx-sr" aria-live="polite">{b ? `${b.label}: ${name} ${say(b.value)}${partName ? `, ${partName} ${say(b.part)}` : ''}${more ? `, ${more}` : ''}` : ''}</span>
+        <span className="nx-sr" aria-live="polite">{b ? `${b.label}: ${name} ${say(b.value)}${partName ? `, ${partName} ${say(b.part)}` : ''}${more.map(m => `, ${m}`).join('')}` : ''}</span>
       </div>
     </div>
   );
