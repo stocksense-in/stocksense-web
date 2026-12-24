@@ -98,10 +98,12 @@ list shows the plan's amount, its year and a few words ("On course"). A goal nob
 
 | Order | What people see | From (`lib/goalTrack.ts`) |
 |---|---|---|
-| 1 | One sentence: ahead, on course or behind, in rupees; what the plan expected by then; how sure that is | `course`, `headline`, `sureness` |
-| 2 | **Add an update**: day, total put in, worth. **Change the plan**: cost today and years | `UpdateSheet`, `ChangeSheet`, `replan` |
+| 1 | One sentence: ahead, on course or behind, in rupees; what the plan expected by then; the range it is heading for against the cost; how sure that is | `course`, `headline`, `leads`, `verdict`, `sureness` |
+| 1a | Once a year: **Take the yearly look** (see below) | `lookDue`, `YearlyLook` |
+| 2 | **Add an update**: day, total put in, worth and, if known, the part in shares. **Change the plan**: cost today, years and a month | `UpdateSheet`, `ChangeSheet`, `replan` |
+| 2a | Only when it applies: after a big fall, moving out of shares, putting the mix right, the last year (see below) | `fall`, `Care.tsx`, `lib/goalMix.ts` |
 | 3 | Why it differs: what you put in, and what the market did, never mixed | `reasons` (`fromPut` + `fromMarket` = the gap) |
-| 4 | When it falls short: put in more, give it longer, or aim for less, each enough on its own | `options` |
+| 4 | When it falls short: put in more, give it longer, or aim for less, each enough on its own, with its cost in rupees and **Try this**, which opens Change the plan filled in. Folded away after a fall with years to go | `options` |
 | 5 | Chart: the plan's range as a band, entered values as dots; "So far" or "To the date"; "Show as table" | `path`, `LineChart` with `band` |
 | 6 | Shares and bonds: planned now, what you hold (when holdings are chosen), and the next step with its day | `glide`, `held` |
 | 7 | Where each month's amount goes now, with the funds; the updates, removable | `categories`, `SplitList`, `Table` |
@@ -114,12 +116,26 @@ Rules:
   following a goal give the same monthly figure.
 - **A fall is never the person's mistake.** The wording for each cause is in `reasons`, with tests.
 - **Holdings** come from Check-up. One belongs to one goal, and practice shares aren't offered: virtual money can't pay for a real goal.
-- **Changing the plan** starts a new path from the last figures. Updates stay in the list.
+- **Changing the plan** starts a new path from the last figures. Updates stay in the list. It keeps the plan's own risk; when the profile now says otherwise, a switch offers the new one.
+- **In the last year** a goal that will fall short by more than a payment is behind, however close it is to the path, and the sentence says how much is missing.
 - **Changed elsewhere** (the classic page, a plan saved from An amount): a notice offers to follow the changed goal or keep the plan.
 - **Past the date:** what there was against the cost, then a new date or a smaller target.
 - **No update for more than 35 days:** one quiet line here and on Home. Home's card shows only when a goal is being followed.
 
-Saved with the goal as `track` in `stocksense.goals`. Goals without it load as before; a damaged one is dropped and the goal stays.
+### Over the years
+
+- **The yearly look** is due a year after the plan began, was changed, or was last looked at, and not in the last two months. It needs figures from the last 35 days, and asks for them first.
+  Two questions (what does it cost today, what can you put in a month), the range that leads to, and a line on the mix. Leaving both as they are is a fine answer.
+  Chips offer 10% more, what the goal needs, and what they can invest that no goal asks for.
+- **A big fall** is one that takes a fifth or more of the plan's shares part since an update of the last two years, counting what went in and out. With no such update, being that far under the
+  plan by returns alone counts, and is called a poor stretch. With more than a year to the next step out of shares: nothing has to be done today. Closer than that: the choices, none hidden.
+- **The mix** needs to know what is in shares: entered with an update, else from the holdings chosen. Without either, the page goes by the plan only around a step, and says so.
+  Five points off counts. New money goes to the short side first; only what a year of it can't do is worth selling for, with the most it could cost in tax and exit load.
+- **A step out of shares** is prepared for a year ahead: new money to bonds, then the rest in up to four parts before the day. After the step, in up to three monthly parts counted from it.
+- Falls and mixes are read from figures no older than 92 days.
+- **The last year** says when to take the money out, and what tax on bond funds could take from it.
+
+Saved with the goal as `track` in `stocksense.goals`. `shares` on an update and `looked` on the plan are optional; plans saved without them load unchanged. Goals without it load as before; a damaged one is dropped and the goal stays.
 
 ## States
 

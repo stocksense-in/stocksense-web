@@ -38,7 +38,7 @@ export function YearlyLook({ goal: g, now, needs, spare, mix, onClose, onSave }:
           <p>Heading for <strong className="nx-num">{range(to.low, to.normal)}</strong> in {monthOf(t.by)}</p>
           <p>It will cost about {about(next.track.cost)}. {verdict(to, next.track.cost, percent(LOWER_BY), about)}</p>
           {early >= 2 ? <p>At planned returns it could be there about {timeLeft(early)} sooner.</p> : null}
-          <p className="nx-note">An estimate, not a promise. A bad stretch in shares can do worse than this.</p>
+          <p className="nx-note">An estimate, not a promise.{PLANNER.mix(monthsBetween(now, t.by) / 12, t.risk, g.kind).equity > 0 ? ' A bad stretch in shares can do worse than this.' : ''}</p>
         </div>
       ) : null}
       <div><h3 className="gf-sub">The mix</h3><p>{mix}</p></div>
