@@ -166,3 +166,29 @@ def test_write_atomic_replaces_the_file_and_leaves_no_temp(tmp_path):
     assert [p.name for p in tmp_path.iterdir()] == ["TCS_1.json"]
     write_atomic(tmp_path / "TCS_1.pages.json.gz", b"\x1f\x8b")
     assert (tmp_path / "TCS_1.pages.json.gz").read_bytes() == b"\x1f\x8b"
+
+
+def test_write_atomic_waits_for_a_reader_and_never_leaves_half_a_file(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from stocksense import files
+
+    path, tries, replace = tmp_path / "events.json", [], Path.replace
+    path.write_text("old", encoding="utf-8")
+
+    def busy_twice(self, target):
+        tries.append(path.read_text(encoding="utf-8"))
+        if len(tries) < 3:
+            raise PermissionError("open in the API")
+        return replace(self, target)
+
+    monkeypatch.setattr(files, "REPLACE_WAIT", 0)
+    monkeypatch.setattr(Path, "replace", busy_twice)
+    files.write_atomic(path, "new")
+    assert tries == ["old"] * 3 and path.read_text(encoding="utf-8") == "new"
+
+    monkeypatch.setattr(files, "REPLACE_TRIES", 2)
+    tries.clear()
+    with pytest.raises(PermissionError):
+        files.write_atomic(path, "newer")
+    assert path.read_text(encoding="utf-8") == "new" and [p.name for p in tmp_path.iterdir()] == ["events.json"]

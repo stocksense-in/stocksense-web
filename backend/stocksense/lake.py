@@ -32,6 +32,7 @@ import duckdb
 import pandas as pd
 
 from .config import REPO_DIR, get_settings
+from .files import write_atomic as write_atomic  # jobs take it from here
 from .log import get_logger
 
 log = get_logger(__name__)
@@ -79,17 +80,6 @@ def _atomic_parquet(df: pd.DataFrame, target: Path) -> None:
     tmp = target.parent / f".tmp-{uuid.uuid4().hex}"
     df.to_parquet(tmp, index=False)
     tmp.replace(target)
-
-
-def write_atomic(path: Path, data: str | bytes) -> None:
-    """Save a raw file via a temp file and rename. Jobs skip raw files that exist, so one cut
-    off by a reboot or power cut must never be left half-written under its real name."""
-    tmp = path.parent / f".tmp-{uuid.uuid4().hex}"
-    if isinstance(data, bytes):
-        tmp.write_bytes(data)
-    else:
-        tmp.write_text(data, encoding="utf-8")
-    tmp.replace(path)
 
 
 class Lake:

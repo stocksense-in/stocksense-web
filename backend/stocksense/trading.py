@@ -31,7 +31,7 @@ import numpy as np
 import pandas as pd
 
 from .config import DATA_DIR
-from .lake import Lake
+from .lake import Lake, write_atomic
 
 OUTPUT = DATA_DIR / "trading.json"
 MAIN = ("EQ", "BE", "BZ")
@@ -218,9 +218,7 @@ def write(lake: Lake, output: Path = OUTPUT) -> dict:
     market = pd.Series(index["close"].to_numpy(), index=pd.to_datetime(index["date"]))
     doc = build(_daily(lake), market, dict(zip(first["symbol"], pd.to_datetime(first["d"]))))
     output.parent.mkdir(parents=True, exist_ok=True)
-    tmp = output.with_suffix(".tmp")
-    tmp.write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8")
-    tmp.replace(output)
+    write_atomic(output, json.dumps(doc, separators=(",", ":")))
     return doc
 
 

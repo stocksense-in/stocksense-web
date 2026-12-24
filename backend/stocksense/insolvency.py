@@ -37,6 +37,7 @@ import pandas as pd
 
 from .config import DATA_DIR
 from .events import short_link
+from .files import write_atomic
 
 OUTPUT = DATA_DIR / "insolvency.json"
 RECENT_DAYS = 730      # a running case files at least this often; after that we can't tell
@@ -291,5 +292,5 @@ def load(lake) -> pd.DataFrame:
 def write(lake, output: Path = OUTPUT, today: date | None = None) -> dict:
     doc = build(load(lake), today)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     return doc

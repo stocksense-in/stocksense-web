@@ -34,7 +34,7 @@ from pathlib import Path
 import pandas as pd
 
 from .config import DATA_DIR
-from .lake import Lake
+from .lake import Lake, write_atomic
 
 OUTPUT = DATA_DIR / "crash_replay.json"
 VIX = "INDIA_VIX"
@@ -165,7 +165,5 @@ def write(lake: Lake, output: Path | None = None) -> dict:
     if not doc["episodes"]:
         raise RuntimeError("no episode is covered by the index history; the last file is kept")
     output.parent.mkdir(parents=True, exist_ok=True)
-    tmp = output.with_suffix(".tmp")
-    tmp.write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8")
-    tmp.replace(output)
+    write_atomic(output, json.dumps(doc, separators=(",", ":")))
     return doc

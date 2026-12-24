@@ -261,7 +261,7 @@ def export(df: pd.DataFrame, output: Path = EXPORT) -> dict:
     doc = {"generated": date.today().isoformat(), "source": "Red herring prospectuses filed with SEBI, scanned with "
            "StockSense's prospectus checker", "ipos": ipos}
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     return doc
 
 

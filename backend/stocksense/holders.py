@@ -19,6 +19,7 @@ from pathlib import Path
 import pandas as pd
 
 from .config import DATA_DIR
+from .files import write_atomic
 
 OUTPUT = DATA_DIR / "holders.json"
 QUARTERS = 12
@@ -230,5 +231,5 @@ def write(lake, output: Path = OUTPUT) -> dict:
     doc = build(lake.query("select * from shareholding"),
                 lake.query("select * from pledges") if "pledges" in present else None)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8")  # compact: ~1,400+ companies
+    write_atomic(output, json.dumps(doc, separators=(",", ":")))  # compact: ~1,400+ companies
     return doc

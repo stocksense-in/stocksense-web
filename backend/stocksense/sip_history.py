@@ -32,7 +32,7 @@ import numpy as np
 import pandas as pd
 
 from .config import DATA_DIR
-from .lake import Lake
+from .lake import Lake, write_atomic
 
 OUTPUT = DATA_DIR / "sip_history.json"
 INDEX, INDEX_LABEL = "NIFTY_50", "NIFTY 50"
@@ -156,7 +156,5 @@ def write(lake: Lake, output: Path | None = None) -> dict:
     output = output or OUTPUT
     doc = build(closes(lake))
     output.parent.mkdir(parents=True, exist_ok=True)
-    tmp = output.with_suffix(".tmp")
-    tmp.write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8")
-    tmp.replace(output)
+    write_atomic(output, json.dumps(doc, separators=(",", ":")))
     return doc

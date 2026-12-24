@@ -36,6 +36,7 @@ from .config import DATA_DIR
 from .events import short_link
 from .log import get_logger
 from .theme_words import COPY, LEFT_OUT
+from .files import write_atomic
 
 log = get_logger(__name__)
 
@@ -535,5 +536,5 @@ def write(lake, output: Path = OUTPUT, today: date | None = None, stocks: dict[s
     stocks = stocks or stock_index()
     doc = build(collect(lake, stocks, today), stocks, today)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     return doc

@@ -51,7 +51,7 @@ import pandas as pd
 
 from . import mf_regular
 from .config import DATA_DIR
-from .lake import Lake
+from .lake import Lake, write_atomic
 from .log import get_logger
 
 log = get_logger("mf")
@@ -383,9 +383,7 @@ def write(lake: Lake, output: Path | None = None) -> dict:
     output = OUTPUT if output is None else output
     doc = build(*load(lake), load_expenses(lake), load_regular(lake))
     output.parent.mkdir(parents=True, exist_ok=True)
-    tmp = output.with_suffix(".tmp")
-    tmp.write_text(json.dumps(doc, separators=(",", ":"), allow_nan=False), encoding="utf-8")
-    tmp.replace(output)
+    write_atomic(output, json.dumps(doc, separators=(",", ":"), allow_nan=False))
     return doc
 
 
