@@ -123,7 +123,7 @@ export function PaperTradingPage() {
       </div>
       <div className="pt-bar"><Button onClick={buyFund}>Buy a fund</Button><Button variant="primary" disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div>
 
-      <OrderSheet draft={order} onDraft={setDraft} onClose={close} quotes={quotes} offline={offline} onRetry={again} portfolio={p} reading={order?.symbol ? readings[order.symbol] : undefined} onReadAgain={readAgain}
+      <OrderSheet draft={order} onDraft={setDraft} onClose={close} quotes={quotes} offline={offline} onRetry={again} portfolio={p} reading={order?.symbol ? readings[order.symbol] : undefined} onReadAgain={readAgain} nifty={history.nifty}
         onPlace={place => {
           const r = place(current(), new Date());
           if (!r.ok) return { error: r.error };
