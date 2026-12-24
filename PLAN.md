@@ -121,6 +121,7 @@ backend/stocksense/
 | Corporate announcements | Orders, results dates, board meetings | NSE/BSE feeds | ✅ | ✅ (headline + link) | Live |
 | NSE board meetings, holiday list | Results dates, trading and settlement holidays | NSE website API | ✅ | ✅ (date + link) | Daily |
 | RBI policy schedule | Dates of the rate decisions | RBI press release, once a year | ✅ | ✅ | Yearly |
+| NSE extra-watch lists (ASM, GSM, ESM), price bands, suspension notices | Limits on trading a share, delivery only, suspended or trading weekly | NSE daily files and circulars | ✅ | ✅ (status + link) | Daily |
 | FII/DII flows | Daily cash-market flows | NSE reports | ✅ | ✅ | Daily |
 | NSE IPO data | Open/upcoming issues, subscription | NSE website API | ✅ | ⚠️ prototype only; prefer filings/BSE for production | 5 min while open |
 | SEBI DRHP/RHP PDFs | Prospectuses | Public | ✅ | ✅ (our analysis) | Per issue |

@@ -129,6 +129,8 @@ Without Docker: `pip install -r requirements.txt` then
 | `python -m stocksense ingest-corporate-actions` | NSE corporate actions + symbol changes → split/bonus adjustment and the `eod_adjusted` view | Daily, after `ingest-bhavcopy` and before the exports: a split must be known by its ex-date |
 | `python -m stocksense ingest-calendar` | Board meetings, market and settlement holidays, and IPO dates from NSE's public feeds, into the lake (five requests) | Daily |
 | `python -m stocksense calendar-export` | What is coming up for companies, a week back to 60 days ahead → `data/calendar.json` (`/calendar`) | Daily, after `ingest-calendar` |
+| `python -m stocksense ingest-watch` | NSE's extra-watch lists (ASM, GSM, ESM and others), price limits and suspension notices, into the lake (`--start` for older days) | Daily, after ~20:00 IST |
+| `python -m stocksense extra-watch-export` | The newest of those with the day each share came on → `data/extra_watch.json` (`watch` on every company, `/stocks?watch=none`); rules in `extra_watch.py` | Daily, after `ingest-watch` |
 | `python -m stocksense trading-export` | Traded value, past moves and worst fall of every main-board share, and how often shares rose by how much since 2011 → `data/trading.json` (`/stocks/{symbol}/trading`); rules in `trading.py` | Daily, after `ingest-corporate-actions` |
 | `python -m stocksense themes-export` | Companies by theme, each with the filing that puts it there → `data/themes.json` (`/themes`); rules and checks in `docs/themes-2026-12.md` | Weekly |
 | `python -m stocksense check-eod` | Data checks on the price history: gaps, thin days, duplicates, impossible prices, unexplained jumps | After each ingest |

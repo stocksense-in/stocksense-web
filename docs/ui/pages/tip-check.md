@@ -12,7 +12,7 @@ New look only: the classic look shows `NewLookOnly`. Lives under Explore. Shared
 2. **The message.** One short note for each warning sign. It takes the alert tone, and comes with SEBI's and the government's own pages, only when the
    message asks for money, a login or an app, or promises a sure return.
 3. **Not on NSE.** Its own answer when the share can't be found.
-4. **The share.** The insolvency warning when there is one, then the facts in four groups: getting in and out, what the price has done, the business,
+4. **The share.** The insolvency warning and the notice of NSE's extra watch when there is one, then the facts in four groups: getting in and out, what the price has done, the business,
    and what the company told the exchange. A fact that is weak or unusual is marked "Look closer".
 5. **The target.** What rise it needs, the yearly pace, and how often shares traded about as much rose that much in that time.
 6. **Where that leaves you.** What you know now, what is still unanswered, and what you can do next.

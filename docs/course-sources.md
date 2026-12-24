@@ -123,8 +123,12 @@ Checked on **23 December 2026**. Every address the page links to was opened that
 | Pushing a price is banned | SEBI (PFUTP) Regulations 2003, reg. 4(2)(a) and (e), https://www.sebi.gov.in/acts/pfutpregu.pdf | Search text |
 | A listed company must tell the exchange about important orders | SEBI circular of 13 July 2023 on LODR reg. 30, https://www.sebi.gov.in/sebi_data/attachdocs/jul-2023/1689245602256.pdf | Read |
 | The same for deals and bonuses | LODR reg. 30 and Schedule III | Search text |
-| Series BE and BZ | NSE, *Legend of series*, https://www.nseindia.com/static/market-data/legend-of-series | Search text |
-| NSE publishes lists of shares under extra watch (ASM, GSM) | NSE's website. We don't have the lists | Search text |
+| Series BE and BZ | NSE, *Legend of series*, https://www.nseindia.com/static/market-data/legend-of-series | Read |
+| NSE publishes lists of shares under extra watch | NSE's daily file of indicators. We have it since December 2026: `docs/extra-watch-2026-12.md` | Read |
+| Long and short ASM: what each stage does, and that it isn't an adverse action | NSE, *FAQs on ASM* v1.2, 11 Aug 2026, https://nsearchives.nseindia.com//web/mediaattachment/2026-08/FAQs_-_Additional_Surveillance_Measure_ASM_20260812103311.pdf | Read |
+| GSM: what each stage does, the deposit and the weekly trading | NSE, *FAQs on GSM* v1.1, 12 Jun 2026, https://nsearchives.nseindia.com//web/mediaattachment/2026-06/FAQs_-_Graded_Surveillance_Measure_GSM_Version_1.1_20260612125858.pdf | Read |
+| ESM: limits of 5% and 2%, companies under ₹1,000 crore | NSE, *FAQs on ESM* v1.1, 25 Jul 2025, https://nsearchives.nseindia.com/web/sites/default/files/inline-files/FAQs%20-%20Enhanced%20Surveillance%20Measure%20%28ESM%29_25.7.2025.pdf | Read |
+| What NSE's file of indicators means, column by column | Its description no longer opens on NSE's site. Read by the columns' names, and compared with NSE's list pages | Not read |
 | Results are due 45 days after a quarter, 60 after the year | See "After your first buy" | Search text |
 
 | Place | Address | How |
