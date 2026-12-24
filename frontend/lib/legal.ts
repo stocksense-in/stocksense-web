@@ -24,7 +24,7 @@ export const STORED: { key: string; what: string; file: string }[] = [
   { key: 'stocksense.profile', what: 'The profile: the amount to invest, for how long, comfort with risk, and chosen sectors', file: 'frontend/lib/profileStore.ts' },
   { key: 'stocksense.goals', what: 'Goals: names, amounts, years, savings, and the updates entered while following one', file: 'frontend/lib/goalsStore.ts' },
   { key: 'stocksense.holdings', what: 'Shares, funds and cash entered in “What I own”: quantities, prices paid, dates, and notes on why', file: 'frontend/lib/holdingsStore.ts' },
-  { key: 'stocksense.paper', what: 'The practice portfolio: virtual cash, holdings, every practice trade, and notes on why', file: 'frontend/lib/paperStore.ts' },
+  { key: 'stocksense.paper', what: 'The practice portfolio: virtual cash, holdings, every practice trade, notes on why, and how those reasons stood at a sale', file: 'frontend/lib/paperStore.ts' },
   { key: 'stocksense.watchlist', what: 'Companies on the watchlist', file: 'frontend/lib/watchlist.ts' },
   { key: 'stocksense.screens', what: 'Saved stock filters and their names', file: 'frontend/lib/screensStore.ts' },
   { key: 'stocksense.changes', what: 'When “What changed” was last opened, and how each company’s checks stood then', file: 'frontend/lib/changesStore.ts' },

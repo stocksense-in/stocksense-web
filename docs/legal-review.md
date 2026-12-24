@@ -158,7 +158,7 @@ What StockSense keeps, what it sends, and to whom.
 | The profile: the amount to invest, for how long, comfort with risk, and chosen sectors | `stocksense.profile` | `frontend/lib/profileStore.ts` |
 | Goals: names, amounts, years, savings, and the updates entered while following one | `stocksense.goals` | `frontend/lib/goalsStore.ts` |
 | Shares, funds and cash entered in “What I own”: quantities, prices paid, dates, and notes on why | `stocksense.holdings` | `frontend/lib/holdingsStore.ts` |
-| The practice portfolio: virtual cash, holdings, every practice trade, and notes on why | `stocksense.paper` | `frontend/lib/paperStore.ts` |
+| The practice portfolio: virtual cash, holdings, every practice trade, notes on why, and how those reasons stood at a sale | `stocksense.paper` | `frontend/lib/paperStore.ts` |
 | Companies on the watchlist | `stocksense.watchlist` | `frontend/lib/watchlist.ts` |
 | Saved stock filters and their names | `stocksense.screens` | `frontend/lib/screensStore.ts` |
 | When “What changed” was last opened, and how each company’s checks stood then | `stocksense.changes` | `frontend/lib/changesStore.ts` |
