@@ -1,10 +1,13 @@
 'use client';
 // "Fits my profile": companies that pass the checks the saved profile sets. The address stays /premium for old links.
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, type ScreenPage } from '@/lib/api';
+import { inCompanies } from '@/lib/goals';
+import { yearsFor } from '@/lib/invest';
 import { bySize, checkWords, profileLine, SMALL_RISKS } from '@/lib/matches';
 import { pageHref, PATHS } from '@/lib/nav';
-import { defaultProfile, fits, HORIZONS, LENDERS, notes, pick, type Profile, queries, RULES, sizing } from '@/lib/profile';
+import { amountGiven, defaultProfile, fits, HORIZONS, LENDERS, notes, pick, type Profile, queries, RULES, sizing } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { profileFilters, toQuery } from '@/lib/screens';
 import { PageHeader } from '../shell/Shell';
@@ -14,7 +17,7 @@ import { Card } from '../ui/Card';
 import { Disclosure } from '../ui/Disclosure';
 import { EmptyState, ErrorState, SkeletonRows } from '../ui/State';
 import { MatchList } from './premium/MatchList';
-import { ProfileSheet } from './premium/ProfileSheet';
+import { ProfileSheet } from './profile/ProfileSheet';
 import { useSectors, useSlow } from './screener/data';
 import { LessonLink } from './course/LessonLink';
 import './screener.css';
@@ -24,20 +27,19 @@ const INDEX_FUNDS = pageHref('funds', '?category=Index+Fund+(Equity)');
 const rs = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
 export function PremiumPage() {
-  const { profile, update } = useProfile();
+  const { profile } = useProfile();
   const sectors = useSectors();
-  const [sheet, setSheet] = useState({ open: false, tries: 0 }); // a fresh form each time it opens
+  const [asking, setAsking] = useState(false);
   const [example, setExample] = useState(false);
   const p = profile ?? (example ? defaultProfile() : null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const edit = () => setSheet(s => ({ open: true, tries: s.tries + 1 }));
-  const close = () => setSheet(s => ({ ...s, open: false }));
-  const save = (next: Profile) => {
-    update(next);
-    close();
+  const edit = () => setAsking(true);
+  const close = () => {
+    setAsking(false);
     // Focus goes back to "Change". The first time, the button that opened the form has gone: go to the list.
     setTimeout(() => { if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true }); });
   };
+  const whole = profile && amountGiven(profile) ? wholePlan(profile) : null;
   // Until the sectors' names are here, say how many rather than show their codes.
   const names = !p?.sectors.length ? [] : sectors ? p.sectors.map(c => sectors.find(s => s.code === c)?.label ?? c) : [`${p.sectors.length} ${p.sectors.length === 1 ? 'sector' : 'sectors'}`];
   const line = p && profileLine(p, RULES[p.risk].label, HORIZONS.find(h => h.id === p.horizon)!.label.toLowerCase(), names);
@@ -47,7 +49,7 @@ export function PremiumPage() {
       <PageHeader title="Stocks" sub="Companies that pass the checks your profile sets, including smaller ones few people have heard of." />
       <div className="nx-stack pf">
         {!p ? (
-          <Card tone="brass" aria-labelledby="pf-start" className="pf-start">
+          <Card tone="brass" aria-labelledby="pf-start" className="pf-first">
             <h2 id="pf-start">Which companies suit you?</h2>
             <p>Answer three questions and we’ll show the companies that pass checks for someone like you: how much you have, how long you can leave it, and how much risk you can take.</p>
             <div className="nx-row nx-wrap"><Button variant="primary" onClick={() => edit()}>Answer three questions</Button><Button onClick={() => setExample(true)}>See an example</Button></div>
@@ -58,7 +60,8 @@ export function PremiumPage() {
               <div className="pf-line">
                 <div>
                   <p className="pf-line-main">{profile ? line : `Example: ${line![0].toLowerCase()}${line!.slice(1)}`}</p>
-                  <p>{(({ holdings, perStock }) => (holdings === 1 ? `Enough for one company at ${rs(perStock)}.` : `Spread across ${holdings} companies, that is about ${rs(perStock)} in each.`))(sizing(p))}{profile ? '' : ' This isn’t about you yet.'}</p>
+                  <p>{(({ holdings, perStock }) => (holdings === 1 ? `Enough for one company at ${rs(perStock)}.` : `Spread across ${holdings} companies, that is about ${rs(perStock)} in each.`))(sizing(p))}{!profile ? ' This isn’t about you yet.' : amountGiven(profile) ? '' : ` ${rs(profile.capital)} is our starting figure: change it to yours.`}</p>
+                  {whole ? <p className="pf-whole">{whole} <Link className="nx-text-link" href={PATHS.invest}>See that plan</Link></p> : null}
                 </div>
                 <Button variant={profile ? 'secondary' : 'primary'} onClick={() => edit()}>{profile ? 'Change' : 'Answer three questions'}</Button>
               </div>
@@ -67,9 +70,17 @@ export function PremiumPage() {
           </>
         )}
       </div>
-      <ProfileSheet key={sheet.tries} open={sheet.open} start={profile ?? defaultProfile()} sectors={sectors} onClose={close} onSave={save} />
+      <ProfileSheet open={asking} onClose={close} sectors />
     </>
   );
+}
+
+/** What An amount would do with the same money, so that the two pages don't seem to disagree. */
+function wholePlan(p: Profile): string | null {
+  if (p.horizon === '3m') return null; // a warning below already says so
+  const { rupees, why } = inCompanies(p.capital, yearsFor(p.horizon), p.risk);
+  if (why === 'soon') return 'You may need this within three years. An amount would keep it out of shares, because they can take years to recover from a fall.';
+  return `That is money for companies you pick yourself. If ${rs(p.capital)} is everything you’re investing, An amount would put ${rupees > 0 ? `about ${rs(Math.round(rupees / 100) * 100)} of it in companies and the rest in funds` : 'all of it in funds'}.`;
 }
 
 function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHeadingElement | null> }) {
@@ -106,7 +117,7 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
   return (
     <>
       {warnings.map(n => (
-        <Card key={n} tone="alert" as="div" className="pf-note"><p>{n}</p>{/index fund/i.test(n) ? <ButtonLink href={INDEX_FUNDS}>See index funds</ButtonLink> : null}</Card>
+        <Card key={n} tone="alert" as="div" className="pf-heed"><p>{n}</p>{/index fund/i.test(n) ? <ButtonLink href={INDEX_FUNDS}>See index funds</ButtonLink> : null}</Card>
       ))}
 
       <section aria-labelledby="pf-title" className="nx-stack pf-found">
@@ -114,7 +125,7 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
           <h2 id="pf-title" ref={heading} tabIndex={-1} aria-live="polite">{title}</h2>
           {passing > count ? <p className="nx-note">Out of {more ? 'more than ' : ''}{passing} that pass today, taking turns across sectors so one can’t fill the list.</p> : null}
         </div>
-        <ul className="pf-checks" aria-label="What we check">{checkWords(r, p.sectors.length > 0 && p.sectors.every(s => LENDERS.has(s))).map(c => <li key={c}><Badge icon="check">{c}</Badge></li>)}</ul>
+        <ul className="pf-passed" aria-label="What we check">{checkWords(r, p.sectors.length > 0 && p.sectors.every(s => LENDERS.has(s))).map(c => <li key={c}><Badge icon="check">{c}</Badge></li>)}</ul>
         <LessonLink id="small-companies" ask="Before you choose one:" />
       </section>
 
@@ -130,7 +141,7 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
             ) : (
               <>
                 {count < holdings ? (
-                  <Card as="div" className="pf-note"><p>Only {count} of the {holdings} companies you’d spread across {count === 1 ? 'passes' : 'pass'} today. The rest can wait in an index fund.</p><ButtonLink href={INDEX_FUNDS}>See index funds</ButtonLink></Card>
+                  <Card as="div" className="pf-heed"><p>Only {count} of the {holdings} companies you’d spread across {count === 1 ? 'passes' : 'pass'} today. The rest can wait in an index fund.</p><ButtonLink href={INDEX_FUNDS}>See index funds</ButtonLink></Card>
                 ) : null}
                 <MatchList title="Smaller, lesser-known companies" sub="Worth less than ₹1 lakh crore. More room to grow, and more that can go wrong." matches={smaller} perStock={perStock} noPledges={r.noPledges}>
                   <div className="pf-risks">

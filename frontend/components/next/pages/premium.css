@@ -1,11 +1,12 @@
 /* Stocks: fits my profile. Scoped like app/next.css; its tokens and parts come from there. */
 [data-ui="next"] {
   .pf { --nx-gap: var(--nx-5); }
-  .pf-start { h2 { font-size: var(--nx-t-xl); } p { max-width: 60ch; margin: var(--nx-1) 0 var(--nx-4); color: var(--nx-ink-2); text-wrap: pretty; } }
-  .pf-line { display: flex; align-items: center; justify-content: space-between; gap: var(--nx-4); p { color: var(--nx-ink-2); } .pf-line-main { font-weight: 600; color: var(--nx-ink); overflow-wrap: anywhere; } .nx-btn { flex-shrink: 0; } }
-  .pf-note { display: flex; align-items: center; justify-content: space-between; gap: var(--nx-4); p { max-width: 68ch; text-wrap: pretty; } .nx-btn { flex-shrink: 0; } }
+  /* profile.css is on this page too, for the form: no class may be in both. */
+  .pf-first { h2 { font-size: var(--nx-t-xl); } p { max-width: 60ch; margin: var(--nx-1) 0 var(--nx-4); color: var(--nx-ink-2); text-wrap: pretty; } }
+  .pf-line { display: flex; align-items: center; justify-content: space-between; gap: var(--nx-4); p { color: var(--nx-ink-2); } .pf-line-main { font-weight: 600; color: var(--nx-ink); overflow-wrap: anywhere; } .pf-whole { margin-top: var(--nx-2); max-width: 68ch; text-wrap: pretty; } .nx-btn { flex-shrink: 0; } }
+  .pf-heed { display: flex; align-items: center; justify-content: space-between; gap: var(--nx-4); p { max-width: 68ch; text-wrap: pretty; } .nx-btn { flex-shrink: 0; } }
   .pf-found { --nx-gap: var(--nx-3); margin-top: var(--nx-2); h2 { font-size: var(--nx-t-xl); &:focus { outline: none; } } }
-  .pf-checks { display: flex; flex-wrap: wrap; gap: var(--nx-2); }
+  .pf-passed { display: flex; flex-wrap: wrap; gap: var(--nx-2); }
 
   .pf-risks {
     padding: var(--nx-4) var(--nx-5); border: 1px solid var(--nx-alert-line); border-radius: var(--nx-r-sm); background: var(--nx-alert-tint);
@@ -27,19 +28,6 @@
   .pf-score-note { margin-top: var(--nx-2); }
   .pf-how { h3 { font-size: var(--nx-t-sm); color: var(--nx-ink); } p { max-width: 68ch; } }
 
-  .pf-form { --nx-gap: var(--nx-5); }
-  .pf-risk {
-    display: grid; gap: var(--nx-2); min-width: 0; margin: 0; padding: 0; border: 0;
-    legend { margin-bottom: 6px; padding: 0; }
-    label { display: flex; gap: var(--nx-3); padding: var(--nx-3); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-r-sm); cursor: pointer; }
-    label[data-on] { border-color: var(--nx-ink); box-shadow: inset 0 0 0 1px var(--nx-ink); }
-    label:has(:focus-visible) { outline: 2px solid var(--nx-brass); outline-offset: 2px; }
-    input { width: 18px; height: 18px; margin: 3px 0 0; flex-shrink: 0; accent-color: var(--nx-ink); }
-    strong { display: block; line-height: 1.4; }
-    small { display: block; font-size: var(--nx-t-xs); line-height: 1.4; color: var(--nx-ink-2); }
-  }
-  .pf-sectors { --nx-gap: var(--nx-2); margin-top: var(--nx-2); .nx-chip:disabled { opacity: .5; } }
-
   @media (max-width: 1023px) {
     .pf-heads { display: none; }
     .pf-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--nx-2); }
@@ -50,8 +38,8 @@
   @media (max-width: 767px) {
     .pf-compare { padding: 12px 12px 11px 0; margin-bottom: -10px; }
     .pf { --nx-gap: var(--nx-4); }
-    .pf-line, .pf-note { flex-direction: column; align-items: stretch; gap: var(--nx-3); }
+    .pf-line, .pf-heed { flex-direction: column; align-items: stretch; gap: var(--nx-3); }
     .pf-risks { padding: var(--nx-3) var(--nx-4); dl { grid-template-columns: 1fr; } }
-    .pf-sectors .nx-chip, .pf-exit summary { min-height: 44px; }
+    .pf-exit summary { min-height: 44px; }
   }
 }
