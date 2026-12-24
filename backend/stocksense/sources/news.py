@@ -69,11 +69,12 @@ def parse_rss(xml: str, source: str) -> list[Headline]:
         publisher = _clean(item.findtext("source"))
         if publisher and title.endswith(f" - {publisher}"):
             title = title[: -len(publisher) - 3]
-        if title:
+        link = (item.findtext("link") or "").strip()
+        if title and link.startswith(("https://", "http://")):  # never a script posing as an address
             items.append(
                 Headline(
                     title=title,
-                    link=(item.findtext("link") or "").strip(),
+                    link=link,
                     source=publisher or source,
                     published=_date(item.findtext("pubDate")),
                 )

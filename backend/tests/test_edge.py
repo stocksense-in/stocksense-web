@@ -125,7 +125,7 @@ def test_one_upload_from_each_address_and_a_few_in_all():
 def test_an_oversized_upload_gets_words_the_site_can_show(market, monkeypatch):
     monkeypatch.setattr(sys.modules["stocksense.api.app"], "MAX_UPLOAD_BYTES", 1024 * 1024)
     c = TestClient(create_app(market=market, headlines=lambda: []))
-    got = c.post("/prospectus/scan", files={"file": ("d.pdf", b"%PDF-" + b"x" * 1024 * 1024, "application/pdf")},
+    got = c.post("/prospectus/scan", files={"file": ("d.pdf", b"%PDF-" + b"x" * 1200 * 1024, "application/pdf")},
                  headers={"Origin": "http://localhost:3000"})
     assert got.status_code == 413 and "over 1 MB" in got.json()["detail"]
     assert got.headers["access-control-allow-origin"] == "http://localhost:3000"  # or the browser hides the words
@@ -168,3 +168,10 @@ def test_a_locked_prospectus_says_so():
     writer.write(out)
     with pytest.raises(rhp.ScanError, match="password"):
         rhp.scan_pdf(out.getvalue())
+
+
+def test_a_feed_cannot_slip_in_a_script_as_a_link():
+    from stocksense.sources.news import parse_rss
+    item = "<item><title>{}</title><link>{}</link></item>"
+    feed = f"<rss><channel>{item.format('Good', 'https://a.example/x')}{item.format('Bad', 'javascript:alert(1)')}</channel></rss>"
+    assert [h.title for h in parse_rss(feed, "Test")] == ["Good"]

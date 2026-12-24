@@ -331,7 +331,7 @@ def create_app(
         ),
     )
     # The last one added is the first to see a request.
-    app.add_middleware(UploadLimits, max_bytes=MAX_UPLOAD_BYTES)
+    app.add_middleware(UploadLimits, max_bytes=MAX_UPLOAD_BYTES + 64 * 1024)  # the form around the file adds a little
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(get_settings().api_cors_origins),
