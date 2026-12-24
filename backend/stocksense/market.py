@@ -26,8 +26,8 @@ from .log import get_logger
 
 log = get_logger(__name__)
 
-STOCKS_TTL_SECONDS = 300  # fundamentals change daily
-PRICES_TTL_SECONDS = 30  # prices change by the minute
+STOCKS_TTL_SECONDS = 900  # fundamentals change daily; every read counts against the database's monthly traffic
+PRICES_TTL_SECONDS = 60  # prices change by the minute
 CHARTS_PATH = DATA_DIR / "charts.json"  # the exchange's own closes, written each night on the engine PC
 RETRY_SECONDS = 30  # after a failed load
 LONG_AGO_SECONDS = 600
@@ -355,7 +355,7 @@ class MarketData:
 
     def quotes(self) -> dict[str, Quote]:
         """Latest price of every symbol. Shared between requests: don't change it."""
-        rows = self._cache.get("prices", PRICES_TTL_SECONDS, lambda: self._load("live_prices", "symbol,price,change_pct,updated_at", "prices"))
+        rows = self._cache.get("prices", self._ttl("live_prices", PRICES_TTL_SECONDS), lambda: self._load("live_prices", "symbol,price,change_pct,updated_at", "prices"))
         closes = self._cache.get("closes", STOCKS_TTL_SECONDS, self._load_closes)
         kept = self._quotes
         if kept is None or kept[0] is not rows or kept[1] is not closes:
@@ -377,8 +377,7 @@ class MarketData:
 
     def _listing(self) -> _Listing:
         """The merged market. Making it takes about 40 ms, so it is kept until the rows or the quotes change."""
-        ttl = STOCKS_TTL_SECONDS if self.serving != "snapshot" else RETRY_SECONDS
-        rows = self._cache.get("stocks", ttl, self._load_stocks)
+        rows = self._cache.get("stocks", self._ttl("stocks", STOCKS_TTL_SECONDS), self._load_stocks)
         quotes = self.quotes()
         kept = self._kept
         if kept is None or kept.rows is not rows or kept.quotes is not quotes:
@@ -419,6 +418,10 @@ class MarketData:
     def refresh(self) -> None:
         """Drop cached data so the next request reads fresh rows."""
         self._cache.clear()
+
+    def _ttl(self, table: str, seconds: float) -> float:
+        """How long a table's rows stand; not for long when they are the snapshot's, standing in for Supabase."""
+        return seconds if self.source != "supabase" or table in self._read else RETRY_SECONDS
 
     # ── loading ─────────────────────────────────────────────────────────────
 
