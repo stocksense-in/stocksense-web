@@ -16,4 +16,5 @@ USER app
 EXPOSE 8000
 # Hosts set $PORT. They also sit in front as a proxy, so the visitor's address comes in a header; the one-upload-
 # from-each-address limit needs it. More than one worker: 330 MB each.
-CMD ["sh", "-c", "exec uvicorn stocksense.api:app --host 0.0.0.0 --port ${PORT} --workers ${WEB_CONCURRENCY:-1} --timeout-graceful-shutdown 20 --no-server-header"]
+# No request log: a request for prices names the shares someone owns, and the line would hold their address too.
+CMD ["sh", "-c", "exec uvicorn stocksense.api:app --host 0.0.0.0 --port ${PORT} --workers ${WEB_CONCURRENCY:-1} --timeout-graceful-shutdown 20 --no-server-header --no-access-log"]

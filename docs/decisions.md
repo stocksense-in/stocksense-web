@@ -577,5 +577,5 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Put right on the way:** What I own said that nothing typed is sent to us, but prices are asked for by name. The menu promised "every listed stock", when we cover NSE's main board. The second course has eight lessons, not seven.
 - **Other options:** public drafts with a "draft" banner, which people would still read as our terms; keeping them in a document only, where nobody sees how they read; asking the owner first, which stops the lawyer from starting.
 - **Limits:** the tests can't tell whether a sentence is fair, only whether its facts moved. What the hosts log is unknown until they are chosen. The classic look shows the legal pages plainly but has no footer to link them from,
-  and still says "every company listed on NSE" in places. Whether the server should keep its request log at all, which can hold a visitor's address beside the shares they own, is for the owner.
+  and still says "every company listed on NSE" in places. The server's request log is switched off, because a request for prices names the shares someone owns.
 - **Undo:** remove `SITE_PAGES` from `frontend/lib/nav.ts` and the two routes. The drafts vanish from public builds by leaving the setting out.
