@@ -19,6 +19,7 @@ from pathlib import Path
 import pandas as pd
 
 from .config import DATA_DIR
+from .files import write_atomic
 
 OUTPUT = DATA_DIR / "dividends.json"
 YEARS = 5
@@ -93,5 +94,5 @@ def note(entry: dict | None, price: float | None = None) -> str | None:
 def write(lake, output: Path = OUTPUT) -> dict:
     doc = build(lake.query("select symbol, ex_date, kind, dividend, subject from corporate_actions"))
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     return doc

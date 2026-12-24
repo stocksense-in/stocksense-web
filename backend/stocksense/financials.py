@@ -24,6 +24,7 @@ from . import filing_metrics
 from . import filing_units
 from . import results_reaction
 from .config import DATA_DIR
+from .files import write_atomic
 
 OUTPUT = DATA_DIR / "financials.json"
 QUARTERS = 12
@@ -165,7 +166,7 @@ def write(lake, output: Path = OUTPUT, earnings_output: Path | None = None) -> d
         reactions = results_reaction.reactions(results, prices, nifty)
     doc = build(results, reactions=reactions)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")  # compact: whole market
+    write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))  # compact: whole market
     write_earnings(lake, results, earnings_output or output.with_name(earnings.OUTPUT.name))
     return doc
 

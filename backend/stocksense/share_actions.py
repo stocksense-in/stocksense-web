@@ -21,6 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 from .config import DATA_DIR
+from .files import write_atomic
 
 OUTPUT = DATA_DIR / "share_actions.json"
 SINCE_DAYS = 730
@@ -62,5 +63,5 @@ def write(lake, today: date | None = None, output: Path = OUTPUT) -> dict:
     rows = lake.query("select symbol, series, ex_date, kind, multiplier, dividend, subject from corporate_actions")
     doc = build(rows, today or date.today())
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     return doc

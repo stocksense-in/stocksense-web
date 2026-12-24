@@ -21,6 +21,7 @@ import pandas as pd
 
 from .config import DATA_DIR
 from .sectors import SECTOR_LABELS
+from .files import write_atomic
 
 OUTPUT = DATA_DIR / "valuation_context.json"
 MARKET_INDEX = "NIFTY_50"
@@ -98,5 +99,5 @@ def write(lake, output: Path = OUTPUT) -> dict:
     """Build from the lake and write the JSON the API serves."""
     doc = build(lake.query("select date, index, pe from index_prices where pe is not null"))
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(doc, indent=1), encoding="utf-8")
+    write_atomic(output, json.dumps(doc, indent=1))
     return doc

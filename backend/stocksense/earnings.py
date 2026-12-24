@@ -39,6 +39,7 @@ import pandas as pd
 
 from .config import DATA_DIR
 from .filing_metrics import MAX_AGE_DAYS
+from .files import write_atomic
 
 OUTPUT = DATA_DIR / "earnings.json"
 FAR_APART = 1.5     # beyond this many times apart, the filing's figure must be backed up
@@ -114,7 +115,7 @@ def write(companies: dict[str, dict], today: date, output: Path = OUTPUT) -> dic
     output.parent.mkdir(parents=True, exist_ok=True)
     lines = ",\n".join(f"{json.dumps(s)}:{json.dumps(e, separators=(',', ':'))}" for s, e in sorted(companies.items()))
     head = json.dumps({k: v for k, v in doc.items() if k != "companies"}, ensure_ascii=False)
-    output.write_text(f'{head[:-1]}, "companies": {{\n{lines}\n}}}}\n', encoding="utf-8")  # a line each, so changes can be read
+    write_atomic(output, f'{head[:-1]}, "companies": {{\n{lines}\n}}}}\n')  # a line each, so changes can be read
     return doc
 
 

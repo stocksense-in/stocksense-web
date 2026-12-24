@@ -28,7 +28,7 @@ import pandas as pd
 
 from .config import DATA_DIR
 from .events import client_name, money
-from .lake import Lake
+from .lake import Lake, write_atomic
 from .results_reaction import filed_time
 
 PRICE_MOVE = 5.0        # % one-day move
@@ -265,5 +265,5 @@ def recent(lake: Lake, count: int = EXPORT_SESSIONS, today: date | None = None) 
 def write(lake: Lake, output: Path = OUTPUT, count: int = EXPORT_SESSIONS) -> dict:
     doc = recent(lake, count)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     return doc

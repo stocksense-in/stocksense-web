@@ -18,6 +18,7 @@ from pathlib import Path
 import pandas as pd
 
 from .config import DATA_DIR
+from .files import write_atomic
 
 OUTPUT = DATA_DIR / "economy.json"
 HISTORY_POINTS = 24
@@ -116,7 +117,7 @@ def build(df: pd.DataFrame, today: date | None = None) -> dict:
 def write(df: pd.DataFrame, output: Path = OUTPUT, today: date | None = None) -> dict:
     doc = build(df, today)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     return doc
 
 

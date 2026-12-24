@@ -22,6 +22,7 @@ from dataclasses import asdict, dataclass
 from datetime import date
 
 from .config import DATA_DIR
+from .files import write_atomic
 
 PAGE_LINE = re.compile(r"^\s*(page\s*\d+\s*(of\s*\d+)?|\d+)\s*$", re.I)
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'(₹$])")
@@ -456,5 +457,5 @@ def write(lake, output=OUTPUT) -> dict:
 
     doc = build(lake)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    write_atomic(output, json.dumps(doc, ensure_ascii=False, separators=(",", ":")))
     return doc

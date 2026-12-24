@@ -27,7 +27,7 @@ import pandas as pd
 
 from .. import eod, event_study
 from ..config import DATA_DIR
-from ..lake import Lake
+from ..lake import Lake, write_atomic
 from ..log import get_logger
 from ..sources.gdelt import CONFLICT_ROOTS
 
@@ -224,6 +224,6 @@ def run(lake: Lake | None = None, output: Path = OUTPUT, recent: int = 5) -> dic
         "events": results,
     }
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(doc, indent=1, ensure_ascii=False), encoding="utf-8")
+    write_atomic(output, json.dumps(doc, indent=1, ensure_ascii=False))
     log.info(f"Event study: {len(results)} event types, {len(rows)} sector/horizon rows → {output}")
     return doc
