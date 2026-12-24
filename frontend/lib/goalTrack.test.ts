@@ -7,7 +7,7 @@ import {
   addMonths, changedElsewhere, claim, course, currentKeys, enough, glide, headline, held, latest, monthsBetween, options, ownerOf, path, plannedPut, realHoldings,
   reasons, replan, staleFor, start, sureness, today, willCost,
 } from './goalTrack.ts';
-import { addGoal, emptyState, futureCost, mixRate, monthlySip, parse, plan, PLANNER as P, updateGoal, type Goal, type GoalKind, type Track } from './goals.ts';
+import { addGoal, emptyState, futureCost, mixRate, monthlySip, mix, parse, plan, PLANNER as P, startYears, updateGoal, type Goal, type GoalKind, type Track } from './goals.ts';
 
 const close = (a: number, b: number, tol = 1) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
 const money = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`;
@@ -283,4 +283,13 @@ test('a damaged plan is dropped without losing the goal', () => {
   const t = load({ ...twoYears(), holds: ['stock:TCS', 'gold', 'stock:TCS'], updates: [{ on: '2026-03-01', value: 2, put: 2 }, { on: 'x' }, { on: '2026-02-01', value: 1, put: 1 }, { on: '2026-03-01', value: 3, put: 3 }] }).track!;
   assert.deepEqual(t.updates.map(u => [u.on, u.value]), [['2026-02-01', 1], ['2026-03-01', 3]]);
   assert.deepEqual(t.holds, ['stock:TCS']);
+});
+
+test('a goal shows the same mix before it is followed as on the day it is', () => {
+  const from = '2026-12-25';
+  for (const kind of ['house', 'emergency'] as GoalKind[]) for (const risk of ['conservative', 'moderate', 'aggressive'] as const) for (let years = 1; years <= 12; years++) {
+    const t = start({ kind, target: 100_000, years, saved: 0 }, { from, by: addMonths(from, years * 12), cost: futureCost(100_000, years), lump: 0, risk }, P);
+    assert.deepEqual(mix(startYears(years, risk, kind), risk, kind), glide(t, kind, from, P).now, `${kind}, ${risk}, ${years} years`);
+  }
+  assert.equal(startYears(7, 'moderate'), 7); // only a goal on the edge is read as under it
 });

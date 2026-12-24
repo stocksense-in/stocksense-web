@@ -67,6 +67,13 @@ export function mix(years: number, risk: Risk, kind?: GoalKind): Mix {
   return { equity, gold, debt: round4(1 - equity - gold) };
 }
 
+/** The years to plan the mix for on the day money goes in. Five years away is under five tomorrow, so a goal on the edge
+ *  gets the mix it will really have (lib/goalTrack.ts glide() does the same), not one that lasts a day. */
+export function startYears(years: number, risk: Risk, kind?: GoalKind): number {
+  const soon = years - 0.5 / 12;
+  return soon > 0 && mix(soon, risk, kind).equity !== mix(years, risk, kind).equity ? soon : years;
+}
+
 /** Yearly planning return of a mix, with every asset `lowerBy` worse. */
 export function mixRate(m: Mix, lowerBy = 0): number {
   return m.equity * (RATES.equity - lowerBy) + m.debt * (RATES.debt - lowerBy) + m.gold * (RATES.gold - lowerBy);
@@ -106,7 +113,7 @@ export function heldMix(held: Mix, aside: number, years: number, risk: Risk): (y
   const first = mix(years, risk);
   return left => {
     const m = mix(left, risk), rest = 1 - aside;
-    return m.equity === first.equity ? held : { equity: m.equity * rest, gold: m.gold * rest, debt: m.debt * rest + aside };
+    return left >= years || m.equity === first.equity ? held : { equity: m.equity * rest, gold: m.gold * rest, debt: m.debt * rest + aside };
   };
 }
 
