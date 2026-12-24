@@ -3,7 +3,7 @@ from datetime import date, datetime, timezone
 
 import pandas as pd
 
-from stocksense import charts
+from stocksense import charts, trading
 
 api = importlib.import_module("stocksense.api.app")  # the module (stocksense.api.app is also the app)
 
@@ -36,6 +36,13 @@ def test_a_week_ending_on_a_holiday_keeps_thursdays_close():
     assert doc["symbols"]["ACME"]["w"][week] == doc["symbols"]["ACME"]["d"][doc["days"].index("2026-11-19")]
 
 
+def test_a_years_rise_is_the_one_the_trading_page_gives():
+    made = rows("ACME", sessions("2026-11-27", 300), 100.0, skip={"2025-11-26", "2025-11-27"})  # no trade a year ago to the day
+    pts = [c for _, c in charts.points(charts.build(pd.DataFrame(made)), "ACME", "1y")]
+    closes = pd.Series([r["close"] for r in made], index=pd.DatetimeIndex([r["date"] for r in made]))
+    assert round((pts[-1] / pts[0] - 1) * 100, 1) == trading.moves(closes, closes)["1y"]["pct"]
+
+
 def test_points_by_range():
     days = sessions("2026-11-27", 300)
     doc = charts.build(pd.DataFrame(rows("ACME", days, 100.0)))
@@ -43,8 +50,8 @@ def test_points_by_range():
     five = charts.points(doc, "acme", "5d")
     assert len(five) == 5 and when(five[-1][0]) == datetime(2026, 11, 27, 10, 0, tzinfo=timezone.utc)  # 15:30 IST
     month = charts.points(doc, "ACME", "1mo")
-    assert when(month[0][0]).date() > date(2026, 10, 27) and len(month) == 23  # weekdays after 27 Oct
-    assert when(charts.points(doc, "ACME", "1y")[0][0]).date() > date(2025, 11, 27)
+    assert when(month[0][0]).date() == date(2026, 10, 27) and len(month) == 24  # from that day's close
+    assert when(charts.points(doc, "ACME", "1y")[0][0]).date() == date(2025, 11, 27)
     assert len(charts.points(doc, "ACME", "5y")) == len(doc["weeks"])
     assert charts.points(doc, "ACME", "1d") is None  # intraday: not in the file
     assert charts.points(doc, "NOPE", "1y") is None and charts.points(None, "ACME", "1y") is None

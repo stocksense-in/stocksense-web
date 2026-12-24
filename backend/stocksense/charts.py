@@ -27,13 +27,13 @@ from .config import DATA_DIR
 from .lake import Lake, write_atomic
 
 OUTPUT = DATA_DIR / "charts.json"
-DAILY_SESSIONS = 260          # a year of sessions, and a few spare
+DAILY_SESSIONS = 270          # a year of sessions and the close before it, with some to spare
 WEEKLY_YEARS = 5
 SERIES = ("EQ", "BE", "BZ")   # main-board equity; SME and debt series are left out
 ACTIVE_DAYS = 30              # a stock must have traded in the last month to be charted
 INDICES = {"NIFTY50": "NIFTY_50", "BANKNIFTY": "NIFTY_BANK", "INDIAVIX": "INDIA_VIX"}
 CLOSE_UTC = time(10, 0)       # 15:30 IST, when the session closes: each point's timestamp
-RANGE_DAYS = {"5d": None, "1mo": 31, "6mo": 183, "1y": 365}
+BACK = {"1mo": pd.DateOffset(months=1), "6mo": pd.DateOffset(months=6), "1y": pd.DateOffset(years=1)}  # as trading.MOVES
 
 
 def _closes(lake: Lake, since: date) -> pd.DataFrame:
@@ -96,7 +96,7 @@ def _stamp(day: str) -> int:
 def points(doc: dict | None, symbol: str, range_: str) -> list[tuple[int, float]] | None:
     """(unix seconds, close) for a symbol and range, or None when the file can't answer
     (no file, an intraday range, or a symbol it doesn't chart)."""
-    if not doc or range_ not in (*RANGE_DAYS, "5y"):
+    if not doc or range_ not in (*BACK, "5d", "5y"):
         return None
     entry = doc.get("symbols", {}).get(symbol.upper())
     if entry is None:
@@ -108,7 +108,10 @@ def points(doc: dict | None, symbol: str, range_: str) -> list[tuple[int, float]
     pairs = [(d, c) for d, c in zip(days, closes) if c is not None]
     if range_ == "5d":
         pairs = pairs[-5:]
-    elif range_ in RANGE_DAYS:
-        start = (date.fromisoformat(doc["as_of"]) - timedelta(days=RANGE_DAYS[range_])).isoformat()
-        pairs = [(d, c) for d, c in pairs if d > start]
+    elif range_ in BACK and pairs:
+        # From the last close on or before that day, as stocksense/trading.py measures a year's move: starting at
+        # the next one made the same share's rise 116.3% on one page and 118% on another
+        start = (pd.Timestamp(pairs[-1][0]) - BACK[range_]).date().isoformat()
+        first = max((d for d, _ in pairs if d <= start), default=start)
+        pairs = [(d, c) for d, c in pairs if d >= first]
     return [(_stamp(d), c) for d, c in pairs]
