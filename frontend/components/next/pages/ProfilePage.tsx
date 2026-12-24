@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { pageHref } from '@/lib/nav';
-import { checks, defaultProfile, MIN_POSITION, RULES, spreadSentence, type Profile } from '@/lib/profile';
+import { amountGiven, checks, confirmed, defaultProfile, MIN_POSITION, RULES, spreadSentence, type Profile } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import type { OnNav } from '../NextApp';
 import { Badge } from '../ui/Badge';
@@ -42,12 +42,12 @@ export function ProfilePage({ onNav }: { onNav: OnNav }) {
     }, 500);
   };
   const change = (patch: Partial<Profile>) => {
-    const next = { ...p, ...patch };
+    const next = confirmed({ ...p, ...patch });
     update(next);
     say(`${saving ? 'Saved. ' : ''}${spreadSentence(next)}`);
   };
   const go = () => {
-    if (!profile) update(p);
+    if (!profile || !amountGiven(profile)) update(confirmed(p));
     if (short) onNav('funds', '?category=Liquid');
     else onNav('premium');
   };

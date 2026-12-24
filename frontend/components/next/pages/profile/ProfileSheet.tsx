@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { defaultProfile, type Profile } from '@/lib/profile';
+import { confirmed, defaultProfile, type Profile } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
@@ -22,7 +22,7 @@ export function ProfileSheet({ open, onClose, sectors }: { open: boolean; onClos
   const { profile, update } = useProfile();
   return (
     <Dialog open={open} onClose={onClose} kind="sheet" title="My profile">
-      <Body start={profile ?? defaultProfile()} sectors={sectors} onClose={onClose} onSave={p => { update(p); onClose(); toast('Profile saved'); }} />
+      <Body start={profile ?? defaultProfile()} sectors={sectors} onClose={onClose} onSave={p => { update(confirmed(p)); onClose(); toast('Profile saved'); }} />
     </Dialog>
   );
 }

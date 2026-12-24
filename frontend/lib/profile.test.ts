@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  type Candidate, checks, defaultProfile, fits, notes, notesByAnswer, parse, pick, type Profile, queries, reasons, removal,
+  amountGiven, type Candidate, checks, confirmed, defaultProfile, fits, fromRisk, notes, notesByAnswer, parse, pick, type Profile, queries, reasons, removal,
   RISK_ANSWERS, RISKS, sizing, spreadSentence,
 } from './profile.ts';
 
@@ -11,6 +11,15 @@ const profile = (over: Partial<Profile> = {}): Profile => ({ ...defaultProfile()
 const stock = (symbol: string, over: Partial<Candidate> = {}): Candidate => ({
   symbol, name: symbol, sector: 'it', sector_label: 'IT Services', market_cap: 200_000, price: 1000,
   pe: 25, roe: 20, de: 0.1, margin: 18, promoter: 55, cagr: 12, score: 70, ...over,
+});
+
+test('an amount nobody gave is told apart from one they did', () => {
+  const p = parse(JSON.stringify(fromRisk('aggressive', '5y')))!;
+  assert.deepEqual([p.risk, p.horizon, amountGiven(p)], ['aggressive', '5y', false]);
+  assert.ok(amountGiven({ ...p, capital: 40_000 })); // changed by a page that doesn't know the mark
+  assert.ok(amountGiven(confirmed(p)));
+  assert.deepEqual(parse(JSON.stringify(confirmed(p))), confirmed(p));
+  assert.ok(amountGiven(parse('{"version":1,"capital":100000,"horizon":"3y","risk":"moderate","sectors":[]}')!)); // saved before the mark
 });
 
 test('one query per chosen sector, with the debt rule left off for lenders', () => {

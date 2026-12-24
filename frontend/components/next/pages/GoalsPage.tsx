@@ -8,7 +8,7 @@ import { addGoal, categories, directShare, fundInOrder, INFLATION, KINDS, LOWER_
 import { useGoals } from '@/lib/goalsStore';
 import { inShort, monthsBetween, today } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
-import { apportion, type Asset } from '@/lib/invest';
+import { apportion, horizonFor, type Asset } from '@/lib/invest';
 import { PATHS } from '@/lib/nav';
 import { RULES } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
@@ -137,7 +137,7 @@ export function GoalsPage() {
         {goals.length >= MAX_GOALS ? <p>You have {MAX_GOALS} goals, the most we keep. Remove one to add another.</p> : <KindList onPick={add} />}
       </Dialog>
       <BudgetSheet open={panel === 'budget'} onClose={close} budget={budget} onSave={v => update({ ...current(), monthlyBudget: v })} />
-      <RiskSheet open={panel === 'risk'} onClose={close} />
+      <RiskSheet open={panel === 'risk'} onClose={close} horizon={horizonFor(open?.years ?? 7)} />
       <Dialog kind="sheet" open={panel === 'order'} onClose={close} title="What to do first">
         <div className="nx-stack">
           <ol className="pl-steps">

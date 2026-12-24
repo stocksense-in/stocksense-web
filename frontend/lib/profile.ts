@@ -11,6 +11,8 @@ export interface Profile {
   horizon: Horizon;
   risk: Risk;
   sectors: string[]; // sector codes from /sectors; empty means any
+  /** Our starting amount, when a page asked for something else and saved the profile. Counts only while `capital` is still that. */
+  assumed?: number;
 }
 
 /** The fields of a stock from the API that the rules read. */
@@ -48,6 +50,13 @@ export const LENDERS = new Set(['bank', 'finance', 'nbfc']);
 export function defaultProfile(): Profile {
   return { version: 1, capital: 100_000, horizon: '3y', risk: 'moderate', sectors: [] };
 }
+
+/** A profile saved from one answer about risk: the amount in it is ours until they give one. */
+export const fromRisk = (risk: Risk, horizon: Horizon): Profile => ({ ...defaultProfile(), risk, horizon, assumed: defaultProfile().capital });
+/** Whether the amount is theirs, so that no page tells them what to do with money they never mentioned. */
+export const amountGiven = (p: Profile): boolean => p.assumed !== p.capital;
+/** The profile once they have seen the amount and saved it. */
+export const confirmed = ({ version, capital, horizon, risk, sectors }: Profile): Profile => ({ version, capital, horizon, risk, sectors });
 
 interface Rules {
   minCap: number; caps: ('large' | 'mid' | 'small')[]; minScore: number; maxDe: number | null;
@@ -235,7 +244,7 @@ export function parse(raw: string | null): Profile | null {
     if (v?.version !== 1 || !RISKS.includes(v.risk) || !HORIZONS.some(h => h.id === v.horizon)) return null;
     if (!Number.isFinite(v.capital) || v.capital <= 0 || !Array.isArray(v.sectors)) return null;
     return { version: 1, capital: v.capital, horizon: v.horizon, risk: v.risk,
-      sectors: v.sectors.filter((s: unknown) => typeof s === 'string').slice(0, MAX_SECTORS) };
+      sectors: v.sectors.filter((s: unknown) => typeof s === 'string').slice(0, MAX_SECTORS), ...(Number.isFinite(v.assumed) && { assumed: v.assumed }) };
   } catch {
     return null;
   }

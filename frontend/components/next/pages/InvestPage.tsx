@@ -10,7 +10,7 @@ import { useGoals } from '@/lib/goalsStore';
 import { inWords } from '@/lib/inr';
 import { allocate, apportion, effectiveMix, EMERGENCY_MONTHS, fullSplitFrom, horizonFor, MIN_SLICE, planSentence, roughly, yearsFor, type Asset, type Mode } from '@/lib/invest';
 import { PATHS } from '@/lib/nav';
-import { defaultProfile, RULES, type Risk } from '@/lib/profile';
+import { amountGiven, confirmed, fromRisk, RULES, type Risk } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import type { OnNav } from '../NextApp';
 import { PageHeader } from '../shell/Shell';
@@ -72,8 +72,10 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
 
   // A first profile takes its time and amount from the answers here, so that choosing a risk doesn't move them.
   const setRisk = (r: Risk) => {
-    if (!profile) set({ years, amount });
-    setProfile(profile ? { ...profile, risk: r } : { ...defaultProfile(), risk: r, horizon: horizonFor(years), ...(mode === 'once' ? { capital: amount } : {}) });
+    const first = !profile || !amountGiven(profile);
+    if (first) set({ years, amount });
+    const next = profile ? { ...profile, risk: r } : fromRisk(r, horizonFor(years));
+    setProfile(first && mode === 'once' ? confirmed({ ...next, capital: amount }) : next);
   };
 
   // ── the plan ──

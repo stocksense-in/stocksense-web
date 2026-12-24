@@ -10,6 +10,7 @@ import { useFirstOrder } from '@/lib/firstOrderStore';
 import { useGoals } from '@/lib/goalsStore';
 import { INDICES, loadIndices, pricesTaken } from '@/lib/indices';
 import { doneCount, next, steps } from '@/lib/journey';
+import { amountGiven } from '@/lib/profile';
 import { PATHS } from '@/lib/nav';
 import { tradeCount } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
@@ -101,7 +102,7 @@ function NextStep() {
   const [order] = useFirstOrder();
   const all = steps({
     lessonsDone: progress.done.length, lessonsTotal: LESSONS.length, goals: goals?.goals.length ?? 0,
-    profile: profile !== null, paperTrades: tradeCount(portfolio), watched: list.length, rehearsals: order?.tries ?? 0,
+    profile: profile !== null && amountGiven(profile), paperTrades: tradeCount(portfolio), watched: list.length, rehearsals: order?.tries ?? 0,
   });
   const now = next(all);
   return (
