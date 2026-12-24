@@ -151,3 +151,16 @@ Worst fall adds "₹10,000 would have become ₹6,600 before recovering."
 A card across the page, above Facts, when the fund's regular plan is known (`regular` in `/mf/funds/{code}`): the measured gap in one
 sentence, a calculator (every month or once, 1 to 30 years) with both outcomes, how it was measured, and what moving involves. A gap
 under 0.05% a year says the two cost about the same and shows no calculator. The parts are in `pages/regular/`, shared with What I own.
+
+## Added after this spec: held before, your own SIP, side by side
+
+Sums and sentences are in `lib/held.ts`; the averages come from `backend/stocksense/mf_peers.py` (decision 46).
+
+- **If you had held it before** (full width, under the measures): all at once or every month, 1, 3, 5 or 7 years. Worst start, middle and best, each beside the average of similar funds and NIFTY 50 index
+  funds (share funds only) on the same dates; the return by starting date; how many starts lost money; the lowest point on the way; how many stretches fit without sharing dates. Lengths the history can't fill aren't offered.
+- **Already have a SIP in it?** Amount and first month, then the same payments in the fund, the average and index funds. The market is read before the fund, and a short SIP says it is short.
+- **Before you put money in:** how long the money can wait, any lock-in, the minimum, the ISIN to match, and what we don't have with where to find it.
+- **Side by side** (`/funds?compare=122639,120716`, up to three): from **Compare** in a list, or a fund's page. Only shared dates count. Different kinds, and a short shared history, are said above the chart.
+- **The typical worst fall** is over the same weeks as the fund's own, and in a list over the funds open in the crash of 2020. A younger fund's figure says since when.
+- **Search** takes the full plan name, an ISIN or an AMFI code, of the direct or the regular plan.
+- Files written before the averages existed still work: the fund's own past is shown, without anything beside it.

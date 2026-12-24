@@ -76,7 +76,7 @@ export function HeldCard({ f }: { f: FundDetail }) {
         {h.average && average ? <li>It did better than the average of {similar} in <strong>{outOf(h.average.ahead, h.average.of)}</strong> stretches we can compare.</li> : null}
         {h.nifty ? <li>It did better than NIFTY 50 index funds, which simply copy 50 of the largest companies, in <strong>{outOf(h.nifty.ahead, h.nifty.of)}</strong>.</li> : null}
         <li>{lowest(h.lowest, how)}</li>
-        <li>The stretches overlap: {h.separate === 1 ? `there isn’t room in this history for two of them` : `only ${h.separate} fit in this history`} without sharing dates, so many starts tell the same story. {f.history_from < '2020-02-01' ? 'It has one deep crash in it, in 2020.' : 'It starts after the crash of 2020, so it hasn’t been through a fall that deep.'}</li>
+        <li>Many of these starts tell the same story, because the stretches overlap: {h.separate === 1 ? `there isn’t room in this history for two of them` : `${h.separate} fit in this history`} without sharing dates.{!holdsShares(f) ? '' : f.history_from < '2020-02-01' ? ' There is one deep market crash in it, in 2020.' : ' It starts after the crash of 2020, so it hasn’t been through a fall that deep.'}</li>
       </ul>
       <Disclosure summary="How we worked this out">
         {average ? <Averaged a={average} since={from(f, average)} /> : <p>We show no average for this kind, because {f.average === undefined ? 'the figures haven’t been worked out yet' : 'its funds hold such different things that an average would mislead, or too few of them follow the same index'}.</p>}
@@ -86,6 +86,9 @@ export function HeldCard({ f }: { f: FundDetail }) {
     </Card>
   );
 }
+
+/** Whether a market crash is a test of this kind of fund. */
+const holdsShares = (f: FundDetail) => ['equity', 'hybrid'].includes(kindOf(f)) && f.category !== 'Arbitrage';
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -125,7 +128,7 @@ export function MySipCard({ f, needs }: { f: FundDetail; needs: number }) {
   const gap = f.regular?.gap_3y ?? f.regular?.gap_1y ?? null;
   return (
     <Card className="fh">
-      <SectionHeader title="Already have a SIP in it?" sub="A return on its own can’t say whether the fund did well or the whole market did. The same payments elsewhere can." />
+      <SectionHeader title="Already have a SIP in it?" sub={average || nifty ? 'A return on its own can’t say whether the fund did well or the whole market did. The same payments elsewhere can.' : 'What the payments would have become. This kind mixes funds too different to average, so we have nothing fair to put beside it.'} />
       <div className="fh-mine">
         <RupeeInput label="Amount a month" value={amount} onChange={setAmount} max={1e8} />
         <Select label="First payment" value={start} onChange={setStart} options={starts.map(m => ({ id: m, label: month(m) }))} />

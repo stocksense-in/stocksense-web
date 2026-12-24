@@ -55,7 +55,7 @@
     position: sticky; z-index: 20; bottom: var(--nx-4); display: flex; flex-wrap: wrap; align-items: center; gap: var(--nx-2) var(--nx-3); padding: var(--nx-3) var(--nx-4);
     border: 1px solid var(--nx-line-strong); border-radius: var(--nx-r-md); background: var(--nx-surface); box-shadow: var(--nx-float); p { flex: 1 1 auto; font-weight: 600; font-size: var(--nx-t-sm); }
   }
-  .fp-new { ol { display: grid; gap: var(--nx-2); padding-left: var(--nx-5); list-style: decimal; } > .nx-note { margin-top: var(--nx-2); } }
+  .fp-new { ol { display: grid; gap: var(--nx-2); margin: var(--nx-3) 0; padding-left: var(--nx-5); list-style: decimal; } > .nx-note { margin-top: var(--nx-2); } }
   .fp-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--nx-2) var(--nx-4); margin-top: var(--nx-3); nav { font-size: var(--nx-t-sm); } }
 
   /* one fund */
