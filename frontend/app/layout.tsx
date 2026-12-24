@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   title: { default: route('/').title, template: `%s · ${SITE_NAME}` },
   description: DESCRIPTION,
   openGraph: home.openGraph,
+  twitter: home.twitter,
 }
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' }

@@ -7,6 +7,9 @@ export const DESCRIPTION =
   'Learn how to buy your first stock, plan goals with SIPs, and practise with virtual money on real NSE prices. '
   + 'Every company compared with similar ones, every number explained. Educational, not investment advice.';
 
+/** app/opengraph-image.tsx. Named on every page, because a page's own openGraph replaces the site's. */
+const SHARE_IMAGE = { url: '/opengraph-image', width: 1200, height: 630, alt: `${SITE_NAME}: ${TAGLINE}` };
+
 export interface Route {
   path: string;
   title: string;
@@ -79,7 +82,8 @@ export function pageMeta(path: string) {
     title: path === '/' ? { absolute: r.title } : r.title,
     description: r.description,
     alternates: { canonical: path },
-    openGraph: { title: r.title, description: r.description, url: path, siteName: SITE_NAME, type: 'website' as const },
+    openGraph: { title: r.title, description: r.description, url: path, siteName: SITE_NAME, type: 'website' as const, locale: 'en_IN', images: [SHARE_IMAGE] },
+    twitter: { card: 'summary_large_image' as const, title: r.title, description: r.description, images: [SHARE_IMAGE.url] },
     ...(r.index === false ? { robots: { index: false, follow: true } } : {}),
   };
 }

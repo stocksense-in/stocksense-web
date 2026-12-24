@@ -38,3 +38,11 @@ test('site address and sitemap', () => {
   assert.ok(urls.includes('https://x.in/course'));
   assert.ok(!urls.some(u => u.endsWith('/login') || u.endsWith('/ui-gallery')));
 });
+
+test('every page has a share picture', () => {
+  for (const r of ROUTES) {
+    const m = pageMeta(r.path);
+    assert.equal(m.openGraph.images[0].url, '/opengraph-image');
+    assert.equal(m.twitter.card, 'summary_large_image');
+  }
+});
