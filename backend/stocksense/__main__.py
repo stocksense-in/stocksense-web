@@ -44,6 +44,7 @@ Jobs
     ingest-mf          mutual-fund NAVs from AMFI (daily; --backfill-years N: one day a week, N years back) → lake
     mf-export          direct-plan growth funds: returns, risk, category medians, weekly NAVs → data/mf.json  (daily)
     sip-history        what monthly SIPs into NIFTY 50 returned from every start month → data/sip_history.json  (weekly)
+    ipo-record         how past IPOs did on the first day and after → data/ipo_record.json  (daily)
     crash-replay       past market falls, step by step, to live through → data/crash_replay.json  (weekly)
     track-record       would the score have helped? rebuilds it on past dates, prints the study's tables (by hand; ~5 min)
     insider-record     did shares do better after promoters and directors bought? prints the study's tables (by hand; ~1 min)
@@ -194,6 +195,7 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("share-actions-export", help="splits, bonuses and dividends by ex-date, for practice portfolios")
     jobs.add_parser("trading-export", help="traded value, past moves and how often shares rose, for checking a tip")
     jobs.add_parser("sip-history", help="what monthly SIPs into NIFTY 50 returned, for the API")
+    jobs.add_parser("ipo-record", help="how past IPOs did on the first day and after, for the API")
     jobs.add_parser("crash-replay", help="past market falls, step by step, for the API")
     p = jobs.add_parser("track-record", help="would the score have helped? prints the tables of the study (reads the lake only)")
     p.add_argument("--departed", metavar="DIR", help="also results fetched for companies that have left the exchange")
@@ -569,6 +571,14 @@ def main() -> None:
         doc = sip_history.write(Lake.from_settings())
         spans = ", ".join(f"{p['years']}y: {p['count']} starts, median {p['median_xirr']:.1%}" for p in doc["periods"])
         print(f"SIPs from {doc['first_month']}, valued to {doc['valued_to']} ({spans}) -> {sip_history.OUTPUT}")
+        return
+
+    if args.job == "ipo-record":
+        from . import ipo_record
+        from .lake import Lake
+
+        doc = ipo_record.write(Lake.from_settings())
+        print(f"{ipo_record.summary(doc)} -> {ipo_record.OUTPUT}")
         return
 
     if args.job == "crash-replay":

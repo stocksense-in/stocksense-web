@@ -70,6 +70,7 @@ IPO_PIPELINE_PATH = DATA_DIR / "ipo_pipeline.json"  # written daily by `python -
 ECONOMY_PATH = DATA_DIR / "economy.json"  # written weekly by `python -m stocksense ingest-india-macro`
 MF_PATH = DATA_DIR / "mf.json"  # written daily by `python -m stocksense mf-export`
 SIP_HISTORY_PATH = DATA_DIR / "sip_history.json"  # written weekly by `python -m stocksense sip-history`
+IPO_RECORD_PATH = DATA_DIR / "ipo_record.json"  # written daily by `python -m stocksense ipo-record`
 CRASH_REPLAY_PATH = DATA_DIR / "crash_replay.json"  # written weekly by `python -m stocksense crash-replay`
 SMALLER_CR = analytics.CAP_BANDS["small"][1]  # ₹ crore
 BENCHMARKS_TTL_SECONDS = 5 * 60  # peer quartiles change only when fundamentals do
@@ -224,6 +225,11 @@ def load_sip_history(path: Path = SIP_HISTORY_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_ipo_record(path: Path = IPO_RECORD_PATH) -> dict | None:
+    """How past IPOs did, by board and by year (backend/data/ipo_record.json)."""
+    return _load_json(path)
+
+
 def load_crash_replay(path: Path = CRASH_REPLAY_PATH) -> dict | None:
     """Past market falls, step by step (backend/data/crash_replay.json)."""
     return _load_json(path)
@@ -302,6 +308,7 @@ def create_app(
     economy: Callable[[], dict | None] | None = None,
     ipo_prospectus: Callable[[], dict | None] | None = None,
     ipo_pipeline: Callable[[], dict | None] | None = None,
+    ipo_record: Callable[[], dict | None] | None = None,
     concalls: Callable[[], dict | None] | None = None,
     mutual_funds: Callable[[], dict | None] | None = None,
     sip_history: Callable[[], dict | None] | None = None,
@@ -359,6 +366,7 @@ def create_app(
     app.state.economy = economy or load_economy
     app.state.ipo_prospectus = ipo_prospectus or load_ipo_prospectus
     app.state.ipo_pipeline = ipo_pipeline or load_ipo_pipeline
+    app.state.ipo_record = ipo_record or load_ipo_record
     app.state.concalls = concalls or load_concalls
     app.state.mutual_funds = mutual_funds or load_mf
     app.state.sip_history = sip_history or load_sip_history
@@ -980,16 +988,30 @@ def create_app(
                 i["symbol"] = tracked.get(sebi_offers.name_key(i["company"]))
         return {"updated_at": doc.get("generated"), "window_days": doc.get("window_days", 45), "issues": issues}
 
+    @app.get("/ipos/record", response_model=schemas.IpoRecord, tags=["ipos"])
+    def ipo_record(request: Request):
+        """
+        What happened to every IPO on NSE since 2016: the first day against the issue price, then 6 months, 1 year and
+        3 years for someone who got shares and for someone who bought at the first day's close, each against NIFTY 500
+        over the same dates. Companies that later stopped trading are counted, at their last price. The boards are kept
+        apart. Prices only, no dividends. History, not a forecast.
+        """
+        return request.app.state.ipo_record() or {"as_of": None, "boards": {}}
+
     @app.get("/ipos/listings", response_model=list[schemas.Listing], tags=["ipos"])
     def ipo_listings(request: Request, days: int = Query(90, ge=1, le=365), board: Literal["mainboard", "sme"] | None = None):
-        """How recent IPOs have done: return from issue price to the latest price."""
+        """How recent IPOs have done: return from issue price to the latest price. `close` and `day_one_pct` come from
+        the exchange's daily file, so they are there for companies StockSense doesn't follow too."""
         past = _nse(request, "ipo-past", LISTINGS_TTL_SECONDS, request.app.state.nse.past_issues)
         prices = {s.symbol: s.price for s in market_of(request).stocks() if s.price is not None}
         rows = ipo.recent_listings(past, prices, days)
         scanned = (request.app.state.ipo_prospectus() or {}).get("ipos") or {}
+        recorded = (request.app.state.ipo_record() or {}).get("recent") or {}
         for r in rows:
             entry = scanned.get(r["symbol"])
             r["prospectus"] = {"url": entry["url"], "flags": entry["flags"]} if entry else None
+            if done := recorded.get(r["symbol"]):
+                _, r["day_one_pct"], r["close"], r["close_date"] = done
         return [r for r in rows if board is None or r["board"] == board]
 
     # ── mutual funds ────────────────────────────────────────────────────────
