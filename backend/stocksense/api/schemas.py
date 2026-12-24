@@ -377,6 +377,43 @@ class ThemeEvidence(BaseModel):
     link: str | None = Field(description="The filing on NSE")
 
 
+class WorstFall(BaseModel):
+    pct: float
+    high_date: str
+    low_date: str
+    back_date: str | None = Field(None, description="First close back at the earlier high; null if not yet")
+
+
+class ThemeOrder(BaseModel):
+    value_cr: float = Field(description="The largest order among the quoted filings, ₹ crore")
+    date: str
+    sales_cr: float = Field(description="The company's sales over its last four quarters, ₹ crore")
+    of_sales: float = Field(description="The order as % of those sales. An order can take years to deliver, so this isn't the theme's share of sales")
+
+
+class ThemeTrading(BaseModel):
+    typical: int = Field(description="Rupees traded on a typical day of the last 60")
+    fall: WorstFall | None = Field(None, description="The deepest in five years, by closing prices")
+
+
+class SharesOverYears(BaseModel):
+    """What happened to the shares of one group over `years` years, from every month-end. In % of `cases`."""
+    model_config = {"populate_by_name": True}
+    first: int = Field(alias="from", description="Rank by how much was traded")
+    last: int | None = Field(None, alias="to")
+    cases: int
+    lower: float
+    halved: float
+    stopped: float
+
+
+class QuietAndBusy(BaseModel):
+    since: str
+    years: int
+    quiet: SharesOverYears = Field(description="The least traded shares")
+    busy: SharesOverYears = Field(description="The most traded")
+
+
 class ThemeCompany(BaseModel):
     stock: StockOut
     near: bool = Field(description="Its industry is close to the theme; false means the theme is probably a side of the business")
@@ -384,6 +421,8 @@ class ThemeCompany(BaseModel):
     filings: int = Field(description="Filings that show it, on different days")
     latest: str = Field(description="The newest of them")
     red_flags: int = Field(description="Red-flag filings in the past year: defaults, insolvency, an auditor resigning")
+    order: ThemeOrder | None = Field(None, description="Null when no quoted order states its value clearly, or a year's sales aren't known")
+    trading: ThemeTrading | None = None
     evidence: list[ThemeEvidence]
 
 
@@ -395,6 +434,7 @@ class ThemeDetail(ThemeSummary):
     generated_at: str | None
     since: str | None
     market_pe: TypicalPe
+    odds: QuietAndBusy | None = Field(None, description="How often little-traded shares halved, beside the most traded")
     members: list[ThemeCompany] = Field(description="Smallest market value first; companies without one last")
 
 
@@ -431,13 +471,6 @@ class ShareActions(BaseModel):
 class PriceMove(BaseModel):
     pct: float
     market_pct: float | None = Field(None, description="NIFTY 500 over the same days")
-
-
-class WorstFall(BaseModel):
-    pct: float
-    high_date: str
-    low_date: str
-    back_date: str | None = Field(None, description="First close back at the earlier high; null if not yet")
 
 
 class RisesOver(BaseModel):

@@ -216,3 +216,83 @@ def test_the_published_file():
             assert 1 <= len(c["evidence"]) <= 2 and all(e["date"] and e["quote"] and e["link"] for e in c["evidence"]), (t["id"], c["symbol"])
         text = " ".join([t["name"], t["line"], t["what"], t["why"], t["counts"]]).lower()
         assert not any(w in text for w in ("best ", "recommended", "top pick"))
+
+
+@pytest.mark.parametrize("text,crore", [
+    ("ACE Ltd Secures Rs. 420 Crore Contract from Ministry of Defence", 420),
+    ("Bharat Forge Signs Rs425 Crore Contract with Ministry of Defence", 425),
+    ("Railway Infrastructure Project for a total order value of Rs. 269,68,59,518/-", 269.69),
+    ("Work Order worth INR 80,24,000/- (Including taxes) for 350 MVA Power Transformer Erection", 0.8),
+    ("lowest price accepted: order of Rs 42.51 million from Eastern Railway", 4.25),
+    ("Export Order of USD 51.98 million approx. (equivalent to INR 495.80 crore approx.)", 495.8),
+    ("order worth Rs 85 lakhs from the Navy", 0.85),
+    # not this order's value, or not clear that it is
+    ("receives Rs. 29 Crore Order Against Rs. 185 Crore LOI from Data Centre Customer", None),
+    ("Receipt of order aggregating Rs. 116.71 cr", None),
+    ("wins an order taking its order book to INR 3100 Crore", None),
+    ("wins Rs.2,917 Cr contract in JV", None),
+    ("Lowest bidder for supply of boats, order value Rs. 1028.80 Crore", None),
+    ("AESL wins Rs 8,500 crore Transmission project in Andhra Pradesh", None),
+    ("Receives LOI of ₹5,300 Crore for Transmission Project, an order", None),
+    ("order for 250 wagons", None),
+])
+def test_an_order_is_valued_only_when_the_quote_is_clear(text, crore):
+    assert th.order_value({"kind": "order", "quote": text}) == crore
+
+
+def test_only_work_won_has_an_order_value():
+    assert th.order_value({"kind": "making", "quote": "Delivers a contract of Rs 100 crore"}) is None
+
+
+def quarters(*revenue, last="2026-09-30"):
+    ends = [d.date().isoformat() for d in pd.date_range(end=last, periods=len(revenue), freq="QE")]
+    return {"quarters": [{"period_end": e, "revenue": r} for e, r in zip(ends, revenue)]}
+
+
+def test_a_year_of_sales_needs_four_quarters_in_a_row():
+    today = date(2026, 12, 25)
+    assert th.year_sales(quarters(99, 100, 110, 120, 130), today) == 460
+    assert th.year_sales(quarters(100, 110, None, 130), today) is None
+    assert th.year_sales(quarters(100, 110, 120), today) is None
+    assert th.year_sales(quarters(1, 1, 1, 1, last="2025-12-31"), today) is None  # old results
+    gap = quarters(1, 1, 1, 1, 1)
+    del gap["quarters"][2]
+    assert th.year_sales(gap, today) is None
+    assert th.year_sales(None, today) is None
+
+
+def test_the_largest_recent_order_is_set_against_sales():
+    today = date(2026, 12, 25)
+    def e(day, quote):
+        return {"kind": "order", "date": day, "quote": quote}
+    got = th.sized_order([e("2026-02-01", "order of Rs 5 crore"), e("2026-01-01", "order of Rs 20 crore"), e("2024-01-01", "order of Rs 900 crore")], 1000.0, today)
+    assert got == {"value_cr": 20, "date": "2026-01-01", "sales_cr": 1000.0, "of_sales": 2.0}
+    assert th.sized_order([e("2026-02-01", "order of Rs 5 crore")], None, today) is None
+    assert th.sized_order([e("2026-02-01", "wins order")], 1000.0, today) is None
+
+
+STUDY = {"since": "2011-01-31", "gains": [5], "groups": [
+    {"from": 1, "to": 100, "periods": {"3y": {"cases": 10, "closed": [1], "touched": [1], "lower": 32.5, "halved": 9.4, "stopped": 2.3}}},
+    {"from": 1001, "to": None, "periods": {"3y": {"cases": 20, "closed": [1], "touched": [1], "lower": 39.2, "halved": 16.7, "stopped": 12.4}}}]}
+
+
+def test_theme_detail_sizes_orders_and_shows_past_falls():
+    doc = json.loads(json.dumps(DOC))
+    next(c for c in doc["themes"][0]["companies"] if c["symbol"] == "TINYCO")["evidence"][0].update(quote="wins order of Rs 12 crore", date=date.today().isoformat())
+    results = {"companies": {"TINYCO": quarters(10, 10, 10, 10, last=(pd.Timestamp.today() - pd.offsets.QuarterEnd(1)).date().isoformat())}}
+    traded = {"source": "", "as_of": "2026-12-24", "study": STUDY, "companies": {"TINYCO": {
+        "typical": 90000, "group": 1, "sessions": 60, "fall": {"pct": -72.0, "high_date": "2024-01-01", "low_date": "2025-03-01", "back_date": None}}}}
+    c = TestClient(create_app(market=MarketData(rows=ROWS, price_rows=PRICES), headlines=lambda: [], themes=lambda: doc, events=lambda: None,
+                              financials=lambda: results, trading=lambda: traded))
+    body = c.get("/themes/railways").json()
+    members = {m["stock"]["symbol"]: m for m in body["members"]}
+    assert members["TINYCO"]["order"]["of_sales"] == 30 and members["TINYCO"]["trading"]["fall"]["pct"] == -72
+    assert members["INFY"]["order"] is None and members["INFY"]["trading"] is None
+    assert body["odds"]["quiet"] == {"from": 1001, "to": None, "cases": 20, "lower": 39.2, "halved": 16.7, "stopped": 12.4}
+
+
+def test_theme_detail_without_trading_or_results():
+    c = TestClient(create_app(market=MarketData(rows=ROWS, price_rows=PRICES), headlines=lambda: [], themes=lambda: DOC, events=lambda: None,
+                              financials=lambda: None, trading=lambda: None))
+    body = c.get("/themes/railways").json()
+    assert body["odds"] is None and all(m["order"] is None and m["trading"] is None for m in body["members"])
