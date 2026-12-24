@@ -151,7 +151,7 @@ export function CheckupPage() {
 
           <Card>
             <Disclosure summary="How this works">
-              <p>Shares are valued at the latest NSE price, and funds at the latest unit value of the plan you hold, direct or regular, or the amount you entered. Everything you type stays in this browser: it isn’t sent to us, and clearing your browser’s data removes it.</p>
+              <p>Shares are valued at the latest NSE price, and funds at the latest unit value of the plan you hold, direct or regular, or the amount you entered. What you type is kept in this browser, and clearing its data removes it. To show prices and checks, this page asks our server about those shares and funds by name. Amounts, dates and notes are never sent.</p>
               <p>A large share in one broad fund is normal, because the fund holds dozens of companies. So “one company” and “one sector” count only the shares you hold directly.</p>
               <p>Each company goes through the seven questions on its Checklist tab. Each fund is judged by the goal planner’s rule for its kind. Your plan’s mix comes from your profile. None of this says to buy or sell anything.</p>
               <p>Past returns say what happened, not what will.</p>
