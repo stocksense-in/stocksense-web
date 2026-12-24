@@ -325,6 +325,11 @@ and whether the rest of its filings back it. `earnings.py` turns that into the P
 and scores when it reads the stocks (`pe_from`, `pe_to`, `pe_note`); Yahoo's P/E is the fallback.
 See decision 36.
 
+It also carries the revenue, equity and three-year growth behind each company's margin, ROE and sales
+growth, and `holders-export` writes `data/promoters.json` with the latest filed promoter holding.
+`filed.py` chooses between these and Yahoo's when the API reads the stocks, and says which in each score
+part's `source_note` and in `missing_notes`. Debt to equity stays Yahoo's. See decision 43.
+
 `--metrics promoter` (or any of net_margin, cagr, roe, de) switches only those metrics;
 on `--apply`, companies whose figures are over 200 days old keep their current values.
 The case for switching promoter holding first: [`docs/promoter-holding-switch-2026-11.md`](../docs/promoter-holding-switch-2026-11.md).
