@@ -164,6 +164,14 @@ THEMES: list[Theme] = [
         skip=_p(r"packaged drinking water|solar water|water (?:heater|purifier|sports)|water supply (?:to|for) (?:its|our)"), product=_p(r"\bwater (?:supply|treatment|project|infra)|waste ?-?water|sewage|desalination|effluent"),
         veto=_p(r"\brailway|\btrack\b|ballast|internal water|building portion|highway|\broad\b|solar|packaged"),
         barred=("Information Technology", "Real Estate", "Chemicals", "Textile", "Paper", "Drug"), makers_only=True, call=r"water|wastewater|desalination"),
+    Theme("roads", _p(
+        r"\bNHAI\b|\bNHIDCL\b|\bMoRTH\b|\b(?:national|state) highways?\b|\bhighways?\b|\bexpressways?\b|\b(?:two|four|six|eight|2|4|6|8)[- ]?lan(?:e|ing)\b|"
+        r"\broad (?:projects?|works?|construction|widening|upgradation|resurfacing)|\btoll (?:operations?|collection|plazas?)|\bfee plazas?"),
+        core=("Engineering & Construction", "Infrastructure Operations"), firms=True, makers_only=True,
+        skip=_p(r"off-?\s?highway|highway (?:aerocity|residential)|(?:near|along|off) (?:the )?[\w ]{0,30}(?:highway|expressway)"),
+        veto=_p(r"\bsolar\b|street ?-?lights?|\bash\b|\bEVs?\b|charg(?:er|ing)|software|meter(?:s|ing)|smart met|residential|\boffice supply|parking|\baxles?|\btyres?|advertis|way-?side|accounting|\bmetro\b|\bcables?\b|bio-?bitumen"),
+        product=_p(r"^(?!.*(?:freight|transport|off-?\s?highway)).*(?:\broads?\b|highway|motorway|expressway|\btoll)"),
+        barred=("Information Technology", "Real Estate", "Software - Application", "Utilities", "Staffing", "Auto Parts", "Thermal Coal"), call=r"(?<!off-)(?<!off )(?:roads?|highways?)"),
     Theme("contract-pharma", _p(r"\bCR?DMOs?\b|contract (?:development|research|manufactur\w+)(?: and| &|,| organi[sz]ation| services| of| agreement| contract| facility)|custom synthesis"),
           core=("Drug", "Biotechnology", "Specialty Chemicals", "Chemicals", "Diagnostics & Research", "Agricultural Inputs"),
           product=_p(r"\bCR?DMO\b|contract (?:development|research|manufactur)|custom synthesis"),
@@ -391,7 +399,7 @@ def from_call(symbol: str, industry: str, pages: list[str], day: date, link: str
 MIN_PE = 5  # fewer companies with a P/E than this have no typical one
 
 _RUPEES = r"(?:₹|\bRs\.?|\bINR|\bRupees)\s*"
-_SUM = re.compile(rf"{_RUPEES}(\d[\d,]*(?:\.\d+)?)\s*(?:/-\s*)?(crores?\b|crs?\b|lakhs?\b|lacs?\b|million\b|mn\b|billion\b|bn\b)?", _I)
+_SUM = re.compile(rf"{_RUPEES}(\d[\d,]*(?:\.\d+)?)[\s-]*(?:/-\s*)?(crores?\b|crs?\b|lakhs?\b|lacs?\b|million\b|mn\b|billion\b|bn\b)?", _I)
 _IN_CRORE = {"c": 1.0, "l": 0.01, "m": 0.1, "b": 100.0}
 # The amount is, or may be, more than this order: a total over several, a partner's part, a bid not yet won, an order book or a hope.
 _NOT_ONE_ORDER = re.compile(r"order ?book|\btarget|\bmarket\b|aggregat|\bvarious\b|\bacross\b.{0,60}\bsegments|\bJV\b|joint venture|consortium|\bbidder\b|\bL-?1\b|\bLOIs?\b|letters? of intent|empanel|option\b", _I)
