@@ -319,7 +319,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **New daily file:** `trading.json` (rupees traded, moves beside the NIFTY 500, worst fall, these counts), served at `/stocks/{symbol}/trading`.
 - **Careful with:** the lines we draw ourselves (₹1 crore a day is little traded, a tenth of a day's trading can be sold quietly). The page says they
   are ours. The month-ends overlap, so 17,900 cases aren't 17,900 separate events, and the page calls them counts, not chances.
-- **Limits:** only NSE's main board. No list of shares under extra watch (ASM, GSM), no bulk deals. Insider trades ended in May 2026 when this was written; see 34.
+- **Limits:** only NSE's main board. No list of shares under extra watch when this was written; see 39. No bulk deals. Insider trades ended in May 2026 when this was written; see 34.
   A company that stopped trading counts at its last price, which flatters it. Results that newer ones should have replaced are called old, as with Gensol.
 - **Undo:** take `tip` out of `lib/nav.ts` and the two links to it. Nothing is saved in the browser.
 
@@ -397,6 +397,21 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   such as GTL, Core Education and Infibeam's 70% in a day.
 - **Limits:** on a demerger day the share's own move can't be told from the step down, so that day counts as no change. Large special dividends still show as a fall in price.
 - **Undo:** the rules are in `spell_out` (`sources/nse_corporate.py`), `observed_ratios` and `infer_splits` (`eod.py`); then run `ingest-corporate-actions`.
+
+### 39. Shares under NSE's extra watch are marked everywhere, and never suggested
+- **Chosen:** a notice near the top of a share's page and in "Check a tip", a small tag on lists and in the search, a warning before a practice order, and a filter
+  to leave such shares out. It says what changes for a buyer or seller first, and NSE's name and stage last.
+- **Never suggested:** "Fits my profile" and the picks in a plan leave them out at every stage, and say how many and which ones would have passed. Someone buying a first
+  share shouldn't start with one they may not be able to sell.
+- **Which lists:** GSM, ASM (long and short), ESM, NSE's lists for insolvency and lenders' agreements, series BE and BZ, suspended or weekly trading, and notices of a suspension or a move to the Z
+  category that is still ahead. ESM was added because it holds the most small companies, about 100.
+- **Not an accusation:** NSE says so itself for ASM and ESM. The page says what the exchange does, and that being listed doesn't mean the company did something wrong.
+- **Stage 0 and the first short-term stage count too,** although they change little. The page says that they do.
+- **Not knowing is never shown as "on no list".** Without a file from the last five days, nothing is marked and the pages that suggest companies say they couldn't check.
+- **Other options:** NSE's list pages, which hold today only and need a browser session, so one file a day with every list was simpler; or marking only the strict stages, which would
+  hide that a share is one step away.
+- **How it is read, and its limits:** `docs/extra-watch-2026-12.md`.
+- **Undo:** delete `backend/data/extra_watch.json`. Every notice, tag and filter then says nothing or that it couldn't check.
 
 ### 40. A plan shows the split it will have next week, and says why it holds no single companies
 - **Chosen:** a goal exactly three, five or eight years away gets the split of the shorter side from the start, because it is on that side the day after money goes in.

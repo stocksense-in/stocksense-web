@@ -113,6 +113,7 @@ Old shared links are untouched: they run exactly the filters in the address.
 | Before anything is chosen | Largest companies |
 | Under results | A list to read from, not to buy from. |
 | Score InfoTip | Six numbers from the company's filings, mostly compared with similar companies. It describes the business today, not where the price will go. |
+| Not under extra watch | Leave out shares NSE has on a watch list, trades for delivery only or has suspended. They carry a small tag otherwise (`lib/extraWatch.ts`) |
 | Red flags | Leave out companies that reported a default, a forensic audit, an auditor resigning or similar in the past year |
 | Pledges rising | Promoters used more of their shares as loan security this year. Worth asking why. |
 | Save | Name this screen |
