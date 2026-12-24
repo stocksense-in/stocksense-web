@@ -397,3 +397,11 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   such as GTL, Core Education and Infibeam's 70% in a day.
 - **Limits:** on a demerger day the share's own move can't be told from the step down, so that day counts as no change. Large special dividends still show as a fall in price.
 - **Undo:** the rules are in `spell_out` (`sources/nse_corporate.py`), `observed_ratios` and `infer_splits` (`eod.py`); then run `ingest-corporate-actions`.
+
+### 41. Insider buying is described by what followed it, with the catch in the same breath
+- **Chosen:** a test on 18 dates since 2016, its rules fixed first (`ml/reports/insider-buying-2026-12.md`). After insiders bought, shares did about 7 points better over a year than
+  others their size, and lost money just as often (45 in 100). The stock page says both. The site now looks back one year, the window that held up, and not two.
+- **Other options:** keep "one of the clearer signals of confidence", which nothing supported; take the sentence out, which loses something true and worth learning; or give insider
+  buying points in the score, which one study over nine mostly good years doesn't justify.
+- **To revisit:** once a full market fall is in the period.
+- **Undo:** `INSIDER_DAYS` and `insider_note` in `backend/stocksense/events.py`.
