@@ -99,6 +99,8 @@
   color: var(--nx-ink);
   scrollbar-color: var(--nx-line-strong) transparent;
   scrollbar-gutter: stable;
+  /* What is scrolled to, by a link or by the Tab key, stops clear of the header (and on phones of the bars at the foot). */
+  scroll-padding-block: calc(var(--nx-header) + var(--nx-4)) var(--nx-6);
   -webkit-text-size-adjust: 100%;
 
   &[data-theme="dark"] {
@@ -170,6 +172,15 @@
     text-decoration-color: var(--nx-brass-line); text-underline-offset: 3px;
     &:hover { text-decoration-color: currentColor; }
   }
+  /* A link among words is as tall as its letters. This makes it easier to press and moves nothing: height added inside is
+     taken away outside, and neither counts within a line of text. No weight of its own, so any class can replace it. */
+  :where(.nx-text-link, .nx-crumbs a, .nx :is(p, h2, h3, h4) > :is(a, button):not([class])) { padding-block: var(--nx-press, 4px); margin-block: calc(-1 * var(--nx-press, 4px)); }
+  /* The name of a company or theme, when it is the link of its row. */
+  .sc-name {
+    min-height: 24px; margin-block: -2px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-box-pack: center; -webkit-line-clamp: 2; overflow: hidden;
+    &:hover { text-decoration: underline; text-underline-offset: 3px; }
+  }
   .nx-stack { display: flex; flex-direction: column; --nx-gap: var(--nx-4); gap: var(--nx-gap); min-width: 0; }
   .nx-row { display: flex; align-items: center; --nx-gap: var(--nx-3); gap: var(--nx-gap); min-width: 0; }
   .nx-row-between { justify-content: space-between; }
@@ -216,7 +227,7 @@
   .nx-tabs {
     display: flex; gap: var(--nx-6); border-bottom: 1px solid var(--nx-line); overflow-x: auto; scrollbar-width: none; scroll-padding: 0 var(--nx-10);
     :is(button, a) {
-      position: relative; display: inline-flex; align-items: center; justify-content: center; padding: var(--nx-3) 0; min-height: 44px; white-space: nowrap; font-weight: 500; color: var(--nx-ink-3);
+      position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; padding: var(--nx-3) 0; min-height: 44px; white-space: nowrap; font-weight: 500; color: var(--nx-ink-3);
       transition: color var(--nx-fast);
       &:hover { color: var(--nx-ink); }
       &:focus-visible { outline-offset: -3px; }
@@ -366,9 +377,9 @@
     &[open] { display: flex; flex-direction: column; animation: nx-rise var(--nx-slow) var(--nx-ease); }
     &::backdrop { background: var(--nx-scrim); animation: nx-fade var(--nx-slow); }
   }
-  .nx-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--nx-3); padding: var(--nx-4) var(--nx-3) var(--nx-3) var(--nx-6); h2 { font-size: var(--nx-t-lg); font-weight: 600; line-height: 1.25; } }
-  .nx-dialog-body { padding: 0 var(--nx-6) var(--nx-6); overflow-y: auto; overscroll-behavior: contain; }
-  .nx-dialog-foot { padding: var(--nx-4) var(--nx-6); border-top: 1px solid var(--nx-line); display: flex; justify-content: flex-end; gap: var(--nx-2); }
+  .nx-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--nx-3); padding: var(--nx-4) var(--nx-3) var(--nx-2) var(--nx-6); h2 { font-size: var(--nx-t-lg); font-weight: 600; line-height: 1.25; } }
+  .nx-dialog-body { padding: var(--nx-1) var(--nx-6) var(--nx-6); scroll-padding-block: var(--nx-4); overflow-y: auto; overscroll-behavior: contain; }
+  .nx-dialog-foot { padding: var(--nx-4) var(--nx-6); border-top: 1px solid var(--nx-line); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--nx-2); }
   .nx-sheet {
     margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(440px, 100vw); border-radius: var(--nx-r-lg) 0 0 var(--nx-r-lg);
     &[open] { animation-name: nx-slide-left; }
@@ -442,28 +453,36 @@
     .nx-card-pad { padding: var(--nx-4); }
     .nx-card .nx-table-flush { margin: 0 calc(-1 * var(--nx-4)); .nx-table :is(th, td):first-child { padding-left: var(--nx-4); } .nx-table :is(th, td):last-child { padding-right: var(--nx-4); } }
     .nx-dialog-head { padding-left: var(--nx-4); }
-    .nx-dialog-body { padding: 0 var(--nx-4) calc(var(--nx-6) + env(safe-area-inset-bottom)); }
+    .nx-dialog-body { padding: var(--nx-1) var(--nx-4) calc(var(--nx-6) + env(safe-area-inset-bottom)); }
     .nx-sheet { margin: auto 0 0; width: 100vw; max-width: 100vw; height: fit-content; max-height: 88dvh; border-radius: var(--nx-r-lg) var(--nx-r-lg) 0 0; &[open] { animation-name: nx-slide-up; } }
+    .nx-dialog-foot { padding-inline: var(--nx-4); .nx-btn { flex: 1 0 auto; } }
     .nx-dialog-search { margin: 0; width: 100vw; max-width: 100vw; height: 100dvh; max-height: none; border-radius: 0; }
     .nx-toasts { bottom: calc(var(--nx-tabbar) + 16px + env(safe-area-inset-bottom)); }
     .nx-tabs { margin-inline: calc(-1 * var(--nx-gutter)); padding-inline: var(--nx-gutter); }
 
     /* A table that would scroll sideways becomes one card per row. */
     .nx-table-cards {
-      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      /* Out of sight, until the Tab key reaches one of its sort buttons. */
+      thead:not(:has(:focus-visible)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      thead, th { display: block; }
+      th, th.nx-td-num { position: static; padding: 0; border: 0; text-align: left; }
       &, tbody, tr, td { display: block; }
       tr { padding: var(--nx-3) 0; border-bottom: 1px solid var(--nx-line); display: grid; grid-template-columns: 1fr 1fr; gap: var(--nx-1) var(--nx-5); }
       tbody tr:last-child { border-bottom: 0; }
       td, td.nx-td-num { padding: 0; border: 0; display: flex; justify-content: space-between; gap: var(--nx-2); text-align: right; }
       td::before { content: attr(data-label); color: var(--nx-ink-3); }
       td:first-child { grid-column: 1 / -1; display: block; text-align: left; margin-bottom: var(--nx-1); &::before { content: none; } }
+      td:first-child > :is(a, button) { padding-block: 6px; margin-block: -6px; }
     }
-    .nx-card .nx-table-flush .nx-table-cards { tr { padding-inline: var(--nx-4); } td:is(:first-child, :last-child) { padding-inline: 0; } }
+    .nx-card .nx-table-flush .nx-table-cards { tr { padding-inline: var(--nx-4); } :is(th, td):is(:first-child, :last-child) { padding-inline: 0; } }
+    /* A long name takes a second line before it is cut short. */
+    .nx-item-name.nx-clip { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
     .nx-table-cards tr[data-current] { background: var(--nx-brass-tint); }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 1ms; animation-iteration-count: 1; transition-duration: 1ms; scroll-behavior: auto; }
+    /* !important, because the parts that move are named by classes, which would otherwise win. */
+    *, *::before, *::after, *::backdrop { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
   }
   @media (forced-colors: active) {
     .nx-rule-band, .nx-rule-mark, .nx-progress > span { forced-color-adjust: none; }
@@ -541,6 +560,8 @@
   @media (max-width: 1199px) { .nx-market small { display: none; } }
   @media (max-width: 1023px) {
     --nx-header: 56px;
+    --nx-press: 8px;
+    scroll-padding-bottom: calc(var(--nx-tabbar) + 88px + env(safe-area-inset-bottom)); /* the tab bar, and the bar some pages keep above it */
     .nx-nav, .nx-searchbtn, .nx-only-desk { display: none; }
     .nx-only-phone { display: flex; margin-right: -8px; }
     .nx-header .nx-market { margin-left: auto; }

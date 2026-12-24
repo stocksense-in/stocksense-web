@@ -20,7 +20,7 @@
 
   .ip-detail {
     h2:focus { outline: none; }
-    > :first-child h2 { font-size: var(--nx-t-xl); overflow-wrap: anywhere; scroll-margin-top: 140px; }
+    > :first-child h2 { font-size: var(--nx-t-xl); overflow-wrap: anywhere; }
   }
   .ip-back { display: none; align-items: center; gap: 2px; min-height: 44px; margin-left: -4px; font-size: var(--nx-t-sm); font-weight: 500; color: var(--nx-ink-2); svg { transform: rotate(180deg); } }
   .ip-sme { display: flex; gap: var(--nx-3); align-items: flex-start; > svg { margin-top: 2px; color: var(--nx-alert); } }

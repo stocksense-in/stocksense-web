@@ -26,7 +26,7 @@
     display: flex; justify-content: space-between; align-items: center; gap: var(--nx-3); margin-bottom: var(--nx-2);
     .nx-field { flex-direction: row; align-items: center; gap: var(--nx-2); } .nx-input { min-width: 200px; }
   }
-  .fp-count { font-size: var(--nx-t-sm); color: var(--nx-ink-2); scroll-margin-top: calc(var(--nx-header) + var(--nx-4)); }
+  .fp-count { font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
   .fp-results { transition: opacity var(--nx-fast); &[aria-busy="true"] { opacity: .55; } }
   .fp-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; line-height: 1.35; font-size: var(--nx-t-md); overflow-wrap: anywhere; }
   .fp-none { color: var(--nx-ink-3); }

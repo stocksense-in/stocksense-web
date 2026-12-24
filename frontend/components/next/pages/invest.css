@@ -15,7 +15,7 @@
   .iv-q {
     display: grid; gap: var(--nx-2); padding: var(--nx-3) 0; border-bottom: 1px solid var(--nx-line);
     &:last-child { padding-bottom: 0; border-bottom: 0; }
-    h3 { font-size: var(--nx-t-md); line-height: 1.35; scroll-margin-top: 140px; }
+    h3 { font-size: var(--nx-t-md); line-height: 1.35; }
     .nx-seg { display: flex; }
   }
   @media (min-width: 1024px) { .iv-ask .pl-choice { gap: 6px; button { min-height: 38px; padding-block: var(--nx-1); } } }
@@ -23,7 +23,7 @@
   .iv-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--nx-3); align-items: start; }
   .iv-progress, .iv-recap { display: none; }
 
-  .iv-title { font-size: var(--nx-t-lg); margin-bottom: var(--nx-3); overflow-wrap: anywhere; scroll-margin-top: 140px; }
+  .iv-title { font-size: var(--nx-t-lg); margin-bottom: var(--nx-3); overflow-wrap: anywhere; }
   .iv-first { font-size: var(--nx-t-lg); margin-bottom: var(--nx-1); }
   .iv-plan .pl-heed { margin-bottom: var(--nx-4); }
   .iv-body { transition: opacity var(--nx-fast); &[data-stale] { opacity: .5; } > .nx-note { margin-top: var(--nx-3); } }

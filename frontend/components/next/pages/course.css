@@ -11,7 +11,7 @@
     strong { display: block; font-weight: 600; }
     small { font-size: var(--nx-t-sm); color: var(--nx-ink-3); }
   }
-  .cp-course { scroll-margin-top: calc(var(--nx-header) + var(--nx-6)); + .cp-course { margin-top: var(--nx-10); padding-top: var(--nx-8); border-top: 1px solid var(--nx-line); } }
+  .cp-course { + .cp-course { margin-top: var(--nx-10); padding-top: var(--nx-8); border-top: 1px solid var(--nx-line); } }
   .cp-course-head { margin-bottom: var(--nx-4); h2 { font-size: var(--nx-t-xl); } p { font-size: var(--nx-t-sm); color: var(--nx-ink-3); } }
 
   /* the list */
@@ -75,7 +75,7 @@
   .cp-verdict { display: inline-flex; align-items: center; gap: 4px; font-size: var(--nx-t-sm); font-weight: 600; [data-mark="right"] > & { color: var(--nx-brass); } [data-mark="wrong"] > & { color: var(--nx-alert); } }
   .cp-why { margin-top: var(--nx-2); font-size: var(--nx-t-sm); color: var(--nx-ink-2); max-width: 68ch; }
   .cp-quiz .nx-error { margin-top: var(--nx-2); }
-  .cp-result { margin-top: var(--nx-6); padding-top: var(--nx-5); border-top: 1px solid var(--nx-line); font-size: var(--nx-t-lg); scroll-margin-block: 120px; }
+  .cp-result { margin-top: var(--nx-6); padding-top: var(--nx-5); border-top: 1px solid var(--nx-line); font-size: var(--nx-t-lg); }
   .cp-result-do { margin-top: var(--nx-3); .nx-btn { white-space: normal; padding-block: var(--nx-2); text-align: left; } }
   .cp-links { font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
   .cp-link { text-decoration: underline; text-underline-offset: 3px; color: var(--nx-ink); }
