@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { addGoal, categories, directShare, fundInOrder, INFLATION, KINDS, LOWER_BY, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, type Goal, type GoalKind, type Risk } from '@/lib/goals';
+import { addGoal, categories, directShare, fundInOrder, INFLATION, KINDS, LOWER_BY, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, withLess, type Goal, type GoalKind, type Risk } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
 import { inShort, monthsBetween, today } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
@@ -26,7 +26,7 @@ import { Following } from './goals/Following';
 import { SipOutcomes } from './goals/SipOutcomes';
 import { FundSheet } from './plan/FundSheet';
 import { RiskSheet } from './plan/RiskSheet';
-import { ASSET, focusOn, kindName, percent, rupees, SplitList, useSettled, useWide, YearsField, yearsText, type Part } from './plan/parts';
+import { ASSET, DoItSteps, focusOn, kindName, percent, rupees, SplitList, useSettled, useWide, YearsField, yearsText, type Part } from './plan/parts';
 import './goals.css';
 
 type Panel = 'add' | 'budget' | 'risk' | 'order' | null;
@@ -35,6 +35,11 @@ const nameOf = (g: Goal) => g.name.trim() || (KINDS.find(k => k.id === g.kind)?.
 const byYear = (g: Goal) => (g.track ? Number(g.track.by.slice(0, 4)) : new Date().getFullYear() + g.years);
 /** A cost years away isn't known to the rupee. */
 const about = (v: number) => rupees(Math.round(v / (v >= 100_000 ? 1000 : 100)) * (v >= 100_000 ? 1000 : 100));
+/** What the money there is would do for a goal that needs more. */
+const stillDoes = (g: Goal, monthly: number, risk: Risk) => {
+  const { aim, years } = withLess(g, monthly, risk);
+  return `This reaches about ${about(aim)} in today’s money by ${byYear(g)}${years === null ? '' : `, or all of it by ${byYear({ ...g, years })}`}.`;
+};
 const sipText = (sip: number) => (sip > 0 ? `${rupees(sip)} a month` : 'Nothing more needed');
 
 export function GoalsPage() {
@@ -118,6 +123,7 @@ export function GoalsPage() {
         </div>
       )}
       <Card className="gl-more">
+        {goals.length ? <Disclosure summary="How to start: what to do outside StockSense"><DoItSteps mode="monthly"><Link className="nx-text-link" href={PATHS.paper}>Practise buying a fund</Link> with virtual money first.</DoItSteps></Disclosure> : null}
         <SipOutcomes />
         <Disclosure summary="How this works">
           <p><strong>Where the numbers come from.</strong> Prices are taken to rise {percent(INFLATION)} a year, shares {percent(RATES.equity)}, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. These are rough long-run figures, not forecasts. The move from shares to bonds as the date nears is counted. SIPs are taken as paid at the start of each month and rounded up to ₹100.</p>
@@ -137,13 +143,13 @@ export function GoalsPage() {
           <ol className="pl-steps">
             <li>Fill the emergency fund.</li>
             <li>Then the goal you need soonest.</li>
-            <li>For later goals, move the date, lower the target, or raise the amount 10% a year as you earn more.</li>
+            <li>If a goal still doesn’t fit, move its date, aim for less, or raise the amount 10% a year as you earn more.</li>
           </ol>
           <div>
             <h3>How far {rupees(budget ?? 0)} a month goes</h3>
             <ul className="nx-list gl-order">
               {fundInOrder(goals.map(g => (g.track ? { ...g, years: monthsBetween(day, g.track.by) / 12 } : g)), sips, budget ?? 0).map(({ goal, need, gets }) => (
-                <li key={goal.id}><span className="gl-name">{nameOf(goal)}<small>{need === 0 ? 'Nothing more needed' : gets === need ? 'Covered in full' : gets > 0 ? `${rupees(need - gets)} short` : `Waits for its ${rupees(need)}`}</small></span><strong className="nx-num">{rupees(gets)}</strong></li>
+                <li key={goal.id}><span className="gl-name">{nameOf(goal)}<small>{need === 0 ? 'Nothing more needed' : gets === need ? 'Covered in full' : gets > 0 ? `${rupees(need - gets)} short${goals.some(g => g.id === goal.id && g.track) ? '' : `. ${stillDoes(goal, gets, risk)}`}` : `Waits for its ${rupees(need)}`}</small></span><strong className="nx-num">{rupees(gets)}</strong></li>
               ))}
             </ul>
           </div>

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  addGoal, aimFor, categories, directShare, emptyState, fundInOrder, futureCost, growthPath, heldMix, MAX_GOALS, mix, mixRate,
+  withLess, addGoal, aimFor, categories, directShare, emptyState, fundInOrder, futureCost, growthPath, heldMix, MAX_GOALS, mix, mixRate,
   monthlySip, parse, plan, reaches, removeGoal, savePlan, sipFor, updateGoal,
 } from './goals.ts';
 
@@ -84,6 +84,18 @@ test('money that starts in another mix keeps it until the planner first moves, a
   close(later.equity, plan6.equity * 0.8, 1e-9);
   close(later.equity + later.debt + later.gold, 1, 1e-9);
   assert.equal(at(2).debt, 1);
+});
+
+test('less a month than a goal needs still reaches part of it, or all of it later', () => {
+  const g = { ...addGoal(emptyState(), 'house').goals[0], years: 5 }; // ₹20 lakh, about ₹37,200 a month
+  const { aim, years } = withLess(g, 10_000, 'moderate');
+  assert.ok(aim > 500_000 && aim < 600_000, `${aim}`);
+  // Going for that amount asks for no more than there is, and so does the later date; a year sooner would.
+  assert.ok(monthlySip(plan({ ...g, target: aim }, 'moderate').sip) <= 10_000);
+  assert.ok(years !== null && monthlySip(plan({ ...g, years }, 'moderate').sip) <= 10_000);
+  assert.ok(monthlySip(plan({ ...g, years: years! - 1 }, 'moderate').sip) > 10_000);
+  assert.equal(withLess(g, 100, 'moderate').years, null);
+  assert.equal(withLess(g, 40_000, 'moderate').years, 5);
 });
 
 test('goals can be added, edited within limits, removed, and read back', () => {
