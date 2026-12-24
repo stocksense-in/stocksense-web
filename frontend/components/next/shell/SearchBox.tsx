@@ -75,7 +75,7 @@ export function SearchBox({ onClose }: { onClose: () => void }) {
           }} />
         <IconButton icon="close" label="Close search" onClick={onClose} />
       </div>
-      <div className="nx-search-hits" role="listbox" id={list} aria-label="Results">
+      <div className="nx-search-hits" role="listbox" id={list} tabIndex={-1} aria-label="Results">
         {hits.map((h, i) => (
           <div key={h.id} role="presentation">
             {h.group !== hits[i - 1]?.group ? <div className="nx-search-group" role="presentation">{h.group}</div> : null}
