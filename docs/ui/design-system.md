@@ -69,6 +69,20 @@ Layout helpers: `.nx-stack` and `.nx-row` (set `--nx-gap`), `.nx-cols` (two colu
 
 The search box opens from anywhere with `openSearch()` (`components/next/shell/Search.tsx`).
 
+## What the shared styles do for you
+
+- **Pressing:** a link in a sentence or heading, and `.nx-text-link`, gets a taller area to press without moving anything. Set `--nx-press` to change how much.
+- **Tab key:** `scroll-padding` keeps what has focus clear of the header and of the bars at the foot of a phone, so nothing needs a `scroll-margin` for them.
+- **Less motion:** every animation and transition stops when the person asked for that. Nothing to add.
+- **Dialogs** give focus back to what opened them, whether closed with `open={false}` or taken out of the page.
+- **Classes from another page's stylesheet** work only for people who came from that page. Import the file, or move the class to `app/next.css`; `lib/nextCss.test.ts` checks it.
+
+### Going over every page
+
+`frontend/scripts/ui-audit.mjs` opens every page (and the views in its `STATES`, new and used) in a hidden Chrome at 375, 768 and 1440px in both themes and lists: sideways scrolling, text cut off or
+overlapping, small controls, contrast, names, labels, headings, focus, dialogs, motion, console errors and blocked requests. `--only=speed` gives the JavaScript, layout shift and slow scripts of each page.
+It needs no packages: how to run it is at the top of the file. Run it against a production build after changing a shared part.
+
 ## Adding a page
 
 1. Write `components/next/pages/<Name>Page.tsx`. It gets `onNav`; start it with `PageHeader` from `shell/Shell`.
