@@ -67,7 +67,9 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
 
   // ── answers ──
   const fund = goals?.goals.find(g => g.kind === 'emergency');
-  const mode: Mode = form.mode ?? 'once';
+  // Starts from what they have told us: an amount, or what they can put in each month.
+  const given = profile !== null && amountGiven(profile);
+  const mode: Mode = form.mode ?? (!given && goals?.monthlyBudget ? 'monthly' : 'once');
   const amount = form.amount ?? (mode === 'once' ? Math.floor(profile?.capital ?? 100_000) : goals?.monthlyBudget ?? 10_000);
   const years = form.years ?? (profile ? yearsFor(profile.horizon) : 7);
   const risk: Risk = profile?.risk ?? 'moderate';
@@ -75,14 +77,13 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   const expenses = form.expenses ?? (fund ? Math.round(fund.target / EMERGENCY_MONTHS) : 30_000);
   const setAside = form.setAside ?? fund?.saved ?? 0;
   const gap = ready === false ? Math.max(0, EMERGENCY_MONTHS * expenses - setAside) : 0;
-  const view = form.view ?? (profile ? 'plan' : 'ask');
+  const view = form.view ?? (given ? 'plan' : 'ask');
 
   // A first profile takes its time and amount from the answers here, so that choosing a risk doesn't move them.
   const setRisk = (r: Risk) => {
-    const first = !profile || !amountGiven(profile);
-    if (first) set({ years, amount });
+    if (!given) set({ years, amount });
     const next = profile ? { ...profile, risk: r } : fromRisk(r, horizonFor(years));
-    setProfile(first && mode === 'once' ? confirmed({ ...next, capital: amount }) : next);
+    setProfile(!given && mode === 'once' ? confirmed({ ...next, capital: amount }) : next);
   };
 
   // ── the plan ──
