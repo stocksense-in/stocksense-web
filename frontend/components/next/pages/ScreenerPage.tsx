@@ -196,6 +196,7 @@ function Results({ heading, screen, chosen, page, typical, sectorLabel, notes, o
       {notes.map(n => <p key={n} className="nx-note">{n}</p>)}
       {numeric ? <p className="nx-note">Companies that don’t report a figure you filter on are left out.{f.max_de ? ' So are most banks: their debt isn’t compared.' : ''}</p> : null}
 
+      {screen.filters.watch && data && !data.watch_as_of ? <p className="nx-note">We couldn’t load NSE’s recent extra-watch lists, so shares on them are still in this list.</p> : null}
       <div aria-busy={loading} className={loading && data ? 'sc-dim' : undefined}>
         {data ? <List data={data} screen={screen} page={page} wide={wide} typical={typical} title={title} turn={turn} clear={() => visit({ filters: EMPTY, sort: 'score' })} />
           : loading ? <><SkeletonRows rows={8} what="companies" />{slow ? <p className="nx-note" role="status">Still loading…</p> : null}</>

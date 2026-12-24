@@ -30,6 +30,7 @@ import { ChecklistPanel } from './stock/ChecklistPanel';
 import { CallPanel, FilingsPanel, NewsPanel, PeersPanel } from './stock/EventPanels';
 import { DividendsPanel, FinancialsPanel } from './stock/MoneyPanels';
 import { HoldersPanel } from './stock/HoldersPanel';
+import { WatchBanner } from './stock/ExtraWatch';
 import { InsolvencyBanner } from './stock/Insolvency';
 import { ScorePanel } from './stock/ScorePanel';
 import { noPe } from '@/lib/pe';
@@ -129,6 +130,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
         action={<div className="nx-row sp-actions"><WatchButton symbol={s.symbol} /><ButtonLink href={compareHref([s.symbol])} icon="swap">Compare</ButtonLink><ButtonLink href={practiceHref(s.symbol, each !== null ? sharesFor(each, s.price) : null)} variant="primary">Practise buying</ButtonLink></div>} />
       <div className="nx-stack sp">
         <InsolvencyBanner stock={s} />
+        <WatchBanner stock={s} />
         {detail.themes?.length ? <p className="nx-note sp-themes">Part of: {detail.themes.map((t, i) => <span key={t.id}>{i ? ', ' : ''}<Link href={themeHref(t.id)} className="nx-text-link">{t.name}</Link></span>)}</p> : null}
         {example ? <p className="nx-note sp-example">This is an example company. <button type="button" onClick={openSearch}>Find the one you’re curious about</button></p> : null}
         <div className="sp-top">

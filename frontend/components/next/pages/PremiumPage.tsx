@@ -7,7 +7,7 @@ import { inCompanies } from '@/lib/goals';
 import { yearsFor } from '@/lib/invest';
 import { bySize, checkWords, profileLine, SMALL_RISKS } from '@/lib/matches';
 import { pageHref, PATHS } from '@/lib/nav';
-import { amountGiven, defaultProfile, fits, HORIZONS, LENDERS, notes, pick, type Profile, queries, RULES, sizing } from '@/lib/profile';
+import { amountGiven, defaultProfile, fits, HORIZONS, LENDERS, notes, pick, type Profile, queries, RULES, sizing, watchLeftOut } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { profileFilters, toQuery } from '@/lib/screens';
 import { PageHeader } from '../shell/Shell';
@@ -16,6 +16,7 @@ import { Button, ButtonLink } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Disclosure } from '../ui/Disclosure';
 import { EmptyState, ErrorState, SkeletonRows } from '../ui/State';
+import { LeftOut } from './stock/ExtraWatch';
 import { MatchList } from './premium/MatchList';
 import { ProfileSheet } from './profile/ProfileSheet';
 import { useSectors, useSlow } from './screener/data';
@@ -103,9 +104,10 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
       passing: new Set(all.filter(s => fits(s, p)).map(s => s.symbol)).size,
       more: pages?.some(x => x !== null && x.total > x.results.length) ?? false,
       missed: pages?.filter(x => x === null).length ?? 0,
+      left: watchLeftOut(pages ?? [], p),
     };
   }, [pages, p, holdings]);
-  const { matches, passing, more, missed } = found;
+  const { matches, passing, more, missed, left } = found;
   const { smaller, large } = bySize(matches);
   const retry = () => { setPages(null); setAttempt(a => a + 1); };
   const failed = pages !== null && missed === pages.length;
@@ -156,6 +158,7 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
           </>
         )}
 
+      {pages !== null && !failed ? <LeftOut asOf={left.asOf} stocks={left.stocks} /> : null}
       {count && opened ? <p className="nx-note">These pass our checks. They aren’t recommendations.</p> : null}
       <Card>
         <Disclosure summary="How this works">

@@ -6,6 +6,7 @@
 import { sharing } from './flights';
 import type { FundCategories, FundDetail, FundList } from './mf';
 import { parseTime } from './market';
+import type { Watch } from './extraWatch';
 import type { InsolvencyCase } from './insolvency';
 import type { ShareAction } from './paper';
 
@@ -37,6 +38,7 @@ export interface StockOut {
   price_at?: string | null; // when `price` was taken
   stale: boolean;
   insolvency?: InsolvencyCase | null; // only for companies with a case of their own to mention
+  watch?: Watch | null; // NSE's extra-watch lists; missing when we don't know
 }
 
 export interface PeerStanding {
@@ -499,6 +501,8 @@ export interface ScreenPage {
   page: number;
   page_size: number;
   results: StockOut[];
+  watch_as_of?: string | null; // the day of the extra-watch lists used; null when none is recent
+  left_out?: StockOut[]; // with `ideas`: companies that pass but are under extra watch
 }
 
 export interface SectorOption { code: string; label: string; stocks: number }
@@ -508,7 +512,8 @@ export interface ScreenQuery {
   sort?: 'score' | 'market_cap' | 'change_pct' | 'pe' | 'roe' | 'de' | 'name'; order?: 'asc' | 'desc'; page?: number; page_size?: number;
   symbols?: string;
   insiders?: 'buying'; red_flags?: 'none'; funds?: 'buying'; pledges?: 'none' | 'rising';
-  ideas?: boolean; // leave out companies in insolvency or with an open case
+  watch?: 'none'; // leave out shares under extra watch
+  ideas?: boolean; // leave out companies in insolvency or with an open case, and shares under extra watch
 }
 
 function qs(params: object): string {

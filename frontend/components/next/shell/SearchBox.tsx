@@ -5,6 +5,7 @@ import type { StockOut } from '@/lib/api';
 import { api } from '@/lib/api';
 import { matchLessons, matchPages, parseCommand, rankCompanies } from '@/lib/commands';
 import { companyHref } from '@/lib/company';
+import { watchWords } from '@/lib/extraWatch';
 import { caseWords, warns } from '@/lib/insolvency';
 import { COURSES, courseOf, lessonQuery, numberOf } from '@/lib/course';
 import type { FundSummary } from '@/lib/mf';
@@ -46,7 +47,7 @@ export function SearchBox({ onClose }: { onClose: () => void }) {
   const live = cmd.term ? found : null;
   const pages: Hit[] = matchPages(text).slice(0, text.trim() ? 4 : 15).map(p => ({ id: `p-${p.page}`, group: 'Pages', title: p.label, sub: NAV_BLURBS[p.page], href: pageHref(p.page) }));
   const companies: Hit[] = rankCompanies(live?.stocks ?? [], cmd.term).slice(0, 6).flatMap(s => cmd.tabs.map(t => ({
-    id: `c-${s.symbol}-${t.tab}`, group: 'Companies', title: s.name ?? s.symbol, sub: [warns(s.insolvency) ? caseWords(s.insolvency)!.tag : null, s.symbol, s.sector_label].filter(Boolean).join(', '), end: t.tab === 'score' ? undefined : t.label, href: companyHref(s.symbol, t.tab),
+    id: `c-${s.symbol}-${t.tab}`, group: 'Companies', title: s.name ?? s.symbol, sub: [warns(s.insolvency) ? caseWords(s.insolvency)!.tag : watchWords(s.watch)?.tag, s.symbol, s.sector_label].filter(Boolean).join(', '), end: t.tab === 'score' ? undefined : t.label, href: companyHref(s.symbol, t.tab),
   })));
   const funds: Hit[] = (live?.funds ?? []).map(f => ({ id: `f-${f.code}`, group: 'Mutual funds', title: f.name, sub: f.category, href: `/funds?code=${f.code}` }));
   const lessons: Hit[] = matchLessons(text, COURSES.flatMap(c => c.lessons)).slice(0, 4).map(l => ({ id: `l-${l.id}`, group: 'Lessons', title: l.title, sub: `${courseOf(l).title}, lesson ${numberOf(l)}, ${l.minutes} min`, href: pageHref('course', lessonQuery(l.id)) }));

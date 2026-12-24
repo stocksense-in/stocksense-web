@@ -13,6 +13,7 @@ import { List, StockRow } from '../../ui/Rows';
 import { Facts } from '../../ui/Stat';
 import { EmptyState, ErrorState, SkeletonRows } from '../../ui/State';
 import { rupees } from '../plan/parts';
+import { LeftOut } from '../stock/ExtraWatch';
 import { usePlanStocks, type PlanStocks } from './usePlanStocks';
 
 export function StockSheet({ open, onClose, ...rest }: { open: boolean; onClose: () => void } & PlanStocks) {
@@ -22,7 +23,7 @@ export function StockSheet({ open, onClose, ...rest }: { open: boolean; onClose:
 const fee = (value: number) => charges('BUY', value).total;
 
 function Body({ amount, mode, risk, years, sectors }: PlanStocks) {
-  const { rhythm, holdings, perStock, matches, loading, failed, partial, retry } = usePlanStocks({ amount, mode, risk, years, sectors });
+  const { rhythm, holdings, perStock, matches, leftOut, loading, failed, partial, retry } = usePlanStocks({ amount, mode, risk, years, sectors });
   const buys = matches.map(m => ({ price: m.stock.price ?? 0, shares: m.shares }));
   // Once: everything is bought together. Monthly: one company at a time, each with its own budget.
   const together = basket(buys, amount, fee);
@@ -60,6 +61,7 @@ function Body({ amount, mode, risk, years, sectors }: PlanStocks) {
                 </List>
               </div>
             </section>
+            <LeftOut asOf={leftOut.asOf} stocks={leftOut.stocks} />
             {partial ? <p className="pl-heed">Part of the list didn’t load, so some companies may be missing.</p> : null}
             {rhythm ? <p className="nx-note">Each buy is sized to {rupees(perStock)}, with charges.</p> : (
               <section>

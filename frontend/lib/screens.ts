@@ -18,6 +18,7 @@ export interface Filters {
   red_flags: '' | 'none';
   funds: '' | 'buying';
   pledges: '' | 'none' | 'rising';
+  watch: '' | 'none';
 }
 
 /** Filters plus how the results are sorted: everything a link or a saved screen carries. */
@@ -27,7 +28,7 @@ export interface SavedScreen { name: string; query: string } // query: canonical
 
 export const EMPTY: Filters = {
   sector: '', cap: '', min_score: '', max_pe: '', min_roe: '', max_de: '',
-  insiders: '', red_flags: '', funds: '', pledges: '',
+  insiders: '', red_flags: '', funds: '', pledges: '', watch: '',
 };
 export const SORTS: Sort[] = ['score', 'market_cap', 'change_pct', 'pe', 'roe', 'de', 'name'];
 export const MAX_SCREENS = 20;
@@ -40,9 +41,10 @@ const CHOICES: { [K in Exclude<keyof Filters, (typeof NUMERIC)[number] | 'sector
   red_flags: ['none'],
   funds: ['buying'],
   pledges: ['none', 'rising'],
+  watch: ['none'],
 };
 // The order keys appear in a link, so the same screen always gives the same address.
-const KEYS: (keyof Filters)[] = ['sector', 'cap', 'min_score', 'max_pe', 'min_roe', 'max_de', 'insiders', 'red_flags', 'funds', 'pledges'];
+const KEYS: (keyof Filters)[] = ['sector', 'cap', 'min_score', 'max_pe', 'min_roe', 'max_de', 'insiders', 'red_flags', 'funds', 'pledges', 'watch'];
 
 const isNum = (v: string) => v.trim() !== '' && Number.isFinite(Number(v));
 
@@ -145,6 +147,7 @@ export function profileFilters(
     max_de: q?.max_de != null ? String(q.max_de) : '',
     red_flags: q?.red_flags ?? '',
     pledges: q?.pledges ?? '',
+    watch: q ? 'none' : '',
   };
   const notes: string[] = [];
   if (p.sectors.length > 1) notes.push(`Your profile names ${p.sectors.length} sectors; the screener shows one at a time, starting with the first.`);
@@ -192,7 +195,7 @@ export function filterChips(f: Filters, sectorLabel: (code: string) => string): 
     sector: sectorLabel,
     cap: v => ({ large: 'Large companies', mid: 'Mid-sized companies', small: 'Small companies' })[v] ?? v,
     min_score: v => `Score ${v} or more`, max_pe: v => `P/E ${v} or less`, min_roe: v => `ROE ${v}% or more`, max_de: v => `Debt ${v} or less`,
-    insiders: () => 'Owners buying', red_flags: () => 'No red flags', funds: () => 'Funds buying',
+    insiders: () => 'Owners buying', red_flags: () => 'No red flags', watch: () => 'Not under extra watch', funds: () => 'Funds buying',
     pledges: v => (v === 'rising' ? 'Pledges rising' : 'No pledges'),
   };
   return KEYS.filter(k => f[k].trim() !== '').map(key => ({ key, label: words[key](f[key].trim()) }));

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import {
   amountGiven, type Candidate, checks, confirmed, defaultProfile, fits, fromRisk, misses, notes, notesByAnswer, parse, pick, type Profile, queries, reasons, removal,
-  RISK_ANSWERS, RISKS, sizing, spreadSentence,
+  RISK_ANSWERS, RISKS, sizing, spreadSentence, watchLeftOut,
 } from './profile.ts';
 
 const profile = (over: Partial<Profile> = {}): Profile => ({ ...defaultProfile(), ...over });
@@ -136,4 +136,18 @@ test('the spread in one sentence, never one company for a tiny amount', () => {
   assert.equal(spreadSentence(profile()), '10 companies, about ₹10,000 in each.');
   assert.equal(spreadSentence(profile({ capital: 15_000 })), 'One company, about ₹15,000.');
   assert.match(spreadSentence(profile({ capital: 5_000 })), /^Too little to spread/);
+});
+
+test('shares under extra watch are never suggested, and the ones that would have passed are named', () => {
+  const p = profile({ risk: 'moderate' });
+  const listed = { level: 'caution' };
+  assert.deepEqual(pick([stock('A', { watch: listed }), stock('B', { watch: { level: 'none' } }), stock('C', { watch: null })], p, 3).map(m => m.stock.symbol).sort(), ['B', 'C']);
+  assert.ok(fits(stock('A', { watch: listed }), p), 'the profile’s own rules say nothing about it, so a share someone holds isn’t called outside them');
+  const pages = [
+    { watch_as_of: '2026-12-24', left_out: [stock('A', { watch: listed }), stock('LOW', { watch: listed, score: 10 })] },
+    { watch_as_of: '2026-12-24', left_out: [stock('A', { watch: listed }), stock('B', { watch: listed })] },
+  ];
+  assert.deepEqual([watchLeftOut(pages, p).asOf, watchLeftOut(pages, p).stocks.map(s => s.symbol)], ['2026-12-24', ['A', 'B']]);
+  assert.equal(watchLeftOut([...pages, { watch_as_of: null }], p).asOf, null, 'one part without a recent list, and we can’t say they were left out');
+  assert.equal(watchLeftOut([null], p).asOf, null);
 });

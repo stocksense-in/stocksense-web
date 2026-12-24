@@ -149,7 +149,7 @@ test('counts and amounts in words', () => {
 
 test('the end lists what is known, what isn’t, and never a verdict', () => {
   const list = facts(trading({ typical: 742_844 }));
-  const end = ending(tip({ claims: ['sure', 'operator'] }), list, null, 'This company is in insolvency');
+  const end = ending(tip({ claims: ['sure', 'operator'] }), list, null, ['This company is in insolvency']);
   assert.equal(end.known[0].text, 'This company is in insolvency');
   assert.match(end.known[1].text, /The message itself has a warning/);
   assert.ok(end.known.some(k => k.look && k.text === 'Only ₹7.4 lakh of it is traded on a typical day'));
@@ -158,7 +158,11 @@ test('the end lists what is known, what isn’t, and never a verdict', () => {
   assert.equal(new Set(end.known.map(k => k.text)).size, end.known.length);
   const none = ending(tip({ unlisted: true }), [], null);
   assert.match(none.open[0], /listed at all/);
-  assert.ok(!none.open.some(o => /ASM/.test(o)), 'NSE’s lists hold only NSE’s shares');
+  const UNKNOWN = { kind: 'unknown' as const, text: 'Whether NSE has it under extra watch' };
+  assert.ok(!ending(tip({ unlisted: true }), [], null, [], UNKNOWN).open.includes(UNKNOWN.text), 'NSE’s lists hold only NSE’s shares');
+  assert.ok(ending(tip({}), list, null, [], UNKNOWN).open.includes(UNKNOWN.text));
+  assert.ok(ending(tip({}), list, null, [], { kind: 'on', text: 'On it' }).known.some(k => k.look && k.text === 'On it'));
+  assert.ok(ending(tip({}), list, null, [], { kind: 'none', text: 'On none' }).known.some(k => !k.look && k.text === 'On none'));
 });
 
 test('no words that tip, blame or decide', () => {

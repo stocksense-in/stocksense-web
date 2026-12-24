@@ -2,9 +2,9 @@
 // The companies for the part of a plan held in shares: the ones that pass the checks for these answers, for
 // the sheet that explains them and the one that practises the plan. The checks are in lib/profile.ts.
 import { useEffect, useMemo, useState } from 'react';
-import { api, type StockOut } from '@/lib/api';
+import { api, type ScreenPage, type StockOut } from '@/lib/api';
 import { horizonFor, stockRhythm, type Mode } from '@/lib/invest';
-import { pick, queries, RULES, sizing, type Profile, type Risk } from '@/lib/profile';
+import { pick, queries, RULES, sizing, watchLeftOut, type Profile, type Risk } from '@/lib/profile';
 
 export interface PlanStocks { amount: number; mode: Mode; risk: Risk; years: number; sectors: string[] }
 
@@ -19,13 +19,13 @@ export function usePlanStocks({ amount, mode, risk, years, sectors }: PlanStocks
     [capital, years, risk, sectorKey],
   );
   const [attempt, setAttempt] = useState(0);
-  const [rows, setRows] = useState<{ results: StockOut[]; missing: number; asked: number } | undefined>(undefined);
+  const [rows, setRows] = useState<{ pages: (ScreenPage | null)[]; results: StockOut[]; missing: number; asked: number } | undefined>(undefined);
   const wanted = amount > 0;
   useEffect(() => {
     if (!wanted) return;
     const ctl = new AbortController();
     Promise.all(queries(p).map(q => api.screen(q, ctl.signal))).then(pages => {
-      if (!ctl.signal.aborted) setRows({ results: pages.flatMap(pg => pg?.results ?? []), missing: pages.filter(pg => pg === null).length, asked: pages.length });
+      if (!ctl.signal.aborted) setRows({ pages, results: pages.flatMap(pg => pg?.results ?? []), missing: pages.filter(pg => pg === null).length, asked: pages.length });
     });
     return () => ctl.abort();
   }, [p, attempt, wanted]);
@@ -34,6 +34,6 @@ export function usePlanStocks({ amount, mode, risk, years, sectors }: PlanStocks
   return {
     rhythm, holdings, perStock, retry, loading: rows === undefined,
     failed: rows !== undefined && rows.missing === rows.asked, partial: rows !== undefined && rows.missing > 0,
-    matches: rows ? pick(rows.results, p, holdings) : [],
+    matches: rows ? pick(rows.results, p, holdings) : [], leftOut: watchLeftOut<StockOut>(rows?.pages ?? [], p),
   };
 }
