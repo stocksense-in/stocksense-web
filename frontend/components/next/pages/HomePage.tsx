@@ -11,7 +11,7 @@ import { useGoals } from '@/lib/goalsStore';
 import { INDICES, loadIndices, pricesTaken } from '@/lib/indices';
 import { doneCount, next, steps } from '@/lib/journey';
 import { amountGiven } from '@/lib/profile';
-import { PATHS } from '@/lib/nav';
+import { pageHref, PATHS } from '@/lib/nav';
 import { tradeCount } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { useProfile } from '@/lib/profileStore';
@@ -111,8 +111,8 @@ function NextStep() {
         <div>
           <p className="hp-next-count">{now ? `Your next step, ${doneCount(all)} of ${all.length} done` : `All ${all.length} steps done`}</p>
           <h2 id="next-step">{now ? now.title : 'You’re set up'}</h2>
-          <p>{now ? now.why : 'Keep practising, look at your goals once a month, and read a company’s analysis before every real purchase.'}</p>
-          {now ? <ButtonLink href={PATHS[now.page]} variant="primary" iconEnd="arrow-right">{now.action}</ButtonLink> : null}
+          <p>{now ? now.why : 'Keep practising, look at your goals once a month, and ask the seven questions about a company before every real purchase. When you’re ready for one, there’s a short list to go through first.'}</p>
+          {now ? <ButtonLink href={PATHS[now.page]} variant="primary" iconEnd="arrow-right">{now.action}</ButtonLink> : <ButtonLink href={pageHref('order', '#before-real')} iconEnd="arrow-right">Before you use real money</ButtonLink>}
         </div>
         <ol className="hp-steps">
           {all.map((s, i) => (

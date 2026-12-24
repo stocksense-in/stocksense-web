@@ -12,7 +12,7 @@ export function Checks({ saved, update }: { saved: Saved; update: (change: (s: S
   const done = saved.checks.length;
   const toggle = (c: string) => update(s => ({ ...s, checks: s.checks.includes(c) ? s.checks.filter(x => x !== c) : [...s.checks, c] }));
   return (
-    <Card aria-labelledby={`${id}-title`}>
+    <Card id="before-real" aria-labelledby={`${id}-title`}>
       <SectionHeader id={`${id}-title`} title="Before you do it for real" sub={saving ? 'Kept in this browser. Nothing is sent to us or a broker.' : 'Your browser isn’t saving, so ticks last until you leave.'}
         action={<span className="nx-note nx-num" role="status">{done} of {CHECKS.length} done</span>} />
       <ul className="fo-checks">
