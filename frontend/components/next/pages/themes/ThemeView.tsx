@@ -3,28 +3,39 @@ import { useEffect, useState } from 'react';
 import { api, type ThemeDetail } from '@/lib/api';
 import { todayIST } from '@/lib/calendar';
 import { apart } from '@/lib/insolvency';
-import { SMALL_RISKS } from '@/lib/matches';
-import { eachStock } from '@/lib/profile';
+import { amountGiven, type Profile } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { sizeOf } from '@/lib/screens';
-import { countWords, filedOn, GROUP_WORDS, priceWords, sizeGroups, themeHref } from '@/lib/themes';
+import { byPart, countWords, filedOn, GROUP_WORDS, PART_WORDS, partCounts, priceWords, sizeGroups, themeHref } from '@/lib/themes';
 import { PageHeader } from '../../shell/Shell';
 import { ButtonLink } from '../../ui/Button';
+import { BarList } from '../../ui/BarList';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Disclosure } from '../../ui/Disclosure';
 import { EmptyState, ErrorState, SkeletonRows } from '../../ui/State';
 import { Stat, StatGrid } from '../../ui/Stat';
+import { Segmented } from '../../ui/Tabs';
 import { InfoTip } from '../../ui/Tooltip';
 import { LessonLink } from '../course/LessonLink';
 import { useSlow } from '../screener/data';
 import { Companies } from './Companies';
+import { answerFor, type Asked, Money } from './Money';
+import { SmallRisks } from './Risks';
+import { SideBySide } from './SideBySide';
 
-/** One theme: what it is, what goes wrong in it and what it costs today, then its companies, smallest first. */
+type View = 'filings' | 'side';
+/** Their own answers when they gave them; otherwise five years and the middle answer, with no amount. */
+const start = (p: Profile | null): Asked => ({ amount: p && amountGiven(p) ? p.capital : null, horizon: p?.horizon ?? '5y', risk: p?.risk ?? 'moderate' });
+
+/** One theme: what it is, what goes wrong in it, what it costs and how much of it these companies really are; then their own
+ *  money, and the companies by their filings or side by side. */
 export function ThemeView({ id }: { id: string }) {
   const [data, setData] = useState<ThemeDetail | 'missing' | null | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const slow = useSlow(data === undefined);
   const { profile } = useProfile();
+  const [typed, setTyped] = useState<Asked | null>(null);
+  const [view, setView] = useState<View>('filings');
   useEffect(() => {
     const ctl = new AbortController();
     api.theme(id, ctl.signal).then(async r => {
@@ -49,9 +60,11 @@ export function ThemeView({ id }: { id: string }) {
   }
 
   const price = priceWords(data.pe, data.market_pe);
-  const perStock = eachStock(profile);
   const today = todayIST();
   const { usual, closed } = apart(data.members, m => m.stock.insolvency);
+  const asked = typed ?? start(profile), answer = answerFor(asked, usual), perStock = answer?.each ?? null;
+  const groups = sizeGroups(usual, sizeOf), small = groups.find(g => g.size === 'small')?.members ?? [];
+  const parts = partCounts(data.members);
   return (
     <>
       <PageHeader title={data.name} sub={data.line} crumbs={[{ label: 'Themes', href: themeHref() }, { label: data.name }]} />
@@ -82,28 +95,38 @@ export function ThemeView({ id }: { id: string }) {
           ) : <p className="th-text">Fewer than five companies here have a P/E today, so there is no typical one.</p>}
         </Card>
 
+        {data.members.length ? (
+          <Card aria-labelledby="th-part">
+            <SectionHeader id="th-part" title="How much of these companies is really this theme?" sub="Being on the list means a filing shows some work in it. It can be all of the business or one order." />
+            <BarList max={data.members.length} items={parts.rows.map(x => ({ label: PART_WORDS[x.part].label, value: x.count, shown: x.count }))} />
+            <p className="th-text th-after">{parts.text}</p>
+          </Card>
+        ) : null}
+
+        <Money asked={asked} onChange={setTyped} answer={answer} />
+
         <section aria-labelledby="th-companies" className="nx-stack pf-found">
           <div>
             <h2 id="th-companies">{countWords(data.members.length, data.smaller)}</h2>
-            <p className="nx-note">Smallest first. That is only an order, not a ranking: we haven’t checked whether any of them is worth its price.</p>
+            <p className="nx-note">{view === 'filings' ? 'By size. Within a size, companies with more of their business in this theme come first, as far as they say. ' : ''}The order isn’t a ranking: we haven’t checked whether any of them is worth its price.</p>
           </div>
+          {data.members.length ? <div className="th-view"><Segmented<View> label="How to look at the companies" value={view} onChange={setView} options={[{ id: 'filings', label: 'Read their filings' }, { id: 'side', label: 'Side by side' }]} /></div> : null}
           <LessonLink id="small-companies" ask="Before you choose one:" />
         </section>
 
         {!data.members.length ? <Card><EmptyState icon="funnel" title="No companies to show today" actions={<ButtonLink size="sm" href={themeHref()}>See all themes</ButtonLink>}>Their figures aren’t available right now.</EmptyState></Card> : null}
-        {sizeGroups(usual, sizeOf).map(g => (
-          <Companies key={g.size} title={GROUP_WORDS[g.size].title} sub={GROUP_WORDS[g.size].sub} members={g.members} perStock={perStock} today={today}>
-            {g.size === 'small' ? (
-              <div className="pf-risks">
-                <h3>Before you look at these</h3>
-                <dl>{SMALL_RISKS.map(x => <div key={x.title}><dt>{x.title}</dt><dd>{x.text}</dd></div>)}</dl>
-                <p>Being in a theme lowers none of these risks. Several companies from one theme can all fall together, so keep the whole theme to a small part of your money.</p>
-              </div>
-            ) : null}
+        {view === 'side' && usual.length ? (
+          <>
+            {small.length ? <SmallRisks small={small} odds={data.odds} /> : null}
+            <SideBySide members={groups.flatMap(g => g.members)} closed={closed.length} yours={perStock ?? asked.amount} />
+          </>
+        ) : groups.map(g => (
+          <Companies key={g.size} title={GROUP_WORDS[g.size].title} sub={GROUP_WORDS[g.size].sub} members={byPart(g.members)} perStock={perStock} today={today}>
+            {g.size === 'small' ? <SmallRisks small={small} odds={data.odds} /> : null}
           </Companies>
         ))}
 
-        {closed.length ? <Companies key="closed" title="In insolvency, or with an open case" sub="They work in this theme too, but shareholders of such companies often lose most or all of their money." members={closed} perStock={null} today={today} /> : null}
+        {closed.length && view === 'filings' ? <Companies key="closed" title="In insolvency, or with an open case" sub="They work in this theme too, but shareholders of such companies often lose most or all of their money." members={closed} perStock={null} today={today} /> : null}
 
         <p className="nx-note">A filing shows that a company works in this theme. It says nothing about whether its shares are worth buying.</p>
         <Card>
@@ -111,6 +134,7 @@ export function ThemeView({ id }: { id: string }) {
             <div className="nx-stack pf-how">
               <div><h3>What counts here</h3><p>{data.counts}</p></div>
               <div><h3>Where it comes from</h3><p>Filings with NSE{data.since ? ` since ${filedOn(data.since)}` : ''}, annual reports and earnings calls, read by fixed rules{data.generated_at ? `, last on ${filedOn(data.generated_at)}` : ''}. The words in quotes are the company’s own, with small gaps where NSE’s copy lost a character. Prices, scores and P/E are today’s.</p></div>
+              <div><h3>An order beside a year of sales</h3><p>When a quoted filing gives one clear value for an order, we set it beside the company’s sales of its last four quarters. It isn’t the theme’s share of sales: an order can take years to deliver, and there may be others.</p></div>
               <div><h3>What it can miss</h3><p>Companies whose filings don’t say what an order was for. About one company in twenty-five is placed wrongly, so open the filing before you rely on it.</p></div>
             </div>
           </Disclosure>

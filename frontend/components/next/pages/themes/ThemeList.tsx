@@ -45,7 +45,7 @@ export function ThemeList() {
                   {data.themes.map(t => (
                     <li key={t.id} className="th-item">
                       <div><Link href={themeHref(t.id)} className="sc-name th-name">{t.name}</Link><p className="nx-item-sub">{t.line}</p></div>
-                      <p className="th-count">{countWords(t.companies, t.smaller)}</p>
+                      <p className="th-count">{countWords(t.companies, t.smaller)}<small>{t.stated === 1 ? '1 says how much of its sales it is' : `${t.stated || 'None'} say how much of their sales it is`}</small></p>
                       <p className="th-pe"><small>Typical P/E </small>{t.pe.median === null ? <span className="nx-note">Too few to say</span> : <strong className="nx-num">{t.pe.median.toFixed(0)}×</strong>}</p>
                     </li>
                   ))}
