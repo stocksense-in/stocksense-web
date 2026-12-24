@@ -5,7 +5,7 @@
 // page, and invest.css shows the one that is wanted.
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
-import { aimFor, categories, directShare, futureCost, growthPath, heldMix, INFLATION, LOWER_BY, MAX_GOALS, mix, RATES, reaches, savePlan, type PlanToSave } from '@/lib/goals';
+import { aimFor, categories, directShare, futureCost, growthPath, heldMix, INFLATION, LOWER_BY, MAX_GOALS, mix, RATES, reaches, savePlan, startYears, type PlanToSave } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
 import { inWords } from '@/lib/inr';
 import { allocate, apportion, effectiveMix, EMERGENCY_MONTHS, fullSplitFrom, horizonFor, MIN_SLICE, planSentence, roughly, yearsFor, type Asset, type Mode } from '@/lib/invest';
@@ -77,12 +77,13 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   };
 
   // ── the plan ──
-  const target = mix(years, risk);
-  const kinds = categories(years, risk);
+  const from = startYears(years, risk);
+  const target = mix(from, risk);
+  const kinds = categories(from, risk);
   const base = { mode, mix: target, kinds, amount, emergencyGap: gap };
   const funds = allocate({ ...base, stocksShare: 0 });
   const toInvest = amount - (funds.slices.find(s => s.asset === 'emergency')?.amount ?? 0);
-  const share = directShare(years, risk, mode === 'once' ? toInvest * target.equity : 0, mode === 'monthly' ? toInvest * target.equity : 0);
+  const share = directShare(from, risk, mode === 'once' ? toInvest * target.equity : 0, mode === 'monthly' ? toInvest * target.equity : 0);
   const { slices, emergencyMonths } = share > 0 ? allocate({ ...base, stocksShare: share }) : funds;
   const sumOf = (a: Asset) => slices.filter(s => s.asset === a).reduce((x, s) => x + s.amount, 0);
   const emergency = sumOf('emergency');
@@ -98,7 +99,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   // Rounding alone can move a small plan by a few points; only parts that were folded need explaining.
   const shifted = slices.some(s => s.merged.length) && Math.abs(held.equity - target.equity) >= 0.05;
   const per = mode === 'monthly' ? ' a month' : '';
-  const later = heldMix(effectiveMix(slices), amount > 0 ? sumOf('emergency') / amount : 0, years, risk);
+  const later = heldMix(effectiveMix(slices), amount > 0 ? sumOf('emergency') / amount : 0, from, risk);
   const grow = (lowerBy: number) => reaches(mode === 'monthly' ? amount : 0, mode === 'once' ? amount : 0, growthPath(Math.round(years * 12), later, lowerBy));
   const putIn = mode === 'monthly' ? amount * 12 * years : amount;
   const sentence = planSentence({ mode, slices, owes: form.owes }, rupees);
@@ -137,7 +138,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
             </Question>
             <Question n={2} title="When might you need it?">
               <YearsField hideLabel label="Years from now" value={years} max={40} onChange={v => set({ years: v })}
-                hint={years < 3 ? 'Too soon for shares. They can fall by a third and take years to recover.' : undefined} />
+                hint={years <= 3 ? 'Too soon for shares. They can fall by a third and take years to recover.' : undefined} />
             </Question>
             <Question n={3} title={RISK_QUESTION}>
               <Choice labelledBy="q3" options={RISK_CHOICES} value={profile?.risk} onChange={setRisk} onPick={moveOn} />

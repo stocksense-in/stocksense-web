@@ -7,7 +7,7 @@ import {
   allChecks, assetMix, emptyHoldings, type Finding, findings, fundSplit, hasVirtual, HORIZON_YEARS, importPaper, judgesSpread, LIMITS, mixGap, removeHolding, type Row, rows, setNote,
   sectorShares, setPlan, setComplete, SPREAD_FROM, totals,
 } from '@/lib/checkup';
-import { mix } from '@/lib/goals';
+import { mix, startYears } from '@/lib/goals';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { useHoldings } from '@/lib/holdingsStore';
 import { due, noteStatus, readNote, review } from '@/lib/notes';
@@ -78,7 +78,9 @@ export function CheckupPage() {
   const blind = c.failed && t.missing.length > 0;
   const rs = useMemo(() => (blind ? priced.map(r => ({ ...r, weight: null })) : priced), [priced, blind]);
   const m = assetMix(rs, s.cash);
-  const target = profile ? mix(HORIZON_YEARS[profile.horizon], profile.risk) : null;
+  // "5+ years" is a floor; the shorter answers are dates, read as the planner reads them.
+  const span = profile ? HORIZON_YEARS[profile.horizon] : 0;
+  const target = profile ? mix(profile.horizon === '5y' ? span : startYears(span, profile.risk), profile.risk) : null;
   const gaps = target ? mixGap(m, target) : [];
   const checks = c.pricing || blind ? [] : allChecks({ rows: rs, whole: t.whole, gaps, complete: s.complete, stocks: c.stocks, funds: c.fundResults, regular: commissions(s, rs, c.funds) });
   const found = findings(checks);

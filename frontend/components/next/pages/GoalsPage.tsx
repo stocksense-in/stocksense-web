@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { addGoal, categories, fundInOrder, INFLATION, KINDS, LOWER_BY, MAX_GOALS, monthlySip, plan, PLANNER, RATES, removeGoal, updateGoal, type Goal, type GoalKind, type Risk } from '@/lib/goals';
+import { addGoal, categories, directShare, fundInOrder, INFLATION, KINDS, LOWER_BY, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, type Goal, type GoalKind, type Risk } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
 import { inShort, monthsBetween, today } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
@@ -193,13 +193,14 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
   const [starting, setStarting] = useState(false);
   const p = plan(g, risk);
   const sip = monthlySip(p.sip);
-  const cats = categories(g.years, risk, g.kind);
+  const from = startYears(g.years, risk, g.kind), split = mix(from, risk, g.kind);
+  const cats = categories(from, risk, g.kind), own = directShare(from, risk, g.saved * split.equity, p.sip * split.equity);
   const kindsOf = { equity: cats.equity, debt: cats.debt, gold: cats.gold };
-  const assets = (['equity', 'debt', 'gold'] as const).filter(a => p.mix[a] > 0);
+  const assets = (['equity', 'debt', 'gold'] as const).filter(a => split[a] > 0);
   // With nothing more to put in each month, the split is of what is there already.
   const toSplit = sip > 0 ? sip : g.saved;
-  const amounts = apportion(assets.map(a => p.mix[a]), toSplit, 100);
-  const pcts = apportion(assets.map(a => p.mix[a]), 100);
+  const amounts = apportion(assets.map(a => split[a]), toSplit, 100);
+  const pcts = apportion(assets.map(a => split[a]), 100);
   const parts: Part[] = assets.map((asset, i) => ({ asset, amount: amounts[i], pct: pcts[i], sub: kindsOf[asset].map(c => kindName(c.name)).join(', ') })).filter(x => x.amount > 0);
   const said = useSettled(bad ? 'Enter what it costs today.' : sip > 0 ? `${rupees(sip)} a month` : 'You’ve already saved enough if returns match our estimate.');
   const shares = amounts[assets.indexOf('equity')] ?? 0;
@@ -227,9 +228,9 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
         {toSplit > 0 ? (
           <div className="gl-split">
             <h3>{sip > 0 ? 'Where it goes each month' : 'How to split what you’ve saved'}</h3>
-            {p.mix.equity === 0 ? <p className="nx-note">{g.kind === 'emergency' ? 'An emergency fund has to be there on a bad day, so none of it goes into shares: they can fall by a third and take years to recover.' : 'You need this money soon, so none of it goes into shares: they can fall by a third and take years to recover.'}</p> : null}
+            {split.equity === 0 ? <p className="nx-note">{g.kind === 'emergency' ? 'An emergency fund has to be there on a bad day, so none of it goes into shares: they can fall by a third and take years to recover.' : 'You need this money soon, so none of it goes into shares: they can fall by a third and take years to recover.'}</p> : null}
             <SplitList parts={parts} onOpen={setSheet} />
-            {p.directStocks > 0 && sip > 0 ? <p className="nx-note">Up to {percent(p.directStocks)} of the shares part, about {rupees(shares * p.directStocks)} a month, could go into companies you pick yourself. <Link className="nx-text-link" href={PATHS.premium}>See stocks that fit your profile</Link></p> : null}
+            {own > 0 && sip > 0 ? <p className="nx-note">Up to {percent(own)} of the shares part, about {rupees(shares * own)} a month, could go into companies you pick yourself. <Link className="nx-text-link" href={PATHS.premium}>See stocks that fit your profile</Link></p> : null}
           </div>
         ) : null}
       </div>
