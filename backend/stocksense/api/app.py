@@ -29,14 +29,16 @@ from .. import holders as own
 from .. import mf as mf_mod
 from .. import themes as themes_mod
 from .. import trading as trading_mod
+from .. import scan_worker
 from .. import valuation as valuation_mod
 from ..config import DATA_DIR, get_settings
 from ..log import get_logger
-from ..market import MarketData, Stock, TTLCache
+from ..market import INDEX_SYMBOLS, MarketData, Stock, TTLCache
 from ..scoring import GUIDE, WEIGHTS, healthy_range, score_stock
 from ..sectors import SECTOR_LABELS
 from ..sources import chart, news, nse_ipo, sebi_offers
 from . import schemas
+from .edge import CacheHeaders, UploadLimits
 
 log = get_logger(__name__)
 
@@ -45,7 +47,8 @@ IPO_TTL_SECONDS = 5 * 60  # subscription numbers update through the bidding day
 LISTINGS_TTL_SECONDS = 6 * 3600
 CHART_TTL_SECONDS = {"1d": 120, "5d": 600}  # intraday refreshes often; daily ranges hourly
 MAX_UPLOAD_BYTES = 60 * 1024 * 1024  # DRHPs run 10–40 MB
-MAX_CONCURRENT_SCANS = 2  # PDF text extraction is CPU-heavy; don't let a burst starve other requests
+MAX_CONCURRENT_SCANS = 2  # each keeps a CPU core busy for up to a minute and a half
+MAX_OUTSIDE_REQUESTS = 8  # charts and company news fetched for a visitor; a slow source must not take every thread
 ANALOGUES_PATH = DATA_DIR / "geo_analogues.json"  # written by `python -m stocksense event-study`
 VALUATION_PATH = DATA_DIR / "valuation_context.json"  # written by `python -m stocksense valuation-context`
 FINANCIALS_PATH = DATA_DIR / "financials.json"  # written by `python -m stocksense financials-export`
@@ -122,6 +125,10 @@ def _coverage_note(score: int | None, missing: list[str], not_applicable: list[s
     return f"{text} {NOT_APPLICABLE_NOTE}" if not_applicable else text
 
 
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
 def _verdict(score: int | None) -> str | None:
     if score is None:
         return None
@@ -129,6 +136,7 @@ def _verdict(score: int | None) -> str | None:
 
 
 _json_cache: dict[Path, tuple[float, dict]] = {}
+_json_lock = threading.Lock()  # two visitors after a file changed shouldn't both read its 10 MB
 
 
 def _load_json(path: Path) -> dict | None:
@@ -139,8 +147,14 @@ def _load_json(path: Path) -> dict | None:
         return None
     cached = _json_cache.get(path)
     if cached is None or cached[0] != mtime:
-        _json_cache[path] = (mtime, json.loads(path.read_text(encoding="utf-8")))
-    return _json_cache[path][1]
+        with _json_lock:
+            cached = _json_cache.get(path)
+            if cached is None or cached[0] != mtime:
+                try:
+                    cached = _json_cache[path] = (mtime, json.loads(path.read_text(encoding="utf-8")))
+                except (OSError, ValueError) as exc:  # being replaced this moment: the last one read stands
+                    log.warning(f"{path.name} can't be read: {type(exc).__name__}")
+    return cached[1] if cached else None
 
 
 def load_analogues(path: Path = ANALOGUES_PATH) -> dict | None:
@@ -255,10 +269,13 @@ def load_mf(path: Path = MF_PATH) -> dict | None:
 
 
 def _warm(app: FastAPI) -> None:
-    try:
-        app.state.market.stocks()
-    except Exception:  # noqa: BLE001 — warming is best-effort; requests will retry the load
-        pass
+    state = app.state
+    for load in (state.market.stocks, state.insolvency, state.events, state.holders, state.financials, state.dividends,
+                 state.mutual_funds, state.trading, load_charts, state.warm_news):
+        try:
+            load()
+        except Exception as exc:  # noqa: BLE001 — warming is best-effort; requests will retry the load
+            log.warning(f"Not ready at the start: {type(exc).__name__}: {exc}")
 
 
 def create_app(
@@ -303,14 +320,17 @@ def create_app(
             "exposure and a prospectus risk scanner. For learning, not investment advice."
         ),
     )
-    # Lists of companies and dates shrink to about a sixth: seconds saved on a slow phone connection.
-    app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)
+    # The last one added is the first to see a request.
+    app.add_middleware(UploadLimits, max_bytes=MAX_UPLOAD_BYTES)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(get_settings().api_cors_origins),
         allow_methods=["GET", "POST"],
         allow_headers=["*"],
     )
+    app.add_middleware(CacheHeaders)
+    # Lists of companies and dates shrink to about a sixth: seconds saved on a slow phone connection.
+    app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)
     app.state.market = market or MarketData()
     app.state.headlines = headlines or news.fetch_headlines
     app.state.company_headlines = company_headlines or news.fetch_company_headlines
@@ -338,6 +358,24 @@ def create_app(
     app.state.trading = trading or load_trading
     app.state.extra_watch = extra_watch or load_extra_watch
     app.state.scan_slots = threading.BoundedSemaphore(MAX_CONCURRENT_SCANS)
+    app.state.outside = threading.BoundedSemaphore(MAX_OUTSIDE_REQUESTS)
+
+    def from_outside(load: Callable[[], list]) -> Callable[[], list]:
+        """A load from someone else's site, for a visitor who is waiting: only a few of them at once."""
+        def run():
+            if not app.state.outside.acquire(timeout=1):
+                raise TimeoutError("too many requests to other sites at once")
+            try:
+                return load()
+            finally:
+                app.state.outside.release()
+        return run
+
+    def some(found: list) -> list:
+        """The sources answer a failure with an empty list. Raising lets the cache keep what it had and try again soon."""
+        if not found:
+            raise LookupError("nothing came back")
+        return found
 
     def market_of(request: Request) -> MarketData:
         return request.app.state.market
@@ -359,8 +397,8 @@ def create_app(
         quotes = m.quotes()
         updated = max((q.updated_at for q in quotes.values() if q.updated_at), default=None)
         return schemas.Health(
-            status="ok",
-            data_source=m.source,
+            status="ok" if m.healthy else "degraded",
+            data_source=m.serving,
             stocks=len(stocks),
             stale=sum(1 for s in stocks if s.stale),
             scored=sum(1 for s in stocks if s.score is not None and not s.stale),
@@ -714,14 +752,14 @@ def create_app(
         name = stock.name or stock.symbol
 
         def load():
-            try:
-                found = request.app.state.company_headlines(company_news.everyday_name(name) or stock.symbol)
-            except Exception as exc:  # a news hiccup shouldn't break the company page
-                log.warning(f"Company news failed for {stock.symbol}: {exc}")
-                return []
+            found = some(request.app.state.company_headlines(company_news.everyday_name(name) or stock.symbol))
             return company_news.company_news(found, name, stock.symbol, limit=50)
 
-        rows = request.app.state.cache.get(f"cnews:{stock.symbol}", NEWS_TTL_SECONDS, load)
+        try:
+            rows = request.app.state.cache.get(f"cnews:{stock.symbol}", NEWS_TTL_SECONDS, from_outside(load))
+        except Exception as exc:  # noqa: BLE001 — a news hiccup shouldn't break the company page
+            log.warning(f"Company news failed for {stock.symbol}: {type(exc).__name__}: {exc}")
+            rows = []
         return rows[:limit]
 
     @app.get("/stocks/{symbol}/financials", response_model=schemas.Financials, tags=["stocks"])
@@ -780,16 +818,28 @@ def create_app(
         """Closing prices. Also works for indices: NIFTY50, SENSEX, BANKNIFTY, INDIAVIX."""
         sym = symbol.upper()
         ttl = CHART_TTL_SECONDS.get(range, 3600)
-        points = request.app.state.cache.get(f"chart:{sym}:{range}", ttl, lambda: request.app.state.history(sym, range))
+        # Only names we know: anything else would be passed on to Yahoo, and kept in memory, at a stranger's wish.
+        known = sym in INDEX_SYMBOLS or market_of(request).stock(sym) or sym in ((load_charts() or {}).get("symbols") or {})
+        try:
+            points = request.app.state.cache.get(f"chart:{sym}:{range}", ttl, from_outside(
+                lambda: some(request.app.state.history(sym, range)))) if known else []
+        except (LookupError, TimeoutError):
+            points = []
         return schemas.History(symbol=sym, range=range, points=[{"t": t, "close": c} for t, c in points])
 
     # ── news & geopolitics ──────────────────────────────────────────────────
 
-    def _events(request: Request) -> list[geo.Event]:
+    def _news() -> tuple[str, list[geo.Event]]:
+        """When the feeds were last read, and what they said."""
         def load():
-            return geo.relevant_events(request.app.state.headlines())
+            return _now(), geo.relevant_events(some(app.state.headlines()))
 
-        return request.app.state.cache.get("news", NEWS_TTL_SECONDS, load)
+        try:
+            return app.state.cache.get("news", NEWS_TTL_SECONDS, load)
+        except LookupError:
+            return _now(), []
+
+    app.state.warm_news = _news
 
     @app.get("/news", response_model=list[schemas.NewsEvent], tags=["geopolitics"])
     def news_feed(
@@ -799,7 +849,7 @@ def create_app(
         limit: int = Query(30, ge=1, le=100),
     ):
         """Market-moving headlines, tagged with topics and the sectors they affect."""
-        events = _events(request)
+        events = _news()[1]
         if topic:
             events = [e for e in events if any(t.lower() == topic.lower() for t in e.topics)]
         if sector:
@@ -809,9 +859,9 @@ def create_app(
     @app.get("/geopolitics", response_model=schemas.Geopolitics, tags=["geopolitics"])
     def geopolitics(request: Request, events: int = Query(12, ge=0, le=50)):
         """Sector exposure computed from recent news, plus the headlines behind it."""
-        all_events = _events(request)
+        read_at, all_events = _news()
         return schemas.Geopolitics(
-            updated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            updated_at=read_at,
             exposure=geo.exposure(all_events),
             events=[e.to_dict() for e in all_events[:events]],
         )
@@ -877,12 +927,12 @@ def create_app(
                     except nse_ipo.NseUnavailable:
                         pass  # keep the overall figure from current_issues
                 issues.append(issue)
-            return issues
+            return _now(), issues
 
-        issues = _nse(request, "ipos", IPO_TTL_SECONDS, load)
+        read_at, issues = _nse(request, "ipos", IPO_TTL_SECONDS, load)
         by_date = lambda i: (i.closes or i.opens or "", i.name)  # noqa: E731
         return schemas.IpoBoard(
-            updated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            updated_at=read_at,
             open=[i.to_dict() for i in sorted((i for i in issues if i.status == "open"), key=by_date)],
             upcoming=[i.to_dict() for i in sorted((i for i in issues if i.status == "upcoming"), key=by_date)],
         )
@@ -966,14 +1016,12 @@ def create_app(
     @app.post("/prospectus/scan", response_model=schemas.ScanResult, tags=["prospectus"])
     def prospectus_scan(request: Request, file: UploadFile = File(..., description="DRHP or RHP as a text PDF")):
         """Upload a prospectus PDF; get its red flags with page-numbered quotes. The file is not stored."""
-        data = file.file.read(MAX_UPLOAD_BYTES + 1)
-        if len(data) > MAX_UPLOAD_BYTES:
-            raise HTTPException(413, "That file is over 60 MB. Upload the DRHP or RHP PDF only.")
+        data = file.file.read()  # UploadLimits has already refused anything over MAX_UPLOAD_BYTES
         slots = request.app.state.scan_slots
-        if not slots.acquire(timeout=30):
+        if not slots.acquire(timeout=5):
             raise HTTPException(503, "The scanner is busy with other prospectuses. Try again in a minute.")
         try:
-            return rhp.scan_pdf(data).to_dict()
+            return scan_worker.scan(data)
         except rhp.ScanError as exc:
             raise HTTPException(422, str(exc)) from exc
         finally:
