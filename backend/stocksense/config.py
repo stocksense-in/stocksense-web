@@ -63,6 +63,9 @@ class Settings:
     llm_model: str = "gemma4:12b-it-q4_K_M"
     # Off until they are right often enough to show anyone (the bars and scores: ml/reports/).
     filings_answers: bool = False  # the model's answers about filings; anything that shows them must check this
+    # Where a deployed API fetches the engine's data files (stocksense/published.py). Unset: the files beside it.
+    data_url: str = ""
+    publish_data: bool = False  # engine: upload them after the daily run
     call_summaries: bool = False   # written call summaries in the export the API serves
 
     @property
@@ -94,5 +97,7 @@ def get_settings() -> Settings:
         llm_url=_first_env("STOCKSENSE_LLM_URL") or Settings.llm_url,
         llm_model=_first_env("STOCKSENSE_LLM_MODEL") or Settings.llm_model,
         filings_answers=_switch("STOCKSENSE_FILINGS_ANSWERS", Settings.filings_answers),
+        data_url=_first_env("STOCKSENSE_DATA_URL"),
+        publish_data=_switch("STOCKSENSE_PUBLISH_DATA", Settings.publish_data),
         call_summaries=_switch("STOCKSENSE_CALL_SUMMARIES", Settings.call_summaries),
     )

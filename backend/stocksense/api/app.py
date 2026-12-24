@@ -27,6 +27,7 @@ from .. import extra_watch as watch_mod
 from .. import insolvency as insolvency_mod
 from .. import holders as own
 from .. import mf as mf_mod
+from .. import published
 from .. import themes as themes_mod
 from .. import trading as trading_mod
 from .. import scan_worker
@@ -268,6 +269,11 @@ def load_mf(path: Path = MF_PATH) -> dict | None:
     return _load_json(path)
 
 
+def _file_dates() -> dict[str, str | None]:
+    """The day each data file runs to."""
+    return {name: published.date_of(_load_json(DATA_DIR / name)) for name in published.FILES}
+
+
 def _warm(app: FastAPI) -> None:
     state = app.state
     for load in (state.market.stocks, state.insolvency, state.events, state.holders, state.financials, state.dividends,
@@ -309,7 +315,11 @@ def create_app(
     async def lifespan(app: FastAPI):
         # Load the ~2,600 stocks in the background so the first visitor doesn't wait ~3 s.
         threading.Thread(target=_warm, args=(app,), daemon=True).start()
+        stop = threading.Event()
+        if get_settings().data_url:
+            threading.Thread(target=published.keep_current, args=(get_settings().data_url, stop), daemon=True).start()
         yield
+        stop.set()
 
     app = FastAPI(
         lifespan=lifespan,
@@ -392,17 +402,22 @@ def create_app(
 
     @app.get("/health", response_model=schemas.Health, tags=["meta"])
     def health(request: Request):
+        """For an uptime monitor: `degraded` while the database can't be read or a data file hasn't been rewritten in time."""
         m = market_of(request)
         stocks = m.stocks()
         quotes = m.quotes()
+        files = _file_dates()
+        old = published.too_old(files, date.today())
         updated = max((q.updated_at for q in quotes.values() if q.updated_at), default=None)
         return schemas.Health(
-            status="ok" if m.healthy else "degraded",
+            status="ok" if m.healthy and not old else "degraded",
             data_source=m.serving,
             stocks=len(stocks),
             stale=sum(1 for s in stocks if s.stale),
             scored=sum(1 for s in stocks if s.score is not None and not s.stale),
             prices_updated_at=updated,
+            files=files,
+            old_files=old,
         )
 
     # ── market ──────────────────────────────────────────────────────────────
@@ -653,6 +668,7 @@ def create_app(
             raise HTTPException(404, f"No notable announcements or insider trades for {symbol.upper()}")
         doc = request.app.state.events()
         return {"symbol": symbol.upper(), "source": doc.get("source", ""), "since": doc.get("since"),
+                "as_of": published.date_of(doc),
                 "insiders_until": doc.get("insiders_until"), "counts": entry.get("counts", {}),
                 "announcements": [{**a, "link": events_mod.full_link(a.get("link"))} for a in entry.get("announcements", [])],
                 "insiders": entry.get("insiders"),
