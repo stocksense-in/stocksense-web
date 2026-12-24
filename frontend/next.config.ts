@@ -1,8 +1,25 @@
 import type { NextConfig } from "next";
+import { apiOrigin, securityHeaders } from "./lib/headers";
+
+const production = process.env.NODE_ENV === "production";
+
+// These are written into the pages when they are built. Without the first, a public site would ask the visitor's own
+// computer for its data; without the second, its links in search results would point there too.
+if (process.env.VERCEL_ENV === "production") {
+  for (const name of ["NEXT_PUBLIC_API_URL", "NEXT_PUBLIC_SITE_URL"]) {
+    if (!process.env[name]?.startsWith("https://")) throw new Error(`Set ${name} to an https:// address (docs/launch-checklist.md)`);
+  }
+}
 
 const nextConfig: NextConfig = {
   // The repo root AGENTS.md already carries the Next.js notes; don't generate copies in frontend/.
   agentRules: false,
+  poweredByHeader: false,
+  // Development needs eval and web sockets, which the policy forbids.
+  headers: async () => (production ? [{
+    source: "/(.*)",
+    headers: securityHeaders([apiOrigin(process.env.NEXT_PUBLIC_API_URL), apiOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL, "")]),
+  }] : []),
 };
 
 export default nextConfig;
