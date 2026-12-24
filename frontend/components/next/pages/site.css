@@ -1,0 +1,41 @@
+/* Pages about the site itself: How it works, About, and the legal drafts. */
+[data-ui="next"] {
+  .st { --nx-gap: var(--nx-5); .nx-pagehead { margin-bottom: 0; } }
+  .st h3, .st-h3 { font-size: var(--nx-t-md); }
+  .st-part { scroll-margin-top: calc(var(--nx-header) + var(--nx-4)); }
+  .st-nowrap { white-space: nowrap; }
+
+  .st :is(.st-points, .st-list) { display: grid; gap: var(--nx-2); max-width: 76ch; text-wrap: pretty; li { position: relative; padding-left: var(--nx-5); &::before { content: ""; position: absolute; left: 2px; top: .62em; width: 10px; height: 3px; border-radius: 1px; background: var(--nx-brass-fill); } } }
+  .st-list { color: var(--nx-ink-2); }
+
+  .st-jump { display: flex; flex-wrap: wrap; column-gap: var(--nx-6); a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--nx-brass-line); text-underline-offset: 4px; &:hover { text-decoration-color: currentColor; } } }
+
+  .st-score { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--nx-6) var(--nx-10); align-items: start; margin-bottom: var(--nx-5); }
+  .st-score .nx-stack { --nx-gap: var(--nx-3); h3 { color: var(--nx-ink); } h3:not(:first-child) { margin-top: var(--nx-3); } }
+  .st-bands { display: grid; gap: var(--nx-2); li { display: flex; align-items: center; gap: var(--nx-3); } .nx-badge { min-width: 84px; } }
+
+  .st .nx-table { td, th { vertical-align: top; } }
+  .st-retry { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nx-2) var(--nx-3); margin-top: var(--nx-3); }
+  .st-h3 { margin: var(--nx-6) 0 var(--nx-3); }
+
+  .st-tests > li { display: grid; gap: var(--nx-2); padding: var(--nx-5) 0; > p { max-width: 68ch; text-wrap: pretty; } }
+  .st-tests > li + li { border-top: 1px solid var(--nx-line); }
+  .st-tests > li:first-child { padding-top: 0; }
+  .st-tests > li:last-child { padding-bottom: 0; }
+  .st-out { display: inline-flex; align-items: center; gap: var(--nx-1); min-height: 44px; }
+
+  .st-gaps { > div { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 68ch); gap: var(--nx-1) var(--nx-6); padding: var(--nx-3) 0; border-top: 1px solid var(--nx-line); } > div:first-child { border-top: 0; padding-top: 0; } dt { font-weight: 600; } dd { color: var(--nx-ink-2); text-wrap: pretty; } }
+
+  .st-stored { display: grid; gap: var(--nx-1); }
+  .st-legal section { display: grid; gap: var(--nx-3); max-width: 72ch; h2 { font-size: var(--nx-t-lg); } p { text-wrap: pretty; color: var(--nx-ink-2); } }
+
+  @media (max-width: 1023px) {
+    .st-score, .st-gaps > div { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* These tables hold sentences, not figures: on a phone each cell sits under its label, and the long ones get the full width. */
+  @media (max-width: 767px) {
+    .st .nx-table-cards { tr { gap: var(--nx-3) var(--nx-5); } td { display: block; text-align: left; } td:not(:first-child)::before { display: block; } td:nth-child(2), td:last-child { grid-column: 1 / -1; } }
+    .st #data .nx-table-cards td { grid-column: 1 / -1; }
+  }
+}

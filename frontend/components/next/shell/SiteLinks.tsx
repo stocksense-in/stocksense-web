@@ -1,0 +1,9 @@
+import Link from 'next/link';
+import { PATHS, SITE_PAGES } from '@/lib/nav';
+import { LEGAL_LINKS, legalApproved } from '@/lib/seo';
+
+/** The pages about the site itself, in every footer. The legal ones join once they are approved. */
+export function SiteLinks() {
+  const links = [...SITE_PAGES.map(p => ({ path: PATHS[p.page], label: p.label })), ...(legalApproved() ? LEGAL_LINKS : [])];
+  return <nav aria-label="About this site"><ul className="nx-sitelinks">{links.map(l => <li key={l.path}><Link href={l.path}>{l.label}</Link></li>)}</ul></nav>;
+}

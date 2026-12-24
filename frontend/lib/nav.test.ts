@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { DESTINATIONS, NAV_BLURBS, pageHref, PATHS, placeOf } from './nav.ts';
+import { DESTINATIONS, NAV_BLURBS, pageHref, PATHS, placeOf, SITE_PAGES } from './nav.ts';
 import { ROUTES } from './seo.ts';
 import type { Page } from './types';
 
@@ -16,8 +16,9 @@ test('every page has an address the site serves', () => {
 
 test('every page has exactly one place, so nothing is unreachable or listed twice', () => {
   const placed = DESTINATIONS.flatMap(d => d.tabs.flatMap(t => [...t.pages.map(p => p.page), ...(t.also ?? [])]));
-  assert.deepEqual([...placed].sort(), [...PAGES].sort());
-  for (const p of PAGES) assert.ok(placeOf(p), p);
+  const footer = SITE_PAGES.map(p => p.page);
+  assert.deepEqual([...placed, ...footer].sort(), [...PAGES].sort());
+  for (const p of PAGES) assert.equal(placeOf(p) === null, footer.includes(p), p);
 });
 
 test('a destination opens a page of its own', () => {
