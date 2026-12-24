@@ -9,8 +9,8 @@ The rules were fixed before any score was looked at (docs/decisions.md 43):
                  If the group's quarters can't be used and only the parent's own accounts are left, Yahoo's
                  group figure stands (TEGA). Otherwise there is no figure: a guess is worse than a gap.
   • growth       the last fiscal year's sales against three years before, as Yahoo measures it. Far apart,
-                 the filing's is used unless it shows a fault: a quarter holding several quarters' sales
-                 (Shree Cement, June 2022), a business that left (Aster DM), or excise that moved.
+                 the filing's is used unless it shows a fault: a quarter that isn't the company's own
+                 (Shree Cement, June 2022: see filing_faults.py), a business that left (Aster DM), or excise that moved.
   • promoters    the latest shareholding pattern or nothing. Yahoo counts "insiders", another thing, and is
                  over 5 points out for half the market. No promoter group: the measure doesn't apply.
   • debt         stays Yahoo's. Filings have no line for lease debt (IndiGo's would read 0.5, not 17), and
