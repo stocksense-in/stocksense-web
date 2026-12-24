@@ -25,6 +25,7 @@ test('a steady fund gives the same yearly figure for every stretch, once or mont
   assert.ok(monthly.worst.worth < once.worst.worth); // later payments had less time
   assert.ok(once.list.length > 250 && monthly.list.length > 55 && monthly.list.length < 70);
   assert.equal(once.separate, 2); // 8 years hold two separate stretches of 3
+  assert.equal(held(weekly(521, steady(0.12)), 'once', 5)!.separate, 2); // ten years less a few days still hold two of 5
 });
 
 test('each stretch ends the asked number of years after it starts', () => {
@@ -61,6 +62,8 @@ test('the start is only compared where the average existed too', () => {
   assert.deepEqual(h.nifty, { ahead: 0, of: h.list.length });
   assert.equal(held(points, 'monthly', 3, beside(slow))!.average!.ahead, held(points, 'monthly', 3)!.list.length);
   assert.equal(held(points, 'once', 3)!.average, null);
+  // the middle row is one with something beside it, when that is as good as the middle
+  assert.notEqual(h.middle.average, null);
 });
 
 test('a short history offers only the lengths it can speak to', () => {
