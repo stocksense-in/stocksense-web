@@ -382,6 +382,9 @@ export interface History {
   points: { t: number; close: number }[];
 }
 
+/** What /health says of the data being served: counts of companies, and the day each data file runs to. */
+export interface Health { stocks: number; stale: number; scored: number; files: Record<string, string | null> }
+
 export interface IndexQuote { symbol: string; label: string; price: number; change_pct: number | null; updated_at: string | null }
 
 export interface Overview {
@@ -555,6 +558,7 @@ const get = sharing(async (path, signal) => {
 const sym = (s: string) => encodeURIComponent(s.trim().toUpperCase());
 
 export const api = {
+  health: (signal?: AbortSignal) => get<Health>('/health', signal),
   indices: (signal?: AbortSignal) => get<IndexQuote[]>('/market/indices', signal),
   overview: (signal?: AbortSignal) => get<Overview>('/market/overview', signal),
   economy: (signal?: AbortSignal) => get<Economy>('/economy', signal),
