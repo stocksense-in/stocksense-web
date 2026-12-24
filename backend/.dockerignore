@@ -1,8 +1,11 @@
 .venv
 .venv-ml
 venv
-__pycache__
+**/__pycache__
 .pytest_cache
+.ruff_cache
 tests
 .env
+.env.*
 upstox_token.json
+data/.tmp-*
