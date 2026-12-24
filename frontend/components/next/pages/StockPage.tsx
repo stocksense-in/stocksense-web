@@ -7,7 +7,7 @@ import { ALERT_LABEL, api, fmtCrore, fmtNum, fmtPct, fmtRupees } from '@/lib/api
 import { practiceHref, sharesFor } from '@/lib/checklist';
 import { compareHref } from '@/lib/compare';
 import { COMPANY_TABS, companyFromParams, companyHref, type CompanyTab } from '@/lib/company';
-import { sizing } from '@/lib/profile';
+import { eachStock } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { themeHref } from '@/lib/themes';
 import { tipHref } from '@/lib/tipCheck';
@@ -50,7 +50,7 @@ export function StockPage() {
 }
 
 function Company({ symbol, tab, setTab, example }: { symbol: string; tab: CompanyTab; setTab: (t: CompanyTab) => void; example: boolean }) {
-  const { profile } = useProfile();
+  const each = eachStock(useProfile().profile);
   const [detail, setDetail] = useState<StockDetail | 'loading' | 'notfound' | 'offline'>('loading');
   const [data, setData] = useState(NOTHING);
   const [first, setFirst] = useState<Promise<History | null> | null>(null);
@@ -126,7 +126,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
   return (
     <>
       <PageHeader title={name} sub={[`${s.symbol} on NSE`, s.sector_label].filter(Boolean).join(', ')}
-        action={<div className="nx-row sp-actions"><WatchButton symbol={s.symbol} /><ButtonLink href={compareHref([s.symbol])} icon="swap">Compare</ButtonLink><ButtonLink href={practiceHref(s.symbol, profile ? sharesFor(sizing(profile).perStock, s.price) : null)} variant="primary">Practise buying</ButtonLink></div>} />
+        action={<div className="nx-row sp-actions"><WatchButton symbol={s.symbol} /><ButtonLink href={compareHref([s.symbol])} icon="swap">Compare</ButtonLink><ButtonLink href={practiceHref(s.symbol, each !== null ? sharesFor(each, s.price) : null)} variant="primary">Practise buying</ButtonLink></div>} />
       <div className="nx-stack sp">
         <InsolvencyBanner stock={s} />
         {detail.themes?.length ? <p className="nx-note sp-themes">Part of: {detail.themes.map((t, i) => <span key={t.id}>{i ? ', ' : ''}<Link href={themeHref(t.id)} className="nx-text-link">{t.name}</Link></span>)}</p> : null}

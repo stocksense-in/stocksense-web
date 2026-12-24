@@ -113,11 +113,31 @@ export function fits(s: Candidate, p: Profile): boolean {
   return true;
 }
 
+/** Which of the profile's own checks a company doesn't pass, in words to follow "It doesn’t pass your profile’s checks:".
+ *  Empty when `fits` would list it, or when what keeps it off is said elsewhere (no price, insolvency). */
+export function misses(s: Candidate, p: Profile): string[] {
+  const r = RULES[p.risk], out: string[] = [];
+  const crore = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')} crore`;
+  if (s.score == null) out.push('it has no score');
+  else if (s.score < r.minScore) out.push(`its score is ${s.score}, and yours asks for ${r.minScore} or more`);
+  if (s.market_cap == null) out.push('its size isn’t known');
+  else if (s.market_cap < r.minCap) out.push(`it is worth ${crore(s.market_cap)}, and yours asks for ${crore(r.minCap)} or more`);
+  if (r.maxDe != null && !(s.sector && LENDERS.has(s.sector))) {
+    if (s.de == null) out.push('its debt isn’t known');
+    else if (s.de > r.maxDe) out.push(`it owes ${s.de.toFixed(2)}× what its owners have in it, and yours allows ${r.maxDe}×`);
+  }
+  if (p.sectors.length && (!s.sector || !p.sectors.includes(s.sector))) out.push('it isn’t in a sector you chose');
+  return out;
+}
+
 /** How many stocks to hold and how much in each, so each position is worth the charges. */
 export function sizing(p: Profile): { holdings: number; perStock: number } {
   const holdings = Math.max(1, Math.min(RULES[p.risk].holdings, Math.floor(p.capital / MIN_POSITION)));
   return { holdings, perStock: Math.floor(p.capital / holdings) };
 }
+
+/** What the profile puts in one company, or null while it holds no amount of theirs. */
+export const eachStock = (p: Profile | null): number | null => (p && amountGiven(p) ? sizing(p).perStock : null);
 
 export interface Match<T extends Candidate> { stock: T; reasons: string[]; shares: number; removal: Removal[] }
 
