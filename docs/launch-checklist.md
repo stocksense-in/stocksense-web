@@ -1,0 +1,165 @@
+# Launch checklist
+
+What the owner has to do to open StockSense to the public, in order. Written 25 December 2026. Nothing here has been
+done: no account made, nothing deployed, nothing sent. Prices and limits were read on 25 December 2026 on the pages
+linked, in US dollars without tax; **not confirmed** marks what couldn't be read there.
+
+**Steps 1 and 2 decide whether there is a public launch at all. Don't pay for hosting before them.**
+
+## 1. Ask a lawyer who knows SEBI's rules
+
+Cost: the lawyer's fee. Done when: written answers to the questions below.
+
+**The 30-day rule for prices.** SEBI's circular of 8 May 2026 (HO/47/17/12(11)2025-MRD-POD3/I/11107/2026) lets market
+price data be shared for investor education only with a lag of thirty days, and says a person engaged solely in
+education shouldn't use the prices of the last thirty days, nor indicate a future price, nor advise. SEBI repeated it
+in [press release 48/2026, 17 August 2026](https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1786977152255.pdf),
+which we read. The circular itself we know from [a summary](https://taxguru.in/sebi/norms-sharing-usage-price-data-educational-purposes.html),
+which gives 1 July 2026 as its start (**not confirmed** on SEBI's site; NSE sent it to members as
+[COMP74156](https://nsearchives.nseindia.com/content/circulars/COMP74156.pdf), which wouldn't open).
+StockSense calls itself educational and shows today's or yesterday's prices on nearly every page.
+
+1. Does the 30-day rule bind StockSense? If so, which pages may show what? Prices are on the home page, company pages and
+   charts, stocks list, compare, practice portfolio, check-up, first order, tip check, what changed, themes, and IPO listings.
+   P/E, market value, the score's valuation part and the price and volume alerts are worked out from them.
+2. Do we need a data licence from NSE for end-of-day prices taken from its public files, with or without the lag?
+3. Is any of this "research" or "investment advice" that needs registration, even with the disclaimers? The places
+   to show the lawyer:
+   - `/premium`, "Stocks that fit your profile": named shares for one person's risk level, sectors and amount.
+   - `/invest`: named funds, and shares with a number to buy, for an amount someone types in.
+   - `/goals` and the fund sheet: named funds that "pass our checks" for a goal.
+   - The score out of 100 with its words Strong, Fair and Weak, and lists sorted by it (home page, stocks list).
+   - `/ipo` and `/rhp-analyser`: findings about a public offer, and how past IPOs with the same flags did.
+   - `/tip-check`: an answer about one named share that somebody is thinking of buying.
+   - `/checkup`: remarks about the shares and funds a person owns.
+4. AMFI's terms for mutual fund data: `docs/amfi-permission-request.md` is drafted, not sent. The data is already in this public repository.
+5. The words of: terms of use, privacy policy, disclaimer, who runs the site and how to reach them, and how to complain.
+   **None of these pages exist.** The classic sign-in page names "Privacy" and "Terms" without linking to anything.
+   Facts for the privacy policy: no accounts, cookies or analytics; what people save stays in their browser; the API's log holds
+   addresses and the pages asked for; an uploaded prospectus is read and thrown away; the classic look fetches typefaces from
+   Google; the hosts chosen below see each visitor's address. Also ask what the Digital Personal Data Protection Act needs
+   of a site like this, and whether visitors under 18 change that.
+6. May the site use companies' names, NSE's index names and headlines with links the way it does?
+
+If the 30-day rule applies, the site needs work before launch, and that is a product decision: either everything drawn from
+prices ends 30 days back (one cut-off in the exports and in the prices written to Supabase), or prices are licensed.
+
+## 2. Settle the sources (`docs/publishable-layer-2026-11.md`)
+
+Cost: none. These write to Supabase, so they wait for the owner.
+
+- [ ] Prices in Supabase from the exchange's end-of-day file, never from Upstox.
+- [ ] P/E, returns, debt and promoter holding from filings; nothing from Screener.in.
+- [ ] Drop the 1-day chart and SENSEX's chart (Yahoo), or find a licensed source.
+- [ ] IPO page from SEBI's filings only. NSE's own site is asked for the open and upcoming list today, which its terms may not allow
+      and which often refuses cloud servers; the page then says it couldn't load.
+
+## 3. Close what is open
+
+Cost: none. About an hour.
+
+- [ ] Replace the old Upstox token and the Superdesign key (open since October, `PLAN.md` §2).
+- [ ] Supabase → SQL Editor: run `backend/schema.sql`, then
+      `select tablename, rowsecurity from pg_tables where schemaname = 'public';`
+      Every row must say `true`, or anyone with the public key can change the data.
+      Then `select tablename, policyname, cmd from pg_policies where schemaname = 'public';` must list only `SELECT`.
+      We couldn't check the live project from the code.
+- [ ] GitHub → the repository → Settings: secret scanning and push protection on; two-factor sign-in on every account used here.
+
+## 4. A name
+
+- [ ] Buy a domain, at any registrar (`.in` is usually under ₹1,000 a year; **not confirmed**). Check: you can edit its DNS.
+- [ ] Add it to a free [Cloudflare](https://www.cloudflare.com/plans/free/) account and point the domain's name servers there.
+      Below, `example.in` is the site and `api.example.in` the API.
+
+## 5. The daily data files
+
+`backend/data/*.json` is rewritten every evening on the college PC only. The copies in the repository are old (company filings
+stop at 27 November), so an API deployed from it alone would serve old filings, fund returns and charts.
+The way out is built and switched off: the PC uploads all 23 files as one zip (8 MB) to a GitHub release, and the API fetches it
+when it changes. Tried here with a local server: 2 seconds, every file up to date.
+
+| Way | Cost | Why, or why not |
+|---|---|---|
+| **GitHub release, overwritten daily** (chosen) | Free; [no limit on size or traffic, 2 GB a file](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) | No new account, no key on the server, the repository doesn't grow. The files are public, as they are today |
+| Data branch | Free | Every day adds about 8 MB of history until someone cleans it, and each push asks CI and hosts to rebuild |
+| Cloudflare R2 | Free at this size (**not confirmed**), needs a card | Good later, if files must not be public |
+| Supabase Storage | In the [free plan: 1 GB, 50 MB a file](https://supabase.com/pricing) | Shares the 5 GB of monthly traffic with the database, and goes down with it |
+
+- [ ] After steps 1 and 2 only (AMFI's data and prices are in the zip). On the college PC, once:
+      `gh release create data -R stocksense-in/stocksense-web --title "Daily data" --notes "Overwritten every evening." --latest=false`
+- [ ] In `backend`: `python -m stocksense data-publish` lists the files and names any that are too old; then add `--apply`.
+      Check: `https://github.com/stocksense-in/stocksense-web/releases/download/data/manifest.json` opens and shows today.
+- [ ] In the PC's `backend/.env`: `STOCKSENSE_PUBLISH_DATA=on`. Check the next evening: the last step of the daily run is `data_publish`.
+
+The prices themselves are in Supabase, not in the zip. `.github/workflows/pipeline.yml` writes them on weekdays without the PC, once
+the `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` secrets are added to the repository, but from Yahoo: see step 2.
+
+## 6. The API
+
+It needs 1 GB of memory (330 MB, and up to 130 MB for each prospectus being read) and shouldn't sleep.
+
+| Host | Cost a month | Free tier |
+|---|---|---|
+| [Fly.io](https://docs.fly.io/about/pricing) | 1 shared CPU, 1 GB: $6.70 in the US; Mumbai's price **not confirmed**. Traffic from India $0.12 a GB | $5 of use a month, card needed: would carry most of this |
+| [Railway](https://docs.railway.com/reference/pricing/plans) | $5, which includes $5 of use; $10 a GB of memory, $20 a CPU, $0.05 a GB. About $5–10 here | None for this. An Asian region is **not confirmed** |
+| [Render](https://render.com/docs/free) | Paid plans **not confirmed** | 512 MB, a tenth of a CPU, sleeps after 15 minutes and takes a minute to wake. Render says not to use it for a real site, and it is too small for the prospectus reader |
+
+Suggested: Fly.io in Mumbai, near the visitors.
+
+- [ ] Make the account, install its command line, and from `backend/` create the app from the `Dockerfile` (one machine, 1 GB, always on; health check `GET /health`).
+- [ ] Settings on the host: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `API_CORS_ORIGINS=https://example.in,https://www.example.in` and
+      `STOCKSENSE_DATA_URL=https://github.com/stocksense-in/stocksense-web/releases/download/data`.
+      **Never `SUPABASE_SERVICE_KEY`:** it can change the data, and the API only reads.
+- [ ] Check: `/health` says `"status":"ok"`, `"data_source":"supabase"`, about 2,600 stocks, and an empty `old_files`.
+      The container was not built here (no Docker on this PC); the API was run with exactly the container's packages and settings.
+- [ ] Upload the largest prospectus you can find on `/rhp-analyser`. A 600-page one took 37 seconds on the college PC; a small
+      shared CPU will be slower, and reading stops at 90 seconds with a message.
+
+## 7. Cloudflare in front of the API
+
+Free. This is what makes a busy day cheap: the API already tells it how long each answer may be kept.
+
+- [ ] DNS: `api.example.in` to the host, proxied (orange cloud).
+- [ ] Caching → Cache Rules: for host `api.example.in`, "Eligible for cache", edge time from the origin's header.
+      [JSON isn't kept without this](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/).
+      Check: open `https://api.example.in/market/overview` twice; the second answer's `cf-cache-status` header is `HIT`.
+- [ ] Security → [rate limiting](https://developers.cloudflare.com/waf/rate-limiting-rules/): the free plan has one rule, counting by address over 10 seconds.
+      Use 100 requests in 10 seconds: many phones in India share an address, and one page makes up to about 15.
+- [ ] The host's own address stays reachable around Cloudflare. The API's own limits still hold there.
+
+## 8. The site
+
+- [ ] [Vercel](https://vercel.com/docs/plans/hobby): new project from the repository, root folder `frontend`.
+      The free plan is [for personal, non-commercial use only](https://vercel.com/legal/terms). With adverts, fees or a company behind the site it must be Pro, $20 a month for each developer.
+- [ ] Production settings: `NEXT_PUBLIC_API_URL=https://api.example.in`, `NEXT_PUBLIC_SITE_URL=https://example.in`. The build stops if either is missing.
+      Leave out `NEXT_PUBLIC_ACCOUNTS`. Nothing whose name starts with `NEXT_PUBLIC_` is secret: it ends up in every visitor's browser.
+- [ ] Check: every page opens with the college PC switched off; `/no-such-page` shows our own page; `/sitemap.xml` has the real domain;
+      a link sent on WhatsApp shows the StockSense picture.
+- [ ] Add the pages the lawyer wrote (step 1) and link them in the footer, before telling anyone the address.
+
+## 9. Know when it breaks
+
+- [ ] [UptimeRobot](https://uptimerobot.com/pricing/), free: 50 monitors every 5 minutes, keyword checks included. One for the site;
+      one for `https://api.example.in/health` that alerts when the page does **not** contain `"status":"ok"`.
+      `degraded` means the database can't be read or a data file is late; the answer names it.
+- [ ] Supabase: check that usage e-mails reach you.
+
+## 10. Open slowly
+
+- [ ] Give the address to 20 people for a week, then 200. Watch `/health`, the host's memory and Supabase's traffic.
+- [ ] Google Search Console: add the domain and hand in `/sitemap.xml`.
+- To take the site down in a hurry: Vercel → Deployments → the last good one → Promote; or pause the Cloudflare record.
+
+## What the free tiers would carry
+
+For 3,000 visits a day, assuming 3 pages a visit. Estimates from our own measurements, not promises.
+
+| Service | Free limit | What we would use | Enough? |
+|---|---|---|---|
+| Vercel | 100 GB and 1,000,000 CDN requests a month | 0.35 MB for a first visit, so about 35–50 GB; at 20–25 files a visit, about 2,000,000 requests | **No** for requests at 3,000 a day every day; yes up to about 1,300. A site over the limit can be paused |
+| Supabase | [500 MB of data, 5 GB of traffic a month; paused after a week unused](https://supabase.com/pricing) | About 2 GB with one API process, however many visitors. Each further process adds as much | Yes with one or two. Pro is $25 a month and adds daily backups |
+| Cloudflare | No traffic limit found on the pages read (**not confirmed**) | Most API requests | Yes |
+| API host | See step 6 | 170 answers a second from one process here, before any CDN | A free, sleeping server no; about $7 yes |
+
+About $7 a month plus the domain while the site is free and small; about $50 with Vercel Pro and Supabase Pro.

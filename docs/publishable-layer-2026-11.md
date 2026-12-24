@@ -45,6 +45,14 @@ significant part of it.
 The data and its daily ingest are unchanged: what to do is the owner's decision. A permission request covering both
 is drafted in `docs/amfi-permission-request.md`; it has not been sent.
 
+## SEBI's 30-day rule for price data used in education (found 25 Dec 2026)
+
+SEBI's circular of 8 May 2026 (HO/47/17/12(11)2025-MRD-POD3/I/11107/2026, reported to be in force since 1 July) lets
+market price data be shared for investor education only with a lag of thirty days, and says a person engaged solely
+in education shouldn't use the last thirty days' prices of any security. SEBI repeated both in press release 48/2026.
+So the ✅ marks above for prices, charts and anything worked out from them are **open again**: whether and how the
+rule binds StockSense is the first question for the lawyer (`docs/launch-checklist.md`, step 1).
+
 ## The four changes before going public
 
 1. **EOD prices in Supabase, never Upstox.** The public deployment must not read quotes the

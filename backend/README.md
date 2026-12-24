@@ -105,6 +105,13 @@ docker build -t stocksense-api backend
 docker run -p 8000:8000 -e SUPABASE_URL=… -e SUPABASE_ANON_KEY=… -e API_CORS_ORIGINS=https://your-site stocksense-api
 ```
 
+Every step, with costs and checks: `docs/launch-checklist.md`. What protects a public server:
+
+- `market.py` `TTLCache`: old values are served while new ones load, and kept if the database is down.
+- `api/edge.py`: Cache-Control and ETag on every answer, so a CDN takes repeat requests; upload size, time and number.
+- `scan_worker.py`: a prospectus is read in a process of its own, without keys, and stopped after 90 seconds.
+- `published.py`: `STOCKSENSE_DATA_URL` brings each evening's data files; `/health` says `degraded` when one is old.
+
 Without Docker: `pip install -r requirements.txt` then
 `uvicorn stocksense.api:app --host 0.0.0.0 --port $PORT`.
 
