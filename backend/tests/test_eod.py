@@ -134,6 +134,23 @@ def test_observed_ratio_is_the_overnight_jump():
     assert pd.isna(eod.observed_ratios(acts, far).iloc[0])
 
 
+def test_a_first_trade_at_the_old_price_is_not_taken_for_the_new_one():
+    acts = pd.DataFrame({"symbol": ["ADANIENT"], "ex_date": [date(2015, 6, 3)], "parsed": [float("nan")],
+                         "subject": ["Scheme Of Arrangement"], "price_only": [True]})
+    px = pd.DataFrame({"date": pd.to_datetime(["2015-06-02", "2015-06-03"]), "symbol": "ADANIENT",
+                       "open": [638.0, 573.3], "close": [637.0, 109.75]})
+    acts["observed"] = eod.observed_ratios(acts, px)
+    out = eod.choose_multipliers(acts).iloc[0]
+    assert out["status"] == "demerger" and out["multiplier"] == pytest.approx(637 / 109.75)
+
+
+def test_a_scheme_listed_with_a_dividend_is_still_a_scheme():
+    actions = nc.actions_frame([{"symbol": s, "series": "EQ", "exDate": "08-Dec-2010", "subject": t} for s, t in (
+        ("WEIZMANIND", "Dividend Re.0.50 Per Share And Scheme Of Arrangement"), ("PLAIN", "Dividend Re.0.50 Per Share"))])
+    out = eod.share_actions(actions)
+    assert out["symbol"].tolist() == ["WEIZMANIND"] and bool(out["price_only"].iloc[0])
+
+
 def test_choose_multipliers():
     acts = pd.DataFrame({
         "symbol": list("ABCDEFGHI"),

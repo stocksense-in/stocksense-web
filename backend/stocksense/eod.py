@@ -109,7 +109,8 @@ def share_actions(actions: pd.DataFrame) -> pd.DataFrame:
     """
     One row per (symbol, ex_date) that needs a price adjustment, duplicate listings
     merged: share-count changes (split, bonus, consolidation) and demergers.
-    `price_only` marks demergers: the price steps down, the share count doesn't change.
+    `price_only` marks demergers: the price steps down, the share count doesn't change. A scheme
+    listed together with a dividend counts too (WEIZMANIND, Dec 2010).
     """
     demerger = (actions["kind"] == "restructuring") & actions["subject"].str.contains(_DEMERGER, regex=True)
     df = actions[(actions["kind"].isin(SHARE_KINDS) | demerger) & (actions["series"] == "EQ")].copy()
@@ -134,6 +135,8 @@ def observed_ratios(actions: pd.DataFrame, prices: pd.DataFrame) -> pd.Series:
     day is missing (or the first trade is more than 10 days after the ex-date).
     `prices` has date, symbol, open, close for the traded symbols.
     """
+    When the open is over 25% from that day's close, the first trade was still at the old
+    price (ADANIENT's demerger, 3 Jun 2015: closed 637, opened 573, closed 110), so the close is used.
     prices = prices.sort_values(["symbol", "date"])
     ratios = []
     by_symbol = {s: g for s, g in prices.groupby("symbol", sort=False)}
@@ -149,7 +152,8 @@ def observed_ratios(actions: pd.DataFrame, prices: pd.DataFrame) -> pd.Series:
             continue
         before, on = g.iloc[i - 1], g.iloc[i]
         ok = before["close"] > 0 and on["open"] > 0
-        ratios.append(before["close"] / on["open"] if ok else np.nan)
+        stale = ok and on["close"] > 0 and abs(on["open"] / on["close"] - 1) > STALE_OPEN
+        ratios.append(before["close"] / on["close" if stale else "open"] if ok else np.nan)
     return pd.Series(ratios, index=actions.index, dtype="float64")
 
 
@@ -240,7 +244,7 @@ def infer_splits(jumps: pd.DataFrame, known: pd.DataFrame, within_days: int = 10
         return pd.DataFrame(columns=cols)
     ratios = np.array(INFERRED_RATIOS)
     nearest = ratios[np.abs(np.log(jumps["observed"].to_numpy()[:, None]) - np.log(ratios)).argmin(axis=1)]
-    close = np.abs(jumps["observed"] / nearest - 1) <= 0.03
+    close = np.abs(jumps["observed"] / nearest - 1) <= within
     cand = jumps[close.to_numpy()].assign(multiplier=nearest[close.to_numpy()])
     if not known.empty:
         k = known.assign(ex_date=pd.to_datetime(known["ex_date"]))
