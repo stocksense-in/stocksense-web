@@ -667,8 +667,9 @@ export function spellOf(p: Portfolio, symbol: string, end: { sale: number } | { 
     return { openedAt, from, to, buys, cost: r2(cost), gainPct: (price * qty / cost - 1) * 100, marketPct: !nifty || units === null || last === null ? null : !later ? 'soon' : (units * last / cost - 1) * 100 };
   };
   let openedAt = '', from = '', buys = 0, qty = 0, cost = 0, units: number | null = 0;
-  for (const { day, added, trade: t } of events) {
+  for (const { added, trade: t } of events) {
     if (!t) { if (qty > 0) qty += added; continue; }
+    const day = pricedOn(t); // NIFTY 50 is read on the day of the price, whichever day's shares it is in
     if (t.side === 'BUY') {
       if (qty <= 0) { openedAt = t.at; from = day; buys = 0; cost = 0; units = 0; }
       const at = level(day), value = t.qty * t.price;
@@ -677,7 +678,7 @@ export function spellOf(p: Portfolio, symbol: string, end: { sale: number } | { 
       continue;
     }
     if (t.qty > qty) return null;
-    if ('sale' in end && end.sale === t.id) return until(openedAt, from, day, buys, qty, cost, units, t.price);
+    if ('sale' in end && end.sale === t.id) return until(openedAt, from, day < from ? from : day, buys, qty, cost, units, t.price);
     const kept = (qty - t.qty) / qty;
     qty -= t.qty; cost *= kept; units = units === null ? null : units * kept;
   }

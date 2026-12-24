@@ -10,11 +10,11 @@ import { due, noteStatus, ownRecord, readNote, reasonWords, review, type RecordR
 import { pricesTaken } from '@/lib/indices';
 import { fmtDate } from '@/lib/mf';
 import {
-  dayOf, dividendsOf, fundsAsOf, fundWorth, habits, HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, pricedTotal, setNote, START_CASH, STARTERS, stopPrice, tradeCount,
+  boughtAfter, dayOf, dividendsOf, fundsAsOf, fundWorth, habits, HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, pricedTotal, setNote, START_CASH, STARTERS, stopPrice, tradeCount,
   tradesCsv, valuation, type DayValue, type FundPosition, type FundTrade, type Mission, type Portfolio, type Position, type Trade, type Applied,
 } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
-import { LAG_DAYS, longDay } from '@/lib/pricesAsOf';
+import { dated, LAG_DAYS, longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { PageHeader } from '../shell/Shell';
 import { Badge } from '../ui/Badge';
@@ -378,25 +378,28 @@ function Holdings({ p, quotes, offline, readings, onNote, onOrder, onFund, onBuy
   onFund: (side: 'BUY' | 'SELL', code: number) => void; onBuy: () => void;
 }) {
   const [all, setAll] = useState(false);
+  const late = useLate();
   const held: Held[] = [...p.positions.map(x => ({ is: 'shares' as const, x })), ...(p.funds ?? []).map(x => ({ is: 'fund' as const, x }))];
   if (!held.length) return <Card><SectionHeader title="Holdings" /><EmptyState icon="practice" title="You don’t own anything right now" actions={<Button size="sm" onClick={onBuy}>Choose a company</Button>}>Your {rupees(p.cash)} of virtual cash is ready for the next company or fund.</EmptyState></Card>;
   const funds = !!p.funds?.length;
   const price = (h: Held) => h.is === 'fund' ? h.x.nav : quotes[h.x.symbol]?.price ?? null;
   const paid = (h: Held) => h.is === 'fund' ? h.x.cost : h.x.avgCost * h.x.qty;
   const worth = (h: Held) => { const now = price(h); return h.is === 'fund' ? fundWorth(h.x) : now === null ? null : now * h.x.qty; };
+  const newer = !!late?.day && p.positions.some(x => boughtAfter(p, x.symbol, late.day!));
   const waiting = (h: Held) => h.is === 'shares' && quotes[h.x.symbol] === undefined && !offline;
   const name = (h: Held) => h.x.name ?? (h.is === 'shares' ? h.x.symbol : '');
   const rows = all ? held : held.slice(0, SHOWN);
   return (
     <Card>
       <SectionHeader title={`Holdings (${held.length})`} sub={funds ? 'Gains are before what selling would cost: charges on shares, and any exit load on funds.' : 'Gains are before the charges you’d pay to sell.'} action={<Virtual />} />
+      {newer ? <p className="nx-note">Some of these shares were bought at newer prices than the ones shown here, so their gains say nothing until the prices catch up.</p> : null}
       <div className="pt-holdings">
         <Table<Held> caption="Practice holdings" flush rows={rows} rowKey={h => h.is === 'fund' ? `fund-${h.x.code}` : h.x.symbol}
           columns={[
             { key: 'name', label: funds ? 'Company or fund' : 'Company', cell: h => <><Link href={h.is === 'fund' ? `/funds?code=${h.x.code}` : companyHref(h.x.symbol)} title={name(h)}><strong className="pt-two">{name(h)}</strong><small>{h.is === 'fund' ? h.x.category?.includes('Fund') ? h.x.category : ['Fund', h.x.category].filter(Boolean).join(', ') : [h.x.symbol, h.x.sector].filter(Boolean).join(', ')}</small></Link>{h.is === 'shares' ? <NoteLink x={h.x} readings={readings} price={quotes[h.x.symbol]?.price} onNote={onNote} /> : null}</> },
             { key: 'qty', label: funds ? 'Shares or units' : 'Shares', num: true, cell: h => h.is === 'fund' ? h.x.units.toLocaleString('en-IN', { maximumFractionDigits: 3 }) : h.x.qty.toLocaleString('en-IN') },
             { key: 'paid', label: funds ? 'Paid for each' : 'Paid', num: true, cell: h => <Price value={h.is === 'fund' ? h.x.cost / h.x.units : h.x.avgCost} /> },
-            { key: 'now', label: 'Now', num: true, cell: h => waiting(h) ? <Skeleton w={64} /> : price(h) === null ? 'No price yet' : <><Price value={price(h)} />{h.is === 'fund' ? <small>{day(h.x.navDate)}</small> : null}</> },
+            { key: 'now', label: late ? (funds ? 'Price' : dated(late, 'Now', d => d, 'Price')) : 'Now', num: true, cell: h => waiting(h) ? <Skeleton w={64} /> : price(h) === null ? 'No price yet' : <><Price value={price(h)} />{h.is === 'fund' ? <small>{day(h.x.navDate)}</small> : null}</> },
             ...(funds ? [{ key: 'worth', label: 'Worth', num: true, cell: (h: Held) => worth(h) === null ? '–' : rupees(worth(h)!) }] : []),
             { key: 'gain', label: 'Gain', num: true, cell: h => { const now = worth(h); return now === null ? '–' : <Gain value={now - paid(h)} percent={(now / paid(h) - 1) * 100} />; } },
             ...(p.positions.length ? [{ key: 'stop', label: 'Safety sale', num: true, tip: <SafetyTip />, cell: (h: Held) => { if (h.is === 'fund') return <><span aria-hidden="true">–</span><span className="nx-sr">Only for shares</span></>; const s = stopPrice(h.x); return s === null ? 'None' : rupees(s); } }] : []),

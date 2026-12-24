@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  affordable, applyActions, applyStops, boughtAfter, dayOf, inPriceTime, dividendsOf, benchmarkSince, buy, buyFund, charges, fundsAsOf, compareSameDay, fundStamp, fundWorth, historyRange,
+  affordable, applyActions, applyStops, boughtAfter, dayOf, inPriceTime, spellOf, dividendsOf, benchmarkSince, buy, buyFund, charges, fundsAsOf, compareSameDay, fundStamp, fundWorth, historyRange,
   markFunds, MAX_TRADES, missions, newPortfolio, parse, placeAll, pricedTotal, sell, sellFund, STARTERS, stopPrice, tradeCount,
   tradesCsv, unitsFor, valuation, valueHistory,
 } from './paper.ts';
@@ -530,4 +530,13 @@ test('orders at old prices are compared with NIFTY 50 from the day of the price'
   const both = inPriceTime(must(buy(live, { symbol: 'B', qty: 1, price: 10, ...OLD }, ist('2026-12-25', '11:00'))).portfolio);
   assert.equal(both.trades[1].at, live.trades[0].at);
   assert.equal(both.startedAt, live.startedAt);
+});
+
+test('looking back at an order at an old price starts on the day of the price', () => {
+  const close = (day: string, c: number) => ({ t: Date.parse(`${day}T03:45:00Z`) / 1000, close: c });
+  const nifty = [close('2026-11-20', 100), close('2026-11-23', 200), close('2026-12-07', 220)];
+  const s = spellOf(lateOrder(), 'A', { price: 880, day: '2026-12-07' }, nifty)!;
+  assert.deepEqual([s.from, s.to, s.gainPct.toFixed(1), (s.marketPct as number).toFixed(1)], ['2026-11-23', '2026-12-07', '10.0', '10.0']);
+  const sold = must(sell(lateOrder(), 'A', 10, 880, ist('2027-01-08', '11:00'), 'order', { priceDay: '2026-12-07', sharesDay: '2027-01-07' }));
+  assert.equal(spellOf(sold.portfolio, 'A', { sale: sold.trade.id }, nifty)!.to, '2026-12-07');
 });

@@ -10,7 +10,7 @@ import { longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { pricedBy, soldBy } from '@/lib/practiceActions';
 import {
-  affordable, buy, DEFAULT_STOP, FIRST_ORDER, newPortfolio, pricedTotal, sell, STARTERS, stopPrice, type Portfolio, type Side, type Trade,
+  affordable, buy, dayOf, DEFAULT_STOP, FIRST_ORDER, newPortfolio, pricedTotal, sell, STARTERS, stopPrice, type Portfolio, type Side, type Trade,
 } from '@/lib/paper';
 import { EMPTY_NOTE, makeNote, readNote, withWhy, type NoteDraft, type Reading, type SaleWhy } from '@/lib/notes';
 import { Badge, Chip } from '../../ui/Badge';

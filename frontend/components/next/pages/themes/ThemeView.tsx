@@ -124,7 +124,7 @@ export function ThemeView({ id }: { id: string }) {
             <SideBySide members={groups.flatMap(g => g.members)} closed={closed.length} yours={perStock ?? asked.amount} />
           </>
         ) : groups.map(g => (
-          <Companies key={g.size} title={GROUP_WORDS[g.size].title} sub={GROUP_WORDS[g.size].sub} members={byPart(g.members)} perStock={perStock} today={today}>
+          <Companies key={g.size} title={GROUP_WORDS[g.size].title} sub={late ? GROUP_WORDS[g.size].sub.replace(' today', '') : GROUP_WORDS[g.size].sub} members={byPart(g.members)} perStock={perStock} today={today}>
             {g.size === 'small' ? <SmallRisks small={small} odds={data.odds} /> : null}
           </Companies>
         ))}
