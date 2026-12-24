@@ -32,7 +32,7 @@ from .. import themes as themes_mod
 from .. import trading as trading_mod
 from .. import scan_worker
 from .. import valuation as valuation_mod
-from ..config import DATA_DIR, get_settings
+from ..config import BACKEND_DIR, DATA_DIR, get_settings
 from ..log import get_logger
 from ..market import INDEX_SYMBOLS, MarketData, Stock, TTLCache
 from ..scoring import GUIDE, WEIGHTS, healthy_range, score_stock
@@ -72,6 +72,7 @@ MF_PATH = DATA_DIR / "mf.json"  # written daily by `python -m stocksense mf-expo
 SIP_HISTORY_PATH = DATA_DIR / "sip_history.json"  # written weekly by `python -m stocksense sip-history`
 IPO_RECORD_PATH = DATA_DIR / "ipo_record.json"  # written daily by `python -m stocksense ipo-record`
 CRASH_REPLAY_PATH = DATA_DIR / "crash_replay.json"  # written weekly by `python -m stocksense crash-replay`
+NSE_LIST_PATH = BACKEND_DIR / "_nse_symbols_cache.json"  # NSE's own list with ISINs, kept by symbols.py
 SMALLER_CR = analytics.CAP_BANDS["small"][1]  # ₹ crore
 BENCHMARKS_TTL_SECONDS = 5 * 60  # peer quartiles change only when fundamentals do
 
@@ -275,6 +276,11 @@ def load_mf(path: Path = MF_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_isins(path: Path = NSE_LIST_PATH) -> dict[str, str]:
+    """{symbol: ISIN} from NSE's list of companies."""
+    return {row["symbol"]: row["isin"] for row in _load_json(path) or [] if row.get("isin")}
+
+
 def _file_dates() -> dict[str, str | None]:
     """The day each data file runs to."""
     return {name: published.date_of(_load_json(DATA_DIR / name)) for name in published.FILES}
@@ -317,6 +323,7 @@ def create_app(
     insolvency: Callable[[], dict | None] | None = None,
     trading: Callable[[], dict | None] | None = None,
     extra_watch: Callable[[], dict | None] | None = None,
+    isins: Callable[[], dict[str, str]] | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -375,6 +382,7 @@ def create_app(
     app.state.insolvency = insolvency or load_insolvency
     app.state.trading = trading or load_trading
     app.state.extra_watch = extra_watch or load_extra_watch
+    app.state.isins = isins or load_isins
     app.state.scan_slots = threading.BoundedSemaphore(MAX_CONCURRENT_SCANS)
     app.state.outside = threading.BoundedSemaphore(MAX_OUTSIDE_REQUESTS)
 
@@ -535,6 +543,20 @@ def create_app(
     @app.get("/stocks/search", response_model=list[schemas.StockOut], tags=["stocks"])
     def search(request: Request, q: str = Query(..., min_length=1, max_length=40), limit: int = Query(8, ge=1, le=25)):
         return [out(request, s) for s in analytics.search(market_of(request).stocks(), q, limit)]
+
+    @app.get("/directory", response_model=schemas.Directory, tags=["stocks"])
+    def directory(request: Request):
+        """
+        Every company and fund StockSense covers, by name, symbol or code, and ISIN. A page that reads someone's own file
+        looks things up in this whole list in the browser, so it never has to send what the file holds.
+        """
+        isins = request.app.state.isins()
+        funds = (request.app.state.mutual_funds() or {}).get("funds", [])
+        return {
+            "companies": [{"symbol": s.symbol, "name": s.name, "isin": isins.get(s.symbol)} for s in market_of(request).stocks()],
+            "funds": [{"code": f["code"], "name": f["name"], "isin": f.get("isin"), "regular": bool(f.get("regular")),
+                       "regular_isin": (f.get("regular") or {}).get("isin")} for f in funds],
+        }
 
     @app.get("/stocks/actions", response_model=schemas.ShareActions, tags=["stocks"])
     def share_actions_since(request: Request, symbols: str = Query(..., min_length=1, max_length=2000, description="Comma separated"),
