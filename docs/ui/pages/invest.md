@@ -81,13 +81,14 @@ On desktop the plan updates as answers change; there is no "See my plan" button.
 **Risk asked as behaviour.** "If shares fell by a third, you would: sell to stop the loss · wait it out · add more." maps to conservative · moderate · aggressive. People can answer this; "moderate" they can't.
 The profile keeps the three existing values.
 
-**A part, opened.** The fund `choose()` picks comes first with "Passes because…", its minimum, and a **Compare with others that pass** link. `belowMin` shows the existing monthly or one-time note.
+**A part, opened.** The fund `choose()` picks comes first with "Passes because…", its minimum, and a **Compare with others that pass** link. Funds whose minimum (AMFI's, one-time) is more than the part are left out and counted (`picksFor`). When none that passes takes so little, those asking for the least are shown with `minimumNote`, here and in the list on the page.
 Merged parts say "Includes your small-cap share: too little for a fund of its own."
 
 **Direct stocks** sit in their own row, last: "Shares you pick yourself, ₹X · optional". The Sheet opens with "You can leave this in the index fund instead."
 
 **Save this plan** stores it as a goal through `addGoal` and `updateGoal` (kind `wealth`, the years, and the amount as saved), then opens `/goals` on it.
 A one-time plan sets `saved` to the invested part; a monthly plan sets `monthlyBudget` if it is empty. **Decided:** `target` is the plan's main growth figure in today's rupees (divide by `(1 + INFLATION) ** years`, since `Goal.target` is in today's rupees). Show it before saving, in a field that can be changed: "Aim for ₹X in today's money".
+Someone who already has goals is asked first whether this money is for one of them. **Yes** saves nothing and opens that goal; **No, it's separate money** adds a goal. An emergency fund that is already there is shown as it is now and as it will be.
 If that confuses people in testing, drop saving and make **What to do next** the primary action.
 
 **Practise this plan** (beside Save) opens one Sheet: every fund and share with its amount, units or shares, price and charges, then what stays in cash and why.
