@@ -16,7 +16,15 @@ export interface Route {
   description: string;
   priority: number; // sitemap hint, 0 to 1
   index?: false;    // keep out of search results
+  legal?: true;     // a draft until a lawyer has approved it: see legalApproved
 }
+
+/** The terms, the privacy policy and the disclaimer are drafts until NEXT_PUBLIC_LEGAL=approved. Until then a public
+ *  build answers their addresses with "not found", and nothing links to them. next.config.ts refuses to build them as
+ *  approved while lib/legal.ts still has a gap. */
+export const legalApproved = (env: string | undefined = process.env.NEXT_PUBLIC_LEGAL): boolean => env === 'approved';
+
+export const LEGAL_LINKS = [{ path: '/terms', label: 'Terms' }, { path: '/privacy', label: 'Privacy' }, { path: '/disclaimer', label: 'Disclaimer' }];
 
 export const ROUTES: Route[] = [
   { path: '/', title: `${SITE_NAME}: ${TAGLINE}`, description: DESCRIPTION, priority: 1 },
@@ -29,11 +37,11 @@ export const ROUTES: Route[] = [
   { path: '/funds', title: 'Mutual fund explorer: returns, consistency and risk',
     description: 'Every direct-plan mutual fund by category: 1, 3 and 5-year returns against the typical fund, how consistently each beat it, swings, worst falls and NAV charts.', priority: 0.8 },
   { path: '/paper-trading', title: 'Paper trading on real NSE prices',
-    description: 'Practise buying and selling any NSE stock with a virtual ₹1,00,000: real prices, real Indian delivery charges, stop losses, and your return against NIFTY 50.', priority: 0.8 },
+    description: 'Practise buying and selling shares from NSE’s main board with a virtual ₹1,00,000: real prices, real Indian delivery charges, stop losses, and your return against NIFTY 50.', priority: 0.8 },
   { path: '/analysis', title: 'Stock analysis: every score explained',
     description: 'Any NSE company: its score against sector peers, results, shareholding and pledges, filings, news and a beginner’s before-you-buy checklist.', priority: 0.8 },
   { path: '/screener', title: 'Stock screener for NSE',
-    description: 'Filter every NSE stock by score, valuation, returns on equity, debt, size, insider buying, fund buying and red flags. Save screens and share them as links.', priority: 0.7 },
+    description: 'Filter the companies on NSE’s main board by score, valuation, returns on equity, debt, size, insider buying, fund buying and red flags. Save screens and share them as links.', priority: 0.7 },
   { path: '/profile', title: 'Your investment profile',
     description: 'Set how much you can invest, for how long and how much risk you can live with, and see how many stocks to hold and how much in each.', priority: 0.6 },
   { path: '/checkup', title: 'Portfolio check-up for your stocks and mutual funds',
@@ -61,6 +69,13 @@ export const ROUTES: Route[] = [
   { path: '/geopolitics-engine', title: 'Geopolitics and Indian sectors',
     description: 'Which sectors today’s world news touches, and what those sectors did after similar events since 2012, with ranges and sample sizes.', priority: 0.5 },
   { path: '/dashboard', title: 'Market dashboard', description: 'Indices, sector moves, market breadth, the economy and your next step.', priority: 0.5 },
+  { path: '/how-it-works', title: 'How it works: the score, the data and our tests',
+    description: 'What the StockSense score is made of, where each figure comes from and how old it can be, what we tested and couldn’t show, and what the site can’t tell you.', priority: 0.6 },
+  { path: '/about', title: 'About StockSense',
+    description: 'What StockSense is for, who it is for, and why no company, fund or broker can pay to be shown here.', priority: 0.4 },
+  { path: '/terms', title: 'Terms of use', description: 'The terms for using StockSense, what the site is and isn’t, and what you can and can’t do with it.', priority: 0.2, legal: true },
+  { path: '/privacy', title: 'Privacy policy', description: 'What StockSense keeps in your browser, what is sent to a server, and which other companies receive anything.', priority: 0.2, legal: true },
+  { path: '/disclaimer', title: 'Disclaimer', description: 'StockSense is for learning. What its scores, checks and figures can’t tell you, and what to do before you invest.', priority: 0.2, legal: true },
   { path: '/login', title: 'Sign in', description: DESCRIPTION, priority: 0, index: false },
   { path: '/ui-gallery', title: 'Interface gallery', description: 'The building blocks of the StockSense interface, for people working on the site.', priority: 0, index: false },
 ];
@@ -75,6 +90,9 @@ export function route(path: string): Route {
   return r;
 }
 
+/** May search engines list it? */
+export const indexed = (r: Route, approved = legalApproved()): boolean => r.index !== false && (!r.legal || approved);
+
 /** Next.js metadata for one page. The home page's title is used as is; others get the site name. */
 export function pageMeta(path: string) {
   const r = route(path);
@@ -84,12 +102,12 @@ export function pageMeta(path: string) {
     alternates: { canonical: path },
     openGraph: { title: r.title, description: r.description, url: path, siteName: SITE_NAME, type: 'website' as const, locale: 'en_IN', images: [SHARE_IMAGE] },
     twitter: { card: 'summary_large_image' as const, title: r.title, description: r.description, images: [SHARE_IMAGE.url] },
-    ...(r.index === false ? { robots: { index: false, follow: true } } : {}),
+    ...(!indexed(r) ? { robots: { index: false, follow: true } } : {}),
   };
 }
 
-export function sitemapEntries(base = siteUrl(), now = new Date()) {
-  return ROUTES.filter(r => r.index !== false).map(r => ({
+export function sitemapEntries(base = siteUrl(), now = new Date(), approved = legalApproved()) {
+  return ROUTES.filter(r => indexed(r, approved)).map(r => ({
     url: `${base}${r.path === '/' ? '' : r.path}`, lastModified: now, priority: r.priority,
   }));
 }

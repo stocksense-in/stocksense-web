@@ -20,6 +20,7 @@ import { useUiVersion } from '@/lib/uiStore';
 import { useWatchlist } from '@/lib/watchlist';
 import { DisplaySettings } from '../shell/Display';
 import { Logo } from '../shell/Header';
+import { SiteLinks } from '../shell/SiteLinks';
 import { Button, ButtonLink } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Price } from '../ui/Price';
@@ -162,6 +163,7 @@ function Foot() {
       <div className="lp-in">
         <p>For learning, not investment advice. StockSense isn’t a SEBI-registered adviser.</p>
         <p>Share prices are from NSE, company figures from Yahoo Finance and the companies’ own filings, and fund prices from AMFI.</p>
+        <SiteLinks />
         <button type="button" onClick={() => { setUi('classic'); window.scrollTo(0, 0); }}>Switch to the classic look</button>
       </div>
     </footer>
