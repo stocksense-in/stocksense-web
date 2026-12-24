@@ -162,8 +162,10 @@ def choose(row: dict, filed: dict | None, today: date) -> dict:
             return {"pe_ratio": round(without, 2), "pe_from": CONTINUING, "pe_to": filed["to"]}
     near = yahoo is not None and 1 / FAR_APART <= pe / yahoo <= FAR_APART
     counted = price is not None and any(abs(price * n / value - 1) <= CLOSE for n in filed["shares"])
-    if near or (filed["sound"] and counted):
+    if near or (filed["sound"] and counted and not filed.get("own")):
         return {"pe_ratio": round(pe, 2), "pe_from": FILINGS, "pe_to": filed["to"]}
+    if filed.get("own") and yahoo is not None:  # the parent's profit alone, set against the whole group's value (filed.py)
+        return {"pe_ratio": row.get("pe_ratio"), "pe_from": YAHOO, "pe_to": None}
     return {"pe_ratio": None, "pe_from": UNCLEAR, "pe_to": filed["to"]}
 
 
