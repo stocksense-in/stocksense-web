@@ -657,12 +657,14 @@ class ScanResult(BaseModel):
 
 
 class Health(BaseModel):
-    status: str
+    status: str = Field(description="ok | degraded: the database can't be read, or `old_files` isn't empty")
     data_source: str = Field(description="supabase | snapshot | fixture")
     stocks: int
     stale: int
     scored: int
     prices_updated_at: str | None
+    files: dict[str, str | None] = Field(description="The day each data file runs to")
+    old_files: list[str] = Field(description="Files that should have been rewritten by now")
 
 
 class Subscription(BaseModel):
@@ -789,6 +791,7 @@ class Events(BaseModel):
     symbol: str
     source: str
     since: str | None = Field(description="Announcements from this day on")
+    as_of: str | None = Field(None, description="The day they were last collected: nothing newer is here")
     insiders_until: str | None = Field(description="Last day of NSE's insider-trading feed in the data")
     counts: dict[str, int] = Field(description="Notable announcements in the past year, by group")
     announcements: list[Announcement]

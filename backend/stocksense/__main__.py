@@ -25,6 +25,7 @@ Jobs
     event-study    what sectors did after past crude spikes, rupee moves, conflict flare-ups…  (weekly)
     valuation-context  each sector's P/E today vs its own history → data/valuation_context.json  (weekly)
     financials-export  quarterly + yearly results from filings → data/financials.json  (weekly)
+    data-publish       pack the data files for a deployed API (--apply uploads them)
     charts-export      daily (1 year) and weekly (5 years) closes for charts → data/charts.json  (daily)
     ipo-pipeline       RHPs filed with SEBI in the last 45 days, scanned → data/ipo_pipeline.json  (daily)
     holders-export     promoter holding over time + pledges → data/holders.json  (weekly)
@@ -173,6 +174,8 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("event-study", help="historical sector reactions to event types")
     jobs.add_parser("valuation-context", help="sector valuations vs their history, for the API")
     jobs.add_parser("financials-export", help="company financials from filings, for the API")
+    p = jobs.add_parser("data-publish", help="put the data files where a deployed API fetches them")
+    p.add_argument("--apply", action="store_true", help="upload them; otherwise only list them")
     jobs.add_parser("charts-export", help="price charts from our EOD history, for the API")
     p = jobs.add_parser("ipo-pipeline", help="upcoming IPOs from SEBI's RHP register, each prospectus scanned")
     p.add_argument("--no-download", action="store_true", help="rescan RHPs already on disk")
@@ -589,6 +592,17 @@ def main() -> None:
         from .lake import Lake
 
         print(insider_record.run(Lake.from_settings()))
+        return
+
+    if args.job == "data-publish":
+        from . import published
+
+        manifest = published.publish() if args.apply else published.pack()[1]
+        old = published.too_old(manifest["files"], date.today())
+        for name, day in sorted(manifest["files"].items()):
+            print(f"  {day}  {name}{'  TOO OLD' if name in old else ''}")
+        print(f"{len(manifest['files'])} files, {manifest['bytes'] / 1e6:.1f} MB. " +
+              ("Uploaded." if args.apply else "Nothing uploaded; add --apply for that."))
         return
 
     if args.job == "charts-export":
