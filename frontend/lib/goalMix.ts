@@ -41,7 +41,7 @@ export interface MoveOut {
   parts: { after: number; amount: number }[]; // months from now
 }
 
-/** Moving to a lower part in shares, `to`, in equal parts. `months` is the time until the plan's step, 0 when it has passed.
+/** Moving to a lower part in shares, `to`, in equal parts. `months` is the time until the plan's step, or, below 0, since it.
  *  Before a step, new money goes to bonds first and only the rest is moved. Null when there is nothing to move, or the step
  *  is more than a year off. */
 export function moveOut({ value, shares, sip }: Money, to: number, months: number, untilDate: number): MoveOut | null {
@@ -50,8 +50,9 @@ export function moveOut({ value, shares, sip }: Money, to: number, months: numbe
   const total = Math.max(0, shares - to * (value + newMoney * sip));
   if (shares - to * value < LEAST) return null;
   if (total < LEAST) return { late, newMoney, total: 0, parts: [] };
-  // Each part is done before the step, or, once that has passed, within three months and well before the money is needed.
-  const count = late ? Math.max(1, Math.min(LATE_PARTS, Math.floor(untilDate))) : Math.max(1, Math.min(STEP_PARTS, Math.ceil(newMoney / 3)));
+  // Each part is done before the step, or within three months after it, and well before the money is needed. Counting from
+  // the step, someone who has moved one part and comes back is told of the two that are left, not of three new ones.
+  const count = late ? Math.max(1, Math.min(LATE_PARTS + Math.ceil(Math.min(0, months)), Math.floor(untilDate))) : Math.max(1, Math.min(STEP_PARTS, Math.ceil(newMoney / 3)));
   const gap = late ? 1 : Math.max(1, Math.floor(newMoney / count));
   const each = Math.round(total / count / 100) * 100;
   return { late, newMoney, total, parts: Array.from({ length: count }, (_, i) => ({ after: i * gap, amount: i === count - 1 ? Math.round(total - each * (count - 1)) : each })) };

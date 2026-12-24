@@ -1,23 +1,33 @@
 'use client';
 // The three forms of a goal being followed: starting, a new line of figures, and changing the plan.
 import { useState, type ReactNode } from 'react';
-import { futureCost, PLANNER, updateGoal, type Goal, type GoalsState, type Risk, type Track, type TrackUpdate } from '@/lib/goals';
-import { addMonths, changedElsewhere, claim, held, currentKeys, holdingKey, inTodaysMoney, latest, monthsBetween, ownerOf, plannedPut, replan, start, today } from '@/lib/goalTrack';
+import { futureCost, LOWER_BY, PLANNER, updateGoal, type Goal, type GoalsState, type Risk, type Track, type TrackUpdate } from '@/lib/goals';
+import { addMonths, changedElsewhere, claim, held, currentKeys, holdingKey, inTodaysMoney, latest, leads, monthsBetween, ownerOf, plannedPut, replan, start, today, verdict } from '@/lib/goalTrack';
+import { inWords } from '@/lib/inr';
 import { PATHS } from '@/lib/nav';
+import { RULES } from '@/lib/profile';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
-import { Input, RupeeInput } from '../../ui/Field';
+import { Input, RupeeInput, Switch } from '../../ui/Field';
 import { ErrorState, SkeletonRows } from '../../ui/State';
-import { rupees, YearsField } from '../plan/parts';
+import { percent, rupees, YearsField } from '../plan/parts';
 import type { Owned } from './useOwned';
 
 export type Followed = Goal & { track: Track };
 export const nice = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 export const monthOf = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
-const MOST = 1e11;
+export const MOST = 1e11;
+/** A sum years away isn't known to the rupee. */
+export const about = (v: number) => (v >= 1e6 ? `₹${inWords(Math.round(v / (v >= 1e7 ? 1e5 : 1e3)) * (v >= 1e7 ? 1e5 : 1e3))}` : rupees(Math.round(v / (v >= 100_000 ? 1000 : 100)) * (v >= 100_000 ? 1000 : 100)));
+/** "₹5.3 to 5.38 lakh": short enough for a phone's table. */
+export const range = (low: number, high: number) => {
+  const [unit, word] = high >= 1e7 ? [1e7, ' crore'] : high >= 1e5 ? [1e5, ' lakh'] : [1, ''];
+  const say = (v: number) => (v / unit).toLocaleString('en-IN', { maximumFractionDigits: unit > 1 ? 2 : 0 });
+  return `₹${say(low)} to ${say(high)}${word}`;
+};
 const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v));
 
-function Sheet({ title, action, onClose, onSave, children }: { title: string; action: string; onClose: () => void; onSave: () => void; children: ReactNode }) {
+export function Sheet({ title, action, onClose, onSave, children }: { title: string; action: string; onClose: () => void; onSave: () => void; children: ReactNode }) {
   return (
     <Dialog kind="sheet" open onClose={onClose} title={title} foot={<Button variant="primary" onClick={onSave}>{action}</Button>}>
       <form className="nx-stack gf-form" onSubmit={e => { e.preventDefault(); onSave(); }}>
@@ -75,6 +85,7 @@ export function UpdateSheet({ goal: g, state, own, onClose, onSave }: { goal: Fo
   const [put, setPut] = useState<number | null>(null);
   const [typed, setTyped] = useState<number | null | undefined>(undefined);
   const [picked, setKeys] = useState(t.holds), keys = currentKeys(picked, own.state);
+  const [inShares, setInShares] = useState<number | null | undefined>(undefined);
   const others = state.goals.filter(x => x.id !== g.id).map(x => (x.track ? { ...x, track: { ...x.track, holds: currentKeys(x.track.holds, own.state) } } : x));
   const [tried, setTried] = useState(false);
   const mine = own.state?.holdings ?? [];
@@ -82,11 +93,15 @@ export function UpdateSheet({ goal: g, state, own, onClose, onSave }: { goal: Fo
   const got = own.rows && chosen.length ? held(own.state, own.rows, chosen) : null;
   const fromOwned = on === now && got && got.value > 0 ? Math.round(got.value) : null;
   const value = typed === undefined ? fromOwned : typed;
+  // Only for a goal whose plan has ever had shares in it.
+  const asksShares = PLANNER.mix((monthsBetween(t.from, t.by) - 1) / 12, t.risk, g.kind).equity > 0;
+  const shares = !asksShares ? null : inShares === undefined ? (fromOwned !== null && typed === undefined && got?.mix ? Math.round(got.mix.equity * got.value) : null) : inShares;
+  const tooMany = shares !== null && value !== null && shares > value;
   const dated = isDay(on) && on >= t.from && on <= now;
   const planned = dated ? plannedPut(t, on) : null;
   const save = () => {
     setTried(true);
-    if (dated && value !== null && put !== null) onSave({ on, value, put }, keys);
+    if (dated && value !== null && put !== null && !tooMany) onSave({ on, value, put, ...(shares !== null && { shares }) }, keys);
   };
   return (
     <Sheet title="Add an update" action="Save update" onClose={onClose} onSave={save}>
@@ -98,6 +113,8 @@ export function UpdateSheet({ goal: g, state, own, onClose, onSave }: { goal: Fo
       </div>
       <RupeeInput label="Worth on that day" value={value} max={MOST} onChange={setTyped} error={tried && value === null ? 'Enter what it is worth.' : null}
         hint={typed === undefined && fromOwned !== null ? 'From the holdings chosen below, at the latest prices.' : undefined} />
+      {asksShares ? <RupeeInput label="Of that, in shares and share funds" value={shares} max={MOST} onChange={setInShares} error={tooMany ? 'That is more than all of it is worth.' : null}
+        hint={inShares === undefined && shares !== null ? 'From the holdings chosen below.' : 'Leave it empty if you don’t know. With it, we can say when the mix needs putting right.'} /> : null}
       <fieldset className="gf-own">
         <legend>Which of your holdings are for this goal?</legend>
         {!mine.length ? (
@@ -130,22 +147,33 @@ export function UpdateSheet({ goal: g, state, own, onClose, onSave }: { goal: Fo
   );
 }
 
-/** A new date or target from today, starting from the last figures. */
-export function ChangeSheet({ goal: g, risk, onClose, onSave }: { goal: Followed; risk: Risk; onClose: () => void; onSave: (g: Goal) => void }) {
+/** What a change starts from, when one of the ways to close a gap was chosen. */
+export interface Change { target?: number; by?: string; sip?: number }
+
+/** A new date, target or monthly amount from today, starting from the last figures. */
+export function ChangeSheet({ goal: g, risk: answered, change, onClose, onSave }: { goal: Followed; risk: Risk; change: Change; onClose: () => void; onSave: (g: Goal) => void }) {
   const now = today(), t = g.track, elsewhere = changedElsewhere(g), over = now >= t.by;
-  const [target, setTarget] = useState<number | null>(() => (elsewhere ? g.target : Math.round(inTodaysMoney(t.cost, t.by, now, PLANNER) / 100) * 100));
-  const [years, setYears] = useState<number | undefined>(elsewhere ? g.years : over ? 1 : undefined);
-  const by = years === undefined ? t.by : addMonths(now, years * 12);
+  const [target, setTarget] = useState<number | null>(() => change.target ?? (elsewhere ? g.target : Math.round(inTodaysMoney(t.cost, t.by, now, PLANNER) / 100) * 100));
+  const [years, setYears] = useState<number | undefined>(elsewhere ? g.years : over && !change.by ? 1 : undefined);
+  const [sip, setSip] = useState<number | null | undefined>(change.sip);
+  const [newRisk, setNewRisk] = useState(false);
+  const risk = newRisk ? answered : t.risk;
+  const by = years === undefined ? change.by ?? t.by : addMonths(now, years * 12);
   const last = latest(t);
-  const next = target && target > 0 ? replan(g, { target, by, now, risk }, PLANNER) : null;
+  const needs = target && target > 0 ? replan(g, { target, by, now, risk }, PLANNER) : null;
+  const next = needs && (sip === undefined ? needs : replan(g, { target: target!, by, now, risk, sip: sip ?? 0 }, PLANNER));
+  const to = next ? leads(next.track, g.kind, now, PLANNER) : null;
   const save = () => { if (next) onSave(next); };
   return (
     <Sheet title="Change the plan" action="Follow the changed plan" onClose={onClose} onSave={save}>
       <p className="nx-note">The new plan starts today from {rupees(last?.value ?? t.lump)}{last ? `, your figure of ${nice(last.on)}` : ''}. Updates so far are kept.</p>
       <RupeeInput label="Costs today" value={target} max={MOST} onChange={setTarget} error={target && target > 0 ? null : 'Enter what it costs today.'} />
-      <YearsField label="Years away" value={years ?? Math.max(1, Math.round(monthsBetween(now, t.by) / 12))} max={50} onChange={setYears} hint={`Needed by ${monthOf(by)}`} />
-      {next?.track ? <div className="gf-plan" aria-live="polite"><p>{next.track.sip > 0 ? <><strong className="nx-num">{rupees(next.track.sip)}</strong> a month until {monthOf(by)}</> : 'Nothing more needed if returns are as planned.'}</p>
-        <p className="nx-note">The plan until now asked for {rupees(t.sip)} a month.</p></div> : null}
+      <YearsField label="Years away" value={years ?? Math.max(1, Math.round(monthsBetween(now, by) / 12))} max={50} onChange={setYears} hint={`Needed by ${monthOf(by)}`} />
+      <RupeeInput label="You put in a month" value={sip === undefined ? needs?.track.sip ?? null : sip} max={MOST} onChange={setSip}
+        hint={!needs ? undefined : sip === undefined ? `What this needs. The plan until now had ${rupees(t.sip)}.` : <>This needs {rupees(needs.track.sip)}. <button type="button" className="nx-text-link" onClick={() => setSip(undefined)}>Use that</button></>} />
+      {answered !== t.risk ? <Switch label={`Use the mix for “${RULES[answered].label}”, your answer now. This plan was made for “${RULES[t.risk].label}”.`} checked={newRisk} onChange={setNewRisk} /> : null}
+      {next && to ? <div className="gf-plan" aria-live="polite"><p>Heading for <strong className="nx-num">{range(to.low, to.normal)}</strong> in {monthOf(by)}</p>
+        <p>It will cost about {about(next.track.cost)}. {verdict(to, next.track.cost, percent(LOWER_BY), about)}</p></div> : null}
     </Sheet>
   );
 }

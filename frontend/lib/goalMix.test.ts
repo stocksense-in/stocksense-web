@@ -47,6 +47,7 @@ test('before a step, new money goes to bonds first and the rest moves in parts t
 test('after the step it moves within three months, and at once when the money is needed soon', () => {
   const late = moveOut({ value: 1_000_000, shares: 290_000, sip: 33_000 }, 0, 0, 36)!;
   assert.deepEqual([late.late, late.parts.map(p => [p.after, p.amount])], [true, [[0, 96_700], [1, 96_700], [2, 96_600]]]);
+  assert.deepEqual([-0.5, -1, -2, -8].map(m => moveOut({ value: 1_000_000, shares: 290_000, sip: 0 }, 0, m, 30)!.parts.length), [3, 2, 1, 1]);
   assert.equal(moveOut({ value: 1_000_000, shares: 290_000, sip: 0 }, 0, 0, 1.5)!.parts.length, 1);
   assert.equal(moveOut({ value: 1_000_000, shares: 0, sip: 0 }, 0, 0, 10), null);
 });
