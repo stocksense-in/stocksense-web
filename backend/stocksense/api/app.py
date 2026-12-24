@@ -23,6 +23,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from .. import analytics, benchmarks, blend, charts, company_news, earnings, geo, ipo, rhp
 from .. import dividends as dividends_mod
 from .. import events as events_mod
+from .. import extra_watch as watch_mod
 from .. import insolvency as insolvency_mod
 from .. import holders as own
 from .. import mf as mf_mod
@@ -58,6 +59,7 @@ TRADING_PATH = DATA_DIR / "trading.json"  # written daily by `python -m stocksen
 CONCALLS_PATH = DATA_DIR / "concalls.json"  # written weekly by `python -m stocksense concalls-export`
 THEMES_PATH = DATA_DIR / "themes.json"  # written weekly by `python -m stocksense themes-export`
 INSOLVENCY_PATH = DATA_DIR / "insolvency.json"  # written daily by `python -m stocksense insolvency-export`
+EXTRA_WATCH_PATH = DATA_DIR / "extra_watch.json"  # written daily by `python -m stocksense extra-watch-export`
 EVENTS_PATH = DATA_DIR / "events.json"  # written daily by `python -m stocksense events-export`
 IPO_PROSPECTUS_PATH = DATA_DIR / "ipo_prospectus.json"  # written by `python -m stocksense ingest-rhp`
 IPO_PIPELINE_PATH = DATA_DIR / "ipo_pipeline.json"  # written daily by `python -m stocksense ipo-pipeline`
@@ -79,12 +81,14 @@ WITHHELD_NOTE = ("Not scored while the company is in insolvency. The score reads
                  "the shares now depends on the lenders and the tribunal instead.")
 
 
-def _stock_out(s: Stock, cases: dict | None = None) -> schemas.StockOut:
-    """`cases` is insolvency.json: a company in insolvency carries its status and never a score."""
+def _stock_out(s: Stock, cases: dict | None = None, watch: dict | None = None) -> schemas.StockOut:
+    """`cases` is insolvency.json: a company in insolvency carries its status and never a score. `watch` is
+    extra_watch.json when it is recent."""
     case = ((cases or {}).get("companies") or {}).get(s.symbol)
     if case:
         case = {**case, "link": events_mod.full_link(case.get("link"))}
-    return schemas.StockOut(**_scored(s, cases).to_dict(), sector_label=SECTOR_LABELS.get(s.sector, "Other"), insolvency=case)
+    return schemas.StockOut(**_scored(s, cases).to_dict(), sector_label=SECTOR_LABELS.get(s.sector, "Other"), insolvency=case,
+                            watch=watch_mod.of(watch, s.symbol))
 
 
 def _scored(s: Stock, cases: dict | None) -> Stock:
@@ -220,6 +224,11 @@ def load_insolvency(path: Path = INSOLVENCY_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_extra_watch(path: Path = EXTRA_WATCH_PATH) -> dict | None:
+    """Shares on NSE's extra-watch lists (backend/data/extra_watch.json), however old: see extra_watch.current."""
+    return _load_json(path)
+
+
 def load_concalls(path: Path = CONCALLS_PATH) -> dict | None:
     """Each company's latest earnings call, quoted: results, guidance, changes (backend/data/concalls.json)."""
     return _load_json(path)
@@ -277,6 +286,7 @@ def create_app(
     themes: Callable[[], dict | None] | None = None,
     insolvency: Callable[[], dict | None] | None = None,
     trading: Callable[[], dict | None] | None = None,
+    extra_watch: Callable[[], dict | None] | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -326,13 +336,14 @@ def create_app(
     app.state.themes = themes or load_themes
     app.state.insolvency = insolvency or load_insolvency
     app.state.trading = trading or load_trading
+    app.state.extra_watch = extra_watch or load_extra_watch
     app.state.scan_slots = threading.BoundedSemaphore(MAX_CONCURRENT_SCANS)
 
     def market_of(request: Request) -> MarketData:
         return request.app.state.market
 
     def out(request: Request, s: Stock) -> schemas.StockOut:
-        return _stock_out(s, request.app.state.insolvency())
+        return _stock_out(s, request.app.state.insolvency(), watch_mod.current(request.app.state.extra_watch()))
 
     def scored(request: Request, stocks: list[Stock]) -> list[Stock]:
         """The same companies with the scores of those in insolvency withheld, so none ranks or passes on one."""
@@ -414,8 +425,10 @@ def create_app(
         pledges: Literal["none", "rising"] | None = Query(
             None, description="none: promoters have pledged none of their stake (or there's no promoter group); "
                               "rising: promoters pledged or tied up 5+ points more of their stake over the past year"),
-        ideas: bool = Query(False, description="true: leave out companies in insolvency or with an open case, for lists that "
-                                               "suggest companies. Ignored with `symbols`"),
+        watch: Literal["none"] | None = Query(None, description="none: leave out shares on one of NSE's extra-watch lists. Without a "
+                                              "recent list (`watch_as_of` is null) nothing is left out"),
+        ideas: bool = Query(False, description="true: leave out companies in insolvency or with an open case, and shares under extra "
+                                               "watch, for lists that suggest companies. Ignored with `symbols`"),
     ):
         """The screener: every NSE stock passing the filters, sorted and paginated."""
         filters = analytics.ScreenFilters(
@@ -446,10 +459,16 @@ def create_app(
             if pledges == "rising":
                 stocks = [st for st in stocks if own.pledges_rising(owners.get(st.symbol))]
         rows = analytics.screen(scored(request, stocks), filters)
+        lists = watch_mod.current(request.app.state.extra_watch())
+        left_out = []
+        if watch == "none" or (ideas and not symbols):
+            left_out = [st for st in rows if watch_mod.watched(lists, st.symbol)] if ideas and page == 1 else []
+            rows = [st for st in rows if not watch_mod.watched(lists, st.symbol)]
         start = (page - 1) * page_size
         return schemas.ScreenPage(
             total=len(rows), page=page, page_size=page_size,
             results=[out(request, s) for s in rows[start : start + page_size]],
+            watch_as_of=lists["as_of"] if lists else None, left_out=[out(request, s) for s in left_out[:page_size]],
         )
 
     @app.get("/stocks/search", response_model=list[schemas.StockOut], tags=["stocks"])

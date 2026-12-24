@@ -27,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
-from .. import alerts, calendar_export, charts, concalls, crash_replay, dividends, eod, events, financials, holders, insolvency, lake_checks, mf, share_actions, sip_history, themes, trading, valuation
+from .. import alerts, calendar_export, charts, concalls, crash_replay, dividends, eod, events, extra_watch, financials, holders, insolvency, lake_checks, mf, share_actions, sip_history, themes, trading, valuation
 from ..lake import Lake
 from ..log import get_logger
 
@@ -63,7 +63,7 @@ SHAREHOLDING_RESTS = 6  # NSE throttles long runs; rest and resume up to this ma
 
 def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
     from . import (event_study, ingest_bhavcopy, ingest_calendar, ingest_mf, ipo_pipeline, ingest_corporate_actions, ingest_filings, ingest_fno, ingest_india_macro,
-                   ingest_gdelt, ingest_market, ingest_results, ingest_shareholding, ingest_transcripts)
+                   ingest_gdelt, ingest_market, ingest_results, ingest_shareholding, ingest_transcripts, ingest_watch)
 
     start = today - timedelta(days=days)
     return [
@@ -80,6 +80,10 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         Step("alerts_export", lambda: alerts.write(lake)),
         Step("events_export", lambda: events.write(lake, today=today)),
         Step("insolvency_export", lambda: insolvency.write(lake, today=today)),
+        # NSE's extra-watch lists for the next trading day: a few requests a day, plus the open suspension notices.
+        # If it fails, the export still writes the last copy with its own date, and the API drops it once it is too old
+        Step("extra_watch", lambda: ingest_watch.run(lake=lake, today=today)),
+        Step("extra_watch_export", lambda: extra_watch.write(lake)),
         Step("charts_export", lambda: charts.write(lake, today=today)),
         Step("trading_export", lambda: trading.write(lake)),
         # A few requests to SEBI a day; each new prospectus is downloaded and scanned once
