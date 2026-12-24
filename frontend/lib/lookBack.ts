@@ -143,7 +143,7 @@ const TOGETHER: Record<Basis, Record<'up' | 'down' | 'flat', string>> = {
 function saleLine({ why, planned, safety, stood }: Sale): string | null {
   const holds = count(stood, 'holds'), broken = count(stood, 'changed'), checked = holds + broken + count(stood, 'never');
   const still = holds > 0 && holds === checked ? ` By our figures, ${holds === 1 ? 'the reason we could check' : 'every reason we could check'} still held that day.` : broken ? ` By our figures, ${small(broken)} of your reasons no longer held that day.` : '';
-  if (safety) return `The safety sale did what you had set it to do. It only follows the price, so it can’t know whether your reasons still held.${still}`;
+  if (safety) return `The safety sale did what you had set it to do. It only follows the price, so it can’t know whether anything had changed at the company.${still}`;
   if (why === 'worried') return `You sold because the fall worried you, so the price decided and not the company.${still}`;
   if (why === 'gone') return `You sold because a reason had stopped being true.${still}`;
   if (why === 'need') return `You sold because you needed the money. That is about you, not the company.${still}`;
@@ -174,7 +174,7 @@ export function lookBack({ note: n, lateDays, spell, startCash, stood, sale }: L
   const ends = !!n && (n.sellIf.length > 0 || !!n.sellWords), share = startCash > 0 ? spell.cost / startCash * 100 : 0, big = share > BIG;
   const decision: Point[] = [reasonPoint(basis, n, lateDays)];
   if (n) decision.push(ends && n.sellAt ? { ok: null, text: 'You added what would make you sell later on, so it wasn’t part of the decision to buy.' } : ends ? { ok: true, text: 'You wrote down what would make you sell.' } : { ok: false, text: 'You didn’t write down what would make you sell.' });
-  decision.push(big ? { ok: false, text: `You put about ${num(share, 0)}% of your starting money in this one company. A bad surprise there would hurt.` }
+  decision.push(big ? { ok: false, text: `You put about ${num(share, 0)}% of your starting money in this one company. A bad surprise at one company hurts more that way.` }
     : { ok: true, text: `You put ${share < 1 ? 'under 1' : `about ${num(share, 0)}`}% of your starting money in it, so being wrong would cost little.` });
   const span = spanOf(spell.from, spell.to);
   const together = changed ? `Since you bought, ${small(changed)} of your reasons ${changed === 1 ? 'has' : 'have'} stopped being true. That matters more than what the price did.` : TOGETHER[basis][out.dir];

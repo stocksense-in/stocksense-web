@@ -98,7 +98,7 @@ A fund is bought by amount at its latest NAV, and every value says which day it 
 - **On the holding:** one line under the name opens the note beside today: *Still holds*, *Changed*, *Wasn't so then either*, *Can't be checked*, with both figures. It never says what to do.
 - **The price is kept apart.** A fall never breaks a reason, and a rise doesn't mend one; one sentence says so when the two disagree.
 - **Not a change in the company:** a different figure with no new filing behind it, accounts on another basis, another sector to compare with, dividends a share across a split. These are "can't be checked", with the reason.
-- **Read again:** when results newer than the last reading are out, a month after writing, and then every 90 days. A **Time to look back** card above the holdings names the ones that are due, and What changed has one line for it.
+- **Read again:** when results newer than the last reading are out, a month after writing, and then every 90 days. A **Time to look back** card at the top names the ones that are due, and What changed has one line for it.
 - **What would make them sell** is asked in the open once a reason is chosen. It can be added to a note later (`sellAt`), which leaves the reasons and their figures alone.
 - **When selling:** the note, then "What made you sell?" in one tap, what they had written first. The sale keeps the note and the answer, and so does a safety sale.
 - **Looking back** (`lib/lookBack.ts`, decision 50). Under the note after a week, after every sale, and for each past sale under **Look back at your sales**. *How you decided* uses
