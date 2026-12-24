@@ -23,7 +23,9 @@ import { Loading, Skeleton } from '../../ui/State';
 import { Change } from '../../ui/Price';
 import { Segmented } from '../../ui/Tabs';
 import { InfoTip } from '../../ui/Tooltip';
+import { BeforeYouBuy } from './BeforeYouBuy';
 import { BEAT_MEANS, FALL_MEANS } from './FundList';
+import { HeldCard, MySipCard } from './Held';
 import { RegularCard } from '../regular/Regular';
 import { type Loaded, minus, missing, ruleWords } from './shared';
 import { LessonLink } from '../course/LessonLink';
@@ -50,7 +52,9 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
     return () => { alive = false; };
   }, [wants, planner, f.category, f.tracks]);
 
-  const median: Medians | null = tracker ? (f.tracks && peers ? medianOf(peers) : null) : f.category_median;
+  const middle: Medians | null = tracker ? (f.tracks && peers ? medianOf(peers) : null) : f.category_median;
+  // Falls are compared with similar funds over the same weeks: a middle that includes funds opened since the last crash looks too calm.
+  const median = middle && f.similar_drawdown != null ? { ...middle, max_drawdown: f.similar_drawdown } : middle;
   const compare = <ButtonLink href={compareHref} scroll={false} variant="primary" block>Compare with similar funds</ButtonLink>;
   const practise = (text: string) => <ButtonLink href={practiceFundHref(f.code)} block>{text}</ButtonLink>;
 
@@ -66,6 +70,9 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
           <LessonLink id="choosing-fund" ask="Not sure what to compare?" />
         </div>
         <div className="fd-rest">
+          <div className="fd-regular"><HeldCard f={f} /></div>
+          <MySipCard f={f} needs={need} />
+          <BeforeYouBuy f={f} />
           {f.regular ? <div className="fd-regular"><RegularCard f={f} /></div> : null}
           <Card>
             <SectionHeader title="Facts" />
@@ -139,7 +146,8 @@ function Measures({ f, median, tracker }: { f: FundDetail; median: Medians | nul
     { m: 'return_3y', label: '3-year return', per: 'a year', digits: 1, needs: 3, reading: readReturn(f.return_3y, median?.return_3y, 3),
       means: 'The steady yearly rate that turns the unit value of three years ago into today’s, after the fund’s cost. Compare it with funds of the same kind only.' },
     { m: 'rolling_3y_beat_pct', label: 'Beat similar funds', per: 'of the time', digits: 0, needs: 3.5, reading: readConsistency(f.rolling_3y_beat_pct, f.rolling_3y_periods), means: BEAT_MEANS },
-    { m: 'max_drawdown', label: 'Worst fall', digits: 0, needs: 0.5, reading: readDrawdown(f.max_drawdown, median?.max_drawdown, f.history_from), means: FALL_MEANS,
+    { m: 'max_drawdown', label: 'Worst fall', digits: 0, needs: 0.5, reading: readDrawdown(f.max_drawdown, median?.max_drawdown, f.history_from),
+      means: <>{FALL_MEANS}{f.similar_drawdown != null ? ' The typical fund here is the middle of similar funds that were open for all of this fund’s history, over the same weeks.' : ''}</>,
       more: f.max_drawdown != null && f.max_drawdown <= -0.5 ? <>{fmtRupees(START, 0)} would have become {fmtRupees(Math.round(START * (1 + f.max_drawdown / 100)), 0)} at the lowest point{f.drawdown_trough ? `, in ${month(f.drawdown_trough, 'axis')}` : ''}.</> : null },
     { m: 'volatility', label: 'Ups and downs', per: 'a year', digits: 1, needs: 1, reading: readVolatility(f.volatility, median?.volatility),
       means: 'How far the unit value usually swings in a year, up or down. Lower is a smoother ride. Also called volatility.' },
