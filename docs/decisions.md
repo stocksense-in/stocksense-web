@@ -503,5 +503,6 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** the latest return beside the category's, which is one starting date's luck; the middle fund's return for every stretch, which leaves out any fund that closed inside it and can't follow a
   SIP; or guessing at holdings and costs.
 - **Limits:** week-end values, so a fall inside a week isn't seen. Ten years hold two separate stretches of five and one deep crash, and the page says that. A merged fund's money goes to the average, not to the
-  fund it joined. A closed fund whose plans can't be told apart (about 50) stays out. The classic look gets the corrected figures but none of the new parts.
+  fund it joined. 22 closed funds whose plans can't be told apart stay out, and so do 101 closed schemes that share a
+  name with an open fund: nearly all look like its old share classes, but a merged namesake would be missed. The classic look gets the corrected figures but none of the new parts.
 - **Undo:** `load_closed` in `backend/stocksense/mf.py` and `mf_peers.py` for the figures; `funds/Held.tsx`, `Sides.tsx` and `BeforeYouBuy.tsx` for the page.
