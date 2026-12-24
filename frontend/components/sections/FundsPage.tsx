@@ -3,7 +3,7 @@
 // sortable, with one fund open in detail. The address carries the view (lib/mf.ts), so it can be shared.
 import { Suspense, useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { API_URL, api } from '@/lib/api';
+import { api } from '@/lib/api';
 import {
   fmtAge, fmtDate, type FundCategories, type FundList, fromQuery, groupCategories, listQuery, MAX_Q, orderOf, PAGE_SIZE, pages,
   pct, type Sort, SORTS, sortBy, toQuery, type View,
@@ -181,7 +181,7 @@ function Explorer() {
 
         {offline ? (
           <div style={{ fontSize: 11, color: 'var(--cream-dim)', lineHeight: 1.8 }}>
-            The StockSense API at <span style={mono}>{API_URL}</span> isn&apos;t reachable, so there is no fund data.
+            StockSense&apos;s data isn&apos;t reachable right now, so there is no fund data.
           </div>
         ) : (
           <div style={{ overflowX: 'auto', opacity: loading ? 0.55 : 1, transition: 'opacity .2s' }}>

@@ -35,7 +35,7 @@ export function FilingsPanel({ e, name }: { e: CompanyEvents; name: string }) {
   return (
     <div className="sp-side sp-side-even">
       <Card>
-        <SectionHeader title={`What ${name} told the exchange`} sub={`Notable filings${e.since ? ` since ${day(e.since)}` : ''}, newest first. Routine notices are left out; red flags never are.`} />
+        <SectionHeader title={`What ${name} told the exchange`} sub={`Notable filings${e.since ? ` from ${day(e.since)}` : ''}${e.as_of ? ` to ${day(e.as_of)}` : ''}, newest first. Routine notices are left out; red flags never are.`} />
         {!e.announcements.length ? <EmptyState icon="document" title="Nothing notable in the past year" /> : (
           <ul className="nx-list sp-filings">
             {e.announcements.map((a, i) => {
@@ -52,7 +52,7 @@ export function FilingsPanel({ e, name }: { e: CompanyEvents; name: string }) {
       </Card>
       <div className="nx-stack sp">
         <Card tone={e.counts.warning ? 'alert' : 'default'}>
-          <SectionHeader title="The past year, counted" sub={flags ? 'Read the red flags and legal filings before anything else.' : 'No red flags or legal filings.'} />
+          <SectionHeader title="The past year, counted" sub={flags ? 'Read the red flags and legal filings before anything else.' : `No red flags or legal filings${e.as_of ? ` up to ${day(e.as_of)}` : ''}.`} />
           {counts.length ? <Facts items={counts.map(g => ({ label: <span>{g.label}<small>{g.means}</small></span>, value: e.counts[g.id] }))} /> : null}
         </Card>
         <Card>

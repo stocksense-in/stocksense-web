@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import type { Alert, CompanyEvents, CompanyHeadline, Concall, Dividends, Financials, History, Holders, StockDetail, StockOut } from '@/lib/api';
-import { API_URL, api, fmtCrore, fmtPct, fmtRupees, stockScoreColor, verdictPill } from '@/lib/api';
+import { api, fmtCrore, fmtPct, fmtRupees, stockScoreColor, verdictPill } from '@/lib/api';
 import { PriceChart } from '@/components/company/PriceChart';
 import { ScoreBreakdown } from '@/components/company/ScoreBreakdown';
 import { BuyChecklist } from '@/components/company/BuyChecklist';
@@ -251,9 +251,7 @@ export function AnalysisPage() {
         <div className="geo-alert" style={{ padding: '14px 16px' }}>
           <div style={{ fontSize: 11, color: 'var(--cream-dim)', lineHeight: 1.8 }}>
             <strong style={{ color: 'var(--gold)' }}>Company data is offline. </strong>
-            The StockSense API at <span style={{ fontFamily: 'var(--f-mono)' }}>{API_URL}</span> isn&apos;t reachable.
-            Locally, start it with <span style={{ fontFamily: 'var(--f-mono)' }}>cd backend &amp;&amp; python -m stocksense api</span>, or set
-            <span style={{ fontFamily: 'var(--f-mono)' }}> NEXT_PUBLIC_API_URL</span>.
+            StockSense&apos;s data isn&apos;t reachable right now. Try again in a few minutes.
           </div>
         </div>
       )}

@@ -18,6 +18,7 @@ test('only a PDF of 60 MB or less is sent', () => {
 test('a failure never shows an address or a code', () => {
   const off = scanProblem("The scanner at http://127.0.0.1:8000 isn't reachable.");
   assert.ok(off.offline);
+  assert.ok(scanProblem("The scanner isn't reachable.").offline);
   assert.doesNotMatch(off.text, /http|127/);
   assert.doesNotMatch(scanProblem('The scanner returned an error (500).').text, /500/);
   assert.match(scanProblem("Couldn't read this PDF. It may be damaged.").text, /damaged\. Scanned copies/);
