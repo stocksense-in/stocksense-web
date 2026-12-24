@@ -453,12 +453,12 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Debt to equity doesn't switch.** The filed format has no line for lease debt: IndiGo pays ₹5,636 crore on leases in six months, and would show 0.46 instead of 17.4. Our filed figure also
   sets a group's borrowings against the owners' part of its equity (Godrej Industries 5.0; on all of it, 2.5, as Yahoo says). Yahoo's is right on both counts.
 - **Where nothing recent is filed,** Yahoo's figure is the fallback if it measures the same thing. A lender's margin isn't the same thing, so it is left out (13 NBFCs).
-  Banks' return on equity stays Yahoo's, because their results carry no balance sheet. When losses have used up the owners' money there is no return on equity (76 companies).
+  Banks' return on equity stays Yahoo's, because their results carry no balance sheet. When losses have used up the owners' money there is no return on equity (74 companies).
 - **Coverage (2,633 companies on 25 December):** from filings now: promoters 2,375 (51 of them with no group), margin 2,102, return on equity 2,004, growth 1,023. Growth is low because
-  many companies listed less than three years ago.
+  685 companies' first results come after June 2022, 579 miss a quarter in one of the two years, 228 have no results on file, and 118 filings show a fault.
 - **What moved:** by more than 1 point: promoters 1,804, margin 244, return on equity 228, growth 128. 1,872 scores moved: 649 by 3 or more, 32 by 10 or more, 810 up and 1,062 down.
-  154 changed band, 66 up and 88 down. 11 companies are scored for the first time and 19 no longer are, all but two of those worth little, because they had too few figures without
-  Yahoo's insiders.
+  154 changed band, 66 up and 88 down. 11 companies are scored for the first time and 19 no longer are, because without Yahoo's
+  insiders they have too few figures. Three of the 19 are worth over ₹2,700 crore (IGL Spirits, Grand Oak, Deccan Gold), the rest under ₹100 crore.
 - **Checked by hand against the raw filings,** read separately from our own tables: FACT (90% government-owned; Yahoo says 0), Bosch (70.5%; 14), ICICI Bank (no promoters; 3.7), Greaves Cotton
   (return on equity 5.7; −1.0), Sammaan Capital (a loss; 0), BLAL (margin about −2; 108), Optiemus (growth 14.6; 814), Hindustan Unilever (margin 15.5 without the ice cream gain; 22.0). In
   the other two Yahoo was right and the rules keep it: Tega (the group lost money, the parent didn't) and Shree Cement (its June 2022 filing holds about ₹11,058 crore, beside quarters of ₹4,000).
