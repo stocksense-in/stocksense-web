@@ -93,6 +93,13 @@ def test_a_cancelled_notice_is_gone_and_a_past_one_isnt_ahead():
     assert nse.pending([told], date(2026, 12, 10)) == {}
 
 
+def test_of_several_notices_the_soonest_still_ahead_counts():
+    z = [{"kind": "z", "undo": False, "link": link, "symbols": ["SELMC"], "effective": day, "comply_by": None}
+         for link, day in (("a", date(2026, 12, 28)), ("b", date(2027, 1, 1)))]
+    assert nse.pending(z, date(2026, 12, 24))["SELMC"]["link"] == "a"
+    assert nse.pending(z, date(2026, 12, 28))["SELMC"]["link"] == "b"
+
+
 # ── the export ──────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize(("marks", "expected"), [

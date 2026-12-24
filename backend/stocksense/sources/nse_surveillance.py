@@ -152,16 +152,18 @@ def read_notice(text: str, known: set[str]) -> dict:
 
 
 def pending(notices: list[dict], after: date) -> dict[str, dict]:
-    """Symbol → the notice that still lies ahead of it: takes effect after `after` and wasn't cancelled. Suspension first."""
-    open_: dict[tuple[str, str], dict] = {}
+    """Symbol → the notice that still lies ahead of it: takes effect after `after` and wasn't cancelled. Suspension first,
+    then the soonest: a company can have one for each rule it hasn't met."""
+    open_: dict[tuple[str, str], list[dict]] = {}
     for n in notices:  # oldest first
         for s in n["symbols"]:
             if n["undo"]:
                 open_.pop((s, n["kind"]), None)
-            elif n["effective"]:
-                open_[s, n["kind"]] = n
+            elif n["effective"] and n["effective"] > after:
+                open_.setdefault((s, n["kind"]), []).append(n)
     out: dict[str, dict] = {}
-    for (s, kind), n in open_.items():
-        if n["effective"] > after and (s not in out or kind == "suspension"):
+    for (s, kind), several in open_.items():
+        if s not in out or kind == "suspension":
+            n = min(several, key=lambda x: x["effective"])
             out[s] = {"kind": kind, "effective": n["effective"], "comply_by": n["comply_by"], "link": n["link"]}
     return out
