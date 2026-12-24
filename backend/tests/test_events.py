@@ -155,3 +155,23 @@ def test_debentures_and_warrants_are_not_buying_the_share():
 def test_insider_buying_is_described_with_its_catch():
     note = ev.insider_note({"insiders": {"bought_cr": 3.0, "sold_cr": 1.0, "buys": 2, "sells": 1}}, "2026-12-24")
     assert "in the year to Dec 2026" in note and "lost money about as often" in note and "not a reason to buy" in note
+
+
+def test_lost_characters_are_put_back_only_where_they_can_be_one_thing():
+    fixed = {"Waaree Energies to invest ?15,000 cr in green ammonia": "Waaree Energies to invest ₹15,000 cr in green ammonia",
+             "dividend from ?0.40/- per equity share": "dividend from ₹0.40/- per equity share",
+             "in talks to acquire UAE?s Tristar": "in talks to acquire UAE’s Tristar"}
+    for raw, want in fixed.items():
+        assert ev.repaired(raw) == want
+    for raw in ("BHEL signs contract for ? 800 kV, 6000 MW", "for Rs.??5500 crore", "defer the financial result? 4.Kindly confirm",
+                "https://niit.zoom.us/j/83288034370?pwd=Sy83", "Peak Matrix? 2024", "the whole amount?", "worth ?20 million"):
+        assert ev.repaired(raw) == raw
+
+
+def test_names_in_capitals_are_made_readable_and_others_left():
+    want = {"SHRADHA REALTY LIMITED": "Shradha Realty Limited", "MRS. OM DEVI JAIN": "Mrs. Om Devi Jain", "B N AGARWAL HUF": "B N Agarwal HUF",
+            "BARKHA FARMS LLP": "Barkha Farms LLP", "Sanjay Wadhwa": "Sanjay Wadhwa", "Vinod Goenka HUF": "Vinod Goenka HUF",
+            "OceandeepEnergies Private Limited": "OceandeepEnergies Private Limited", "D'SOUZA": "D'SOUZA",
+            "Zaynulabedin\ufffd\ufffdMohmadbhai\ufffd\ufffdMira": "Zaynulabedin Mohmadbhai Mira"}
+    for raw, name in want.items():
+        assert ev.person_name(raw) == name
