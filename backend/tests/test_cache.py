@@ -5,7 +5,7 @@ import time
 import httpx
 import pytest
 
-from stocksense.market import MarketData, TTLCache
+from stocksense.market import PRICES_TTL_SECONDS, STOCKS_TTL_SECONDS, MarketData, TTLCache
 
 
 @pytest.fixture
@@ -122,7 +122,7 @@ def market(monkeypatch, clock):
 def test_an_outage_leaves_the_last_good_companies_in_place(market, clock):
     assert [s.price for s in market.stocks()] == [101.0] and market.healthy
     market.up = False
-    clock[0] += 400
+    clock[0] += STOCKS_TTL_SECONDS + 1
     market.stocks()
     _settled(market._cache, "stocks")
     _settled(market._cache, "prices")
@@ -144,7 +144,7 @@ def test_starting_during_an_outage_serves_the_snapshot_until_the_database_answer
 def test_an_empty_table_is_an_outage_not_an_empty_market(market, monkeypatch, clock):
     market.stocks()
     monkeypatch.setattr(market, "_select_all", lambda table, columns: [])
-    clock[0] += 400
+    clock[0] += STOCKS_TTL_SECONDS + 1
     market.stocks()
     _settled(market._cache, "stocks")
     assert len(market.stocks()) == 1 and not market.healthy
@@ -153,7 +153,7 @@ def test_an_empty_table_is_an_outage_not_an_empty_market(market, monkeypatch, cl
 def test_the_merged_market_is_made_once_and_again_when_prices_change(market, clock):
     first = market.stocks()
     assert market.stocks() is first and market.stock("infy") is first[0]
-    clock[0] += 31
+    clock[0] += PRICES_TTL_SECONDS + 1
     market.stocks()
     _settled(market._cache, "prices")
     assert market.stocks() is not first
