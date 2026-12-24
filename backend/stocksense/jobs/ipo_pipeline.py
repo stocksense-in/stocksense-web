@@ -175,8 +175,9 @@ def scanned(item: dict, pages: list[str] | None) -> dict:
               "track_record": f.track_record}
              for f in result.findings if f.severity in (rhp.HIGH, rhp.MEDIUM)]
     flags.sort(key=lambda f: rhp._ORDER[f["severity"]])
-    low = sum(1 for f in result.findings if f.severity == rhp.LOW)
-    return {**out, "pages": result.pages, "flags": flags, "clear": len(result.clear), "low": low}
+    minor = [{"id": f.id, "summary": f.summary} for f in result.findings if f.severity == rhp.LOW]
+    return {**out, "pages": result.pages, "flags": flags, "clear": len(result.clear), "low": len(minor),
+            "minor": minor, "clear_ids": [c["id"] for c in result.clear]}
 
 
 def export(issues: list[dict], output: Path | None = None, now: datetime | None = None) -> dict:

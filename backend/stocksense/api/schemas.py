@@ -770,6 +770,11 @@ class PipelineFlag(ProspectusFlag):
     track_record: str | None = Field(None, description="How past IPOs with this flag did after listing")
 
 
+class MinorFinding(BaseModel):
+    id: str
+    summary: str
+
+
 class PipelineIssue(BaseModel):
     company: str
     filed: str = Field(description="When the red herring prospectus was filed with SEBI")
@@ -781,7 +786,9 @@ class PipelineIssue(BaseModel):
     pages: int = Field(description="Pages read; 0 when the PDF couldn't be fetched or read yet")
     flags: list[PipelineFlag] = Field(description="Medium and high findings of the prospectus checker")
     clear: int = Field(description="Checks that found nothing")
-    low: int = Field(description="Low-severity findings, not listed")
+    low: int = Field(description="Low-severity findings")
+    minor: list[MinorFinding] = Field(default_factory=list, description="The low-severity findings")
+    clear_ids: list[str] = Field(default_factory=list, description="The checks that found nothing")
     symbol: str | None = Field(None, description="NSE symbol once the company has listed and StockSense tracks it")
 
 
