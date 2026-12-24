@@ -13,7 +13,7 @@ export function PlanFunds({ slices, mode, onOpen }: { slices: Slice[]; mode: Mod
   const { picks, failed, retry } = usePicks(inFunds);
   return (
     <Card>
-      <SectionHeader title="What it could go into" sub="For each part, one fund that passes our checks today and, where there is one, takes an amount this small. Open it for why, what would remove it, and others that pass." />
+      <SectionHeader title="What it could go into" sub="For each part, one fund that passes our checks today and, where there is one, takes an amount this size. Open it for why, what would remove it, and others that pass." />
       {failed ? <ErrorState title="We couldn’t load the funds" onRetry={retry}>Your plan doesn’t depend on them.</ErrorState> : (
         <ul className="nx-list">
           {slices.map(s => {

@@ -13,7 +13,7 @@ import { kindName, rupees } from './parts';
 
 export interface FundPart { kind: string; why: string; amount?: number; merged?: string[] }
 
-/** Money that the parts share, when how it divides between them is up to the reader. */
+/** Money that the parts share, when how it divides between them is up to the reader: a fund that asks for more than all of it is left out. */
 export interface Shared { amount: number; mode: Mode }
 
 export function FundSheet({ open, onClose, title, parts, mode, shared }: {
@@ -58,7 +58,7 @@ export function usePicks(parts: { kind: string; amount?: number }[]): { picks: R
 }
 
 function Body({ parts, mode, shared }: { parts: FundPart[]; mode?: Mode; shared?: Shared }) {
-  const { picks, dearer, failed, retry } = usePicks(parts);
+  const { picks, dearer, failed, retry } = usePicks(parts.map(p => ({ kind: p.kind, amount: p.amount ?? shared?.amount })));
   return (
     <div className="nx-stack pl-sheet">
       <p className="nx-note">Funds that pass the checks. Same checks for everyone. Not a recommendation.</p>
@@ -87,13 +87,14 @@ function Funds({ kind, picks, dearer, amount = 0, mode, shared }: { kind: string
   if (!chosen) return <p className="nx-note">No fund of this kind passes the checks today. This part can wait until one does.</p>;
   const { next, byCost } = picks[0];
   const line = next ? <p className="nx-note">{nextInLine(next, q, byCost)}</p> : null;
-  if (!mode) return <>{picks.map(p => <Fund key={p.fund.code} pick={p} kind={kind} money={shared} />)}{line}</>;
-  const money = { amount, mode };
+  const money = mode ? { amount, mode } : shared;
+  const more = money && dearer > 0 ? <p className="nx-note">{dearer} more {dearer === 1 ? 'fund passes the checks but asks' : 'funds pass the checks but ask'} for more than {rupees(money.amount)} to start{money.mode === 'monthly' ? ' with a one-time purchase. A SIP in one can often start lower: check with the fund house' : ''}.</p> : null;
+  if (!mode) return <>{picks.map(p => <Fund key={p.fund.code} pick={p} kind={kind} money={money} />)}{more}{line}</>;
   const others = picks.filter(p => p !== chosen.pick);
   return (
     <>
       <Fund pick={chosen.pick} kind={kind} money={money} />
-      {dearer > 0 ? <p className="nx-note">{dearer} more {dearer === 1 ? 'fund passes the checks but asks' : 'funds pass the checks but ask'} for more than {rupees(amount)} to start{mode === 'monthly' ? ' with a one-time purchase. A SIP in one can often start lower: check with the fund house' : ''}.</p> : null}
+      {more}
       {others.length ? <Disclosure summary={`Compare with ${others.length === 1 ? 'another that passes' : `${others.length} others that pass`}`}>{others.map(p => <Fund key={p.fund.code} pick={p} kind={kind} money={money} />)}{line}</Disclosure> : null}
     </>
   );
