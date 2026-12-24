@@ -157,7 +157,7 @@ For 3,000 visits a day, assuming 3 pages a visit. Estimates from our own measure
 
 | Service | Free limit | What we would use | Enough? |
 |---|---|---|---|
-| Vercel | 100 GB and 1,000,000 CDN requests a month | 0.35 MB for a first visit, so about 35–50 GB; at 20–25 files a visit, about 2,000,000 requests | **No** for requests at 3,000 a day every day; yes up to about 1,300. A site over the limit can be paused |
+| Vercel | 100 GB and 1,000,000 CDN requests a month |  0.35 MB for a first visit, so about 35–50 GB; at about 40 requests a visit (18 to 25 a page were counted, some of them kept by the browser), about 3,600,000 | **No** for requests at 3,000 a day every day; yes up to about 800. A site over the limit can be paused |
 | Supabase | [500 MB of data, 5 GB of traffic a month; paused after a week unused](https://supabase.com/pricing) | About 2 GB with one API process, however many visitors. Each further process adds as much | Yes with one or two. Pro is $25 a month and adds daily backups |
 | Cloudflare | No traffic limit found on the pages read (**not confirmed**) | Most API requests | Yes |
 | API host | See step 6 | 170 answers a second from one process here, before any CDN | A free, sleeping server no; about $7 yes |
