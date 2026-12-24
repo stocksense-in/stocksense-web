@@ -384,3 +384,16 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** use filed shares for every company, which would bring in filings with capital in the wrong unit (Bajaj Finserv would be worth almost nothing); or wait for Yahoo.
 - **Why so narrow:** 47 values differ from the filings by more than a third. Most are slips in the filings, and for the rest we can't tell which side is wrong, so they stay as they are.
 - **Undo:** take `true_value` out of `stocksense/earnings.py`.
+
+## 25 December 2026
+
+### 38. Old price histories are put right by rule, not company by company
+- **Chosen:** three rules, after a scan of every overnight move of more than 35% since 2010. The exchange's short forms ("Fv Splt Frm Rs 10 To Rs 2", "Int Div-Rs.3/-") are read.
+  When a demerger day opens more than 25% away from where it closes, the close is used, because the first trade was still at the old price. Fund units that drop to about a tenth,
+  fiftieth or hundredth overnight are taken as split.
+- **What moved:** 46 price histories (22 shares and 24 fund-unit splits) and 262 dividends. Adani Enterprises no longer shows an 82% fall in June 2015, nor Indo Count one of 81% in
+  November 2016. Genesys's ₹125 dividend of 2019 is the 1¼ paise it was filed as.
+- **Other options:** fix only the three companies already known, which leaves the same faults in the others; or treat every large drop as an adjustment, which would hide real crashes
+  such as GTL, Core Education and Infibeam's 70% in a day.
+- **Limits:** on a demerger day the share's own move can't be told from the step down, so that day counts as no change. Large special dividends still show as a fall in price.
+- **Undo:** the rules are in `spell_out` (`sources/nse_corporate.py`), `observed_ratios` and `infer_splits` (`eod.py`); then run `ingest-corporate-actions`.
