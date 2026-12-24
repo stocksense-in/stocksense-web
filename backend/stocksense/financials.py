@@ -85,7 +85,7 @@ def margin_note(entry: dict | None) -> str | None:
 WHY = {
     filing_faults.OTHER_COMPANY: "the exchange’s record of its {} results holds another company’s figures",
     filing_faults.YEAR_SO_FAR: "its {} filing gives the whole year up to then instead of three months",
-    filing_faults.OUT_OF_LINE: "its {} filing is so far from the quarters around it that it looks like a mistake",
+    filing_faults.OUT_OF_LINE: "its {} filing is so far from the quarters around it that we can’t tell whether it is right",
 }
 
 
