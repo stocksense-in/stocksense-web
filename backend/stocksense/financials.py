@@ -165,14 +165,14 @@ def _sound_rows(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     return filing_faults.readable(df)
 
 
-def build_earnings(df: pd.DataFrame, actions: pd.DataFrame | None = None) -> dict[str, dict]:
+def build_earnings(df: pd.DataFrame, actions: pd.DataFrame | None = None, patterns: dict | None = None) -> dict[str, dict]:
     """Each company's profit over its last four quarters, for the P/E (stocksense/earnings.py), with the revenue,
     equity and growth behind its margin, ROE and sales growth (stocksense/filed.py)."""
     group, moved = filed.group_filers(df), filing_metrics.excise_shifts(df)
     df, _ = _sound_rows(df)
     latest = filing_metrics.latest(df).set_index("symbol").to_dict("index")
     by_symbol = dict(list(actions.groupby("symbol"))) if actions is not None and len(actions) else {}
-    entries = {s: earnings.entry(rows, latest[s], by_symbol.get(s)) for s, rows in df.groupby("symbol") if s in latest}
+    entries = {s: earnings.entry(rows, latest[s], by_symbol.get(s), (patterns or {}).get(s)) for s, rows in df.groupby("symbol") if s in latest}
     for symbol, rows in df.groupby("symbol"):
         if entries.get(symbol):
             basis = bool(latest[symbol]["consolidated"])
@@ -216,8 +216,11 @@ def write(lake, output: Path = OUTPUT, earnings_output: Path | None = None) -> d
 
 
 def write_earnings(lake, results: pd.DataFrame, output: Path = earnings.OUTPUT) -> dict:
-    actions = None
-    if "corporate_actions" in set(lake.datasets()):
+    actions, patterns, present = None, None, set(lake.datasets())
+    if "corporate_actions" in present:
         actions = lake.query("select symbol, ex_date, kind, multiplier, face_value from corporate_actions "
                              "where kind in ('split', 'bonus', 'restructuring')")
-    return earnings.write(build_earnings(results, actions), date.today(), output)
+    if {"pledges", "shareholding"} <= present:
+        patterns = earnings.patterns(lake.query("select symbol, fetched, shp_quarter_end, promoter_pct, promoter_shares from pledges"),
+                                     lake.query("select symbol, quarter_end from shareholding"))
+    return earnings.write(build_earnings(results, actions, patterns), date.today(), output)

@@ -20,7 +20,9 @@ tax less tax, and Yahoo's P/E is the one the smaller figure gives, that one is u
 profits make the same gap, but there Yahoo agrees with the whole.)
 
 Yahoo's market value can miss a split or bonus too: LIC stood at half its value for months after its
-1:1 bonus. Where the filed share count shows exactly that, `true_value` puts it right first.
+1:1 bonus. Where the filed share count shows exactly that, `true_value` puts it right first. It can also
+count old shares (MSP Steel before it issued 18 crore new ones) or twice too many (Uniphos). That is put
+right only when two separate filings, the results and the shareholding pattern, give the same number.
 
 If they don't, there is no P/E: a guess is worse than a gap. Four quarters that add up to
 a loss have no P/E at all, and the score counts that as the lowest P/E standing, not as a gap.
@@ -50,6 +52,11 @@ EPS_ROUNDING = 0.005
 EXTRA = 1.15        # the owners' profit this many times profit before tax less tax: something else is in it
 RECENT_DAYS = 400   # splits and bonuses this long before the quarter's end may still be missing from Yahoo's market value
 SAME = 0.10         # Yahoo's P/E is "the same" as one of ours
+COUNT_SAME = 0.02   # two filings give the same number of shares
+COUNT_NEAR = 0.05   # what the EPS makes, which is on the quarter's average number of shares
+MIN_PROMOTER = 5.0  # % held: below this, two decimals are too few to work out the total from
+MAX_FACE = 1000     # ₹: no listed share has a larger face value
+MIN_EPS = 0.2       # ₹: below this, rounding hides the number of shares
 
 FILINGS, CONTINUING, YAHOO, LOSS, UNCLEAR = "filings", "continuing", "yahoo", "loss", "unclear"
 
@@ -59,12 +66,52 @@ FILINGS, CONTINUING, YAHOO, LOSS, UNCLEAR = "filings", "continuing", "yahoo", "l
 def _shares(q: pd.DataFrame, acts: pd.DataFrame | None = None) -> pd.Series:
     """Crore shares at each quarter's end: paid-up capital ÷ face value. Insurers file no face value,
     so theirs is the one NSE gives with a bonus (a bonus doesn't change it)."""
-    face = q["face_value"].where(q["face_value"] > 0).astype("float64")
+    face = pd.to_numeric(q["face_value"], errors="coerce").astype("float64")
+    face = face.where((face > 0) & (face <= MAX_FACE) & (face % 1 == 0)).ffill().bfill()  # whole rupees: GUJTHEM typed its EPS there
     if face.isna().all() and acts is not None and "face_value" in acts:
         bonus = acts[(acts["kind"] == "bonus") & (acts["face_value"] > 0)].sort_values("when")
         if len(bonus) and not ((acts["kind"] == "split") & (acts["when"] > bonus["when"].iloc[-1])).any():
             face = face.fillna(float(bonus["face_value"].iloc[-1]))
     return (q["paid_up_capital"] / face).where(lambda s: s > 0)
+
+
+def _by_eps(q: pd.DataFrame) -> float | None:
+    """The number of shares every quarter's own EPS makes, if they agree with each other."""
+    eps = pd.to_numeric(q["eps"], errors="coerce")
+    n = (q["net_profit"] / eps.where(eps.abs() >= MIN_EPS)).astype("float64").dropna()
+    if len(n) < 3 or not (n > 0).all() or n.max() > (1 + SAME) * n.min():
+        return None
+    return float(n.iloc[-1])
+
+
+def _counted(q: pd.DataFrame, shares: pd.Series, pattern: float | None) -> tuple[pd.Series, bool]:
+    """The share counts, and whether the shareholding pattern (`pattern`, crore shares) gives the same number.
+
+    A capital that every quarter's EPS contradicts isn't one: Radhika Jeweltech files its 11.8 crore shares of ₹2 as a
+    capital of ₹11.8 crore. The EPS's count is used when that slip or the pattern explains it."""
+    now = shares.iloc[-1]
+    if pd.isna(now):
+        return shares, False
+    made = _by_eps(q)
+    if made is not None and abs(now / made - 1) > CLOSE:
+        for other in (float(q["paid_up_capital"].iloc[-1]), pattern):
+            if other and abs(made / other - 1) <= COUNT_NEAR:
+                shares, now = shares * (other / now), other
+                break
+    return shares, bool(pattern and abs(now / pattern - 1) <= COUNT_SAME)
+
+
+def patterns(pledges: pd.DataFrame | None, shareholding: pd.DataFrame | None) -> dict[str, tuple[date, float]]:
+    """symbol → (quarter end, crore shares) from the latest shareholding pattern: the promoters' shares over the part of the
+    company they are. Left out if a later pattern exists, as after new shares (GUJTHEM, December 2026)."""
+    if pledges is None or not len(pledges) or shareholding is None or not len(shareholding):
+        return {}
+    last = pd.to_datetime(shareholding["quarter_end"]).groupby(shareholding["symbol"]).max()
+    p = pledges.sort_values("fetched").groupby("symbol").last()
+    p = p[(p["promoter_pct"] >= MIN_PROMOTER) & (p["promoter_shares"] > 0)]
+    ends = pd.to_datetime(p["shp_quarter_end"])
+    p = p[ends == last.reindex(p.index)]
+    return {s: (ends[s].date(), 100 * r.promoter_shares / r.promoter_pct / 1e7) for s, r in zip(p.index, p.itertuples())}
 
 
 def _sound(q: pd.DataFrame, shares: pd.Series) -> bool:
@@ -78,7 +125,7 @@ def _sound(q: pd.DataFrame, shares: pd.Series) -> bool:
     return bool(gap <= CLOSE * profit.abs().sum() and (pd.isna(after_tax) or after_tax >= total / 2))
 
 
-def entry(rows: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = None) -> dict | None:
+def entry(rows: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = None, pattern: tuple[date, float] | None = None) -> dict | None:
     """One company's last four quarters, on the basis and to the date filing_metrics.latest chose."""
     if latest.get("ttm_net_profit") is None or pd.isna(latest["ttm_net_profit"]):
         return None
@@ -89,7 +136,9 @@ def entry(rows: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = None)
     if not {"eps", "face_value", "paid_up_capital", "profit_before_tax", "tax"} <= set(rows.columns):
         return out
     acts = actions.assign(when=pd.to_datetime(actions["ex_date"]).dt.date) if actions is not None and len(actions) else None
-    shares = _shares(q, acts)
+    # A pattern of another date can hold another number of shares
+    same_day = pattern[1] if pattern and pattern[0] == latest["as_of"] else None
+    shares, counted = _counted(q, _shares(q, acts), same_day)
     if pd.notna(shares.iloc[-1]):
         # Splits and bonuses since the quarter ended
         later = float(acts.loc[acts["when"] > latest["as_of"], "multiplier"].dropna().prod()) if acts is not None else 1.0
@@ -99,6 +148,8 @@ def entry(rows: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = None)
             recent = acts[(acts["when"] > latest["as_of"] - timedelta(days=RECENT_DAYS)) & acts["multiplier"].notna()].sort_values("when", ascending=False)
             if len(recent):
                 out["changes"] = [round(float(m), 6) for m in recent["multiplier"].cumprod()]
+        if counted and len(out["shares"]) == 1:
+            out["counted"] = True
     out["sound"] = _sound(q, shares)
     # A demerger since the four quarters began: they hold the profit of a business the share no longer includes (VEDL)
     began = q["period_end"].iloc[0] - timedelta(days=91)
@@ -134,18 +185,18 @@ def _positive(value) -> float | None:
 
 def true_value(row: dict, filed: dict | None) -> float | None:
     """
-    The market value (₹ crore) if Yahoo's misses a recent split or bonus, else None: no filed share count
-    makes the value shown, and one of them is out by exactly what such a change would do. Any other gap is
-    left alone, because it is as likely to be a slip in the filing.
+    The market value (₹ crore) when Yahoo's can't be right, else None: no filed share count makes the value shown,
+    and either it is out by exactly what a recent split or bonus would do, or two separate filings give the same
+    count. Any other gap is left alone, because it is as likely to be a slip in the filing.
     """
     value, price = _positive(row.get("market_cap")), _positive(row.get("price"))
-    if not filed or not filed.get("changes") or value is None or price is None:
+    if not filed or value is None or price is None:
         return None
     ratios = {n: price * n / value for n in filed["shares"]}
     if any(abs(r - 1) <= CLOSE for r in ratios.values()):
         return None
     for n, r in ratios.items():
-        if any(abs(r / m - 1) <= SAME for m in filed["changes"]):
+        if filed.get("counted") or any(abs(r / m - 1) <= SAME for m in filed.get("changes", ())):
             return round(price * n)
     return None
 
