@@ -30,7 +30,7 @@ def history(symbol: str, range_: str = "1y") -> list[tuple[int, float]]:
             _URL.format(ticker=yahoo_ticker(symbol)),
             params={"range": range_, "interval": RANGES[range_]},
             headers={"User-Agent": "Mozilla/5.0 (StockSense)"},
-            timeout=15,
+            timeout=8,
         )
         resp.raise_for_status()
         result = (resp.json().get("chart", {}).get("result") or [None])[0]

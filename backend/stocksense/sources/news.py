@@ -83,7 +83,7 @@ def parse_rss(xml: str, source: str) -> list[Headline]:
 
 def _fetch(source: str, url: str) -> list[Headline]:
     try:
-        resp = httpx.get(url, headers=_HEADERS, timeout=15, follow_redirects=True)
+        resp = httpx.get(url, headers=_HEADERS, timeout=8, follow_redirects=True)
         resp.raise_for_status()
     except httpx.HTTPError as exc:
         log.warning(f"News feed failed ({source}): {exc}")

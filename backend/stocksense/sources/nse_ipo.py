@@ -33,7 +33,7 @@ class NseUnavailable(RuntimeError):
 
 def _get(path: str):
     try:
-        resp = httpx.get(BASE + path, headers=_HEADERS, timeout=20, follow_redirects=True)
+        resp = httpx.get(BASE + path, headers=_HEADERS, timeout=10, follow_redirects=True)
         resp.raise_for_status()
         return resp.json()
     except (httpx.HTTPError, ValueError) as exc:
