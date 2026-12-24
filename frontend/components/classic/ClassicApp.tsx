@@ -6,6 +6,7 @@ import { DashboardPage } from '@/components/sections/DashboardPage';
 import { AnalysisPage } from '@/components/sections/AnalysisPage';
 import type { CompanyTab } from '@/components/sections/AnalysisPage';
 import { CommandBar } from '@/components/ui/CommandBar';
+import { DelayedNote } from '@/components/ui/DelayedNote';
 import { MarketBadge } from '@/components/ui/MarketBadge';
 import { SidebarFooter } from '@/components/ui/SidebarFooter';
 import { IPOPage } from '@/components/sections/IPOPage';
@@ -289,6 +290,7 @@ export default function ClassicApp({
               </div>
             </div>
             <div className="content">
+              <DelayedNote />
               {activePage === 'dashboard'  && <DashboardPage onNav={navTo} />}
               {activePage === 'analysis'   && <Suspense fallback={null}><AnalysisPage /></Suspense>}
               {activePage === 'ipo'        && <IPOPage />}

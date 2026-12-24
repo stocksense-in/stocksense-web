@@ -166,6 +166,7 @@
   .nx-clip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nx-prose { color: var(--nx-ink-2); max-width: 68ch; text-wrap: pretty; }
   .nx-prose strong { color: var(--nx-ink); font-weight: 600; }
+  .nx-late { display: flex; gap: var(--nx-2); margin: 0 0 var(--nx-5); padding: var(--nx-3) var(--nx-4); border: 1px solid var(--nx-line); border-radius: var(--nx-r-sm); background: var(--nx-surface); color: var(--nx-ink-2); font-size: var(--nx-t-sm); > svg { flex: none; margin-top: 1px; } }
   .nx-note { font-size: var(--nx-t-sm); color: var(--nx-ink-3); max-width: 72ch; text-wrap: pretty; }
   .nx-text-link {
     color: var(--nx-brass); font-weight: 500; text-decoration: underline;

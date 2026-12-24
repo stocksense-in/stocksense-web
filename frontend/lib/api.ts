@@ -9,6 +9,8 @@ import { parseTime } from './market';
 import type { Watch } from './extraWatch';
 import type { InsolvencyCase } from './insolvency';
 import type { ShareAction } from './paper';
+import { HEADER as PRICES_AS_OF } from './pricesAsOf';
+import { heard } from './pricesAsOfStore';
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 
@@ -24,7 +26,7 @@ export interface StockOut {
   week52_high: number | null;
   week52_low: number | null;
   pe: number | null;
-  pe_from?: 'filings' | 'continuing' | 'yahoo' | 'loss' | 'unclear' | null; // where it comes from, or why there is none
+  pe_from?: 'filings' | 'continuing' | 'yahoo' | 'loss' | 'unclear' | 'undated' | null; // where it comes from, or why there is none
   pe_to?: string | null; // the last of the four quarters behind it
   pb: number | null;
   roe: number | null;
@@ -571,6 +573,7 @@ const get = sharing(async (path, signal) => {
   signal.addEventListener('abort', stop, { once: true });
   try {
     const res = await fetch(`${API_URL}${path}`, { signal: ctl.signal, headers: { Accept: 'application/json' } });
+    heard(res.headers.get(PRICES_AS_OF)); // before the figures themselves are shown
     return res.ok ? await res.json() : null;
   } catch {
     return null;
