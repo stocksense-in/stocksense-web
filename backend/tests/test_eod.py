@@ -207,6 +207,16 @@ def test_infer_splits_only_round_ratios_without_a_recorded_action():
     assert out["status"].tolist() == ["inferred"]
 
 
+def test_fund_units_split_without_a_record_are_read_from_the_close():
+    jumps = pd.DataFrame({
+        "symbol": ["GOLD1", "GOLDBEES", "CRASHCO"], "ex_date": [date(2015, 4, 13), date(2019, 12, 19), date(2018, 9, 21)],
+        "isin": ["INF174K01597", "INF204KB17I5", "INE123A01016"],
+        "observed": [8.2, 90.0, 8.6], "observed_close": [9.54, 100.1, 9.54],
+    })
+    out = eod.infer_splits(jumps, pd.DataFrame({"symbol": [], "ex_date": []}))
+    assert dict(zip(out["symbol"], out["multiplier"])) == {"GOLD1": 10, "GOLDBEES": 100}  # a share isn't a basket
+
+
 def test_a_consolidation_missing_from_the_feed_is_read_from_the_restated_previous_close():
     steps = pd.DataFrame([
         ("CCAVENUE", date(2026, 10, 19), 13.83, 138.30, 136.0),   # ten into one, after a week without trading
