@@ -74,8 +74,9 @@ export function FilterForm({ filters: f, onChange, sectors, typical, wait = 0 }:
           <Toggle title="Owners buying" on={!!f.insiders} onChange={v => onChange({ insiders: v ? 'buying' : '' })}>Promoters and directors bought more of their own shares than they sold, over the past year.</Toggle>
           <Toggle title="Funds buying" on={!!f.funds} onChange={v => onChange({ funds: v ? 'buying' : '' })}>Foreign investors or mutual funds raised their stake by a point or more in the past year.</Toggle>
         </Disclosure>
-        <Disclosure summary={counted('Warnings', Number(!!f.red_flags) + Number(!!f.pledges))}>
+        <Disclosure summary={counted('Warnings', Number(!!f.red_flags) + Number(!!f.pledges) + Number(!!f.watch))}>
           <Toggle title="No red flags" on={!!f.red_flags} onChange={v => onChange({ red_flags: v ? 'none' : '' })}>Leave out companies that reported a default, a forensic audit, an auditor resigning or similar in the past year.</Toggle>
+          <Toggle title="Not under extra watch" on={!!f.watch} onChange={v => onChange({ watch: v ? 'none' : '' })}>Leave out shares NSE has under extra watch, trades for delivery only, or has suspended. They can be hard to sell.</Toggle>
           <Toggle title="No pledges" on={f.pledges === 'none'} onChange={v => onChange({ pledges: v ? 'none' : '' })}>Promoters have put up none of their shares as security for loans.</Toggle>
           <Toggle title="Pledges rising" on={f.pledges === 'rising'} onChange={v => onChange({ pledges: v ? 'rising' : '' })}>Promoters used more of their shares as loan security this year. Worth asking why.</Toggle>
         </Disclosure>

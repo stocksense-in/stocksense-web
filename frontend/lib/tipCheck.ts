@@ -387,15 +387,18 @@ export function target(price: number | null, goal: number | null, period: Period
 export interface Ending { known: { text: string; look: boolean }[]; open: string[] }
 const MOST_KNOWN = 8;
 
-/** `first` is what comes before everything else, such as an insolvency case. */
-export function ending(tip: Tip, list: Fact[], t: Target | null, first?: string): Ending {
+/** `first` is what comes before everything else, such as an insolvency case. `watch` is what we know of NSE's extra-watch
+ *  lists (lib/extraWatch's watchLine). */
+export function ending(tip: Tip, list: Fact[], t: Target | null, first: string[] = [], watch?: { kind: 'on' | 'none' | 'unknown'; text: string }): Ending {
   const said = signs(tip);
   const look = [
-    ...(first ? [first] : []),
+    ...first,
+    ...(watch?.kind === 'on' ? [watch.text] : []),
     ...(stops(tip) ? ['The message itself has a warning in it that no share can make up for'] : said.length && tip.asks.length + tip.claims.length ? ['The message has signs that call for care'] : []),
     ...list.filter(f => f.tone === 'look').map(f => f.short),
   ];
   const plain = [
+    ...(watch?.kind === 'none' ? [watch.text] : []),
     ...(t && t.odds ? [`Of shares traded about as much, ${inHundred(t.odds.closed)} rose ${t.odds.gain}% or more in that time`] : []),
     ...list.filter(f => f.tone === 'plain').map(f => f.short),
   ];
@@ -408,7 +411,7 @@ export function ending(tip: Tip, list: Fact[], t: Target | null, first?: string)
     ...(tip.claims.includes('operator') ? ['Whether anyone is pushing the price. Prices alone can’t show it'] : []),
     ...new Set(list.filter(f => f.tone === 'unknown').map(f => f.short)),
     'What the price will do next. Nobody knows, and that includes whoever sent the tip',
-    ...(tip.unlisted ? [] : ['Whether NSE has it on its list of shares under extra watch (ASM or GSM). We don’t have that list; NSE’s website does']),
+    ...(!tip.unlisted && watch?.kind === 'unknown' ? [watch.text] : []),
     'What would make you sell it, and how much of your money you could stand to lose',
   ];
   return { known, open };

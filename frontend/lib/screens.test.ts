@@ -93,7 +93,7 @@ test('stored screens are read defensively', () => {
 
 test('a conservative profile fills score, debt, size, red flags and pledges', () => {
   const { filters, notes } = fill(profile({ risk: 'conservative', sectors: ['it'] }));
-  assert.deepEqual(filters, { ...EMPTY, sector: 'it', cap: 'large', min_score: '60', max_de: '0.5', red_flags: 'none', pledges: 'none' });
+  assert.deepEqual(filters, { ...EMPTY, sector: 'it', cap: 'large', min_score: '60', max_de: '0.5', red_flags: 'none', pledges: 'none', watch: 'none' });
   assert.deepEqual(notes, []);
 });
 
@@ -106,20 +106,20 @@ test('the debt limit is skipped when the first sector is a lender', () => {
 
 test('with any sector the debt limit is left open, as the profile rules do', () => {
   const { filters, notes } = fill(profile({ risk: 'moderate' }));
-  assert.deepEqual(filters, { ...EMPTY, min_score: '55', red_flags: 'none', pledges: 'none' });
+  assert.deepEqual(filters, { ...EMPTY, min_score: '55', red_flags: 'none', pledges: 'none', watch: 'none' });
   assert.equal(notes.length, 2); // large and mid caps, and the debt limit
   assert.match(notes[0], /large and mid/);
 });
 
 test('an aggressive profile takes every size and allows pledges', () => {
   const { filters, notes } = fill(profile({ risk: 'aggressive', sectors: ['pharma'] }));
-  assert.deepEqual(filters, { ...EMPTY, sector: 'pharma', min_score: '50', red_flags: 'none' });
+  assert.deepEqual(filters, { ...EMPTY, sector: 'pharma', min_score: '50', red_flags: 'none', watch: 'none' });
   assert.deepEqual(notes, []);
 });
 
 test('profile filters make a valid address', () => {
   const { filters } = fill(profile({ risk: 'conservative', sectors: ['it'] }));
-  assert.equal(toQuery({ filters, sort: 'score' }), 'sector=it&cap=large&min_score=60&max_de=0.5&red_flags=none&pledges=none');
+  assert.equal(toQuery({ filters, sort: 'score' }), 'sector=it&cap=large&min_score=60&max_de=0.5&red_flags=none&pledges=none&watch=none');
 });
 
 test('nothing chosen shows the largest companies, never everything by score', () => {

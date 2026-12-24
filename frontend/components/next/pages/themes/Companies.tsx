@@ -13,6 +13,7 @@ import { Card, SectionHeader } from '../../ui/Card';
 import { Disclosure } from '../../ui/Disclosure';
 import { Icon } from '../../ui/Icon';
 import { Price } from '../../ui/Price';
+import { WatchTag } from '../stock/ExtraWatch';
 import { InsolvencyTag } from '../stock/Insolvency';
 import { ScoreTip } from '../screener/Results';
 
@@ -57,6 +58,7 @@ function Row({ m, perStock, today }: { m: ThemeCompany; perStock: number | null;
       <div className="th-who">
         <Link href={companyHref(s.symbol)} className="sc-name">{name}</Link>
         <InsolvencyTag stock={s} />
+        <WatchTag stock={s} />
         <p className="nx-item-sub">Worth {fmtCrore(s.market_cap)}, <Price value={s.price} />{s.pe !== null ? <>, P/E {s.pe.toFixed(0)}×</> : null}</p>
         {buys ? <p className="nx-item-sub">{buys.main}</p> : null}
         <p className="th-links">

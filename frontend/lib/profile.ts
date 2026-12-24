@@ -31,6 +31,7 @@ export interface Candidate {
   cagr: number | null;
   score: number | null;
   insolvency?: { level: string } | null;
+  watch?: { level: string } | null;
 }
 
 export interface Query {
@@ -95,7 +96,7 @@ export function queries(p: Profile): Query[] {
     ...(r.noPledges ? { pledges: 'none' as const } : {}),
     sort: 'score',
     page_size: sector ? 200 : 50,
-    ideas: true, // none in insolvency
+    ideas: true, // none in insolvency or under NSE's extra watch
   });
   if (p.sectors.length) return p.sectors.slice(0, MAX_SECTORS).map(s => base(s));
   // Without a sector the debt rule would drop every bank, so it is checked per stock in `fits` instead.
@@ -128,6 +129,15 @@ export function misses(s: Candidate, p: Profile): string[] {
   }
   if (p.sectors.length && (!s.sector || !p.sectors.includes(s.sector))) out.push('it isn’t in a sector you chose');
   return out;
+}
+
+/** Companies that pass every rule but are left out because NSE has them under extra watch, and the day of its lists:
+ *  null when any part of the answer came without recent ones. */
+export function watchLeftOut<T extends Candidate>(pages: ({ watch_as_of?: string | null; left_out?: T[] } | null)[], p: Profile): { asOf: string | null; stocks: T[] } {
+  const got = pages.filter(x => x !== null);
+  const seen = new Set<string>();
+  const stocks = got.flatMap(x => x.left_out ?? []).filter(s => fits(s, p) && !seen.has(s.symbol) && seen.add(s.symbol));
+  return { asOf: got.length && got.every(x => x.watch_as_of) ? got[0].watch_as_of! : null, stocks };
 }
 
 /** How many stocks to hold and how much in each, so each position is worth the charges. */
@@ -170,7 +180,7 @@ export function pick<T extends Candidate>(results: T[], p: Profile, limit = 12):
   const seen = new Set<string>();
   const bySector = new Map<string, T[]>();
   for (const s of [...results].sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || (b.market_cap ?? 0) - (a.market_cap ?? 0))) {
-    if (seen.has(s.symbol) || !fits(s, p)) continue;
+    if (seen.has(s.symbol) || !fits(s, p) || (s.watch && s.watch.level !== 'none')) continue; // NSE's extra watch: passes, but never suggested
     seen.add(s.symbol);
     const k = s.sector ?? '';
     bySector.set(k, [...(bySector.get(k) ?? []), s]);

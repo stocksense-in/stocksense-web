@@ -11,7 +11,7 @@ export function asQuery({ filters: f, sort, order }: Screen, page = 1, size = PA
   const num = (v: string) => (v.trim() === '' ? undefined : Number(v));
   return {
     sector: f.sector || undefined, cap: f.cap || undefined, min_score: num(f.min_score), max_pe: num(f.max_pe), min_roe: num(f.min_roe), max_de: num(f.max_de),
-    insiders: f.insiders || undefined, red_flags: f.red_flags || undefined, funds: f.funds || undefined, pledges: f.pledges || undefined,
+    insiders: f.insiders || undefined, red_flags: f.red_flags || undefined, funds: f.funds || undefined, pledges: f.pledges || undefined, watch: f.watch || undefined,
     sort, order, page, page_size: size,
   };
 }

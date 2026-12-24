@@ -36,6 +36,7 @@ import { InfoTip } from '../ui/Tooltip';
 import { ComingUp } from './calendar/Upcoming';
 import { ChangesCard } from './changes/ChangesCard';
 import { GoalsCard } from './goals/GoalsCard';
+import { WatchTag } from './stock/ExtraWatch';
 import { InsolvencyTag } from './stock/Insolvency';
 import './home.css';
 
@@ -186,7 +187,7 @@ function Watchlist() {
               const s = known.get(symbol) ?? { symbol, name: null, price: null, change_pct: null, sector_label: null, score: null };
               const a = alerts.get(symbol);
               return (
-                <StockRow key={symbol} stock={s} sub={<>{symbol}{s.score === null ? null : `, score ${s.score} of 100`}{'insolvency' in s ? <> <InsolvencyTag stock={s} /></> : null}</>}
+                <StockRow key={symbol} stock={s} sub={<>{symbol}{s.score === null ? null : `, score ${s.score} of 100`}{'insolvency' in s ? <> <InsolvencyTag stock={s} /><WatchTag stock={s} /></> : null}</>}
                   end={<IconButton icon="close" label={`Stop watching ${s.name ?? symbol}`} onClick={() => remove(symbol)} />}
                   note={a ? <><Badge>{ALERT_LABEL[a.alert.kind] ?? a.alert.kind}</Badge>{a.alert.text}{a.more ? ` And ${a.more} more.` : ''}</> : undefined} />
               );
@@ -209,7 +210,7 @@ function Movers({ overview, retry }: { overview: Loaded<Overview>; retry: () => 
         : (
           <Table key={side} flush caption={side === 'gainers' ? 'Stocks that rose most today' : 'Stocks that fell most today'} rows={overview.movers[side].slice(0, 6)} rowKey={s => s.symbol}
             columns={[
-              { key: 'name', label: 'Company', cell: s => <Link href={companyHref(s.symbol)}><strong>{s.name ?? s.symbol}</strong><small>{[s.symbol, s.sector_label].filter(Boolean).join(', ')}</small><InsolvencyTag stock={s} /></Link> },
+              { key: 'name', label: 'Company', cell: s => <Link href={companyHref(s.symbol)}><strong>{s.name ?? s.symbol}</strong><small>{[s.symbol, s.sector_label].filter(Boolean).join(', ')}</small><InsolvencyTag stock={s} /><WatchTag stock={s} /></Link> },
               { key: 'price', label: 'Price', num: true, cell: s => <Price value={s.price} /> },
               { key: 'change', label: 'Change', num: true, sort: s => s.change_pct, cell: s => <Change pct={s.change_pct} /> },
               { key: 'score', label: 'Score', num: true, sort: s => s.score, tip: <InfoTip term="StockSense score">Fundamentals out of 100, against companies in the same sector. 65 and up is Strong, under 45 is Weak.</InfoTip>,

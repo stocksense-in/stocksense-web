@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { todayIST } from '@/lib/calendar';
 import { shortName } from '@/lib/compare';
+import { watchLine } from '@/lib/extraWatch';
 import { caseWords, warns } from '@/lib/insolvency';
 import { ending, facts, NO_TIP, signs, target, tipHref, tipSymbol, type Tip } from '@/lib/tipCheck';
 import { PageHeader } from '../shell/Shell';
@@ -12,6 +13,7 @@ import { Card } from '../ui/Card';
 import { Disclosure } from '../ui/Disclosure';
 import { ErrorState, SkeletonRows } from '../ui/State';
 import { toast } from '../ui/Toast';
+import { WatchBanner } from './stock/ExtraWatch';
 import { InsolvencyBanner } from './stock/Insolvency';
 import { Facts, Message, NotOnNse, TargetCard, TheEnd } from './tip/Answers';
 import { TipForm } from './tip/TipForm';
@@ -56,11 +58,12 @@ export function TipPage() {
         {found && stock ? (
           <>
             <InsolvencyBanner stock={stock} />
+            <WatchBanner stock={stock} />
             <Facts name={shortName(stock.name, stock.symbol)} symbol={stock.symbol} list={list} asOf={found.trading?.as_of ?? null} />
             {goal ? <TargetCard t={goal} period={tip.period} tooNew={!!found.trading && !found.trading.alike} /> : null}
           </>
         ) : null}
-        {begun ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, stock && warns(stock.insolvency) ? caseWords(stock.insolvency)!.head : undefined)} symbol={found && stock ? stock.symbol : null} /> : null}
+        {begun ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : [], stock ? watchLine(stock.watch) : undefined)} symbol={found && stock ? stock.symbol : null} /> : null}
         <Card>
           <Disclosure summary="How this works, and what it can’t know">
             <p>We can’t see who sent a tip, what they own, or whether anyone is pushing a price. No figure here proves that a tip is honest or that it isn’t. “Look closer” means a figure is unusual or weak, not that something is wrong.</p>

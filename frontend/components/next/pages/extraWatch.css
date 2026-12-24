@@ -1,0 +1,12 @@
+/* A share on NSE's extra-watch lists: the notice, the tag on lists and the warning before an order (stock/ExtraWatch.tsx). */
+[data-ui="next"] {
+  .sp-watch, .sp-watch-warn { display: flex; gap: var(--nx-3); align-items: flex-start; > svg { flex: none; margin-top: 2px; } > div { min-width: 0; overflow-wrap: anywhere; } }
+  .sp-watch-loud > svg { color: var(--nx-alert); }
+  .sp-watch {
+    h2 { font-size: var(--nx-t-lg); }
+    p { max-width: 68ch; margin-top: var(--nx-2); }
+  }
+  .sp-watch, .sp-watch-warn { ul { max-width: 68ch; margin-top: var(--nx-2); padding-left: 1.1em; list-style: disc; li + li { margin-top: var(--nx-1); } } }
+  .sp-watch-warn .nx-note { margin-top: var(--nx-1); }
+  .sp-watch-tag { display: block; margin-top: var(--nx-1); }
+}
