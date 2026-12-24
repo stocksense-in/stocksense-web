@@ -19,6 +19,7 @@ from pathlib import Path
 import pandas as pd
 
 from .config import DATA_DIR
+from . import filed
 from .files import write_atomic
 
 OUTPUT = DATA_DIR / "holders.json"
@@ -228,7 +229,9 @@ def institutions_note(entry: dict | None) -> str | None:
 
 def write(lake, output: Path = OUTPUT) -> dict:
     present = set(lake.datasets())
-    doc = build(lake.query("select * from shareholding"),
+    patterns = lake.query("select * from shareholding")
+    filed.write_promoters(patterns, date.today(), output.with_name(filed.PROMOTERS.name))  # the score's figure, with this page's
+    doc = build(patterns,
                 lake.query("select * from pledges") if "pledges" in present else None)
     output.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(output, json.dumps(doc, separators=(",", ":")))  # compact: ~1,400+ companies

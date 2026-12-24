@@ -20,7 +20,7 @@ from typing import Callable
 
 import httpx
 
-from . import earnings
+from . import earnings, filed as others
 from .config import DATA_DIR, SNAPSHOT_PATH, get_settings
 from .log import get_logger
 
@@ -87,6 +87,7 @@ class Stock:
     price_at: str | None = None  # when `price` was taken; often newer than updated_at
     pe_from: str | None = None  # filings | continuing | yahoo, or why there is none: loss | unclear (stocksense/earnings.py)
     pe_to: str | None = None  # the last of the four quarters of profit behind it
+    sources: dict | None = None  # {margin | roe | cagr | promoter: [where it came from, to when]} (stocksense/filed.py)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -128,6 +129,7 @@ def stock_from_row(row: dict, stale: bool = False) -> Stock:
         price_at=row.get("last_updated") if _num(row.get("price")) is not None else None,
         pe_from=row.get("pe_from"),
         pe_to=row.get("pe_to"),
+        sources=row.get("sources"),
     )
 
 
@@ -324,6 +326,7 @@ class MarketData:
         snapshot_path: Path = SNAPSHOT_PATH,
         charts: dict | None = None,
         filed: dict | None = None,
+        promoters: dict | None = None,
     ):
         self._static = rows is not None
         self._rows = rows or []
@@ -331,6 +334,7 @@ class MarketData:
         self._snapshot_path = snapshot_path
         self._charts = charts
         self._filed = filed
+        self._promoters = promoters
         self._cache = TTLCache()
         self._quotes: tuple | None = None
         self._kept: _Listing | None = None
@@ -391,15 +395,13 @@ class MarketData:
         return kept
 
     def _load_stocks(self) -> list[dict]:
-        """The rows with the P/E from filings in place of Yahoo's, and the scores that follow from it."""
+        """The rows with the figures companies filed in place of Yahoo's, and the scores that follow from them."""
         rows = self._load("stocks", "*", "stocks")
-        filed = self._filed
-        if filed is None and not self._static:
-            try:
-                filed = json.loads(earnings.OUTPUT.read_text(encoding="utf-8"))
-            except (OSError, ValueError):  # missing, or being rewritten: Yahoo's figures and the saved scores stand
-                log.warning("earnings.json can't be read; P/Es are Yahoo's")
-        return earnings.settle(rows, filed, rescore=len(rows) >= WHOLE_MARKET or self._static)
+        filed, promoters = self._filed, self._promoters
+        if not self._static:
+            filed = filed or _read(earnings.OUTPUT)
+            promoters = promoters or _read(others.PROMOTERS)
+        return earnings.settle(rows, filed, promoters=promoters, rescore=len(rows) >= WHOLE_MARKET or self._static)
 
     def fresh_stocks(self) -> list[Stock]:
         return self._listing().fresh
@@ -464,6 +466,14 @@ class MarketData:
         if not self._snapshot_path.exists():
             return {}
         return json.loads(self._snapshot_path.read_text(encoding="utf-8"))
+
+
+def _read(path: Path) -> dict | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):  # missing, or being rewritten: Yahoo's figures stand
+        log.warning(f"{path.name} can't be read; the figures it holds are Yahoo's")
+        return None
 
 
 def _quote_fields(q: Quote) -> dict:

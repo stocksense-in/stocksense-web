@@ -12,6 +12,8 @@ from dataclasses import dataclass
 
 from . import benchmarks as bm
 from . import blend
+from . import earnings
+from . import filed
 from . import financials as fin
 from . import holders as own
 from .market import Stock
@@ -173,6 +175,12 @@ def peers(stocks: list[Stock], stock: Stock, count: int = 6) -> list[Stock]:
     return same
 
 
+def _margin_as_filed(stock: Stock, financials: dict | None) -> bool:
+    """The shown margin is the one its own five-year range ends with; beside another figure the range would contradict it."""
+    now = ((financials or {}).get("margin_history") or {}).get("now")
+    return now is not None and stock.margin is not None and (stock.sources is None or abs(now - stock.margin) <= 1)
+
+
 def score_breakdown(stock: Stock, benchmarks: bm.Benchmarks | None = None, valuation: dict | None = None,
                     holders: dict | None = None, financials: dict | None = None) -> list[dict]:
     """
@@ -228,7 +236,8 @@ def score_breakdown(stock: Stock, benchmarks: bm.Benchmarks | None = None, valua
                 "stage_note": bm.stage_note(key, stock),
                 "market_note": sector_note(stock.sector, valuation) if key == "pe" else None,
                 "history_note": (own.trend_note(holders) if key == "promoter" else
-                                 fin.margin_note(financials) if key == "margin" else None),
+                                 fin.margin_note(financials) if key == "margin" and _margin_as_filed(stock, financials) else None),
+                "source_note": earnings.note(stock) if key == "pe" else filed.note(key, stock),
                 "guardrail": bm.guardrails(key, stock) or (own.pledge_warning(holders) if key == "promoter" else None),
             }
         )

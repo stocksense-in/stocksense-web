@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 
 from .. import earnings
+from .. import filed as others
 from ..config import SNAPSHOT_PATH
 from ..db import now_iso, supabase_client
 from ..log import get_logger
@@ -34,9 +35,9 @@ INDICES = ["NIFTY50", "SENSEX", "BANKNIFTY", "INDIAVIX"]
 
 def run(symbols: list[str] | None = None, path=SNAPSHOT_PATH) -> None:
     wanted = [s.upper() for s in symbols] if symbols else DEFAULT_SYMBOLS
-    # P/Es and scores as the API works them out: both need the whole market, which the snapshot doesn't have
-    filed = json.loads(earnings.OUTPUT.read_text(encoding="utf-8")) if earnings.OUTPUT.exists() else None
-    stocks = {r["symbol"]: r for r in earnings.settle(load_rows(), filed) if r["symbol"] in set(wanted)}
+    # Figures and scores as the API works them out: both need the whole market, which the snapshot doesn't have
+    filed, promoters = (json.loads(p.read_text(encoding="utf-8")) if p.exists() else None for p in (earnings.OUTPUT, others.PROMOTERS))
+    stocks = {r["symbol"]: r for r in earnings.settle(load_rows(), filed, promoters=promoters) if r["symbol"] in set(wanted)}
     prices = (
         supabase_client()
         .table("live_prices")
