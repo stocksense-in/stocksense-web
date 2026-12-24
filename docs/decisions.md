@@ -441,3 +441,30 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   (free at this size, but shares its 5 GB of monthly traffic and its outages with the database), or a new deploy every evening. For (b), Redis or several servers, not needed for a few thousand visitors a day.
 - **To revisit:** when accounts open (answers would no longer be the same for everybody), or if a prospectus takes longer than 90 seconds on the chosen host.
 - **Undo:** leave `STOCKSENSE_PUBLISH_DATA` and `STOCKSENSE_DATA_URL` empty; the rest is `backend/stocksense/api/edge.py`.
+
+### 43. Margin, return on equity, growth and promoter holding come from filings too; debt stays Yahoo's
+- **Chosen,** figure by figure, with the rules fixed before any score was looked at. The API applies them when it reads the stocks, as in decision 36. Supabase isn't written to.
+  - **Promoter holding:** the shareholding pattern filed in the last 200 days, or nothing. Yahoo counts "insiders", another thing: 1,143 of 2,221 were over 5 points out.
+    Without a promoter group the measure doesn't apply. Without a recent pattern (258 companies) it is left blank, not filled with Yahoo's.
+  - **Net margin and return on equity:** the same four quarters of profit as the P/E. Where the two sources are far apart, the filings must back their own profit. If only the
+    parent's own accounts can be used for a group, Yahoo's group figure stands, for the P/E as well. A margin of exactly 0 is Yahoo's blank: 25 of the 26 we could check weren't 0.
+  - **Sales growth:** the last fiscal year against three years before, which is what Yahoo measures too (middle gap 0.04 points). The filed one is used unless it shows a fault: a quarter
+    holding several quarters' sales, a business that left, or excise that moved. The trailing figure we had worked out covers other years, so it isn't used.
+- **Debt to equity doesn't switch.** The filed format has no line for lease debt: IndiGo pays ₹5,636 crore on leases in six months, and would show 0.46 instead of 17.4. Our filed figure also
+  sets a group's borrowings against the owners' part of its equity (Godrej Industries 5.0; on all of it, 2.5, as Yahoo says). Yahoo's is right on both counts.
+- **Where nothing recent is filed,** Yahoo's figure is the fallback if it measures the same thing. A lender's margin isn't the same thing, so it is left out (13 NBFCs).
+  Banks' return on equity stays Yahoo's, because their results carry no balance sheet. When losses have used up the owners' money there is no return on equity (76 companies).
+- **Coverage (2,633 companies on 25 December):** from filings now: promoters 2,375 (51 of them with no group), margin 2,102, return on equity 2,004, growth 1,023. Growth is low because
+  many companies listed less than three years ago.
+- **What moved:** by more than 1 point: promoters 1,804, margin 244, return on equity 228, growth 128. 1,872 scores moved: 649 by 3 or more, 32 by 10 or more, 810 up and 1,062 down.
+  154 changed band, 66 up and 88 down. 11 companies are scored for the first time and 19 no longer are, all but two of those worth little, because they had too few figures without
+  Yahoo's insiders.
+- **Checked by hand against the raw filings,** read separately from our own tables: FACT (90% government-owned; Yahoo says 0), Bosch (70.5%; 14), ICICI Bank (no promoters; 3.7), Greaves Cotton
+  (return on equity 5.7; −1.0), Sammaan Capital (a loss; 0), BLAL (margin about −2; 108), Optiemus (growth 14.6; 814), Hindustan Unilever (margin 15.5 without the ice cream gain; 22.0). In
+  the other two Yahoo was right and the rules keep it: Tega (the group lost money, the parent didn't) and Shree Cement (its June 2022 filing holds about ₹11,058 crore, beside quarters of ₹4,000).
+- **One figure everywhere:** the Financials tab, comparisons and notes worked out their own growth, margin or debt, and now show the score's. The Score tab says where each figure comes from,
+  or why there is none, so the "score still uses" sentence is gone.
+- **Also fixed:** a share's rise over a year started from different closes on the chart and the trading page (116.3% and 118%). 1,984 of 2,220 companies disagreed; now 1 does.
+- **Other options:** switch everything, which would hide lease debt; wait until every company has filings, when some never will; or fill promoter gaps with Yahoo's figure, which is wrong half the time.
+- **Limits:** ownership after a change of control can be filed as public. For eight companies the margin card of the Financials tab still counts a one-off gain, and says so.
+- **Undo:** delete `backend/data/promoters.json`, and take the call to `others.choose` out of `settle` in `stocksense/earnings.py`.
