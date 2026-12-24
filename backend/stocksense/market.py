@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import threading
 import time
+from collections import OrderedDict
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -28,6 +29,10 @@ log = get_logger(__name__)
 STOCKS_TTL_SECONDS = 300  # fundamentals change daily
 PRICES_TTL_SECONDS = 30  # prices change by the minute
 CHARTS_PATH = DATA_DIR / "charts.json"  # the exchange's own closes, written each night on the engine PC
+RETRY_SECONDS = 30  # after a failed load
+LONG_AGO_SECONDS = 600
+# Reading the ~2,600 rows takes about 3 s in all. A database that needs longer than this to start answering is down.
+DATABASE_TIMEOUT = httpx.Timeout(10, connect=4)
 PAGE_SIZE = 1000  # PostgREST's default maximum rows per request
 # A stock whose data is this much older than the latest pipeline run is treated as
 # stale — usually delisted or renamed (e.g. merged companies). Relative to the
@@ -201,26 +206,109 @@ def with_quote(stock: Stock, quote: Quote | None) -> Stock:
                     "change_pct": quote.change_pct if quote.change_pct is not None else stock.change_pct})
 
 
-class TTLCache:
-    """Caches one value per key for a fixed time. Thread-safe; the API serves from a thread pool."""
+_EMPTY = object()
+
+
+class _Entry:
+    __slots__ = ("lock", "value", "error", "loaded_at", "retry_at", "refreshing")
 
     def __init__(self):
+        self.lock = threading.Lock()  # held during the first load: a crowd waits for one load instead of starting many
+        self.value: object = _EMPTY
+        self.error: Exception | None = None
+        self.loaded_at = 0.0
+        self.retry_at = 0.0
+        self.refreshing: threading.Event | None = None
+
+
+class TTLCache:
+    """
+    Caches one value per key. Thread-safe. The API serves from a pool of 40 threads, so no key may tie them up:
+
+    - a value past its `ttl` is still served while one background thread loads the new one;
+    - a refresh that fails keeps the old value, and is tried again after RETRY_SECONDS;
+    - a first load happens once however many ask, and its failure is remembered for RETRY_SECONDS;
+    - only the caller that starts the refresh of a long-out-of-date value waits for it, and only briefly.
+    """
+
+    def __init__(self, max_items: int = 4000):
         self._lock = threading.Lock()
-        self._items: dict[str, tuple[float, object]] = {}
+        self._items: OrderedDict[str, _Entry] = OrderedDict()
+        self._max_items = max_items
+
+    def __len__(self) -> int:
+        return len(self._items)
 
     def get(self, key: str, ttl: float, load: Callable[[], object]):
         with self._lock:
-            hit = self._items.get(key)
-            if hit and time.monotonic() - hit[0] < ttl:
-                return hit[1]
-        value = load()  # outside the lock: a slow load must not block other keys
-        with self._lock:
-            self._items[key] = (time.monotonic(), value)
-        return value
+            entry = self._items.setdefault(key, _Entry())
+            self._items.move_to_end(key)
+            while len(self._items) > self._max_items:
+                self._items.popitem(last=False)
+        if entry.value is _EMPTY:
+            self._first_load(entry, load)
+        elif time.monotonic() - entry.loaded_at >= ttl:
+            self._refresh(entry, ttl, load)
+        return entry.value
+
+    def refreshing(self, key: str) -> bool:
+        entry = self._items.get(key)
+        return entry is not None and entry.refreshing is not None
 
     def clear(self) -> None:
         with self._lock:
             self._items.clear()
+
+    @staticmethod
+    def _first_load(entry: _Entry, load: Callable[[], object]) -> None:
+        with entry.lock:
+            if entry.value is not _EMPTY:
+                return
+            if entry.error is not None and time.monotonic() < entry.retry_at:
+                raise entry.error.with_traceback(None)
+            try:
+                value = load()
+            except Exception as exc:
+                entry.error, entry.retry_at = exc, time.monotonic() + RETRY_SECONDS
+                raise
+            entry.loaded_at, entry.error = time.monotonic(), None
+            entry.value = value
+
+    @staticmethod
+    def _refresh(entry: _Entry, ttl: float, load: Callable[[], object]) -> None:
+        with entry.lock:
+            now = time.monotonic()
+            age = now - entry.loaded_at
+            if entry.refreshing is not None or now < entry.retry_at or age < ttl:
+                return
+            done = entry.refreshing = threading.Event()
+
+        def run() -> None:
+            try:
+                value = load()
+                entry.loaded_at = time.monotonic()
+                entry.value = value
+            except Exception as exc:  # noqa: BLE001 — whatever went wrong, the old value stands
+                log.warning(f"Refresh failed, serving the last good data: {type(exc).__name__}: {exc}")
+                entry.retry_at = time.monotonic() + RETRY_SECONDS
+            finally:
+                entry.refreshing = None
+                done.set()
+
+        threading.Thread(target=run, daemon=True).start()
+        if age > LONG_AGO_SECONDS:  # the first visitor of the morning shouldn't get last night's prices
+            done.wait(2)
+
+
+@dataclass(frozen=True)
+class _Listing:
+    """The merged market, with the rows and quotes it was made from."""
+
+    rows: list[dict]
+    quotes: dict[str, Quote]
+    stocks: list[Stock]
+    fresh: list[Stock]
+    by_symbol: dict[str, Stock]
 
 
 class MarketData:
@@ -244,18 +332,36 @@ class MarketData:
         self._charts = charts
         self._filed = filed
         self._cache = TTLCache()
+        self._quotes: tuple | None = None
+        self._kept: _Listing | None = None
+        self._read: set[str] = set()  # tables read from Supabase at least once
+        self._failing: set[str] = set()  # tables whose last read failed
         settings = get_settings()
         self._url = settings.supabase_url
         self._key = settings.supabase_anon_key or settings.supabase_service_key
         self.source = "fixture" if self._static else ("supabase" if self._url and self._key else "snapshot")
 
+    @property
+    def serving(self) -> str:
+        """Where the stocks being served come from: the snapshot, when Supabase hasn't answered since the start."""
+        return "snapshot" if self.source == "supabase" and "stocks" not in self._read else self.source
+
+    @property
+    def healthy(self) -> bool:
+        """False while the last read of a table failed or the snapshot stands in for Supabase."""
+        return not self._failing and self.serving != "snapshot"
+
     # ── public ──────────────────────────────────────────────────────────────
 
     def quotes(self) -> dict[str, Quote]:
+        """Latest price of every symbol. Shared between requests: don't change it."""
         rows = self._cache.get("prices", PRICES_TTL_SECONDS, lambda: self._load("live_prices", "symbol,price,change_pct,updated_at", "prices"))
-        quotes = {r["symbol"]: quote_from_row(r) for r in rows if r.get("price") is not None}
         closes = self._cache.get("closes", STOCKS_TTL_SECONDS, self._load_closes)
-        return {s: newest(quotes.get(s), closes.get(s)) for s in quotes.keys() | closes.keys()}
+        kept = self._quotes
+        if kept is None or kept[0] is not rows or kept[1] is not closes:
+            quotes = {r["symbol"]: quote_from_row(r) for r in rows if r.get("price") is not None}
+            kept = self._quotes = (rows, closes, {s: newest(quotes.get(s), closes.get(s)) for s in quotes.keys() | closes.keys()})
+        return kept[2]
 
     def _load_closes(self) -> dict[str, Quote]:
         if self._charts is not None or self._static:
@@ -266,15 +372,24 @@ class MarketData:
             return {}
 
     def stocks(self) -> list[Stock]:
-        """Every stock, including stale ones (flagged). Use fresh_stocks() for lists and rankings."""
-        rows = self._cache.get("stocks", STOCKS_TTL_SECONDS, self._load_stocks)
+        """Every stock, including stale ones (flagged). Use fresh_stocks() for lists and rankings. Shared: don't change it."""
+        return self._listing().stocks
+
+    def _listing(self) -> _Listing:
+        """The merged market. Making it takes about 40 ms, so it is kept until the rows or the quotes change."""
+        ttl = STOCKS_TTL_SECONDS if self.serving != "snapshot" else RETRY_SECONDS
+        rows = self._cache.get("stocks", ttl, self._load_stocks)
         quotes = self.quotes()
-        latest = max((_timestamp(r.get("last_updated")) for r in rows), default=0.0)
-        cutoff = latest - STALE_AFTER_DAYS * 86_400
-        return [
-            with_quote(stock_from_row(r, stale=_timestamp(r.get("last_updated")) < cutoff), quotes.get(r["symbol"]))
-            for r in rows
-        ]
+        kept = self._kept
+        if kept is None or kept.rows is not rows or kept.quotes is not quotes:
+            latest = max((_timestamp(r.get("last_updated")) for r in rows), default=0.0)
+            cutoff = latest - STALE_AFTER_DAYS * 86_400
+            stocks = [
+                with_quote(stock_from_row(r, stale=_timestamp(r.get("last_updated")) < cutoff), quotes.get(r["symbol"]))
+                for r in rows
+            ]
+            kept = self._kept = _Listing(rows, quotes, stocks, [s for s in stocks if not s.stale], {s.symbol: s for s in stocks})
+        return kept
 
     def _load_stocks(self) -> list[dict]:
         """The rows with the P/E from filings in place of Yahoo's, and the scores that follow from it."""
@@ -288,11 +403,10 @@ class MarketData:
         return earnings.settle(rows, filed, rescore=len(rows) >= WHOLE_MARKET or self._static)
 
     def fresh_stocks(self) -> list[Stock]:
-        return [s for s in self.stocks() if not s.stale]
+        return self._listing().fresh
 
     def stock(self, symbol: str) -> Stock | None:
-        wanted = symbol.upper()
-        return next((s for s in self.stocks() if s.symbol == wanted), None)
+        return self._listing().by_symbol.get(symbol.upper())
 
     def indices(self) -> list[dict]:
         quotes = self.quotes()
@@ -313,15 +427,23 @@ class MarketData:
             return self._rows if table == "stocks" else self._price_rows
         if self.source == "supabase":
             try:
-                return self._select_all(table, columns)
-            except httpx.HTTPError as exc:
-                log.warning(f"Supabase unavailable ({exc}); serving the snapshot for `{table}`")
+                rows = self._select_all(table, columns)
+                if not rows:
+                    raise ValueError(f"`{table}` came back empty")  # a lost read policy, not an empty market
+                self._read.add(table)
+                self._failing.discard(table)
+                return rows
+            except (httpx.HTTPError, ValueError) as exc:
+                self._failing.add(table)
+                if table in self._read:
+                    raise  # the cache goes on serving the last good rows; the snapshot has only 70 companies
+                log.warning(f"Supabase unavailable ({type(exc).__name__}: {exc}); serving the snapshot for `{table}`")
         return self._snapshot().get(snapshot_key, [])
 
     def _select_all(self, table: str, columns: str) -> list[dict]:
         headers = {"apikey": self._key, "Authorization": f"Bearer {self._key}"}
         rows: list[dict] = []
-        with httpx.Client(base_url=f"{self._url}/rest/v1", headers=headers, timeout=20) as client:
+        with httpx.Client(base_url=f"{self._url}/rest/v1", headers=headers, timeout=DATABASE_TIMEOUT) as client:
             for offset in range(0, 100_000, PAGE_SIZE):
                 resp = client.get(
                     f"/{table}",
