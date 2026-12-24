@@ -123,9 +123,11 @@ the plan's mix (`/invest` or `/goals`). *Drop-off risk:* typing in holdings. Sho
 | A goal | the funds that pass, one kind at a time |
 | A fund | others of its kind; the goal planner |
 | A screen | open a company; save the screen |
-| A practice trade | the next lesson, or the next habit to try |
+| A practice trade | the lesson left open or the next one, or the next habit to try |
 | The practice page | rehearsing a real order |
-| A rehearsed order | the same purchase in Practice, the company, lesson 4 |
+| A rehearsed order | the same purchase in Practice; once they have practised, the company's Before-you-buy checks |
+| Fits my profile | what An amount does with the same money |
+| Every step done | the list to go through before using real money |
 | What I own, a stock | its Before-you-buy checks |
 | An IPO | its prospectus check |
 
