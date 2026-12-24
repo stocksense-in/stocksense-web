@@ -468,3 +468,22 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** switch everything, which would hide lease debt; wait until every company has filings, when some never will; or fill promoter gaps with Yahoo's figure, which is wrong half the time.
 - **Limits:** ownership after a change of control can be filed as public. For eight companies the margin card of the Financials tab still counts a one-off gain, and says so.
 - **Undo:** delete `backend/data/promoters.json`, and take the call to `others.choose` out of `settle` in `stocksense/earnings.py`.
+
+### 44. A plan's money belongs to one goal, its funds take the amount, and "small" means one thing
+- **One sum, one goal.** Saving a plan from An amount always made a new goal, so rupees already in a followed goal were counted in both. Someone who has goals is now asked whether this
+  money is for one of them. "Yes" saves nothing and opens that goal; "No, it's separate money" adds a goal as before. Nothing is chosen for them. An emergency fund the plan adds to is
+  shown before and after. A Goals page with money in two goals says that each counts its own.
+- **Not touched:** goals saved before. We can't tell whether two of them hold the same rupees, so the page says how to put it right instead of guessing.
+- **A plan's monthly amount becomes the budget only when no other goal wants money.** It used to stand for all of them. What I own, Home and Practice add up no goals, so they needed nothing.
+- **Other options:** add the plan to the goal by itself, which counts the money twice when it is already in there; or only a line saying that the two are separate, which is easy to miss.
+- **Minimums:** AMFI's list has them for 1,732 of 1,753 funds, for a one-time purchase. A fund that asks for more than a part of the plan is left out and counted: "9 more funds pass the
+  checks but ask for more than ₹3,700". ₹3,700 for bonds used to be offered a fund that starts at ₹15,000. On 25 December every kind had a fund that passes and takes ₹1,000, the smallest one-time part.
+- **SIP minimums aren't in the data,** and are often lower. Monthly plans use the same rule, because those funds surely take the amount, and say so. When none fits, the one that asks for the least
+  is shown with its minimum. A fund whose minimum isn't known stays in, marked.
+- **A goal's monthly split** says when a part is under ₹500, too little for a fund of its own.
+- **Size:** large from ₹1 lakh crore, mid-sized from ₹30,000 crore, small below that (`sizeOf` in `frontend/lib/screens.ts`, the API's `cap`). Fits my profile called everything under ₹1 lakh crore "smaller",
+  so a company was mid-sized in one line and small in the heading above it. The heading now names the sizes in its list. "Very small", under ₹5,000 crore, stays as a part of small in the checklist.
+- **Fund houses go by rank** (100th and 250th largest). On 25 December those were worth ₹1.12 lakh crore and ₹35,500 crore, close to our lines, and the lesson now gives both.
+- **Limits:** the checklist and Compare still hold the same lines as numbers of their own, since tested files don't import each other. A test fails if the checklist's or a profile's move. The classic look
+  keeps its fund picks and its "Large cap" labels.
+- **Undo:** the question is in `SaveDialog` (`InvestPage.tsx`), the minimums in `picksFor` (`frontend/lib/funds.ts`).

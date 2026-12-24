@@ -64,6 +64,8 @@ Name · IT        Return on equity 32% · Almost no debt  Large   72     8 share
 
 **"Change these checks"** in How this works opens `/screener` with the same rules through `profileFilters`, for people who want to adjust them.
 
+**Sizes** are `sizeOf` in `lib/screens.ts`: large from ₹1 lakh crore, mid-sized from ₹30,000 crore, small below that. The first list is titled by the sizes in it.
+
 ## States
 
 - **No profile saved:** don't show a list built for a made-up person. *"Which companies suit you?"* "Answer three questions and we'll show the companies that pass checks for someone like you." **Answer three questions** opens the profile Sheet; **See an example** shows today's sample list, headed "Example: balanced, 3+ years, ₹1,00,000".
