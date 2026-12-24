@@ -232,3 +232,52 @@ def test_an_insurers_shares_use_the_face_value_given_with_its_bonus():
     acts = pd.DataFrame({"kind": ["bonus"], "when": [date(2026, 5, 29)], "face_value": [10.0], "multiplier": [2.0]})
     assert list(earnings._shares(q, acts)) == [632.5, 1265.0]
     assert earnings._shares(q).isna().all()
+
+
+# ── the number of shares ────────────────────────────────────────────────────
+
+def quarters(capital=100.0, face=10.0, profit=15.0, eps=1.5):
+    ends = [date(2025, 12, 31), date(2026, 3, 31), date(2026, 6, 30), date(2026, 9, 30)]
+    return pd.DataFrame([{"symbol": "ACME", "period_end": e, "consolidated": False, "net_profit": profit, "eps": eps, "face_value": face,
+                          "paid_up_capital": capital, "profit_before_tax": 20.0, "tax": 5.0} for e in ends])
+
+
+def count(q, pattern=None):
+    latest = {"ttm_net_profit": 60.0, "consolidated": False, "as_of": date(2026, 9, 30)}
+    got = earnings.entry(q, latest, None, pattern and (date(2026, 9, 30), pattern))
+    return got["shares"], got.get("counted", False)
+
+
+def test_two_filings_with_the_same_number_of_shares():
+    assert count(quarters()) == ([10.0], False)
+    assert count(quarters(), 10.01) == ([10.0], True)
+    assert count(quarters(), 13.8) == ([10.0], False)  # new shares since: neither is confirmed
+
+
+def test_a_face_value_that_cant_be_one_is_passed_over():
+    q = quarters()
+    q.loc[3, "face_value"] = 0.72  # Gujarat Themis: its EPS typed there
+    assert count(q)[0] == [10.0]
+
+
+def test_the_number_of_shares_filed_as_the_capital():
+    assert count(quarters(capital=11.8, face=2.0, profit=14.6, eps=1.24)) == ([11.8], False)  # Radhika Jeweltech
+    assert count(quarters(capital=0.01, face=1.0), 10.0) == ([10.0], True)  # Birla Money: the pattern has it
+    assert count(quarters(capital=50.0))[0] == [5.0]  # out, but nothing says what is right
+
+
+def test_yahoos_market_value_gives_way_only_to_two_filings():
+    mspl = {**filed(shares=[56.68]), "counted": True}
+    assert earnings.true_value(row(cap=1037.0, price=29.17), mspl) == pytest.approx(1653, abs=1)
+    assert earnings.true_value(row(cap=1037.0, price=29.17), filed(shares=[56.68])) is None
+    assert earnings.true_value(row(cap=1600.0, price=29.17), mspl) is None  # near enough
+
+
+def test_a_pattern_counts_only_if_it_is_the_latest():
+    pledges = pd.DataFrame([("ACME", date(2026, 11, 26), date(2026, 9, 30), 50.0, 5e7), ("LATE", date(2026, 11, 26), date(2026, 9, 30), 50.0, 5e7),
+                            ("FEW", date(2026, 11, 26), date(2026, 9, 30), 1.0, 1e6)],
+                           columns=["symbol", "fetched", "shp_quarter_end", "promoter_pct", "promoter_shares"])
+    holdings = pd.DataFrame([("ACME", date(2026, 9, 30)), ("LATE", date(2026, 9, 30)), ("LATE", date(2026, 12, 2)), ("FEW", date(2026, 9, 30))],
+                            columns=["symbol", "quarter_end"])
+    assert earnings.patterns(pledges, holdings) == {"ACME": (date(2026, 9, 30), 10.0)}
+    assert earnings.patterns(None, holdings) == {}
