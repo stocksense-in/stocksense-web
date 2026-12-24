@@ -111,5 +111,6 @@ export function useHistory(p: Portfolio | null, attempt: number, funds: FundQuot
   const mine = data && data.of === startedAt ? data : null;
   const byDay = useMemo(() => (p && mine ? valueHistory(p, mine.closes, mine.nifty, new Date(),
     Object.fromEntries(Object.entries(funds).map(([code, f]) => [code, f?.weekly]))) : []), [p, mine, funds]);
-  return { loading: !!p && !mine, failed: mine !== null && mine.nifty === null, benchmark: mine?.nifty && startedAt ? benchmarkSince(mine.nifty, startedAt) : null, sameDay: p && mine?.nifty ? compareSameDay(p, mine.nifty, byDay) : null, byDay };
+  // `nifty` is undefined while it loads.
+  return { nifty: mine ? mine.nifty : undefined, loading: !!p && !mine, failed: mine !== null && mine.nifty === null, benchmark: mine?.nifty && startedAt ? benchmarkSince(mine.nifty, startedAt) : null, sameDay: p && mine?.nifty ? compareSameDay(p, mine.nifty, byDay) : null, byDay };
 }
