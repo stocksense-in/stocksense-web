@@ -24,7 +24,8 @@ import { toast } from '../ui/Toast';
 import { asQuery, PAGE_SIZE, useCompanies, useSectors, useSlow, useTypical, useWide } from './screener/data';
 import { FilterForm } from './screener/Filters';
 import { MyScreens, SaveScreen } from './screener/MyScreens';
-import { CompanyRows, CompanyTable, ScoreTip } from './screener/Results';
+import { CompanyRows, CompanyTable } from './screener/Results';
+import { ScoreTip } from './screener/ScoreTip';
 import './screener.css';
 
 const companies = (n: number) => `${n.toLocaleString('en-IN')} ${n === 1 ? 'company' : 'companies'}`;
