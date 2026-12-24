@@ -2,7 +2,7 @@
 // What the two Plan pages share: choosing by behaviour, a year field, the split of an amount, and small hooks.
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import { fmtRupees } from '@/lib/api';
-import type { Asset, Mode } from '@/lib/invest';
+import { MIN_SLICE, type Asset, type Mode } from '@/lib/invest';
 import type { Risk } from '@/lib/profile';
 import { Icon } from '../../ui/Icon';
 import '../plan.css';
@@ -121,6 +121,14 @@ export function SplitList({ parts, onOpen }: { parts: Part[]; onOpen: (asset: As
       </ul>
     </div>
   );
+}
+
+/** Says so when a part of a split is too small for a fund of its own. */
+export function SmallParts({ parts, mode }: { parts: Part[]; mode: Mode }) {
+  const small = parts.filter(p => p.amount < MIN_SLICE[mode]).map(p => ASSET[p.asset].name.toLowerCase());
+  if (!small.length || small.length === parts.length) return null;
+  const names = small.join(' and ');
+  return <p className="nx-note">{names[0].toUpperCase()}{names.slice(1)}: under {rupees(MIN_SLICE[mode])}{mode === 'monthly' ? ' a month' : ''} is small for a fund of its own. {mode === 'monthly' ? 'Add it to your largest part, or save it up and put it in every few months.' : 'Add it to your largest part.'}</p>;
 }
 
 /** Text for a live region: the latest wording once it has stopped changing, and nothing on arrival. */

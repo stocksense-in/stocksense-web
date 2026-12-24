@@ -55,7 +55,7 @@ function Sheet({ onClose, slices, mode, answers }: { onClose: () => void } & Pro
   const mine = where === 'fresh' || !short ? slices : scaled(slices, size, apportion);
 
   // ── what each part goes into: the same fund the plan names, whatever the size ──
-  const { picks, failed: fundsFailed, retry: retryFunds } = usePicks(slices.filter(s => s.asset !== 'stocks').map(s => s.kind));
+  const { picks, failed: fundsFailed, retry: retryFunds } = usePicks(slices.filter(s => s.asset !== 'stocks'));
   const inStocks = slices.find(s => s.asset === 'stocks')?.amount ?? 0;
   const stocks = usePlanStocks({ amount: inStocks, mode, ...answers });
   const found: Record<string, Found> = {};

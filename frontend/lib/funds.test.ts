@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { dropOut, FUND_QUERIES, type Fund, nextInLine, pickFunds, rule } from './funds.ts';
+import { dropOut, FUND_QUERIES, type Fund, nextInLine, overMinimum, pickFunds, picksFor, rule } from './funds.ts';
 import { categories } from './goals.ts';
 
 const fund = (code: number, over: Partial<Fund> = {}): Fund => ({
@@ -59,6 +59,28 @@ test('debt funds: consistency, then the steadiest', () => {
   assert.deepEqual(tied.map(p => p.fund.code), [2, 1]); // a full tie falls to the 3-year return
   assert.match(rule(FUND_QUERIES['Liquid Fund']), /steadiest/);
   assert.match(rule(FUND_QUERIES['Index Fund (NIFTY 50)']), /mostly cost/);
+});
+
+test('funds that ask for more than the amount are left out, however far down the list the ones that fit are', () => {
+  const q = FUND_QUERIES['Small Cap Fund'];
+  const dear = [90, 85, 80, 75].map((rolling_3y_beat_pct, i) => fund(i + 1, { rolling_3y_beat_pct, min_investment: 5_000 }));
+  const all = [...dear, fund(5, { rolling_3y_beat_pct: 60, min_investment: 100 }), fund(6, { rolling_3y_beat_pct: 55, min_investment: null }), fund(7, { rolling_3y_beat_pct: 40, min_investment: 100 })];
+  const small = picksFor(all, q, 1_000);
+  assert.deepEqual(small.picks.map(p => p.fund.code), [5, 6]); // a minimum that isn't known doesn't leave a fund out
+  assert.equal(small.dearer, 4);
+  assert.equal(small.picks[0].next, null); // a fund that asks for more isn't next in line
+  assert.deepEqual(picksFor(all, q, 5_000), { picks: pickFunds(all, q), dearer: 0 });
+  assert.deepEqual(picksFor(all, q), { picks: pickFunds(all, q), dearer: 0 }); // no amount, nothing left out
+  // Nothing takes so little: the usual list, for the page to say what each asks for.
+  assert.deepEqual(picksFor(dear, q, 1_000), { picks: pickFunds(dear, q), dearer: 0 });
+  assert.deepEqual([overMinimum(dear[0], 4_999), overMinimum(dear[0], 5_000), overMinimum(fund(1, { min_investment: null }), 1)], [5_000, null, null]);
+});
+
+test('a count of trackers says when it leaves some out', () => {
+  const q = FUND_QUERIES['Index Fund (NIFTY 50)'];
+  const all = [fund(1, { return_3y: 12, min_investment: 5_000 }), fund(2, { return_3y: 11, min_investment: 100 })];
+  assert.match(picksFor(all, q, 1_000).picks[0].reason, /the highest of 1 funds tracking NIFTY 50 that take this amount;/);
+  assert.match(picksFor(all, q, 9_000).picks[0].reason, /the highest of 2 funds tracking NIFTY 50;/);
 });
 
 test('managed and debt funds must beat their category median in more than half of the periods', () => {

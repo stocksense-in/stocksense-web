@@ -7,6 +7,8 @@
     .pl-part-name { overflow-wrap: anywhere; }
     &:hover .pl-part-name { text-decoration: underline; text-decoration-color: var(--nx-line-strong); text-underline-offset: 3px; }
   }
+  .iv-fund-min.iv-fund-min { color: var(--nx-ink-2); }
+  .iv-same { display: grid; gap: var(--nx-3); h3 { font-size: var(--nx-t-md); } }
   .iv { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 9fr); gap: var(--nx-5); align-items: start; }
   .iv-ask { position: sticky; top: calc(var(--nx-header) + var(--nx-5)); }
   .iv-questions { max-height: calc(100dvh - var(--nx-header) - var(--nx-10)); overflow-y: auto; scrollbar-width: thin; h2 { font-size: var(--nx-t-lg); } }
