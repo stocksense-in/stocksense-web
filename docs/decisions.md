@@ -487,3 +487,20 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** the checklist and Compare still hold the same lines as numbers of their own, since tested files don't import each other. A test fails if the checklist's or a profile's move. The classic look
   keeps its fund picks and its "Large cap" labels.
 - **Undo:** the question is in `SaveDialog` (`InvestPage.tsx`), the minimums in `picksFor` (`frontend/lib/funds.ts`).
+
+### 45. A theme says how much of each company it really is, and what one of them could be of your money
+- **The problem,** found by reading Defence as someone with ₹20,000 who heard it is "hot": the first of 40 companies was a textile maker with one order for winter suits. Nothing said that only 6 of the 40
+  state how much of their sales is defence, or that ₹20,000 is too little for any of them.
+- **How much is the theme:** four groups, from "half their sales or more" to "mainly in another industry", counted on the page and used for the order inside each size. Never guessed: 222 of 250 places say
+  "not stated". A quoted order with one clear value is set beside a year of the company's sales, and is never called the theme's share.
+- **Your own money:** no new rule. `inCompanies` (`lib/goals.ts`) says what a whole plan puts in companies, `sizing` and `RULES` (`lib/profile.ts`) split it and say who gets small ones. So ₹20,000 gets
+  nothing, ₹5 lakh for over five years gets nothing in small companies at balanced risk, and at most about ₹15,000 (3%) in one for someone who'd add more in a fall. Fits my profile would put
+  ₹10,000 of ₹20,000 in one company, because it sizes only money meant for shares; this page asks about all of it.
+- **Side by side:** a table of facts that the reader sorts. It has no score, no total and no suggested order.
+- **What went wrong before:** how many of the theme's small companies have halved in five years (22 of 31 in Defence), and what three years did to the least traded shares since 2011 (17 in 100 lost half or more; 9 in 100
+  of the most traded). Traded value stands in for size, which the lake doesn't have for past dates.
+- **Themes:** roads and highways added. Drones, space, nuclear power and ethanol were tried and left out, and the page says why.
+- **Other options:** drop companies without a stated share, which would leave 28 places; estimate the share from orders, which would invent figures; a fixed limit such as 2% in one company, which would be a third
+  sizing rule beside the two we have; or sort by score, which reads as a ranking.
+- **Limits:** "close industry" is Yahoo's label and is broad for some themes, such as data centres. Annual report shares are "at least". Falls count only companies still listed, and the page says so.
+- **Undo:** `partOf`, `moneyAnswer` and `fallWords` in `frontend/lib/themes.ts`; `sized_order` and `quiet_and_busy` in `backend/stocksense/themes.py`; `roads` in `THEMES`.
