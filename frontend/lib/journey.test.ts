@@ -36,5 +36,6 @@ test('the rehearsal of a real order comes after practice, and only where it is c
   const s = steps({ ...blank, rehearsals: 0 });
   assert.deepEqual(s.map(x => x.id), ['learn', 'goals', 'profile', 'practise', 'order', 'shortlist']);
   assert.equal(s[4].done, false);
+  assert.deepEqual([steps(blank)[3].action, s[3].action], ['Make a paper trade', 'Practise buying a share']); // each look's own name
   assert.deepEqual([steps({ ...blank, rehearsals: 2 })[4].done, steps({ ...blank, rehearsals: 2 })[4].progress], [true, '2 rehearsed']);
 });

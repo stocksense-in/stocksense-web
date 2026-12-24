@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import {
   AFTER, AFTER_LESSONS, cameFromLesson, chargesExplained, compound, courseOf, COURSES, emptyProgress, finished, fromLessonQuery, GROUPS, LESSONS, lessonById,
   lessonFromParams, lessonQuery, nextLesson, numberOf, parseProgress, passed, percentDone, record, rupees, score, sipValue,
-  splitLead, START, started, totalMinutes, TRY_LABEL, visit,
+  goOn, splitLead, START, tryText, started, totalMinutes, TRY_LABEL, visit,
 } from './course.ts';
 import { LIMITS } from './checkup.ts';
 import { CHARGES } from './paper.ts';
@@ -215,4 +215,16 @@ test('the regular and direct lesson’s sum is the one the fund page works out',
   const o = outcomes({ monthly: 5000, years: 20, rate: 0.11, gap: 1 }), text = lessonById('regular-direct')!.body.join(' ');
   for (const v of [o.direct, o.regular, o.put]) assert.ok(text.includes(`₹${Math.round(v).toLocaleString('en-IN')}`), String(v));
   assert.equal((o.less / 100_000).toFixed(1), '4.6');
+});
+
+test('after a practice order: the lesson left open, then the next, and nothing once all are done', () => {
+  assert.deepEqual(goOn(emptyProgress()), { label: 'Start the course', query: '' });
+  const open = visit(emptyProgress(), 'buying');
+  assert.deepEqual(goOn(open), { label: 'Back to lesson 4', query: '?lesson=buying' });
+  assert.deepEqual(goOn(record(open, 'buying', 3)), { label: 'Next lesson', query: '?lesson=reading' });
+  assert.equal(goOn({ ...open, done: LESSONS.map(l => l.id) }), null);
+});
+
+test('the new look never sends people to a page by its classic name', () => {
+  for (const l of ALL) assert.doesNotMatch(tryText(l), /Paper Trading|paper portfolio|Screener|horizon/, l.id);
 });

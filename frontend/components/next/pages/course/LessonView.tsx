@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect } from 'react';
-import { AFTER, courseOf, fromLessonQuery, lessonQuery, START, numberOf, splitLead, TRY_LABEL, type Lesson } from '@/lib/course';
+import { AFTER, courseOf, fromLessonQuery, lessonQuery, START, numberOf, splitLead, TRY_LABEL, tryText, type Lesson } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
 import { pageHref } from '@/lib/nav';
 import { useSavingWorks } from '@/lib/browserStorage';
@@ -76,7 +76,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
         <Card as="section" aria-labelledby="cp-try" className="cp-try">
           <div>
             <h2 id="cp-try">Try it</h2>
-            <p>{lesson.tryIt.label}.</p>
+            <p>{tryText(lesson)}.</p>
           </div>
           <ButtonLink href={pageHref(lesson.tryIt.page, fromLessonQuery(lesson.id, lesson.tryIt.query))} iconEnd="arrow-right">{TRY_LABEL[lesson.tryIt.page] ?? 'Open it'}</ButtonLink>
         </Card>

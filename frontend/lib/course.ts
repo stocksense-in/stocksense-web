@@ -818,6 +818,15 @@ export const TRY_LABEL: Partial<Record<Page, string>> = {
   checkup: 'Open What I own', funds: 'Open the funds', premium: 'See the companies', ipo: 'See the IPOs',
 };
 
+/** The "Try it" lines that name a page by its classic name, in the new look's words. */
+const TRY_TEXT: Record<string, string> = {
+  'why-invest': 'Set your amount, and how long you can leave it, in My profile',
+  reading: 'Find companies by their figures',
+  sizing: 'Practise the “Spread out” and “Set a safety sale” habits',
+  mistakes: 'Practise patience with virtual money',
+};
+export const tryText = (l: Lesson): string => TRY_TEXT[l.id] ?? l.tryIt.label;
+
 /** A lesson of either course. */
 export const lessonById = (id: string): Lesson | undefined => COURSES.flatMap(c => c.lessons).find(l => l.id === id);
 
@@ -911,6 +920,14 @@ export function nextLesson(p: Progress, c: Course = START): Lesson | null {
   const at = p.last ? c.lessons.findIndex(l => l.id === p.last) : -1;
   if (at >= 0 && todo(c.lessons[at])) return c.lessons[at];
   return c.lessons.slice(at + 1).find(todo) ?? c.lessons.find(todo) ?? null;
+}
+
+/** Where someone who has just practised goes on: the lesson that sent them, whose quiz is still open, or the next one. */
+export function goOn(p: Progress): { label: string; query: string } | null {
+  const l = nextLesson(p);
+  if (!l) return null;
+  if (!started(p)) return { label: 'Start the course', query: '' };
+  return { label: l.id === p.last ? `Back to lesson ${numberOf(l)}` : 'Next lesson', query: lessonQuery(l.id) };
 }
 
 /** Whether this browser has opened a lesson or tried a quiz. */

@@ -74,7 +74,7 @@ export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onRead
   const nav = regular ? fund?.regular : fund;
   return (
     <div className="nx-stack cu-sheet">
-      {isVirtual(h) ? <p><Virtual /> Brought in from Paper Trading.</p> : null}
+      {isVirtual(h) ? <p><Virtual /> Brought in from Practice.</p> : null}
       <Facts items={[
         ...(h.kind === 'stock'
           ? [{ label: 'Shares', value: h.qty.toLocaleString('en-IN') }, { label: 'Average price paid', value: fmtRupees(h.avg) }, { label: 'Price now', value: quote?.price != null ? fmtRupees(quote.price) : 'No price yet' }]
