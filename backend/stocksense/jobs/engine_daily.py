@@ -27,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
-from .. import alerts, calendar_export, charts, concalls, crash_replay, dividends, eod, events, extra_watch, financials, holders, insolvency, lake_checks, mf, published, share_actions, sip_history, themes, trading, valuation
+from .. import alerts, calendar_export, charts, concalls, crash_replay, dividends, eod, events, extra_watch, financials, holders, insolvency, ipo_record, lake_checks, mf, published, share_actions, sip_history, themes, trading, valuation
 from ..config import get_settings
 from ..lake import Lake
 from ..log import get_logger
@@ -92,6 +92,8 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         # Board meetings, holidays and issue dates: five small requests to NSE. If they fail, the calendar is
         # still written from yesterday's copy; it reads the prospectuses, so it comes after ipo_pipeline
         Step("calendar", lambda: ingest_calendar.run(lake=lake, today=today)),
+        # How past IPOs have done: reads the issue list the step above refreshes, and the day's prices
+        Step("ipo_record", lambda: ipo_record.write(lake)),
         Step("calendar_export", lambda: calendar_export.write(lake, today=today)),
         # AMFI's NAVAll (1.5 MB) and only the history days not on disk yet: a few requests a day
         Step("mutual_funds", lambda: ingest_mf.run(lake=lake, today=today)),
