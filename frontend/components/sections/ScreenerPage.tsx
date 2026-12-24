@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { ScreenPage, ScreenQuery, SectorOption } from '@/lib/api';
-import { API_URL, api, fmtCrore, fmtNum, fmtPct, stockScoreColor } from '@/lib/api';
+import { api, fmtCrore, fmtNum, fmtPct, stockScoreColor } from '@/lib/api';
 import { queries, RULES } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { cleanName, EMPTY, type Filters, fromQuery, MAX_NAME, MAX_SCREENS, profileFilters, type Screen, type Sort, toQuery } from '@/lib/screens';
@@ -296,7 +296,7 @@ function Screener() {
 
         {offline ? (
           <div style={{ fontSize: 11, color: 'var(--cream-dim)', lineHeight: 1.8 }}>
-            The StockSense API at <span style={{ fontFamily: 'var(--f-mono)' }}>{API_URL}</span> isn&apos;t reachable, so the screener has no data.
+            StockSense&apos;s data isn&apos;t reachable right now, so the screener has no data.
           </div>
         ) : (
           <div style={{ overflowX: 'auto', opacity: loading ? 0.55 : 1, transition: 'opacity .2s' }}>

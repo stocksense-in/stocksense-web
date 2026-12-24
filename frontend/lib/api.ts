@@ -275,6 +275,7 @@ export interface CompanyEvents {
   symbol: string;
   source: string;
   since: string | null;
+  as_of?: string | null; // the day they were last collected; missing from an older API
   insiders_until: string | null;
   counts: Record<string, number>;
   announcements: Announcement[];
@@ -457,7 +458,7 @@ export async function scanProspectus(file: File, signal?: AbortSignal): Promise<
     try { const j = await res.json(); if (typeof j?.detail === 'string') detail = j.detail; } catch { /* not JSON */ }
     return { error: detail };
   } catch {
-    return { error: `The scanner at ${API_URL} isn't reachable.` };
+    return { error: "The scanner isn't reachable." };
   }
 }
 
@@ -523,12 +524,20 @@ function qs(params: object): string {
   return parts.length ? `?${parts.join('&')}` : '';
 }
 
+const GIVE_UP_MS = 25_000; // a page that says it can't reach its data beats one that loads for ever
+
 const get = sharing(async (path, signal) => {
+  const ctl = new AbortController(); // AbortSignal.any would be shorter, but phones from before 2024 lack it
+  const stop = () => ctl.abort();
+  const timer = setTimeout(stop, GIVE_UP_MS);
+  signal.addEventListener('abort', stop, { once: true });
   try {
-    const res = await fetch(`${API_URL}${path}`, { signal, headers: { Accept: 'application/json' } });
+    const res = await fetch(`${API_URL}${path}`, { signal: ctl.signal, headers: { Accept: 'application/json' } });
     return res.ok ? await res.json() : null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 });
 

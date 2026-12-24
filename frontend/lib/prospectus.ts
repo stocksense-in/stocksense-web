@@ -13,7 +13,7 @@ export function fileProblem(f: { name: string; type: string; size: number }): st
 
 /** An error from scanProspectus in words for the page: `offline` when the checker didn't answer at all. */
 export function scanProblem(error: string): { offline: boolean; text: string } {
-  if (/^The scanner at .* isn't reachable/.test(error)) return { offline: true, text: 'The checker isn’t available right now.' };
+  if (/^The scanner( at .*)? isn't reachable/.test(error)) return { offline: true, text: 'The checker isn’t available right now.' };
   const scanned = 'Scanned copies often have no readable text. Try the version on SEBI’s site.';
   if (/^The scanner returned an error/.test(error)) return { offline: false, text: `The checker couldn’t finish this file. ${scanned}` };
   return { offline: false, text: /couldn't read/i.test(error) ? `${error} ${scanned}` : error };
