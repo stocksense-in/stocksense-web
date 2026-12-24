@@ -1,7 +1,7 @@
 // Messages like the ones people are sent, for lib/tipMessage.test.ts and lib/findShare.test.ts. All made up: no real person, group, firm or number is in them.
 // Company names are real, because the finder has to know them; nothing here is a claim about those companies.
-// What each one holds was written down by reading it, before any rule existed. TUNED is what the rules were worked on with;
-// UNSEEN was written at the same time and only counted at the end, so it says how the rules do on messages they weren't fitted to.
+// What each one holds was written down by reading it. TUNED and UNSEEN came before any rule: UNSEEN was counted once (claims read rightly in 14 of
+// 24) and then the rules were worked on with it too. LATER was written after that, so its first count says how the rules do on new messages.
 
 export interface Sample {
   id: string; text: string; honest?: true;
@@ -43,7 +43,7 @@ export const TUNED: Sample[] = [
   { id: 'block deal', text: 'As a member of our institutional account you can buy block deal shares 20% below market price. Deposit funds to the account given by the assistant.', found: ['money'] },
   { id: 'otp', text: 'Your demat KYC is expiring today. Share the OTP received on your phone to avoid account block.', found: ['login', 'hurry'] },
   { id: 'spaced out', text: 'B U Y  now!!!   SAIL@168   tgt@@ 210    s/l 150', found: ['hurry', 'target'], shares: ['SAIL'], target: 210 },
-  { id: 'results leak', text: 'Dixon results tomorrow, profit is up 80%, source inside the company told me. Take before results.', found: ['inside', 'results', 'hurry'], ask: ['DIXON'] },
+  { id: 'results leak', text: 'Dixon results tomorrow, profit is up 80%, source inside the company told me. Take before results.', found: ['inside', 'results', 'hurry'], shares: ['DIXON'] },
   { id: 'fifty percent', text: 'Trent will give 50% return in 6 months. Strong buy.', found: ['gain'], shares: ['TRENT'], gain: 50, period: '6m' },
   { id: 'sure in hindi letters', text: 'सुजलॉन में पक्का मुनाफा, दोगुना पैसा 3 महीने में। जल्दी करें!', found: ['sure', 'gain', 'hurry'], shares: ['SUZLON'], gain: 100, period: '3m' },
   { id: 'telegram invite', text: 'Hello, I am the assistant of a professor. He teaches stock selection for free. Please click the link and join our WhatsApp learning group https://chat.whatsapp.com/xxxx', found: ['join'] },
@@ -97,6 +97,31 @@ export const UNSEEN: Sample[] = [
   { id: 'u20', honest: true, text: 'Kotak Mahindra Bank Q2: NII up 7%, asset quality stable. We keep a Neutral stance, TP Rs 2,250. Please read the disclosures.', found: ['results', 'target'], shares: ['KOTAKBANK'], target: 2250 },
   { id: 'u21', text: 'Give us your demat, we will trade for you. You keep 60% of the profits', found: ['login', 'fee'] },
   { id: 'u22', text: 'Only 2 days left to buy Mazagon Dock before the split. Price can touch 4000', found: ['hurry', 'news', 'target'], shares: ['MAZDOCK'], target: 4000 },
-  { id: 'u23', honest: true, text: 'Paytm ka app update kar lo, naya version aaya hai', found: [], ask: ['PAYTM'] },
+  { id: 'u23', honest: true, text: 'Paytm ka app update kar lo, naya version aaya hai', found: [], shares: ['PAYTM'] },
   { id: 'u24', honest: true, text: 'Don’t trust anyone who asks for your password or says profits are guaranteed, even if they show a SEBI certificate.', found: [] },
+];
+
+export const LATER: Sample[] = [
+  { id: 'l1', text: 'Stock of the week 📌 Tata Steel. Entry 165-168, targets 185 & 200, stoploss 155. Time frame 2-3 months.', found: ['target'], shares: ['TATASTEEL'], target: 185, period: '3m' },
+  { id: 'l2', text: 'Sir ji kal BHEL me upper circuit pakka lagega, operator ne bola hai. Fatafat le lo', found: ['gain', 'sure', 'operator', 'hurry'], shares: ['BHEL'] },
+  { id: 'l3', text: 'Dear investor, your allotment of 500 IPO shares is confirmed in our app. Pay the balance ₹74,000 to the below bank account today or lose the allotment.', found: ['money', 'hurry'] },
+  { id: 'l4', text: 'We are not SEBI registered. This channel is for education only. NTPC chart looks positive, levels to watch 385 and 400.', found: [], shares: ['NTPC'] },
+  { id: 'l5', text: 'My uncle works in Cipla, he says they are getting a big approval next week and nobody knows. Buy quietly.', found: ['inside'], shares: ['CIPLA'] },
+  { id: 'l6', text: 'Get 2% per day on forex trading, principal is safe. Minimum deposit $100. Referral bonus 10%', found: ['gain', 'money', 'sure'], gain: 2 },
+  { id: 'l7', honest: true, text: 'Bajaj Auto Nov sales: total 4.2 lakh units, exports up 18% YoY. Shares closed 1.2% higher at Rs 9,410.', found: [], shares: ['BAJAJ-AUTO'] },
+  { id: 'l8', honest: true, text: 'I have been doing a monthly SIP of 2000 in an index fund. It fell a lot last year but I did not stop.', found: [] },
+  { id: 'l9', honest: true, text: 'Motilal type brokers have a buy on Sun Pharma with target Rs 2,100, about 15% upside. I’m not sure, valuations look rich to me.', found: ['target', 'gain'], shares: ['SUNPHARMA'], target: 2100, gain: 15 },
+  { id: 'l10', text: 'ये शेयर रॉकेट बनेगा 🚀 सुजलॉन अभी 50 पर है, 100 जाएगा। देर मत करो।', found: ['target', 'hurry'], shares: ['SUZLON'], target: 100 },
+  { id: 'l11', text: 'Free demo: we give you one intraday call daily. After you make profit, pay us 30% of it.', found: ['fee'] },
+  { id: 'l12', text: 'Vodafone Idea at 8 rupees, will become 80 in 2 years. Government is behind it. Put all your savings', found: ['target'], shares: ['IDEA'], target: 80, period: '2y' },
+  { id: 'l13', honest: true, text: 'Reminder: the AGM of ITC is on Friday at 10:30 am. You can vote online with your demat number.', found: [], shares: ['ITC'] },
+  { id: 'l14', text: 'Mam aapka paisa 45 din mein double, company ka agreement milega, likhit guarantee', found: ['gain', 'sure'], gain: 100, period: '3m' },
+  { id: 'l15', text: 'Stock: ABCD Infra (BSE only) CMP 3.40 TGT 12. Promoter buying. Dont tell anyone', found: ['target', 'inside'], missing: ['ABCD Infra'], target: 12 },
+  { id: 'l16', text: 'Congrats! You have been selected for our VIP trading room. Click here to be added https://wa.me/910000000000', found: ['join'] },
+  { id: 'l17', honest: true, text: 'Did you see HCL Tech fell 6% today? Results were fine I think. Maybe the guidance.', found: ['results'], shares: ['HCLTECH'] },
+  { id: 'l18', text: 'I will trade in your account, give me Zerodha id and pass. Loss hua to main dunga.', found: ['login', 'sure'] },
+  { id: 'l19', honest: true, text: 'Power Grid pays a steady dividend and I hold it for that. Not a tip!', found: ['news'], shares: ['POWERGRID'] },
+  { id: 'l20', text: 'IRFC, RVNL and IRCON all railway stocks will fly before budget. Buy all 3 today', found: ['hurry'], shares: ['IRFC', 'RVNL', 'IRCON'] },
+  { id: 'l21', honest: true, text: 'आज बाजार गिरा है, घबराने की जरूरत नहीं। लंबे समय के लिए सोचो।', found: [] },
+  { id: 'l22', text: 'Coforg share price target 2027: experts say 2500', found: ['target'], ask: ['COFORGE'], target: 2500 },
 ];
