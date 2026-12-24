@@ -7,11 +7,13 @@ import { Page } from '@/lib/types';
 import { api, fmtNum, fmtRupees, type SectorOption, type StockOut } from '@/lib/api';
 import { defaultProfile, HORIZONS, notes, pick, queries, RULES, sizing } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { Pill } from '@/components/ui/Pill';
 
 const verdict = (score: number) => (score >= 65 ? 'Strong' : score >= 45 ? 'Fair' : 'Weak');
 
 export function PremiumPage({ onNav }: { onNav: (p: Page) => void }) {
+  const late = useLate();
   const router = useRouter();
   const { profile } = useProfile();
   const p = useMemo(() => profile ?? defaultProfile(), [profile]);
@@ -80,7 +82,7 @@ export function PremiumPage({ onNav }: { onNav: (p: Page) => void }) {
 
       {!loading && matches.length > 0 && matches.length < holdings && (
         <div className="nudge" style={{ marginBottom: 12 }}>
-          Only {matches.length} of the {holdings} stocks this profile spreads across pass every check today. Rather than
+          Only {matches.length} of the {holdings} stocks this profile spreads across pass every check{late ? '' : ' today'}. Rather than
           loosen the checks, add sectors, or put the rest in a NIFTY 50 index fund until more qualify.
         </div>
       )}

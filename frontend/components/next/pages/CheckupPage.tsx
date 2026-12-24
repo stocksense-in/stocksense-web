@@ -12,6 +12,8 @@ import { useSavingWorks } from '@/lib/browserStorage';
 import { useHoldings } from '@/lib/holdingsStore';
 import { due, noteStatus, readNote, review } from '@/lib/notes';
 import { pricesTaken } from '@/lib/indices';
+import { onDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { HORIZONS, RULES } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
@@ -113,7 +115,7 @@ export function CheckupPage() {
     : sheet.is === 'finding' ? finding?.title ?? '' : heldRow?.label ?? '';
 
   const quotes = Object.values(c.quotes).filter(q => q != null);
-  const asOf = pricesTaken(quotes);
+  const asOf = pricesTaken(quotes), late = useLate();
 
   return (
     <>
@@ -123,9 +125,9 @@ export function CheckupPage() {
         <div className="nx-stack cu">
           <InsolvencyNotices stocks={quotes} />
           {c.failed && !c.pricing ? <Card><ErrorState title="We couldn’t load prices" onRetry={c.retry}>Your list is safe in this browser. Check your connection and try again.</ErrorState></Card> : null}
-          <Card className="cu-worth" aria-label="Worth now">
+          <Card className="cu-worth" aria-label={late ? `Worth${onDay(late)}` : 'Worth now'}>
             <div>
-              <p className="cu-label">Worth now{hasVirtual(s) ? <Badge>Includes virtual money</Badge> : null}</p>
+              <p className="cu-label">{late ? `Worth, with share prices${onDay(late)}` : 'Worth now'}{hasVirtual(s) ? <Badge>Includes virtual money</Badge> : null}</p>
               {c.pricing ? <Skeleton w={190} h={40} /> : <p className="cu-total nx-num">{!blind && (t.whole > 0 || !t.missing.length) ? rupees(t.whole) : '–'}</p>}
             </div>
             <div className="cu-gain">
@@ -285,7 +287,7 @@ function Holdings({ rs, c, s, readings, whole, open, cash, clear }: {
   const waiting = (r: Row) => (r.kind === 'stock' ? c.quotes[r.key] : c.funds[Number(r.key)]) === undefined && r.value == null;
   const detail = (r: Row) => { const h = held(r); return h?.kind === 'stock' ? `${h.qty.toLocaleString('en-IN')} ${h.qty === 1 ? 'share' : 'shares'}` : c.funds[Number(r.key)]?.category ?? 'Mutual fund'; };
   const worth = (r: Row): ReactNode => (waiting(r) ? <Skeleton w={70} /> : r.value == null ? <span className="cu-none">No price yet</span> : rupees(r.value));
-  const cashShare = whole > 0 ? s.cash / whole : null;
+  const cashShare = whole > 0 ? s.cash / whole : null, late = useLate();
 
   type Line = { id: string; row: Row | null };
   const lines: Line[] = [...shown.map(r => ({ id: String(r.id), row: r })), ...(s.cash > 0 ? [{ id: 'cash', row: null }] : [])];
@@ -294,7 +296,7 @@ function Holdings({ rs, c, s, readings, whole, open, cash, clear }: {
       <button type="button" className="cu-open" onClick={() => (r ? open(r.id) : cash())}><strong>{r ? r.label : 'Cash'}</strong><small>{r ? detail(r) : 'Set aside for investing'}{(r ? isVirtual(held(r)) : s.cashFrom) ? <Virtual /> : null}</small>{r && noteWords(held(r), r, readings) ? <small>{noteWords(held(r), r, readings)}</small> : null}</button>
     ) },
     { key: 'put', label: 'Put in', num: true, sort: l => l.row?.invested ?? null, cell: l => (l.row ? rupees(l.row.invested) : '') },
-    { key: 'worth', label: 'Worth now', num: true, sort: l => (l.row ? l.row.value : s.cash), cell: l => (l.row ? worth(l.row) : rupees(s.cash)) },
+    { key: 'worth', label: late ? 'Worth' : 'Worth now', num: true, sort: l => (l.row ? l.row.value : s.cash), cell: l => (l.row ? worth(l.row) : rupees(s.cash)) },
     { key: 'gain', label: 'Gain in total', num: true, sort: l => l.row?.gainPct ?? null, cell: l => (l.row ? <Gain value={l.row.gain} pct={l.row.gainPct} /> : '') },
     { key: 'share', label: 'Share', num: true, sort: l => (l.row ? l.row.weight : cashShare), cell: l => (c.pricing ? '' : share(l.row ? l.row.weight : cashShare)) },
     { key: 'checks', label: 'Checks', sort: l => (l.row ? status(l.row, c).text : null), cell: l => (l.row ? <Status r={l.row} c={c} /> : '') },

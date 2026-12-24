@@ -16,6 +16,8 @@ import { ConcallPanel } from '@/components/company/ConcallPanel';
 import { AlertsStrip } from '@/components/company/AlertsStrip';
 import { useWatchlist } from '@/lib/watchlist';
 import { caseDay, caseWords } from '@/lib/insolvency';
+import { onDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 
 type Status = 'loading' | 'ok' | 'notfound' | 'offline';
 export type CompanyTab = 'score' | 'checklist' | 'financials' | 'holders' | 'dividends' | 'events' | 'calls' | 'peers' | 'news';
@@ -51,6 +53,7 @@ interface Company {
 }
 
 export function AnalysisPage() {
+  const late = useLate();
   const params = useSearchParams();
   const url = fromUrl(params);
   const [query, setQuery] = useState('');
@@ -294,7 +297,7 @@ export function AnalysisPage() {
                   <div className="ct" style={{ marginBottom: 4 }}>Last price</div>
                   <div style={{ fontSize: 22, fontWeight: 500, fontFamily: 'var(--f-mono)', color: 'var(--cream)', letterSpacing: '-1.5px', lineHeight: 1 }}>{fmtRupees(s.price)}</div>
                   {s.change_pct !== null && (
-                    <div style={{ fontSize: 12, fontWeight: 500, marginTop: 6, color: s.change_pct < 0 ? 'var(--red)' : 'var(--green)', fontFamily: 'var(--f-mono)' }}>{fmtPct(s.change_pct, 2, true)} today</div>
+                    <div style={{ fontSize: 12, fontWeight: 500, marginTop: 6, color: s.change_pct < 0 ? 'var(--red)' : 'var(--green)', fontFamily: 'var(--f-mono)' }}>{fmtPct(s.change_pct, 2, true)}{onDay(late)}</div>
                   )}
                 </div>
                 <div style={{ width: 1, height: 64, background: 'var(--border)', flexShrink: 0, alignSelf: 'center' }} />

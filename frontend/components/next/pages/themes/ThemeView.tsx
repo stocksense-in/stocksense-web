@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { api, type ThemeDetail } from '@/lib/api';
 import { todayIST } from '@/lib/calendar';
 import { apart } from '@/lib/insolvency';
+import { onDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { amountGiven, type Profile } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { sizeOf } from '@/lib/screens';
@@ -33,6 +35,7 @@ export function ThemeView({ id }: { id: string }) {
   const [data, setData] = useState<ThemeDetail | 'missing' | null | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const slow = useSlow(data === undefined);
+  const late = useLate();
   const { profile } = useProfile();
   const [typed, setTyped] = useState<Asked | null>(null);
   const [view, setView] = useState<View>('filings');
@@ -92,7 +95,7 @@ export function ThemeView({ id }: { id: string }) {
               </StatGrid>
               <p className="th-text th-after">{price.text}</p>
             </>
-          ) : <p className="th-text">Fewer than five companies here have a P/E today, so there is no typical one.</p>}
+          ) : <p className="th-text">Fewer than five companies here have a P/E{onDay(late)}, so there is no typical one.</p>}
         </Card>
 
         {data.members.length ? (
@@ -114,7 +117,7 @@ export function ThemeView({ id }: { id: string }) {
           <LessonLink id="small-companies" ask="Before you choose one:" />
         </section>
 
-        {!data.members.length ? <Card><EmptyState icon="funnel" title="No companies to show today" actions={<ButtonLink size="sm" href={themeHref()}>See all themes</ButtonLink>}>Their figures aren’t available right now.</EmptyState></Card> : null}
+        {!data.members.length ? <Card><EmptyState icon="funnel" title={late ? 'No companies to show' : 'No companies to show today'} actions={<ButtonLink size="sm" href={themeHref()}>See all themes</ButtonLink>}>Their figures aren’t available right now.</EmptyState></Card> : null}
         {view === 'side' && usual.length ? (
           <>
             {small.length ? <SmallRisks small={small} odds={data.odds} /> : null}
@@ -133,7 +136,7 @@ export function ThemeView({ id }: { id: string }) {
           <Disclosure summary="How this works">
             <div className="nx-stack pf-how">
               <div><h3>What counts here</h3><p>{data.counts}</p></div>
-              <div><h3>Where it comes from</h3><p>Filings with NSE{data.since ? ` since ${filedOn(data.since)}` : ''}, annual reports and earnings calls, read by fixed rules{data.generated_at ? `, last on ${filedOn(data.generated_at)}` : ''}. The words in quotes are the company’s own, with small gaps where NSE’s copy lost a character. Prices, scores and P/E are today’s.</p></div>
+              <div><h3>Where it comes from</h3><p>Filings with NSE{data.since ? ` since ${filedOn(data.since)}` : ''}, annual reports and earnings calls, read by fixed rules{data.generated_at ? `, last on ${filedOn(data.generated_at)}` : ''}. The words in quotes are the company’s own, with small gaps where NSE’s copy lost a character. Prices, scores and P/E are {late ? (onDay(late) ? `those of${onDay(late).replace(' on', '')}` : 'the ones shown here') : 'today’s'}.</p></div>
               <div><h3>An order beside a year of sales</h3><p>When a quoted filing gives one clear value for an order, we set it beside the company’s sales of its last four quarters. It isn’t the theme’s share of sales: an order can take years to deliver, and there may be others.</p></div>
               <div><h3>What it can miss</h3><p>Companies whose filings don’t say what an order was for. About one company in twenty-five is placed wrongly, so open the filing before you rely on it.</p></div>
             </div>

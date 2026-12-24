@@ -2,6 +2,7 @@
 // The tip itself: which share, where it came from, what it promised and what it asked for. Nothing here is saved.
 import { useId, type ReactNode } from 'react';
 import { api, type StockOut } from '@/lib/api';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { ASKS, CLAIMS, PERIODS, SOURCES, type Tip } from '@/lib/tipCheck';
 import { Chip } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
@@ -55,12 +56,12 @@ function Question({ label, hint, children }: { label: string; hint?: string; chi
 }
 
 function Chosen({ symbol, got, onChange }: { symbol: string; got: LoadedShare; onChange: () => void }) {
-  const s = typeof got === 'object' ? got.company.detail.stock : null;
+  const s = typeof got === 'object' ? got.company.detail.stock : null, late = useLate();
   return (
     <div className="tp-chosen">
       <div>
         <p className="tp-name">{s?.name ?? symbol}</p>
-        {got === 'loading' ? <Skeleton w={140} h={16} /> : s ? <p className="nx-item-sub">{s.symbol}, {s.price === null ? 'no price today' : <Price value={s.price} />}</p> : null}
+        {got === 'loading' ? <Skeleton w={140} h={16} /> : s ? <p className="nx-item-sub">{s.symbol}, {s.price === null ? late ? 'no price' : 'no price today' : <Price value={s.price} />}</p> : null}
       </div>
       <Button size="sm" onClick={onChange}>Change</Button>
     </div>

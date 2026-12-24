@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Page } from '@/lib/types';
+import { currentLate } from '@/lib/pricesAsOfStore';
 import { supabase } from '@/lib/supabase';
 import type { Geopolitics, IndexQuote, NewsEvent, Overview, StockOut } from '@/lib/api';
 import { api, effectPill, fmtNum, fmtPct, fmtRupees, stockScoreColor, timeAgo } from '@/lib/api';
@@ -14,11 +15,11 @@ import { EconomyCard } from '@/components/cards/EconomyCard';
 const INDEX_ORDER = ['NIFTY50', 'SENSEX', 'BANKNIFTY', 'INDIAVIX'];
 const INDEX_LABEL: Record<string, string> = { NIFTY50: 'NIFTY 50', SENSEX: 'SENSEX', BANKNIFTY: 'BANK NIFTY', INDIAVIX: 'INDIA VIX' };
 
-/** Index quotes from the API; if it is down, fall back to Supabase's live_prices table. */
+/** Index quotes from the API; if it is down, fall back to Supabase's live_prices table, unless this site only shows old prices. */
 async function loadIndices(): Promise<IndexQuote[] | null> {
   const fromApi = await api.indices();
   if (fromApi) return fromApi;
-  if (!supabase) return null;
+  if (!supabase || currentLate()) return null;
   const { data, error } = await supabase.from('live_prices').select('symbol, price').in('symbol', INDEX_ORDER);
   if (error || !data) return null;
   return (data as { symbol: string; price: number }[]).map(r => ({ symbol: r.symbol, label: INDEX_LABEL[r.symbol] ?? r.symbol, price: r.price, change_pct: null, updated_at: null }));

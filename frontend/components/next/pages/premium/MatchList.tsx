@@ -5,6 +5,8 @@ import { fmtCrore, type StockOut } from '@/lib/api';
 import { companyHref } from '@/lib/company';
 import { compareHref } from '@/lib/compare';
 import { buysLine, lookCloser, removalWords } from '@/lib/matches';
+import { lateDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { LENDERS, type Match } from '@/lib/profile';
 import { SIZE_WORDS, sizeOf } from '@/lib/screens';
 import { Card, SectionHeader } from '../../ui/Card';
@@ -33,7 +35,8 @@ export function MatchList({ title, sub, matches, perStock, noPledges, children }
 
 function Row({ match: { stock: s, reasons, shares, removal }, perStock, noPledges }: { match: Match<StockOut>; perStock: number; noPledges: boolean }) {
   const size = sizeOf(s.market_cap);
-  const buys = buysLine(shares, s.price, perStock);
+  const late = useLate();
+  const buys = buysLine(shares, s.price, perStock, late?.day && lateDay(late.day));
   const odd = lookCloser(s, !!s.sector && LENDERS.has(s.sector));
   return (
     <li className="pf-row">

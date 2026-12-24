@@ -7,6 +7,8 @@ import { checklist, practiceHref, sharesFor, tally, type Check, type Status } fr
 import { pageHref, PATHS } from '@/lib/nav';
 import { eachStock, LENDERS, misses, RULES, sizing } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
+import { onDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { Badge, type BadgeTone } from '../../ui/Badge';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
@@ -49,6 +51,7 @@ export function ChecklistPanel({ stock, score, data, available }: { stock: Stock
 }
 
 function HowMuch({ stock }: { stock: StockOut }) {
+  const late = useLate();
   const { profile } = useProfile();
   const [asking, setAsking] = useState(false);
   const size = profile && eachStock(profile) !== null ? sizing(profile) : null;
@@ -74,13 +77,13 @@ function HowMuch({ stock }: { stock: StockOut }) {
             { label: size.holdings > 1 ? 'For each company' : 'For one company', value: fmtRupees(size.perStock, 0) },
             ...(price !== null && shares > 0 ? [{ label: `At ${fmtRupees(price)} a share`, value: `${shares} share${shares === 1 ? '' : 's'}, ${fmtRupees(cost, 0)}` }] : []),
           ]} />
-          {price === null ? <p>There is no current price for {stock.symbol}, so the number of shares can’t be worked out.</p>
+          {price === null ? <p>There is no {late ? '' : 'current '}price for {stock.symbol}, so the number of shares can’t be worked out.</p>
             : shares === 0 ? <p>One share costs {fmtRupees(price)}, more than that. Even a single share would be a bigger bet than you planned.</p> : null}
           {cost > PAPER_CASH ? <p>Practice starts with {fmtRupees(PAPER_CASH, 0)}, so practise with fewer shares.</p> : null}
         </>
       )}
       <ButtonLink href={practiceHref(stock.symbol, shares > 0 ? shares : null)} iconEnd="arrow-right">Practise buying it</ButtonLink>
-      <p className="nx-note">Virtual money, real prices and charges.</p>
+      <p className="nx-note">Virtual money, real prices{late ? onDay(late).replace(' on', ' from') : ''} and charges.</p>
       <ProfileSheet open={asking} onClose={() => setAsking(false)} />
     </Card>
   );

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
 import { companyHref } from '@/lib/company';
 import { MAX_COMPARE, suggest } from '@/lib/compare';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { useWatchlist } from '@/lib/watchlist';
 import { Chip } from '../../ui/Badge';
 import { IconButton } from '../../ui/Button';
@@ -17,6 +18,7 @@ const find = (words: string, signal: AbortSignal) => api.search(words, signal).t
 /** The companies being compared, a search for another, and a few that would make sense beside them. */
 export function Chooser({ symbols, got, onAdd, onRemove }: { symbols: string[]; got: Record<string, Loaded>; onAdd: (symbol: string) => void; onRemove: (symbol: string) => void }) {
   const [round, setRound] = useState(0);
+  const late = useLate();
   const [again, setAgain] = useState<string | null>(null);
   const add = (s: string) => { if (symbols.includes(s)) { setAgain(s); return; } setAgain(null); onAdd(s); };
   const first = symbols.map(s => got[s]).find(c => typeof c === 'object');
@@ -36,7 +38,7 @@ export function Chooser({ symbols, got, onAdd, onRemove }: { symbols: string[]; 
                   {c === undefined ? <Skeleton w={120} h={16} />
                     : c === 'unknown' ? <p className="cmp-problem">Nothing on NSE is listed by this symbol. Search by name instead.</p>
                     : c === 'failed' ? <p className="cmp-problem">This company didn’t load.</p>
-                    : <p className="nx-item-sub">{s}, {c.detail.stock.price === null ? 'no price today' : <Price value={c.detail.stock.price} />}</p>}
+                    : <p className="nx-item-sub">{s}, {c.detail.stock.price === null ? late ? 'no price' : 'no price today' : <Price value={c.detail.stock.price} />}</p>}
                 </div>
                 <IconButton icon="close" label={`Remove ${name}`} onClick={() => onRemove(s)} />
               </li>

@@ -18,6 +18,8 @@ import { usePaperPortfolio } from '@/lib/paperStore';
 import { useProfile } from '@/lib/profileStore';
 import { useUiVersion } from '@/lib/uiStore';
 import { useWatchlist } from '@/lib/watchlist';
+import { LAG_DAYS } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { DisplaySettings } from '../shell/Display';
 import { Logo } from '../shell/Header';
 import { SiteLinks } from '../shell/SiteLinks';
@@ -116,6 +118,7 @@ const SHOWN = 4;
 const DEPOSIT: Goal = { id: 0, kind: 'house', name: 'Home down payment', target: 1_000_000, years: 10, saved: 0 };
 
 function Ways() {
+  const late = useLate();
   const p = plan(DEPOSIT, 'moderate');
   const rupees = (v: number) => `₹${inWords(Math.round(v / 1000) * 1000)}`;
   const nearest = (v: number) => <Price value={Math.round(v / 100) * 100} digits={0} />;
@@ -143,7 +146,7 @@ function Ways() {
         </div>
         <div>
           <h3><Link href={PATHS.paper}>Practise with virtual money</Link></h3>
-          <p>Buy and sell real companies at real prices before you risk a rupee.</p>
+          <p>Buy and sell real companies at real prices{late ? `, ${LAG_DAYS} days old or more,` : ''} before you risk a rupee.</p>
           <Facts items={[
             { label: 'Virtual money to start with', value: <Price value={START_CASH} /> },
             { label: 'Charges to buy ₹10,000 of shares', value: <Price value={charges('BUY', FIRST_ORDER).total} /> },

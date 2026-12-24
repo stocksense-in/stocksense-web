@@ -12,6 +12,7 @@ import {
   type BuyNote, type LineState, type NoteDraft, type Reading, type ReasonId, type SaleWhy, type SellId,
 } from '@/lib/notes';
 import type { MetricKey } from '@/lib/types';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { Chip } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Disclosure } from '../../ui/Disclosure';
@@ -32,6 +33,7 @@ const SEE: Record<string, { tab: CompanyTab; learn?: MetricKey }> = {
 export function NoteEditor({ draft, onChange, reading, onRetry, asked = true }: {
   draft: NoteDraft; onChange: (d: NoteDraft) => void; reading: Maybe; onRetry: () => void; /** Shows the question; false where the heading already asks it. */ asked?: boolean;
 }) {
+  const late = useLate();
   const id = useId();
   const tips = lessonById('tips');
   const chosen = offered(reading ?? null).filter(r => draft.reasons.includes(r.id));
@@ -40,7 +42,7 @@ export function NoteEditor({ draft, onChange, reading, onRetry, asked = true }: 
     <div className="nt nx-stack">
       <div role="group" aria-labelledby={asked ? `${id}-q` : undefined} aria-label={asked ? undefined : 'Your reasons'}>
         {asked ? <p className="nx-label" id={`${id}-q`}>Why are you buying it?<span className="nt-opt">Optional</span></p> : null}
-        <p className="nx-hint">Choose any that are true for you. We save today’s figures beside them, so you can check later.</p>
+        <p className="nx-hint">Choose any that are true for you. We save {late ? 'the figures shown here' : 'today’s figures'} beside them, so you can check later.</p>
         <div className="nt-chips">
           {offered(reading ?? null).map(r => <Chip key={r.id} pressed={draft.reasons.includes(r.id)} onClick={() => onChange({ ...draft, reasons: toggle<ReasonId>(draft.reasons, r.id) })}>{r.label}</Chip>)}
         </div>
@@ -107,13 +109,14 @@ const STATE: Record<LineState, { word: string; icon: IconName; tone: 'ok' | 'loo
 export function NoteReview({ symbol, note, reading, gainPct, onRetry, links = true }: {
   symbol: string; note: BuyNote; reading: Maybe; gainPct: number | null; onRetry: () => void; links?: boolean;
 }) {
+  const late = useLate();
   const r = review(note, reading ?? null, gainPct);
   const sells = [...SELL_IF.filter(x => note.sellIf.includes(x.id)).map(x => (x.id === 'gone' ? 'A reason stops being true' : x.label)), ...(note.sellWords ? [`“${note.sellWords}”`] : [])];
   return (
     <div className="nt nx-stack">
       {note.words ? <blockquote className="nt-words">{note.words}</blockquote> : null}
       {!note.reasons.length ? null : reading === undefined ? <Loading what="what has changed"><Skeleton h={20} /><Skeleton w="80%" h={20} /></Loading>
-        : reading === null ? <ErrorState title="Today’s figures didn’t load" onRetry={onRetry}>You wrote: {reasonWords(note.reasons)}. Your note is safe.</ErrorState> : (
+        : reading === null ? <ErrorState title={late ? 'The figures didn’t load' : 'Today’s figures didn’t load'} onRetry={onRetry}>You wrote: {reasonWords(note.reasons)}. Your note is safe.</ErrorState> : (
           <>
             {r.price ? <p className="nt-price">{r.price}</p> : null}
             <ul className="nt-lines">
@@ -143,6 +146,7 @@ export function HoldingNote({ symbol, note, reading, gainPct, boughtOn, onRetry,
   symbol: string; note: BuyNote | null; reading: Maybe; gainPct: number | null; /** ISO day, when it is known. */ boughtOn: string | null; onRetry: () => void; onSave: (n: BuyNote | null, said: string) => void;
   /** How it was decided and how it turned out, where the page can work that out. */ look?: ReactNode;
 }) {
+  const late = useLate();
   const [draft, setDraft] = useState<NoteDraft | null>(null);
   const [removing, setRemoving] = useState(false);
   const [ends, setEnds] = useState<NoteDraft | null>(null); // what would make them sell, being added
@@ -152,7 +156,7 @@ export function HoldingNote({ symbol, note, reading, gainPct, boughtOn, onRetry,
     const ready = reading === undefined ? null : makeNote(d, reading?.facts ?? null, new Date()); // its figures are part of it, so it waits for them
     return (
       <div className="nx-stack">
-        <p className="nx-prose">{note ? 'A new note takes the place of the old one, with today’s figures beside it.' : 'It isn’t too late to write it down. The figures saved with it are today’s, not those from the day you bought.'}</p>
+        <p className="nx-prose">{note ? `A new note takes the place of the old one, with ${late ? 'the figures shown here' : 'today’s figures'} beside it.` : `It isn’t too late to write it down. The figures saved with it are ${late ? 'the ones shown here' : 'today’s'}, not those from the day you bought.`}</p>
         <NoteEditor draft={d} onChange={setDraft} reading={reading} onRetry={onRetry} asked={false} />
         <div className="nx-row nx-wrap">
           <Button variant="primary" disabled={!ready} onClick={() => { onSave(ready, 'Note saved in this browser'); setDraft(null); }}>Save note</Button>

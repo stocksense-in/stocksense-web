@@ -363,17 +363,19 @@ export function groupWords(a: Pick<SharesAlike, 'from' | 'to'>): string {
   return a.to === null ? `the shares outside the ${nth(a.from - 1)} most traded` : `the shares ranked ${nth(a.from)} to ${nth(a.to)} by how much is traded`;
 }
 
-/** What a target asks for, and how often shares traded about as much as this one did it. */
-export function target(price: number | null, goal: number | null, period: Period, alike: SharesAlike | null | undefined): Target | null {
+/** What a target asks for, and how often shares traded about as much as this one did it. `day` ("23 Nov"): the price is that day's. */
+export function target(price: number | null, goal: number | null, period: Period, alike: SharesAlike | null | undefined, day: string | null = null): Target | null {
   if (!price || price <= 0 || !goal || goal <= 0) return null;
   const { years, words: time } = PERIODS.find(p => p.id === period)!;
   const rise = (goal / price - 1) * 100;
+  if (rise <= 0 && day) return { rise, yearly: null, odds: null, words: `That is ${rise > -0.5 ? 'the price' : 'below the price'} of ${day}, the newest one shown here. The price now may be quite different.` };
   if (rise <= 0) return { rise, yearly: null, odds: null, words: rise > -0.5 ? 'That is today’s price, so the tip promises nothing more.' : 'That is below today’s price. The tip may be old, or the share may have split since.' };
   const pace = ((goal / price) ** (1 / years) - 1) * 100;
   const yearly = pace <= 1000 ? pace : null;
-  const words = years === 1 ? `It would have to rise ${pct(rise)} in ${time}.`
+  const asked = years === 1 ? `It would have to rise ${pct(rise)} in ${time}.`
     : years > 1 ? `It would have to rise ${pct(rise)} in ${time}, which is ${pct(pace)} a year.`
     : `It would have to rise ${pct(rise)} in ${time}. ${yearly === null ? 'Kept up for a year, that would be more than ten times your money.' : `Kept up for a year, that would be ${pct(pace)}.`}`;
+  const words = day ? `From the price of ${day}: ${asked[0].toLowerCase()}${asked.slice(1)}` : asked;
   const seen = alike?.periods[period];
   // The largest rise we counted that isn't above the target: the true figure for the target is this or lower.
   const at = alike && alike.since && seen ? alike.gains.reduce((best, g, i) => (g <= rise + 1e-9 ? i : best), -1) : -1;

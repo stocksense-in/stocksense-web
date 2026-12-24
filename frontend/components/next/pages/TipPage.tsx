@@ -6,6 +6,8 @@ import { todayIST } from '@/lib/calendar';
 import { shortName } from '@/lib/compare';
 import { watchLine } from '@/lib/extraWatch';
 import { caseWords, warns } from '@/lib/insolvency';
+import { lateDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { ending, facts, NO_TIP, signs, target, tipHref, tipSymbol, type Tip } from '@/lib/tipCheck';
 import { PageHeader } from '../shell/Shell';
 import { Button } from '../ui/Button';
@@ -22,6 +24,7 @@ import './checkup.css'; // the search box's list
 import './tip.css';
 
 export function TipPage() {
+  const late = useLate();
   const symbol = tipSymbol(useSearchParams());
   const { got, retry } = useTip(symbol);
   const [tip, setTip] = useState<Tip>(NO_TIP);
@@ -40,7 +43,7 @@ export function TipPage() {
     stock, checks: found.company.checks, trading: found.trading, dates: found.dates, claims: tip.claims, today: todayIST(),
     fin: found.company.failed.includes('results') ? undefined : found.company.fin, events: found.company.failed.includes('filings') ? undefined : found.company.events,
   }) : [];
-  const goal = stock && tip.claims.includes('target') ? target(stock.price, tip.target, tip.period, found?.trading?.alike) : null;
+  const goal = stock && tip.claims.includes('target') ? target(stock.price, tip.target, tip.period, found?.trading?.alike, late?.day && lateDay(late.day)) : null;
   const unlisted = (!symbol && tip.unlisted) || got === 'unknown';
   const partly = !!found && (found.company.failed.length > 0 || found.trading === undefined);
   const begun = said.length > 0 || unlisted || !!found;

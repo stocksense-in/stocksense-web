@@ -15,6 +15,8 @@ import { HORIZONS, RULES } from '@/lib/profile';
 import { useHoldings } from '@/lib/holdingsStore';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { useProfile } from '@/lib/profileStore';
+import { dated } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { AddHoldings } from '@/components/checkup/AddHoldings';
 import { FundCheck, StockCheck } from '@/components/checkup/HoldingChecks';
 
@@ -32,6 +34,7 @@ const PILL: Record<Level, { cls: string; label: string }> = {
 const REFRESH_MS = 60_000;
 
 export function CheckupPage() {
+  const late = useLate();
   const { state, update, clear } = useHoldings();
   const { portfolio } = usePaperPortfolio();
   const { profile } = useProfile();
@@ -80,7 +83,7 @@ export function CheckupPage() {
       <div className="card card-gold" style={{ marginBottom: 14 }}>
         <div className="ct" style={{ color: 'var(--gold)' }}>Check up on what you already own</div>
         <div style={{ fontSize: 11.5, color: 'var(--cream-dim)', lineHeight: 1.7, marginBottom: 12 }}>
-          List your shares, mutual funds and cash. You&apos;ll see what they are worth at today&apos;s prices, how much rides on
+          List your shares, mutual funds and cash. You&apos;ll see what they are worth at {dated(late, 'today’s prices', d => `the prices of ${d}`, 'the prices shown here')}, how much rides on
           one company or sector, how the split between shares, bonds and gold compares with the mix for your profile, and how
           each holding does on the checks StockSense uses elsewhere. Every figure comes with the range that is usually
           considered healthy. It shows what to look at; it doesn&apos;t tell you to buy or sell anything. Saved only in this browser.
