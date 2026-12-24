@@ -257,7 +257,7 @@ function trades(e: CompanyEvents): Fact | null {
   const i = e.insiders, deals = e.deals ?? [];
   if (!i && !deals.length) return null;
   const bought = i?.bought_cr ?? 0, sold = i?.sold_cr ?? 0;
-  const own = i ? `In the two years to ${e.insiders_until ? day(e.insiders_until) : 'now'}, its promoters and directors bought ${i.buys ? rupees(bought * 1e7) : 'nothing'} and sold ${i.sells ? rupees(sold * 1e7) : 'nothing'} of it on the market.` : '';
+  const own = i ? `In the year to ${e.insiders_until ? day(e.insiders_until) : 'now'}, its promoters and directors bought ${i.buys ? rupees(bought * 1e7) : 'nothing'} and sold ${i.sells ? rupees(sold * 1e7) : 'nothing'} of it on the market.` : '';
   const b = deals.filter(d => d.side === 'buy').length, s = deals.length - b;
   const big = deals.length ? ` ${deals.length === 1 ? 'One very large trade was' : `${deals.length} very large trades were`} reported${e.deals_since ? ` since ${day(e.deals_since)}` : ''}: ${b} on the buying side, ${s} on the selling side. A large buyer also needs someone who sells.` : '';
   const net = sold - bought >= 1 && sold > 2 * bought;

@@ -71,7 +71,7 @@ export function FilterForm({ filters: f, onChange, sectors, typical, wait = 0 }:
         problem="Type 0 or more, such as 0.5." hint={<>Borrowing for every ₹1 the owners have in (debt to equity).{usual(typical?.de)}</>} />
       <div>
         <Disclosure summary={counted('Ownership', Number(!!f.insiders) + Number(!!f.funds))}>
-          <Toggle title="Owners buying" on={!!f.insiders} onChange={v => onChange({ insiders: v ? 'buying' : '' })}>Promoters and directors bought more of their own shares than they sold, over the two years of filings we hold.</Toggle>
+          <Toggle title="Owners buying" on={!!f.insiders} onChange={v => onChange({ insiders: v ? 'buying' : '' })}>Promoters and directors bought more of their own shares than they sold, over the past year.</Toggle>
           <Toggle title="Funds buying" on={!!f.funds} onChange={v => onChange({ funds: v ? 'buying' : '' })}>Foreign investors or mutual funds raised their stake by a point or more in the past year.</Toggle>
         </Disclosure>
         <Disclosure summary={counted('Warnings', Number(!!f.red_flags) + Number(!!f.pledges))}>
