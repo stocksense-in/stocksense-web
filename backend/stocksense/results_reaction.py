@@ -17,7 +17,7 @@ from functools import lru_cache
 
 import pandas as pd
 
-from . import filing_units
+from . import filing_faults
 
 MARKET_CLOSE = time(15, 30)
 HORIZONS = (1, 5)
@@ -60,10 +60,8 @@ def reactions(results: pd.DataFrame, prices: pd.DataFrame, index: pd.DataFrame) 
     """One row per company and quarter: filing time, YoY growth, and the move after filing.
 
     `prices`: date, symbol, close (adjusted). `index`: date, close (NIFTY 50)."""
-    df = filing_units.usable(results).copy()
+    df, _ = filing_faults.readable(results)
     df["period_end"] = pd.to_datetime(df["period_end"])
-    if "suspect" in df:
-        df = df[~df["suspect"].fillna(False).astype(bool)]
     if "net_revenue" in df:
         df["revenue"] = df["net_revenue"]
     df["filed"] = df["filed_at"].map(filed_time)
