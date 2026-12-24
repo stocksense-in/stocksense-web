@@ -27,6 +27,7 @@ from pathlib import Path
 import pandas as pd
 
 from .config import DATA_DIR
+from .files import write_atomic
 
 DATASET = "extra_watch"  # clean/extra_watch, filled by jobs/ingest_watch.py
 OUTPUT = DATA_DIR / "extra_watch.json"
@@ -118,7 +119,7 @@ def write(lake, output: Path = OUTPUT) -> dict:
     frames = {d: pd.read_parquet(lake.partition_path(DATASET, d)) for d in days_there(lake)}
     doc = build(frames)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     return doc
 
 
