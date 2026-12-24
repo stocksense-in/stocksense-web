@@ -22,6 +22,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import earnings
+from . import exceptional
 from . import filed
 from . import filing_faults
 from . import filing_metrics
@@ -113,11 +114,12 @@ def company(rows: pd.DataFrame, latest: dict, left: pd.DataFrame | None = None) 
     """One company's published financials, on the basis its latest metrics use. `left`: its filings that can't be used."""
     basis = bool(latest["consolidated"])
     q = rows[rows["consolidated"] == basis].sort_values("period_end")
+    shown = q.tail(QUARTERS)
     quarters = [{"period_end": r.period_end.isoformat(), "revenue": _num(r.net_revenue),
                  "net_profit": _num(r.net_profit), "eps": _num(r.eps, 2),
                  "margin_pct": _num(100 * r.net_profit / r.net_revenue) if r.net_revenue and r.net_revenue > 0
-                 and pd.notna(r.net_profit) else None}
-                for r in q.tail(QUARTERS).itertuples()]
+                 and pd.notna(r.net_profit) else None, **exceptional.of(shown.iloc[i:i + 1])}
+                for i, r in enumerate(shown.itertuples())]
     q = q.assign(fy=q["period_end"].map(_fiscal_year))
     years = []
     for fy, g in q.groupby("fy"):
@@ -125,7 +127,9 @@ def company(rows: pd.DataFrame, latest: dict, left: pd.DataFrame | None = None) 
             continue
         revenue, profit = g["net_revenue"].sum(min_count=4), g["net_profit"].sum(min_count=4)
         years.append({"fiscal_year": int(fy), "revenue": _num(revenue), "net_profit": _num(profit),
-                      "margin_pct": _num(100 * profit / revenue) if revenue and revenue > 0 and pd.notna(profit) else None})
+                      "margin_pct": _num(100 * profit / revenue) if revenue and revenue > 0 and pd.notna(profit) else None,
+                      **exceptional.of(g)})
+    notes = {"quarters": exceptional.notes(quarters, exceptional.quarter_name), "years": exceptional.notes(years[-YEARS:], exceptional.year_name)}
     kind = rows["kind"].iloc[-1] if "kind" in rows else "company"
     years = years[-YEARS:]
     unused = left[left["consolidated"] == basis] if left is not None and len(left) else pd.DataFrame(columns=["period_end", "why"])
@@ -136,7 +140,7 @@ def company(rows: pd.DataFrame, latest: dict, left: pd.DataFrame | None = None) 
                           "total income" if kind == "insurance" else "revenue from operations"),
         "quarters": quarters,
         "years": years,
-        "notes": gap_notes(quarters, years, unused, latest["as_of"]),
+        "notes": {view: gaps + notes[view] for view, gaps in gap_notes(quarters, years, unused, latest["as_of"]).items()},
         "margin_history": margin_history(rows, basis),
         "metrics": {"as_of": latest["as_of"].isoformat(), "net_margin": _num(latest["net_margin"], 2),
                     "revenue_cagr_3yr": _num(latest["revenue_cagr_3yr"], 2), "roe": _num(latest["roe"], 2),
@@ -195,7 +199,7 @@ def build(df: pd.DataFrame, today: date | None = None, reactions: pd.DataFrame |
 
 
 def write(lake, output: Path = OUTPUT, earnings_output: Path | None = None) -> dict:
-    results = lake.query("select * from financial_results")
+    results = exceptional.attach(lake.query("select * from financial_results"), lake)
     reactions = None
     present = set(lake.datasets())
     if "index_prices" in present and ("eod_adjusted" in present or "eod_prices" in present):

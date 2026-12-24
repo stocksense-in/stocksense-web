@@ -88,6 +88,7 @@ class Stock:
     pe_from: str | None = None  # filings | continuing | yahoo, or why there is none: loss | unclear (stocksense/earnings.py)
     pe_to: str | None = None  # the last of the four quarters of profit behind it
     sources: dict | None = None  # {margin | roe | cagr | promoter: [where it came from, to when]} (stocksense/filed.py)
+    one_off: list | None = None  # exceptional items inside the last four quarters' profit, and the profit before them and tax
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -130,6 +131,7 @@ def stock_from_row(row: dict, stale: bool = False) -> Stock:
         pe_from=row.get("pe_from"),
         pe_to=row.get("pe_to"),
         sources=row.get("sources"),
+        one_off=row.get("one_off"),
     )
 
 
