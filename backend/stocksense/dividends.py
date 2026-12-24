@@ -8,22 +8,31 @@ Per company: dividend per share for each of the last five fiscal years (April–
 ex-date), the trailing twelve months, how many years in a row it has paid, and its last
 splits, bonuses, rights issues and demergers. Amounts are per share as declared (not
 adjusted for later splits — the actions list says when one happened).
+
+`large` lists the days in the last five years when the dividends paid were LARGE_PCT or more of the price the
+evening before. On such a day the price opens lower by about the dividend, because the cash has left the company, and
+on a chart that looks like a fall (TV Today, February 2023: ₹67 paid, the price down from ₹308 to ₹231). The chart
+keeps the prices people paid; `on_chart` marks these days and works out the change with the cash counted.
 """
 
 from __future__ import annotations
 
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
 import pandas as pd
 
 from .config import DATA_DIR
 from .files import write_atomic
+from .share_actions import SERIES
 
 OUTPUT = DATA_DIR / "dividends.json"
 YEARS = 5
 ACTIONS = 6
+LARGE_PCT = 3.0      # of the price: more than most shares move in a day, so it can be seen on a chart
+LARGE_LIMIT = 60.0   # beyond this the amount or the price is more likely wrong
+LARGE_YEARS = 5
 CAPITAL_KINDS = ("split", "bonus", "bonus_split", "rights", "restructuring", "consolidation")
 
 
@@ -31,13 +40,46 @@ def _fy(d: date) -> int:
     return d.year + 1 if d.month > 3 else d.year
 
 
-def build(actions: pd.DataFrame, today: date | None = None) -> dict:
+def large(actions: pd.DataFrame, prices: pd.DataFrame, today: date) -> dict[str, list[dict]]:
+    """symbol → its large dividends, oldest first. `prices`: symbol, date, prev_close, a row for each ex-date."""
+    a = actions[(actions["kind"] == "dividend") & (actions["dividend"] > 0)]
+    if "series" in a:
+        a = a[a["series"].isin(SERIES)]
+    a = a.assign(date=pd.to_datetime(a["ex_date"])).drop_duplicates(["symbol", "date", "dividend", "subject"])
+    a = a[(a["date"] > pd.Timestamp(today) - pd.DateOffset(years=LARGE_YEARS)) & (a["date"] <= pd.Timestamp(today))]
+    paid = a.groupby(["symbol", "date"], as_index=False)["dividend"].sum()
+    both = paid.merge(prices.assign(date=pd.to_datetime(prices["date"])), on=["symbol", "date"])
+    both = both[both["prev_close"] > 0]
+    both["pct"] = 100 * both["dividend"] / both["prev_close"]
+    out: dict[str, list[dict]] = {}
+    for r in both[both["pct"].between(LARGE_PCT, LARGE_LIMIT)].sort_values(["symbol", "date"]).itertuples():
+        out.setdefault(r.symbol, []).append({"ex_date": r.date.date().isoformat(), "per_share": round(float(r.dividend), 2), "pct": round(float(r.pct), 1)})
+    return out
+
+
+def on_chart(points: list[tuple[int, float]], entry: dict | None) -> tuple[list[dict], float | None]:
+    """The large dividends within a chart's points (unix seconds, close), and the change over it in % with them counted:
+    each as its share of the last close before it, so a later split doesn't matter. None without any."""
+    held = []
+    for d in (entry or {}).get("large") or []:
+        day = datetime.combine(date.fromisoformat(d["ex_date"]), time(0), tzinfo=timezone.utc).timestamp()
+        after = next((i for i, (t, _) in enumerate(points) if t >= day), None)
+        if after:  # not before the first point, nor after the last
+            held.append((d, after, d["pct"] / 100 * points[after - 1][1]))
+    if not held:
+        return [], None
+    total = 100 * ((points[-1][1] + sum(cash for _, _, cash in held)) / points[0][1] - 1)
+    return [{"t": points[i][0], **d} for d, i, _ in held], round(total, 1)
+
+
+def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame | None = None) -> dict:
     today = today or date.today()
     a = actions.dropna(subset=["ex_date"]).copy()
     a["ex_date"] = pd.to_datetime(a["ex_date"]).dt.date
     a = a[a["ex_date"] <= today]  # declared but not yet ex isn't paid history
     current_fy = _fy(today)
     first_fy = _fy(a["ex_date"].min()) + 1 if len(a) else current_fy  # first fiscal year the data fully covers
+    big = large(actions, prices, today) if prices is not None else {}
     companies = {}
     for symbol, g in a.groupby("symbol"):
         div = g[(g["kind"] == "dividend") & g["dividend"].notna()]
@@ -66,6 +108,7 @@ def build(actions: pd.DataFrame, today: date | None = None) -> dict:
                                "per_share": round(float(div.loc[div["ex_date"].idxmax(), "dividend"]), 2)}),
             "capital_actions": [{"ex_date": r.ex_date.isoformat(), "kind": r.kind, "subject": r.subject}
                                 for r in caps.itertuples()],
+            **({"large": big[symbol]} if symbol in big else {}),
         }
     return {"generated": today.isoformat(), "source": "NSE corporate actions", "companies": companies}
 
@@ -92,7 +135,15 @@ def note(entry: dict | None, price: float | None = None) -> str | None:
 
 
 def write(lake, output: Path = OUTPUT) -> dict:
-    doc = build(lake.query("select symbol, ex_date, kind, dividend, subject from corporate_actions"))
+    actions = lake.query("select symbol, series, ex_date, kind, dividend, subject from corporate_actions")
+    prices = None
+    if "eod_prices" in set(lake.datasets()):
+        prices = lake.query(f"""select symbol, date, prev_close from eod_prices
+            where series in ({', '.join(repr(s) for s in SERIES)}) and date >= ?
+              and (symbol, date) in (select symbol, ex_date::date from corporate_actions where dividend > 0)
+            qualify row_number() over (partition by symbol, date order by turnover desc nulls last) = 1""",
+                            [date.today() - timedelta(days=366 * LARGE_YEARS)])
+    doc = build(actions, prices=prices)
     output.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     return doc
