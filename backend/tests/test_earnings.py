@@ -44,6 +44,13 @@ def test_far_apart_the_filing_needs_backing():
     assert choose(row(pe=70.0), filed(shares=[5.0, 10.0])) == (20.0, "filings")  # CHOICEIN: a bonus since the quarter
 
 
+def test_the_parents_own_profit_doesnt_price_the_group():
+    own = {**filed(), "own": True}
+    assert choose(row(pe=21.0), own) == (20.0, "filings")
+    assert choose(row(pe=70.0), own) == (70.0, "yahoo")
+    assert choose(row(pe=None), own) == (None, "unclear")  # TEGA: the group made a loss
+
+
 def test_a_gain_from_outside_the_business_is_left_out_when_yahoo_leaves_it_out():
     gain = {**filed(), "continuing": 70.0}
     assert choose(row(pe=28.0), gain) == (28.57, "continuing")  # HINDUNILVR: the ice cream business separated
