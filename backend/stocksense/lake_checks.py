@@ -15,6 +15,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 
+from . import extra_watch
 from .lake import Lake
 
 MAIN_INDICES = ("NIFTY_50", "NIFTY_BANK", "NIFTY_IT", "NIFTY_AUTO", "NIFTY_PHARMA", "NIFTY_FMCG", "NIFTY_METAL")
@@ -274,9 +275,19 @@ def check_shareholding(lake: Lake, today: date | None = None) -> dict:
     return out
 
 
+def check_extra_watch(lake: Lake, today: date | None = None) -> dict:
+    """NSE's extra-watch lists: the site drops them after a few days, so a feed that went quiet must be seen here."""
+    today = today or date.today()
+    days = extra_watch.days_there(lake)
+    problems = []
+    if (today - days[-1]).days > STALE_AFTER_DAYS:
+        problems.append(f"latest extra-watch file {days[-1]} is stale: has NSE changed its address?")
+    return {"days": len(days), "first": str(days[0]), "last": str(days[-1]), "problems": problems}
+
+
 CHECKS = {"index_prices": check_indices, "macro_prices": check_macro, "gdelt_daily": check_gdelt,
           "fno_summary": check_fno, "announcements": check_filings, "financial_results": check_results,
-          "shareholding": check_shareholding}
+          "shareholding": check_shareholding, "extra_watch": check_extra_watch}
 
 
 def check_all(lake: Lake, today: date | None = None) -> dict[str, dict]:

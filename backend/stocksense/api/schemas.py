@@ -18,6 +18,33 @@ class InsolvencyCase(BaseModel):
     link: str | None = Field(None, description="The filing on NSE")
 
 
+class WatchList(BaseModel):
+    list: str = Field(description="gsm | asm_long | asm_short | esm | ibc (in insolvency) | ica (agreement with its lenders)")
+    stage: int
+    since: str = Field(description="NSE's file it first appears in, without a break since")
+    at_least: bool = Field(description="It may have been on the list before `since`; our files don't go back further")
+
+
+class WatchNotice(BaseModel):
+    kind: str = Field(description="suspension: NSE will stop trading in it; z: it will move to the Z category (series BZ)")
+    effective: str
+    comply_by: str | None = Field(None, description="It doesn't happen if the company files what is missing by this day")
+    link: str = Field(description="NSE's circular")
+
+
+class Watch(BaseModel):
+    """What NSE's extra-watch lists say about the share. Says what the exchange does, not that the company did wrong."""
+    as_of: str = Field(description="The day of NSE's file; it holds from the next trading day on")
+    level: str = Field(description="none: on no list; caution: on a list, delivery only, or with a notice; stop: suspended, or trades once a week")
+    notices_read: bool = Field(description="false: NSE's suspension notices couldn't be read, so `notice` says nothing")
+    lists: list[WatchList] = []
+    series: str | None = Field(None, description="EQ, or BE and BZ (delivery only)")
+    delivery_only: bool = False
+    band: float | None = Field(None, description="The most the price may move in a day, %")
+    trading: str | None = Field(None, description="weekly | suspended; null when it trades every day")
+    notice: WatchNotice | None = None
+
+
 class StockOut(BaseModel):
     symbol: str
     name: str
@@ -44,6 +71,7 @@ class StockOut(BaseModel):
     pe_from: str | None = Field(None, description="filings | continuing (from filings, without a gain from outside its continuing business) | yahoo, or why there is no P/E: loss (four quarters add up to one) | unclear (filings and Yahoo far apart, neither backed up)")
     pe_to: str | None = Field(None, description="The last of the four quarters behind the P/E, when it comes from filings")
     insolvency: InsolvencyCase | None = Field(None, description="Only for companies with an insolvency case of their own to mention")
+    watch: Watch | None = Field(None, description="NSE's extra-watch lists; null when we don't know, which isn't the same as being on none")
 
 
 class IndexQuote(BaseModel):
@@ -86,6 +114,8 @@ class ScreenPage(BaseModel):
     page: int
     page_size: int
     results: list[StockOut]
+    watch_as_of: str | None = Field(None, description="The day of the extra-watch lists used; null: there are none recent enough, so none were left out")
+    left_out: list[StockOut] = Field([], description="With `ideas`: companies that pass but are under extra watch, first page only")
 
 
 class PeerContext(BaseModel):

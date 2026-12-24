@@ -1,0 +1,75 @@
+ 
+ 
+National Stock Exchange of India 
+ 
+Circular 
+Department: Listing 
+Download Ref No: NSE/CML/78083 Date: December 21, 2026 
+Circular Ref. No: 2338/2026  
+ 
+To All Members, 
+ 
+Sub: Shifting of trading in Securities to Z Category 
+ 
+Pursuant to SEBI Circular No. HO/49/14/14(7)2025-CFD-POD2/I/3762/2026  issued on July 11, 2023 and last updated 
+on January 30, 2026  (“Master Circular”), Members of the Exchange are hereby informed that the below-mentioned 
+Companies have been identified as non -compliant with Regulation 76 ( i.e., Submission of Reconciliation of Share 
+Capital Audit Report) of SEBI (Depositories and Participants) Regulations, 2018 (“Depository Regulations”)  for two 
+consecutive quarters i.e., June 30, 2026 and September 30, 2026. Details are as under: - 
+ 
+Sr. No. Symbol Company Name Regulation 
+1 HEADSUP Heads UP Ventures Limited 76 
+2 LASA Lasa Supergenerics Limited 76 
+3 PRECISION Precision Metaliks Limited 76 
+4 SELMC SEL Manufacturing Company Limited 76 
+ 
+Therefore, trading in securities of the above-mentioned Companies will be transferred to ‘Z’ Category (“BZ/SZ” Series) 
+with effect from January 01, 2027, if the Companies do not comply with Regulation 76 of the Depository Regulations 
+as per the provisions of Master Circular on or before December 29, 2026. 
+ 
+The below-mentioned Companies have also been identified as non -compliant Companies under Regulation 76 (i.e., 
+Submission of Reconciliation of Share Capital Audit Report) of Depository Regulations  for two consecutive quarters 
+i.e., June 30, 2026 and September 30, 2026.   
+ 
+Therefore, the trading in securities of the below -mentioned Companies is eligible to be transferred to ‘Z’ Category 
+(“BZ/SZ” Series) with effect from January 01, 202 7, for the said non -compliance. However, securities of these 
+Companies are already trading in ‘Z’ Category pursuant to various Exchange Circulars, details of which are as under: - 
+ 
+Sr. No. Symbol Company Name Exchange Circular No. 
+1 AGSTRA AGS Transact Technologies Limited NSE/CML/70317 
+2 ANKITMETAL Ankit Metal & Power Limited NSE/CML/64541 
+3 ASTRON Astron Paper & Board Mill Limited NSE/CML/75434 
+4 BGLOBAL Bharatiya Global Infomedia Limited NSE/CML/53770 
+5 CEREBRAINT Cerebra Integrated Technologies Limited NSE/CML/65759 
+6 DHARAN DHARAN INFRA-EPC LIMITED NSE/CML/70317 
+7 EDUCOMP Educomp Solutions Limited NSE/CML/35820 
+8 FEL Future Enterprises Limited NSE/CML/55207 
+9 FLFL Future Lifestyle Fashions Limited NSE/CML/56081 
+10 GENSOL Gensol Engineering Limited NSE/CML/70808 
+ 
+ 
+Continuation Sheet 
+11 HDIL Housing Development and Infrastructure Limited NSE/CML/43626 
+12 IMPEXFERRO Impex Ferro Tech Limited NSE/CML/64541 
+13 LAKPRE Lakshmi Precision Screws Limited NSE/CML/38892 
+14 MORARJEE Morarjee Textiles Limited NSE/CML/64541 
+15 ORTEL Ortel Communications Limited NSE/CML/42146 
+16 OSIAHYPER Osia Hyper Retail Limited NSE/CML/76449 
+17 PERFECT Perfect Infraengineers Limited NSE/CML/69339 
+18 RAJVIR Rajvir Industries Limited NSE/CML/49924 
+19 RHFL Reliance Home Finance Limited NSE/CML/70317 
+20 SETUINFRA Setubandhan Infrastructure Limited NSE/CML/57773 
+21 SHRENIK Shrenik Limited NSE/CML/71932 
+22 SKIL SKIL Infrastructure Limited NSE/CML/62406 
+23 VIVIMEDLAB Vivimed Labs Limited NSE/CML/76857 
+ 
+Hence, the trades in the aforesaid securities executed in Z category will be settled on Trade for Trade Basis. 
+ 
+This Circular shall be effective from January 01, 2027. 
+ 
+For and on behalf of 
+National Stock Exchange of India Limited 
+ 
+ 
+Sonam Yadav 
+Manager 
