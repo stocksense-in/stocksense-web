@@ -79,8 +79,8 @@ export function PremiumPage() {
 function wholePlan(p: Profile): string | null {
   if (p.horizon === '3m') return null; // a warning below already says so
   const { rupees, why } = inCompanies(p.capital, yearsFor(p.horizon), p.risk);
-  if (why === 'soon') return 'You may need this within three years. An amount would keep it out of shares, because they can take years to recover from a fall.';
-  return `That is money for companies you pick yourself. If ${rs(p.capital)} is everything you’re investing, An amount would put ${rupees > 0 ? `about ${rs(Math.round(rupees / 100) * 100)} of it in companies and the rest in funds` : 'all of it in funds'}.`;
+  if (why === 'soon') return 'You may need this within three years. A whole plan would keep it out of shares, because they can take years to recover from a fall.';
+  return `That is money for companies you pick yourself. If ${rs(p.capital)} is everything you’re investing, a whole plan would put ${rupees > 0 ? `about ${rs(Math.round(rupees / 100) * 100)} of it in companies and the rest in funds` : 'all of it in funds'}.`;
 }
 
 function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHeadingElement | null> }) {
