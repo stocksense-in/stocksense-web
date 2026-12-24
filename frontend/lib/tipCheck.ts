@@ -9,8 +9,8 @@ import type { Check } from './checklist';
 // ── the tip ─────────────────────────────────────────────────────────────────
 
 export type Source = 'group' | 'video' | 'friend' | 'stranger' | 'paid' | 'news';
-export type Claim = 'sure' | 'hurry' | 'operator' | 'inside' | 'news' | 'results' | 'target';
-export type Ask = 'money' | 'login' | 'app' | 'fee';
+export type Claim = 'sure' | 'gain' | 'hurry' | 'operator' | 'inside' | 'news' | 'results' | 'target' | 'sebi' | 'option';
+export type Ask = 'money' | 'login' | 'app' | 'fee' | 'join';
 export type Period = '1w' | '1m' | '3m' | '6m' | '1y' | '2y' | '3y';
 export interface Tip { source: Source | null; claims: Claim[]; asks: Ask[]; target: number | null; period: Period; /** Not found on NSE. */ unlisted: boolean }
 export const NO_TIP: Tip = { source: null, claims: [], asks: [], target: null, period: '1y', unlisted: false };
