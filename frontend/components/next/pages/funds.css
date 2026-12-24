@@ -47,6 +47,15 @@
     dt { font-size: var(--nx-t-xs); line-height: 1.3; color: var(--nx-ink-3); } dd { font-weight: 600; white-space: normal; }
     &[data-pin] { margin: 0 calc(-1 * var(--nx-4)); padding: var(--nx-3) var(--nx-4); background: var(--nx-brass-tint); }
   }
+  .fp-since { display: block; font-size: var(--nx-t-xs); font-weight: 400; color: var(--nx-ink-3); white-space: nowrap; }
+  /* The tick to compare sits above the link that covers the row. */
+  .fp-pick { width: 1%; } .fp-pick .nx-chip, .fp-rowhead > .nx-chip { position: relative; z-index: 1; min-height: 32px; &:disabled { opacity: .5; cursor: not-allowed; } }
+  .fp-rowhead { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--nx-3); > div { min-width: 0; } > .nx-chip { flex-shrink: 0; } }
+  .fp-tray {
+    position: sticky; z-index: 20; bottom: var(--nx-4); display: flex; flex-wrap: wrap; align-items: center; gap: var(--nx-2) var(--nx-3); padding: var(--nx-3) var(--nx-4);
+    border: 1px solid var(--nx-line-strong); border-radius: var(--nx-r-md); background: var(--nx-surface); box-shadow: var(--nx-float); p { flex: 1 1 auto; font-weight: 600; font-size: var(--nx-t-sm); }
+  }
+  .fp-new { ol { display: grid; gap: var(--nx-2); padding-left: var(--nx-5); list-style: decimal; } > .nx-note { margin-top: var(--nx-2); } }
   .fp-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--nx-2) var(--nx-4); margin-top: var(--nx-3); nav { font-size: var(--nx-t-sm); } }
 
   /* one fund */
@@ -70,6 +79,17 @@
   }
   .fd-value { font-size: var(--nx-t-xl); font-weight: 600; color: var(--nx-ink); span { font-size: var(--nx-t-md); font-weight: 400; color: var(--nx-ink-3); } }
   .fd-typical { display: block; color: var(--nx-ink-3); }
+
+  /* how it was to hold it, your own SIP, and what to settle first */
+  .fh h3 { margin: var(--nx-6) 0 var(--nx-2); font-size: var(--nx-t-md); font-weight: 600; }
+  .fh small, .cmp td small { display: block; font-size: var(--nx-t-xs); font-weight: 400; color: var(--nx-ink-3); }
+  .fh-pick { display: flex; flex-wrap: wrap; gap: var(--nx-3) var(--nx-5); }
+  .fh-lead { margin: var(--nx-4) 0; font-size: var(--nx-t-lg); line-height: 1.45; max-width: 68ch; color: var(--nx-ink-2); text-wrap: pretty; strong { color: var(--nx-ink); font-weight: 600; } }
+  .fh-points { display: grid; gap: var(--nx-2); margin: var(--nx-4) 0 var(--nx-3); padding-left: var(--nx-5); list-style: disc; max-width: 72ch; color: var(--nx-ink-2); li::marker { color: var(--nx-ink-3); } strong { color: var(--nx-ink); font-weight: 600; } }
+  .fh-points:empty { display: none; }
+  .fh-mine { display: grid; grid-template-columns: repeat(2, minmax(0, 260px)); gap: var(--nx-4); margin-top: var(--nx-4); }
+  .fb { display: grid; gap: var(--nx-4); dt { font-weight: 600; } dd { margin-top: 2px; font-size: var(--nx-t-sm); line-height: 1.5; color: var(--nx-ink-2); overflow-wrap: anywhere; } ul { margin: var(--nx-1) 0 var(--nx-2); padding-left: var(--nx-5); list-style: disc; } }
+  .fs-fair { max-width: 72ch; margin-bottom: var(--nx-3); color: var(--nx-ink-2); text-wrap: pretty; }
   .fd-checks { li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--nx-2); padding: var(--nx-1) 0; font-size: var(--nx-t-sm); color: var(--nx-ink-2); } strong { font-weight: 600; font-size: var(--nx-t-md); color: var(--nx-ink); } + .nx-note { margin: var(--nx-1) 0; } }
   .fd-mark { margin-top: 2px; color: var(--nx-brass); &[data-ok="false"] { color: var(--nx-alert); } }
 
@@ -89,6 +109,7 @@
       .nx-btn { max-width: 560px; margin: 0 auto; display: flex; }
     }
     .fp-two { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--nx-2); .nx-btn { width: 100%; padding-inline: var(--nx-3); } }
+    .fp-tray { bottom: calc(var(--nx-tabbar) + var(--nx-2) + env(safe-area-inset-bottom)); }
     .nx:has(.fp-bar) .nx-toasts { bottom: calc(var(--nx-tabbar) + 76px + env(safe-area-inset-bottom)); }
     .nx-main:has(.fp-bar) { padding-bottom: calc(var(--nx-10) + 60px); }
   }
@@ -100,6 +121,8 @@
     .fp-kind { padding: var(--nx-3) var(--nx-4); align-items: center; }
     .fd-measures { grid-template-columns: minmax(0, 1fr); }
     .fd-measure + .fd-measure { padding-top: var(--nx-5); border-top: 1px solid var(--nx-line); }
+    .fh-mine { grid-template-columns: minmax(0, 1fr); } .fh-lead { font-size: var(--nx-t-md); }
+    .fh .nx-table-cards tr, .fs-table .nx-table-cards tr { grid-template-columns: minmax(0, 1fr); }
     .fp-tools { align-items: flex-start; flex-direction: column-reverse; .nx-field { width: 100%; } .nx-input { flex: 1; min-width: 0; } }
   }
 }

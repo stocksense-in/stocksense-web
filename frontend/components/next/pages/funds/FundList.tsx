@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import type { ReactNode, RefObject } from 'react';
 import {
-  fmtAge, type FundCategories, type FundList as Funds, type FundSummary, isTracker, medianOf, openQuery, type OpenView, orderOf, PAGE_SIZE, pages, pct,
+  fmtAge, type FundCategories, type FundList as Funds, type FundSummary, isTracker, MAX_SIDES, medianOf, openQuery, type OpenView, orderOf, PAGE_SIZE, pages, pct,
   type Sort, sortBy,
 } from '@/lib/mf';
-import { Badge } from '../../ui/Badge';
+import { Badge, Chip } from '../../ui/Badge';
 import { Button, IconButton } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Select } from '../../ui/Field';
@@ -24,12 +24,17 @@ const figure = (f: FundSummary, s: Sort): ReactNode => {
   return s === 'age_years' ? fmtAge(got) : minus(pct(got, s === 'max_drawdown' || s === 'rolling_3y_beat_pct' ? 0 : 1));
 };
 
+/** A fund that opened after the crash of 2020 hasn't been tested by one, so its small worst fall says when it starts. */
+const since = (f: FundSummary, s: Sort) => (s === 'max_drawdown' && f.max_drawdown != null && f.history_from > '2020-02-29'
+  ? <small className="fp-since">since {new Date(`${f.history_from}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })}</small> : null);
+
 const HEADS: Partial<Record<Sort, string>> = { rolling_3y_beat_pct: 'Beat similar', return_3y: '3 years, a year', return_5y: '5 years, a year', return_1y: 'Past year' };
 const head = (s: Sort) => HEADS[s] ?? SORT_NAMES[s];
 
-export function FundList({ view, result, loading, cats, pinned, countRef, go, retry, onOpen, clear }: {
+export function FundList({ view, result, loading, cats, pinned, countRef, go, retry, onOpen, clear, chosen, onChoose }: {
   view: OpenView; result: Loaded<Funds>; loading: boolean; cats: Loaded<FundCategories>; pinned: Loaded<FundSummary>; countRef: RefObject<HTMLParagraphElement | null>;
   go: (v: OpenView, how: 'push' | 'replace') => void; retry: () => void; onOpen: () => void; clear: () => void;
+  chosen: number[]; onChoose: (f: FundSummary) => void;
 }) {
   const slow = useSlow(loading);
   const trackers = !!view.category && isTracker(view);
@@ -42,6 +47,8 @@ export function FundList({ view, result, loading, cats, pinned, countRef, go, re
   const category = cats?.categories.find(c => c.category === view.category);
   // Trackers of one index are compared with each other; they fit on one page, so the middle comes from it.
   const typical = view.q ? null : view.tracks ? (result && total === result.funds.length ? medianOf(result.funds) : null) : trackers ? null : category?.median;
+
+  const tested = view.q || trackers ? null : category?.fall_through_2020;
 
   const base: Sort[] = trackers ? ['return_3y', 'return_5y', 'max_drawdown'] : ['rolling_3y_beat_pct', 'return_3y', 'max_drawdown'];
   const extra = view.sort !== 'name' && !base.includes(view.sort) ? [view.sort] : [];
@@ -58,16 +65,21 @@ export function FundList({ view, result, loading, cats, pinned, countRef, go, re
       {pin ? <Badge tone="brass">You were looking at this</Badge> : null}
     </>
   );
+  const pick = (f: FundSummary) => {
+    const on = chosen.includes(f.code);
+    return <Chip icon={on ? 'check' : 'plus'} pressed={on} aria-label={`Compare ${f.name}`} disabled={!on && chosen.length >= MAX_SIDES} onClick={() => onChoose(f)}>Compare</Chip>;
+  };
   const row = (f: FundSummary, pin?: boolean) => (
     <li key={f.code} data-pin={pin || undefined} className="fp-row">
-      <div>{name(f, pin)}</div>
-      <dl style={{ gridTemplateColumns: `repeat(${phone.length}, minmax(0, 1fr))` }}>{phone.map(s => <div key={s}><dt>{head(s)}</dt><dd className="nx-num">{figure(f, s)}</dd></div>)}</dl>
+      <div className="fp-rowhead"><div>{name(f, pin)}</div>{pin ? null : pick(f)}</div>
+      <dl style={{ gridTemplateColumns: `repeat(${phone.length}, minmax(0, 1fr))` }}>{phone.map(s => <div key={s}><dt>{head(s)}</dt><dd className="nx-num">{figure(f, s)}{since(f, s)}</dd></div>)}</dl>
     </li>
   );
   const line = (f: FundSummary, pin?: boolean) => (
     <tr key={f.code} data-current={pin || undefined} data-link>
       <td>{name(f, pin)}</td>
-      {wide.map(s => <td key={s} className="nx-td-num">{figure(f, s)}</td>)}
+      {wide.map(s => <td key={s} className="nx-td-num">{figure(f, s)}{since(f, s)}</td>)}
+      <td className="fp-pick">{pin ? null : pick(f)}</td>
     </tr>
   );
 
@@ -75,7 +87,8 @@ export function FundList({ view, result, loading, cats, pinned, countRef, go, re
     <Card>
       {typical?.return_3y != null ? (
         <p className="fp-typicalfund">
-          The typical fund here: <strong>{minus(pct(typical.return_3y))} a year</strong> over 3 years{typical.max_drawdown != null && typical.max_drawdown < -0.5 ? <>, worst fall <strong>{minus(pct(typical.max_drawdown, 0))}</strong></> : null}.
+          The typical fund here: <strong>{minus(pct(typical.return_3y))} a year</strong> over 3 years{tested != null && tested < -0.5 ? <>. Those already open in the crash of 2020 fell <strong>{minus(pct(tested, 0))}</strong> at worst</>
+            : typical.max_drawdown != null && typical.max_drawdown < -0.5 ? <>, worst fall <strong>{minus(pct(typical.max_drawdown, 0))}</strong></> : null}.
           <InfoTip term="Typical fund">The middle one: half the funds here did better and half did worse. Compare a fund with this, not with funds of another kind.</InfoTip>
         </p>
       ) : null}
@@ -90,7 +103,7 @@ export function FundList({ view, result, loading, cats, pinned, countRef, go, re
         : result === undefined ? <><SkeletonRows rows={8} what="funds" />{slow ? <p className="nx-note">Still loading…</p> : null}</>
         : !result.funds.length ? (
           total ? <EmptyState title="This page is past the end" actions={<Button size="sm" onClick={() => go({ ...view, page: 1 }, 'replace')}>Back to page 1</Button>} />
-            : view.q ? <EmptyState icon="search" title={`No fund matches “${view.q}”`} actions={<Button size="sm" onClick={clear}>Clear search</Button>}>Try part of the fund company’s name, such as “parag”.</EmptyState>
+            : view.q ? <EmptyState icon="search" title={`No fund matches “${view.q}”`} actions={<Button size="sm" onClick={clear}>Clear search</Button>}>Try the fund company’s name alone, such as “hdfc”, or the ISIN from your statement. Funds get renamed: many that were called Bluechip or Top 100 are now called Large Cap.</EmptyState>
             : <EmptyState title="No funds of this kind" actions={<Button size="sm" onClick={clear}>See every kind</Button>}>It may have been renamed. Direct plans that are still open are listed by SEBI’s category names.</EmptyState>
         ) : (
           <div className="fp-results" aria-busy={loading}>
@@ -105,6 +118,7 @@ export function FundList({ view, result, loading, cats, pinned, countRef, go, re
                       {s === 'rolling_3y_beat_pct' ? <InfoTip term="Beat similar funds">{BEAT_MEANS}</InfoTip> : s === 'max_drawdown' ? <InfoTip term="Worst fall">{FALL_MEANS}</InfoTip> : null}
                     </th>
                   ))}
+                  <th scope="col"><span className="nx-sr">Compare</span></th>
                 </tr>
               </thead>
               <tbody>{pinned ? line(pinned, true) : null}{funds.map(f => line(f))}</tbody>

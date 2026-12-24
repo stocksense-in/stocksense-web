@@ -11,6 +11,7 @@ import { Card, SectionHeader } from '../../ui/Card';
 import { Disclosure } from '../../ui/Disclosure';
 import { Icon } from '../../ui/Icon';
 import { EmptyState, ErrorState, SkeletonRows } from '../../ui/State';
+import { LessonLink } from '../course/LessonLink';
 import { KIND_NAMES, type Loaded } from './shared';
 
 const FIRST = 4;
@@ -29,6 +30,19 @@ export function Start({ cats, retry }: { cats: Loaded<FundCategories>; retry: ()
   const count = cats?.categories.length;
   return (
     <>
+      <Card className="fp-new">
+        <Disclosure summary="New to mutual funds? Start here">
+          <p>A mutual fund pools money from many people and invests it in shares, bonds or gold. You own units of it, and the value of a unit goes up or down every working day. You can lose money, and nobody can promise a return.</p>
+          <ol>
+            <li><strong>When will you need the money?</strong> That decides the kind of fund. Money for the next three years doesn’t belong in shares.</li>
+            <li><strong>Choose a kind below,</strong> then see how the funds in it differ. An index fund copies a list of companies. In the others a manager chooses.</li>
+            <li><strong>Open one and look at its bad times first:</strong> its worst fall, and its worst start. Ask if you could have waited.</li>
+          </ol>
+          <LessonLink id="choosing-fund" ask="Want to go slower?" />
+        </Disclosure>
+        <p className="nx-note">Told to buy a certain fund, or have one already? Search for it above by the name on your app or statement, or by its ISIN.</p>
+      </Card>
+
       <section aria-labelledby="fp-need">
         <h2 id="fp-need" className="fp-h2">What do you need it for?</h2>
         <ul className="fp-kinds">

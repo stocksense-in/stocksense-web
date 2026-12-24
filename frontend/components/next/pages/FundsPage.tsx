@@ -6,11 +6,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import {
-  categoryNote, EMPTY_VIEW, fmtDate, type FundCategories, type FundDetail, type FundList as Funds, type FundSummary, isList, kindOf, listQuery, MAX_Q,
+  categoryNote, EMPTY_VIEW, fmtDate, type FundCategories, type FundDetail, type FundList as Funds, type FundSummary, isList, kindOf, listQuery, MAX_Q, MAX_SIDES,
   openQuery, openView, type OpenView,
 } from '@/lib/mf';
 import { PageHeader } from '../shell/Shell';
-import { Button, IconButton } from '../ui/Button';
+import { Button, ButtonLink, IconButton } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Field';
 import { Icon } from '../ui/Icon';
@@ -19,6 +19,7 @@ import { toast } from '../ui/Toast';
 import { FundList } from './funds/FundList';
 import { FundView } from './funds/FundView';
 import { KIND_NAMES, type Loaded, useSlow } from './funds/shared';
+import { type Got, Sides } from './funds/Sides';
 import { KindView, Start } from './funds/Start';
 import './funds.css';
 
@@ -68,13 +69,14 @@ export function FundsPage() {
 
   // The open fund, or the one pinned on top of the list it is compared in. Kept, so going back finds the pinned one in place.
   const wanted = view.code ?? view.with;
-  const [loaded, setLoaded] = useState<Record<number, FundDetail | 'unknown' | null>>({});
+  const wants = (view.compare ?? (wanted ? [wanted] : [])).join(',');
+  const [loaded, setLoaded] = useState<Record<number, Exclude<Got, undefined>>>({});
   useEffect(() => {
-    if (!wanted) return;
+    if (!wants) return;
     const ctl = new AbortController();
-    loadFund(wanted, ctl.signal).then(data => { if (!ctl.signal.aborted) setLoaded(all => ({ ...all, [wanted]: data })); });
+    for (const code of wants.split(',').map(Number)) loadFund(code, ctl.signal).then(data => { if (!ctl.signal.aborted) setLoaded(all => ({ ...all, [code]: data })); });
     return () => ctl.abort();
-  }, [wanted, attempt]);
+  }, [wants, attempt]);
   const got = wanted ? loaded[wanted] : undefined;
   const fund = got && got !== 'unknown' ? got : null;
 
@@ -125,6 +127,22 @@ export function FundsPage() {
     if (before && now && before.category === now.category && before.q === now.q && before.tracks === now.tracks) countRef.current?.focus();
   }, [lkey]);
 
+  // Funds ticked in the lists, to see side by side. Kept while moving between lists; the pinned one is ticked already.
+  const [ticked, setTicked] = useState<number[]>([]);
+  const chosen = view.with && !ticked.includes(view.with) ? [view.with, ...ticked].slice(0, MAX_SIDES) : ticked;
+  const choose = (f: FundSummary) => setTicked(chosen.includes(f.code) ? chosen.filter(c => c !== f.code) : [...chosen, f.code]);
+
+  if (view.compare) {
+    return (
+      <>
+        <Back href={at(EMPTY_VIEW)} label="Funds" />
+        <PageHeader title="Funds side by side" sub="Two or three funds over the same dates: what each did, how far each fell, and whether they moved together."
+          action={view.compare.length > 1 ? <IconButton icon="share" label="Share this comparison" onClick={() => share('Funds side by side')} /> : undefined} />
+        <Sides codes={view.compare} got={loaded} retry={() => { setLoaded({}); retry(); }} go={codes => { setTicked(codes); go({ ...EMPTY_VIEW, compare: codes }, 'push'); }} />
+      </>
+    );
+  }
+
   // ── one fund ──
   const known: FundSummary | undefined = fund ?? result?.data?.funds.find(f => f.code === view.code);
   if (view.code) {
@@ -169,16 +187,24 @@ export function FundsPage() {
       <PageHeader title={title} sub={sub} action={list ? <IconButton icon="share" label="Share this list" onClick={() => share(title)} /> : undefined} />
       <div className="nx-stack fp">
         <div className="fp-search">
-          <Input label="Search a fund or company" hideLabel type="search" icon="search" placeholder="Search a fund or company" maxLength={MAX_Q} value={draft}
+          <Input label="Search a fund or company" hideLabel type="search" icon="search" placeholder="Fund, company or ISIN" maxLength={MAX_Q} value={draft}
             onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') search(draft); }}
             end={draft ? <IconButton icon="close" label="Clear search" onClick={() => { setDraft(''); search(''); }} /> : undefined} />
         </div>
         {list ? (
           <FundList view={view} result={rows} loading={listing} cats={cats}
             pinned={view.with ? fund : null} countRef={countRef} go={go} retry={() => { setResult(null); retry(); }} clear={() => { setDraft(''); go(EMPTY_VIEW, 'push'); }}
+            chosen={chosen} onChoose={choose}
             onOpen={() => { left.current = { key: lkey, y: window.scrollY }; }} />
         ) : view.kind ? <KindView kind={view.kind} cats={cats} retry={() => { setCats(undefined); retry(); }} />
           : <Start cats={cats} retry={() => { setCats(undefined); retry(); }} />}
+        {list && ticked.length ? (
+          <div className="fp-tray" role="region" aria-label="Funds to compare">
+            <p role="status">{chosen.length === 1 ? '1 fund chosen. Add one or two more.' : `${chosen.length} funds chosen`}</p>
+            <Button size="sm" variant="quiet" onClick={() => setTicked([])}>Clear</Button>
+            {chosen.length > 1 ? <ButtonLink size="sm" variant="primary" href={at({ ...EMPTY_VIEW, compare: chosen })}>Side by side</ButtonLink> : null}
+          </div>
+        ) : null}
       </div>
     </>
   );
