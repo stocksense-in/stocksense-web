@@ -70,7 +70,7 @@ function reasonPoint(basis: Basis, n: BuyNote | null, lateDays: number): Point {
   const yes = stands.filter(s => s === 'yes').length;
   switch (basis) {
     case 'true': return { ok: true, text: yes === 1 ? 'You had a reason about the company, and the figures that day backed it.' : `You had ${small(yes)} reasons about the company, and the figures that day backed them.` };
-    case 'part': return { ok: false, text: `The figures that day backed ${small(yes)} of your reasons, but not ${small(stands.filter(s => s === 'no').length)}.` };
+    case 'part': return { ok: false, text: `The figures that day backed ${small(yes)} of your reasons, but not ${stands.filter(s => s === 'no').length === 1 ? 'another' : `${small(stands.filter(s => s === 'no').length)} others`}.` };
     case 'untrue': return { ok: false, text: `The figures that day didn’t back your ${stands.length === 1 ? 'reason' : 'reasons'}.` };
     case 'tip': return { ok: false, text: 'You bought it because someone told you about it. That isn’t about the company, so there was nothing to check.' };
     case 'rising': return { ok: false, text: 'You bought it because it had been going up. That is about its buyers, not the company, so there was nothing to check.' };
@@ -173,7 +173,7 @@ export function lookBack({ note: n, lateDays, spell, startCash, stood, sale }: L
   const basis = basisOf(n, lateDays), out = outcomeOf(spell, !!sale), changed = sale ? 0 : count(stood, 'changed');
   const ends = !!n && (n.sellIf.length > 0 || !!n.sellWords), share = startCash > 0 ? spell.cost / startCash * 100 : 0, big = share > BIG;
   const decision: Point[] = [reasonPoint(basis, n, lateDays)];
-  if (n) decision.push(ends ? { ok: true, text: 'You wrote down what would make you sell.' } : { ok: false, text: 'You didn’t write down what would make you sell.' });
+  if (n) decision.push(ends && n.sellAt ? { ok: null, text: 'You added what would make you sell later on, so it wasn’t part of the decision to buy.' } : ends ? { ok: true, text: 'You wrote down what would make you sell.' } : { ok: false, text: 'You didn’t write down what would make you sell.' });
   decision.push(big ? { ok: false, text: `You put about ${num(share, 0)}% of your starting money in this one company. A bad surprise there would hurt.` }
     : { ok: true, text: `You put ${share < 1 ? 'under 1' : `about ${num(share, 0)}`}% of your starting money in it, so being wrong would cost little.` });
   const span = spanOf(spell.from, spell.to);

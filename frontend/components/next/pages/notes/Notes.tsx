@@ -8,7 +8,7 @@ import { lessonById, lessonQuery } from '@/lib/course';
 import { fmtDate } from '@/lib/mf';
 import { pageHref } from '@/lib/nav';
 import {
-  due, DUE_TEXT, EMPTY_NOTE, honestLine, lookedAgain, makeNote, MAX_WORDS, notSo, offered, reasonWords, review, saleOptions, SELL_IF, writtenWhen,
+  addSellIf, due, DUE_TEXT, EMPTY_NOTE, honestLine, lookedAgain, makeNote, MAX_WORDS, notSo, offered, reasonWords, review, saleOptions, SELL_IF, writtenWhen,
   type BuyNote, type LineState, type NoteDraft, type Reading, type ReasonId, type SaleWhy, type SellId,
 } from '@/lib/notes';
 import type { MetricKey } from '@/lib/types';
@@ -145,6 +145,8 @@ export function HoldingNote({ symbol, note, reading, gainPct, boughtOn, onRetry,
 }) {
   const [draft, setDraft] = useState<NoteDraft | null>(null);
   const [removing, setRemoving] = useState(false);
+  const [ends, setEnds] = useState<NoteDraft | null>(null); // what would make them sell, being added
+  const id = useId();
   if (!note || draft) {
     const d = draft ?? EMPTY_NOTE;
     const ready = reading === undefined ? null : makeNote(d, reading?.facts ?? null, new Date()); // its figures are part of it, so it waits for them
@@ -166,6 +168,13 @@ export function HoldingNote({ symbol, note, reading, gainPct, boughtOn, onRetry,
       <p className="nx-note">Written on {fmtDate(note.at.slice(0, 10))}{boughtOn ? `, ${writtenWhen(note, boughtOn)}` : ''}.</p>
       {/* With a look back below, the price is said there, beside the market. */}
       <NoteReview symbol={symbol} note={note} reading={reading} gainPct={look ? null : gainPct} onRetry={onRetry} />
+      {note.sellIf.length || note.sellWords ? null : ends ? (
+        <div className="nx-stack">
+          <SellIf id={id} draft={ends} onChange={setEnds} />
+          <TextArea label="Anything else that would make you sell" value={ends.sellWords} maxLength={MAX_WORDS} onChange={e => setEnds({ ...ends, sellWords: e.target.value })} />
+          <div className="nx-row nx-wrap"><Button variant="primary" size="sm" disabled={!addSellIf(note, ends, new Date())} onClick={() => { onSave(addSellIf(note, ends, new Date()), 'Added to your note'); setEnds(null); }}>Add to my note</Button><Button size="sm" onClick={() => setEnds(null)}>Not now</Button></div>
+        </div>
+      ) : <div><Button size="sm" onClick={() => setEnds(EMPTY_NOTE)}>Add what would make me sell</Button></div>}
       {look}
       {why ? (
         <div className="nt-due" role="status">

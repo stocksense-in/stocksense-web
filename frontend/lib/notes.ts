@@ -46,6 +46,7 @@ export interface BuyNote {
   words?: string;
   sellIf: SellId[];
   sellWords?: string;
+  sellAt?: string;             // when the two above were added, if that was after the reasons
   then: Facts | null;          // null when the figures didn't load that day
   looked?: { at: string; quarter: string | null }; // the last time it was read again
 }
@@ -110,7 +111,7 @@ export function readNote(x: unknown): BuyNote | null {
   if (!isObject(x) || x.v !== 1 || !isDay(x.at)) return null;
   const own = words(x.words), sell = words(x.sellWords), looked = isObject(x.looked) && isDay(x.looked.at) ? { at: x.looked.at, quarter: isDay(x.looked.quarter) ? x.looked.quarter : null } : null;
   const n: BuyNote = { v: 1, at: x.at, reasons: known(x.reasons, REASONS), sellIf: known(x.sellIf, SELL_IF), then: readFacts(x.then),
-    ...(own && { words: own }), ...(sell && { sellWords: sell }), ...(looked && { looked }) };
+    ...(own && { words: own }), ...(sell && { sellWords: sell }), ...(isDay(x.sellAt) && { sellAt: x.sellAt }), ...(looked && { looked }) };
   return n.reasons.length || n.words || n.sellIf.length || n.sellWords ? n : null;
 }
 
@@ -119,6 +120,10 @@ export const EMPTY_NOTE: NoteDraft = { reasons: [], words: '', sellIf: [], sellW
 
 /** The note to save with these figures, or null when nothing was chosen or written. */
 export const makeNote = (d: NoteDraft, then: Facts | null, now: Date): BuyNote | null => readNote({ v: 1, at: now.toISOString(), ...d, then });
+
+/** What would make them sell, added to a note that has none. The reasons and the figures beside them stay as they were. */
+export const addSellIf = (n: BuyNote, d: Pick<NoteDraft, 'sellIf' | 'sellWords'>, now: Date): BuyNote | null =>
+  d.sellIf.length || d.sellWords.trim() ? readNote({ ...n, sellIf: d.sellIf, sellWords: d.sellWords, sellAt: now.toISOString() }) : null;
 
 export const lookedAgain = (n: BuyNote, quarter: string | null, now: Date): BuyNote =>
   ({ ...n, looked: { at: now.toISOString(), quarter: quarter ?? n.looked?.quarter ?? n.then?.quarter ?? null } });
