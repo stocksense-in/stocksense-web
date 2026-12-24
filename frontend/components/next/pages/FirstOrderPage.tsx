@@ -1,6 +1,7 @@
 'use client';
 // "Your first real order": one order on a broker's screen, rehearsed from choosing a company to the contract note.
 // The order book, the day and the words are in lib/firstOrder.ts; what is saved, in lib/firstOrderStore.ts.
+import { useEffect } from 'react';
 import { move, start, type Game, type Saved } from '@/lib/firstOrder';
 import { useFirstOrder } from '@/lib/firstOrderStore';
 import { PageHeader } from '../shell/Shell';
@@ -23,6 +24,9 @@ export function FirstOrderPage() {
   const [saved, update] = useFirstOrder();
   const game = saved?.now ?? null;
   const at = stepOf(game);
+  // A link to the list for real money (#before-real) arrives before the list is on the page.
+  const loaded = saved !== null;
+  useEffect(() => { if (loaded && window.location.hash === '#before-real') document.getElementById('before-real')?.scrollIntoView(); }, [loaded]);
   // Each step starts at its top, for the eye and for screen readers.
   const go = (change: (s: Saved) => Saved) => { update(change); window.scrollTo({ top: 0 }); focusOn('order-at'); };
   const again = () => go(s => ({ ...s, now: null }));

@@ -5,6 +5,8 @@ import { useSavingWorks } from '@/lib/browserStorage';
 import { BAND, BOOKS, GAP, inr, MAX_AMOUNT, MIN_AMOUNT, PATH, SCENES, SHOWN, type Game, type Scene } from '@/lib/firstOrder';
 import { FIRST_ORDER, STARTERS } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
+import { amountGiven } from '@/lib/profile';
+import { useProfile } from '@/lib/profileStore';
 import { useWatchlist } from '@/lib/watchlist';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
@@ -32,7 +34,10 @@ export function Setup({ onStart }: { onStart: (g: Pick<Game, 'symbol' | 'name' |
   const [attempt, setAttempt] = useState(0);
   const [picked, setPicked] = useState<StockOut | null>(null);
   const [searching, setSearching] = useState(false);
-  const [amount, setAmount] = useState<number | null>(FIRST_ORDER);
+  const { profile } = useProfile();
+  const [typed, setAmount] = useState<number | null | undefined>(undefined);
+  // The usual first order, or what they have when that is less.
+  const amount = typed !== undefined ? typed : profile && amountGiven(profile) ? Math.max(MIN_AMOUNT, Math.min(FIRST_ORDER, Math.floor(profile.capital))) : FIRST_ORDER;
   const [scene, setScene] = useState<Scene>('busy');
   const [tried, setTried] = useState(false);
   useEffect(() => {
