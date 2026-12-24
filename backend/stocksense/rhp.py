@@ -469,7 +469,6 @@ def scan_pages(pages: list[str]) -> ScanResult:
 def pdf_pages(data: bytes) -> list[str]:
     """Text of each page. Raises ScanError with a user-facing message when the PDF can't be read."""
     from pypdf import PdfReader
-    from pypdf.errors import PdfReadError
 
     if not data.startswith(b"%PDF-"):
         raise ScanError("That isn't a PDF. Upload the prospectus as a .pdf file.")
@@ -478,7 +477,9 @@ def pdf_pages(data: bytes) -> list[str]:
         if reader.is_encrypted:
             raise ScanError("This PDF is password-protected. Use the public version from the SEBI or exchange website.")
         pages = [page.extract_text() or "" for page in reader.pages]
-    except PdfReadError as exc:
+    except ScanError:
+        raise
+    except Exception as exc:  # noqa: BLE001 — a damaged file fails in many ways; none is the visitor's to read
         raise ScanError("Couldn't read this PDF. It may be damaged.") from exc
     if sum(len(p.strip()) for p in pages) < 200:
         raise ScanError("No text found. This PDF looks scanned; use the text PDF from the SEBI or exchange website.")
