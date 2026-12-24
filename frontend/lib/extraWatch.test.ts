@@ -43,7 +43,7 @@ test('NSE’s daily figure for the price band wins over the stage’s usual one'
 });
 
 test('NSE’s name comes with the stage and since when', () => {
-  assert.deepEqual(on('esm', 1).names, ['Enhanced Surveillance Measure (ESM), stage 1, since 5 October 2026']);
+  assert.deepEqual(on('esm', 1).names, ['Enhanced Surveillance Measure (ESM), now at stage 1, on the list since 5 October 2026']);
   assert.match(watchWords(w({ lists: [{ list: 'gsm', stage: 0, since: '2026-04-01', at_least: true }] }))!.names[0], /since 1 April 2026 or earlier/);
 });
 

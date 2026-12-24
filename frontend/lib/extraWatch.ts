@@ -25,7 +25,7 @@ export interface WatchWords {
   why: string[];
   /** What changes for someone buying or selling, the heaviest first. */
   means: string[];
-  /** NSE's names for it, with the stage and since when. */
+  /** NSE's names for it, with today's stage and since when the share is on that list (at any stage). */
   names: string[];
   /** The most important line of `means`, for a sheet. */
   short: string;
@@ -110,7 +110,7 @@ export function watchWords(w: Watch | null | undefined): WatchWords | null {
   const why = w.lists.map(l => RULES[l.list]?.why).filter(Boolean);
   if (w.series === 'BZ') why.push(BZ);
   else if (w.series === 'BE' && !w.lists.length) why.push(BE);
-  const names = w.lists.map(l => `${RULES[l.list]?.name ?? l.list}, stage ${l.stage}, ${l.at_least ? `since ${watchDay(l.since)} or earlier` : `since ${watchDay(l.since)}`}`);
+  const names = w.lists.map(l => `${RULES[l.list]?.name ?? l.list}, now at stage ${l.stage}, on the list since ${watchDay(l.since)}${l.at_least ? ' or earlier' : ''}`);
 
   const [tag, head] = stopped ? ['Suspended', 'Trading in this share is suspended']
     : n?.kind === 'suspension' ? ['To be suspended', 'NSE plans to stop trading in this share']
