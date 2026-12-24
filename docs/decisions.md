@@ -487,3 +487,21 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** the checklist and Compare still hold the same lines as numbers of their own, since tested files don't import each other. A test fails if the checklist's or a profile's move. The classic look
   keeps its fund picks and its "Large cap" labels.
 - **Undo:** the question is in `SaveDialog` (`InvestPage.tsx`), the minimums in `picksFor` (`frontend/lib/funds.ts`).
+
+### 46. A fund is shown by all its past stretches, beside an average that counts the funds that closed
+- **Three people tried the page first.** A newcomer found no word on what a fund is. Someone told to buy "Parag Parikh Flexi Cap Fund Direct Growth" searched for that and got nothing. Someone with a SIP had
+  nowhere to ask whether it is doing well. All three saw a "typical" worst fall that was too mild.
+- **Closed funds were missing, although the code said they counted.** AMFI leaves the plan blank once a scheme closes or merges, so asking for direct growth plans kept the survivors. A closed fund's
+  direct growth plan is the one whose value grew most over the same dates. Tried on 1,621 open funds, where the answer is known, that is within 0.02 points a year for 1,618. It finds 205 closed funds.
+- **What moved:** "beat similar funds" by 3 points or more for 135 of 1,107 funds. Of the planner's eleven lists, one swaps a fund (Banking and PSU) and two change order (mid and small cap).
+- **The average fund:** money spread evenly over every fund of a kind, closed ones until they closed, from July 2018. Funds that closed earlier have no category on file, so an older average would
+  be of survivors again. Index funds and funds of funds mix too much for one, so trackers are compared with others of the same index.
+- **Worst falls are compared over the same weeks.** The middle small cap fund showed a 27% fall, because half of them opened after 2020. Those that were open fell 41%. A fund opened since says so beside its figure.
+- **On a fund's page:** every past 1, 3, 5 or 7 years, all at once or monthly, with the worst start first; your own SIP beside the same payments in the average and in NIFTY 50 index funds; and what to settle
+  before buying, with what we don't have (yearly cost, holdings, exit load, risk label, manager) and where it is published.
+- **Side by side:** two or three funds over the dates they share. No winner, as in decision 18. How closely their values moved together stands in for holdings, and the page says so.
+- **Other options:** the latest return beside the category's, which is one starting date's luck; the middle fund's return for every stretch, which leaves out any fund that closed inside it and can't follow a
+  SIP; or guessing at holdings and costs.
+- **Limits:** week-end values, so a fall inside a week isn't seen. Ten years hold two separate stretches of five and one deep crash, and the page says that. A merged fund's money goes to the average, not to the
+  fund it joined. A closed fund whose plans can't be told apart (about 50) stays out. The classic look gets the corrected figures but none of the new parts.
+- **Undo:** `load_closed` in `backend/stocksense/mf.py` and `mf_peers.py` for the figures; `funds/Held.tsx`, `Sides.tsx` and `BeforeYouBuy.tsx` for the page.

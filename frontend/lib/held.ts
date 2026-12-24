@@ -212,7 +212,7 @@ export function readSip(s: MySip, kind: string, needs: number): string[] {
       : `It has been ${Math.abs(gap).toFixed(1)} points a year ${gap > 0 ? 'ahead of' : 'behind'} the average of ${kind}.`);
   }
   if (s.paid <= 12) out.push('Under a year of payments says almost nothing yet: most of the money has only just gone in.');
-  else if (s.paid < needs * 12) out.push(`That is ${span(s.paid)} of payments. This kind of fund needs about ${needs} years before a gap says much, either way.`);
+  else if (s.paid < needs * 12) out.push(`That is ${span(s.paid)} of payments. This kind of fund needs about ${needs} years before its record says much, either way.`);
   return out;
 }
 
@@ -286,6 +286,6 @@ export function inStep(a: number[], b: number[]): number | null {
 export function stepWords(r: number): string {
   if (r >= 0.95) return 'moved almost in step, week by week. Holding both spreads your money very little.';
   if (r >= 0.8) return 'mostly moved together. Holding both spreads your money a little.';
-  if (r >= 0.4) return 'moved together some of the time. Holding both spreads your money more.';
+  if (r >= 0.4) return 'moved together some of the time. Holding both spreads your money to some extent.';
   return 'moved mostly on their own. When one fell, the other often didn’t.';
 }
