@@ -183,6 +183,8 @@ class FinancialQuarter(BaseModel):
     net_profit: float | None = Field(description="₹ crore, owners' share")
     eps: float | None
     margin_pct: float | None
+    exceptional: float | None = Field(None, description="₹ crore the company files as exceptional, minus for a cost; only when a tenth or more of the profit before it. Inside net_profit")
+    before_exceptional: float | None = Field(None, description="₹ crore, profit before exceptional items and tax")
 
 
 class FinancialYear(BaseModel):
@@ -190,6 +192,8 @@ class FinancialYear(BaseModel):
     revenue: float | None
     net_profit: float | None
     margin_pct: float | None
+    exceptional: float | None = None
+    before_exceptional: float | None = None
 
 
 class FilingMetrics(BaseModel):

@@ -22,10 +22,12 @@ from datetime import date, datetime
 
 import httpx
 
+from .. import exceptional
 from .nse_results import BASE, HEADERS, net_revenue
 
 RUPEES_PER_CRORE = 1e7
 FILING_TYPE = "Integrated Filing- Financials"
+_HAS_ITEM = re.compile(r":ExceptionalItemsBeforeTax\s[^>]*>\s*-?0*\.?0*[1-9]")
 _NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
 
 
@@ -136,6 +138,20 @@ def excise_duty(xml: str, quarter_end: date) -> float | None:
     return round(total / RUPEES_PER_CRORE, 2) if excise_members & amounts.keys() else None
 
 
+def _exceptional(f: dict) -> float | None:
+    """₹ crore, minus for a cost, from the quarter's facts; None where the filing hasn't got the lines (banks) or they don't add up."""
+    if "ProfitBeforeExceptionalItemsAndTax" not in f:
+        return None
+    return exceptional.signed(_cr(f, "ProfitBeforeExceptionalItemsAndTax"), _cr(f, "ExceptionalItemsBeforeTax") or 0.0, _cr(f, "ProfitBeforeTax"))
+
+
+def exceptional_items(xml: str, quarter_end: date) -> float | None:
+    """The quarter's exceptional items, read on their own (stocksense/exceptional.py)."""
+    if not _HAS_ITEM.search(xml):  # most filings: no need to read the whole statement
+        return 0.0 if "ProfitBeforeExceptionalItemsAndTax" in xml else None
+    return _exceptional(facts(xml, quarter_end)[0])
+
+
 def _cr(fields: dict, *names: str) -> float | None:
     for name in names:
         if name in fields:
@@ -192,6 +208,7 @@ def normalise(filing: dict, xml: str) -> dict:
         "total_assets": _cr(b, "Assets"),
     }
     row["net_profit"] = _owners_profit(f, row["net_profit"])
+    row["exceptional_items"] = _exceptional(f)
     row["excise_duty"] = excise_duty(xml, end) if end and k == "company" else None
     row["net_revenue"] = net_revenue(row)
     return row

@@ -19,6 +19,7 @@ from datetime import date, datetime
 
 import httpx
 
+from .. import exceptional
 from .nse_ipo import _HEADERS as HEADERS
 
 BASE = "https://www.nseindia.com/api"
@@ -118,6 +119,10 @@ def normalise(filing: dict, detail: dict) -> dict:
         "paid_up_capital": _num(f, "re_pdup"),
         "face_value": _raw(f, "re_face_val"),
     }
+    item, after = _num(f, "re_excepn_items_new"), _num(f, "re_pro_loss_bef_tax")
+    # The older format has profit before interest in the field the newer one uses for profit before exceptional items
+    row["exceptional_items"] = next((v for name in ("re_pro_bef_int_n_excep", "re_pro_aft_int_bef_excep")
+                                     if (v := exceptional.signed(_num(f, name), item, after)) is not None), None)
     row["net_revenue"] = net_revenue(row)
     return row
 
