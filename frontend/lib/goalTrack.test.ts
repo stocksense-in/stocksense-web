@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import type { HoldingsState, Row } from './checkup.ts';
 import {
   addMonths, changedElsewhere, claim, course, currentKeys, enough, glide, headline, held, latest, monthsBetween, options, ownerOf, path, plannedPut, realHoldings,
-  reasons, replan, staleFor, start, sureness, today, willCost,
+  reasons, replan, setAside, staleFor, start, sureness, today, willCost,
 } from './goalTrack.ts';
 import { addGoal, emptyState, futureCost, mixRate, monthlySip, mix, parse, plan, PLANNER as P, startYears, updateGoal, type Goal, type GoalKind, type Track } from './goals.ts';
 
@@ -17,6 +17,13 @@ const goal = (kind: GoalKind, target: number, years: number, saved = 0): Goal =>
 const FROM = '2026-01-10';
 const twoYears = (lump = 0): Track => start(goal('car', 200_000, 2, lump), { from: FROM, by: '2028-01-10', cost: 224_720, lump, risk: 'moderate' }, P);
 const at = (t: Track, on: string, value: number, put: number): Track => ({ ...t, updates: [...t.updates, { on, value, put }] });
+
+test('the money a goal counts as its own', () => {
+  assert.equal(setAside(goal('car', 200_000, 2, 30_000)), 30_000);
+  const followed = { ...goal('car', 200_000, 2, 30_000), track: twoYears(30_000) };
+  assert.equal(setAside(followed), 30_000);
+  assert.equal(setAside({ ...followed, track: at(followed.track, '2026-03-10', 48_000, 45_000) }), 48_000);
+});
 
 test('days and months', () => {
   assert.equal(today(new Date('2026-12-21T18:30:00Z')), '2026-12-22'); // midnight in India

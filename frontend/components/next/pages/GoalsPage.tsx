@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { addGoal, categories, directShare, fundInOrder, INFLATION, KINDS, LOWER_BY, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, withLess, type Goal, type GoalKind, type Risk } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
-import { inShort, monthsBetween, today } from '@/lib/goalTrack';
+import { inShort, monthsBetween, setAside, today } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
 import { apportion, horizonFor, type Asset } from '@/lib/invest';
 import { PATHS } from '@/lib/nav';
@@ -26,7 +26,7 @@ import { Following } from './goals/Following';
 import { SipOutcomes } from './goals/SipOutcomes';
 import { FundSheet } from './plan/FundSheet';
 import { RiskSheet } from './plan/RiskSheet';
-import { ASSET, DoItSteps, focusOn, kindName, percent, rupees, SplitList, useSettled, useWide, YearsField, yearsText, type Part } from './plan/parts';
+import { ASSET, DoItSteps, focusOn, kindName, percent, rupees, SmallParts, SplitList, useSettled, useWide, YearsField, yearsText, type Part } from './plan/parts';
 import './goals.css';
 
 type Panel = 'add' | 'budget' | 'risk' | 'order' | null;
@@ -100,6 +100,7 @@ export function GoalsPage() {
               <p>{budget === null ? 'How much can you invest a month? ' : over ? `You said you can invest ${rupees(budget)}. ` : `Within the ${rupees(budget)} you can invest. `}
                 <button type="button" className="nx-text-link" onClick={() => setPanel('budget')}>{budget === null ? 'Add' : 'Change'}<span className="nx-sr"> what you can invest a month</span></button></p>
               {over ? <button type="button" className="pl-heed gl-over" aria-haspopup="dialog" onClick={() => setPanel('order')}><Icon name="alert" size={18} /><span>More than you can invest. <strong>See what to do first</strong></span></button> : null}
+              {goals.filter(g => setAside(g) > 0).length > 1 ? <p className="nx-note">Each goal counts its own money. If two of them hold the same rupees, lower one.</p> : null}
             </div>
             <Card pad={false} aria-label="Your goals">
               <ul className="nx-list gl-list">
@@ -236,6 +237,7 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
             <h3>{sip > 0 ? 'Where it goes each month' : 'How to split what you’ve saved'}</h3>
             {split.equity === 0 ? <p className="nx-note">{g.kind === 'emergency' ? 'An emergency fund has to be there on a bad day, so none of it goes into shares: they can fall by a third and take years to recover.' : 'You need this money soon, so none of it goes into shares: they can fall by a third and take years to recover.'}</p> : null}
             <SplitList parts={parts} onOpen={setSheet} />
+            <SmallParts parts={parts} mode={sip > 0 ? 'monthly' : 'once'} />
             {own > 0 && sip > 0 ? <p className="nx-note">Up to {percent(own)} of the shares part, about {rupees(shares * own)} a month, could go into companies you pick yourself. <Link className="nx-text-link" href={PATHS.premium}>See stocks that fit your profile</Link></p> : null}
           </div>
         ) : null}
@@ -250,7 +252,7 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
       {starting ? <StartSheet goal={g} risk={risk} onClose={() => setStarting(false)} onSave={track => { onChange({ track }); toast('Following this goal'); focusOn(`gf-${g.id}`); }} /> : null}
       <div><Button variant="quiet" size="sm" icon="close" onClick={onRemove}>Remove this goal</Button></div>
       <p className="nx-sr" role="status">{said}</p>
-      <FundSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet ? ASSET[sheet].name : ''}
+      <FundSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet ? ASSET[sheet].name : ''} shared={{ amount: parts.find(x => x.asset === sheet)?.amount ?? 0, mode: sip > 0 ? 'monthly' : 'once' }}
         parts={sheet && sheet in kindsOf ? kindsOf[sheet as keyof typeof kindsOf].map(c => ({ kind: c.name, why: c.why })) : []} />
     </div>
   );
