@@ -128,3 +128,25 @@ def test_the_screens_are_the_ones_on_the_site():
     found = re.findall(r"(\w+): \{\s*minCap: ([\d_]+), caps: \[([^\]]*)\], minScore: (\d+)", ts)
     assert {n: (int(cap), int(score)) for n, cap, _, score in found} == tr.SCREENS
     assert {n: tuple(re.findall(r"\w+", caps)) for n, _, caps, _ in found} == tr.CAPS
+
+
+def test_a_result_filed_again_counts_from_its_first_filing():
+    end = pd.Timestamp("2016-06-30")
+    results = pd.DataFrame({"symbol": ["A", "A", "B", "C"], "period_end": end, "consolidated": [False, True, False, False],
+                            "filed": pd.to_datetime(["2017-08-04", "2017-08-04", "2016-08-01", "2016-08-02"])}, index=[3, 4, 5, 6])
+    first = pd.DataFrame({"symbol": ["A", "B", "C"], "period_end": end, "consolidated": False,
+                          "first_filed": pd.to_datetime(["2016-08-06 18:42", "2016-09-01 10:00", "2016-05-01 09:00"])})
+    known = tr.first_filed(results, first)
+    # A's group figures were first filed in 2017; B's first filing isn't earlier; C's is dated before the quarter ended
+    assert [str(d.date()) for d in known] == ["2016-08-06", "2017-08-04", "2016-08-01", "2016-08-02"]
+
+
+def test_departed_companies_bring_their_results_patterns_and_a_sector(tmp_path):
+    from stocksense.lake import Lake
+    rows = pd.concat([filings("GONEBANK").assign(kind="bank"), filings("GONE"), filings("STAYS")])
+    Lake(tmp_path).write_table(rows, "financial_results")
+    (tmp_path / "raw_shareholding").mkdir()
+    (tmp_path / "raw_shareholding" / "STAYS.json").write_text("not even read", encoding="utf-8")
+    results, holdings, sectors = tr.departed(tmp_path, {"STAYS"})
+    assert set(results["symbol"]) == {"GONE", "GONEBANK"} and holdings.empty
+    assert sectors == {"GONE": "general", "GONEBANK": "bank"}

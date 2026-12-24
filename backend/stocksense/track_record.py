@@ -30,6 +30,13 @@ Measured   first the average return of each band (what an equal split earned), t
 Also run   shares with ₹1 crore a day or more; dates from June 2019, when few shares had left since; departed
            shares worth nothing; the fixed curves without the comparison with peers. None can become the headline.
 
+Rerun      `--departed <folder>` adds the results and shareholding patterns of companies that have since left the
+           exchange, fetched for this study and kept apart from the lake (fixed on 25 December 2026, before any
+           of their returns was seen). The site has no sector for them, so it comes from the kind of results they
+           file: bank, lender (nbfc), insurer (finance), and general for the rest. A quarter that was filed again
+           later counts from its first filing where the exchange's list still shows one, with the figures of the
+           last version. Departed shares that still can't be scored are the ones F2 moves around.
+
 "Helped" means all of: Strong beat Weak on average, the 95% interval is above zero, and Strong was ahead
 on at least two dates in three. The opposite is "hurt". Anything else is "no clear difference".
 
@@ -43,8 +50,10 @@ The test is fair enough to show people only if both hold:
 
 from __future__ import annotations
 
+import json
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import duckdb
 import numpy as np
@@ -311,7 +320,7 @@ def outcomes(scores: pd.DataFrame, p: Prices, years: int, broke: set[str], flagg
         end = grid.iloc[-1] - 1
         market = p.index.loc[grid.index[0]:grid.index[-1]]
         day["band"], day["rank"] = day[column].map(band), day["market_cap"].rank(ascending=False)
-        gone = [s for s in could if p.last_day[s] < last - pd.Timedelta(days=30)]
+        gone = [s for s in could if p.last_day[s] < last - pd.Timedelta(days=30) and s not in set(day["symbol"])]
         named: dict[str, list[str]] = {"all": could, "scored": list(day["symbol"]), "gone": gone}
         named |= {b: list(day.loc[day["band"] == b, "symbol"]) for b in BANDS}
         for size, lo, hi in SIZES:
@@ -366,11 +375,41 @@ def orderings(shares: pd.DataFrame, column: str = "stand_in") -> pd.Series:
 
 # ── putting it together ─────────────────────────────────────────────────────
 
-def load_inputs(lake: Lake, sectors: dict[str, str]) -> Inputs:
+SECTOR_OF_KIND = {"bank": "bank", "finance": "nbfc", "insurance": "finance"}
+
+
+def departed(folder: Path, held: set[str]) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, str]]:
+    """Results, shareholding patterns and sectors of the companies fetched for this study that the lake (`held`) lacks."""
+    from .jobs.ingest_results import DATASET
+    from .sources import nse_shareholding
+    results = Lake(folder).query(f"select * from {DATASET}")
+    results = results[~results["symbol"].isin(held)]
+    rows = [r for f in sorted((folder / "raw_shareholding").glob("*.json")) if f.stem not in held
+            for r in nse_shareholding.holdings(json.loads(f.read_text(encoding="utf-8")))]
+    holdings = pd.DataFrame(rows, columns=["symbol", "quarter_end", "submitted", "promoter_pct"]).dropna(subset=["submitted"])
+    kinds = results.sort_values("period_end").groupby("symbol")["kind"].last()
+    return results, holdings, {s: SECTOR_OF_KIND.get(k, "general") for s, k in kinds.items()}
+
+
+def first_filed(results: pd.DataFrame, first: pd.DataFrame) -> pd.Series:
+    """The day each result became known: its first filing (symbol, period_end, consolidated, first_filed) if that is earlier."""
+    known = results[["symbol", "period_end", "consolidated"]].merge(first, on=["symbol", "period_end", "consolidated"], how="left")
+    early = pd.to_datetime(known["first_filed"]).dt.normalize().set_axis(results.index)
+    return results["filed"].where(~(early < results["filed"]) | (early < results["period_end"]), early)
+
+
+def load_inputs(lake: Lake, sectors: dict[str, str], extra: Path | None = None) -> Inputs:
     results = lake.query("select * from financial_results")
+    holdings = lake.query("select symbol, quarter_end, submitted, promoter_pct from shareholding where submitted is not null")
+    if extra is not None:
+        more, patterns, named = departed(extra, set(results["symbol"]))
+        results, holdings = pd.concat([results, more], ignore_index=True), pd.concat([holdings, patterns], ignore_index=True)
+        sectors = named | sectors
     results["period_end"] = pd.to_datetime(results["period_end"])
     results["filed"] = filed_days(results)
-    holdings = lake.query("select symbol, quarter_end, submitted, promoter_pct from shareholding where submitted is not null")
+    if extra is not None:
+        first = pd.read_parquet(extra / "first_filed.parquet")
+        results["filed"] = first_filed(results, first.assign(period_end=pd.to_datetime(first["period_end"])))
     for c in ("quarter_end", "submitted"):
         holdings[c] = pd.to_datetime(holdings[c])
     f = lake.query("select * from adjustment_factors")
@@ -544,9 +583,9 @@ def tables(scores: pd.DataFrame, p: Prices, flagged: dict[pd.Timestamp, set[str]
     return "\n".join(out)
 
 
-def run(lake: Lake, sectors: dict[str, str] | None = None) -> str:
+def run(lake: Lake, sectors: dict[str, str] | None = None, extra: Path | None = None) -> str:
     p = load_prices(lake)
     last = p.total.index[-1]
     days = sorted({*dates_until(last, min(YEARS)), *(d for d in pd.date_range("2025-06-30", last, freq="6ME")), last})
-    scores = rebuild(load_inputs(lake, sectors or sectors_now()), p, days)
+    scores = rebuild(load_inputs(lake, sectors or sectors_now(), extra), p, days)
     return tables(scores, p, red_flagged(lake, days), insolvent(lake))
