@@ -45,11 +45,14 @@ export async function launch() {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, width, height });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const cdp = (m, p) => send(m, p, sessionId);
-    const tab = { cdp, console: [], failed: [], refused: [], scripts: 0, requests: 0, api: [], busy: new Map(), quietSince: Date.now() };
+    const tab = { cdp, console: [], failed: [], refused: [], trail: [], scripts: 0, requests: 0, api: [], busy: new Map(), quietSince: Date.now() };
     listeners.set(sessionId, (method, p) => {
       if (method === 'Runtime.consoleAPICalled' && (p.type === 'error' || p.type === 'warning')) tab.console.push(p.args.map(a => a.value ?? a.description ?? '').join(' ').slice(0, 300));
       if (method === 'Runtime.exceptionThrown') tab.console.push(`exception: ${p.exceptionDetails.exception?.description ?? p.exceptionDetails.text}`.slice(0, 300));
       if (method === 'Log.entryAdded' && p.entry.level !== 'verbose' && p.entry.level !== 'info') tab.console.push(`${p.entry.source}: ${p.entry.text} ${p.entry.url ?? ''}`.slice(0, 300));
+      // Where the page went and why (anchorClick, reload, ...), for whoever has to find out what happened.
+      if (/^Page\.(frameRequestedNavigation|frameNavigated|navigatedWithinDocument)$/.test(method) && !p.frame?.parentId) tab.trail.push({ at: Date.now(), what: `${method.slice(5)} ${p.reason ?? p.frame?.unreachableUrl ?? ''} ${p.url ?? p.frame?.url ?? ''}` });
+      if (method === 'Runtime.bindingCalled' && p.name === '__trail') tab.trail.push({ at: Date.now(), what: p.payload });
       if (method === 'Network.requestWillBeSent') { tab.busy.set(p.requestId, p); tab.requests++; tab.quietSince = Date.now(); }
       if (method === 'Network.responseReceived') { const r = tab.busy.get(p.requestId); if (r) { r.type = p.type; r.status = p.response.status; } if (p.response.status >= 400) tab.refused.push({ status: p.response.status, url: p.response.url }); }
       if (method === 'Network.loadingFinished' || method === 'Network.loadingFailed') {

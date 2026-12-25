@@ -74,6 +74,8 @@ async function walk(browser, journey, phase) {
   const me = person(tab, { site, api, patience: process.env.CI ? 30_000 : 15_000, note: s => { if (args.say) console.log(`  ${journey.id}: ${s}`); } });
   const faults = [];
   let timer;
+  await tab.cdp('Runtime.addBinding', { name: '__trail' });
+  await tab.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `for (const n of ['online', 'offline', 'pagehide', 'click']) addEventListener(n, e => __trail(n + (n === 'click' ? ' on ' + e.target.tagName : '') + ' at ' + location.pathname + (navigator.onLine ? '' : ', offline')), true)` });
   try {
     await Promise.race([journey[phase](me), new Promise((_, no) => { timer = setTimeout(() => no(new Error(`${me.step}: the whole journey took too long`)), LONGEST); })]);
   } catch (e) {
@@ -83,6 +85,7 @@ async function walk(browser, journey, phase) {
     const { data } = await within(10_000, tab.cdp('Page.captureScreenshot', { format: 'png' }).catch(() => ({})), {});
     if (data) writeFileSync(picture, Buffer.from(data, 'base64'));
     faults.push(`it was ${await within(10_000, me.looksLike(), 'on a page that has frozen: it answers nothing')}${data ? `\n      picture: ${picture}` : ''}`);
+    faults.push(`the last things that happened:\n      ${tab.trail.slice(-14).map(t => `${((t.at - from) / 1000).toFixed(2)} s  ${t.what}`).join('\n      ')}`);
   } finally { clearTimeout(timer); }
   faults.push(...await within(10_000, me.leaves({ apiDown: phase === 'down' }).catch(e => [`the tab closed: ${e.message}`]), []));
   if (phase === 'up') for (const [to, at] of me.links) if (!links.has(to)) links.set(to, at);

@@ -52,7 +52,7 @@ export function person(tab, { site, api, patience = 15000, note = () => {} }) {
 
   /** Tries until it works or patience runs out; `fn` gives a result, or throws what is still missing. */
   async function until(what, fn, most = patience) {
-    me.step = what; note(what);
+    me.step = what; note(what); tab.trail.push({ at: Date.now(), what: `— ${what}` });
     const end = Date.now() + most;
     for (let last; ;) {
       try { return await fn(); } catch (e) { last = e; }
