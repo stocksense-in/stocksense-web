@@ -181,7 +181,7 @@ export function CheckupPage() {
               <p>Past returns say what happened, not what will.</p>
             </Disclosure>
           </Card>
-          <div className="cu-bar"><Button variant="primary" block icon="plus" onClick={() => add()}>Add a holding</Button></div>
+          <div className="nx-footbar"><Button variant="primary" block icon="plus" onClick={() => add()}>Add a holding</Button></div>
         </div>
       )}
 
