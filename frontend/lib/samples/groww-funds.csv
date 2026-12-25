@@ -1,0 +1,15 @@
+Personal Details
+Name,Test Person
+Mobile Number,0000000000
+PAN,AAAAA0000A
+
+HOLDING SUMMARY
+Total Investments,Current Portfolio Value,Profit/Loss,Profit/Loss %,XIRR
+193000,242731.5,49731.5,25.77%,14.2%
+
+HOLDINGS AS ON 2026-12-24
+Scheme Name,AMC,Category,Sub-category,Folio No.,Source,Units,Invested Value,Current Value,Returns,XIRR
+HDFC Flexi Cap Fund Direct Growth,HDFC Mutual Fund,Equity,Flexi Cap,91100001,Groww,21.402,45000,52388.46,7388.46,13.1%
+Parag Parikh Flexi Cap Fund Direct Growth,PPFAS Mutual Fund,Equity,Flexi Cap,91100002,Groww,812.447,58000,78335.49,20335.49,13.1%
+UTI Nifty 50 Index Fund Direct Growth,UTI Mutual Fund,Equity,Large Cap,91100003,Groww,305.12,48000,54942.96,6942.96,13.1%
+SBI Small Cap Fund Regular Growth,SBI Mutual Fund,Equity,Small Cap,91100004,Groww,310.55,42000,57066.67,15066.67,13.1%

@@ -1,0 +1,15 @@
+Name,TEST PERSON
+Unique Client Code,0000000000
+
+Holdings statement for stocks as on 24-12-2026
+
+Summary
+Invested Value,"6,19,845.20"
+Closing Value,"6,87,731.50"
+Unrealised P&L,"67,886.30"
+
+Stock Name,ISIN,Quantity,Average buy price,Buy value,Closing price,Closing value,Unrealised P&L
+HDFC BANK LTD,INE040A01034,420,742.35,"3,11,787.00",859.80,"3,61,116.00","49,329.00"
+RELIANCE INDUSTRIES LTD,INE002A01018,220,"1,105.40","2,43,188.00","1,228.80","2,70,336.00","27,148.00"
+INFOSYS LIMITED,INE009A01021,25,"1,410.20","35,255.00","1,083.50","27,087.50","-8,167.50"
+MAHINDRA & MAHINDRA LTD,INE101A01026,4,"1,975.25","7,901.00","3,442.00","13,768.00","5,867.00"
