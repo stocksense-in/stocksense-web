@@ -10,7 +10,7 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Input, RupeeInput, Switch } from '../../ui/Field';
 import { ErrorState, SkeletonRows } from '../../ui/State';
-import { percent, rupees, YearsField } from '../plan/parts';
+import { rupees, YearsField } from '../plan/parts';
 import type { Owned } from './useOwned';
 
 export type Followed = Goal & { track: Track };

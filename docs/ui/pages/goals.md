@@ -36,8 +36,8 @@ You said you can invest ₹20,000.  Change
 │                                  │
 │ It will cost about ₹30,07,000    │
 │ by 2033, as prices rise. (i)     │
-│ If returns are 2% lower:         │
-│ ₹24,600 a month                  │
+│ To get there even in a bad       │
+│ stretch: ₹24,800 a month (i)     │
 │                                  │
 │ Where it goes each month         │
 │ ▓▓▓▓▓▓▓▒▒▒▒▒░                    │
@@ -61,7 +61,7 @@ A goal                                                     [ Add a goal ]
 │ ! More than you can invest │ │                                           │
 │   See what to do first ▸   │ │ ₹22,500 a month                           │
 ├────────────────────────────┤ │ Will cost about ₹30,07,000 by 2033 (i)    │
-│ Emergency fund   ₹20,400   │ │ If returns are 2% lower: ₹24,600          │
+│ Emergency fund   ₹20,400   │ │ Even in a bad stretch: ₹24,800 (i)        │
 │▌Home             ₹22,500   │ │                                           │
 │ Retirement       ₹53,000   │ │ ▓▓▓▓▓▓▓▒▒▒▒▒░                             │
 └────────────────────────────┘ │ Shares 55%  Index fund · Flexi cap · …  ▸ │
@@ -110,8 +110,8 @@ list shows the plan's amount, its year and a few words ("On course"). A goal nob
 
 Rules:
 
-- **On course** is anywhere between the plan's path at the planning rates and the same path with returns 2% a year lower, give or take
-  one monthly payment. Before 60 days it is "Too early to tell".
+- **On course** is anywhere between the plan's path at the planning rates and a bad stretch of just that length (`BAD_POINTS`, decision 57), give or take
+  one monthly payment. Payments that leave it over 5% under the path are behind whatever the market did. Before 60 days it is "Too early to tell".
 - **The path follows the planned mix.** It earns less as money moves to bonds. `plan()` counts this too, so the card, An amount and
   following a goal give the same monthly figure.
 - **A fall is never the person's mistake.** The wording for each cause is in `reasons`, with tests.
@@ -137,6 +137,16 @@ Rules:
 
 Saved with the goal as `track` in `stocksense.goals`. `shares` on an update and `looked` on the plan are optional; plans saved without them load unchanged. Goals without it load as before; a damaged one is dropped and the goal stays.
 
+### After the date of a retirement goal
+
+- **How long could it last?** What the sum pays a month in today's money over 20, 25, 30 and 35 years, as planned and in a bad stretch, all in bonds (as the plan leaves it) or part in shares. Then what
+  that says about the mix on the date. It changes nothing in the plan, and says so. Sums in `lib/spending.ts`, block in `goals/Spending.tsx`, shown in the editor and on a followed goal.
+- No product is named, and nothing is said to be the right number of years.
+
+### When the lower figure changed
+
+- Goals saved before decision 57 show a note once, with what moves for each of them; "Got it" keeps it away (`toldBad`). Nothing in a saved goal is rewritten.
+
 ## States
 
 - **Loading:** goals come from the browser, so there is no skeleton for them. Funds: three `FundRow` skeletons in the Sheet.
@@ -161,7 +171,7 @@ Saved with the goal as `track` in `stocksense.goals`. `shares` on an update and 
 | Remove | Remove "Home down payment"? **Remove goal** / **Keep it** |
 | How this works | Three short parts: *Where the numbers come from*, *Direct or regular plans*, *What isn't included* (tax and fund costs). |
 
-Rates and percentages in copy are filled from `INFLATION`, `RATES` and `LOWER_BY`, never typed in.
+Rates and percentages in copy are filled from `INFLATION`, `RATES` and `BAD_POINTS`, never typed in. What a bad stretch is, and how thin the evidence is for that length, is always `badMeans()`.
 
 ## Accessibility
 
