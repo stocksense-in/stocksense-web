@@ -74,7 +74,7 @@ function delimiter(text: string): string | null {
   let best: string | null = null, most = 0;
   for (const by of ['\t', ',', ';', '|']) {
     // "Infosys 10 1,450" has a comma, but only inside a number.
-    if (by === ',' && lines.filter(l => /(^|[^\d]),|,([^\d]|$)|"/.test(l)).length < lines.length / 2) continue;
+    if (by === ',' && lines.filter(l => l.replace(/(^|[\s₹(])\d{1,3}(,\d{2,3})*,\d{3}(?=[.\s)]|$)/g, '$1').includes(',')).length < lines.length / 2) continue;
     const widths = new Map<number, number>();
     for (const r of split(lines.join('\n'), by)) if (r.length > 1) widths.set(r.length, (widths.get(r.length) ?? 0) + 1);
     const n = Math.max(0, ...widths.values());
@@ -114,7 +114,6 @@ function byNumbers(line: string): string[] {
   return [words.join(' '), ...numbers];
 }
 
-// eslint-disable-next-line no-control-regex
 const clean = (c: string) => c.slice(0, LIMITS.cell).replace(/[\u0000-\u001f\u007f\u00a0\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 function tidy(rows: string[][]): Table {
