@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import type { StockOut } from './api';
 import { COMPANY_COMMANDS, matchLessons, matchPages, PAGE_COMMANDS, parseCommand, rankCompanies } from './commands.ts';
-import { COMPANY_TABS, companyFromParams, companyHref } from './company.ts';
+import { COMPANY_TABS, companyFromAddress, companyHref } from './company.ts';
 import { COURSES } from './course.ts';
 import { PATHS } from './nav.ts';
 
@@ -52,10 +52,11 @@ test('an exact symbol comes first', () => {
 });
 
 test('the stock address is read strictly and written back the same', () => {
-  assert.deepEqual(companyFromParams(new URLSearchParams('s=m%26m&tab=holders')), { symbol: 'M&M', tab: 'holders' });
-  assert.deepEqual(companyFromParams(new URLSearchParams('s=<b>&tab=x')), { symbol: 'INFY', tab: 'score' });
-  assert.equal(companyHref('m&m', 'holders'), '/analysis?s=M%26M&tab=holders');
-  assert.equal(companyHref('ITC'), '/analysis?s=ITC');
+  assert.deepEqual(companyFromAddress('/stocks/m%26m', new URLSearchParams('tab=holders')), { symbol: 'M&M', tab: 'holders', example: false });
+  assert.deepEqual(companyFromAddress('/stocks/%3Cb%3E', new URLSearchParams('tab=x')), { symbol: 'INFY', tab: 'score', example: true });
+  for (const path of ['/analysis', '/stocks/%', null]) assert.deepEqual(companyFromAddress(path, null), { symbol: 'INFY', tab: 'score', example: true });
+  assert.equal(companyHref('m&m', 'holders'), '/stocks/M%26M?tab=holders');
+  assert.equal(companyHref('ITC'), '/stocks/ITC');
 });
 
 test('search finds lessons of both courses by title or by what they cover', () => {

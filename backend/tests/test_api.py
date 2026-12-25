@@ -222,3 +222,21 @@ def test_a_price_carries_its_own_date_not_the_fundamentals_date():
     assert m.stock("INFY").updated_at == "2026-10-14T00:00:00"
     assert m.stock("SBIN").price_at == "2026-10-14T00:00:00"  # no quote: the price came with the fundamentals
     assert m.stock("NOPRICE").price_at is None
+
+
+def test_addresses_list_every_page_and_say_which_have_too_little(market):
+    c = TestClient(create_app(
+        market=market, headlines=lambda: [], financials=lambda: {"companies": {"TCS": {}, "GONE": {}}},
+        mutual_funds=lambda: {"funds": [{"code": 7, "name": "Old Fund", "return_3y": -1.0}, {"code": 5, "name": "New Fund", "return_3y": None}]},
+        themes=lambda: {"themes": [{"id": "railways"}]}))
+    body = c.get("/addresses").json()
+    assert len(body["companies"]) == len(ROWS)
+    assert [x["symbol"] for x in body["companies"] if x["enough"]] == ["TCS"]  # GONE has results but no longer trades
+    assert body["funds"] == [{"code": 5, "name": "New Fund", "enough": False}, {"code": 7, "name": "Old Fund", "enough": True}]
+    assert body["themes"] == ["railways"]
+
+
+def test_addresses_without_the_data_files(market):
+    c = TestClient(create_app(market=market, headlines=lambda: [], financials=lambda: None, mutual_funds=lambda: None, themes=lambda: None))
+    body = c.get("/addresses").json()
+    assert body["funds"] == body["themes"] == [] and not any(x["enough"] for x in body["companies"])

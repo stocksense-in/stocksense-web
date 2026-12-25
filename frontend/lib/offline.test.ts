@@ -5,13 +5,14 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 
-import { COURSES, lessonQuery } from './course.ts';
-import { pageHref, PATHS } from './nav.ts';
-import { CACHE_PREFIX, KEPT_DATA, OFFLINE_FALLBACK, OFFLINE_PAGES, offlineOn, workerConfig, workerSource } from './offline.ts';
+import { lessonHref, movedTo } from './addresses.ts';
+import { COURSES } from './course.ts';
+import { PATHS } from './nav.ts';
+import { CACHE_PREFIX, KEPT_DATA, OFFLINE_FALLBACK, OFFLINE_PAGES, offlineOn, under, workerConfig, workerSource } from './offline.ts';
 
 const file = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const SITE = 'https://x.in', API = 'https://api.x.in';
-const lessons = COURSES.flatMap(c => c.lessons).map(l => pageHref('course', lessonQuery(l.id)));
+const lessons = COURSES.flatMap(c => c.lessons).map(l => lessonHref(l.id));
 const config = (version = 'one', more: Partial<Parameters<typeof workerConfig>[0]> = {}) =>
   ({ ...workerConfig({ version, paths: OFFLINE_PAGES.map(p => PATHS[p]), lessons, api: API, ...more }), wait: 30 });
 
@@ -41,7 +42,8 @@ function browser(code: string, answers: (url: string) => Answer, store = new Map
     addEventListener: (n: string, h: Handler) => { on[n] = h; }, location: new URL(`${SITE}/sw.js`), skipWaiting: async () => {},
     clients: { claim: async () => {} }, registration: { unregister: async () => { removed = true; } },
   };
-  vm.runInNewContext(code, { self, caches, fetch, URL, Response, Promise, setTimeout, clearTimeout });
+  class Redirecting extends Response { static redirect(to: string) { return new Response(null, { status: 302, headers: { location: to } }); } } // Node wants a full address here, browsers don't
+  vm.runInNewContext(code, { self, caches, fetch, URL, Response: Redirecting, Promise, setTimeout, clearTimeout });
   const run = async (name: string, event: Record<string, unknown> = {}) => {
     const waits: Promise<unknown>[] = [];
     let answer: Promise<Response> | undefined;
@@ -68,11 +70,10 @@ test('every page that works offline exists, and every lesson lies under one of t
   assert.ok(existsSync(new URL(`../app${OFFLINE_FALLBACK}/page.tsx`, import.meta.url)));
   const c = config();
   assert.deepEqual(c.pages, ['/course', '/crash', '/first-order']);
-  for (const k of c.keep) assert.ok(c.pages.some(p => k === p || k.startsWith(`${p}/`)), k);
-  assert.ok(c.keep.every(k => !k.includes('?')));
-  // Lessons with addresses of their own are kept one by one, without a change here.
-  const own = config('one', { lessons: ['/course/why-invest', '/course/tips?x=1'] });
-  assert.deepEqual(own.keep, ['/course', '/crash', '/first-order', '/course/why-invest', '/course/tips']);
+  for (const k of c.keep) assert.ok(under(c.pages, k), k);
+  assert.equal(under(c.pages, '/courses'), false);
+  assert.deepEqual(c.keep, [...c.pages, ...lessons]);
+  assert.deepEqual(config('one', { lessons: ['/course/tips?x=1', '/course#a'] }).keep, [...c.pages, '/course/tips']);
 });
 
 test('no answer of the API is kept but finished history, and nothing else says otherwise', async () => {
@@ -101,13 +102,13 @@ test('the network is asked first, and what is kept is shown when it fails, break
   const b = browser(code(), url => now(url));
   await b.start();
   now = up('newer');
-  assert.match(await body(b.open('/course?lesson=tips')), /newer/);
+  assert.match(await body(b.open('/course?x=1')), /newer/);
   now = up();
   await b.open('/course');
   await new Promise(r => setTimeout(r, 5));
   for (const bad of ['gone', 'hangs', new Response('', { status: 503 })] as Answer[]) {
     now = () => bad;
-    assert.match(await body(b.open('/course?lesson=tips')), /\/course/);
+    assert.match(await body(b.open('/course?x=1')), /\/course/);
     assert.match(await body(b.ask(`${API}/learn/crashes`)), /learn\/crashes/);
   }
   now = () => new Response('not here', { status: 404 });
@@ -126,9 +127,23 @@ test('every other page is never kept, and gives way to the note that it needs a 
   await assert.rejects(b.ask('/course?_rsc=1')!.then(r => r)); // Next.js then loads the page, which is kept
 });
 
-test('a lesson with an address of its own is kept when it is opened', async () => {
+test('without a connection an old lesson address leads where our server would send it', async () => {
   let now: (url: string) => Answer = up();
   const b = browser(code(), url => now(url));
+  await b.start();
+  now = () => 'gone';
+  for (const l of COURSES.flatMap(c => c.lessons)) {
+    const res = (await b.open(`/course?lesson=${l.id}`))!;
+    assert.equal(res.status, 302);
+    assert.equal(new URL(res.headers.get('location')!, SITE).pathname, movedTo('/course', new URLSearchParams({ lesson: l.id })));
+  }
+  assert.match(await body(b.open('/course?lesson=nosuch')), /\/course/);
+  assert.match(await body(b.open('/first-order?from=course&lesson=buying')), /first-order/);
+});
+
+test('a lesson the worker didn’t know is kept when it is opened', async () => {
+  let now: (url: string) => Answer = up();
+  const b = browser(code().replace('"/course/tips"', '"/course/why-invest"'), url => now(url));
   await b.start();
   const { answer, done } = await b.run('fetch', { request: { url: `${SITE}/course/tips`, method: 'GET', mode: 'navigate' } });
   await answer; await done();

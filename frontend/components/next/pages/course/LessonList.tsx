@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { AFTER, COURSES, finished, lessonById, lessonQuery, nextLesson, numberOf, START, started, type Course } from '@/lib/course';
+import { lessonHref } from '@/lib/addresses';
+import { AFTER, COURSES, finished, lessonById, nextLesson, numberOf, START, started, type Course } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
 import { pageHref } from '@/lib/nav';
 import { tradeCount } from '@/lib/paper';
@@ -14,8 +15,6 @@ import { Dialog } from '../../ui/Dialog';
 import { Icon } from '../../ui/Icon';
 import { ProgressBar } from '../../ui/Meter';
 import { toast } from '../../ui/Toast';
-
-export const lessonHref = (id: string) => pageHref('course', lessonQuery(id));
 
 /** What each course is for, shown until it is begun. */
 const PROMISE: Record<Course['id'], string> = {

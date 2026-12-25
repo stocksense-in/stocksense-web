@@ -1,8 +1,9 @@
 'use client';
 // Starts the service worker (offline/worker.js) once a page has finished, or takes it out when it is switched off.
 // Also sees to it that nobody goes on using an old version of the site that is still open.
+import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
-import { CACHE_PREFIX } from '@/lib/offline';
+import { CACHE_PREFIX, under } from '@/lib/offline';
 
 const HOUR = 3_600_000, IDLE = 600_000;
 const ours = async () => (await caches.keys()).filter(k => k.startsWith(CACHE_PREFIX));
@@ -20,17 +21,15 @@ async function remove(sw: ServiceWorkerContainer) {
   await Promise.all(names.map(n => caches.delete(n)));
 }
 
-export function OfflineWorker({ on, build }: { on: boolean; build: string }) {
+/** `pages`: the addresses that work offline, with commas between them. The first visit to one of them starts the worker. */
+export function OfflineWorker({ on, build, pages }: { on: boolean; build: string; pages: string }) {
+  const learning = under(pages.split(','), usePathname() ?? '');
   useEffect(() => {
     const sw = navigator.serviceWorker;
     if (!sw || !('caches' in window)) return;
     if (!on) { remove(sw).catch(() => {}); return; }
     const ctl = new AbortController(), { signal } = ctl;
     let had = !!sw.controller, old = false, touched = -Infinity, asked = Date.now();
-
-    const start = () => { if (!signal.aborted) sw.register('/sw.js', { updateViaCache: 'none' }).catch(() => {}); };
-    const later = () => { if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 5000 }); else setTimeout(start, 2000); };
-    if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true, signal });
 
     // What this page loaded after it opened. The worker keeps it when the page is one that works offline.
     const tell = () => sw.controller?.postMessage({ path: window.location.pathname, used: performance.getEntriesByType('resource').map(e => e.name).filter(n => n.includes('/_next/static/')) });
@@ -56,5 +55,15 @@ export function OfflineWorker({ on, build }: { on: boolean; build: string }) {
     }, { signal });
     return () => { ctl.abort(); clearInterval(timer); clearTimeout(told); };
   }, [on, build]);
+
+  useEffect(() => {
+    const sw = navigator.serviceWorker;
+    if (!on || !learning || !sw || !('caches' in window)) return;
+    const ctl = new AbortController(), { signal } = ctl;
+    const start = () => { if (!signal.aborted) sw.register('/sw.js', { updateViaCache: 'none' }).catch(() => {}); };
+    const later = () => { if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 5000 }); else setTimeout(start, 2000); };
+    if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true, signal });
+    return () => ctl.abort();
+  }, [on, learning]);
   return null;
 }

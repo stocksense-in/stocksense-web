@@ -126,15 +126,20 @@ Free. This is what makes a busy day cheap: the API already tells it how long eac
 - [ ] Security → [rate limiting](https://developers.cloudflare.com/waf/rate-limiting-rules/): the free plan has one rule, counting by address over 10 seconds.
       Use 100 requests in 10 seconds: many phones in India share an address, and one page makes up to about 15.
 - [ ] The host's own address stays reachable around Cloudflare. The API's own limits still hold there.
+- [ ] The site's own server also asks the API: up to 4 requests the first time a company's page is opened, then none for 6 hours. While Google reads
+      2,200 companies that can meet the limit above. Nothing breaks (the page answers an error once and Google returns), but if Security → Events shows it, let the site's requests through.
 
 ## 8. The site
 
 - [ ] [Vercel](https://vercel.com/docs/plans/hobby): new project from the repository, root folder `frontend`.
       The free plan is [for personal, non-commercial use only](https://vercel.com/legal/terms). With adverts, fees or a company behind the site it must be Pro, $20 a month for each developer.
 - [ ] Production settings: `NEXT_PUBLIC_API_URL=https://api.example.in`, `NEXT_PUBLIC_SITE_URL=https://example.in`. The build stops if either is missing.
+      Put the API online first, in a version that answers `/addresses`: without it an unknown company answers an error instead of "not found", and the sitemaps are missing.
       Leave out `NEXT_PUBLIC_ACCOUNTS`. Nothing whose name starts with `NEXT_PUBLIC_` is secret: it ends up in every visitor's browser.
 - [ ] Check: every page opens with the college PC switched off; `/no-such-page` shows our own page; `/sitemap.xml` has the real domain;
       a link sent on WhatsApp shows the StockSense picture.
+- [ ] Check the pages search engines read: `https://example.in/stocks/INFY`, one fund, one lesson and one theme sent on WhatsApp each show their own name and picture;
+      `/stocks/NOSUCH` answers 404; `/stocks/sitemap.xml` lists over 2,000 companies; `/analysis?s=INFY` leads to `/stocks/INFY`. Browsers remember that last step for good, so settle the addresses before launch.
 - [ ] Before telling anyone the address, publish the terms, privacy policy and disclaimer. Put the lawyer's words and the owner's answers in
       `frontend/lib/legal.ts` (each gap is `{owner: …}` or `{lawyer: …}`), run `npm run legal-review` in `frontend`, then set
       `NEXT_PUBLIC_LEGAL=approved` for production and build again. The build stops while a gap is left. Without the setting the three
@@ -150,6 +155,7 @@ Browsers keep a copy of the lessons, the crash exercise and the order rehearsal,
 (`frontend/offline/worker.js`, a service worker served as `/sw.js`). It keeps no price, score or fund figure: the only answer of the API it
 holds is `/learn/crashes`, history that ended years ago.
 
+- **Who gets it:** the first visit to the course, `/crash` or `/first-order` starts it, about 30 requests in the background. Someone who only looks up a company isn't sent the lessons.
 - **An update needs nothing from you.** Every build gives `/sw.js` a new version. Browsers ask for that file each time a page is loaded, and the site asks when it is brought back after an
   hour. The new worker keeps the new lessons first, then throws the whole old copy away. Pages always come from the network when it answers within 2 seconds, so most people see the new version at once.
   On a very slow line, or none, someone sees the lessons from their last visit until the update has come through. A page left open loads itself again once unused for 10 minutes.
@@ -173,7 +179,8 @@ holds is `/learn/crashes`, history that ended years ago.
 ## 10. Open slowly
 
 - [ ] Give the address to 20 people for a week, then 200. Watch `/health`, the host's memory and Supabase's traffic.
-- [ ] Google Search Console: add the domain and hand in `/sitemap.xml`.
+- [ ] Google Search Console: add the domain and hand in `/sitemap.xml`, `/stocks/sitemap.xml`, `/funds/sitemap.xml` and `/themes/sitemap.xml`. After two weeks look at Pages:
+      companies "crawled, not indexed" in large numbers mean Google finds them too alike.
 - To take the site down in a hurry: Vercel → Deployments → the last good one → Promote; or pause the Cloudflare record.
 
 ## What the free tiers would carry

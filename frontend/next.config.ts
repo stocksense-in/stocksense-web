@@ -26,6 +26,8 @@ const nextConfig: NextConfig = {
   // The repo root AGENTS.md already carries the Next.js notes; don't generate copies in frontend/.
   agentRules: false,
   poweredByHeader: false,
+  // Companies live at /stocks/INFY; somebody who shortens that address gets the list. Other old addresses: proxy.ts.
+  redirects: async () => [{ source: "/stocks", destination: "/screener", permanent: false }],
   // Development needs eval and web sockets, which the policy forbids.
   headers: async () => (production ? [
     { source: "/(.*)", headers: securityHeaders([apiOrigin(process.env.NEXT_PUBLIC_API_URL), apiOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL, "")]) },

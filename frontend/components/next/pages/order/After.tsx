@@ -1,7 +1,7 @@
 'use client';
 import type { ReactNode } from 'react';
 import { companyHref } from '@/lib/company';
-import { lessonQuery } from '@/lib/course';
+import { lessonHref } from '@/lib/addresses';
 import { average, breakEven, count, extra, inr, MADE_UP, play, sameDayResult, shares, tickSize, verdict, ways, worth, type Game, type Outcome, type Ticket, type Way } from '@/lib/firstOrder';
 import { pageHref } from '@/lib/nav';
 import { CHARGES, charges, tradeCount, type Charges } from '@/lib/paper';
@@ -56,7 +56,7 @@ export function After({ game, ticket: t, onAgain, onOtherDay }: { game: Game; ti
           {practised ? <ButtonLink variant="primary" href={companyHref(game.symbol, 'checklist')}>Ask the seven questions</ButtonLink> : null}
           <ButtonLink variant={practised ? undefined : 'primary'} href={pageHref('paper', madeUp ? '' : `?s=${encodeURIComponent(game.symbol)}&q=${practise}`)}>{madeUp ? 'Open Practice' : 'Place it in Practice'}</ButtonLink>
           {practised || madeUp ? null : <ButtonLink href={companyHref(game.symbol, 'checklist')}>Read about the company</ButtonLink>}
-          <ButtonLink variant="quiet" href={pageHref('course', lessonQuery('buying'))}>Lesson 4: how buying works</ButtonLink>
+          <ButtonLink variant="quiet" href={lessonHref('buying')}>Lesson 4: how buying works</ButtonLink>
         </div>
       </Card>
     </>

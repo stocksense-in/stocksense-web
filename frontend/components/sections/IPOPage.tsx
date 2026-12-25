@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import type { Ipo, IpoBoard, Listing } from '@/lib/api';
 import { api, fmtNum, fmtPct, fmtRupees } from '@/lib/api';
 import { IpoPipeline } from './IpoPipeline';
+import { companyHref } from '@/lib/company';
 
 const DEMAND: Record<string, [string, string]> = {
   strong: ['pill pill-g', 'Strong demand'],
@@ -171,7 +172,7 @@ export function IPOPage() {
                   <thead><tr><th>Company</th><th>Listed</th><th style={{ textAlign: 'right' }}>Issue price</th><th style={{ textAlign: 'right' }}>Now</th><th style={{ textAlign: 'right' }}>Return</th></tr></thead>
                   <tbody>
                     {recent.map(l => (
-                      <tr key={l.symbol + l.listed} onClick={() => l.price !== null && router.push(`/analysis?s=${encodeURIComponent(l.symbol)}`)} style={{ cursor: l.price !== null ? 'pointer' : 'default' }}>
+                      <tr key={l.symbol + l.listed} onClick={() => l.price !== null && router.push(companyHref(l.symbol))} style={{ cursor: l.price !== null ? 'pointer' : 'default' }}>
                         <td>
                           <div style={{ fontSize: 11.5, color: 'var(--cream)' }}>{l.name}</div>
                           <div style={{ fontSize: 9, color: 'var(--cream-mute)', fontFamily: 'var(--f-mono)', marginTop: 2 }}>{l.symbol} · {l.board === 'sme' ? 'SME' : 'Mainboard'}</div>

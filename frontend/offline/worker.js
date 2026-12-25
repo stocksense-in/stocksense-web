@@ -55,8 +55,10 @@ self.addEventListener('install', event => event.waitUntil((async () => {
   // Newer Chromes can look in the cache for a file without waking this worker, which saves a cheap phone some time.
   await event.addRoutes?.({ condition: { urlPattern: { pathname: '/_next/static/*' } }, source: { cacheName: CACHE } }).catch(() => {});
   await caches.open(CACHE);
-  // One page at a time: the first brings the files that all of them share, and a slow line isn't filled by us.
-  for (const path of [...CONFIG.keep, CONFIG.fallback]) await keepPage(path);
+  // One page, which brings the files that all of them share, and then a few at a time: a slow line isn't filled by us.
+  const paths = [...CONFIG.keep, CONFIG.fallback];
+  await keepPage(paths.shift());
+  await Promise.all([1, 2, 3].map(async () => { while (paths.length) await keepPage(paths.shift()); }));
   await keepData();
   await self.skipWaiting();
 })()));
@@ -70,21 +72,27 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
 const answered = async net => { const res = await net; if (res.status >= 500) throw new Error(String(res.status)); return res; };
 
 /** The network, or what is kept once that fails or the wait is over. Without anything kept, the network however long. */
-async function freshOr(net, key) {
-  const old = await kept(key);
+async function freshOr(net, old) {
   if (!old) return net;
   let timer;
   const late = new Promise(r => { timer = setTimeout(r, CONFIG.wait, old); });
   return Promise.race([answered(net).catch(() => old), late]).finally(() => clearTimeout(timer));
 }
 
-async function page(event, path) {
+/** Until December 2026 a lesson was at /course?lesson=buying. Our server leads those links on; so do we without it. */
+async function moved({ pathname, searchParams }) {
+  const to = `${pathname}/${searchParams.get('lesson')}`;
+  return !searchParams.has('from') && CONFIG.keep.includes(to) && await kept(to) ? Response.redirect(to, 302) : undefined;
+}
+
+async function page(event, url) {
+  const path = url.pathname;
   const net = Promise.resolve(event.preloadResponse).then(r => r || fetch(event.request));
   if (worksOffline(path)) {
     event.waitUntil(net.then(res => (res.ok && !res.redirected ? keep(path, res.clone()) : null)).then(keepData).catch(() => {}));
   }
   try {
-    return await freshOr(net, path);
+    return await freshOr(net, await moved(url) ?? await kept(path));
   } catch (error) {
     const note = await kept(CONFIG.fallback);
     if (note) return note;
@@ -111,11 +119,11 @@ self.addEventListener('fetch', event => {
     if (CONFIG.data.includes(url.href)) {
       const net = fetch(request);
       event.waitUntil(net.then(res => { const copy = res.clone(); return res.ok ? shelf().then(c => c.put(url.href, copy)) : null; }).catch(() => {}));
-      event.respondWith(freshOr(net, url.href));
+      event.respondWith(kept(url.href).then(old => freshOr(net, old)));
     }
     return;
   }
-  if (request.mode === 'navigate') event.respondWith(page(event, url.pathname));
+  if (request.mode === 'navigate') event.respondWith(page(event, url));
   else if (url.pathname.startsWith('/_next/static/')) event.respondWith(kept(request).then(r => r || fetch(request)));
   else if (url.searchParams.has('_rsc') && worksOffline(url.pathname)) event.respondWith(part(request, url.pathname));
 });

@@ -94,7 +94,7 @@ export interface StockDetail {
   score: ScoreDetail;
   pe_note?: string | null; // where the P/E comes from, or why there is none
   peers: StockOut[];
-  available: { financials: boolean; holders: boolean; dividends: boolean; events?: boolean; concall?: boolean; trading?: boolean };
+  available: { financials: boolean; holders: boolean; dividends: boolean; events?: boolean; concall?: boolean; trading?: boolean; /** Missing from an older API. */ business?: boolean };
   /** Missing from an older API. */
   themes?: ThemeRef[];
 }
@@ -337,6 +337,26 @@ export interface Trading {
 export interface SharesAlike {
   since: string | null; gains: number[]; from: number; to: number | null;
   periods: Record<string, { cases: number; closed: number[]; touched: number[]; lower: number; halved: number; stopped: number }>;
+}
+
+export interface FiledSource { source: string; date: string | null; link: string | null }
+export interface SalesSplit extends FiledSource {
+  by: 'business' | 'region' | 'product'; group: boolean; to: string | null;
+  parts: { name: string; share: number }[];
+  /** % of the total its parts sold to each other; null when small. */
+  internal: number | null;
+}
+/** What a company does and how it earns, only as its filings say it. A null means no filing gave a reliable answer. */
+export interface Business {
+  symbol: string;
+  source_note: string;
+  about: (FiledSource & { quote: string }) | null;
+  sales: SalesSplit | null;
+  only: (FiledSource & { name: string }) | null;
+  exports: (FiledSource & { share: number }) | null;
+  customers: (FiledSource & { quote: string }) | null;
+  risks: (FiledSource & { quote: string; topic: string })[];
+  report: { years: string; link: string } | null;
 }
 
 export interface CallQuote {
@@ -619,6 +639,7 @@ export const api = {
   trading: (s: string, signal?: AbortSignal) => get<Trading>(`/stocks/${sym(s)}/trading`, signal),
   themes: (signal?: AbortSignal) => get<Themes>('/themes', signal),
   theme: (id: string, signal?: AbortSignal) => get<ThemeDetail>(`/themes/${encodeURIComponent(id)}`, signal),
+  business: (s: string, signal?: AbortSignal) => get<Business>(`/stocks/${sym(s)}/business`, signal),
   concall: (s: string, signal?: AbortSignal) => get<Concall>(`/stocks/${sym(s)}/concall`, signal),
   alerts: (q: { symbols?: string; kind?: string; days?: number; limit?: number } = {}, signal?: AbortSignal) => get<Alerts>(`/alerts${qs(q)}`, signal),
   calendar: (q: { symbols?: string; kinds?: string; from?: string; to?: string; limit?: number } = {}, signal?: AbortSignal) => get<Calendar>(`/calendar${qs(q)}`, signal),

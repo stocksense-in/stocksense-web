@@ -4,7 +4,8 @@ import './globals.css'
 import './next.css'
 import { OfflineWorker } from '@/components/OfflineWorker'
 import { catchScript } from '@/lib/install'
-import { offlineOn } from '@/lib/offline'
+import { PATHS } from '@/lib/nav'
+import { OFFLINE_PAGES, offlineOn } from '@/lib/offline'
 import { DESCRIPTION, pageMeta, route, SITE_NAME, siteUrl } from '@/lib/seo'
 import { bootScript, defaultUi } from '@/lib/uiVersion'
 
@@ -37,7 +38,7 @@ export default function RootLayout({
       </head>
       <body>
         {children}
-        <OfflineWorker on={offlineOn()} build={process.env.NEXT_PUBLIC_BUILD ?? ''} />
+        <OfflineWorker on={offlineOn()} build={process.env.NEXT_PUBLIC_BUILD ?? ''} pages={OFFLINE_PAGES.map(p => PATHS[p]).join()} />
       </body>
     </html>
   )

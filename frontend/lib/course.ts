@@ -847,9 +847,8 @@ export function splitLead(text: string): [lead: string, rest: string] {
   return m ? [m[0], text.slice(m[0].length)] : ['', text];
 }
 
-// ── Addresses: /course?lesson=buying, and ?from=course&lesson=buying on a page a lesson sends people to ──
+// ── The way back: ?from=course&lesson=buying on a page a lesson sends people to. A lesson's own address is in lib/addresses.ts ──
 
-export const lessonQuery = (id: string) => `?lesson=${id}`;
 export const fromLessonQuery = (id: string, more?: string) => `?from=course&lesson=${id}${more ? `&${more}` : ''}`;
 
 type Params = { get(name: string): string | null } | null;
@@ -929,11 +928,11 @@ export function nextLesson(p: Progress, c: Course = START): Lesson | null {
 }
 
 /** Where someone who has just practised goes on: the lesson that sent them, whose quiz is still open, or the next one. */
-export function goOn(p: Progress): { label: string; query: string } | null {
+export function goOn(p: Progress): { label: string; href: string } | null {
   const l = nextLesson(p);
   if (!l) return null;
-  if (!started(p)) return { label: 'Start the course', query: '' };
-  return { label: l.id === p.last ? `Back to lesson ${numberOf(l)}` : 'Next lesson', query: lessonQuery(l.id) };
+  if (!started(p)) return { label: 'Start the course', href: '/course' };
+  return { label: l.id === p.last ? `Back to lesson ${numberOf(l)}` : 'Next lesson', href: `/course/${l.id}` };
 }
 
 /** Whether this browser has opened a lesson or tried a quiz. */

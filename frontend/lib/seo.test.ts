@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { indexed, LEGAL_LINKS, legalApproved, pageMeta, ROUTES, siteUrl, sitemapEntries } from './seo.ts';
+import { indexed, jsonForHtml, LEGAL_LINKS, legalApproved, ownMeta, pageMeta,  ROUTES, siteUrl, sitemapEntries, trail } from './seo.ts';
 
 test('every app route has an SEO entry, and every entry a route', () => {
   const dirs = readdirSync(new URL('../app', import.meta.url))
-    .filter(d => existsSync(new URL(`../app/${d}/page.tsx`, import.meta.url))) // not the icons or the worker's file
+    .filter(d => existsSync(new URL(`../app/${d}/page.tsx`, import.meta.url))) // not the icons, the worker's file, or /stocks, where only companies have pages
     .map(d => `/${d}`);
   const paths = ROUTES.map(r => r.path).filter(p => p !== '/');
   assert.deepEqual([...paths].sort(), [...dirs].sort());
@@ -60,4 +60,21 @@ test('every page has a share picture', () => {
     assert.equal(m.openGraph.images[0].url, '/opengraph-image');
     assert.equal(m.twitter.card, 'summary_large_image');
   }
+});
+
+test('a page of its own: its picture is left to the file beside it, and a long title goes without the site’s name', () => {
+  const m = ownMeta({ path: '/stocks/INFY', title: 'Infosys (INFY) share: profit, debt and owners explained', description: 'd' });
+  assert.equal(m.title, 'Infosys (INFY) share: profit, debt and owners explained');
+  assert.equal(m.alternates.canonical, '/stocks/INFY');
+  assert.equal('images' in m.openGraph || 'robots' in m, false);
+  assert.deepEqual(ownMeta({ path: '/x', title: 'x'.repeat(56), description: 'd' }).title, { absolute: 'x'.repeat(56) });
+  assert.deepEqual(ownMeta({ path: '/x', title: 'x', description: 'd', index: false }).robots, { index: false, follow: true });
+});
+
+test('a name can’t get out of the structured data it is in', () => {
+  const data = trail([{ name: 'Stocks', path: '/screener' }, { name: '</script><script>alert(1)</script> & Co', path: '/stocks/X' }], 'https://x.in');
+  const html = jsonForHtml(data);
+  assert.doesNotMatch(html, /[<>&]/);
+  assert.deepEqual(JSON.parse(html), data);
+  assert.deepEqual(data.itemListElement[1], { '@type': 'ListItem', position: 2, name: '</script><script>alert(1)</script> & Co', item: 'https://x.in/stocks/X' });
 });

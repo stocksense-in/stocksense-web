@@ -70,7 +70,7 @@ Course                                             ‹ All lessons
 
 **Groups** are display only: lessons 1–3, 4–6, 7–9. Add them to `lib/course.ts` as `GROUPS` with a test that every lesson is in exactly one.
 
-**A lesson has an address:** `/course?lesson=buying`, so Back works and a lesson can be shared. An unknown id shows the list.
+**A lesson has an address:** `/course/buying`, so Back works and a lesson can be shared. An unknown id answers "not found" and shows the list. The older `/course?lesson=buying` leads there.
 
 **"Back to the course" bar.** A "Try it" link adds `?from=course&lesson=buying`. The page it opens shows a slim dismissible bar, "Lesson 4 of 9 · Back to the lesson". The shell draws it, so no page has to know about it.
 
@@ -109,7 +109,7 @@ Lesson text itself doesn't change in this redesign. Minutes and lesson counts co
 `COURSES` in `lib/course.ts` holds "Your first trade" (the nine lessons, `LESSONS`) and "After your first buy" (eight, `AFTER_LESSONS`).
 Each is a block with its own next-lesson card, groups, progress and "Start over"; two links under the title jump to them. The first
 block has the page's one primary button. That is the first course until it is finished, then the second. Lessons are
-numbered within their course, and `?lesson=` works for both. The classic page shows only the first.
+numbered within their course, and `/course/<id>` works for both. The classic page shows only the first.
 
 **What to try** (decision 50). `tryOf()` gives the new look's own line and page where the classic one names a page by its old name or asks for a trade. No lesson needs a trade to be tried: sizing and taxes are read off an
 order that needn't be placed. "Reading a company" ends with two sentences to finish, *I'm buying this because…* and *I'd change my mind if…*, and "Common mistakes" ends with judging a choice by how it turned out.
@@ -135,7 +135,7 @@ order that needn't be placed. "Reading a company" ends with two sentences to fin
 ## Acceptance
 
 - [ ] A newcomer starts lesson 1 with one tap and sees the total time before starting.
-- [ ] `/course?lesson=<id>` opens that lesson; Back returns to the list.
+- [ ] `/course/<id>` opens that lesson; Back returns to the list.
 - [ ] Progress from the classic look carries over, both ways.
 - [ ] Every lesson shows its takeaway, a "Try it" and three questions.
 - [ ] The page after "Try it" offers a way back to the same lesson.

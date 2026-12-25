@@ -12,7 +12,7 @@ const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, 
 const only = (args.only ?? 'speed,offline,updates').split(',');
 const DOOR = Number(args.door ?? 3012), API_DOOR = Number(args.apidoor ?? 8014);
 const SITE = `http://127.0.0.1:${DOOR}`;
-const LESSON = '/course?lesson=buying', OTHER = '/course?lesson=tips';
+const LESSON = '/course/buying', OTHER = '/course/tips';
 
 /** One line for everything the browser asks: `rtt` before each answer, and one speed shared by all of them. */
 const line = { rtt: 0, kbps: 0, freeAt: 0 };
@@ -118,7 +118,7 @@ async function offline() {
   await sleep(4500); // search and the way back from “Try it” come a little after the page
   check('the policy in lib/headers.ts blocks nothing', !tab.console.some(c => /Content Security|Refused/i.test(c)), tab.console.join('\n'));
   // Used before, so the browser has seen their prices and answers.
-  for (const p of ['/dashboard', '/analysis?s=INFY', '/first-order']) { await visit(tab, p); await tab.settle(); }
+  for (const p of ['/dashboard', '/stocks/INFY', '/first-order']) { await visit(tab, p); await tab.settle(); }
   check('with a connection the home page has figures', (await visit(tab, '/dashboard'), await tab.settle(), (await figures(tab)).length > 0));
   await visit(tab, '/course'); await says(tab, 'kept on this device');
   check('the list says the lessons are on the device', (await words(tab)).includes('kept on this device'));
@@ -131,6 +131,9 @@ async function offline() {
   check('on to the list of lessons', await says(tab, 'After your first buy'), await words(tab));
   await visit(tab, OTHER);
   check('a lesson never opened before opens', await readable(tab));
+  await visit(tab, 'about:blank'); await visit(tab, '/course?lesson=sips');
+  check('an old lesson address leads to the new one', await readable(tab) && await at(tab) === '/course/sips', await at(tab));
+  await visit(tab, OTHER); await readable(tab);
   const quiz = await tab.run(() => { for (const f of document.querySelectorAll('.cp-quiz fieldset')) f.querySelector('input').click(); document.querySelector('.cp-quiz form')?.requestSubmit(); return document.querySelectorAll('.cp-quiz fieldset').length; });
   check('its quiz can be answered and is marked', quiz === 3 && await says(tab, 'of 3.'));
   await press(tab, 'Lesson'); await sleep(1500);
@@ -150,7 +153,7 @@ async function offline() {
   await tab.cdp('Input.insertText', { text: 'mistakes' });
   check('search still finds lessons', await until(tab, () => /lesson \d/.test(document.querySelector('.nx-search')?.innerText ?? ''), 8000), await tab.run(() => document.querySelector('.nx-search')?.innerText));
 
-  for (const p of ['/dashboard', '/analysis?s=INFY', '/funds', '/paper-trading', '/', '/no-such-page']) {
+  for (const p of ['/dashboard', '/stocks/INFY', '/funds', '/paper-trading', '/', '/no-such-page']) {
     await visit(tab, p);
     check(`${p} says it needs a connection, shows no figure, and keeps its address`, await says(tab, 'needs a connection') && (await figures(tab)).length === 0 && await at(tab) === p, await words(tab));
   }
@@ -176,7 +179,7 @@ async function offline() {
   await visit(tab, LESSON);
   check('a lesson opens', await readable(tab));
   await press(tab, 'All lessons'); check('on to the list', await says(tab, 'After your first buy'));
-  await tab.run(() => document.querySelectorAll('.cp-groups a')[3].click()); check('and to another lesson', await until(tab, () => !!document.querySelector('.cp-body p')));
+  await tab.run(() => document.querySelectorAll('.cp-groups a')[5].click()); check('and to another lesson', await until(tab, () => !!document.querySelector('.cp-body p')));
   await visit(tab, '/crash'); check('the crash exercise loads', await says(tab, 'one decision') && (await says(tab, 'Put your money in') || await says(tab, 'Hold')), await words(tab));
   site.hang = api.hang = false;
 

@@ -1,7 +1,7 @@
 'use client';
 import type { CrashEpisode } from '@/lib/api';
 import { about, BIG_FALL, elapsed, fullDate, moveLine, play, result, rupees, story, takeaway, type Game } from '@/lib/crash';
-import { lessonQuery } from '@/lib/course';
+import { lessonHref } from '@/lib/addresses';
 import { pageHref } from '@/lib/nav';
 import { Button, ButtonLink } from '../../ui/Button';
 import { MoveBars } from '../../ui/BarList';
@@ -61,7 +61,7 @@ export function Ending({ ep, game, onAgain, onOther }: { ep: CrashEpisode; game:
             {t.text.map(x => <p key={x}>{x}</p>)}
             {t.next === 'plan'
               ? <ButtonLink variant="primary" href={pageHref('invest')}>Plan how to split an amount</ButtonLink>
-              : <ButtonLink variant="primary" href={pageHref('course', lessonQuery('mistakes'))}>Read the lesson on mistakes</ButtonLink>}
+              : <ButtonLink variant="primary" href={lessonHref('mistakes')}>Read the lesson on mistakes</ButtonLink>}
           </Card>
           <div className="nx-row cr-more">
             <Button onClick={onOther}>Try another fall</Button>

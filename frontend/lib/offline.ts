@@ -1,5 +1,6 @@
 // What works without a connection, and how the browser is told. offline/worker.js does the keeping; app/sw.js/route.ts
-// puts the two together when the site is built. How updates and the off switch work: docs/launch-checklist.md, step 8.
+// puts the two together when the site is built. The worker is
+// started by a page that works offline: someone who only looks up a company isn't sent the lessons. How updates and the off switch work: docs/launch-checklist.md, step 8.
 // Pure, tested in lib/offline.test.ts.
 import type { Page } from './types';
 
@@ -23,6 +24,9 @@ export const WAIT_MS = 2000;
 export const offlineOn = (env = process.env.NEXT_PUBLIC_OFFLINE, mode = process.env.NODE_ENV): boolean => mode === 'production' && env !== 'off';
 
 export interface WorkerConfig { version: string; prefix: string; pages: string[]; keep: string[]; fallback: string; data: string[]; wait: number }
+
+/** Whether an address is one of `pages` or under one of them. The worker has the same rule. */
+export const under = (pages: string[], path: string): boolean => pages.some(p => path === p || path.startsWith(`${p}/`));
 
 /** `paths` are the offline pages' addresses, `lessons` every lesson's. What follows a "?" doesn't change what is sent. */
 export function workerConfig({ version, paths, lessons, api }: { version: string; paths: string[]; lessons: string[]; api: string }): WorkerConfig {

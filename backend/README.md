@@ -53,6 +53,7 @@ python -m stocksense api --reload        # http://localhost:8000/docs — intera
 | `GET /directory` | Every company (symbol, name, ISIN) and fund (code, name, ISINs), the same for everybody, so a browser can match a holdings file without sending it |
 | `GET /market/indices` | NIFTY 50, SENSEX, BANK NIFTY, India VIX |
 | `GET /market/overview` | Indices, breadth, cap-weighted sector moves, gainers/losers, top-scored stocks |
+| `GET /stocks/{symbol}/business` | What the company does, who buys, where a full year's sales came from and up to two risks: quotes and filed figures with date and link (`data/business.json`, from `business-export`) |
 | `GET /themes`, `GET /themes/{id}` | Niche areas of the market explained, and the companies whose own filings show they work in them: quote, date, link, stated share of sales, today's figures and typical P/E (`data/themes.json`, from `themes-export`) |
 | `GET /sectors` | Sector codes and labels with stock counts (for filter menus) |
 | `GET /stocks` | Screener: `sector`, `cap` (large/mid/small), `min_score`, `max_pe`, `min_roe`, `max_de`, `sort`, `order`, `page`, `page_size` |
@@ -142,6 +143,7 @@ Without Docker: `pip install -r requirements.txt` then
 | `python -m stocksense extra-watch-export` | The newest of those with the day each share came on → `data/extra_watch.json` (`watch` on every company, `/stocks?watch=none`); rules in `extra_watch.py` | Daily, after `ingest-watch` |
 | `python -m stocksense share-names-export` | Earlier symbols and the shares on the SME board → `data/share_names.json` (`/stocks/names`) | Daily, after `ingest-bhavcopy` |
 | `python -m stocksense trading-export` | Traded value, past moves and worst fall of every main-board share, and how often shares rose by how much since 2011 → `data/trading.json` (`/stocks/{symbol}/trading`); rules in `trading.py` | Daily, after `ingest-corporate-actions` |
+| `python -m stocksense business-export` | What each company does, where its sales come from, who buys and what it calls a risk, quoted from its filings → `data/business.json`; rules and checks in `docs/business-2026-12.md` | Weekly |
 | `python -m stocksense themes-export` | Companies by theme, each with the filing that puts it there → `data/themes.json` (`/themes`); rules and checks in `docs/themes-2026-12.md` | Weekly |
 | `python -m stocksense check-eod` | Data checks on the price history: gaps, thin days, duplicates, impossible prices, unexplained jumps | After each ingest |
 | `python -m stocksense ingest-indices` | NSE closing values of every index (sector indices, VIX…), 2012 → today, into the lake | Daily, after ~18:00 IST |
@@ -156,6 +158,7 @@ Without Docker: `pip install -r requirements.txt` then
 | `python -m stocksense ingest-insider` | Insider trades since May 2026 from NSE's XBRL filings: what is new, then a rebuild (`--build-only`: rebuild from the saved files, no requests) | Daily, inside `ingest-filings` |
 | `python -m stocksense filings TCS` | A company's latest announcements and insider trades from the lake (`--since`, `--limit`) | Ad hoc |
 | `python -m stocksense ask TCS "question" --reports --answer` | A written answer from the filing with its quote and page, by a language model on the engine PC (`llm.py`). Off unless `STOCKSENSE_FILINGS_ANSWERS=on`: too many are wrong when the filing doesn't have the answer (`ml/reports/filings-answers-2026-12-22.md`) | Ad hoc |
+| `python -m stocksense spot-export --departed E:\stocksense\departed` | The rounds of `/spot-the-trouble`, written into the site itself (`frontend/lib/data/spotTheTrouble.json`): 13 real companies' figures as filed by a past day, how each ended, and how often each sign was followed by trouble over all companies. The rule is at the top of `stocksense/spot_trouble.py`; the endings and their sources are written by hand in `stocksense/spot_endings.py` | By hand; the days never change |
 | `python -m stocksense concall-summaries --largest 50` | The latest earnings calls in 3 to 5 sentences, each with its quotes and pages, kept in the lake. `concalls-export` adds them only with `STOCKSENSE_CALL_SUMMARIES=on`, off until they pass their check (`ml/reports/concall-summaries-2026-12-22.md`) | After results season |
 
 Jobs accept `--symbols INFY TCS` or `--limit 20` to work on a few stocks,
