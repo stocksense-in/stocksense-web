@@ -87,12 +87,13 @@ export function GoalsPage() {
   return (
     <>
       <PageHeader title="A goal" sub={goals.length ? undefined : 'Turn something you want into a monthly amount.'}
-        action={goals.length ? <Button variant="primary" icon="plus" className="gl-add" onClick={() => setPanel('add')}>Add a goal</Button> : undefined} />
+        action={goals.length ? <Button icon="plus" className="gl-add" onClick={() => setPanel('add')}>Add a goal</Button> : undefined} />
       {!goals.length ? (
         <Card aria-labelledby="gl-start">
           <h2 id="gl-start" className="gl-start">What are you saving for?</h2>
           <p className="nx-prose">Pick one. You’ll see what it will cost and how much to put in each month.</p>
           <KindList onPick={add} />
+          <p className="nx-note gl-else">Have some money and no goal for it? <Link className="nx-text-link" href={PATHS.invest}>See how to split it</Link>.</p>
         </Card>
       ) : (
         <>
@@ -129,7 +130,7 @@ export function GoalsPage() {
         </>
       )}
       <Card className="gl-more">
-        {goals.length ? <Disclosure summary="How to start: what to do outside StockSense"><DoItSteps mode="monthly"><Link className="nx-text-link" href={PATHS.paper}>Practise buying a fund</Link> with virtual money first.</DoItSteps></Disclosure> : null}
+        {goals.some(g => g.track) ? <Disclosure summary="How to start: what to do outside StockSense"><DoItSteps mode="monthly"><Link className="nx-text-link" href={PATHS.paper}>Practise buying a fund</Link> with virtual money first.</DoItSteps></Disclosure> : null}
         <SipOutcomes />
         <Disclosure summary="How this works">
           <p><strong>Where the numbers come from.</strong> Prices are taken to rise {percent(INFLATION)} a year, shares {percent(RATES.equity)}, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. These are rough long-run figures, not forecasts. A bad stretch takes off what at most 1 in 10 past stretches of the same length and mix fell below since 2007; for goals over nine years away it is a careful guess, because our records are too short to count. The move from shares to bonds as the date nears is counted. SIPs are taken as paid at the start of each month and rounded up to ₹100.</p>
@@ -137,7 +138,7 @@ export function GoalsPage() {
           <p><strong>What isn’t included.</strong> Tax and fund costs.</p>
         </Disclosure>
       </Card>
-      {goals.length ? <div className="pl-action"><Button variant="primary" icon="plus" onClick={() => setPanel('add')}>Add a goal</Button></div> : null}
+      {goals.length ? <div className="gl-another"><Button block icon="plus" onClick={() => setPanel('add')}>Add another goal</Button></div> : null}
 
       <Dialog kind="sheet" open={panel === 'add'} onClose={close} title="What are you saving for?">
         {goals.length >= MAX_GOALS ? <p>You have {MAX_GOALS} goals, the most we keep. Remove one to add another.</p> : <KindList onPick={add} />}
@@ -250,8 +251,9 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
       {bad || g.kind !== 'retirement' ? null : <Spending sum={g.target} risk={risk} />}
       {bad ? null : (
         <div className="gl-follow">
-          <div><h3>Started, or about to?</h3><p>Follow this goal and see each month whether you’re on course.</p></div>
-          <Button icon="target" aria-haspopup="dialog" onClick={() => setStarting(true)}>Follow this goal</Button>
+          <div><h3>What to do next</h3><p>Set it up outside StockSense, then follow this goal here to see each month whether you’re on course.</p>
+            <Disclosure summary="How to set it up"><DoItSteps mode={sip > 0 ? 'monthly' : 'once'}><Link className="nx-text-link" href={PATHS.paper}>Practise buying a fund</Link> with virtual money first.</DoItSteps></Disclosure></div>
+          <Button variant="primary" icon="target" aria-haspopup="dialog" onClick={() => setStarting(true)}>Follow this goal</Button>
         </div>
       )}
       {g.kind === 'other' ? null : name}

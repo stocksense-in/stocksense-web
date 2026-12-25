@@ -38,6 +38,7 @@ const LEAST = 100, MOST = 1e11;
 
 interface Form {
   step: number; view?: 'ask' | 'plan';
+  /** The goal this plan was saved as, and the answers it was saved with. */ saved?: { id: number; as: string };
   mode?: Mode; amount?: number; years?: number; ready?: boolean; expenses?: number; setAside?: number; owes?: boolean;
 }
 // Kept while the site is open, so that reading about a fund and coming back doesn't lose the answers.
@@ -117,6 +118,10 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   const sentence = planSentence({ mode, slices, owes: form.owes }, rupees);
   const said = useSettled(sentence);
 
+  // A saved plan leads on to practising it. Any other answer makes it another plan, which hasn't been saved.
+  const answers = JSON.stringify([mode, amount, years, risk, ready, expenses, setAside]);
+  const filed = !badAmount && form.saved?.as === answers && goals?.goals.some(g => g.id === form.saved?.id) ? form.saved : null;
+
   // ── moving between questions, and to the plan ──
   const goTo = (step: number) => { set({ step, view: 'ask' }); focusOn(`q${step}`); };
   const showPlan = () => { set({ view: 'plan', step: 1 }); focusOn('plan-title'); };
@@ -132,7 +137,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
 
   return (
     <>
-      <PageHeader title="An amount" />
+      <PageHeader title="Money to invest" />
       <div className="iv" data-view={view} data-step={form.step}>
         <form className="iv-ask" onSubmit={e => { e.preventDefault(); if (stepping() && answered) next(); }}>
           <div className="iv-progress"><p role="status">{view === 'ask' ? `Step ${form.step} of ${STEPS}` : ''}</p><span aria-hidden="true">{Array.from({ length: STEPS }, (_, i) => <i key={i} data-on={i < form.step || undefined} />)}</span></div>
@@ -147,6 +152,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
               <div className="nx-row nx-wrap iv-presets">
                 {PRESETS[mode].map(v => <Chip key={v} pressed={!badAmount && v === amount} onClick={() => { setBadAmount(false); set({ amount: v }); }}>₹{v < 100_000 ? v.toLocaleString('en-IN') : inWords(v)}</Chip>)}
               </div>
+              <p className="nx-note">Saving for one thing, such as a house? <Link className="nx-text-link" href={PATHS.goals}>Plan a goal</Link> instead.</p>
             </Question>
             <Question n={2} title="When might you need it?">
               <YearsField hideLabel label="Years from now" value={years} max={40} onChange={v => set({ years: v })}
@@ -212,7 +218,9 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
                 </div>
               ) : null}
             </div>
-            <div className="pl-action iv-save"><Button disabled={badAmount} onClick={() => setPractising(true)}>Practise this plan</Button><Button variant="primary" disabled={badAmount} onClick={() => setSaving(true)}>Save this plan</Button></div>
+            {filed ? <p className="iv-kept"><Icon name="check" size={18} /><span>Saved. Next, practise it with virtual money, or <button type="button" className="nx-text-link" onClick={() => onNav('goals', `?goal=${filed.id}`)}>see it as a goal</button>.</span></p> : null}
+            <div className="pl-action iv-save">{filed ? <Button variant="primary" onClick={() => setPractising(true)}>Practise this plan</Button>
+              : <><Button disabled={badAmount} onClick={() => setPractising(true)}>Practise this plan</Button><Button variant="primary" disabled={badAmount} onClick={() => setSaving(true)}>Save this plan</Button></>}</div>
           </Card>
           {badAmount ? null : <PlanFunds slices={slices} mode={mode} onOpen={setSheet} />}
           <Card>
@@ -237,7 +245,8 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
           if (!done) return false;
           setGoals(done.state);
           toast('Plan saved in this browser');
-          onNav('goals', `?goal=${done.id}`);
+          // Pinned: saving may have filled an emergency fund, and the plan on screen shouldn't then count that money as extra.
+          set({ ready, expenses, setAside, saved: { id: done.id, as: answers } });
           return true;
         }} />
     </>

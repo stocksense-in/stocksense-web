@@ -44,6 +44,8 @@
   .gf .gl-spend { padding-top: 0; border-top: 0; }
   .gl-changed { margin-bottom: var(--nx-5); > div { display: grid; gap: var(--nx-2); min-width: 0; } li { overflow-wrap: anywhere; } }
 
+  .gl-else { margin-top: var(--nx-4); }
+  .gl-another { display: none; }
   .gl-follow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--nx-3) var(--nx-5); padding-top: var(--nx-5); border-top: 1px solid var(--nx-line); > div { flex: 1 1 260px; } h3 { font-size: var(--nx-t-md); } p { color: var(--nx-ink-2); } }
 
   /* A goal being followed. */
@@ -108,9 +110,9 @@
   @media (max-width: 1023px) {
     .gl { grid-template-columns: minmax(0, 1fr); }
     .gl-add { display: none; }
+    .gl-another { display: block; margin-top: var(--nx-4); }
     .gl-goal { padding: var(--nx-3) var(--nx-4); }
     .gl-edit .nx-btn-sm, .gl-sip .nx-seg button, .gf .nx-seg button, .gf-fill { min-height: 44px; }
     .gf .nx-table .nx-iconbtn { width: 44px; height: 44px; }
-    .gl-more + .pl-action { margin-top: var(--nx-5); }
   }
 }
