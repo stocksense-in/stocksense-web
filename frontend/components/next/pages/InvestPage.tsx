@@ -6,6 +6,8 @@
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
 import { aimFor, badMeans, badOff, categories, directShare, futureCost, growthPath, heldMix, inCompanies, INFLATION, KINDS, MAX_GOALS, mix, RATES, reaches, savePlan, startYears, type Goal, type PlanToSave } from '@/lib/goals';
+import { mainPart, planQuery } from '@/lib/firstSip';
+import { FUND_QUERIES } from '@/lib/funds';
 import { useGoals } from '@/lib/goalsStore';
 import { setAside as asideFor } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
@@ -97,6 +99,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   const share = directShare(from, risk, mode === 'once' ? toInvest * target.equity : 0, mode === 'monthly' ? toInvest * target.equity : 0);
   const { slices, emergencyMonths } = share > 0 ? allocate({ ...base, stocksShare: share }) : funds;
   const why = toInvest > 0 ? inCompanies(toInvest, years, risk, mode === 'monthly').why : null;
+  const firstPart = mode === 'monthly' ? mainPart(slices, k => !!FUND_QUERIES[k]) : null;
   const sumOf = (a: Asset) => slices.filter(s => s.asset === a).reduce((x, s) => x + s.amount, 0);
   const emergency = sumOf('emergency');
   const invested = amount - emergency;
@@ -216,6 +219,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
           </Card>
           {badAmount ? null : <PlanFunds slices={slices} mode={mode} onOpen={setSheet} />}
           <Card>
+            <p className="nx-note">{mode === 'monthly' ? 'Never started a SIP?' : 'Never bought a fund?'} <Link className="nx-text-link" href={pageHref('sip', firstPart ? planQuery(firstPart, years) : '')}>Rehearse the first one</Link>, from KYC to selling, with nothing at stake.</p>
             <Disclosure summary="What to do next"><DoItSteps mode={mode}><button type="button" className="nx-text-link" onClick={() => setPractising(true)}>Practise the whole plan</button> with virtual money first.</DoItSteps></Disclosure>
             <Disclosure summary="How this works"><HowItWorks mode={mode} /></Disclosure>
           </Card>

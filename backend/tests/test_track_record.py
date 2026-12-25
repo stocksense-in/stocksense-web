@@ -116,6 +116,8 @@ def test_the_words_need_a_clear_interval_and_most_dates():
 def test_bounds_count_departed_shares_as_strong_then_as_weak():
     shares = pd.DataFrame({"date": DAY, "band": ["Strong", "Weak", "gone"], "return": [0.2, 0.1, -0.6]})
     assert tr.bounds(shares) == pytest.approx({"as Strong": -0.3, "as Weak": 0.45})
+    # The one that left lost over half: a half of Strong, or a half of Weak, and none of the other
+    assert tr.bounds(shares, "lost half") == pytest.approx({"as Strong": 0.5, "as Weak": -0.5})
 
 
 def test_the_list_takes_turns_across_sectors():

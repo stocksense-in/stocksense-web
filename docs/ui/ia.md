@@ -44,6 +44,7 @@ No other address changes, and every other query string keeps working (`/funds?â€
 | `/crash` | none (new look only) | Live through a crash | Learn |
 | `/spot-the-trouble` | none (new look only) | Could you have seen it coming? | Learn |
 | `/first-order` | none (new look only) | Your first real order | Learn |
+| `/first-sip` | none (new look only) | Your first SIP, rehearsed | Learn |
 | `/invest` | Invest an Amount | An amount | Plan |
 | `/goals` | Goals & Mutual Funds | A goal | Plan |
 | `/profile` | Investment Profile | My profile | Plan |
