@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { BAND, BOOKS, GAP, inr, MAX_AMOUNT, MIN_AMOUNT, PATH, SCENES, SHOWN, type Game, type Scene } from '@/lib/firstOrder';
+import { wasText } from '@/lib/oldSymbol';
 import { FIRST_ORDER, STARTERS } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { longDay } from '@/lib/pricesAsOf';
@@ -65,7 +66,7 @@ export function Setup({ onStart }: { onStart: (g: Pick<Game, 'symbol' | 'name' |
             <div>
               <Picker<StockOut> label="Company" placeholder="Name or symbol, such as Infosys" min={2} load={find} name={s => s.name ?? s.symbol} picked={picked}
                 hint={picked ? `${inr(picked.price!)}. ${pricedAt(picked.price_at ?? picked.updated_at)}.` : 'Any company on NSE with a price.'} onPick={setPicked}
-                row={s => <><span className="nx-clip">{s.name ?? s.symbol}</span><small>{[s.symbol, s.sector_label, inr(s.price!)].filter(Boolean).join(', ')}</small></>} />
+                row={s => <><span className="nx-clip">{s.name ?? s.symbol}</span><small>{[s.symbol, wasText(s.was), s.sector_label, inr(s.price!)].filter(Boolean).join(', ')}</small></>} />
             </div>
           ) : first === undefined ? <Loading what="a company and its price"><Skeleton w="60%" h={24} /><Skeleton w="40%" /></Loading>
             : stock ? (
