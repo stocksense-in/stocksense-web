@@ -174,7 +174,7 @@
   }
   /* A link among words is as tall as its letters. This makes it easier to press and moves nothing: height added inside is
      taken away outside, and neither counts within a line of text. No weight of its own, so any class can replace it. */
-  :where(.nx-text-link, .nx-crumbs a, .nx :is(p, h2, h3, h4) > :is(a, button):not([class])) { padding-block: var(--nx-press, 4px); margin-block: calc(-1 * var(--nx-press, 4px)); }
+  :where(.nx-text-link, .nx-crumbs a, .nx-list > li > a:not([class]), .nx :is(p, h2, h3, h4) > :is(a, button):not([class])) { padding-block: var(--nx-press, 4px); margin-block: calc(-1 * var(--nx-press, 4px)); }
   /* The name of a company or theme, when it is the link of its row. */
   .sc-name {
     min-height: 24px; margin-block: -2px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere;

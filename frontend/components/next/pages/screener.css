@@ -57,7 +57,7 @@
     .sc-idea { padding: var(--nx-3); }
     .sc-find { width: 100%; .nx-btn { width: 100%; justify-content: flex-start; } }
     .sc-find-later { display: none; }
-    .sc-strip { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -3px calc(-1 * var(--nx-gutter)); padding: 5px var(--nx-gutter); }
+    .sc-strip { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -3px calc(-1 * var(--nx-gutter)); padding: 5px var(--nx-gutter); scroll-padding-inline: var(--nx-gutter); }
     .sc-tools { width: 100%; .nx-field { flex: 1; } }
     .sc-tools .nx-btn, .sc-tools .nx-input, .sc-strip .nx-chip, .sc-chips :is(.nx-chip, .nx-btn), .sc-saved .nx-btn { min-height: 44px; }
   }
