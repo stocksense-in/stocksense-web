@@ -6,10 +6,12 @@
 
 ## Content order
 
-1. **Open now**, then **Coming up**: one list, warnings first in each row.
-2. **An IPO, opened:** what the prospectus check found → dates, price, size → who is bidding → before you apply.
-3. **How recent ones did.**
-4. **How this works** (closed).
+1. **Been told an IPO is a sure gain?** How many past ones ended the first day below the issue price, and how many 40% above. A closed note on the grey market premium.
+2. **Open now**, then **Coming up**: one list, warnings first in each row. On wide screens the first main board one is open beside it.
+3. **An IPO, opened:** what to find out from the prospectus (five questions, with what the check found under each) → dates, price, size → who is bidding, and the least a small investor's chance can be → how applying works.
+4. **What happened to past IPOs:** by board, time since listing and buyer; losers first, the index beside it, limits under it.
+5. **How recent ones did**, with the first day and now.
+6. **How this works** (closed).
 
 **The main change:** the classic page shows bids first and red flags further down. Here the flags lead and the bids follow, because demand says nothing about the business.
 
@@ -59,6 +61,9 @@ How recent ones did:  Company · Listed · Issue price · Now · Change · Flags
 | Prospectus check | `api.pipeline()` (`PipelineIssue.flags`, `.clear`, `.low`, `.pages`, `.url`) | Badge, Disclosure |
 | Bids | `ipo.subscription`, the five investor groups, `demand.summary` | Meter, InfoTip |
 | Recent listings | `api.listings()` | Table, list on phones, Change |
+| Past IPOs | `api.ipoRecord()` (`ipo_record.json`), `lib/ipoRecord.ts` | Segmented, Facts, BarList, Table |
+| Five questions | `answers()` in `lib/ipo.ts`, from `flags`, `minor`, `clear_ids` and `Ipo.seller` | list rows |
+| How applying works | `lotShares()`, `timetable()` in `lib/ipo.ts` | ordered list |
 | Filed, not yet dated | `pipeline.issues` with no board entry | rows under Coming up |
 
 **Joining the two sources.** The board has symbols; the pipeline has company names and a symbol only once listed. Match on a normalised company name, in `lib/ipo.ts` with tests (Ltd/Limited, punctuation, case). **If there is no confident match, say "Prospectus not checked"; never guess.** SME issues aren't in the pipeline.
@@ -73,7 +78,7 @@ How recent ones did:  Company · Listed · Issue price · Now · Change · Flags
 - **Bidding not started:** "Bidding starts on 22 Dec."
 - **Not checked:** "We haven't read this prospectus yet." **Check it yourself** → `/rhp-analyser`.
 - **No flags:** "Nothing serious in 11 checks of 412 pages. That isn't a clean bill of health: read the risk section."
-- **SME:** a line on every SME issue: "Smaller company. You often need over ₹1 lakh to apply, and shares can be hard to sell."
+- **SME:** a line on every SME issue: "Smaller company. You need over ₹2 lakh to apply, and shares can be hard to sell. The rules it follows are lighter too."
 - **Loading:** six rows; the check loads separately and holds its space.
 - **Error:** each source fails alone. "We couldn't load today's bids. The prospectus check is still here." **Try again**
 - **Not tracked after listing:** "Price not tracked" in place of a dash.
@@ -86,8 +91,8 @@ How recent ones did:  Company · Listed · Issue price · Now · Change · Flags
 | Lead | Companies selling shares to the public for the first time. |
 | Flag count | 2 things to read closely |
 | Bids InfoTip | How many times over the shares have been asked for. High demand can lift the first day's price. It says nothing about the business. |
-| Before you apply | 1. Read what the check found, on the pages it names. 2. See what the company will do with the money. 3. Ask if you'd hold it for five years. 4. Expect to get few shares or none when demand is high. |
-| Recent | How recent ones did, from the issue price to the latest close |
+| How applying works | Six steps with this issue's own amounts and dates, by SEBI's timetable. Facts and sources: `docs/course-sources.md` |
+| Recent | How recent ones did: 36 of the 77 listed since 29 Sept are below their issue price now |
 
 ## Accessibility
 

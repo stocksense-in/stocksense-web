@@ -35,8 +35,8 @@ read as quoted by a web search of that official site.
 | Tips | Groups posing as registered firms, fake apps, third-party accounts | SEBI press release 76/2026, Nov 2026 | Read |
 | Tips | SEBI Check; "@valid" UPI IDs | SEBI circular 2025/86, 11 June 2025; sebi.gov.in; AMFI booklet | Search text; booklet read |
 
-**Watch these.** SEBI's October 2026 paper proposes a ₹1 lakh minimum for SME IPOs, in four lots. If it is adopted, change the IPO
-lesson and the two SME notes on the IPO page.
+**Watch these.** SEBI's board agreed on 22 December 2026 to cut the SME minimum to ₹1 lakh, in four lots (see the IPO page below). When it is in force,
+change the IPO lesson, and on the IPO page the two SME notes, the first step of "How applying works" and the ₹2,00,000 in `ipo/Record.tsx`.
 
 **Left out because we couldn't confirm it:** typical exit loads (the 1% is an example), how often AMFI redraws the size lists, and registration number prefixes.
 
@@ -139,3 +139,23 @@ Checked on **23 December 2026**. Every address the page links to was opened that
 | SCORES, for complaints about a registered firm or a listed company | https://scores.sebi.gov.in/ | Opens; its FAQs read |
 | Telling SEBI about suspected price pushing or leaks | https://mi.sebi.gov.in/ | Read. SCORES' FAQs still print miportal.sebi.gov.in, which no longer opens |
 | Online fraud | https://cybercrime.gov.in/ and 1930 | Opens |
+
+## The IPO page (`/ipo`)
+
+Checked on 25 December 2026. "How applying works", the chance shown beside the bids, and the note on the grey market premium rest on these.
+
+| Where | What it says | Source | How |
+|---|---|---|---|
+| Steps | Apply through a broker by 4 pm and approve the UPI request by 5 pm on the closing day (T); shares allotted T+1; money freed by 4 pm and shares credited by 6 pm on T+2; trading on T+3 | SEBI Master Circular, Feb 2026, Annexure XXIII, pp. 138–139: https://www.sebi.gov.in/sebi_data/attachdocs/feb-2026/1770636136785.pdf | Read |
+| Steps | Cut-off price: only for small investors, accepts any price found inside the range. They can cancel until the close. Only the application amount is blocked | SEBI ICDR FAQs, May 2025, 5.4, 5.5 and 11.6: https://www.sebi.gov.in/sebi_data/faqfiles/may-2025/1747290561386.pdf | Read |
+| Steps | Smallest application ₹10,000–15,000 (reg. 47); SME two lots, above ₹2 lakh (reg. 267); one lot each by draw when there are too few | SEBI (ICDR) Regulations 2018, amended to 21 Mar 2026: https://www.sebi.gov.in/sebi_data/attachdocs/mar-2026/1774592300989.pdf | Read |
+| Chance | Asked for 9.37 times over, yet 1,75,000 of 2,00,000 applicants got a lot | The same regulations, Schedule XIV, example B. An example, not a record | Read |
+| Steps | 20% on a gain within 12 months | The row under "After your first buy" | Search text |
+| SME | The minimum is to fall to ₹1 lakh, after a notification in the Gazette and 90 days | SEBI press release 85/2026, 22 Dec 2026: https://www.sebi.gov.in/media-and-notifications/press-releases/dec-2026/key-decisions-taken-in-the-sebi-board-meeting-dated-22nd-december-2026_106422.html. We couldn't open its text, so this is as All India Radio reported it: https://newsonair.gov.in/sebi-approves-series-of-regulatory-reforms-aimed-at-improving-market-access/ | **Not confirmed** on SEBI's own text; no date known |
+| GMP | Unofficial and unverified, no settlement guarantee; investors told not to treat it as a sign of the listing price, and intermediaries to stop publishing it | SEBI press release 75/2026, 23 Nov 2026: https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1795441481174.pdf | Read |
+
+**Our own counts.** `backend/data/ipo_record.json` is worked out from NSE's list of past issues and its end-of-day files. Checked against SEBI's study of 2 September 2024
+(https://www.sebi.gov.in/sebi_data/attachdocs/sep-2024/1725270963087.pdf), which covers 144 IPOs from April 2021 to December 2023 and found 108 (75%) up on the first day: ours has 141
+for those dates, 106 of them (75%) up.
+
+**Couldn't be confirmed:** how often small investors got shares. The exchanges publish it issue by issue, and we hold none of it, so the page says so.

@@ -579,3 +579,20 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** the tests can't tell whether a sentence is fair, only whether its facts moved. What the hosts log is unknown until they are chosen. The classic look shows the legal pages plainly but has no footer to link them from,
   and still says "every company listed on NSE" in places. The server's request log is switched off, because a request for prices names the shares someone owns.
 - **Undo:** remove `SITE_PAGES` from `frontend/lib/nav.ts` and the two routes. The drafts vanish from public builds by leaving the setting out.
+
+### 55. The IPO page counts what happened to every past IPO, losers first, and never says whether to apply
+- **For whom:** someone with ₹15,000 and a message saying "40% listing gain, sure". The page had no answer to that message. Its advice before applying was four closed lines, and the first IPO it opened was often an SME one, which ₹15,000 can't buy.
+- **The count comes first.** Of 582 main board IPOs on NSE since February 2016, 161 (28%) ended the first day below the issue price and 113 (19%) ended it 40% or more above. A card at the top says so. Below, each result is shown
+  as what ₹15,000 became for the worst tenth, the middle and the best tenth, on the first day and after six months, one year and three years, beside the NIFTY 500 over the same dates.
+- **Two buyers, kept apart:** one who got shares at the issue price, and one who bought at the first day's close. A year on, 163 of 448 of the first were below what they paid and 192 behind the index; of the second, 219 and 252. **SME issues** are
+  counted separately, with ₹2 lakh.
+- **Companies that left are in it.** NSE's list keeps them. We checked it against the daily files: of 833 shares that began trading on the SME board since 2016, 12 aren't in the list. The 41 that no longer trade stay at their last price, which flatters
+  the result, and the page says so beside the figures.
+- **How applying works** is open, with the issue's own amounts and dates: smallest application, cut-off price, the UPI request, the draw, money back, first trade.
+- **The prospectus check is grouped under five questions** (who gets the money, profit, debts, court cases, accounts), each with the chapter to read. An unread prospectus shows the questions without answers. We say that we don't add up loans.
+- **Grey market premium** is explained and not shown, because SEBI asked in November 2026 for it not to be published.
+- **Put right on the way:** 9 of 86 "recent IPOs" were moves from the SME board or other lines of a listed company, and are gone. Recent SME listings had no price; they now have the exchange's close.
+- **Other options:** the average alone (20% on the first day, which a few winners make); a score or forecast for an IPO, which our own test couldn't support (see How it works); showing the premium with a warning, which still spreads it.
+- **Limits:** prices only, without dividends, costs or tax. IPOs only on BSE are missing, and 32 on NSE's list are left out as not new or traded elsewhere first. We hold no record of how many applicants got shares, so nobody's true average can be
+  worked out. The chance beside the bids is the least it can be, not a forecast. NSE's splits feed misses SME companies, so the step finds those splits itself from the prices.
+- **Undo:** remove `PastIpos`, `SureGain` and `Apply` from the IPO page and the `ipo_record` step from `jobs/engine_daily.py`.
