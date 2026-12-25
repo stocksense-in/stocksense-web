@@ -104,8 +104,9 @@ Lesson text itself doesn't change in this redesign. Minutes and lesson counts co
 ## Two courses (added 22 December 2026)
 
 `COURSES` in `lib/course.ts` holds "Your first trade" (the nine lessons, `LESSONS`) and "After your first buy" (eight, `AFTER_LESSONS`).
-Each is a block with its own next-lesson card, groups, progress and "Start over"; two links under the title jump to them. The first
-block has the page's one primary button. That is the first course until it is finished, then the second. Lessons are
+Each is a block with its own next-lesson card, groups, progress and "Start over". The first block is open and has the page's one primary
+button; the other is folded under it (decision 63). With the first course done, the button is the next step on the path, and the second course comes first only once a purchase has been practised and rehearsed.
+The quiz comes straight after the lesson's text, before "Try it" and the links. Lessons are
 numbered within their course, and `/course/<id>` works for both. The classic page shows only the first.
 
 **What to try** (decision 50). `tryOf()` gives the new look's own line and page where the classic one names a page by its old name or asks for a trade. No lesson needs a trade to be tried: sizing and taxes are read off an

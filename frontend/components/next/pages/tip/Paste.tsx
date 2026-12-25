@@ -75,7 +75,7 @@ export function WhichShare({ shares, names, chosen, onPick, onRetry }: { shares:
         ))}
         {sme.map(s => <p key={s.symbol}><Said>{s.words}</Said> {s.name ? `(${s.name}) ` : ''}is on NSE’s board for small firms (SME), which we don’t cover. Shares there are sold in large lots and traded little, so getting out can be hard.</p>)}
         {missing.map(m => <p key={m}>We couldn’t find <Said>{m}</Said> on NSE’s main board.</p>)}
-        {many ? <p className="nx-note">Not the right one? Search for it below.</p> : <p className="nx-note">{sme.length || missing.length ? 'If we misread the name, search for the share below.' : 'It may be in a picture, or written in a way we don’t know. If you know the share, search for it below.'}</p>}
+        {many ? <p className="nx-note">Not the right one? Search for it under “Change what we read”.</p> : <p className="nx-note">{sme.length || missing.length ? 'If we misread the name, search for the share under “Change what we read”.' : 'It may be in a picture, or written in a way we don’t know. If you know the share, search for it under “Change what we read”.'}</p>}
       </div>
     </Card>
   );
