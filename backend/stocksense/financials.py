@@ -21,12 +21,15 @@ from pathlib import Path
 
 import pandas as pd
 
+from . import balance
 from . import earnings
 from . import exceptional
 from . import filed
 from . import filing_faults
 from . import filing_metrics
+from . import own_data
 from . import results_reaction
+from . import share_count
 from .config import DATA_DIR
 from .files import write_atomic
 
@@ -216,11 +219,19 @@ def write(lake, output: Path = OUTPUT, earnings_output: Path | None = None) -> d
 
 
 def write_earnings(lake, results: pd.DataFrame, output: Path = earnings.OUTPUT) -> dict:
-    actions, patterns, present = None, None, set(lake.datasets())
+    actions, patterns, notices, listed, present = None, None, None, None, set(lake.datasets())
     if "corporate_actions" in present:
         actions = lake.query("select symbol, ex_date, kind, multiplier, face_value from corporate_actions "
-                             "where kind in ('split', 'bonus', 'restructuring')")
+                             "where kind in ('split', 'bonus', 'restructuring', 'rights')")
     if {"pledges", "shareholding"} <= present:
         patterns = earnings.patterns(lake.query("select symbol, fetched, shp_quarter_end, promoter_pct, promoter_shares from pledges"),
                                      lake.query("select symbol, quarter_end from shareholding"))
-    return earnings.write(build_earnings(results, actions, patterns), date.today(), output)
+    if "announcements" in present:
+        notices = lake.query(share_count.NOTICES)
+    if "eod_adjusted" in present:
+        listed = {r.symbol: pd.Timestamp(r.day).date() for r in lake.query("select symbol, min(date) as day from eod_adjusted group by symbol").itertuples()}
+    moves = actions[actions["kind"] != "rights"] if actions is not None else None
+    return earnings.write(build_earnings(results, moves, patterns), date.today(), output, {
+        "counts": share_count.export(results, patterns or {}, actions, notices, listed),
+        "sheets": balance.export(lake, results, filed.group_filers(results)),
+        "listed": own_data.listed(lake, results)})

@@ -189,6 +189,9 @@ def export(lake, results: pd.DataFrame, group: set[str]) -> dict[str, dict]:
     for r in newest(results, group).itertuples():
         sheets.setdefault(r.symbol, [None, None])[r.rank] = (r, _read_row(lake, r))
     out = {}
+    lenders = results[results["kind"].isin(["bank", "insurance"])].sort_values(["period_end", "consolidated"])
+    for r in lenders.dropna(subset=["equity"]).groupby("symbol").tail(1).itertuples():
+        out[r.symbol] = {"to": pd.Timestamp(r.period_end).date().isoformat(), "kind": r.kind, "owners": round(float(r.equity), 2)}
     for symbol, (now, before) in sheets.items():
         if now is None or now[1] is None:
             continue

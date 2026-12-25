@@ -24,6 +24,9 @@ Yahoo's market value can miss a split or bonus too: LIC stood at half its value 
 count old shares (MSP Steel before it issued 18 crore new ones) or twice too many (Uniphos). That is put
 right only when two separate filings, the results and the shareholding pattern, give the same number.
 
+The market value itself is the exchange's price × the shares the company has filed, when two filings agree on them
+(share_count.py) and Yahoo's value is within 5%, or the shareholding pattern is one of the two; otherwise Yahoo's.
+
 If they don't, there is no P/E: a guess is worse than a gap. Four quarters that add up to
 a loss have no P/E at all, and the score counts that as the lowest P/E standing, not as a gap.
 
@@ -40,6 +43,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import exceptional
+from . import share_count
 from .config import DATA_DIR
 from .filing_metrics import MAX_AGE_DAYS
 from .files import write_atomic
@@ -163,13 +167,17 @@ def entry(rows: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = None,
     return out
 
 
-def write(companies: dict[str, dict], today: date, output: Path = OUTPUT) -> dict:
+def write(companies: dict[str, dict], today: date, output: Path = OUTPUT, extra: dict[str, dict] | None = None) -> dict:
+    """`extra`: more parts keyed by symbol: `counts` (share_count.py), `sheets` (balance.py), `listed` (own_data.py)."""
     doc = {"generated": today.isoformat(), "unit": "₹ crore; shares in crore",
-           "source": "Owners' profit over the last four quarters, from company filings with NSE", "companies": companies}
+           "source": "Owners' profit over the last four quarters, from company filings with NSE", "companies": companies, **(extra or {})}
     output.parent.mkdir(parents=True, exist_ok=True)
-    lines = ",\n".join(f"{json.dumps(s)}:{json.dumps(e, separators=(',', ':'))}" for s, e in sorted(companies.items()))
-    head = json.dumps({k: v for k, v in doc.items() if k != "companies"}, ensure_ascii=False)
-    write_atomic(output, f'{head[:-1]}, "companies": {{\n{lines}\n}}}}\n')  # a line each, so changes can be read
+    parts = {"companies": companies, **(extra or {})}
+    head = json.dumps({k: v for k, v in doc.items() if k not in parts}, ensure_ascii=False)
+    body = ",\n".join(f"{json.dumps(name)}: {{\n" + ",\n".join(
+        f"{json.dumps(s)}:{json.dumps(e, separators=(',', ':'), ensure_ascii=False)}" for s, e in sorted(part.items())) + "\n}"
+        for name, part in parts.items())  # a line each, so changes can be read
+    write_atomic(output, f"{head[:-1]}, {body}}}\n")
     return doc
 
 
@@ -201,21 +209,33 @@ def true_value(row: dict, filed: dict | None) -> float | None:
     return None
 
 
-def choose(row: dict, filed: dict | None, today: date) -> dict:
+def market_value(row: dict, filed: dict | None, count: dict | None, today: date) -> tuple[float | None, list]:
+    """The market value (₹ crore) and [where it came from, the quarter its share count starts from]."""
+    value, price = _positive(row.get("market_cap")), _positive(row.get("price"))
+    if price and (c := share_count.fresh(count, today)):
+        ours = price * c["n"]
+        if (value and abs(ours / value - 1) <= COUNT_NEAR) or (not c.get("open") and (value is None or c["by"] == "pattern")):
+            return round(ours, 1), [FILINGS, c["to"]]
+    if (right := true_value(row, filed)) is not None:
+        return right, [FILINGS, filed["to"]]
+    return row.get("market_cap"), [YAHOO if value else None, None]
+
+
+def choose(row: dict, filed: dict | None, today: date, count: dict | None = None) -> dict:
     """pe_ratio for one `stocks` row, where it came from, and the quarter its profit runs to."""
     yahoo, value, price = (_positive(row.get(k)) for k in ("pe_ratio", "market_cap", "price"))
-    if not filed or value is None or (today - date.fromisoformat(filed["to"])).days > MAX_AGE_DAYS:
+    if not filed or (value is None and filed["profit"] > 0) or (today - date.fromisoformat(filed["to"])).days > MAX_AGE_DAYS:
         return {"pe_ratio": row.get("pe_ratio"), "pe_from": YAHOO if yahoo else None, "pe_to": None}
     profit = filed["profit"]
-    if profit <= 0:  # Yahoo publishes no P/E for a loss, so its silence agrees
-        return {"pe_ratio": None, "pe_from": LOSS if filed["sound"] or yahoo is None else UNCLEAR, "pe_to": filed["to"]}
+    if profit <= 0:  # known without a market value. Yahoo publishes no P/E for a loss, so its silence agrees
+        return {"pe_ratio": None, "pe_from": LOSS if filed["sound"] or (yahoo is None and not row.get("no_yahoo")) else UNCLEAR, "pe_to": filed["to"]}
     pe = value / profit
     if filed.get("continuing") and yahoo is not None:
         without = value / filed["continuing"]
         if abs(without / yahoo - 1) <= SAME < abs(pe / yahoo - 1):
             return {"pe_ratio": round(without, 2), "pe_from": CONTINUING, "pe_to": filed["to"]}
     near = yahoo is not None and 1 / FAR_APART <= pe / yahoo <= FAR_APART
-    counted = price is not None and any(abs(price * n / value - 1) <= CLOSE for n in filed["shares"])
+    counted = price is not None and any(abs(price * n / value - 1) <= CLOSE for n in (*filed["shares"], *((count["n"],) if count else ())))
     if near or (filed["sound"] and counted and not filed.get("own")):
         return {"pe_ratio": round(pe, 2), "pe_from": FILINGS, "pe_to": filed["to"]}
     if filed.get("own") and yahoo is not None:  # the parent's profit alone, set against the whole group's value (filed.py)
@@ -225,13 +245,14 @@ def choose(row: dict, filed: dict | None, today: date) -> dict:
 
 def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescore: bool = True, promoters: dict | None = None) -> list[dict]:
     """
-    Copies of the `stocks` rows with the P/E, margin, ROE, growth and promoter holding chosen (filed.py; `promoters` is promoters.json), a market
-    value that missed a split put right, and the scores worked out again with them (each depends on its peers' figures too). `rescore=False` when `rows` isn't the whole market.
+    Copies of the `stocks` rows with the P/E, margin, ROE, growth, promoter holding, debt to equity (filed.py; `promoters` is promoters.json) and market
+    value chosen, and the scores worked out again with them (each depends on its peers' figures too). `rescore=False` when `rows` isn't the whole market.
     """
     from . import filed as others
     from .blend import rescore_rows  # here, so the engine's export doesn't load the scoring
 
     companies = (doc or {}).get("companies")
+    counts, sheets = ((doc or {}).get(k) or {} for k in ("counts", "sheets"))
     if not companies:
         return rows
     today = today or date.today()
@@ -240,11 +261,12 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
     for row in rows:
         row = dict(row)
         if "pe_from" not in row:
-            filed = companies.get(row.get("symbol"))
-            if (value := true_value(row, filed)) is not None:
-                row["market_cap"] = value
-            row.update(choose(row, filed, today))
-            row.update(others.choose(row, filed, (promoters or {}).get("companies"), today))
+            symbol = row.get("symbol")
+            filed, count = companies.get(symbol), counts.get(symbol)
+            row["market_cap"], source = market_value(row, filed, count, today)
+            row.update(choose(row, filed, today, count))
+            row.update(others.choose(row, filed, (promoters or {}).get("companies"), today, sheets.get(symbol)))
+            row["sources"]["market_cap"] = source
             row["one_off"] = (filed or {}).get("one_off")
         out.append(row)
     if rescore:
@@ -253,8 +275,8 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
     return out
 
 
-def note(stock) -> str | None:
-    """Where this P/E comes from, in a few words, for the page's explanation of it."""
+def note(stock, alone: bool = False) -> str | None:
+    """Where this P/E comes from, in a few words, for the page's explanation of it. `alone`: nothing is taken from Yahoo."""
     to = f"{date.fromisoformat(stock.pe_to):%B %Y}" if stock.pe_to else None
     inside = f" {text}" if (text := exceptional.profit_note(stock.one_off)) else ""
     if stock.pe_from == FILINGS:
@@ -264,6 +286,11 @@ def note(stock) -> str | None:
                 "leaving out a gain that didn't come from its continuing business.")
     if stock.pe_from == LOSS:
         return f"The company's filings add up to a loss over the four quarters to {to}, so there is no P/E.{inside} The score gives it no points here."
+    if stock.pe_from == UNCLEAR and alone:
+        return (f"No P/E is shown: the figures in the company's filings to {to} don't agree with each other well enough. "
+                "The score leaves it out.")
+    if stock.pe_from is None and alone:
+        return "No P/E is shown: we don't have four recent quarters of this company's filings, or its number of shares, to work it out."
     if stock.pe_from == UNCLEAR:
         return (f"No P/E is shown: the company's filings to {to} and Yahoo Finance are far apart, and we can't tell which is right. "
                 "The score leaves it out.")

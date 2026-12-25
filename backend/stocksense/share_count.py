@@ -33,6 +33,8 @@ MIN_EPS = 0.2          # ₹: below this, rounding hides the number of shares
 MAX_AGE_DAYS = 200     # as for results: older means a missed filing
 FACES = (1, 2, 5, 10)  # tried for insurers, whose results give no face value; the pattern then has to agree within SAME
 CRORE = 1e7
+NOTICES = ("select symbol, date, summary from announcements where date >= current_date - interval 300 day and (summary ilike '%allot%' "
+           "or summary ilike '%buyback%' or summary ilike '%buy-back%' or summary ilike '%warrant%')")
 
 _NUMBERED = re.compile(r"allotment of\s+([\d,]{2,})\s+(?:fully paid[- ]up\s+)?(?:securities|(?:equi\w+\s+)?shares?)\b(.{0,160})", re.I | re.S)
 _NOT_SHARES = re.compile(r"non[- ]?convertible|debenture|\bncds?\b|\bbonds?\b|commercial paper|preference shares?|convertible (?:securities|warrants?)|\bbonus\b|warrants?\s+pursuant", re.I)
@@ -125,6 +127,10 @@ def issued(notices: pd.DataFrame | None, end: date) -> tuple[float, bool]:
         elif not found and _TURNED.search(text) and "allot" in text.lower():
             unsure = True
     return sum(seen) / CRORE, unsure or (unknown and not numbered)
+
+
+def fresh(count: dict | None, today: date) -> dict | None:
+    return count if count and (today - date.fromisoformat(count["to"])).days <= MAX_AGE_DAYS else None
 
 
 def export(results: pd.DataFrame, patterns: dict, actions: pd.DataFrame | None, notices: pd.DataFrame | None, listed: dict[str, date] | None = None) -> dict[str, dict]:

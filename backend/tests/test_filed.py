@@ -90,8 +90,26 @@ def test_promoters_come_from_the_pattern_or_not_at_all():
     assert "promoter_holding" not in filed.choose(row(), None, None, TODAY)  # no file at all: everyone keeps Yahoo's
 
 
-def test_debt_is_left_alone():
-    assert "debt_equity" not in filed.choose(row(), entry(), None, TODAY)
+def debt(yahoo, sheet=None, sector="it", **over):
+    value, (source, _) = filed.debt(sector, yahoo, {"to": "2026-09-30", "debt": 40.0, "lease": 20.0, "equity": 100.0, "owners": 90.0, **(sheet or {}), **over}, TODAY)
+    return value, source
+
+
+def test_debt_to_equity_comes_from_the_filed_sheet():
+    assert debt(0.62) == (0.6, "filings") == debt(None) == debt(65.0)  # ANTGRAPHIC: far from Yahoo's, and nothing speaks against it
+    assert debt(0.0, debt=0.0, lease=0.0) == (0.0, "filings")
+    assert filed.debt("it", 0.4, None, TODAY) == (0.4, ["yahoo", None])
+    assert debt(0.4, to="2026-03-31")[1] == "yahoo"  # too old
+
+
+def test_a_doubtful_sheet_needs_yahoo_to_agree():
+    for flaw in ({"doubts": ["leases"]}, {"own": True}):
+        assert debt(0.65, flaw) == (0.6, "filings") and debt(2.0, flaw) == (2.0, "yahoo") and debt(None, flaw) == (None, "unclear")
+
+
+def test_no_debt_to_equity_without_equity_or_for_banks():
+    assert debt(19197.6, equity=-75.5) == (None, "no_equity") and debt(9.0, used_up=True) == (None, "no_equity")
+    assert debt(5.0, sector="bank") == (None, None) and filed.debt("finance", 1.0, {"to": "2026-09-30", "kind": "insurance"}, TODAY) == (None, [None, None])
 
 
 # ── the export ──────────────────────────────────────────────────────────────
@@ -157,7 +175,7 @@ def test_every_page_gets_the_same_figure_and_where_it_came_from(client):
     assert (d["stock"]["margin"], d["stock"]["roe"], d["stock"]["cagr"], d["stock"]["promoter"]) == (10.0, 16.67, 12.0, 75.0)
     assert {k: parts[k]["value"] for k in ("margin", "roe", "cagr", "promoter", "de")} == {"margin": 10.0, "roe": 16.67, "cagr": 12.0, "promoter": 75.0, "de": 0.3}
     assert all("own" in parts[k]["source_note"] or "filed" in parts[k]["source_note"] for k in ("margin", "roe", "cagr", "promoter"))
-    assert "leases" in parts["de"]["source_note"]
+    assert "leases" in parts["de"]["source_note"] and "Yahoo" in parts["de"]["source_note"]
     m = client.get("/stocks/ACME/financials").json()["metrics"]
     assert (m["net_margin"], m["revenue_cagr_3yr"], m["roe"], m["debt_equity"]) == (10.0, 12.0, 16.67, 0.3)
 

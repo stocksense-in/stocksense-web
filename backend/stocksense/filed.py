@@ -13,8 +13,9 @@ The rules were fixed before any score was looked at (docs/decisions.md 43):
                  (Shree Cement, June 2022: see filing_faults.py), a business that left (Aster DM), or excise that moved.
   • promoters    the latest shareholding pattern or nothing. Yahoo counts "insiders", another thing, and is
                  over 5 points out for half the market. No promoter group: the measure doesn't apply.
-  • debt         stays Yahoo's. Filings have no line for lease debt (IndiGo's would read 0.5, not 17), and
-                 what we keep of them would set a group's borrowings against the owners' part of its equity.
+  • debt         loans and leases over all the equity, from the last half-year balance sheet (balance.py). Close to
+                 Yahoo's, it is used. Far apart, only if nothing in the filing speaks against it and it is the
+                 whole group's; otherwise Yahoo's stands. Banks and insurers have none (docs/decisions.md 62).
 
 With no recent filing Yahoo's figure is the fallback where it measures the same thing: not a lender's margin,
 nor a margin of exactly 0, which is how Yahoo leaves one blank.
@@ -28,6 +29,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from . import balance
 from . import exceptional
 from . import filing_metrics
 from .config import DATA_DIR
@@ -39,6 +41,7 @@ PROMOTERS = DATA_DIR / "promoters.json"
 FAR_POINTS, FAR_TIMES = 5.0, 1.5  # margin and ROE: far apart when beyond both
 GROWTH_CLOSE = 2.0                # points: both measure the same fiscal years
 YEAR_AGE_DAYS = 425               # a year's results are due 60 days after it ends
+DEBT_NEAR, DEBT_TIMES = 0.1, 1.25  # debt to equity: far apart when beyond both
 UNEVEN = 2.0                      # a quarter over twice, or a year under half, what is beside it
 
 FILINGS, CONTINUING, YAHOO, UNCLEAR, NO_GROUP, NO_EQUITY = "filings", "continuing", "yahoo", "unclear", "no_group", "no_equity"
@@ -150,8 +153,23 @@ def _of_profit(base: float | None, filed: dict | None, yahoo: float | None, pe_f
     return (yahoo, YAHOO) if filed.get("own") and yahoo is not None else (None, UNCLEAR)
 
 
-def choose(row: dict, filed: dict | None, promoters: dict | None, today: date) -> dict:
-    """The four figures for one `stocks` row whose P/E is settled, as columns, plus `sources`:
+def debt(sector: str | None, yahoo: float | None, sheet: dict | None, today: date) -> tuple[float | None, list]:
+    """Debt to equity and [where it came from, the date it runs to]. `sheet` is balance.export's."""
+    if sector == "bank" or (sheet or {}).get("kind"):
+        return None, [None, None]  # other people's money is what a bank or an insurer works with
+    if (s := balance.fresh(sheet, today)) is None:
+        return yahoo, [YAHOO if yahoo is not None else None, None]
+    ours = balance.ratio(s)
+    if ours is None:
+        return None, [NO_EQUITY, s["to"]]
+    near = yahoo is not None and (abs(ours - yahoo) <= DEBT_NEAR or 0 < max(ours, yahoo) <= DEBT_TIMES * min(ours, yahoo))
+    if near or not (s.get("doubts") or s.get("own")):
+        return ours, [FILINGS, s["to"]]
+    return (yahoo, [YAHOO, None]) if yahoo is not None else (None, [UNCLEAR, s["to"]])
+
+
+def choose(row: dict, filed: dict | None, promoters: dict | None, today: date, sheet: dict | None = None) -> dict:
+    """The five figures for one `stocks` row whose P/E is settled, as columns, plus `sources`:
     {metric: [where it came from, the date it runs to or None]}."""
     def recent(day: str, days: int) -> bool:
         return (today - date.fromisoformat(day)).days <= days
@@ -189,24 +207,36 @@ def choose(row: dict, filed: dict | None, promoters: dict | None, today: date) -
             sources["promoter"] = [FILINGS if held[0] > 0 else NO_GROUP, held[1]]
         else:
             out[COLUMNS["promoter"]], sources["promoter"] = None, [None, None]
+    out["debt_equity"], sources["de"] = debt(row.get("sector"), _num(row.get("debt_equity")), sheet, today)
     return {**out, "sources": sources}
 
 
-DEBT_NOTE = ("From Yahoo Finance, which counts what is still owed on leases as debt and measures it against everyone’s share of the "
-             "equity. The results companies file don’t show lease debt on its own.")
+def _debt_note(source: str | None, when: str | None) -> str | None:
+    if source == FILINGS:
+        return f"Worked out from the balance sheet the company filed for {when}: its loans and what it still owes on leases, against all of its equity."
+    if source == YAHOO:
+        return "From Yahoo Finance, which counts what is still owed on leases as debt. We don’t have a balance sheet we can use for this figure."
+    if source == NO_EQUITY:
+        return f"Not shown: by its balance sheet for {when}, losses have used up the owners’ money, or all but. The score leaves it out."
+    if source == UNCLEAR:
+        return f"Not shown: the balance sheet the company filed for {when} doesn’t say clearly enough what it and its subsidiaries owe. The score leaves it out."
+    return None
 
 
-def note(metric: str, stock) -> str | None:
-    """Where one figure on the page comes from, or why there is none, in a sentence."""
-    if metric == "de":
-        return DEBT_NOTE if stock.de is not None else None
+def note(metric: str, stock, alone: bool = False) -> str | None:
+    """Where one figure on the page comes from, or why there is none, in a sentence. `alone`: nothing is taken from Yahoo
+    (own_data.py), so there was nothing to compare a filing with."""
     source, to = (stock.sources or {}).get(metric) or (None, None)
     when = f"{date.fromisoformat(to):%B %Y}" if to else None
+    if metric == "de":
+        return _debt_note(source, when)
     if metric == "promoter":
         if source == FILINGS:
             return f"From the company’s own shareholding filing for {when}."
         blank = stock.sources and source is None  # not Yahoo's insiders, which is another figure
         return "Not shown: we have no shareholding filing from the last few months for this company." if blank else None
+    if alone and source is None:
+        return "Not shown: we don’t have filings we can use for this figure." if stock.sources else None
     if metric == "cagr" and source == FILINGS:
         year = int(to[:4])
         return f"Worked out from the results the company filed: sales in the year to March {year} against the year to March {year - 3}."
@@ -219,6 +249,8 @@ def note(metric: str, stock) -> str | None:
         return f"Worked out from the company’s own filings: {part}, leaving out a gain that didn’t come from its continuing business."
     if source == YAHOO:  # sales growth falls back once more, to Screener.in (jobs/ownership.py)
         return f"From Yahoo Finance{' or Screener.in' if metric == 'cagr' else ''}: we don’t have filings we can use for this figure."
+    if source == UNCLEAR and alone:
+        return f"Not shown: the figures in the company’s filings to {when} don’t agree with each other well enough. The score leaves it out."
     if source == UNCLEAR:
         return f"Not shown: the company’s filings to {when} and Yahoo Finance are far apart, and we can’t tell which is right. The score leaves it out."
     if source == NO_EQUITY:
