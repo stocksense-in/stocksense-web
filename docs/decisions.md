@@ -766,8 +766,9 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   - **The home screen is offered under a finished lesson,** once the lessons really are on the device, and never again after a no. An iPhone gets the steps in words, and is told that the app there starts with its own progress.
     The icon opens the course, because that opens with or without a connection.
 - **Checked** with a real Chrome, both servers gone (`frontend/scripts/offline-check.mjs`): offline, on a line that answers nothing, across an update, and with the off switch. Until a lesson can be read, on slow 4G with a slow
-  processor: FIRST; SECOND; without a connection never before, now about 1 second; on a dead line about 3.
+  processor: the first visit is unchanged (1.5 seconds with and without the worker), the second takes 0.7 seconds instead of 0.8, and on a line that answers nothing 2.1. Without a connection it was never; now 0.1.
 - **Other options:** Serwist or Workbox, a package for what a page of code does; keeping prices with their date, which people would still read as today's; the browser's own install pop-up on arrival.
-- **Limits:** about 30 more requests on the first visit to a lesson and after each update, which count towards the host's limit. An iPhone clears what a site keeps if it isn't opened for some weeks. Nobody can be reached by the off switch
-  before their next visit with a connection. Not tried on a real phone.
+- **Limits:** 30 to 50 more requests on the first visit to a lesson, and about 25 after each update, which count towards the host's limit. An iPhone clears what a site keeps if it isn't opened for some weeks. Nobody can be reached by the off switch
+  before their next visit with a connection. Not tried on a real phone. `/first-sip`
+  and `/spot-the-trouble` came later and need a connection.
 - **Undo:** set the off switch, leave it for some months, then remove the files.

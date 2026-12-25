@@ -155,7 +155,7 @@ Browsers keep a copy of the lessons, the crash exercise and the order rehearsal,
 (`frontend/offline/worker.js`, a service worker served as `/sw.js`). It keeps no price, score or fund figure: the only answer of the API it
 holds is `/learn/crashes`, history that ended years ago.
 
-- **Who gets it:** the first visit to the course, `/crash` or `/first-order` starts it, about 30 requests in the background. Someone who only looks up a company isn't sent the lessons.
+- **Who gets it:** the first visit to the course, `/crash` or `/first-order` starts it, 30 to 50 requests in the background, most of them small, and about 25 after each new build. They count towards the host's limit (last table). Someone who only looks up a company isn't sent the lessons.
 - **An update needs nothing from you.** Every build gives `/sw.js` a new version. Browsers ask for that file each time a page is loaded, and the site asks when it is brought back after an
   hour. The new worker keeps the new lessons first, then throws the whole old copy away. Pages always come from the network when it answers within 2 seconds, so most people see the new version at once.
   On a very slow line, or none, someone sees the lessons from their last visit until the update has come through. A page left open loads itself again once unused for 10 minutes.
