@@ -86,6 +86,9 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
         {lesson.id === 'buying' ? (
           <p className="cp-links">Never seen a broker’s order screen? <Link className="cp-link" href={pageHref('order', fromLessonQuery(lesson.id))}>Rehearse a real order</Link> first.</p>
         ) : null}
+        {lesson.id === 'sips' || lesson.id === 'regular-direct' ? (
+          <p className="cp-links">{lesson.id === 'sips' ? 'Never started one?' : 'Would you spot it in a list?'} <Link className="cp-link" href={pageHref('sip', fromLessonQuery(lesson.id))}>Rehearse your first SIP</Link>, from KYC to selling.</p>
+        ) : null}
         {lesson.id === 'mistakes' ? (
           <p className="cp-links">Would you sell in a fall? <Link className="cp-link" href={pageHref('crash', fromLessonQuery(lesson.id))}>Live through a real one</Link>, one decision at a time.</p>
         ) : null}

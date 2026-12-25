@@ -1,0 +1,52 @@
+/* Your first SIP, rehearsed. The steps, lists and papers shared with /first-order are in order.css. */
+[data-ui="next"] {
+  .fs-step { --nx-gap: var(--nx-6); max-width: 760px; h3 { font-size: var(--nx-t-md); font-weight: 600; } h4 { font-weight: 600; text-wrap: pretty; } }
+  .fs-title { display: grid; gap: var(--nx-1); p { color: var(--nx-ink-2); overflow-wrap: anywhere; } }
+  .fs .fs-title h2 { font-size: var(--nx-t-xl); }
+  .fs-step > .nx-badge { width: fit-content; }
+  .fs-step > .nx-more + .nx-more { margin-top: calc(-1 * var(--nx-4)); }
+  .fs-ask { display: grid; gap: var(--nx-3); min-width: 0; + .fs-ask { padding-top: var(--nx-6); border-top: 1px solid var(--nx-line); } }
+  .fs :is(.nx-sechead, .nx-field) { min-width: 0; overflow-wrap: anywhere; }
+  .fs-name { overflow-wrap: anywhere; min-width: 0; }
+
+  /* what follows from an answer */
+  .fs-follows {
+    display: grid; gap: var(--nx-3); padding: var(--nx-4); border-radius: var(--nx-r-sm); background: var(--nx-sunken);
+    > p { max-width: 68ch; text-wrap: pretty; } h4 { font-size: var(--nx-t-md); }
+    .nx-facts dd { text-align: right; }
+  }
+  .fs-step .nx-more-body p + p { margin-top: var(--nx-2); }
+  .fs-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--nx-4); }
+  .fs-places { display: grid; gap: var(--nx-3); li { display: grid; } span { font-size: var(--nx-t-sm); color: var(--nx-ink-2); } }
+  .fs-paper { justify-items: start; > :is(dl, div) { width: 100%; } dd { text-align: right; overflow-wrap: anywhere; } h4 { margin-bottom: var(--nx-2); } }
+
+  .fs-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--nx-3); padding-top: var(--nx-4); border-top: 1px solid var(--nx-line); }
+  .fs-missing { display: flex; align-items: center; gap: var(--nx-2); width: 100%; font-size: var(--nx-t-sm); color: var(--nx-alert); }
+
+  /* setting up */
+  .fs-open, .fs-fund { display: flex; justify-content: space-between; align-items: center; gap: var(--nx-3); > :first-child { min-width: 0; overflow-wrap: anywhere; } > .nx-btn { flex-shrink: 0; } }
+  .fs-open { padding: var(--nx-3); border: 1px solid var(--nx-line); border-radius: var(--nx-r-sm); }
+  .fs-fund .nx-item-sub { white-space: normal; }
+
+  /* the end */
+  .fs-sum {
+    display: grid; gap: var(--nx-3);
+    > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: var(--nx-3); }
+    dt { color: var(--nx-ink-2); } dd { display: grid; overflow-wrap: anywhere; } strong { font-weight: 600; } span { font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
+  }
+
+  @media (max-width: 1023px) {
+    .fs-bar { position: sticky; z-index: 30; bottom: calc(var(--nx-tabbar) + env(safe-area-inset-bottom)); margin: 0 calc(-1 * var(--nx-3)); padding: var(--nx-3); background: var(--nx-surface); }
+    .fs-step { .nx-more > summary { min-height: 44px; } }
+    .fs :is(p, .nx-state) .nx-text-link { display: inline-block; padding: 12px 0; margin: -12px 0; }
+    .fs .nx-btn-sm { min-height: 44px; }
+  }
+  @media (max-width: 767px) {
+    .fs .fo-steps { gap: var(--nx-2); }
+    .fs:has([data-doing]) .nx-pagehead { margin-bottom: var(--nx-3); p { display: none; } h1 { font-size: var(--nx-t-lg); } }
+    .fs .pl-choice[data-short] { grid-template-columns: minmax(0, 1fr); }
+    .fs .fo-times { li { grid-template-columns: 84px minmax(0, 1fr); } span { white-space: normal; } }
+    .fs-bar .nx-btn-primary { flex: 1; }
+    .fs-sum > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  }
+}
