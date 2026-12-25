@@ -384,6 +384,14 @@ def find_breaks(lake: Lake) -> pd.DataFrame:
     return unexplained(rows, futures, paid)
 
 
+def breaks_by_share(lake: Lake) -> dict[str, list[pd.Timestamp]]:
+    """symbol → the days its history starts again (clean/price_breaks); empty before the table is first built."""
+    if "price_breaks" not in lake.datasets():
+        return {}
+    rows = lake.query("select symbol, date from price_breaks order by symbol, date")
+    return {s: list(pd.to_datetime(g["date"])) for s, g in rows.groupby("symbol")}
+
+
 ADJUSTED_VIEW = """
 create or replace view eod_adjusted as
 select p.date,
