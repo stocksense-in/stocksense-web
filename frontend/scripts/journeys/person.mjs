@@ -133,10 +133,17 @@ export function person(tab, { site, api, patience = 15000, note = () => {} }) {
       await until('reloading', async () => { if (await tab.run(() => window.__before || document.readyState === 'loading')) throw new Error('it is still the old page'); });
     },
     back: () => act('pressing Back', () => tab.run(() => { history.back(); })),
-    /** Presses a button, link, tab, choice… by its name. `inside` is the name of a dialog or section around it. */
-    press: (name, { role, inside, nth } = {}) => act(`pressing ${say(name)}${inside ? ` in ${say(inside)}` : ''}`, async () => click((await find(name, { roles: role ? [role] : PRESSABLE, inside, nth })).id)),
-    /** Presses it when it is there within a moment, for steps that not everybody meets. */
-    pressIfThere: async (name, o = {}) => { try { await find(name, { roles: o.role ? [o.role] : PRESSABLE, ...o }); } catch { return false; } await me.press(name, o); return true; },
+    /** Presses a button, link, tab, choice… by its name. `inside` is the name of a dialog or section around it, and `under`
+     *  what it may be folded away beneath: that is opened first when it is closed. */
+    press: (name, { role, inside, nth, under } = {}) => act(`pressing ${say(name)}${inside ? ` in ${say(inside)}` : ''}`, async () => {
+      let it;
+      try { it = await find(name, { roles: role ? [role] : PRESSABLE, inside, nth }); } catch (e) {
+        const fold = under && await find(under, { roles: ['button', 'DisclosureTriangle'] }).catch(() => null);
+        if (fold && !fold.expanded) await click(fold.id);
+        throw e;
+      }
+      await click(it.id);
+    }),
     has: async (name, o = {}) => { try { await find(name, { roles: o.role ? [o.role] : PRESSABLE, ...o }); return true; } catch { return false; } },
     /** Empties a field and types in it. */
     type: (label, value, { inside, nth } = {}) => act(`typing in ${say(label)}`, async () => {

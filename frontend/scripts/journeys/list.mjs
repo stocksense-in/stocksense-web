@@ -7,6 +7,8 @@ import { LESSONS } from '../../lib/course.ts';
 import { DESTINATIONS, PATHS, SITE_PAGES } from '../../lib/nav.ts';
 
 const sample = name => path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'lib', 'samples', name);
+/** Folds that some pages put things under, on a phone. */
+const LIST = /before real money/, FIGURES = /^The figures behind this/, MARKET = /^More: biggest moves/;
 const button = { role: 'button' }, link = { role: 'link' }, radio = { role: 'radio' };
 /** Waits until what is saved is as it should be. */
 const saves = (me, key, what, ok) => me.holds(`waiting for ${what} to be saved`, `(() => { const v = JSON.parse(localStorage.getItem('stocksense.${key}') ?? 'null'); return !!v && (${ok})(v); })()`);
@@ -91,7 +93,7 @@ async function firstOrder(me) {
   await me.heading('The day is over');
   await me.press('Go to the next working day');
   await me.heading('Your contract note');
-  await me.press('My first order is small', { role: 'checkbox' });
+  await me.press('My first order is small', { role: 'checkbox', under: LIST });
   await me.type("Why I'm buying", 'To learn how it works');
   await saves(me, 'firstOrder', 'the reason', 'v => v.why === "To learn how it works" && v.checks.length === 1');
   await me.reload();
@@ -130,7 +132,7 @@ async function sipSteps(me) {
   await me.press('Carry on', radio);
   await me.press(/^After \d+ years, as planned/, radio);
   await me.press('See what you chose');
-  await me.press('My KYC says Validated', { role: 'checkbox' });
+  await me.press('My KYC says Validated', { role: 'checkbox', under: LIST });
   await me.sees('1 of 8 done');
   await me.reload();
   await me.sees('1 of 8 done');
@@ -141,7 +143,7 @@ async function sipSteps(me) {
 /** ₹5,000 to a plan, saved as a goal that is followed and still there tomorrow. */
 async function plan(me, { apiDown = false } = {}) {
   await me.go('/');
-  await me.press('I have money to invest');
+  await me.press(/^I have (some )?money to invest/);
   await me.arrives('/invest');
   await me.type('Amount', '5000');
   await me.press('Next', button);
@@ -158,6 +160,15 @@ async function plan(me, { apiDown = false } = {}) {
   if (!apiDown) { await me.sees(/pass/); await me.press('Close', button); }
   await me.press('Save this plan');
   await me.press('Save', { ...button, inside: 'Save this plan' });
+  await saves(me, 'goals', 'the plan', 'v => v.goals.length === 1 && v.goals[0].saved === 5000');
+  await me.press('Practise this plan');
+  if (apiDown) await me.sees("The funds and prices didn't load");
+  else {
+    await me.press(/^Place (all|both|the) /);
+    await saves(me, 'paper', 'the practice orders', 'v => v.fundTrades?.length === 2 && v.cash === 95000');
+  }
+  await me.press('Close', button);
+  await me.press('see it as a goal');
   await me.arrives(/^\/goals/);
   await me.press('Follow this goal');
   await me.press('Start following');
@@ -221,8 +232,7 @@ async function tip(me) {
   await me.type('The message', TIP);
   await me.sees('Warning signs found');
   await me.press('Infosys Limited', button);
-  await me.heading('What the figures say about Infosys');
-  await me.press("Open the company's page", link);
+  await me.press("Open the company's page", { ...link, under: FIGURES });
   await me.arrives(/^\/stocks\/INFY/);
   await me.heading('Infosys Limited');
 }
@@ -310,7 +320,7 @@ async function forget(me) {
   await me.go('/spot-the-trouble');
   await me.press('Read the first company');
   await me.go('/first-order');
-  await me.press('My broker is registered with SEBI', { role: 'checkbox' });
+  await me.press('My broker is registered with SEBI', { role: 'checkbox', under: LIST });
   await saves(me, 'firstOrder', 'the tick', 'v => v.checks.length === 1');
   await me.press('Settings', button);
   await me.press('Dark', radio);
@@ -321,7 +331,7 @@ async function forget(me) {
   await me.press('Delete everything saved here');
   await me.press('Delete everything', button);
   await me.arrives('/');
-  await me.sees('Free. No account. No tips.');
+  await me.gone('Welcome back');
   await me.holds('making sure nothing is left', () => localStorage.length === 0);
   await me.go('/goals');
   await me.heading('What are you saving for?');
@@ -332,6 +342,7 @@ async function forget(me) {
 /** Every page there is a way to, from its tab. */
 async function lookRound(me) {
   await me.go('/dashboard');
+  await me.press(MARKET);
   for (const d of DESTINATIONS) {
     await me.press(d.label, link);
     await me.arrives(at => at.split('?')[0] === PATHS[d.opens]);
@@ -350,7 +361,7 @@ async function tryAgain(me) {
   for (const [path, wrong, right] of [
     ['/screener', "We couldn't load the companies", /Limited$/], ['/crash', "We couldn't load the market history", /^Start with ₹/],
     ['/themes', "We couldn't load the themes", /railways/i], ['/first-order', "We couldn't load a price", 'Choose another company'],
-    ['/funds?q=parag', "We couldn't load the funds", /^Parag Parikh/], ['/tip-check?s=INFY', "The share's figures didn't load", "Open the company's page"],
+    ['/funds?q=parag', "We couldn't load the funds", /^Parag Parikh/], ['/tip-check?s=INFY', "The share's figures didn't load", FIGURES],
   ]) {
     await me.cutOff(true);
     await me.go(path);
@@ -365,13 +376,14 @@ async function tryAgain(me) {
 
 /** Pages that can do nothing without it say so, and never leave someone waiting. */
 async function saysSo(me) {
-  for (const [path, words] of [
-    ['/dashboard', "Market data didn't load"], ['/crash', "We couldn't load the market history"], ['/first-order', "We couldn't load a price"],
+  for (const [path, words, under] of [
+    ['/dashboard', "Market data didn't load", MARKET], ['/crash', "We couldn't load the market history"], ['/first-order', "We couldn't load a price"],
     ['/screener', "We couldn't load the companies"], ['/funds?q=parag', "We couldn't load the funds"], ['/themes', "We couldn't load the themes"],
     ['/ipo', "We couldn't load today's IPOs"], ['/rhp-analyser', "We couldn't load the ones already checked"], ['/geopolitics-engine', "Today's headlines aren't loading"],
     ['/learn', "We couldn't load today's ranges"], ['/compare?s=INFY,TCS', "Company data didn't load"], ['/tip-check?s=INFY', "The share's figures didn't load"],
   ]) {
     await me.go(path);
+    if (under) await me.press(under);
     await me.sees(words);
     if (!await me.has('Try again', button)) throw new Error(`${path} says what is wrong and offers no way to try again`);
     await me.holds(`waiting for ${path} to stop loading`, () => !document.querySelector('main [aria-busy="true"]'));
