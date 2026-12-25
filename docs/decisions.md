@@ -459,7 +459,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
     parent's own accounts can be used for a group, Yahoo's group figure stands, for the P/E as well. A margin of exactly 0 is Yahoo's blank: 25 of the 26 we could check weren't 0.
   - **Sales growth:** the last fiscal year against three years before, which is what Yahoo measures too (middle gap 0.04 points). The filed one is used unless it shows a fault: a quarter
     holding several quarters' sales, a business that left, or excise that moved. The trailing figure we had worked out covers other years, so it isn't used.
-- **Debt to equity doesn't switch.** The filed format has no line for lease debt: IndiGo pays ₹5,636 crore on leases in six months, and would show 0.46 instead of 17.4. Our filed figure also
+- **Debt to equity doesn't switch.** *(It does since decision 62: the leases are filed, in lines companies name themselves.)* The filed format has no line for lease debt: IndiGo pays ₹5,636 crore on leases in six months, and would show 0.46 instead of 17.4. Our filed figure also
   sets a group's borrowings against the owners' part of its equity (Godrej Industries 5.0; on all of it, 2.5, as Yahoo says). Yahoo's is right on both counts.
 - **Where nothing recent is filed,** Yahoo's figure is the fallback if it measures the same thing. A lender's margin isn't the same thing, so it is left out (13 NBFCs).
   Banks' return on equity stays Yahoo's, because their results carry no balance sheet. When losses have used up the owners' money there is no return on equity (74 companies).
@@ -751,3 +751,27 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   Opening a company asks our server first, so on a slow line a thin bar shows at the top until it answers.
 - **To revisit:** the words could say what a company does, once we have that; the index rule, after Search Console has a month of figures.
 - **Undo:** remove `app/stocks`, `app/funds/[fund]`, `app/course/[lesson]` and `app/themes/[theme]`, turn `companyHref`, `fundHref`, `lessonHref` and `themeHref` back, and make `proxy.ts` redirect the other way for as long as links are out there.
+
+### 62. Debt and market value come from filings too, and one setting leaves Yahoo out altogether
+- **Why:** Yahoo's terms don't allow republishing, and it refuses requests without warning. A public site can't rest on it. What still did, field by field, is in [yahoo-figures-2026-12.md](yahoo-figures-2026-12.md).
+- **Debt to equity:** loans and what is still owed on leases, over all of the equity, from the raw half-year balance sheets. This corrects decision 43: leases are there, in lines companies name themselves (IndiGo: 17.39, Yahoo 17.4).
+  A sheet that contradicts itself is doubted: interest too high for the debt, rent on leases that aren't named, debt that vanished without being repaid. The filed figure is used when Yahoo's is near or the sheet raises no doubt.
+  Of 2,135 companies with both, 2,055 are within 0.1. Where they are far apart and we use the filing, the raw filings bear it out. Where the shop and restaurant chains don't name their leases, Yahoo's stays.
+- **Market value:** the exchange's close × filed shares, when two filings agree on the number, plus what was allotted since. Within 2% of Yahoo's for 2,026 of 2,129. A share issue without a number, a buyback, warrants or a
+  listing since the quarter make the count open, and it isn't used.
+- **Banks' return on equity:** from the capital and reserves on their own sheet. HDFC Bank is 14.0%, not Yahoo's 11.0%. Banks and insurers still have no debt to equity.
+- **The rules came before the comparison, with exceptions we name:** loans in other lines, when equity counts as used up, how many years of rent a lease may be, and four reasons to call a share count open were settled after it. One rule for shares was dropped, because it was wrong half the time.
+- **What moved:** of 2,510 companies scored before and after, 637 moved, 514 of them by one point; 84 by 3 or more, 21 by 10 or more, 34 to another band. 180 went up and 457 down. Most of the large moves are companies with hardly any debt,
+  for which Yahoo has a blank: the filing's 0 earns the points the blank had cost. Six lose their score because losses have used up the equity, and three gain one. The largest were read by hand in the raw filings; the report lists them.
+- **The switch,** `STOCKSENSE_NO_YAHOO`, off by default. With it on, the API empties every column Yahoo or Screener.in wrote before anything reads it, and fills what filings and the exchange give. It is done there and not at each
+  figure, because one forgotten figure would defeat it. Price to book, dividend yield and the year's range have their own sources too, used only then: they aren't scored, and changing them now would gain nothing.
+- **Per field, with the switch off,** Yahoo's still fills the gaps, and each figure says so. With it on, a gap stays blank and says why.
+- **What it would cost:** 644 of 2,513 companies lose their score, 13 of the 117 worth over ₹1 lakh crore among them (ICICI Bank, LIC, Hindustan Unilever, Bajaj Finserv, Siemens). That is too much to switch on today, and enough to know what to mend first: a sector for every company, because without Yahoo's 1,623 are "Other".
+- **With decision 47's switch** (30-day-old prices, in its own pull request) it works together: that one decides which day, this one which source. Both act where data leaves the API.
+- **Also fixed:** the dividends of the last twelve months are counted in today's shares. Angel One's yield was shown as 7.2% after its 10-for-1 split; it is 1.7%.
+  A company in plain words said "the debt figure is from Yahoo Finance" of every company. It now names the figures that are, and only those.
+- **Other options:** NSE's daily file of market values, which would settle the share counts, but we haven't seen its terms or its content; filling gaps with our own estimates, which a beginner couldn't tell from filed figures; removing Yahoo without a switch, which would cost
+  those scores today for a site that isn't public yet.
+- **Limits:** balance sheets come twice a year, so debt can be eight months old. The bad cases of decision 57 use Yahoo's NIFTY 50 before February 2012, and themes were sorted with its names of industries: neither shows a figure of its own. Supabase's tables
+  and the files already in this repository aren't covered by any switch.
+- **Undo:** set the switch to `off`. For debt and market value, delete `sheets` and `counts` from `backend/data/earnings.json`: Yahoo's figures stand again.
