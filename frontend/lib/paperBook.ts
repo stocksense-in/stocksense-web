@@ -159,7 +159,16 @@ export function newPortfolio(now: Date, cash = START_CASH): Portfolio {
 export const tradeCount = (p: Portfolio | null): number => (p ? p.trades.length + (p.fundTrades?.length ?? 0) : 0);
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-const isFund = (f: FundPosition | null): boolean => !!f && Number.isInteger(f.code) && typeof f.name === 'string'
+const numbers = (...vs: unknown[]): boolean => vs.every(v => typeof v === 'number' && Number.isFinite(v));
+const isTime = (v: unknown): boolean => typeof v === 'string' && Number.isFinite(Date.parse(v));
+const words = (...vs: unknown[]): boolean => vs.every(v => v == null || typeof v === 'string'); // anything else can't be shown
+// Only fields that have been saved since the first version: an old portfolio has to load.
+const isPosition = (x: Position | null): boolean => !!x && typeof x.symbol === 'string' && words(x.name, x.sector) && numbers(x.qty, x.avgCost, x.buyCharges) && isTime(x.openedAt)
+  && (x.stopPct == null || numbers(x.stopPct));
+const isTrade = (t: Trade | null): boolean => !!t && typeof t.symbol === 'string' && numbers(t.id, t.qty, t.price, t.charges) && isTime(t.at) && (t.pnl == null || numbers(t.pnl));
+const isFundTrade = (t: FundTrade | null): boolean => !!t && typeof t.name === 'string' && numbers(t.id, t.code, t.units, t.nav, t.amount, t.charges) && isTime(t.at) && (t.pnl == null || numbers(t.pnl));
+const isApplied = (a: Applied | null): boolean => !!a && typeof a.symbol === 'string' && words(a.name) && isTime(a.exDate) && numbers(a.before, a.added, a.part, a.cash);
+const isFund = (f: FundPosition | null): boolean => !!f && Number.isInteger(f.code) && typeof f.name === 'string' && words(f.category)
   && [f.units, f.cost, f.buyCharges, f.nav].every(v => typeof v === 'number' && Number.isFinite(v)) && ISO_DAY.test(f.navDate);
 
 /** A stored portfolio, or null when it isn't one (so a damaged save starts fresh, not crashes). */
@@ -168,9 +177,10 @@ export function parse(raw: string | null): Portfolio | null {
   try {
     const p = JSON.parse(raw);
     if (p?.version !== 1 || typeof p.cash !== 'number' || !Array.isArray(p.positions) || !Array.isArray(p.trades)) return null;
+    if (!p.positions.every(isPosition) || !p.trades.every(isTrade) || !isTime(p.startedAt) || !numbers(p.startCash, p.nextId)) return null;
     if (p.funds !== undefined && !(Array.isArray(p.funds) && p.funds.every(isFund))) return null;
-    if (p.fundTrades !== undefined && !Array.isArray(p.fundTrades)) return null;
-    if (p.applied !== undefined && !Array.isArray(p.applied)) return null;
+    if (p.fundTrades !== undefined && !(Array.isArray(p.fundTrades) && p.fundTrades.every(isFundTrade))) return null;
+    if (p.applied !== undefined && !(Array.isArray(p.applied) && p.applied.every(isApplied))) return null;
     return p as Portfolio;
   } catch {
     return null;

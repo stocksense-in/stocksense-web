@@ -12,8 +12,10 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
+from pathlib import Path
 
 from . import rhp
 from .config import BACKEND_DIR
@@ -39,20 +41,34 @@ def scan(data: bytes, seconds: float = SCAN_SECONDS) -> dict:
     try:
         answer = json.loads(done.stdout)
     except ValueError as exc:  # it ran out of memory or crashed; the reason is for us, not the visitor
-        log.warning(f"Prospectus scan ended with code {done.returncode}: {done.stderr[-300:].decode('utf-8', 'replace').strip()}")
+        log.warning(f"Prospectus scan ended with code {done.returncode}: {kind_of(done.stderr)}")
         raise rhp.ScanError(UNREADABLE) from exc
     if "error" in answer:
         raise rhp.ScanError(answer["error"])
     return answer
 
 
-def main() -> None:
+def kind_of(stderr: bytes) -> str:
+    """The kind of the last error, without its words: they can quote the stranger's file."""
+    named = re.findall(r"^([A-Za-z_][\w.]*(?:Error|Exception|Interrupt))(?=:|\s*$)", stderr.decode("utf-8", "replace"), re.MULTILINE)
+    return named[-1] if named else "no message"
+
+
+def set_limits() -> None:
+    try:
+        Path("/proc/self/oom_score_adj").write_text("1000")  # if the container runs short of memory, end this and not the API
+    except OSError:
+        pass
     try:
         import resource  # not on Windows
 
         resource.setrlimit(resource.RLIMIT_AS, (MEMORY_BYTES, MEMORY_BYTES))
     except (ImportError, ValueError, OSError):
         pass
+
+
+def main() -> None:
+    set_limits()
     try:
         answer = rhp.scan_pdf(sys.stdin.buffer.read()).to_dict()
     except rhp.ScanError as exc:
