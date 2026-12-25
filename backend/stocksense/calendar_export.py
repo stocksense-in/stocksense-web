@@ -309,7 +309,7 @@ def _action_detail(kind: str, subjects: list[str], amount: float | None, multipl
         terms = next((t for s in subjects if (t := nse_corporate.rights_terms(s))), None)
         if terms:
             new, held, premium = terms
-            price = premium + face if face else None
+            price = premium + face if face and premium is not None else None
             return (f"Rights issue: the right to buy {new:g} new shares for every {held:g} held"
                     + (f" at {_money(price)} each" if price else "") + f". Own it before this date to get the offer{before}."), price
         return f"Rights issue: a chance to buy new shares in proportion to what you hold. Own it before this date to get the offer{before}.", None

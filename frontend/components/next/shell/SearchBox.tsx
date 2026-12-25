@@ -3,14 +3,16 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { StockOut } from '@/lib/api';
 import { api } from '@/lib/api';
-import { matchLessons, matchPages, parseCommand, rankCompanies } from '@/lib/commands';
+import { matchLessons, matchMetrics, matchPages, parseCommand, rankCompanies } from '@/lib/commands';
 import { companyHref } from '@/lib/company';
 import { watchWords } from '@/lib/extraWatch';
 import { caseWords, warns } from '@/lib/insolvency';
-import { fundHref, lessonHref } from '@/lib/addresses';
+import { fundHref, lessonHref, metricHref } from '@/lib/addresses';
 import { OUTLINES } from '@/lib/courseOutline';
+import { METRIC_CONTENT } from '@/lib/metricContent';
 import type { FundSummary } from '@/lib/mf';
 import { NAV_BLURBS, pageHref } from '@/lib/nav';
+import { wasText } from '@/lib/oldSymbol';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { IconButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
@@ -52,12 +54,13 @@ export function SearchBox({ onClose }: { onClose: () => void }) {
   const live = cmd.term ? found : null, late = useLate();
   const pages: Hit[] = matchPages(text).slice(0, text.trim() ? 4 : 15).map(p => ({ id: `p-${p.page}`, group: 'Pages', title: p.label, sub: late ? NAV_BLURBS[p.page].replace('The market today', 'The market') : NAV_BLURBS[p.page], href: pageHref(p.page) }));
   const companies: Hit[] = rankCompanies(live?.stocks ?? [], cmd.term).slice(0, 6).flatMap(s => cmd.tabs.map(t => ({
-    id: `c-${s.symbol}-${t.tab}`, group: 'Companies', title: s.name ?? s.symbol, sub: [warns(s.insolvency) ? caseWords(s.insolvency)!.tag : watchWords(s.watch)?.tag, s.symbol, s.sector_label].filter(Boolean).join(', '), end: t.tab === 'score' ? undefined : t.label, href: companyHref(s.symbol, t.tab),
+    id: `c-${s.symbol}-${t.tab}`, group: 'Companies', title: s.name ?? s.symbol, sub: [warns(s.insolvency) ? caseWords(s.insolvency)!.tag : watchWords(s.watch)?.tag, s.symbol, wasText(s.was), s.sector_label].filter(Boolean).join(', '), end: t.tab === 'score' ? undefined : t.label, href: companyHref(s.symbol, t.tab),
   })));
   const funds: Hit[] = (live?.funds ?? []).map(f => ({ id: `f-${f.code}`, group: 'Mutual funds', title: f.name, sub: f.category, href: fundHref(f) }));
   const lessons: Hit[] = matchLessons(text, LESSONS).slice(0, 4).map(l => ({ id: `l-${l.id}`, group: 'Lessons', title: l.title, sub: `${l.at}, ${l.minutes} min`, href: lessonHref(l.id) }));
+  const metrics: Hit[] = matchMetrics(text).slice(0, 4).map(k => ({ id: `m-${k}`, group: 'Metrics', title: METRIC_CONTENT[k].name, sub: METRIC_CONTENT[k].meaning, href: metricHref(k) }));
   const exactPage = pages.length > 0 && text.trim().length > 1 && matchPages(text)[0].codes.includes(text.trim().toUpperCase());
-  const hits = exactPage ? [...pages, ...lessons, ...companies, ...funds] : [...companies, ...funds, ...pages, ...lessons];
+  const hits = exactPage ? [...pages, ...metrics, ...lessons, ...companies, ...funds] : [...companies, ...funds, ...metrics, ...pages, ...lessons];
   const sel = Math.min(hi, Math.max(0, hits.length - 1));
   const go = (h: Hit | undefined) => { if (h) { onClose(); router.push(h.href); } };
   const waiting = !!cmd.term && found?.term !== cmd.term;

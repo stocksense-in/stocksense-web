@@ -22,6 +22,16 @@ _INDUSTRY_CODES: list[tuple[str, str]] = [
     ("software", "it"),
     ("electronic components", "electronics"),
     ("auto", "auto"),
+    # Yahoo files these under a broad sector whose label here would be wrong: schools and supermarkets are its "Consumer
+    # Defensive", televisions and computers its "Technology", boxes and bottles its "Consumer Cyclical".
+    ("education", "consumer"),
+    ("discount stores", "consumer"),
+    ("grocery stores", "consumer"),
+    ("consumer electronics", "electronics"),
+    ("computer hardware", "electronics"),
+    ("electronics & computer distribution", "electronics"),
+    ("scientific & technical instruments", "electronics"),
+    ("packaging & containers", "materials"),
 ]
 
 _SECTOR_CODES: dict[str, str] = {
@@ -61,9 +71,11 @@ SECTOR_LABELS: dict[str, str] = {
 }
 
 
-def sector_code(yf_sector: str | None, yf_industry: str | None = None) -> str:
+def by_industry(yf_industry: str | None) -> str | None:
+    """The code an industry has whatever sector Yahoo puts it in."""
     industry = (yf_industry or "").lower()
-    for needle, code in _INDUSTRY_CODES:
-        if needle in industry:
-            return code
-    return _SECTOR_CODES.get((yf_sector or "").lower(), "general")
+    return next((code for needle, code in _INDUSTRY_CODES if needle in industry), None)
+
+
+def sector_code(yf_sector: str | None, yf_industry: str | None = None) -> str:
+    return by_industry(yf_industry) or _SECTOR_CODES.get((yf_sector or "").lower(), "general")

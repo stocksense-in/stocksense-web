@@ -24,7 +24,8 @@ import { LearnPage } from '@/components/sections/LearnPage';
 import { CoursePage } from '@/components/sections/CoursePage';
 import { CheckupPage } from '@/components/sections/CheckupPage';
 import { NewLookOnly } from '@/components/ui/NewLookOnly';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { RECALL_HREF } from '@/lib/addresses';
 import { Constellation } from '@/components/landing/Constellation';
 import { CustomCursor } from '@/components/landing/CustomCursor';
 
@@ -77,6 +78,7 @@ export default function ClassicApp({
   initialPage?: Page
 } = {}) {
   const router = useRouter();
+  const recall = usePathname() === RECALL_HREF; // part of the course, in the new look only
   const [inApp, setInApp] = useState(!!initialPage);
   const [activePage, setActivePage] = useState<Page>(initialPage ?? 'dashboard');
 
@@ -304,7 +306,7 @@ export default function ClassicApp({
               {activePage === 'paper'      && <PaperTradingPage />}
               {activePage === 'rhp'        && <RHPPage />}
               {activePage === 'learn'      && <LearnPage />}
-              {activePage === 'course'     && <CoursePage onNav={navTo} />}
+              {activePage === 'course'     && (recall ? <NewLookOnly what="Looking back at lessons you’ve finished" /> : <CoursePage onNav={navTo} />)}
               {activePage === 'checkup'    && <CheckupPage />}
               {activePage === 'changes'    && <NewLookOnly what="What changed for the companies and funds you hold" />}
               {activePage === 'compare'    && <NewLookOnly what="Comparing companies side by side" />}

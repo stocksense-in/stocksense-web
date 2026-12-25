@@ -22,6 +22,7 @@ export const STORED: { key: string; what: string; file: string }[] = [
   { key: 'stocksense.course', what: 'Lessons finished in the first course, best quiz scores, and the lesson opened last', file: 'frontend/lib/courseStore.ts' },
   { key: 'stocksense.course.after', what: 'The same for the second course', file: 'frontend/lib/courseStore.ts' },
   { key: 'stocksense.course.lang', what: 'The language chosen for the lessons: English or Hindi', file: 'frontend/lib/courseLangStore.ts' },
+  { key: 'stocksense.recall', what: 'Looking back at finished lessons: when each comes back, which questions were asked and which was missed, and when you pressed “Not now”', file: 'frontend/lib/recallStore.ts' },
   { key: 'stocksense.profile', what: 'The profile: the amount to invest, for how long, comfort with risk, and chosen sectors', file: 'frontend/lib/profileStore.ts' },
   { key: 'stocksense.goals', what: 'Goals: names, amounts, years, savings, and the updates entered while following one', file: 'frontend/lib/goalsStore.ts' },
   { key: 'stocksense.holdings', what: 'Shares, funds and cash entered in “What I own”: quantities, prices paid, dates, and notes on why', file: 'frontend/lib/holdingsStore.ts' },
@@ -36,6 +37,7 @@ export const STORED: { key: string; what: string; file: string }[] = [
   { key: 'stocksense.firstSip', what: 'The SIP rehearsal, and the ticks on the list for real money', file: 'frontend/lib/firstSipStore.ts' },
   { key: 'stocksense.ui', what: 'The chosen look: new or classic', file: 'frontend/lib/uiVersion.ts' },
   { key: 'stocksense.theme', what: 'Light, dark or the device’s own setting', file: 'frontend/lib/uiVersion.ts' },
+  { key: 'stocksense.install', what: 'That you said no to putting StockSense on the home screen, so that it isn’t offered again', file: 'frontend/lib/install.ts' },
   { key: 'stocksense.check', what: 'Written and removed at once, to see whether the browser allows saving', file: 'frontend/lib/browserStorage.ts' },
 ];
 
@@ -55,6 +57,7 @@ export const PRIVACY: LegalDoc = {
     { title: 'What is kept in your browser', stored: true, clauses: [
       fact('These are saved on your device, in the browser you used. There is no copy on our server, so we can’t see them, move them to another device or bring them back.', 'frontend/lib/holdingsStore.ts', API),
       fact('They stay until you delete them on their page or clear this site’s data in your browser.', 'frontend/lib/browserStorage.ts', 'frontend/lib/holdingsStore.ts'),
+      fact('The browser also keeps a copy of some of the site itself, so that the lessons, the crash exercise and the order rehearsal open without a connection: their pages and scripts, and the past market falls the exercise plays. It holds no prices of today and nothing about you. The browser fetches it from our site and server in the background, and a new version of the site replaces it.', 'frontend/offline/worker.js', 'frontend/lib/offline.ts'),
       rule('Anyone who uses the same browser can see them. On a shared computer, clear the site’s data when you finish. Some browsers clear saved data by themselves after a time, and a private window forgets it when it closes.'),
     ] },
     { title: 'What is sent to our server', clauses: [

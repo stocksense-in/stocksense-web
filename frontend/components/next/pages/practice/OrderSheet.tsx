@@ -6,6 +6,7 @@ import { MAX_PRACTICE_QTY, sharesFor } from '@/lib/links';
 import { goOn } from '@/lib/courseOutline';
 import { useCourse } from '@/lib/courseStore';
 import { holiday, inSession } from '@/lib/market';
+import { wasText } from '@/lib/oldSymbol';
 import { LAG_DAYS, longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { pricedBy, soldBy } from '@/lib/practiceActions';
@@ -161,7 +162,7 @@ function Pick({ onPick, quotes }: { onPick: (symbol: string) => void; quotes: Qu
         : !hits?.list?.length ? <EmptyState icon="search" title={`No company with a price matches “${q}”`}>Try the company’s full name, or its NSE symbol.</EmptyState>
         : (
           <ul className="nx-list" aria-busy={waiting} style={{ opacity: waiting ? .6 : 1 }}>
-            {hits.list.map(s => <CompanyButton key={s.symbol} symbol={s.symbol} name={s.name ?? s.symbol} sector={s.sector_label} price={s.price} onPick={onPick} />)}
+            {hits.list.map(s => <CompanyButton key={s.symbol} symbol={s.symbol} name={s.name ?? s.symbol} sector={[wasText(s.was), s.sector_label].filter(Boolean).join(', ')} price={s.price} onPick={onPick} />)}
           </ul>
         )}
     </>

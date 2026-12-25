@@ -82,6 +82,17 @@ P/E "How much do you pay for profits?" · ROE "How well does it use its money?" 
 
 **Address:** `/learn?sector=it#roe` opens that metric.
 
+## A page for each number
+
+`/learn/pe-ratio`, `/learn/return-on-equity`, `/learn/debt-to-equity`, `/learn/net-profit-margin`, `/learn/promoter-holding`, `/learn/revenue-growth` (decision 72). `/learn` compares the six within one sector; these explain one, for somebody who asked a search engine.
+
+Order: what it is and what is good, in the brass card → the sum in small numbers → what is usual, in the whole market and by kind of business → when it misleads → what to read beside it. Beside them: where it is on a company's page, a lesson, and the other five.
+
+- **Words:** `lib/metricPages.ts`. **Figures:** `GET /learn/metrics/{metric}`, written into the page by the server. Not the P/E's: it moves with prices, so the browser asks for it and says which day's prices it is from.
+- **No figures:** a skeleton, then "We couldn't load what is usual. The explanation is all here." with **Try again**. Without JavaScript the P/E's page says why its figures are missing.
+- **Another address** (`/learn/roe`): "We don't have a page on that number", the six, and status 404.
+- The fixed cut-offs (below) aren't on these pages.
+
 ## States
 
 - **First visit:** "All companies", nothing open on phones, the first metric open on desktop.

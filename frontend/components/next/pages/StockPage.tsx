@@ -4,7 +4,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import type { Alert, Business, CompanyEvents, CompanyHeadline, Concall, Dividends, Financials, History, Holders, StockDetail } from '@/lib/api';
 import { ALERT_LABEL, api, fmtCrore, fmtNum, fmtPct, fmtRupees } from '@/lib/api';
-import { dividendMarks, dividendNote } from '@/lib/chartNotes';
+import { dividendMarks, dividendNote, sinceDay, startNote } from '@/lib/chartNotes';
 import { compareHref, practiceHref, sharesFor, themeHref, tipHref } from '@/lib/links';
 import { COMPANY_TABS, companyFromAddress, companyHref, type CompanyTab } from '@/lib/company';
 import { pageHref } from '@/lib/nav';
@@ -29,6 +29,7 @@ import { InfoTip } from '../ui/Tooltip';
 import { useLater } from '../ui/later';
 import { useWide } from '../ui/useWide';
 import { CompanyDates } from './calendar/Upcoming';
+import { BecameCard } from './stock/Became';
 import { BusinessCard, BusinessLead } from './stock/BusinessPanel';
 import { WatchBanner } from './stock/ExtraWatch';
 import { InsolvencyBanner } from './stock/Insolvency';
@@ -131,6 +132,8 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
 
   const { stock: s, score, available, peers } = detail;
   const name = s.name ?? s.symbol;
+  // Its last figures are of a company that isn't there any more: what became of it is all there is to say.
+  if (detail.became) return <><PageHeader title={name} crumbs={crumbs(name)} sub={`${s.symbol} on NSE until ${chartDay(Date.parse(`${detail.became.last ?? detail.became.on}T12:00:00Z`) / 1000, 'tip')}`} /><BecameCard b={detail.became} /></>;
   const has: Record<CompanyTab, boolean> = {
     score: true, checklist: true, financials: available.financials, holders: available.holders, dividends: available.dividends,
     events: !!available.events, calls: !!available.concall, peers: peers.length > 0, news: true,
@@ -256,13 +259,14 @@ function PriceCard({ symbol, detail, year }: { symbol: string; detail: StockDeta
   const past = RANGES.find(r => r.id === (got?.range ?? range))!.words;
   const words = dated(late, past, d => past.replace('past ', '') + ` to ${d}`, past);
   const change = points.length > 1 ? (points[points.length - 1].close / points[0].close - 1) * 100 : null;
+  const starts = got?.history?.starts, span = starts ? sinceDay(starts) : `over the ${words}`;
   const about = dividendNote(paid, words, change, got?.history?.with_dividends_pct ?? null);
   return (
     <Card aria-label="Price">
       <div className="sp-price">
         <div>
           <p className="sp-price-now"><Price value={s.price} /></p>
-          <p className="sp-price-move"><Change pct={s.change_pct} period={dated(late, 'on the day', d => `on ${d}`, '')} />{change === null ? null : <Change pct={change} digits={1} period={`over the ${words}`} />}</p>
+          <p className="sp-price-move"><Change pct={s.change_pct} period={dated(late, 'on the day', d => `on ${d}`, '')} />{change === null ? null : <Change pct={change} digits={1} period={span} />}</p>
           {s.stale ? <p className="nx-note">Not refreshed recently{s.updated_at ? `, last on ${new Date(s.updated_at.slice(0, 10) + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}.</p> : null}
         </div>
         <Segmented label="Period" value={range} onChange={setRange} options={RANGES.map(({ id, label, name }) => ({ id, label, name }))} />
@@ -271,9 +275,10 @@ function PriceCard({ symbol, detail, year }: { symbol: string; detail: StockDeta
         {!got ? <Loading what="the price chart"><Skeleton h={tall} /></Loading>
           : got.history === null ? <div style={{ minHeight: tall }}><ErrorState title="The price history didn’t load">Try another period, or come back in a minute.</ErrorState></div>
           : <LineChart height={tall} x={points.map(p => p.t)} series={[{ label: 'Closing price', values: points.map(p => p.close) }]} format={rupees} formatAxis={wholeRupees} marks={dividendMarks(points, paid)}
-              formatX={got.range === '1y' || got.range === '5y' ? chartDay : chartDayShort} summary={`Closing price over the ${words}${change === null ? '' : `: ${change < 0 ? 'down' : 'up'} ${Math.abs(change).toFixed(1)}%`}`} />}
+              formatX={got.range === '1y' || got.range === '5y' ? chartDay : chartDayShort} summary={`Closing price ${span}${change === null ? '' : `: ${change < 0 ? 'down' : 'up'} ${Math.abs(change).toFixed(1)}%`}`} />}
       </div>
       {about ? <p className="nx-note">{about}</p> : null}
+      {starts ? <p className="nx-note">{startNote(starts)}</p> : null}
     </Card>
   );
 }

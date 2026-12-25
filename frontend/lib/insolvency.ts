@@ -5,7 +5,7 @@ export interface InsolvencyCase {
   status: 'in_insolvency' | 'in_liquidation' | 'open_case' | 'plan_approved' | 'petition' | 'ended' | 'unclear';
   /** stop: in insolvency or liquidation; caution: an open case or a fresh rescue plan; note: only worth a line on its page. */
   level: 'stop' | 'caution' | 'note';
-  why: 'admitted' | 'stayed' | 'quiet' | null;
+  why: 'admitted' | 'stayed' | 'projects' | 'quiet' | null;
   since: string | null; date: string; quote: string; link: string | null;
 }
 export interface CaseWords { tag: string; head: string; text: string }
@@ -34,6 +34,7 @@ export function caseWords(c: InsolvencyCase | null | undefined): CaseWords | nul
     case 'open_case':
       if (c.why === 'admitted') return { tag: 'Insolvency case', head: 'An insolvency case against this company was reported as admitted', text: `By a filing of ${on}. Later filings don’t say in words how it stands. Some such cases are settled or overturned; in the others shareholders often lose most of their money.` };
       if (c.why === 'stayed') return { tag: 'Insolvency case', head: 'An insolvency case against this company is on hold', text: `A higher tribunal paused it, by its filing of ${on}. We found no later filing that says in words how it ended. If it starts again, shareholders are last in line.` };
+      if (c.why === 'projects') return { tag: 'Insolvency case', head: 'Part of this company is in insolvency', text: `A tribunal limited the case to some of its projects, by its filing of ${on}. Managers appointed under the insolvency law run those projects; its board runs the rest. What the projects owe can still cost shareholders.` };
       return { tag: 'Insolvency case', head: 'This company was in insolvency, and we can’t tell if it still is', text: `Its last filing that shows the case is from ${on}. Later ones don’t say in words that it ended or goes on. Check before anything else.` };
     case 'petition':
       return { tag: 'Petition filed', head: 'Someone has asked for insolvency', text: `${ASK} A filing of ${on} speaks of such a request. A request isn’t a decision, and many are settled or refused.` };

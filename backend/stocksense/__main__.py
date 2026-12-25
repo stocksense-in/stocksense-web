@@ -34,6 +34,7 @@ Jobs
     ingest-calendar    board meetings, market holidays and IPO dates from NSE → lake  (daily)
     calendar-export    results, ex-dates, IPOs and RBI decisions, 7 days back to 60 ahead → data/calendar.json  (daily)
     events-export      each company's notable announcements + insider trades → data/events.json  (daily)
+    ingest-insolvency-letters  the letters behind insolvency filings, a few a day → lake  (daily)
     insolvency-export  companies in insolvency, each with the filing that says so → data/insolvency.json  (daily)
     ingest-watch       shares on NSE's extra-watch lists (ASM, GSM, ESM…), suspensions, price bands → lake  (daily)
     extra-watch-export  the same, for the API → data/extra_watch.json  (daily)
@@ -42,6 +43,7 @@ Jobs
     dividends-export   dividends by year + splits/bonuses → data/dividends.json  (weekly)
     share-actions-export  what a holder got on each ex-date, two years back → data/share_actions.json  (daily)
     share-names-export  earlier symbols, and the shares on the SME board → data/share_names.json  (daily)
+    old-symbols-export  what renamed, split and merged companies became → data/old_symbols.json  (daily)
     trading-export     how much of each share is traded, its moves, and how often shares like it rose → data/trading.json  (daily)
     ingest-mf          mutual-fund NAVs from AMFI (daily; --backfill-years N: one day a week, N years back) → lake
     mf-export          direct-plan growth funds: returns, risk, category medians, weekly NAVs → data/mf.json  (daily)
@@ -191,6 +193,8 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("ingest-calendar", help="board meetings, market holidays and IPO dates from NSE")
     jobs.add_parser("calendar-export", help="what is coming up for companies, for the API")
     jobs.add_parser("events-export", help="notable announcements and insider trades per company, for the API")
+    p = jobs.add_parser("ingest-insolvency-letters", help="the letters behind insolvency filings, read by insolvency-export")
+    p.add_argument("--most", type=int, default=600, help="files to fetch at most, one a second")
     jobs.add_parser("insolvency-export", help="companies in insolvency by their own filings, for the API")
     p = jobs.add_parser("ingest-watch", help="NSE's extra-watch lists, suspensions and price bands")
     p.add_argument("--start", type=date.fromisoformat, help="fill in the days from here; default: the last ten")
@@ -200,6 +204,7 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("dividends-export", help="dividends and capital actions, for the API")
     jobs.add_parser("share-actions-export", help="splits, bonuses and dividends by ex-date, for practice portfolios")
     jobs.add_parser("share-names-export", help="earlier symbols and SME shares, for reading a pasted tip")
+    jobs.add_parser("old-symbols-export", help="what renamed, split and merged companies became")
     jobs.add_parser("trading-export", help="traded value, past moves and how often shares rose, for checking a tip")
     jobs.add_parser("sip-history", help="what monthly SIPs into NIFTY 50 returned, for the API")
     jobs.add_parser("ipo-record", help="how past IPOs did on the first day and after, for the API")
@@ -227,6 +232,7 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="largest companies first (a multi-night --all backfill covers what matters most early)")
     p.add_argument("--recent", type=int, metavar="N",
                    help="only the last N quarters from integrated filings, one basis each (fast, whole market)")
+    p.add_argument("--build-only", action="store_true", help="rebuild the table from the saved filings, without fetching")
 
     p = jobs.add_parser("ingest-shareholding", help="promoter holding by quarter and promoter pledges")
     p.add_argument("--symbols", nargs="+", metavar="SYM", help="these companies")
@@ -449,6 +455,11 @@ def main() -> None:
     if args.job == "ingest-results":
         from .jobs import ingest_results
 
+        if args.build_only:
+            from .lake import Lake
+
+            ingest_results.build(Lake.from_settings())
+            return
         ingest_results.run(args.symbols, args.top, rests=args.rests, everything=args.all, recent=args.recent,
                            start=args.start, by_size=args.largest_first, checkpoint=args.checkpoint)
         return
@@ -480,6 +491,14 @@ def main() -> None:
 
         doc = share_names.write(Lake.from_settings())
         print(f"Wrote {len(doc['was'])} earlier symbols and {len(doc['sme'])} SME shares to {share_names.OUTPUT}")
+        return
+
+    if args.job == "old-symbols-export":
+        from . import old_symbols
+        from .lake import Lake
+
+        doc = old_symbols.write(Lake.from_settings())
+        print(f"Wrote what became of {len(doc['symbols'])} earlier symbols to {old_symbols.OUTPUT}")
         return
 
     if args.job == "trading-export":
@@ -541,6 +560,12 @@ def main() -> None:
 
         doc = events.write(Lake.from_settings())
         print(f"Wrote events for {len(doc['companies'])} companies to {events.OUTPUT}")
+        return
+
+    if args.job == "ingest-insolvency-letters":
+        from .jobs import ingest_insolvency_letters
+
+        print(f"Read {ingest_insolvency_letters.run(most=args.most)} letters")
         return
 
     if args.job == "insolvency-export":

@@ -43,7 +43,8 @@ choice on it costs.
 
 - **Reload or leave:** the setup and the order are in `localStorage` (`stocksense.firstOrder`) with the starting price; the rest is worked out again.
   A damaged save loses only the damaged part.
-- **API unreachable:** only choosing a company needs it. A rehearsal under way and the list still work.
+- **API unreachable, or no connection:** only choosing a company needs it. **Use a made-up company** starts at ₹500, says that neither is real, and ends without links to
+  the company. A rehearsal under way and the list still work. The price on the order screen is the "last price when you began", as a saved rehearsal can be days old.
 - **Storage blocked:** one line says leaving ends the rehearsal.
 - **Phone:** the Buy button stays above the tab bar; the order book comes after the form, with the lowest seller's price beside the limit.
 - **Keyboard:** each step moves focus to its heading.

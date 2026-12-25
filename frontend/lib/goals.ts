@@ -12,6 +12,7 @@ export interface Goal {
   target: number;  // in today's rupees
   years: number;   // until the money is needed
   saved: number;   // already set aside for it
+  split?: 2;       // how its money is split: 2 is splitMoney() in lib/invest.ts (decision 68). Absent in goals saved before, which keep the older split
   track?: Track;   // set once it is being followed (lib/goalTrack.ts); absent in goals saved before that
 }
 
@@ -226,11 +227,15 @@ export function directShare(years: number, risk: Risk, equityRupeesNow: number, 
   return risk === 'aggressive' ? 0.3 : 0.2;
 }
 
+/** The rules splitMoney() in lib/invest.ts works from, for every page that splits an amount. */
+export const SPLIT_RULES = { startYears, mix, categories, directShare };
+
 /** What a plan for this money would put into companies they pick, in rupees; and when that is nothing, why. */
 export function inCompanies(amount: number, years: number, risk: Risk, monthly = false): { rupees: number; why: 'soon' | 'time' | 'risk' | 'size' | null } {
-  const from = startYears(years, risk), equity = amount * mix(from, risk).equity;
+  const whole = (v: number) => Math.floor((v + 1e-6) / 100) * 100; // hundreds, as splitMoney() in lib/invest.ts has them
+  const from = startYears(years, risk), equity = whole(amount * mix(from, risk).equity);
   const share = directShare(from, risk, monthly ? 0 : equity, monthly ? equity : 0);
-  return { rupees: Math.round(equity * share), why: share > 0 ? null : equity === 0 ? 'soon' : from < 5 ? 'time' : risk === 'conservative' ? 'risk' : 'size' };
+  return { rupees: whole(equity * share), why: share > 0 ? null : equity === 0 ? 'soon' : from < 5 ? 'time' : risk === 'conservative' ? 'risk' : 'size' };
 }
 
 export function plan(goal: Goal, risk: Risk, off: Off = badOff): Plan {
@@ -254,7 +259,7 @@ export function emptyState(): GoalsState {
 export function addGoal(s: GoalsState, kind: GoalKind): GoalsState {
   if (s.goals.length >= MAX_GOALS) return s;
   const k = KINDS.find(x => x.id === kind) ?? KINDS[KINDS.length - 1];
-  const goal: Goal = { id: s.nextId, kind: k.id, name: k.label, target: k.target, years: k.years, saved: 0 };
+  const goal: Goal = { id: s.nextId, kind: k.id, name: k.label, target: k.target, years: k.years, saved: 0, split: 2 };
   return { ...s, goals: [...s.goals, goal], nextId: s.nextId + 1 };
 }
 
@@ -281,7 +286,7 @@ export function parse(raw: string | null): GoalsState | null {
       .slice(0, MAX_GOALS)
       .map((g: Goal) => {
         const track = parseTrack(g.track);
-        return clean({ id: g.id, kind: g.kind, name: g.name ?? '', target: +g.target, years: +g.years, saved: +g.saved, ...(track && { track }) });
+        return clean({ id: g.id, kind: g.kind, name: g.name ?? '', target: +g.target, years: +g.years, saved: +g.saved, ...(g.split === 2 && { split: 2 as const }), ...(track && { track }) });
       });
     // One holding belongs to one goal: the first that claims it.
     const taken = new Set<string>();

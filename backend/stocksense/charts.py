@@ -12,6 +12,9 @@ WEEKLY_YEARS years, and per symbol a close for each (null where it didn't trade)
     {"as_of": "2026-11-27", "days": ["2025-11-14", ...], "weeks": ["2021-12-03", ...],
      "symbols": {"TCS": {"d": [3062.4, ...], "w": [...]}, "NIFTY50": {...}}}
 
+A share whose price moved further than its band lets it, with nothing on record that explains it (eod.py, price_breaks),
+has no prices from before that day, and `starts` holds the day: {"DTIL": "2021-08-05"}.
+
 Ranges: 5d, 1mo, 6mo and 1y read the daily closes; 5y the weekly ones (each week's last close).
 """
 
@@ -24,6 +27,7 @@ from pathlib import Path
 import pandas as pd
 
 from .config import DATA_DIR
+from .eod import breaks_by_share
 from .lake import Lake, write_atomic
 
 OUTPUT = DATA_DIR / "charts.json"
@@ -56,11 +60,16 @@ def _closes(lake: Lake, since: date) -> pd.DataFrame:
     return out.dropna(subset=["close"])
 
 
-def build(closes: pd.DataFrame) -> dict:
-    """The charts document from date, symbol, close rows."""
+def build(closes: pd.DataFrame, breaks: dict[str, list[pd.Timestamp]] | None = None) -> dict:
+    """The charts document from date, symbol, close rows, each share from its last break on."""
     if closes.empty:
         return {"as_of": None, "days": [], "weeks": [], "symbols": {}}
     wide = closes.pivot_table(index="date", columns="symbol", values="close", aggfunc="last").sort_index()
+    starts = {}
+    for symbol, days in (breaks or {}).items():
+        if symbol in wide.columns and wide.loc[wide.index < days[-1], symbol].notna().any():
+            wide.loc[wide.index < days[-1], symbol] = float("nan")
+            starts[symbol] = days[-1].date().isoformat()
     daily = wide.iloc[-DAILY_SESSIONS:]
     # each week's last session (weeks end on Friday; a holiday Friday leaves Thursday's close)
     week = wide.index.to_period("W-FRI")
@@ -78,15 +87,25 @@ def build(closes: pd.DataFrame) -> dict:
     return {"as_of": wide.index.max().date().isoformat(),
             "days": [d.date().isoformat() for d in daily.index],
             "weeks": [d.date().isoformat() for d in pd.DatetimeIndex(weekly.index)],
+            **({"starts": starts} if starts else {}),
             "symbols": symbols}
 
 
 def write(lake: Lake, output: Path = OUTPUT, today: date | None = None) -> dict:
     today = today or date.today()
-    doc = build(_closes(lake, today - timedelta(days=366 * WEEKLY_YEARS + 14)))
+    doc = build(_closes(lake, today - timedelta(days=366 * WEEKLY_YEARS + 14)), breaks_by_share(lake))
     output.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(output, json.dumps(doc, separators=(",", ":")))
     return doc
+
+
+def start_of(doc: dict | None, symbol: str, range_: str) -> str | None:
+    """The day a share's chart had to start on, when this range would reach further back."""
+    day = ((doc or {}).get("starts") or {}).get(symbol.upper())
+    if day is None or range_ not in (*BACK, "5y"):
+        return None
+    back = BACK.get(range_, pd.DateOffset(years=WEEKLY_YEARS))
+    return day if pd.Timestamp(day) > pd.Timestamp(doc["as_of"]) - back else None
 
 
 def _stamp(day: str) -> int:

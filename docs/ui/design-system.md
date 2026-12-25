@@ -79,6 +79,14 @@ The search box opens from anywhere with `openSearch()` (`components/next/shell/S
 - **`.nx-footbar`** holds a page's one main button at the foot of a phone, above the tab bar. The footer and the messages keep clear of it.
 - **Classes from another page's stylesheet** work only for people who came from that page. Import the file, or move the class to `app/next.css`; `lib/nextCss.test.ts` checks it.
 
+### Without a connection
+
+The course, `/crash` and `/first-order` work offline (`OFFLINE_PAGES` in `lib/offline.ts`); every other page gives way to `/offline`. On those three:
+
+- Something loaded with `import()` after the page has opened must be fetched soon after, or it is missing offline and the page stops. Call the very same `import()` that will be used later: a second one to the same file gets a file of its own.
+- Anything from the API needs an answer for when there is none. Don't add to `KEPT_DATA`: a kept figure would be shown later as if it were today's.
+- After changing one, run `scripts/offline-check.mjs`.
+
 ### Going over every page
 
 `frontend/scripts/ui-audit.mjs` opens every page (and the views in its `STATES`, new and used) in a hidden Chrome at 375, 768 and 1440px in both themes and lists: sideways scrolling, text cut off or

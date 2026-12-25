@@ -2,6 +2,7 @@
 [data-ui="next"] {
   .sp { --nx-gap: var(--nx-5); }
   .sp-actions { flex-wrap: wrap; }
+  .sp-became { flex-wrap: wrap; margin-top: var(--nx-3); }
   .sp-top { display: grid; grid-template-columns: minmax(0, 1fr) 352px; gap: var(--nx-5); }
   .sp-side { display: grid; grid-template-columns: minmax(0, 1fr) 352px; gap: var(--nx-5); align-items: start; }
   .sp-side-even { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }

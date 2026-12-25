@@ -1,12 +1,29 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { courseOf, nextLesson, PASS, passed, score, type Lesson, type Progress } from '@/lib/course';
+import { courseOf, nextLesson, PASS, passed, score, type Lesson, type Progress, type QuizOption } from '@/lib/course';
 import { pageHref } from '@/lib/nav';
 import { stepHref, usePath } from '../../path/usePath';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Icon } from '../../ui/Icon';
+import { OnYourPhone } from './OnYourPhone';
 import { useCourseText } from './language';
+
+/** The answers to one question, inside its fieldset. Once checked, the right one and a wrong choice say so in words. */
+export function Options({ name, options, chosen, checked, onChoose }: { name: string; options: QuizOption[]; chosen: number | null; checked: boolean; onChoose: (i: number) => void }) {
+  const { t } = useCourseText();
+  return options.map((o, i) => {
+    const mine = chosen === i;
+    const mark = !checked ? null : o.correct ? 'right' : mine ? 'wrong' : null;
+    return (
+      <label key={o.text} className="cp-option" data-mark={mark ?? undefined}>
+        <input type="radio" name={name} checked={mine} disabled={checked} onChange={() => onChoose(i)} />
+        <span>{o.text}</span>
+        {mark ? <span className="cp-verdict"><Icon name={mark === 'right' ? 'check' : 'close'} size={16} />{mark === 'wrong' ? t('Not quite') : mine ? t('Right') : t('The answer')}</span> : null}
+      </label>
+    );
+  });
+}
 
 /** Three questions, marked together, each with its reason. Two right completes the lesson. */
 export function Quiz({ lesson, progress, onResult }: { lesson: Lesson; progress: Progress; onResult: (correct: number) => void }) {
@@ -50,18 +67,8 @@ export function Quiz({ lesson, progress, onResult }: { lesson: Lesson; progress:
         {quiz.map((q, qi) => (
           <fieldset key={q.q} aria-describedby={checked ? `cp-why-${qi}` : missing === qi ? `cp-gap-${qi}` : undefined}>
             <legend>{qi + 1}. {q.q}</legend>
-            {q.options.map((o, oi) => {
-              const chosen = answers[qi] === oi;
-              const mark = !checked ? null : o.correct ? 'right' : chosen ? 'wrong' : null;
-              return (
-                <label key={o.text} className="cp-option" data-mark={mark ?? undefined}>
-                  <input type="radio" name={`cp-q${qi}`} checked={chosen} disabled={checked}
-                    onChange={() => { setAnswers(a => a.map((x, i) => (i === qi ? oi : x))); if (missing === qi) setMissing(null); }} />
-                  <span>{o.text}</span>
-                  {mark ? <span className="cp-verdict"><Icon name={mark === 'right' ? 'check' : 'close'} size={16} />{mark === 'wrong' ? t('Not quite') : chosen ? t('Right') : t('The answer')}</span> : null}
-                </label>
-              );
-            })}
+            <Options name={`cp-q${qi}`} options={q.options} chosen={answers[qi]} checked={checked}
+              onChoose={oi => { setAnswers(a => a.map((x, i) => (i === qi ? oi : x))); if (missing === qi) setMissing(null); }} />
             {checked ? <p className="cp-why" id={`cp-why-${qi}`}>{q.why}</p>
               : missing === qi ? <p className="nx-error" id={`cp-gap-${qi}`} role="alert"><Icon name="alert" size={16} />{t('Pick an answer here first.')}</p> : null}
           </fieldset>
@@ -78,6 +85,7 @@ export function Quiz({ lesson, progress, onResult }: { lesson: Lesson; progress:
                 : after && !hindi ? <ButtonLink variant="primary" href={stepHref(after)}>Next: {after.title[0].toLowerCase()}{after.title.slice(1)}</ButtonLink>
                 : <ButtonLink variant="primary" href={after ? stepHref(after) : pageHref('dashboard')}>{t('See what to do next')}</ButtonLink>}
             </div>
+            {passed(correct) ? <OnYourPhone /> : null}
           </div>
         ) : (
           <div className="cp-bar cp-bar-quiz"><Button variant="primary" type="submit">{t('Check my answers')}</Button></div>

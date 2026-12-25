@@ -5,6 +5,10 @@ import './globals.css'
 import './next.css'
 import { aheadScript } from '@/lib/ahead'
 import { API_URL } from '@/lib/api'
+import { OfflineWorker } from '@/components/OfflineWorker'
+import { catchScript } from '@/lib/install'
+import { PATHS } from '@/lib/nav'
+import { OFFLINE_PAGES, offlineOn } from '@/lib/offline'
 import { DESCRIPTION, pageMeta, route, SITE_NAME, siteUrl } from '@/lib/seo'
 import { bootScript, defaultUi } from '@/lib/uiVersion'
 
@@ -21,6 +25,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: route('/').title, template: `%s · ${SITE_NAME}` },
   description: DESCRIPTION,
+  appleWebApp: { title: SITE_NAME, statusBarStyle: 'default' }, // the name under the icon on an iPhone
   openGraph: home.openGraph,
   twitter: home.twitter,
 }
@@ -36,13 +41,14 @@ export default function RootLayout({
     // The head script sets data-ui and data-theme from this browser's saved choice before anything is painted.
     <html lang="en" className={`${rupee.variable} ${anek.variable}`} data-ui={defaultUi()} data-theme="light" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: bootScript(defaultUi()) }} />
+        <script dangerouslySetInnerHTML={{ __html: bootScript(defaultUi()) + ';' + catchScript }} />
         {/* The prices come from another server: greeting it now saves every page's first question the wait. */}
         <link rel="preconnect" href={API_URL} crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: aheadScript(API_URL) }} />
       </head>
       <body>
         {children}
+        <OfflineWorker on={offlineOn()} build={process.env.NEXT_PUBLIC_BUILD ?? ''} pages={OFFLINE_PAGES.map(p => PATHS[p]).join()} />
       </body>
     </html>
   )

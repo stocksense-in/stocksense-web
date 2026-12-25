@@ -40,6 +40,11 @@ change the IPO lesson, and on the IPO page the two SME notes, the first step of 
 
 **Left out because we couldn't confirm it:** typical exit loads (the 1% is an example), how often AMFI redraws the size lists, and registration number prefixes.
 
+## Questions for looking back (`/course/recall`)
+
+They bring in no facts of their own. Each rests on the paragraph of the lesson that its `from` names in `frontend/lib/recallQuestions.ts`, so the rows for that lesson are its sources. The people, funds and companies are made up, and so are their figures.
+When one of these changes, change the question too: the insured ₹5 lakh (`opt-1`), T+1 (`buy-2`), tax rates and the ₹1.25 lakh (`tax-1`, `tax-3`), what losses count against (`tax-2`), three years for ELSS (`reg-1`), and this site's line for small companies (`sma-2`).
+
 ## Your first real order (`/first-order`)
 
 Checked on 22 December 2026. The page's list for real money, its order screen and "When the market is open" rest on these.

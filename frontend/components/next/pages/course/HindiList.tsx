@@ -4,6 +4,7 @@ import { useSavingWorks } from '@/lib/browserStorage';
 import { AFTER, finished, nextLesson, numberOf, START, started } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
 import { pageHref } from '@/lib/nav';
+import { useLessonsKept } from '@/lib/offlineStore';
 import { stepHref, usePath } from '../../path/usePath';
 import { ButtonLink } from '../../ui/Button';
 import { LanguageChoice } from './LanguageChoice';
@@ -17,6 +18,7 @@ export function HindiList() {
   const second = useCourse(AFTER.id).progress;
   const { now: step } = usePath();
   const saving = useSavingWorks();
+  const kept = useLessonsKept();
   const next = nextLesson(progress, START);
   const after = lessonHref((nextLesson(second, AFTER) ?? AFTER.lessons[0]).id);
   const action = next
@@ -39,6 +41,7 @@ export function HindiList() {
         <p>{t('Results, when to sell, funds, IPOs and scams. It is only in English so far.')}</p>
         <ButtonLink href={after}>{t('Open it in English')}</ButtonLink>
       </section>
+      {kept ? <p className="nx-note cp-kept">{t('These lessons are kept on this device, so they also open without a connection.')}</p> : null}
       <div className="cp-bar"><ButtonLink variant="primary" block href={action.href}>{action.text}</ButtonLink></div>
     </>
   );

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
 import { companyHref } from '@/lib/company';
 import { MAX_COMPARE, suggest } from '@/lib/compare';
+import { wasText } from '@/lib/oldSymbol';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { useWatchlist } from '@/lib/watchlist';
 import { Chip } from '../../ui/Badge';
@@ -51,7 +52,7 @@ export function Chooser({ symbols, got, onAdd, onRemove }: { symbols: string[]; 
           <div className="cmp-find">
             <Picker<StockOut> key={round} label={symbols.length ? 'Add another company' : 'First company'} placeholder="Name or symbol, such as Infosys" min={2} load={find} name={s => s.name ?? s.symbol}
               hint={again ? `${again} is already here.` : undefined} picked={null} onPick={s => { if (s) { add(s.symbol); setRound(r => r + 1); } }}
-              row={s => <><span className="nx-clip">{s.name ?? s.symbol}</span><small>{[s.symbol, s.sector_label].filter(Boolean).join(', ')}</small></>} />
+              row={s => <><span className="nx-clip">{s.name ?? s.symbol}</span><small>{[s.symbol, wasText(s.was), s.sector_label].filter(Boolean).join(', ')}</small></>} />
           </div>
           {peers.length ? <Suggestions label={`${first && typeof first === 'object' ? first.detail.stock.sector_label ?? 'The same sector' : ''}, largest first`} items={peers.map(p => ({ symbol: p.symbol, name: p.name }))} onAdd={add} /> : null}
           <Watched chosen={symbols} onAdd={add} />
