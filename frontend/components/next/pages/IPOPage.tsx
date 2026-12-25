@@ -75,7 +75,7 @@ export function IPOPage() {
                 {board === null ? <ErrorState title="We couldn’t load today’s IPOs and bids" onRetry={() => { retryBoard(); if (pipeline === null) retryPipeline(); }}>{pipeline ? 'The prospectus check is still here.' : 'Check your connection and try again.'}</ErrorState> : (
                   <>
                     <Group title="Open now" list={open} {...{ today, check, current: entry?.id }} />
-                    {!open.length ? <EmptyState icon="ticket" title={coming.length ? 'No IPOs are open today' : on === 'sme' ? 'Nothing open or announced on this board' : 'No IPOs are open or have dates yet'}>
+                    {!open.length ? <EmptyState h="h2" icon="ticket" title={coming.length ? 'No IPOs are open today' : on === 'sme' ? 'Nothing open or announced on this board' : 'No IPOs are open or have dates yet'}>
                       {coming.length ? `${coming.length} ${coming.length === 1 ? 'is' : 'are'} coming up.` : 'How recent ones did is further down.'}</EmptyState> : null}
                     <Group title="Coming up" list={coming} {...{ today, check, current: entry?.id }} />
                   </>
@@ -89,7 +89,7 @@ export function IPOPage() {
           <div className="ip-one">
             {entry ? <IpoDetail key={entry.id} entry={entry} check={check} onRetryCheck={retryPipeline} today={today} heading={heading} />
               : id && settled ? (
-                <Card><EmptyState icon="search" title="We don’t have that IPO" actions={<ButtonLink href={PATHS.ipo} size="sm">See all IPOs</ButtonLink>}>{board && pipeline ? 'It may have listed and left this page. Its company page has the rest.' : 'Part of the list didn’t load, so it may be back shortly.'}</EmptyState></Card>
+                <Card><EmptyState h="h2" icon="search" title="We don’t have that IPO" actions={<ButtonLink href={PATHS.ipo} size="sm">See all IPOs</ButtonLink>}>{board && pipeline ? 'It may have listed and left this page. Its company page has the rest.' : 'Part of the list didn’t load, so it may be back shortly.'}</EmptyState></Card>
               ) : loading || id ? <Card><SkeletonRows rows={5} what="this IPO" /></Card> : null}
           </div>
         </div>

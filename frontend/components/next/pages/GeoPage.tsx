@@ -50,7 +50,7 @@ export function GeoPage() {
         <Mentioned geo={geo} retry={retryNews} history={study !== null} />
         <Card className="gp-history" aria-labelledby="gp-history">
           <SectionHeader id="gp-history" title="What happened last time" sub="Choose an event to see which sectors moved differently from the market afterwards." />
-          {study === undefined ? <SkeletonRows rows={3} what="past events" />
+          {study === undefined ? <SkeletonRows rows={8} what="past events" />
             : !study?.events.length ? <ErrorState title="The history isn’t loading" onRetry={retryStudy}>{geo ? 'Today’s headlines still work.' : 'Check your connection and try again.'}</ErrorState>
             : <History study={study} />}
         </Card>
@@ -67,8 +67,8 @@ function Mentioned({ geo, retry, history }: { geo: Loaded<Geopolitics>; retry: (
   );
   return (
     <Card className="gp-today" aria-labelledby="gp-today">
-      <SectionHeader id="gp-today" title="In today’s news" sub={geo ? `Sectors the headlines mention most. Updated ${timeAgo(geo.updated_at)}.` : undefined} />
-      {geo === undefined ? <Loading what="today’s news"><Skeleton /><Skeleton w="80%" /><Skeleton w="60%" /></Loading>
+      <SectionHeader id="gp-today" title="In today’s news" sub={geo === null ? undefined : `Sectors the headlines mention most.${geo ? ` Updated ${timeAgo(geo.updated_at)}.` : ''}`} />
+      {geo === undefined ? <Loading what="today’s news"><Skeleton h={20} /><Skeleton w="80%" h={20} /><Skeleton w="60%" h={20} /><Skeleton w="40%" h={28} /><Skeleton w="90%" h={20} /></Loading>
         : geo === null ? <ErrorState title="Today’s headlines aren’t loading" onRetry={retry}>{history ? 'The history on this page still works.' : 'Check your connection and try again.'}</ErrorState>
         : !sectors.length ? <p className="nx-prose">Nothing in today’s headlines points at a particular sector.</p>
         : (
