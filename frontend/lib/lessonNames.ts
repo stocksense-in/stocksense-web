@@ -15,3 +15,9 @@ export const LESSON_NAMES = {
 } as const;
 
 export type LinkedLesson = keyof typeof LESSON_NAMES;
+
+/** Every lesson there is, for the server to know an address of a lesson by (proxy.ts). */
+export const LESSON_IDS = [
+  'why-invest', 'options', 'demat', 'buying', 'reading', 'sizing', 'sips', 'mistakes', 'taxes', 'results', 'checking', 'selling', 'choosing-fund', 'regular-direct',
+  'small-companies', 'ipos', 'tips',
+];
