@@ -394,6 +394,19 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Why so narrow:** 47 values differ from the filings by more than a third. Most are slips in the filings, and for the rest we can't tell which side is wrong, so they stay as they are.
 - **Undo:** take `true_value` out of `stocksense/earnings.py`.
 
+## 26 December 2026
+
+### 74. Strong, fair and weak go by lines with a meaning, and by a kind of business's own ten years where there is none
+- **What was wrong:** the cut-offs came with the first sample interface, without a source. The range called 81% of companies weak on return on equity, and the word beside it followed another rule, so a card could contradict itself.
+- **Chosen:** the word is always the range read out. Return on equity, growth, debt and promoter holding have one pair of lines with a plain meaning (a bank deposit, rising prices, owing more than the owners have, a blocking share). Margin and P/E have lines for each kind of business, from 2017 to 2026,
+  with limits: under 2% margin, or a P/E over 50, is always weak. NBFCs and utilities have their own debt lines; a bank's debt isn't judged. Each number says what it is compared with, and when it is right beside a line.
+- **What moves:** scores rise by 4 on average (−3 to +12) in nearly the same order. 449 of 2,513 overall words change, almost all upwards: Strong goes from 15% to 26% of companies.
+- **Other options:** every number by its kind's history, which calls loss-makers fair and companies with little debt weak; only today's peers, where a quarter are always strong and a word can change because others did. Tables in `docs/cutoffs-2026-12.md`.
+- **Not better:** words change about as often from quarter to quarter as before.
+- **Limits:** the lines are judgements. No share return was looked at, and nothing says the new score foretells one better than the old, which didn't (decision 31).
+- **Worth the owner's look:** the overall words still begin at 65 and 45. One company in four is now Strong.
+- **To undo:** `CUTOFFS = "curves"` in `backend/stocksense/scoring.py` and a `rescore`. The new sentences then disappear, but `/how-it-works` and `/learn` describe the new lines and would need their old text.
+
 ## 25 December 2026
 
 ### 72. Each of the six numbers has a page of its own, with what is usual from our own data and not from our fixed cut-offs
@@ -412,7 +425,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   | Debt to equity | 88% | 4% | It hardly tells companies apart |
   | Promoter holding | 56% | 9% | |
 
-  They are 30% of a score. **Needs the owner:** changing them moves every company's score, so they are as they were, there and on `/learn`.
+  They are 30% of a score. **Needs the owner:** changing them moves every company's score, so they are as they were, there and on `/learn`. Settled by decision 74.
 - **When the API is down,** the server uses the last answer it had, up to a month old, with its date. If it has none, the page goes out without figures and is kept for a minute, not six hours.
 - **Links lead there** from the score's explanations on a company's page, the notes on what a figure measures, two lessons and the search. `/learn?sector=it#roe` works as before.
 - **Other options:** sections on one long page, which gives a search engine one title for six questions; a "good" range of our own, which would be a tip without a source; the P/E's figures in the page with a date, which would stay in search results and caches after the 30-day rule says they must not be there.
