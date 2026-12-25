@@ -32,3 +32,10 @@ export function rupees(v: number): string {
   if (a >= 1e5 - 50) return `₹${num(v / 1e5, a >= 1e6 ? 0 : 1)} lakh`;
   return `₹${num(v)}`;
 }
+
+/** 1st, 2nd, 3rd, 4th. */
+export function ordinal(n: number): string {
+  const t = n % 100;
+  const s = t >= 11 && t <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th';
+  return `${n}${s}`;
+}

@@ -10,6 +10,7 @@ import type { BuyNote } from './notes';
 import type { Portfolio } from './paper';
 import { addFund, addStock, emptyHoldings, finite, isDay, MAX_RUPEES, undated } from './holdings.ts';
 import type { FundHolding, Holding, HoldingsState, StockHolding } from './holdings.ts';
+import { ordinal } from './inr.ts';
 import type { Horizon } from './profile';
 
 export { addFund, addStock, emptyHoldings, MAX_HOLDINGS, parse } from './holdings.ts';
@@ -666,12 +667,6 @@ export function findings(checks: Finding[]): Finding[] {
 }
 
 // ── small helpers ───────────────────────────────────────────────────────────
-
-export function ordinal(n: number): string {
-  const t = n % 100;
-  const s = t >= 11 && t <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th';
-  return `${n}${s}`;
-}
 
 const pct = (v: number | null, d = 1) => (v == null ? '—' : `${v.toFixed(d)}%`);
 
