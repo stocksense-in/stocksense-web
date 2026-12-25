@@ -41,6 +41,10 @@ test('a young fund says less, and a loss is a loss', () => {
   assert.equal(said({ ...PPFAS, max_drawdown: 0 }, 'fall'), '');
 });
 
+test('an old name is left out of the title', () => {
+  assert.match(fundTitle({ ...PPFAS, name: 'HSBC Income Plus Arbitrage Active FOF (erstwhile HSBC Managed Solution India - Conservative Plan)' }), /^HSBC Income Plus Arbitrage Active FOF: its record/);
+});
+
 test('the picture and the description carry no return', () => {
   assert.deepEqual(fundFacts(PPFAS).map(x => x.value), ['Flexi Cap', 'May 2013', '27%']);
   assert.doesNotMatch(fundDescription(PPFAS, note) + JSON.stringify(fundFacts(PPFAS)), /12\.5|11\.4|return/);
