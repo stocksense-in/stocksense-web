@@ -16,6 +16,7 @@ import { Icon } from '../../ui/Icon';
 import { ProgressBar } from '../../ui/Meter';
 import { toast } from '../../ui/Toast';
 import { LanguageChoice } from './LanguageChoice';
+import { RecallCard } from './RecallCard';
 import { useCourseText } from './language';
 
 /** What each course is for, shown until it is begun. */
@@ -56,6 +57,7 @@ export function LessonList() {
       {saving ? null : <p className="nx-note cp-unsaved" role="status">Your browser isn’t saving progress. The lessons all work, but they will show as not done next time.</p>}
 
       <CourseBlock course={order[0]} lead action={main} both={startDone && afterDone} />
+      <RecallCard />
       <div className="cp-other">
         <Disclosure summary={`${order[1] === AFTER ? 'For later' : 'Done'}: ${order[1].title}, ${order[1].lessons.length} lessons`}>
           <CourseBlock course={order[1]} lead={false} action={action(order[1])} both={startDone && afterDone} />

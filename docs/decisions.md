@@ -753,6 +753,23 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Evidence:** `ml/reports/bad-case-2026-12.md`, from `python -m stocksense bad-case`.
 - **Undo:** `BAD_POINTS` in `frontend/lib/goals.ts` (all 2s is the old rule), `goals/Spending.tsx` and `goals/BadChanged.tsx`. `toldBad` in saved goals does no harm.
 
+### 71. A finished lesson comes back as one question, after longer and longer gaps
+- **The problem:** a lesson ended with its quiz, and nothing brought it back. Weeks later, when someone has money to invest, the lesson is long gone.
+- **Chosen:**
+  - **When:** two days after a lesson is finished, then a week, three weeks and two months after each right answer, and then no more. A question missed comes back in two days, before the others, and its lesson starts over. The gaps are a choice, not a measurement of our readers.
+  - **How much:** one question a lesson, five in a day at most, and a day off between rounds. Someone who finished all 17 lessons long ago gets five questions, not 17. When they finished was never saved, so those lessons count from the first visit.
+  - **What:** 51 new questions, three a lesson, each a small made-up case to work out. They use only what the lesson says. Each names a phrase of the paragraph that explains it, and links there. If the phrase goes, a test fails, so a changed lesson gets its questions read again.
+  - **Where:** one plain card under the next step on Home, and one under the first course in the list, only on a day something is due. The questions are at `/course/recall`, without a tab, a search entry or a place in search engines. It ends with the same one next step as every other page.
+  - **"Not now"** holds for a week, then three weeks, then two months if it is pressed again. So somebody who never wants it sees a card a few times a year, and needs no setting to turn it off.
+  - **No score, streak, points or reminder.** An answer counts at once, so a round can be left halfway. "Not sure, show me" is there, because a lucky guess would send the question away for a week.
+- **The right answer isn't given away:** a test keeps the three places even and stops the right one from standing out as the longest or the shortest. The first draft had it shortest in 38 of 51.
+- **Days are Indian ones,** as elsewhere here, so travelling moves nothing. A date still to come means the device's clock was ahead when it was saved. It becomes today, or the lesson might not return for years.
+- **Saved** under a key of its own, `stocksense.recall`. The course's own progress keeps its shape, so older progress loads as it was.
+- **Other options:** the lesson's quiz again, which tests remembering the quiz; a date for each lesson inside the course's progress, which a tab running older code would drop; questions inside the next step, which would push the next step away; an exercise in the Exercises tab, which nobody would think to open on the right day.
+- **Limits:** nobody has measured whether people remember more. The questions were written and checked by us, not tried on beginners. **Hindi readers don't get it:** the questions are only in English. In the classic look its address says it is in the new look.
+- **To revisit:** Hindi questions, once the Hindi lessons have been read by somebody who speaks it.
+- **Undo:** remove `RecallCard` from `HomePage.tsx` and `course/LessonList.tsx`, and `app/course/recall`. `stocksense.recall` in a browser does no harm.
+
 ### 64. The first course is also in Hindi, at addresses of its own, and stays out of public builds until somebody who speaks it has read it
 - **Why:** most people in India who have never invested read Hindi more easily than English, and the lessons are the heart of the site.
 - **Chosen:**
