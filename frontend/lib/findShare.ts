@@ -19,7 +19,7 @@ export interface Shares {
 /** Ordinary English and Hindi words, first names and market words that are also a symbol or how a company's name begins.
  *  They count as a company only where a company has to be: "buy TITAN", "OIL target 500". */
 const COMMON = new Set(`
-career one krishna sun sigma arrow om central the gandhi global bank oracle indian sharda swan eco radhika advit tips multi expert glass housing pace travel euro steel deepa modi hind genus india union
+premium member members career one krishna sun sigma arrow om central the gandhi global bank oracle indian sharda swan eco radhika advit tips multi expert glass housing pace travel euro steel deepa modi hind genus india union
 bright garden latent orbit summit swaraj force quality wealth asian hero jyoti life long care coal dynamic prudent bharat robust premier venus aastha action ashoka crown fusion ganesh gayatri just shah sai thomas
 master power advance black lincoln silver solar shankar asset can dollar flair jai man lords galaxy deep mangal network orient supreme time triveni vision home every evergreen clean modern info pioneer plaza pyramid happy
 new general gateway page par prakash pearl star regal royal united natural crystal diamond fine century beta credo sky city globe laser campus data capital park share spr va universal updater tiger win now next only focus
@@ -122,16 +122,17 @@ const LINKS = new Set('share shares stock stocks of the some more name is in com
 const AFTER = new Set('share shares stock stocks target targets tgt tgts tp sl cmp above below at ltd limited results result buy le lelo kharido kharid lena ka ke ko me mein ki order bonus शेयर खरीदें खरीदो लेना लक्ष्य टारगेट का के में'.split(' '));
 /** Written after a verb like "buy", these aren't a name. */
 const NOT_A_NAME = new Set('it this these them now today tomorrow above below before after near around with from for only more some any all call calls put option options future futures nifty banknifty sensex finnifty gold silver ce pe cmp tgt target sl karo kar lo ipo etf sip mutual fund crypto bitcoin forex signal signals advice advisor analyst research premium vip demat account app telegram whatsapp platform website screenshot trading intraday jackpot sure shot fees plan upi gpay unlisted listed sme penny strong hot breakout multibagger smallcap midcap largecap bonus dividend block bulk equity monday tuesday wednesday thursday friday saturday sunday next first second third final revised price stop loss entry exit positional btst weekly monthly daily'.split(' '));
+const ASKED = new Set('your ur the this it my our any otp pin password details with'.split(' '));
 const MOST_WORDS = 5, MOST_CHOICES = 6, MOST_MISSING = 3;
 
 const TYPED = /[a-z0-9&\u0900-\u097f]+(?:'[a-z]+)?/g;
 
 /** A broker that writes about a share isn't the share. */
-const HOUSE = /(?:icici|hdfc|kotak|axis|sbi|jm|iifl|motilal(?: oswal)?|angel(?: one)?|nuvama|emkay|geojit|prabhudas(?: lilladher)?|anand rathi|sharekhan|nomura|jefferies) (?:securities|sec|direct|institutional equities|financial|broking|research|sky|neo|type|says|maintains|recommends|upgrades|downgrades|initiates|has an?|sees)(?![a-z])/g;
+const HOUSE = /(?:groww|paytm money|icici|hdfc|kotak|axis|sbi|jm|iifl|motilal(?: oswal)?|angel(?: one)?|nuvama|emkay|geojit|prabhudas(?: lilladher)?|anand rathi|sharekhan|nomura|jefferies) (?:securities|sec|direct|institutional equities|broking|research|sky|neo|type|app|client|login|account|demat|customer|says|maintains|recommends|upgrades|downgrades|initiates|has an?|sees)(?![a-z])/g;
 
 function split(p: Plain, x: Index): Word[] {
   // Addresses, links and UPI IDs aren't names.
-  const t = p.text.replace(HOUSE, x => ' '.repeat(x.length)).replace(/https?:\/\/\S+|www\.\S+|(?:t|telegram)\.me\/\S+|[a-z0-9.-]+\.(?:com|in|org|net|test|example|io)(?:\/\S*)?(?![a-z0-9])|[a-z0-9._-]+@[a-z]\S*/g, x => ' '.repeat(x.length));
+  const t = p.text.replace(HOUSE, x => ' '.repeat(x.length)).replace(/https?:\/\/\S+|www\.\S+|(?:t|telegram)\.me\/\S+|[a-z0-9.-]{1,60}\.(?:com|in|org|net|test|example|io)(?:\/\S*)?(?![a-z0-9])|[a-z0-9._-]{1,60}@[a-z]\S*/g, x => ' '.repeat(x.length));
   const out: Word[] = [];
   TYPED.lastIndex = 0;
   let end = 0;
@@ -187,6 +188,7 @@ export function findShares(p: Plain, x: Index): Shares {
     const full = x.full.get(phrase);
     if (full && (!plainWords || ctx || (many && (ws.slice(i, j).every(w => w.capital || w.w === 'of') || full.some(s => x.rank.get(s)! < BIG))))) return { sure: full.length === 1, symbols: full };
     const starts = x.starts.get(phrase);
+    if (starts?.length === 1 && !plainWords && phrase.length >= 5 && x.rank.get(starts[0])! < BIG) return { sure: true, symbols: starts };
     if (starts && !/ (?:of|the|and)$/.test(phrase) && !plainWords && !/^(?:\d+|..?)$/.test(phrase)) {
       if (many && starts.length === 1) return { sure: true, symbols: starts };
       if (many || ctx || (x.rank.get(starts[0])! < BIG && phrase.length > 3)) return { sure: false, symbols: starts };
@@ -230,6 +232,7 @@ export function findShares(p: Plain, x: Index): Shares {
     const ctx = placed(i, i + 1);
     const two = i + 1 < n && ws[i + 1].tied ? x.sme.get(`${w} ${ws[i + 1].w}`) : undefined, sme = two ?? (COMMON.has(w) || !(ctx || (caps && !shouting)) ? undefined : x.sme.get(w));
     if (sme) { if (!out.sme.some(s => s.symbol === sme.symbol)) out.sme.push({ ...sme, words: typed(i, two ? i + 2 : i + 1) }); taken.add(i); if (two) taken.add(i + 1); continue; }
+    if (i + 1 < n && ws[i + 1].w === 'share' && i + 2 < n && ASKED.has(ws[i + 2].w)) continue; // "Never share your OTP"
     if (!named(i) || COMMON.has(w) || NOT_A_NAME.has(w) || BUY.has(w) || AFTER.has(w)) continue;
     if (w.length >= 5 && /^[a-z]+$/.test(w)) {
       const fits = [...x.near].filter(([k]) => close(w, k)).flatMap(([, s]) => s);

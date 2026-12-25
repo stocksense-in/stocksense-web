@@ -8,7 +8,7 @@ export type Found = Claim | Ask;
 export interface Quote { text: string; from: number }
 export interface Gain {
   /** %, the smallest it names. Null when it gives none, as in "multibagger". */ pct: number | null;
-  /** Promised again and again, as in "5% daily". */ every: 'day' | 'week' | 'month' | null;
+  /** Promised again and again, as in "5% daily". */ every: 'day' | 'week' | 'month' | 'year' | null;
 }
 export interface Reading {
   found: Partial<Record<Found, Quote[]>>;
@@ -43,6 +43,7 @@ export function plain(message: string): Plain {
     else if (c === '–' || c === '—' || c === '−') put('-', i);
     else if (c === '।') put('.', i);
     else if (c === '→' || c === '➡' || c === '⇒' || c === '➔') put('>', i);
+    else if (c === '🎯') put(' target ', i);
     else {
       // NFKD turns bold and full-width letters into plain ones and takes accents and the Hindi dot off their letters.
       const flat = c.normalize('NFKD').replace(/[\u0300-\u036f\u093c\ufe0e\ufe0f]/g, '').toLowerCase();
@@ -125,56 +126,60 @@ const ABOUT = words(`shares?|stocks?|invest\\w*|profits?|returns?|trad(?:e|es|er
 const RULES: { id: Exclude<Found, 'target' | 'gain'>; say: string[]; weak?: true; unless?: (match: string, sentence: string) => boolean }[] = [
   { id: 'money', weak: true, say: [
     `(?:send|transfer|deposit|remit|bhej\\w*|jama|डिपॉजिट|भेज\\S*)(?: ${IN_SENTENCE}{0,40}?)? ?(?:payments?|funds?|amount|money|paise|paisa|${RS}${N}${SUM}|${N}${SUM}(?: rupees| rs)?|पैसे|पैसा|रुपये)`,
-    `(?:pay|send|transfer|deposit) ${IN_SENTENCE}{0,50}?(?:to|in|into) (?:the |our |my |this |below |given )*(?:bank )?account`, `(?:${N}|paise|paisa|payment|amount|पैसे|पैसा)(?: rupa?y\\w*| rupees?| rs| ka| रुपये)? (?:bhej\\w*|send|transfer|daal\\w*|jama|भेज\\S*)`, 'add funds?|fund add|(?:tax|fees?|charges?|penalty) first|(?:processing|release|withdrawal|clearance) (?:fee|charge|tax)s?|(?:usdt|crypto) (?:address|wallet)', 'scan (?:the |this |our )?(?:qr|code)', 'g ?pay|google pay|phone ?pe|qr code|upi(?: id)?', '[a-z0-9._-]+@(?:ok[a-z]+|ybl|paytm|upi|axl|ibl|apl)', '(?:to|in|into) (?:our|my|the given|company|the company)(?: [a-z]+)? account',
+    `(?:top ?up|put(?: in)?|add) ${RS}?(?:${N} ?(?:k|lakhs?|l|thousand|hazaa?r)|${N}${SUM})(?: (?:with|in|to) (?:me|us|our|the|your))?`, `(?:minimum|min|starting) (?:${RS}?${N} ?(?:k|lakhs?|thousand)|${RS}${N})|(?:transfer|deposit|send|pay) (?:it )?(?:now|today|immediately|fast)|(?:activation|security|refundable) (?:deposit|amount|money)`, `(?:pay|send|transfer|deposit) ${IN_SENTENCE}{0,50}?(?:to|in|into) (?:the |our |my |this |below |given )*(?:bank )?account`, `(?:${N}|paise|paisa|payment|amount|पैसे|पैसा)(?: rupa?y\\w*| rupees?| rs| ka| रुपये)? (?:bhej\\w*|send|transfer|daal\\w*|jama|भेज\\S*)`, 'add funds?|fund add|(?:tax|fees?|charges?|penalty) first|(?:processing|release|withdrawal|clearance) (?:fee|charge|tax)s?|(?:usdt|crypto) (?:address|wallet)', 'scan (?:the |this |our )?(?:qr|code)', 'g ?pay|google pay|phone ?pe|qr code|upi(?: id)?', '[a-z0-9._-]+@(?:ok[a-z]+|ybl|paytm|upi|axl|ibl|apl)', '(?:to|in|into) (?:our|my|the given|company|the company)(?: [a-z]+)? account',
   ] },
   { id: 'login', say: [
-    `(?:share|send|give|tell|provide|forward|bata\\w*|de do|बता\\S*|भेज\\S*)(?: ${IN_SENTENCE}{0,40}?)? (?:otp|password|passcode|m?pin|tpin|cvv|log ?in(?: id)?|user ?id|credentials|ओटीपी|पासवर्ड)`,
+    `(?:share|send|give|tell|provide|forward|bata\\w*|de do|बता\\S*|भेज\\S*)(?: ${IN_SENTENCE}{0,40}?)? (?:otp|password|passcode|m?pin|tpin|cvv|log ?in(?: id)?|(?:user|client) ?id|credentials|ओटीपी|पासवर्ड)`,
     '(?:otp|password|ओटीपी|पासवर्ड) (?:[^ ]+ )?(?:bhej\\w*|share|send|bata\\w*|बता\\S*|भेज\\S*)',
     '(?:handle|manage|operate)s? (?:your|ur|client\'?s?) (?:demat|trading|account|portfolio)(?: account)?', '(?:fill|share|send|give|submit|upload|enter|provide|update)(?: [^.\\n!?]{0,40}?)? (?:pan|aadhaa?r|bank details|account details|card (?:details|number)|net ?banking)', '(?:trading|trade) (?:hum|ham|main) (?:karenge|karunga|kar denge)|(?:hum|ham|main) (?:trading|trade) (?:karenge|karunga|kar denge)|we (?:will )?trade (?:for|in|on) (?:you|your)',
-    'account handling|demat handling', 'anydesk|any desk|teamviewer|screen ?share|remote access', '(?:trade|trading) (?:for you|on your behalf|in your account)',
+    '(?:tell|give|send|share|read|confirm|bata\\w*)(?: [^.\\n!?]{0,20}?)? (?:the |your )?(?:\\d ?-?digits? )?(?:code|otp) (?:you|that|sent|received|which|jo)|\\d ?-?digits? (?:code|otp)', '(?:verify|update|confirm) (?:your |ur )?(?:kyc|account|demat|bank)',
+    'account handling|demat handling', '(?:need|want|give|share|send)(?: [^.\\n!?]{0,40}?)? (?:client id|m?pin)', 'anydesk|any desk|teamviewer|screen ?share|remote access', '(?:trade|trading) (?:for you|on your behalf|in your account)',
   ] },
   { id: 'app', weak: true, say: [
-    `(?:install|download|डाउनलोड|इंस्टॉल)(?: ${IN_SENTENCE}{0,50}?)? ?(?:app|apk|application|software|platform|ऐप|एप)`, `(?:app|ऐप|एप) ${IN_SENTENCE}{0,20}?(?:install|download|डाउनलोड|इंस्टॉल)`, '[^ \\n]+\\.apk',
+    `(?:install(?:ing)?|download(?:ing)?|डाउनलोड|इंस्टॉल)(?: ${IN_SENTENCE}{0,50}?)? ?(?:app|apk|application|software|platform|terminal|anydesk|teamviewer|from (?:the |this |our )?link|ऐप|एप)`, `(?:app|ऐप|एप) ${IN_SENTENCE}{0,20}?(?:install|download|डाउनलोड|इंस्टॉल)`, '[^ \\n]+\\.apk',
     '(?:register|sign ?up|log ?in|open (?:an |your )?account)(?: [a-z]+)? (?:on|with|in|at|through) (?:our|the|this|my) (?:[a-z]+ )?(?:platform|website|site|app|portal|link)', '(?:with|through|using|from|via) (?:my|our|this) link', '(?:invite|invitation|referral) code',
     '(?:click|tap|open)(?: on)?(?: the| this)? (?:link|below)',
   ], unless: (m, s) => /link|below/.test(m) && /group|channel|whatsapp|telegram/.test(s) },
   { id: 'fee', say: [
     '(?:membership|subscription|joining|registration|advisory|service) (?:fees?|charges?|plans?|cost)', '(?:premium|paid|vip) (?:membership|members?|plans?|subscription|calls?|services?|group|channel)',
+    `(?:lifetime|life time|monthly|yearly|annual|weekly) (?:premium|access|plan|membership|subscription|pack)|(?:plan|pack|package|course|access)(?: ${IN_SENTENCE}{0,20}?)? (?:(?:sirf|only|just|@) ?${RS}?|(?:at|for) ${RS})${N}|${RS}${N}(?:/-)? only|members? (?:who|that|only)|(?:enrol|enroll|subscribe) (?:now|today|karo|kare)|to (?:enrol|enroll|subscribe)|paid (?:users?|clients?)`,
     'subscribe to (?:our|my)(?: [a-z]+){0,3}', '(?:my|our) (?:paid )?(?:course|webinar|class|workshop|masterclass|bootcamp)|\\d+ ?% (?:discount|off)(?! to)', 'profit[ -]?sharing', `(?:pay|give) (?:us|me) ${N} ?%`, 'share of (?:the |your )?profits?|commission (?:only|basis|on profits?|of)|(?:our|my|the|nominal|small) fees?|fees? (?:is|only|of|just)', `${N} ?% of (?:the |your |our )?profits?`, `(?:for|at) (?:just|only) ${RS}${N}`, `pay (?:only |just )?${RS}${N}${SUM}`, `${RS}${N}(?:/-)? ?(?:only )?(?:per|/|a) ?(?:month|year|mahina|week)`,
   ], unless: m => /^(?:premium|vip) (?:group|channel)$/.test(m) },
   { id: 'join', weak: true, say: [
     `(?:join|joining|jud\\w*|जुड\\S*|जॉइन|ज्वाइन|ज्वॉइन)(?: ${IN_SENTENCE}{0,40}?)? (?:group|channel|community|telegram|whatsapp|ग्रुप|चैनल)`, `(?:group|channel|ग्रुप|चैनल) ${IN_SENTENCE}{0,20}?(?:join|jud\\w*|जुड\\S*|जॉइन|ज्वाइन)`,
-    '(?:free )?entry (?:in|to)(?: our| the| my)?(?: [a-z]+)? (?:group|channel)', 'access to (?:our|the|my)(?: [a-z]+){0,2} (?:group|channel)', '(?:vip|premium|private|exclusive|inner|closed) (?:[a-z]+ )?(?:room|circle|club|community)', '(?:private|our|my|free|paid|official) (?:telegram|whatsapp)', '(?:telegram|whatsapp|ग्रुप|टेलीग्राम) (?:pe|par|me|mein|पर|में)|group me|follow (?:our|my|the) (?:channel|page)', '(?:to be|will be|get) added|add(?:ing)? you (?:to|in)', 'wa\\.me/[^ \\n]+|t\\.me/[^ \\n]+|telegram\\.me/[^ \\n]+|chat\\.whatsapp\\.com[^ \\n]*',
+    '(?:free )?entry (?:in|to)(?: our| the| my)?(?: [a-z]+)? (?:group|channel)', 'access to (?:our|the|my)(?: [a-z]+){0,2} (?:group|channel)', 'join (?:fast|now|us|karo|kare|kijiye)|(?:expert|trading|jackpot|calls?|tips?) (?:group|channel)|(?:vip|premium|private|exclusive|inner|closed) (?:[a-z]+ )?(?:room|circle|club|community)', '(?:private|our|my|free|paid|official) (?:telegram|whatsapp)', '(?:telegram|whatsapp|ग्रुप|टेलीग्राम) (?:pe|par|me|mein|पर|में)|group me|follow (?:our|my|the) (?:channel|page)', '(?:to be|will be|get) added|add(?:ing)? you (?:to|in)', 'wa\\.me/[^ \\n]+|t\\.me/[^ \\n]+|telegram\\.me/[^ \\n]+|chat\\.whatsapp\\.com[^ \\n]*',
   ] },
   { id: 'sure', weak: true, say: [
     'sure ?-?shots?', '100 ?% (?:sure|safe|confirm\\w*|accura\\w*|genuine|profit|pakka)', 'g[ua]+r+[ae]n?t\\w*', 'assured|assured? returns?', 'risk ?-?free', '(?:no|zero)[ -]?(?:risk|loss|tension)', '(?:without|bina)(?: any)? (?:risk|loss)',
-    '(?:fixed|confirm(?:ed)?|definite) (?:profits?|returns?|income|munafa)', 'pakk[aie]|pucca', '(?:can\'?t|cannot|never|not) (?:lose|fail|go wrong)|never (?:loses|fails)|always (?:wins?|profit\\w*)', 'sure (?:profits?|wins?|gains?|calls?|money|income|returns?|hai)|(?:fix|confirm|sure) (?:hai|milega|return|profit)', `(?:fixed|fix|flat) ${N} ?%|${N} ?% (?:fixed|fix)`,
+    '(?:fixed|confirm(?:ed)?|definite) (?:profits?|returns?|income|munafa)', 'pakk[aie]|pucca', '(?:can\'?t|cannot|never|not) (?:lose|fail|go wrong)|never (?:loses|fails)|always (?:wins?|profit\\w*)|all (?:were |are )?winners', '(?:gains?|profits?|returns?) (?:confirm|fix|pakka)', 'sure (?:profits?|wins?|gains?|calls?|money|income|returns?|hai)|(?:fix|confirm|sure) (?:hai|milega|return|profit)', `(?:fixed|fix|flat) ${N} ?%|${N} ?% (?:fixed|fix)`,
     '(?:koi )?risk (?:nahi|nahin|nhi)|loss ka (?:koi )?chance (?:nahi|nahin|nhi)|likh ?(?:ke|kar) (?:le lo|dunga|deta)|stamp paper|blindly|aankh band',  'loss nahi hoga', '[6-9]\\d ?%\\+? (?:accura\\w*|success\\w*|win ?rate|strike rate)',
     '(?:principal|capital|money|paisa)(?: is| amount is| amount)?(?: \\d+ ?%)? (?:safe|protected|secure)|capital protection|money ?-?back|definitely|surely|for sure|no chance of loss|never fails?', 'loss (?:hua|hoga|ho|hone par|to) (?:[^ .\\n]+ ){0,4}(?:dunga|denge|dega|mera|hamara)', '(?:bear|cover|refund|return|recover) (?:the |your |all |any |ur )*loss(?:es)?',
+    '(?:fully|completely|totally|always) (?:safe|secure|protected)', '(?:नुकसान|घाटे|रिस्क|जोखिम) का (?:कोई )?(?:सवाल|डर|चांस)[^.\\n]{0,8}(?:नहीं|नही)|(?:loss|risk|nuksan) ka (?:koi )?(?:sawaal|sawal|darr?)[^.\\n]{0,8}(?:nahi|nahin|nhi)',
     'गारंटी\\S*|गारन्टी|नुकसान नहीं|(?:कोई )?(?:रिस्क|जोखिम) नहीं|फिक्स|शत प्रतिशत|100 प्रतिशत|पक्का|पक्की|पक्के|बिना (?:किसी )?(?:रिस्क|जोखिम)|निश्चित (?:मुनाफा|लाभ|रिटर्न)',
   ] },
   { id: 'inside', say: [
     'insider? (?:news|info\\w*|tips?|sources?|reports?)', '(?:source|someone|friend|contact|person)s? (?:inside|in|from inside) (?:the )?company', 'not (?:yet )?(?:public|announced)(?: yet)?', '(?:public|announce) nahi(?: hua| hui| kiya)?', 'before (?:it is|it\'s|its|the) (?:announced|announcement|public)',
+    '(?:upar|andar|management|company) se (?:khabar|news|pata|confirm)|ऊपर से (?:खबर|पता)|before (?:the )?(?:public|others?|everyone|market) (?:finds?|knows?|gets?|comes?)',
     'andar ki (?:khabar|news|baat)|andar se (?:khabar|news|pata)', 'confidential|keep (?:it|this) (?:a )?secret|secret (?:news|info\\w*|tip)|unpublished|leaked',
-    'source (?:is )?(?:reliable|confirmed?|pakka)|reliable source|(?:something|kuch) (?:very )?(?:big|bada)|(?:big )?news (?:is )?coming|(?:knows|jaanta hai|janta hai) (?:the )?promoters?|promoters? (?:ko|se) (?:jaanta|janta|pata)', '(?:nobody|no ?one)(?: else)? knows?(?: yet| about| this| it)?(?= ?(?:[.,!\\n]|$|yet|about))', 'do ?n[o\']?t tell (?:any\\w*|others|people)|tell no ?one|kisi ko (?:mat|na|nahi) (?:bata\\w*|bol\\w*)|buy quietly|किसी को (?:मत|न|ना|नहीं) (?:बता\\S*|बोल\\S*)',
+    '(?:my|our|a|his|her) source|source (?:in|from) (?:the )?(?:management|board|company)|source (?:is )?(?:reliable|confirmed?|pakka)|reliable source|(?:something|kuch) (?:very )?(?:big|bada)|(?:big )?news (?:is )?coming|(?:knows|jaanta hai|janta hai) (?:the )?promoters?|promoters? (?:ko|se) (?:jaanta|janta|pata)', '(?:nobody|no ?one)(?: else)? knows?(?: yet| about| this| it)?(?= ?(?:[.,!\\n]|$|yet|about))', 'do ?n[o\']?t tell (?:any\\w*|others|people)|tell no ?one|kisi ko (?:mat|na|nahi) (?:bata\\w*|bol\\w*)|buy quietly|किसी को (?:मत|न|ना|नहीं) (?:बता\\S*|बोल\\S*)',
     'अंदर की (?:खबर|बात|न्यूज)|अंदरूनी (?:खबर|जानकारी)|गुप्त',
-  ] },
+  ], unless: (_, s) => /otp|password|m?pin(?![a-z])|cvv|ओटीपी|पासवर्ड/.test(s) },
   { id: 'operator', say: [
-    'operators?(?: based| driven| entry)?', 'big (?:players?|hands?|boys|bulls?)|smart money|punters?|whales?', `(?:fiis?|diis?|institutions?) ${IN_SENTENCE}{0,30}?(?:loading|accumulating|quietly)`, '(?:price|stock|share) (?:will be |is being )?(?:pushed|pumped)', 'ऑपरेटर\\S*|बडे खिलाडी',
+    'operators?(?: based| driven| entry)?', 'big (?:players?|hands?|boys|bulls?)|smart money|punters?|whales?', `(?:fiis?|diis?|institutions?|funds?|fund house|promoters?) ${IN_SENTENCE}{0,30}?(?:loading|accumulating|quietly|in bulk|secretly)`, '(?:price|stock|share) (?:will be |is being )?(?:pushed|pumped)', 'ऑपरेटर\\S*|बडे खिलाडी',
   ], unless: (_, s) => /(?:telecom|mobile|tour|port|network|bus|cable|toll|train) operator/.test(s) },
   { id: 'hurry', weak: true, say: [
     'buy now|act (?:now|fast)|hurry(?: up)?|jaldi|urgent(?:ly)?|immediately|join (?:now|fast)|fast entry', 'last (?:chance|day|date|few|\\d+)(?: seats?| slots?| days?| hours?)?(?: left)?', 'limited (?:seats?|time|period|offer|slots?|entry)', `only (?:today|for today|${N} (?:seats?|slots?|days?|hours?|hrs?))(?: left)?|today only`,
-    `${N} (?:seats?|slots?|days?|hours?|hrs?) (?:left|remaining|only)`, '(?:buy|take|enter|entry|invest|book)(?: it| in)? (?:today|before|immediately)', '(?:buy|take|enter|invest|book|pay) (?:[^ .\\n]+ ){1,4}(?:today|immediately|right now)', 'before (?:the )?(?:budget|listing|rally|everyone|others)', '(?:by|before|till) \\d{1,2}(?:[:.]\\d\\d)? ?(?:am|pm|baje|o\'?clock)', '(?:within|in)(?: the)?(?: next)? \\d+ (?:min(?:ute)?s?|hours?|hrs?)', 'load up|ends? soon|while it lasts|don\'?t sleep|few hours', 'today or', 'fata ?fat|turant|foran|der (?:mat|na)|late mat', `invest ${IN_SENTENCE}{0,25}?today`, 'before (?:it\'?s|it is) too late|before (?:the )?market opens?',
-    '(?:offer|entry|window|registration)s? (?:ends?|closes?|closing|expires?)', '(?:expir(?:es?|ing)|ends?|closing) (?:today|tonight|tomorrow)', 'don\'?t (?:miss|wait|delay)|do not (?:miss|wait|delay)|miss mat|closing soon|filling fast|grab (?:it |this )?(?:now|fast)|(?:book|enrol|enroll|pay|register|call) now|mat (?:miss|chod\\w*|chuk\\w*)', 'aaj hi|abhi (?:le|lo|buy|kharid\\w*|join|download)|kal subah|khul ?te hi',
+    `${N} (?:seats?|slots?|days?|hours?|hrs?) (?:left|remaining|only)`, '(?:buy|take|enter|entry|invest|book)(?: it| in)? (?:today|before|immediately)', '(?:buy|take|enter|invest|book|pay) (?:[^ .\\n]+ ){1,4}(?:today|immediately|right now)', 'before (?:the )?(?:budget|listing|rally|everyone|others)', '(?:transfer|deposit|send|pay) (?:it )?(?:now|today|immediately|fast)|today itself|(?:by|before|till) \\d{1,2}(?:[:.]\\d\\d)? ?(?:am|pm|baje|o\'?clock)', '(?:within|in)(?: the)?(?: next)? \\d+ (?:min(?:ute)?s?|hours?|hrs?)', 'load up|ends? soon|while it lasts|don\'?t sleep|few hours|get in now|almost (?:full|over|gone)|\\d{1,2} baje (?:tak|se pehle)', 'today or', 'fata ?fat|turant|foran|der (?:mat|na)|late mat', `invest ${IN_SENTENCE}{0,25}?today`, 'before (?:it\'?s|it is) too late|before (?:the )?market opens?',
+    '(?:will be|gets?|be) (?:frozen|blocked|suspended|closed|deactivated)', '(?:offer|entry|window|registration|link|price|discount)s? (?:ends?|closes?|closing|expires?)', '(?:expir(?:es?|ing)|ends?|closing) (?:today|tonight|tomorrow)', 'don\'?t (?:miss|wait|delay)|do not (?:miss|wait|delay)|miss mat|closing soon|filling fast|grab (?:it |this )?(?:now|fast)|(?:book|enrol|enroll|pay|register|call) now|mat (?:miss|chod\\w*|chuk\\w*)', 'aaj hi|abhi (?:le|lo|buy|kharid\\w*|join|download)|kal subah|khul ?te hi',
     'जल्दी|फटाफट|देर (?:मत|न|ना)|तुरंत|आज ही|अभी (?:[^ ]+ )?(?:खरीद\\S*|ले|लो|जुड\\S*|डाउनलोड|लगा\\S*|निवेश)|आखिरी मौका|मौका (?:न|मत)|सिर्फ आज',
   ] },
   { id: 'news', say: [
     '(?:big|huge|bada|mega|large|new) (?:orders?|deals?|contracts?)', `(?:orders?|contracts?|deals?) (?:worth|wins?|milne|mila|mili|received|of ${RS})`, '(?:wins?|won|bags?|bagged|gets?|got|received|secured|secures) (?:an? |the )?(?:[a-z]+ )?(?:orders?|contracts?|deal)',
-    'bonus (?:\\d ?: ?\\d|issue|shares?)|(?:declared?|announced?|declares|announces)(?: an?| the)?(?: interim| final| special)? (?:bonus|dividend|split|buy ?back)', 'dividends?|record date|ex-date|stock split|(?:before|after) (?:the )?(?:split|bonus)', 'merger|demerger|takeover|acquisition|acquir(?:es?|ed|ing)|buy ?back|joint venture|tie-?up',
+    'bonus (?:\\d ?: ?\\d|issue|shares?)|(?:declared?|announced?|declares|announces)(?: an?| the)?(?: interim| final| special)? (?:bonus|dividend|split|buy ?back)', 'dividends?|record date|ex-date|stock split|(?:before|after) (?:the )?(?:split|bonus)', 'merger|demerger|take ?over|taken over|acquisition|acquir(?:es?|ed|ing)|buy ?back|joint venture|tie-?up',
     '(?:बडा |नया )?ऑर्डर|बोनस|डिविडेंड|लाभांश',
   ] },
   { id: 'results', say: ['results|q[1-4]|(?:ka|ki|q[1-4]|quarter(?:ly)?) results?|result (?:aa\\w*|ane|today|tomorrow)|net profit|quarterly (?:profit|numbers|results?)|earnings', 'नतीजा|नतीजे|नतीजों|रिजल्ट'], unless: (m, x) => m === 'earnings' && /(?:times|x|to|multiple of)(?: its)? earnings/.test(x) },
-  { id: 'sebi', say: ['sebi[ -]*(?:regd?\\.?|registered|registration|register|approved|certified|recogni[sz]ed|ra|ria)', '(?:registered|regd\\.?) (?:research analyst|investment advis[eo]r)', 'in[ahzp]\\d{6,12}', 'सेबी (?:रजिस्टर्ड|से पंजीकृत|पंजीकृत|रजिस्ट्रेशन)'] },
+  { id: 'sebi', say: ['sebi[ -]*(?:regd?\\.?|registered|registration|register|approved|certified|recogni[sz]ed|ra|ria)', 'sebi (?:licen[cs]ed?|reg(?:n|istration)? ?(?:no|number)|authori[sz]ed|verified|permission)|(?:registered|licen[cs]ed|approved|authori[sz]ed|regulated) (?:with|by|under) sebi', '(?:registered|regd\\.?) (?:research analyst|investment advis[eo]r)', 'in[ahzp]\\d{6,12}', 'सेबी (?:रजिस्टर्ड|से पंजीकृत|पंजीकृत|रजिस्ट्रेशन)'] },
   { id: 'option', say: ['\\d{2,6}(?:\\.\\d+)? ?(?:ce|pe|call|put)', '(?:call|put) options?|options? (?:call|trading|buying|selling)', '(?:nifty|bank ?nifty|finnifty|sensex) (?:fut|futures?)|futures|f&o|f and o|lot size'] },
 ];
 
@@ -198,7 +203,7 @@ const number = (s: string) => Number(s.replace(/,/g, ''));
 const LINK = `(?: price)?(?: is| of|:|-|=| ?@+| around| near| upto| up to| at| to)*[ :\\-=@]*${RS}?`;
 const TARGETS = [
   words(`${TARGET}${LINK}(${N})`), words(`(${N}) (?:ka |का |की )?${TARGET}(?! ?[:\\-=@]? ?\\d)`),
-  words(`(?:will|can|may|could|going to|should) (?:touch|reach|hit|cross|go to|see|become|be at)(?: up ?to)? ?${RS}?(${N})`), words(`(${N}) (?:tak |के पार |तक )?(?:jayega|jaayega|jaega|jayegi|cross karega|touch karega|जाएगा|जायेगा)`),
+  words(`(?:will|can|may|could|going to|should) (?:touch|reach|hit|cross|go to|see|become|be at)(?: up ?to)? ?${RS}?(${N})`), words(`(${N}) (?:tak |के पार |तक )?(?:jayega|jaayega|jaega|jayegi|paar|cross karega|touch karega|जाएगा|जायेगा)`),
   words(`(?:fair (?:value|price)|price objective|intrinsic value)(?: of| is|:)? ?${RS}?(${N})`), words(`${N} ?-?>+ ?${RS}?(${N})`),
   words(`(?:expected (?:at|price|to reach)|experts? says?|analysts? says?) ?${RS}?(${N})`),
 ];
@@ -222,7 +227,7 @@ function targetsIn(t: string): { price: number; from: number; to: number }[] {
 
 // ── promised gains ──────────────────────────────────────────────────────────
 
-const PER = '(?:daily|per day|a day|every day|each day|roz|rozana|weekly|per week|a week|every week|monthly|per month|a month|every month|har mahine|हर महीने|रोज|महीना)';
+const PER = '(?:daily|per day|a day|every day|each day|roz|rozana|weekly|per week|a week|every week|monthly|per month|a month|every month|har mahine|हर महीने|रोज|महीना|yearly|annually|per year|a year|every year|per annum|saalana|सालाना)';
 const EARN = '(?:profits?|returns?|gains?|income|upside|munafa|kamai|fayda|मुनाफा|रिटर्न|फायदा|लाभ)';
 /** After "profit" and before a percentage, these make it the company's own profit: "net profit rises 6%". */
 const REPORTED = /(?:net|operating|gross|company'?s?) (?:profit|return)|(?:ris|rose|up|down|drop|crash|tariff|stake|fell|fall|grew|grow|jump|declin|increas|decreas|margin)/;
@@ -232,23 +237,29 @@ const TIMES = words(`(${N}) ?(?:x|times|guna|गुना)(?= (?:returns?|profit
 const DOUBLE = words('(?:double|triple|dugna|duguna|doguna|teen guna|दोगुना|दुगुना|दुगना|डबल|तिगुना)');
 const DOUBLED = words('(?:money|paisa|paise|amount|capital|investment|price|stock|share|पैसा|पैसे|(?:will|can|may|to|ho|in|your|my|the|hoga|jayega|karo|kare|हो))', 'u');
 const INTO = words(`(?:invest|put|give|deposit|lagao|send)(?:ing)? ${RS}?(${N}) ?(k|lakh|l|thousand)?${IN_SENTENCE}{0,30}?(?:get|receive|becomes?|take|earn|make|milega) ${RS}?(${N}) ?(k|lakh|l|thousand)?`);
+const GROW = words(`(?:grow|turn|make|convert|change)(?: [^ .\\n]+){0,2} ${RS}?(${N}) ?(k|lakh|l|thousand|crore)? (?:in)?to ${RS}?(${N}) ?(k|lakh|l|thousand|crore)?`);
+const BACK = words(`(?:invest|put|give|deposit|lagao)(?:ing)? ${RS}?(${N}) ?(k|lakh|l|thousand)?${IN_SENTENCE}{0,30}?(?:return|give back|pay back|pay you|give you|wapas) ${RS}?(${N}) ?(k|lakh|l|thousand)?`);
+/** "I made 6%" tells what happened to somebody, and promises nothing. */
+const MINE = /(?:^|[.!?\n] ?|i (?:have |only )?)(?:made|earned|got|lost)(?: about| around| only| nearly)? $/;
+const EXIT = words(`(?:exit|sell|book)(?: ${IN_SENTENCE}{0,12}?)? (?:after|at|on|with) (${N}) ?(?:%|percent)`);
 const VAGUE = [
-  words('multi ?-?baggers?|मल्टीबैगर|upper circuits?|uc lagega|skyrocket\\w*|rocket (?:stock|share)|huge profits?|listing (?:gains?|expected)(?: at)?|crorepati|karodpati|करोडपति|लखपति|jackpot (?:stock|share)'),
-  words(`(?:earn|kamao|kama\\w*|कमाए\\S*|कमाओ|कमाइए) ${IN_SENTENCE}{0,15}?(?:daily|${RS}?${N}|roz|रोज)`), words(`(?:daily|weekly|monthly|रोज) (?:income|profits?|earnings?|kamai|कमाई)`), words(`(?:रोज|हर महीने|roz|daily) ${IN_SENTENCE}{0,20}?(?:कमाए\\S*|कमाओ|kamao|kama\\w*)`),
+  words('multi ?-?baggers?|मल्टीबैगर|upper circuits?|(?:uc|circuit) (?:lagega|lagne|lagegi|pakka)|circuit to circuit|skyrocket\\w*|rocket (?:stock|share)|huge profits?|listing (?:gains?|expected)(?: at)?|crorepati|karodpati|करोडपति|लखपति|jackpot (?:stock|share)'),
+  words(`(?:earn|kamao|kama\\w*|कमाए\\S*|कमाओ|कमाइए) ${IN_SENTENCE}{0,15}?(?:daily|${RS}?${N}|roz|रोज)`), words(`(?:get|receive|earn|pay you|milega|milenge) ${RS}?${N} (?:every|per|a|each) (?:day|week|month)`), words(`(?:daily|weekly|monthly|रोज) (?:income|profits?|earnings?|kamai|कमाई)`), words(`(?:रोज|हर महीने|roz|daily) ${IN_SENTENCE}{0,20}?(?:कमाए\\S*|कमाओ|kamao|kama\\w*)`),
 ];
-const SIZE: Record<string, number> = { k: 1e3, thousand: 1e3, l: 1e5, lakh: 1e5 };
+const SIZE: Record<string, number> = { k: 1e3, thousand: 1e3, l: 1e5, lakh: 1e5, crore: 1e7 };
 
 function gainsIn(t: string): { pct: number | null; every: Gain['every']; from: number; to: number }[] {
   const out: { pct: number | null; every: Gain['every']; from: number; to: number }[] = [];
   const add = (pct: number | null, from: number, to: number) => {
     if (denied(t, from, to) || out.some(o => o.from < to && from < o.to && o.pct !== null)) return;
     const near = t.slice(Math.max(sentence(t, from, to)[0], from - 12), Math.min(sentence(t, from, to)[1], to + 14));
-    const every = pct === null ? null : /daily|(?:per|a|every|each) day|roz|रोज/.test(near) ? 'day' : /weekly|(?:per|every) week/.test(near) ? 'week' : /monthly|(?:per|every) month|har mahine|mahine ka|हर महीने/.test(near) ? 'month' : null;
+    const every = pct === null ? null : /daily|(?:per|a|every|each) day|roz|रोज/.test(near) ? 'day' : /weekly|(?:per|every) week/.test(near) ? 'week' : /yearly|annually|(?:per|a|every) year|annum|saalana|सालाना/.test(near) ? 'year' : /monthly|(?:per|every) month|har mahine|mahine ka|हर महीने/.test(near) ? 'month' : null;
     out.push({ pct, every, from, to });
   };
   const each = (re: RegExp, f: (m: RegExpExecArray, from: number, to: number) => void) => { re.lastIndex = 0; for (let m = re.exec(t), n = 0; m && n < 40; m = re.exec(t), n++) f(m, m.index + m[1].length, m.index + m[0].length); };
-  each(INTO, (m, from, to) => { const a = number(m[3]) * (SIZE[m[4]] ?? 1), b = number(m[5]) * (SIZE[m[6]] ?? SIZE[m[4]] ?? 1); if (a > 0 && b > a) add((b / a - 1) * 100, from, to); });
-  each(PCT, (m, from, to) => { if (!/ of (?:the |your )?profit/.test(m[2]) && !REPORTED.test(t.slice(Math.max(0, from - 20), from)) && !/drop|fall|crash|tariff|stake|growth/.test(m[2])) add(number(m[3]), from, to); });
+  each(EXIT, (m, from, to) => add(number(m[3]), from, to));
+  for (const re of [INTO, GROW, BACK]) each(re, (m, from, to) => { const a = number(m[3]) * (SIZE[m[4]] ?? 1), b = number(m[5]) * (SIZE[m[6]] ?? SIZE[m[4]] ?? 1); if (a > 0 && b > a) add((b / a - 1) * 100, from, to); });
+  each(PCT, (m, from, to) => { if (!MINE.test(t.slice(Math.max(0, from - 26), from)) && !/ of (?:the |your )?profit/.test(m[2]) && !REPORTED.test(t.slice(Math.max(0, from - 20), from)) && !/drop|fall|crash|tariff|stake|growth/.test(m[2])) add(number(m[3]), from, to); });
   each(PCT_AFTER, (m, from, to) => { if (!REPORTED.test(t.slice(Math.max(0, from - 10), to)) && !/(?:pay|give) (?:us|me)/.test(m[3])) add(number(m[4]), from, to); });
   for (const re of [TIMES, GUNA]) each(re, (m, from, to) => { const x = number(m[3]); if (x > 1 && x <= 1000 && !/ at $/.test(t.slice(Math.max(0, from - 4), from))) add((x - 1) * 100, from, to); });
   each(DOUBLE, (m, from, to) => {
@@ -265,7 +276,7 @@ function gainsIn(t: string): { pct: number | null; every: Gain['every']; from: n
 const COUNT: Record<string, number> = { a: 1, an: 1, one: 1, ek: 1, 'एक': 1, two: 2, do: 2, 'दो': 2, three: 3, teen: 3, 'तीन': 3, four: 4, char: 4, 'चार': 4, five: 5, paanch: 5, panch: 5, 'पांच': 5, six: 6, chhe: 6, 'छह': 6, next: 1, last: 1, 'अगले': 1, agle: 1 };
 const DAYS: [RegExp, number][] = [[/^(?:day|din|दिन)/, 1], [/^(?:week|haft|हफ्त|सप्ताह)/, 7], [/^(?:month|mahin|mnth|महीन|माह)/, 365 / 12], [/^(?:year|saal|sal|yr|साल|वर्ष)/, 365]];
 const SPAN = words(`(${N}|${Object.keys(COUNT).join('|')})(?: ?(?:-|to|se) ?(${N}))?[ -]?((?:days?|din|दिन|weeks?|hafte|hafta|हफ्ते|हफ्ता|सप्ताह|months?|mahine|mahina|mahino|महीने|महीना|महीनों|माह|years?|saal|sal|yrs?|साल|वर्ष))`);
-const SOON = words('intraday|btst|tomorrow|by tomorrow|this week');
+const SOON = words('intraday|btst|tomorrow|by tomorrow|this week|(?:this|is|iss) (?:month|mahine)|इस महीने');
 /** Before a span these make it something else: the price of a plan, or time gone by. */
 const OTHER_SPAN = /(?:per|every|each|record date|\/|(?:free|calls|membership|access|valid|pay)(?: [^ .]+){0,2} for) ?$/;
 export const LENGTHS: [Period, number][] = [['1w', 7], ['1m', 31], ['3m', 92], ['6m', 183], ['1y', 366], ['2y', 731], ['3y', 1096]];
@@ -282,7 +293,7 @@ function spansIn(t: string): { days: number; from: number }[] {
     if (n > 0) out.push({ days: n * unit, from });
   }
   SOON.lastIndex = 0;
-  for (let m = SOON.exec(t); m; m = SOON.exec(t)) out.push({ days: 1, from: m.index + m[1].length });
+  for (let m = SOON.exec(t); m; m = SOON.exec(t)) out.push({ days: /month|mah|मह/.test(m[2]) ? 30 : 1, from: m.index + m[1].length });
   return out;
 }
 
@@ -322,7 +333,7 @@ export function readMessage(message: string | Plain, named = false): Reading {
   const sized = gains.find(g => g.pct !== null);
   if (gains.length) out.gain = sized ? { pct: Math.round(sized.pct! * 10) / 10, every: sized.every } : { pct: null, every: null };
   const every = sized?.every;
-  const days = every ? { day: 1, week: 7, month: 30 }[every] : spanFor(t, sized ? [sized, ...targets] : targets.length ? targets : gains);
+  const days = every ? { day: 1, week: 7, month: 30, year: 365 }[every] : spanFor(t, sized ? [sized, ...targets] : targets.length ? targets : gains);
   if (days !== null) {
     const fits = LENGTHS.find(([, d]) => days <= d);
     out.period = fits ? fits[0] : '3y';
