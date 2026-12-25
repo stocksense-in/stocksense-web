@@ -141,3 +141,9 @@ def test_the_published_file():
             shares = [v for _, v in c["sales"]["rows"]]
             assert 2 <= len(shares) <= b.MAX_PARTS + 1 and abs(sum(shares) - 100) < .6 and min(shares) >= 0, symbol
         assert len(c.get("risks", [])) <= 2 and all(len(x["quote"]) <= b.QUOTE_CHARS + 2 for x in bits if "quote" in x), symbol
+
+
+def test_a_contract_term_isnt_filed_as_leaning_on_a_few_customers():
+    few = dict(b.TOPICS)["A few customers"]
+    assert not few.search("Certain contracts with our customers include provisions for liquidated damages.")
+    assert few.search("We depend on our top ten customers for most of our revenue.")
