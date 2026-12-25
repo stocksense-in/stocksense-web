@@ -31,6 +31,7 @@ import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
 import { ComingUp } from './calendar/Upcoming';
 import { ChangesCard } from './changes/ChangesCard';
+import { RecallCard } from './course/RecallCard';
 import { GoalsCard } from './goals/GoalsCard';
 import { WatchTag } from './stock/ExtraWatch';
 import { InsolvencyTag } from './stock/Insolvency';
@@ -73,6 +74,7 @@ export function HomePage() {
         {/* What someone really owns comes before a lesson. */}
         {path.owns ? <ChangesCard /> : null}
         <NextStep path={path} />
+        <RecallCard />
         <div className="hp-mine">
           <div className="nx-stack hp"><GoalsCard />{path.owns ? null : <ChangesCard />}</div>
           {/* An empty list says nothing to someone on lesson 2, so it waits for the step that is about it. */}

@@ -78,9 +78,9 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
         </Card>
 
         <div className="cp-body">
-          {says.body.map(para => {
+          {says.body.map((para, i) => {
             const [lead, rest] = splitLead(para);
-            return <p key={para}>{lead ? <strong>{lead}</strong> : null}{rest}</p>;
+            return <p key={para} id={`part-${i + 1}`} tabIndex={-1}>{lead ? <strong>{lead}</strong> : null}{rest}</p>;
           })}
         </div>
         {says.charges ? <ChargesTable lines={says.charges} /> : null}

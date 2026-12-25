@@ -8,6 +8,10 @@ export const byName = <T extends { symbol: string; name: string | null }>(xs: T[
   [...xs].sort((a, b) => (a.name ?? a.symbol).localeCompare(b.name ?? b.symbol, 'en'));
 
 export const lessonHref = (id: string): string => `/course/${id}`;
+/** One paragraph of a lesson, counted from 1 (LessonView gives each its id). */
+export const lessonPartHref = (id: string, part: number): string => lessonHref(id) + (part > 0 ? `#part-${part}` : '');
+/** Looking back at finished lessons (lib/recall.ts). No lesson may ever be called "recall". */
+export const RECALL_HREF = '/course/recall';
 /** The same lesson in Hindi (lib/courseHindi.ts), or without a lesson the Hindi list. No lesson may ever be called "hi". */
 export const hindiHref = (id?: string): string => (id ? `/course/hi/${id}` : '/course/hi');
 /** The lesson named by an address, in either language. */

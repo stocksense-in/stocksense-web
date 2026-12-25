@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { fundFromPath, fundHref, fundsAddress, fundSlug, lessonFromPath, lessonHref, METRIC_SLUGS, metricFromPath, metricHref, movedTo } from './addresses.ts';
+import { fundFromPath, fundHref, fundsAddress, fundSlug, lessonFromPath, lessonHref, lessonPartHref, METRIC_SLUGS, metricFromPath, metricHref, movedTo, RECALL_HREF } from './addresses.ts';
 import { companyFromAddress, companyHref } from './company.ts';
+import { lessonById } from './course.ts';
 import { themeHref, themeId } from './themes.ts';
 
 test('a fund’s address says which fund it is', () => {
@@ -35,6 +36,12 @@ test('addresses are read back as they are written', () => {
   assert.equal(metricHref('pe'), '/learn/pe-ratio');
   assert.equal(metricFromPath('/learn'), null);
   assert.equal(metricFromPath('/learn/toString'), undefined); // an address we don't have, not the list
+});
+
+test('a part of a lesson has an address, and no lesson takes the ones the course uses itself', () => {
+  assert.equal(lessonPartHref('buying', 2), '/course/buying#part-2');
+  assert.equal(lessonPartHref('buying', 0), '/course/buying');
+  for (const id of ['hi', RECALL_HREF.slice('/course/'.length)]) assert.equal(lessonById(id), undefined, id);
 });
 
 test('old addresses lead to the new ones, with the rest of their query', () => {
