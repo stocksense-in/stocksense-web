@@ -155,6 +155,7 @@ What StockSense keeps, what it sends, and to whom.
 | Lessons finished in the first course, best quiz scores, and the lesson opened last | `stocksense.course` | `frontend/lib/courseStore.ts` |
 | The same for the second course | `stocksense.course.after` | `frontend/lib/courseStore.ts` |
 | The language chosen for the lessons: English or Hindi | `stocksense.course.lang` | `frontend/lib/courseLangStore.ts` |
+| Looking back at finished lessons: when each comes back, which questions were asked and which was missed, and when you pressed “Not now” | `stocksense.recall` | `frontend/lib/recallStore.ts` |
 | The profile: the amount to invest, for how long, comfort with risk, and chosen sectors | `stocksense.profile` | `frontend/lib/profileStore.ts` |
 | Goals: names, amounts, years, savings, and the updates entered while following one | `stocksense.goals` | `frontend/lib/goalsStore.ts` |
 | Shares, funds and cash entered in “What I own”: quantities, prices paid, dates, and notes on why | `stocksense.holdings` | `frontend/lib/holdingsStore.ts` |
