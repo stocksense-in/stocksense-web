@@ -6,6 +6,7 @@
 import { sharing } from './flights';
 import type { FundCategories, FundDetail, FundList } from './mf';
 import { parseTime } from './market';
+import type { Directory } from './bringIn';
 import type { Watch } from './extraWatch';
 import type { InsolvencyCase } from './insolvency';
 import type { ShareAction } from './paper';
@@ -595,6 +596,8 @@ export const api = {
   listings: (signal?: AbortSignal) => get<Listing[]>('/ipos/listings', signal),
   ipoRecord: (signal?: AbortSignal) => get<IpoRecord>('/ipos/record', signal),
   pipeline: (signal?: AbortSignal) => get<IpoPipeline>('/ipos/pipeline', signal),
+  /** Every company and fund, the same for everybody: a file is looked up in it here, and never sent. */
+  directory: (signal?: AbortSignal) => get<Directory>('/directory', signal),
   mfCategories: (signal?: AbortSignal) => get<FundCategories>('/mf/categories', signal),
   mfFunds: (q: { category?: string; group?: string; q?: string; tracks?: string; sort?: string; order?: 'asc' | 'desc'; limit?: number; offset?: number; regular?: boolean }, signal?: AbortSignal) =>
     get<FundList>(`/mf/funds${qs(q)}`, signal),
