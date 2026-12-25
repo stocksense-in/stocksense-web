@@ -253,7 +253,7 @@ function Look({ c, blind, found, checks, spread, count, profile, mixKnown, ask, 
     <Card className="cu-look">
       <SectionHeader title={`Worth a look${!c.pricing && found.length ? ` (${found.length})` : ''}`} />
       <p className="nx-sr" role="status">{settled && count ? (found.length ? things(found.length) : 'Nothing stands out') : ''}</p>
-      {c.pricing ? <><p className="cu-wait">Checking {holdings(count)}…</p><SkeletonRows rows={TOP} what="the checks" /></> : blind ? <p>We check your holdings once their prices load.</p> : (
+      {c.pricing ? <><p className="cu-wait">Checking {holdings(count)}…</p><SkeletonRows rows={TOP + 2} what="the checks" /></> : blind ? <p>We check your holdings once their prices load.</p> : (
         <>
           {found.length ? <ul className="nx-list cu-findings">{found.slice(0, found.length > TOP + 1 ? TOP : TOP + 1).map((f, i) => <FindingRow key={f.id} f={f} onOpen={open} lead={i === 0} />)}</ul>
             : settled && checks.length ? <p><strong>Nothing stands out.</strong>{company ? ` ${company.title}${close ? ', and your mix is close to your plan' : ''}.` : ''}{spread ? ' Come back in a few months.' : ''}</p>
