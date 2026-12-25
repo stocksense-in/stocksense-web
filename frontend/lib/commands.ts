@@ -4,7 +4,7 @@
 import type { StockOut } from './api';
 import type { CompanyTab } from './company';
 import type { Lesson } from './course';
-import type { Page } from './types';
+import type { MetricKey, Page } from './types';
 
 export interface PageCommand { page: Page; codes: string[]; label: string; words: string }
 
@@ -83,6 +83,19 @@ export function matchLessons(text: string, lessons: Lesson[]): Lesson[] {
   const has = (s: string) => { const words = s.toLowerCase().split(/[^a-z0-9]+/); return asked.every(a => words.some(w => w.startsWith(a))); };
   const named = lessons.filter(l => has(l.title));
   return [...named, ...lessons.filter(l => !named.includes(l) && has(`${l.title} ${l.words ?? ''}`))];
+}
+
+/** What people type for the metrics with a page of their own. */
+const METRIC_WORDS: Record<MetricKey, string> = {
+  pe: 'p e pe p/e ratio price to earnings multiple valuation expensive cheap', roe: 'roe return on equity', de: 'd e de debt to equity ratio loans borrowing leverage',
+  margin: 'net profit margin', promoter: 'promoter promoters holding stake pledge pledged shareholding', cagr: 'revenue sales growth cagr',
+};
+/** Metrics with every word typed among theirs: "pe ratio", "what is a good roe". */
+export function matchMetrics(text: string): MetricKey[] {
+  const small = new Set(['what', 'is', 'a', 'an', 'the', 'good', 'of', 'in', 'india', 'high', 'low', 'meaning']);
+  const asked = text.toLowerCase().split(/[^a-z0-9]+/).filter(w => w && !small.has(w));
+  if (asked.join('').length < 2) return [];
+  return (Object.keys(METRIC_WORDS) as MetricKey[]).filter(k => { const words = METRIC_WORDS[k].split(/[ /]/); return asked.every((a, i) => words.some(w => (i === 0 && a.length < 3 ? w === a : w.startsWith(a)))); });
 }
 
 /** Companies with an exact symbol first, otherwise in the API's order. */

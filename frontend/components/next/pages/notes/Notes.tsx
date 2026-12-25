@@ -4,7 +4,7 @@
 import { Link } from '../../ui/Link';
 import { useId, useState, type ReactNode } from 'react';
 import { companyHref, type CompanyTab } from '@/lib/company';
-import { lessonHref } from '@/lib/addresses';
+import { lessonHref, metricHref } from '@/lib/addresses';
 import { lessonById } from '@/lib/course';
 import { fmtDate } from '@/lib/mf';
 import { pageHref } from '@/lib/nav';
@@ -128,7 +128,7 @@ export function NoteReview({ symbol, note, reading, gainPct, onRetry, links = tr
                     <strong>{STATE[l.state].word}</strong>
                     <p>{l.text}</p>
                     {links && (l.state === 'changed' || l.state === 'never') && SEE[l.id] ? (
-                      <p className="nt-links"><Link className="nx-text-link" href={companyHref(symbol, SEE[l.id].tab)}>See its figures</Link>{SEE[l.id].learn ? <Link className="nx-text-link" href={`${pageHref('learn')}#${SEE[l.id].learn}`}>What this measures</Link> : null}</p>
+                      <p className="nt-links"><Link className="nx-text-link" href={companyHref(symbol, SEE[l.id].tab)}>See its figures</Link>{SEE[l.id].learn ? <Link className="nx-text-link" href={metricHref(SEE[l.id].learn!)}>What this measures</Link> : null}</p>
                     ) : null}
                   </div>
                 </li>

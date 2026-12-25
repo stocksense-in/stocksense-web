@@ -1,8 +1,9 @@
 'use client';
 // The six numbers, asked as questions, each with what is normal in the chosen sector and three real companies
-// to try it on. The explanations ship with the page (lib/metricContent.ts); every figure comes from the API.
-import { useSearchParams } from 'next/navigation';
+// to try it on. Each also has a page of its own (/learn/pe-ratio: ./learn/MetricView.tsx). The explanations ship with the page (lib/metricContent.ts); every figure comes from the API.
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { metricFromPath } from '@/lib/addresses';
 import type { LearnMetrics, SectorOption, StockOut } from '@/lib/api';
 import { api } from '@/lib/api';
 import { fixedScale, METRIC_CONTENT, METRIC_KEYS, metricFromHash, rangeText } from '@/lib/metricContent';
@@ -17,6 +18,7 @@ import { Icon } from '../ui/Icon';
 import { ErrorState, Skeleton } from '../ui/State';
 import { Table } from '../ui/Table';
 import { MetricPanel } from './learn/MetricPanel';
+import { MetricView } from './learn/MetricView';
 import './learn.css';
 
 const ALL = 'general';
@@ -37,6 +39,12 @@ const onWide = (f: () => void) => {
 };
 
 export function LearnPage() {
+  const k = metricFromPath(usePathname());
+  return k ? <MetricView key={k} k={k} /> : <SixQuestions unknown={k === undefined} />;
+}
+
+/** `unknown`: the address named a metric we don't have. */
+function SixQuestions({ unknown }: { unknown: boolean }) {
   const params = useSearchParams();
   const asked = params?.get('sector') || ALL;
   const hash = useSyncExternalStore(onHash, () => window.location.hash, () => '');
@@ -103,7 +111,7 @@ export function LearnPage() {
 
   return (
     <>
-      <PageHeader title="Metrics" sub="Six numbers tell you most of what matters about a company."
+      <PageHeader title={unknown ? 'We don’t have a page on that number' : 'Metrics'} sub={unknown ? 'The link may be old or mistyped. These are the six numbers we explain.' : 'Six numbers tell you most of what matters about a company.'}
         action={
           <div className="lm-sector">
             <Select label="What’s normal in" value={sector} onChange={s => { changed.current = true; setTold(''); goTo(s, metricFromHash(hash)); }}

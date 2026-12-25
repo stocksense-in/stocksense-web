@@ -216,8 +216,8 @@ const LESSON = {
   funds: { label: 'Choosing a fund', href: '/course/choosing-fund' },
 };
 const METRIC = {
-  pe: { label: 'What P/E means', href: '/learn#pe' }, de: { label: 'What debt to equity means', href: '/learn#de' },
-  promoter: { label: 'What promoter holding means', href: '/learn#promoter' }, margin: { label: 'What net margin means', href: '/learn#margin' },
+  pe: { label: 'What P/E means', href: '/learn/pe-ratio' }, de: { label: 'What debt to equity means', href: '/learn/debt-to-equity' },
+  promoter: { label: 'What promoter holding means', href: '/learn/promoter-holding' }, margin: { label: 'What net margin means', href: '/learn/net-profit-margin' },
 };
 const page = (symbol: string, tab = ''): string => `/stocks/${encodeURIComponent(symbol)}${tab ? `?tab=${tab}` : ''}`;
 const NOTHING = 'Nothing to do.';
