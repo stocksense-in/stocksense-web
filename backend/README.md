@@ -50,6 +50,7 @@ python -m stocksense api --reload        # http://localhost:8000/docs — intera
 | Endpoint | Returns |
 |---|---|
 | `GET /health` | Data source (supabase / snapshot), stock counts, last price update |
+| `GET /directory` | Every company (symbol, name, ISIN) and fund (code, name, ISINs), the same for everybody, so a browser can match a holdings file without sending it |
 | `GET /market/indices` | NIFTY 50, SENSEX, BANK NIFTY, India VIX |
 | `GET /market/overview` | Indices, breadth, cap-weighted sector moves, gainers/losers, top-scored stocks |
 | `GET /themes`, `GET /themes/{id}` | Niche areas of the market explained, and the companies whose own filings show they work in them: quote, date, link, stated share of sales, today's figures and typical P/E (`data/themes.json`, from `themes-export`) |
