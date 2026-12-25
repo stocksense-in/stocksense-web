@@ -38,7 +38,7 @@ test('the charges are quoted at the same rates, whatever they become', () => {
 });
 
 test('a paragraph that opens with a term in English opens with one in Hindi', () => {
-  for (const p of pairs) p.english.body.forEach((en, i) => assert.equal(!!splitLead(p.hindi!.body[i])[0], !!splitLead(en)[0], `${p.id}, paragraph ${i + 1}`));
+  for (const p of pairs) p.english.body.forEach((en, i) => assert.equal(!!splitLead(p.hindi!.body[i])[0], !!splitLead(en)[0], `${p.id}, paragraph ${i + 1}: what stands before the first colon is set in bold when it is 45 letters or fewer`));
 });
 
 test('it is written in one way: one spelling, danda for a full stop, Latin digits', () => {

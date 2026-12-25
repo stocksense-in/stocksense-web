@@ -30,7 +30,7 @@ virtual with real money, so Practice always carries a "Virtual money" Badge besi
 ## Where every page lives
 
 **One company, fund, lesson or theme has an address of its own** (decision 58): `/stocks/INFY` (`?tab=holders` for a tab), `/funds/122639-parag-parikh-flexi-cap`,
-`/course/buying`, `/themes/railways`. Make them with `companyHref`, `fundHref`, `lessonHref` and `themeHref`, never by hand. The older `/analysis?s=&tab=`, `/funds?code=`,
+`/course/buying` (in Hindi `/course/hi/buying`, with `hindiHref`; decision 64), `/themes/railways`. Make them with `companyHref`, `fundHref`, `lessonHref` and `themeHref`, never by hand. The older `/analysis?s=&tab=`, `/funds?code=`,
 `/course?lesson=` and `/themes?t=` lead there for good (`frontend/proxy.ts`). `/analysis` alone shows the example company.
 
 No other address changes, and every other query string keeps working (`/funds?…` for a list, `/screener?…`, `/paper-trading?s=&q=`, `/compare?s=INFY,TCS`). Only names and places change. The classic look keeps its sidebar and its names.
