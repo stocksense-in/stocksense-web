@@ -256,6 +256,11 @@ class TTLCache:
             self._refresh(entry, ttl, load)
         return entry.value
 
+    def has(self, key: str) -> bool:
+        """Whether a value is there, however old: then `get` answers without waiting for a load."""
+        entry = self._items.get(key)
+        return entry is not None and entry.value is not _EMPTY
+
     def refreshing(self, key: str) -> bool:
         entry = self._items.get(key)
         return entry is not None and entry.refreshing is not None

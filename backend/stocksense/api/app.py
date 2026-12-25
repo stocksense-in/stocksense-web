@@ -53,6 +53,7 @@ CHART_TTL_SECONDS = {"1d": 120, "5d": 600}  # intraday refreshes often; daily ra
 MAX_UPLOAD_BYTES = 60 * 1024 * 1024  # DRHPs run 10–40 MB
 MAX_CONCURRENT_SCANS = 2  # each keeps a CPU core busy for up to a minute and a half
 MAX_OUTSIDE_REQUESTS = 8  # charts and company news fetched for a visitor; a slow source must not take every thread
+MAX_WAITING = 16  # of the 40 threads, those that may wait for such a source's first answer, whoever fetches it
 ANALOGUES_PATH = DATA_DIR / "geo_analogues.json"  # written by `python -m stocksense event-study`
 VALUATION_PATH = DATA_DIR / "valuation_context.json"  # written by `python -m stocksense valuation-context`
 FINANCIALS_PATH = DATA_DIR / "financials.json"  # written by `python -m stocksense financials-export`
@@ -435,6 +436,7 @@ def create_app(
     app.state.isins = isins or load_isins
     app.state.scan_slots = threading.BoundedSemaphore(MAX_CONCURRENT_SCANS)
     app.state.outside = threading.BoundedSemaphore(MAX_OUTSIDE_REQUESTS)
+    app.state.waiting = threading.BoundedSemaphore(MAX_WAITING)
 
     def from_outside(load: Callable[[], list]) -> Callable[[], list]:
         """A load from someone else's site, for a visitor who is waiting: only a few of them at once."""
@@ -446,6 +448,19 @@ def create_app(
             finally:
                 app.state.outside.release()
         return run
+
+    def kept(key: str, ttl: float, load: Callable):
+        """A value that comes from someone else's site. Until there is one, only a few may wait for it; the rest get a TimeoutError
+        soon, so that a slow source can't hold the threads everybody else needs."""
+        cache = app.state.cache
+        if cache.has(key):
+            return cache.get(key, ttl, load)
+        if not app.state.waiting.acquire(timeout=0.2):  # most first answers take milliseconds
+            raise TimeoutError("too many are waiting for other sites")
+        try:
+            return cache.get(key, ttl, load)
+        finally:
+            app.state.waiting.release()
 
     def some(found: list) -> list:
         """The sources answer a failure with an empty list. Raising lets the cache keep what it had and try again soon."""
@@ -904,7 +919,7 @@ def create_app(
             return company_news.company_news(found, name, stock.symbol, limit=50)
 
         try:
-            rows = request.app.state.cache.get(f"cnews:{stock.symbol}", NEWS_TTL_SECONDS, from_outside(load))
+            rows = kept(f"cnews:{stock.symbol}", NEWS_TTL_SECONDS, from_outside(load))
         except Exception as exc:  # noqa: BLE001 — a news hiccup shouldn't break the company page
             log.warning(f"Company news failed for {stock.symbol}: {type(exc).__name__}: {exc}")
             rows = []
@@ -976,7 +991,7 @@ def create_app(
         # Only names we know: anything else would be passed on to Yahoo, and kept in memory, at a stranger's wish.
         known = sym in INDEX_SYMBOLS or market_of(request).stock(sym) or sym in ((request.app.state.charts() or {}).get("symbols") or {})
         try:
-            points = request.app.state.cache.get(f"chart:{sym}:{range}", ttl, from_outside(
+            points = kept(f"chart:{sym}:{range}", ttl, from_outside(
                 lambda: some(request.app.state.history(sym, range)))) if known else []
         except (LookupError, TimeoutError):
             points = []
@@ -991,8 +1006,8 @@ def create_app(
             return _now(), geo.relevant_events(some(app.state.headlines()))
 
         try:
-            return app.state.cache.get("news", NEWS_TTL_SECONDS, load)
-        except LookupError:
+            return kept("news", NEWS_TTL_SECONDS, load)
+        except (LookupError, TimeoutError):
             return _now(), []
 
     app.state.warm_news = _news
@@ -1059,10 +1074,10 @@ def create_app(
 
     # ── IPOs ────────────────────────────────────────────────────────────────
 
-    def _nse(request: Request, key: str, ttl: int, load: Callable):
+    def _nse(key: str, ttl: int, load: Callable):
         try:
-            return request.app.state.cache.get(key, ttl, load)
-        except nse_ipo.NseUnavailable as exc:
+            return kept(key, ttl, load)
+        except (nse_ipo.NseUnavailable, TimeoutError) as exc:
             raise HTTPException(503, "NSE's IPO data is unavailable right now. Try again in a few minutes.") from exc
 
     @app.get("/ipos", response_model=schemas.IpoBoard, tags=["ipos"])
@@ -1085,7 +1100,7 @@ def create_app(
                 issues.append(issue)
             return _now(), issues
 
-        read_at, issues = _nse(request, "ipos", IPO_TTL_SECONDS, load)
+        read_at, issues = _nse("ipos", IPO_TTL_SECONDS, load)
         by_date = lambda i: (i.closes or i.opens or "", i.name)  # noqa: E731
         return schemas.IpoBoard(
             updated_at=read_at,
@@ -1125,7 +1140,7 @@ def create_app(
     def ipo_listings(request: Request, days: int = Query(90, ge=1, le=365), board: Literal["mainboard", "sme"] | None = None):
         """How recent IPOs have done: return from issue price to the latest price. `close` and `day_one_pct` come from
         the exchange's daily file, so they are there for companies StockSense doesn't follow too."""
-        past = _nse(request, "ipo-past", LISTINGS_TTL_SECONDS, request.app.state.nse.past_issues)
+        past = _nse("ipo-past", LISTINGS_TTL_SECONDS, request.app.state.nse.past_issues)
         prices = {s.symbol: s.price for s in market_of(request).stocks() if s.price is not None}
         rows = ipo.recent_listings(past, prices, days, priced_to=(market_of(request).prices_as_of() or "")[:10] if late else None)
         scanned = (request.app.state.ipo_prospectus() or {}).get("ipos") or {}
