@@ -135,7 +135,8 @@ def test_the_published_file():
     for symbol, c in doc["companies"].items():
         bits = [c[k] for k in ("about", "sales", "only", "exports", "customers") if k in c] + c.get("risks", [])
         assert all(x["source"] and x["link"] for x in bits), symbol
-        assert not any(b.PRAISE.search(c[k]["quote"]) for k in ("about", "customers") if k in c), symbol
+        assert not b.PRAISE.search(c.get("about", {}).get("quote", "")), symbol
+        assert not b.PRAISE.search(b._LEADING_BUYERS.sub("", c.get("customers", {}).get("quote", ""))), symbol  # praise of its buyers is fine
         if "sales" in c:
             shares = [v for _, v in c["sales"]["rows"]]
             assert 2 <= len(shares) <= b.MAX_PARTS + 1 and abs(sum(shares) - 100) < .6 and min(shares) >= 0, symbol
