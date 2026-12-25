@@ -753,6 +753,23 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Evidence:** `ml/reports/bad-case-2026-12.md`, from `python -m stocksense bad-case`.
 - **Undo:** `BAD_POINTS` in `frontend/lib/goals.ts` (all 2s is the old rule), `goals/Spending.tsx` and `goals/BadChanged.tsx`. `toldBad` in saved goals does no harm.
 
+### 71. A finished lesson comes back as one question, after longer and longer gaps
+- **The problem:** a lesson ended with its quiz, and nothing brought it back. Weeks later, when someone has money to invest, the lesson is long gone.
+- **Chosen:**
+  - **When:** two days after a lesson is finished, then a week, three weeks and two months after each right answer, and then no more. A question missed comes back in two days, before the others, and its lesson starts over. The gaps are a choice, not a measurement of our readers.
+  - **How much:** one question a lesson, five in a day at most, and a day off between rounds. Someone who finished all 17 lessons long ago gets five questions, not 17. When they finished was never saved, so those lessons count from the first visit.
+  - **What:** 51 new questions, three a lesson, each a small made-up case to work out. They use only what the lesson says. Each names a phrase of the paragraph that explains it, and links there. If the phrase goes, a test fails, so a changed lesson gets its questions read again.
+  - **Where:** one plain card under the next step on Home, and one under the first course in the list, only on a day something is due. The questions are at `/course/recall`, without a tab, a search entry or a place in search engines. It ends with the same one next step as every other page.
+  - **"Not now"** holds for a week, then three weeks, then two months if it is pressed again. So somebody who never wants it sees a card a few times a year, and needs no setting to turn it off.
+  - **No score, streak, points or reminder.** An answer counts at once, so a round can be left halfway. "Not sure, show me" is there, because a lucky guess would send the question away for a week.
+- **The right answer isn't given away:** a test keeps the three places even and stops the right one from standing out as the longest or the shortest. The first draft had it shortest in 38 of 51.
+- **Days are Indian ones,** as elsewhere here, so travelling moves nothing. A date still to come means the device's clock was ahead when it was saved. It becomes today, or the lesson might not return for years.
+- **Saved** under a key of its own, `stocksense.recall`. The course's own progress keeps its shape, so older progress loads as it was.
+- **Other options:** the lesson's quiz again, which tests remembering the quiz; a date for each lesson inside the course's progress, which a tab running older code would drop; questions inside the next step, which would push the next step away; an exercise in the Exercises tab, which nobody would think to open on the right day.
+- **Limits:** nobody has measured whether people remember more. The questions were written and checked by us, not tried on beginners. **Hindi readers don't get it:** the questions are only in English. In the classic look its address says it is in the new look.
+- **To revisit:** Hindi questions, once the Hindi lessons have been read by somebody who speaks it.
+- **Undo:** remove `RecallCard` from `HomePage.tsx` and `course/LessonList.tsx`, and `app/course/recall`. `stocksense.recall` in a browser does no harm.
+
 ### 66. The finished site is walked through in a real browser on every pull request, by what is written on the screen
 - **What was wrong:** many branches are merged in a day, each checked by hand on the pages it touched. The unit tests can't see a button that does nothing, saved work that is lost, or a link to nowhere.
 - **Chosen:** `npm run journeys` (`frontend/scripts/journeys.mjs`): 16 journeys with everything working and 10 with the API stopped, in a headless Chrome at 375 px, side by side, in about two minutes. Each fails on a step that can't be done, a console error, a failed request, or
@@ -878,3 +895,25 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** balance sheets come twice a year, so debt can be eight months old. The bad cases of decision 57 use Yahoo's NIFTY 50 before February 2012, and themes were sorted with its names of industries: neither shows a figure of its own. Supabase's tables
   and the files already in this repository aren't covered by any switch.
 - **Undo:** set the switch to `off`. For debt and market value, delete `sheets` and `counts` from `backend/data/earnings.json`: Yahoo's figures stand again.
+
+### 59. The lessons work without a connection, no price is ever kept, and one setting switches it all off
+- **Why:** most learners will be on a cheap Android phone with a patchy line. Without a connection the site showed the browser's own error page.
+- **Chosen:**
+  - **A service worker written by hand** (`frontend/offline/worker.js`, about 130 lines, no package). It keeps every lesson with its quiz, `/crash` and `/first-order`, reading from each page which files it needs, so there is
+    no list to keep up. The first visit to one of those pages starts it; someone who only looks up a company isn't sent the lessons.
+  - **The network first, and what is kept after 2 seconds or a failure.** Showing the kept copy first would be quicker, but would show an old version once after every update.
+  - **No answer of the API is kept, but one:** the falls that `/crash` plays, which ended years ago and carry their dates. Every other page gives way to one that says it needs a connection, with ways to what works.
+    When the phone knows it is offline, the site also stops reusing answers the browser holds by itself.
+    With delayed prices on, every answer names their day; the kept one is not listened to, because it may be from an earlier day.
+  - **The order rehearsal can start with a made-up company at ₹500,** named as such, because a real last price can't be had offline. A saved rehearsal now calls its price the "last price when you began".
+  - **Each build is a new version** that throws the old copy away whole, so no old script outlives the switch for delayed prices (decision 47). A page left open loads itself again once nobody has used it for 10 minutes.
+  - **The Hindi lessons** (decision 64) are kept too, but only in a build with `NEXT_PUBLIC_HINDI=checked`. Their new lines here are part of the same unread draft.
+  - **The off switch** is `NEXT_PUBLIC_OFFLINE=off` and a new build (`docs/launch-checklist.md`, step 8).
+  - **The home screen is offered under a finished lesson,** once the lessons really are on the device, and never again after a no. An iPhone gets the steps in words, and is told that the app there starts with its own progress.
+    The icon opens the course, because that opens with or without a connection.
+- **Checked** with a real Chrome, both servers gone (`frontend/scripts/offline-check.mjs`): offline, on a line that answers nothing, across an update, and with the off switch. Until a lesson can be read, on slow 4G with a slow
+  processor: the first visit is often half a second slower with the worker (1.5 to 2.0 seconds; without it mostly 1.5 to 1.6), the second takes about 0.8 with it or without, and on a line that answers nothing 2.1 to 2.5. Without a connection it was never; now mostly 0.1 to 0.4.
+- **Other options:** Serwist or Workbox, a package for what a page of code does; keeping prices with their date, which people would still read as today's; the browser's own install pop-up on arrival.
+- **Limits:** 30 to 50 more requests on the first visit to a lesson, and about 25 after each update, which count towards the host's limit. An iPhone clears what a site keeps if it isn't opened for some weeks. Nobody can be reached by the off switch
+  before their next visit with a connection. Not tried on a real phone. `/first-sip` and `/spot-the-trouble` came later and need a connection.
+- **Undo:** set the off switch, leave it for some months, then remove the files.

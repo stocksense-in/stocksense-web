@@ -46,6 +46,7 @@ a lesson uses a word from it.
 | pump and dump, leverage, margin trading, futures, options | the same | दाम चढ़ाओ और बेचकर निकल जाओ; उधार का पैसा | |
 | capital gain, short-term, long-term, STCG, LTCG, cess, listed | the same | शेयर बेचने से हुआ मुनाफ़ा | पूँजीगत लाभ, अल्पकालिक, दीर्घकालिक |
 | dividend | dividend | कंपनी जो मुनाफ़ा शेयरधारकों में बाँटती है | लाभांश |
+| home screen, Share, Add to Home Screen | the same | what the phone itself shows | होम स्क्रीन |
 | income-tax return | ITR | इनकम टैक्स रिटर्न | आयकर विवरणी |
 
 ## In Hindi

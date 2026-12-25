@@ -90,6 +90,8 @@
   .cp-quiz .nx-error { margin-top: var(--nx-2); }
   .cp-result { margin-top: var(--nx-6); padding-top: var(--nx-5); border-top: 1px solid var(--nx-line); font-size: var(--nx-t-lg); }
   .cp-result-do { margin-top: var(--nx-3); .nx-btn { white-space: normal; padding-block: var(--nx-2); text-align: left; } }
+  .cp-kept { margin-top: var(--nx-8); }
+  .cp-phone { display: grid; gap: var(--nx-2); margin-top: var(--nx-6); padding-top: var(--nx-4); border-top: 1px solid var(--nx-line); h3 { font-size: var(--nx-t-md); } }
   .cp-links { font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
   .cp-link { text-decoration: underline; text-underline-offset: 3px; color: var(--nx-ink); }
   .cp-ends {

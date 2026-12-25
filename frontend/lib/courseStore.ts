@@ -61,6 +61,9 @@ function subscribe(onChange: () => void) {
   };
 }
 
+/** Every lesson finished, of both courses and in their order, read at this moment. */
+export const lessonsDone = (): string[] => COURSES.flatMap(c => STORES[c.id].snapshot().done);
+
 /** Progress through a course (the first unless told otherwise), and ways to open a lesson, record a quiz result and start over. */
 export function useCourse(id: CourseId = START.id) {
   const { snapshot, open, result, reset } = STORES[id];

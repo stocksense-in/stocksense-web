@@ -5,6 +5,7 @@ import { lessonHref } from '@/lib/addresses';
 import { AFTER, COURSES, finished, lessonById, nextLesson, numberOf, START, started, type Course } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
 import { pageHref } from '@/lib/nav';
+import { useLessonsKept } from '@/lib/offlineStore';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { stepHref, usePath } from '../../path/usePath';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -15,6 +16,7 @@ import { Icon } from '../../ui/Icon';
 import { ProgressBar } from '../../ui/Meter';
 import { toast } from '../../ui/Toast';
 import { LanguageChoice } from './LanguageChoice';
+import { RecallCard } from './RecallCard';
 import { useCourseText } from './language';
 
 /** What each course is for, shown until it is begun. */
@@ -29,6 +31,7 @@ export function LessonList() {
   const second = useCourse(AFTER.id).progress;
   const { now: step } = usePath();
   const saving = useSavingWorks();
+  const kept = useLessonsKept();
   const startDone = finished(first, START);
   const afterDone = finished(second, AFTER);
   // The second course follows a first buy. Until that has been practised, the next step on the path comes before it.
@@ -54,12 +57,14 @@ export function LessonList() {
       {saving ? null : <p className="nx-note cp-unsaved" role="status">Your browser isn’t saving progress. The lessons all work, but they will show as not done next time.</p>}
 
       <CourseBlock course={order[0]} lead action={main} both={startDone && afterDone} />
+      <RecallCard />
       <div className="cp-other">
         <Disclosure summary={`${order[1] === AFTER ? 'For later' : 'Done'}: ${order[1].title}, ${order[1].lessons.length} lessons`}>
           <CourseBlock course={order[1]} lead={false} action={action(order[1])} both={startDone && afterDone} />
         </Disclosure>
       </div>
 
+      {kept ? <p className="nx-note cp-kept">These lessons are kept on this device, so they also open without a connection.</p> : null}
       <div className="cp-bar"><ButtonLink variant="primary" block href={main.href}>{main.text}</ButtonLink></div>
     </>
   );

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  average, band, BOOKS, breakEven, buildBook, CHECKS, count, emptySaved, extra, lastOf, LEVELS, limitProblem, maxQty, MAX_AMOUNT, move, onTick, parseSaved, play, problem,
+  average, band, BOOKS, breakEven, buildBook, CHECKS, count, emptySaved, extra, lastOf, LEVELS, limitProblem, MADE_UP, maxQty, MAX_AMOUNT, move, onTick, parseSaved, play, problem,
   sameDayCharges, sameDayResult, SCENES, screen, start, statusOf, sweep, tickSize, timeline, toTick, verdict, ways, worth, type Day, type Scene, type Ticket,
 } from './firstOrder.ts';
 import { CHARGES, charges } from './paper.ts';
@@ -180,4 +180,12 @@ test('the list for real money links only to SEBI', () => {
 
 test('every scene has a book to show', () => {
   for (const s of SCENES.map(x => x.id) as Scene[]) assert.ok(screen(1115, s).bids.length);
+});
+
+test('a rehearsal with a made-up company is saved like any other, and can’t be taken for a real one', () => {
+  assert.match(MADE_UP.symbol, / /); // no symbol on NSE has a space
+  assert.match(MADE_UP.name, /made-up/);
+  const s = start(emptySaved(), { symbol: MADE_UP.symbol, name: MADE_UP.name, base: MADE_UP.price, amount: 10_000, scene: 'busy' });
+  assert.deepEqual(parseSaved(JSON.stringify(s)), s);
+  for (const scene of SCENES) for (const day of DAYS) assert.ok(play(MADE_UP.price, scene.id, day, market(20)));
 });
