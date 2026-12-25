@@ -488,6 +488,22 @@ def create_app(
             if code != "general"
         ]
 
+    @app.get("/addresses", response_model=schemas.Addresses, tags=["meta"])
+    def addresses(request: Request):
+        """
+        Everything that has a page of its own on the site, for its sitemap: every company, fund and theme covered, in no order of merit.
+        `enough` is false where a page would have too little to say: a company that no longer trades or has no year of filed results, a fund younger
+        than three years. The site leaves those out of search engines.
+        """
+        results = (request.app.state.financials() or {}).get("companies") or {}
+        return {
+            "companies": [{"symbol": s.symbol, "enough": s.symbol in results and not s.stale}
+                          for s in sorted(market_of(request).stocks(), key=lambda s: s.symbol)],
+            "funds": [{"code": f["code"], "name": f["name"], "enough": f.get("return_3y") is not None}
+                      for f in sorted((request.app.state.mutual_funds() or {}).get("funds", []), key=lambda f: f["code"])],
+            "themes": [t["id"] for t in (request.app.state.themes() or {}).get("themes", [])],
+        }
+
     # ── stocks ──────────────────────────────────────────────────────────────
 
     @app.get("/stocks", response_model=schemas.ScreenPage, tags=["stocks"])
