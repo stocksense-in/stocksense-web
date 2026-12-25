@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dividendMarks, dividendNote, quarterEnd, quarterNo, withGaps } from './chartNotes.ts';
+import { dividendMarks, dividendNote, quarterEnd, quarterNo, sinceDay, startNote, withGaps } from './chartNotes.ts';
 
 const tv = { t: 200, ex_date: '2023-02-22', per_share: 67, pct: 21.8 };
 
@@ -22,4 +22,9 @@ test('a missing year or quarter leaves a gap', () => {
   assert.deepEqual(withGaps([], y => y), []);
   const ends = ['2025-12-31', '2026-06-30'];
   assert.deepEqual(withGaps(ends, quarterNo).map(g => quarterEnd(g.key)), ['2025-12-31', '2026-03-31', '2026-06-30']);
+});
+
+test('a chart that has to start late says why', () => {
+  assert.match(startNote('2021-08-05'), /^The chart starts on 5 Aug 2021\. .*no filing or price record that explains it/);
+  assert.equal(sinceDay('2021-08-05'), 'since 5 Aug 2021');
 });

@@ -23,6 +23,11 @@ export function dividendNote(paid: PaidOnChart[], words: string, change: number 
   return `${what} ${why}${total}`;
 }
 
+/** The chart can't reach as far back as asked: `from` is the first day whose price can be compared with today's. */
+export const sinceDay = (from: string) => `since ${day(from)}`;
+export const startNote = (from: string) =>
+  `The chart starts on ${day(from)}. That day the price moved further than NSE lets a share move in a day, and we found no filing or price record that explains it, so earlier prices may not compare with today’s.`;
+
 /** The fiscal years or quarters from first to last, with null where there is no figure, so a missing one leaves a gap. */
 export function withGaps<T>(rows: T[], key: (r: T) => number, step = 1): { key: number; row: T | null }[] {
   if (!rows.length) return [];

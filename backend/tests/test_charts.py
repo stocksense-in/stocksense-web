@@ -81,3 +81,12 @@ def test_write_reads_stocks_and_indices_from_the_lake(tmp_path):
     doc = charts.write(lake, tmp_path / "charts.json", today=date(2026, 11, 30))
     assert sorted(doc["symbols"]) == ["ACME", "NIFTY50"]  # SME series and other indices left out
     assert (tmp_path / "charts.json").exists() and not (tmp_path / "charts.tmp").exists()
+
+
+def test_a_chart_starts_at_a_fall_nothing_explains():
+    days = sessions("2026-11-27", 300)
+    doc = charts.build(pd.DataFrame(rows("DTIL", days, 100.0) + rows("ACME", days, 100.0)), {"DTIL": [days[250]], "GONE": [days[3]]})
+    assert doc["starts"] == {"DTIL": days[250].date().isoformat()}
+    assert len(charts.points(doc, "DTIL", "1y")) == 50 and len(charts.points(doc, "ACME", "1y")) > 250
+    assert charts.start_of(doc, "DTIL", "1y") == days[250].date().isoformat()
+    assert charts.start_of(doc, "DTIL", "1mo") is None and charts.start_of(doc, "ACME", "5y") is None

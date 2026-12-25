@@ -136,10 +136,11 @@ Without Docker: `pip install -r requirements.txt` then
 | `python -m stocksense lake-prices` | Copies `live_prices` into the local data lake (`clean/prices/date=<IST day>/`) | Daily, after the close |
 | `python -m stocksense lake-query "SQL"` | Runs SQL against the data lake and prints the result | Ad hoc |
 | `python -m stocksense ingest-bhavcopy` | NSE end-of-day prices for every security, 2010 → today, into the lake (resumable; `--start`, `--end`, `--download-only`, `--build-only`, `--rebuild`) | Daily, after ~18:00 IST |
-| `python -m stocksense ingest-corporate-actions` | NSE corporate actions + symbol changes → split/bonus adjustment and the `eod_adjusted` view | Daily, after `ingest-bhavcopy` and before the exports: a split must be known by its ex-date |
+| `python -m stocksense ingest-corporate-actions` | NSE corporate actions, main board and SME, + symbol changes → split/bonus adjustment and the `eod_adjusted` view | Daily, after `ingest-bhavcopy` and before the exports: a split must be known by its ex-date |
 | `python -m stocksense ingest-calendar` | Board meetings, market and settlement holidays, and IPO dates from NSE's public feeds, into the lake (five requests) | Daily |
 | `python -m stocksense calendar-export` | What is coming up for companies, a week back to 60 days ahead → `data/calendar.json` (`/calendar`) | Daily, after `ingest-calendar` |
 | `python -m stocksense ingest-watch` | NSE's extra-watch lists (ASM, GSM, ESM and others), price limits and suspension notices, into the lake (`--start` for older days) | Daily, after ~20:00 IST |
+| `python -m stocksense ingest-insolvency-letters` | The letters behind insolvency filings, read as text into the lake: up to 600 new ones a run (`--most N`). `insolvency-export` goes by the letter before NSE's short line; rules in `insolvency_letters.py` | Daily, after `ingest-filings` and before `insolvency-export` |
 | `python -m stocksense extra-watch-export` | The newest of those with the day each share came on → `data/extra_watch.json` (`watch` on every company, `/stocks?watch=none`); rules in `extra_watch.py` | Daily, after `ingest-watch` |
 | `python -m stocksense share-names-export` | Earlier symbols and the shares on the SME board → `data/share_names.json` (`/stocks/names`) | Daily, after `ingest-bhavcopy` |
 | `python -m stocksense old-symbols-export` | What renamed, split and merged companies became, from symbol changes, demergers and filings → `data/old_symbols.json` (the company page, search, `/stocks/names`, `/directory`) | Daily, after the filings |
@@ -155,7 +156,7 @@ Without Docker: `pip install -r requirements.txt` then
 | `python -m stocksense check-lake` | Data checks on the index, macro, GDELT and F&O datasets (gaps, duplicates, impossible values, staleness) | After each ingest |
 | `python -m stocksense ingest-fno` | NSE futures & options end-of-day file, 2010 → today: every contract plus a per-underlying summary (OI, put/call ratios, max-OI strikes) | Daily, after ~19:00 IST |
 | `python -m stocksense ingest-filings` | NSE corporate announcements and insider trades since 2015 (monthly windows; the latest two months refetched), plus today's FII/DII cash flows | Daily |
-| `python -m stocksense ingest-results` | Quarterly P&L history since 2005 from NSE filings (`--top N` largest companies, or `--symbols`); resumable | Weekly / after results season |
+| `python -m stocksense ingest-results` | Quarterly P&L history since 2005 from NSE filings (`--top N` largest companies, or `--symbols`); resumable. `--build-only`: rebuild the table from the saved filings, no requests | Weekly / after results season |
 | `python -m stocksense ingest-insider` | Insider trades since May 2026 from NSE's XBRL filings: what is new, then a rebuild (`--build-only`: rebuild from the saved files, no requests) | Daily, inside `ingest-filings` |
 | `python -m stocksense filings TCS` | A company's latest announcements and insider trades from the lake (`--since`, `--limit`) | Ad hoc |
 | `python -m stocksense ask TCS "question" --reports --answer` | A written answer from the filing with its quote and page, by a language model on the engine PC (`llm.py`). Off unless `STOCKSENSE_FILINGS_ANSWERS=on`: too many are wrong when the filing doesn't have the answer (`ml/reports/filings-answers-2026-12-22.md`) | Ad hoc |
@@ -229,6 +230,8 @@ side wait for DuckDB's file lock instead of failing.
 | `corporate_actions` | Every NSE corporate action since 2010: kind (split, bonus, dividend, rights…), share multiplier, dividend per share | `ingest-corporate-actions` |
 | `symbol_changes`, `symbol_map` | NSE's renames, resolved to today's symbol (chains followed; a reused symbol only maps its own period) | `ingest-corporate-actions` |
 | `price_adjustments` | One row per split/bonus/consolidation: the multiplier used and how it was checked | `ingest-corporate-actions` |
+| `price_breaks` | Days a price moved further than its band allows with nothing on record that explains it. Charts, past moves and the IPO record don't compare prices across one | `ingest-corporate-actions` |
+| `insolvency_letters` | The text of each letter filed about an insolvency case in the last three years, or why it couldn't be read | `ingest-insolvency-letters` |
 | `eod_adjusted` (view) | Prices adjusted for splits and bonuses, under today's symbol | `ingest-corporate-actions` |
 
 **Adjustment.** A price before an ex-date is divided by the number of shares one old
@@ -239,7 +242,7 @@ previous close already adjusted for the action, so (last close before) ÷ (ex-da
 prev_close) is the exchange's own ratio. `price_adjustments.status` says what was used:
 `confirmed` (the two agree within 3%), `exchange` (they disagree or nothing parsed —
 the exchange's ratio wins), `parsed` (no prices around the ex-date) or `skipped`.
-Dividends, rights issues and demergers are recorded but **not** adjusted for yet.
+Rights issues and demergers are adjusted for too (`rights`, `demerger`); dividends are recorded but **not** adjusted for.
 
 ```python
 from stocksense import eod

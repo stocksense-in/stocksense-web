@@ -925,3 +925,24 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** 30 to 50 more requests on the first visit to a lesson, and about 25 after each update, which count towards the host's limit. An iPhone clears what a site keeps if it isn't opened for some weeks. Nobody can be reached by the off switch
   before their next visit with a connection. Not tried on a real phone. `/first-sip` and `/spot-the-trouble` came later and need a connection.
 - **Undo:** set the off switch, leave it for some months, then remove the files.
+
+### 67. Three faults in filed data are put right at their source, and what can't be confirmed is marked, not guessed
+- **Insolvency is read from the letter, not from NSE's short line.** Hundreds of these filings say nothing in that line but the category's name. The letters of the last three years (2,651) are now kept as text, and "in insolvency"
+  needs one that names this company as the one in the process, or that its manager signs. 15 marks change on the site: ABAN, AGSTRA and ANKITMETAL are now "in insolvency", ANSALAPI no longer is (only some of its projects are),
+  and GAYAPROJ's case has ended. "Stop" goes from 24 companies to 26. All were read, and all are on NSE's own list, which the rule doesn't use. The table is in [insolvency-2026-12.md](insolvency-2026-12.md).
+- **Someone else's case is no red flag:** a filing about a subsidiary's or a customer's insolvency is filed under legal matters.
+- **Splits and bonuses of the SME board** come from NSE's own list for that board, which we had never asked for. 195 adjustments are new, nearly all of them there: 161 splits and bonuses, 30 rights issues and 4 demergers. Falls that no price band allows drop from 142 to 1 in SME shares.
+  The IPO record had guessed these bonuses from the size of the fall; NSE's list gives almost the same figures, so the guess is gone.
+- **Rights issues at a premium** are worked out from the full price, face value included: VHL's earlier prices had been divided by 1.62 instead of 1.095.
+- **A move nothing explains is marked.** Nine days are left on which a price moved further than NSE lets it, with no action, filing or price of the exchange's to explain it (Mask Investments, 28 October 2024; DTIL, 5 August 2021).
+  The chart starts there and says why. Past moves, worst falls and the IPO record don't count across such a day.
+- **The lockdown quarter counts when its own filing bears it out.** 222 quarters to June 2020 were left out as "out of line". 186 now stand, because three things hold in them that a slip breaks: depreciation as in the quarters
+  around, EPS × the company's own shares = profit, and lines that add up. 84 companies get their year to March 2021 back, Maruti, IndiGo and PVR Inox among them. The other 36 stay out.
+- **Decision 49's faults stay out:** the same 86 filings with another company's figures and the same 20 with more than one quarter. A 21st joins them, Sejal Glass's December 2025: the rule looked four rows back for the same quarter a year
+  before, and one of Sejal's quarters is missing. It now looks by date.
+- **With decision 47's switch** (prices 30 days old) a day marked after the cut-off is left out as well, so the older chart keeps its history.
+- **Other options:** guess a missing split from the size of the fall, which would hide a real crash; show the old prices with a warning, which still leaves a wrong five-year return on the page; let every low quarter stand if it is
+  consistent, which would bring back hundreds about which we know less than about the lockdown.
+- **Limits:** hotels and cinemas were still shut in September 2020: those quarters stay out of line. A letter that is a scan (70) isn't read, and a company whose only proof is one shows less than it could. The charts cover the main
+  board, so an SME share's corrected prices show only once it moves there. A bonus on NSE's list that the price doesn't clearly show counts as "likely" (Alcodis, 14 October 2024). The study of past scores wasn't run again.
+- **Undo:** `insolvency_letters` (the table), `price_breaks` (the table), `BOARDS` in `sources/nse_corporate.py` and `lockdown` in `filing_faults.py` each work alone; then run the export again.

@@ -1027,7 +1027,8 @@ def create_app(
         except (LookupError, TimeoutError):
             points = []
         marks, total = dividends_mod.on_chart(points, _dividends_of(request, sym)) if range != "1d" else ([], None)
-        return schemas.History(symbol=sym, range=range, points=[{"t": t, "close": c} for t, c in points], dividends=marks, with_dividends_pct=total)
+        return schemas.History(symbol=sym, range=range, points=[{"t": t, "close": c} for t, c in points], dividends=marks, with_dividends_pct=total,
+                               starts=charts.start_of(request.app.state.charts(), sym, range) if points else None)
 
     # ── news & geopolitics ──────────────────────────────────────────────────
 
