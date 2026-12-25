@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { api, type Health } from '@/lib/api';
-import { BANDS, coverage, FINDINGS, GAPS, LEAST_MEASURES, LEAST_PEERS, MEASURES, MISTAKES, PEER_SHARE, runsTo, SOURCES, studyLink } from '@/lib/howItWorks';
+import { BANDS, coverage, FINDINGS, GAPS, LEAST_MEASURES, LEAST_PEERS, MEASURES, MISTAKES, ownSources, PEER_SHARE, runsTo, SOURCES, studyLink } from '@/lib/howItWorks';
 import { PATHS } from '@/lib/nav';
 import { PageHeader } from '../shell/Shell';
 import { Badge, LevelBadge } from '../ui/Badge';
@@ -41,7 +41,7 @@ export function HowPage() {
         <SectionHeader id="how-short" title="The short version" />
         <ul className="st-points">
           <li>The score describes a company’s figures today. <strong>We tested whether it tells you how a share will do, and couldn’t show that it does.</strong></li>
-          <li>Figures come from companies’ own filings, NSE, SEBI, AMFI and Yahoo Finance. None are live, and some are months old.</li>
+          <li>Figures come from companies’ own filings, NSE, SEBI{health?.no_yahoo ? ' and AMFI' : ', AMFI and Yahoo Finance'}. None are live, and some are months old.</li>
           <li>We can’t show what a fund charges or which shares it holds, and we cover only NSE’s main board.</li>
           <li>Nobody can pay to be shown here. <Link className="nx-text-link" href={PATHS.about}>More about StockSense</Link></li>
         </ul>
@@ -87,7 +87,7 @@ function Score({ health }: { health: Health | null | undefined }) {
           ]} />
           <ul className="st-list">
             <li>A missing figure is left out, and the others count for more. With fewer than {LEAST_MEASURES} of the six, or with neither return on equity nor debt, there is no score.</li>
-            <li>When filings can’t be used for a figure, Yahoo Finance’s stands in if it measures the same thing. The Score tab of each company says which was used.</li>
+            <li>{health?.no_yahoo ? 'When filings can’t be used for a figure, it is left out. ' : 'When filings can’t be used for a figure, Yahoo Finance’s stands in if it measures the same thing. '}The Score tab of each company says {health?.no_yahoo ? 'why' : 'which was used'}.</li>
             <li>In a sector where fewer than {LEAST_PEERS} companies have a figure, the comparison is with the whole market.</li>
             <li>A company whose last four quarters add up to a loss gets no points for P/E. A P/E under 4 usually comes from a one-off gain, so it gets half.</li>
             <li>For young internet companies P/E says little, so all of them get the same 40 points of 100 for it.</li>
@@ -104,7 +104,7 @@ function Data({ health, onRetry }: { health: Health | null | undefined; onRetry:
   return (
     <Card id="data" className="st-part" aria-labelledby="data-t">
       <SectionHeader id="data-t" large title="Where each figure comes from" sub="And how old it can be when you see it." />
-      <Table caption="Sources and age of each kind of figure" rows={SOURCES} rowKey={s => s.what} columns={[
+      <Table caption="Sources and age of each kind of figure" rows={ownSources(SOURCES, health?.no_yahoo)} rowKey={s => s.what} columns={[
         { key: 'what', label: 'What you see', cell: s => <strong>{s.what}</strong> },
         { key: 'from', label: 'Where it comes from', cell: s => s.from },
         { key: 'age', label: 'How old it can be', cell: s => s.age },
