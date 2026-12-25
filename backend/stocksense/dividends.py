@@ -72,6 +72,13 @@ def on_chart(points: list[tuple[int, float]], entry: dict | None) -> tuple[list[
     return [{"t": points[i][0], **d} for d, i, _ in held], round(total, 1)
 
 
+def _since(g: pd.DataFrame, day: date) -> float:
+    """How many shares one share of `day` has become: ₹23 before a 10-for-1 split is ₹2.30 a share now (ANGELONE, 2026)."""
+    if "multiplier" not in g:
+        return 1.0
+    return float(g.loc[(g["ex_date"] > day) & g["kind"].isin(("split", "bonus")), "multiplier"].dropna().prod())
+
+
 def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame | None = None) -> dict:
     today = today or date.today()
     a = actions.dropna(subset=["ex_date"]).copy()
@@ -95,7 +102,7 @@ def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame
                 streak += 1
             else:
                 break
-        ttm = div[div["ex_date"] > today - timedelta(days=365)]["dividend"].sum()
+        ttm = sum(r.dividend / _since(g, r.ex_date) for r in div[div["ex_date"] > today - timedelta(days=365)].itertuples())
         companies[symbol] = {
             "years": years,
             "ttm_per_share": round(float(ttm), 2),
@@ -135,7 +142,7 @@ def note(entry: dict | None, price: float | None = None) -> str | None:
 
 
 def write(lake, output: Path = OUTPUT) -> dict:
-    actions = lake.query("select symbol, series, ex_date, kind, dividend, subject from corporate_actions")
+    actions = lake.query("select symbol, series, ex_date, kind, dividend, multiplier, subject from corporate_actions")
     prices = None
     if "eod_prices" in set(lake.datasets()):
         prices = lake.query(f"""select symbol, date, prev_close from eod_prices
