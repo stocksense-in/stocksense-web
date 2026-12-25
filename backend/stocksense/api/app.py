@@ -1037,7 +1037,7 @@ def create_app(
         the exchange's daily file, so they are there for companies StockSense doesn't follow too."""
         past = _nse(request, "ipo-past", LISTINGS_TTL_SECONDS, request.app.state.nse.past_issues)
         prices = {s.symbol: s.price for s in market_of(request).stocks() if s.price is not None}
-        rows = ipo.recent_listings(past, prices, days)
+        rows = ipo.recent_listings(past, prices, days, priced_to=(market_of(request).prices_as_of() or "")[:10] if late else None)
         scanned = (request.app.state.ipo_prospectus() or {}).get("ipos") or {}
         recorded = (request.app.state.ipo_record() or {}).get("recent") or {}
         for r in rows:
