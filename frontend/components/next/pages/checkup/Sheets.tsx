@@ -190,7 +190,7 @@ function FundChecks({ code, c, retry, regular }: { code: number; c: Checks; retr
           : <><p>{k.verdict.why}</p><p className="nx-note">{ruleWords(k.kind.query, k.byCost)}{regular ? ' These are the direct plan’s figures. The regular plan holds the same things and earns less, by the commission.' : ''}</p></>}
       </section>
       <section><h3>How it counts in your mix</h3><p>{f.category}.{note ? ` ${note}` : ''}</p></section>
-      <p><Link href={fundHref({ code, name: f.name })} className="nx-text-link">Open its page</Link></p>
+      <p className="nx-alone"><Link href={fundHref({ code, name: f.name })} className="nx-text-link">Open its page</Link></p>
     </>
   );
 }

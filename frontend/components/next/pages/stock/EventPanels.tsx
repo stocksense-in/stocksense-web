@@ -37,7 +37,7 @@ export function FilingsPanel({ e, name }: { e: CompanyEvents; name: string }) {
       <Card>
         <SectionHeader title={`What ${name} told the exchange`} sub={`Notable filings${e.since ? ` from ${day(e.since)}` : ''}${e.as_of ? ` to ${day(e.as_of)}` : ''}, newest first. Routine notices are left out; red flags never are.`} />
         {!e.announcements.length ? <EmptyState icon="document" title="Nothing notable in the past year" /> : (
-          <ul className="nx-list sp-filings">
+          <ul className="nx-list sp-filings nx-alone">
             {e.announcements.map((a, i) => {
               const g = GROUPS.find(x => x.id === a.group);
               return (
@@ -108,7 +108,7 @@ export function CallPanel({ c, name }: { c: Concall; name: string }) {
           <Card>
             <SectionHeader title="What changed since last time" sub={`Against the call filed ${day(c.previous_filed)}.`} />
             {!changes.length ? <p>Nothing on this call could be matched to the last one. Read both to compare.</p> : (
-              <ul className="nx-list sp-filings">
+              <ul className="nx-list sp-filings nx-alone">
                 {changes.map((x, i) => {
                   const s = CHANGE[x.status] ?? CHANGE.changed;
                   return (
@@ -153,7 +153,7 @@ export function NewsPanel({ items, name }: { items: CompanyHeadline[]; name: str
     <Card>
       <SectionHeader title="Headlines" sub={`Recent stories that mention ${name}. StockSense doesn’t write or check them.`} />
       {!items.length ? <EmptyState icon="document" title="No recent headlines">Smaller companies can go weeks without any. Filings are the better source for them.</EmptyState> : (
-        <ul className="nx-list sp-filings">{items.map(n => <li key={n.link}><a href={n.link} target="_blank" rel="noopener noreferrer">{n.title}<NewTab /></a><p className="nx-note">{[n.source, timeAgo(n.published)].filter(Boolean).join(', ')}</p></li>)}</ul>
+        <ul className="nx-list sp-filings nx-alone">{items.map(n => <li key={n.link}><a href={n.link} target="_blank" rel="noopener noreferrer">{n.title}<NewTab /></a><p className="nx-note">{[n.source, timeAgo(n.published)].filter(Boolean).join(', ')}</p></li>)}</ul>
       )}
     </Card>
   );

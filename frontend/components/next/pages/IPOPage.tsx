@@ -174,7 +174,7 @@ function Recent({ listings, pipeline, on, retry }: { listings: Listing[] | null 
                   if (!c) return <span className="ip-none">Not checked</span>;
                   const n = c.flags.length;
                   return (
-                    <span className="ip-flagcell">
+                    <span className="ip-flagcell nx-alone">
                       <a href={c.url} target="_blank" rel="noopener noreferrer" className="nx-text-link">{n ? `${n} to read closely` : 'Nothing serious found'}<span className="nx-sr"> in the prospectus of {l.name} (opens SEBI’s site)</span></a>
                       {n ? <small>{c.flags.slice(0, 2).map(f => f.title).join('; ')}{n > 2 ? `; and ${n - 2} more` : ''}</small> : null}
                     </span>
