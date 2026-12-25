@@ -1,6 +1,6 @@
 'use client';
 // What opens from the check-up: one finding, every check, and one holding with its own checks.
-import Link from 'next/link';
+import { Link } from '../../ui/Link';
 import { fundHref } from '@/lib/addresses';
 import { useState } from 'react';
 import { fmtCrore, fmtRupees } from '@/lib/api';

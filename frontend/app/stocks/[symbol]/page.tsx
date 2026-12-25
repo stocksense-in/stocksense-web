@@ -1,7 +1,7 @@
 // A company at an address of its own. The interactive page is the same for every company and asks the API from the browser;
 // the server adds the name, the words about it and what search engines and shared links read.
 import type { Metadata } from 'next';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import StockSensePage from '@/app/page';
 import { JsonLd } from '@/components/JsonLd';
 import { CompanyWords } from '@/components/next/words/CompanyWords';
@@ -17,14 +17,13 @@ export const generateStaticParams = () => [];
 
 type Props = { params: Promise<{ symbol: string }> };
 
-/** The company an address names, by the symbol it is listed under. */
+/** The company an address names. /stocks/infy shows the same page, whose canonical address is /stocks/INFY: a redirect from a page
+ *  kept like this one sends its Location twice the first time (Next 16.4.6), and some readers of links then follow neither. */
 async function named(params: Props['params']): Promise<Company> {
   const raw = decodeURIComponent((await params).symbol);
   if (!SYMBOL_RE.test(raw)) notFound();
   const c = await company(raw.toUpperCase());
-  if (!c) notFound();
-  if (c.detail.stock.symbol !== raw) permanentRedirect(companyHref(c.detail.stock.symbol));
-  return c;
+  return c ?? notFound();
 }
 
 /** Only what may be put into words. The price, and what is worked out from it, goes no further than this. */
