@@ -4,8 +4,10 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { api, type Health } from '@/lib/api';
-import { BANDS, coverage, FINDINGS, GAPS, LEAST_MEASURES, LEAST_PEERS, MEASURES, MISTAKES, PEER_SHARE, runsTo, SOURCES, studyLink } from '@/lib/howItWorks';
+import { BANDS, coverage, FINDINGS, GAPS, LEAST_MEASURES, LEAST_PEERS, MEASURES, MISTAKES, PEER_SHARE, runsTo, sourcesFor, studyLink } from '@/lib/howItWorks';
 import { PATHS } from '@/lib/nav';
+import { LAG_DAYS } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { PageHeader } from '../shell/Shell';
 import { Badge, LevelBadge } from '../ui/Badge';
 import { BarList } from '../ui/BarList';
@@ -28,6 +30,7 @@ export function HowPage() {
   // undefined while it loads, null when it didn't. The page is complete without it: only today's dates are missing.
   const [health, setHealth] = useState<Health | null | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
+  const late = useLate();
   useEffect(() => {
     const ctl = new AbortController();
     api.health(ctl.signal).then(h => { if (!ctl.signal.aborted) setHealth(h); });
@@ -40,7 +43,7 @@ export function HowPage() {
       <Card tone="brass" aria-labelledby="how-short">
         <SectionHeader id="how-short" title="The short version" />
         <ul className="st-points">
-          <li>The score describes a company’s figures today. <strong>We tested whether it tells you how a share will do, and couldn’t show that it does.</strong></li>
+          <li>The score describes a company’s figures{late ? ' at the prices shown here' : ' today'}. <strong>We tested whether it tells you how a share will do, and couldn’t show that it does.</strong></li>
           <li>Figures come from companies’ own filings, NSE, SEBI, AMFI and Yahoo Finance. None are live, and some are months old.</li>
           <li>We can’t show what a fund charges or which shares it holds, and we cover only NSE’s main board.</li>
           <li>Nobody can pay to be shown here. <Link className="nx-text-link" href={PATHS.about}>More about StockSense</Link></li>
@@ -101,14 +104,15 @@ function Score({ health }: { health: Health | null | undefined }) {
 }
 
 function Data({ health, onRetry }: { health: Health | null | undefined; onRetry: () => void }) {
+  const late = useLate();
   return (
     <Card id="data" className="st-part" aria-labelledby="data-t">
       <SectionHeader id="data-t" large title="Where each figure comes from" sub="And how old it can be when you see it." />
-      <Table caption="Sources and age of each kind of figure" rows={SOURCES} rowKey={s => s.what} columns={[
+      <Table caption="Sources and age of each kind of figure" rows={sourcesFor(!!late, LAG_DAYS)} rowKey={s => s.what} columns={[
         { key: 'what', label: 'What you see', cell: s => <strong>{s.what}</strong> },
         { key: 'from', label: 'Where it comes from', cell: s => s.from },
         { key: 'age', label: 'How old it can be', cell: s => s.age },
-        { key: 'to', label: 'Ours runs to', cell: s => { const d = runsTo(s.files, health); return <span className="nx-num st-nowrap">{d ? day(d) : health === undefined && s.files ? '…' : <><span aria-hidden="true">–</span><span className="nx-sr">Not known here</span></>}</span>; } },
+        { key: 'to', label: 'Ours runs to', cell: s => { const d = late && s.files?.includes('charts.json') ? late.day : runsTo(s.files, health); return <span className="nx-num st-nowrap">{d ? day(d) : health === undefined && s.files ? '…' : <><span aria-hidden="true">–</span><span className="nx-sr">Not known here</span></>}</span>; } },
       ]} />
       <div role="status">{health === null ? <p className="nx-note st-retry">We couldn’t load the dates our data runs to. The rest of this page doesn’t need them. <Button size="sm" onClick={onRetry}>Try again</Button></p> : null}</div>
       <h3 className="st-h3">What can still be wrong</h3>

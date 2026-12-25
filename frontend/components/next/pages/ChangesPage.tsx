@@ -8,6 +8,8 @@ import { savedLook, saveLook } from '@/lib/changesStore';
 import { companyHref } from '@/lib/company';
 import { useHoldings } from '@/lib/holdingsStore';
 import { PATHS } from '@/lib/nav';
+import { longDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { due, readNote } from '@/lib/notes';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { dayIST, fundKey, GROUPS, isBehind, priceLine, priceNote, remember, shortDay, spanWords, WHO_LABEL, type Group, type Item } from '@/lib/whatChanged';
@@ -47,6 +49,7 @@ function useRemember({ got, view, mine, down }: ChangesState) {
 }
 
 export function ChangesPage() {
+  const late = useLate();
   const state = useChanges(true);
   const { mounted, empty, base, got, view, down, retry } = state;
   useRemember(state);
@@ -56,7 +59,7 @@ export function ChangesPage() {
 
   return (
     <>
-      <PageHeader title="What changed" sub={span && !down ? `What happened to what you own, practise with and watch ${span}.${through ? ` Filings and trades up to ${shortDay(through, today)}.` : ''}` : 'What happened to what you own, practise with and watch.'} />
+      <PageHeader title="What changed" sub={span && !down ? `What happened to what you own, practise with and watch ${span}.${through ? late ? ` Filings up to ${shortDay(through, today)}${late.day ? `, trades up to ${shortDay(late.day < through ? late.day : through, today)}` : ''}.` : ` Filings and trades up to ${shortDay(through, today)}.` : ''}` : 'What happened to what you own, practise with and watch.'} />
       <div className="nx-stack chg">
         <InsolvencyNotices stocks={got?.stocks ?? []} />
         {!mounted ? <Card><SkeletonRows rows={5} what="what changed" /></Card>
@@ -128,15 +131,17 @@ function DueNotes({ state: { got, mine } }: { state: ChangesState }) {
 /** Ordinary price moves: one line, with each company behind a tap. */
 function Prices({ view, today }: { view: NonNullable<ChangesState['view']>; today: string }) {
   const { prices, funds, changes } = view;
-  const line = priceLine(prices.moves, prices.nifty, today);
-  if (!line && !funds.length) return null;
+  const line = priceLine(prices.moves, prices.nifty, today), late = useLate();
+  // Old prices stop before the last look, so there is nothing to compare: that is how it should be, not a gap.
+  const stopped = !line && late && prices.left.length ? `${late.day ? `Share prices here stop at ${longDay(late.day)}` : 'Share prices aren’t shown'}, so price moves since you last looked aren’t listed.` : null;
+  if (!line && !funds.length) return stopped && <div className="chg-prices"><p className="nx-note">{stopped}</p></div>;
   const all = [...prices.moves, ...funds].sort((a, b) => b.pct - a.pct);
   return (
     <div className="chg-prices">
-      {line ? <p>{line} {priceNote(prices.moves)}</p> : null}
+      {line ? <p>{line} {priceNote(prices.moves)}</p> : stopped ? <p className="nx-note">{stopped}</p> : null}
       {funds.length ? <p className="nx-note">{funds.length === 1 ? 'Your fund’s value is' : `Your ${funds.length} funds’ values are`} from {shortDay(funds.reduce((a, f) => (f.to > a ? f.to : a), ''), today)}, so {funds.length === 1 ? 'it isn’t' : 'they aren’t'} compared with NIFTY 50 here.</p> : null}
       {changes.repriced.length ? <p className="nx-note">Left out because a split or bonus reset the price: {changes.repriced.join(', ')}.</p> : null}
-      {prices.left.length ? <p className="nx-note">Left out because the prices don’t cover the same days: {prices.left.join(', ')}.</p> : null}
+      {prices.left.length && !stopped ? <p className="nx-note">Left out because the prices don’t cover the same days: {prices.left.join(', ')}.</p> : null}
       <Disclosure summary="Each one’s move">
         <MoveBars items={all.map(m => ({ label: m.name, pct: m.pct, shown: <Change pct={m.pct} digits={1} />, title: `${shortDay(m.from, today)} to ${shortDay(m.to, today)}` }))} />
       </Disclosure>

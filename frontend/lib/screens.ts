@@ -224,7 +224,8 @@ const SORT_WORDS: Record<Sort, { asc: string; desc: string }> = {
   de: { asc: 'Least debt', desc: 'Most debt' }, name: { asc: 'Name, A to Z', desc: 'Name, Z to A' },
   change_pct: { desc: 'Rose most today', asc: 'Fell most today' },
 };
-export const sortWords = (sort: Sort, order: Order = firstOrder(sort)): string => SORT_WORDS[sort][order];
+/** `day`: which day's prices these are, when they aren't today's. */
+export const sortWords = (sort: Sort, order: Order = firstOrder(sort), day = 'today'): string => SORT_WORDS[sort][order].replace('today', day);
 
 /** Large, mid-sized or small, by market value in ₹ crore. The one definition: every page that puts a company in a size
  *  uses this, and `cap` in the API has the same lines. Fund houses go by rank instead (the 100th and 250th largest),

@@ -7,12 +7,15 @@ import { Page } from '@/lib/types';
 import { api, fmtNum, fmtRupees, type SectorOption, type StockOut } from '@/lib/api';
 import { defaultProfile, HORIZONS, notes, pick, queries, RULES, sizing } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
+import { asShown } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { Pill } from '@/components/ui/Pill';
 import { companyHref } from '@/lib/company';
 
 const verdict = (score: number) => (score >= 65 ? 'Strong' : score >= 45 ? 'Fair' : 'Weak');
 
 export function PremiumPage({ onNav }: { onNav: (p: Page) => void }) {
+  const late = useLate();
   const router = useRouter();
   const { profile } = useProfile();
   const p = useMemo(() => profile ?? defaultProfile(), [profile]);
@@ -81,7 +84,7 @@ export function PremiumPage({ onNav }: { onNav: (p: Page) => void }) {
 
       {!loading && matches.length > 0 && matches.length < holdings && (
         <div className="nudge" style={{ marginBottom: 12 }}>
-          Only {matches.length} of the {holdings} stocks this profile spreads across pass every check today. Rather than
+          Only {matches.length} of the {holdings} stocks this profile spreads across pass every check{late ? '' : ' today'}. Rather than
           loosen the checks, add sectors, or put the rest in a NIFTY 50 index fund until more qualify.
         </div>
       )}
@@ -103,7 +106,7 @@ export function PremiumPage({ onNav }: { onNav: (p: Page) => void }) {
             </ul>
             {removal.length > 0 && (
               <div style={{ fontSize: 10, color: 'var(--cream-mute)', lineHeight: 1.6, marginTop: -8, marginBottom: 12 }}>
-                Would drop out if {removal.slice(0, 2).map(x => x.rule).join(', or if ')}.
+                Would drop out if {removal.slice(0, 2).map(x => asShown(late, x.rule)).join(', or if ')}.
               </div>
             )}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', paddingTop: 12, borderTop: '1px solid rgba(201,168,76,0.06)' }}>

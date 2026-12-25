@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  affordable, applyActions, applyStops, dayOf, dividendsOf, benchmarkSince, buy, buyFund, charges, fundsAsOf, compareSameDay, fundStamp, fundWorth, historyRange,
+  affordable, applyActions, applyStops, boughtAfter, dayOf, inPriceTime, spellOf, dividendsOf, benchmarkSince, buy, buyFund, charges, fundsAsOf, compareSameDay, fundStamp, fundWorth, historyRange,
   markFunds, MAX_TRADES, missions, newPortfolio, parse, placeAll, pricedTotal, sell, sellFund, STARTERS, stopPrice, tradeCount,
   tradesCsv, unitsFor, valuation, valueHistory,
 } from './paper.ts';
@@ -480,4 +480,63 @@ test('the day of an API timestamp is the day in India', () => {
   assert.equal(dayOf('2026-12-18T10:00:00+00:00'), '2026-12-18');
   assert.equal(dayOf('2026-12-18T20:24:11'), '2026-12-19'); // no zone: UTC
   assert.equal(dayOf(null), null);
+});
+
+// ── old prices on purpose (lib/pricesAsOf.ts) ───────────────────────────────
+
+const OLD = { priceDay: '2026-11-23', sharesDay: '2026-12-24' };
+const lateOrder = (qty = 10, price = 800, now = ist('2026-12-25', '11:00')) => must(buy(newPortfolio(now), { symbol: 'A', name: 'A Ltd', qty, price, stopPct: 8, ...OLD }, now)).portfolio;
+
+test('an order at an old price keeps which day it was, and other orders are saved as before', () => {
+  assert.deepEqual([lateOrder().trades[0].priceDay, lateOrder().trades[0].sharesDay], ['2026-11-23', '2026-12-24']);
+  const now = ist('2026-12-25', '12:00');
+  const sold = must(sell(lateOrder(), 'A', 4, 810, now, 'order', OLD)).trade;
+  assert.deepEqual([sold.priceDay, sold.sharesDay], ['2026-11-23', '2026-12-24']);
+  assert.ok(!('priceDay' in must(sell(lateOrder(), 'A', 4, 810, now)).trade));
+  assert.ok(!('sharesDay' in tenAt800().trades[0]));
+  assert.deepEqual(applyStops(lateOrder(), { A: 700 }, now, new Set(), { A: OLD }).hit.map(t => [t.reason, t.priceDay]), [['stop', '2026-11-23']]);
+});
+
+test('with old prices a bonus comes when the prices allow for it, not 30 days later', () => {
+  const p = lateOrder();
+  assert.equal(applyActions(p, { A: [act('2026-12-28', { shares: 2 })] }, at(800, '2026-12-24')).came.length, 0);
+  const r = applyActions(p, { A: [act('2026-12-28', { shares: 2 })] }, at(400, '2026-12-28')); // the price of 27 November, in shares of 28 December
+  assert.deepEqual([r.portfolio.positions[0].qty, r.portfolio.positions[0].avgCost], [20, 400]);
+  assert.equal(applyStops(r.portfolio, { A: 400 }, ist('2026-12-29', '10:00')).hit.length, 0);
+  // Bought after it, at a price from before it that already allows for it: nothing more is due on those.
+  const more = must(buy(r.portfolio, { symbol: 'A', qty: 5, price: 400, priceDay: '2026-11-27', sharesDay: '2026-12-28' }, ist('2026-12-29', '10:00'))).portfolio;
+  assert.equal(applyActions({ ...more, applied: [] }, { A: [act('2026-12-28', { shares: 2 })] }, at(400, '2026-12-29')).came[0].before, 20);
+});
+
+test('a price from before the purchase is known to be one', () => {
+  const live = tenAt800(); // bought at the price of 14 December
+  assert.equal(boughtAfter(live, 'A', '2026-11-23'), true);
+  assert.equal(boughtAfter(live, 'A', '2026-12-14'), false);
+  assert.equal(boughtAfter(lateOrder(), 'A', '2026-11-23'), false);
+  assert.equal(boughtAfter(live, 'B', '2026-11-23'), false);
+});
+
+test('orders at old prices are compared with NIFTY 50 from the day of the price', () => {
+  const live = tenAt800();
+  assert.equal(inPriceTime(live), live);
+  const p = inPriceTime(lateOrder());
+  assert.equal(p.startedAt, '2026-11-23T10:00:00.000Z');
+  const close = (day: string, c: number) => ({ t: Date.parse(`${day}T03:45:00Z`) / 1000, close: c });
+  const nifty = [close('2026-11-20', 100), close('2026-11-23', 200)];
+  assert.equal(benchmarkSince(nifty, p.startedAt), null); // no older price has been shown since
+  assert.equal(benchmarkSince([...nifty, close('2026-11-25', 210)], p.startedAt)!.toFixed(1), '5.0');
+  assert.equal(valueHistory(p, { A: [close('2026-11-23', 800), close('2026-11-25', 880)] }, [...nifty, close('2026-11-25', 210)], ist('2026-12-27', '10:00')).length, 2);
+  // One made at that day's own price first: the later order can't come before it.
+  const both = inPriceTime(must(buy(live, { symbol: 'B', qty: 1, price: 10, ...OLD }, ist('2026-12-25', '11:00'))).portfolio);
+  assert.equal(both.trades[1].at, live.trades[0].at);
+  assert.equal(both.startedAt, live.startedAt);
+});
+
+test('looking back at an order at an old price starts on the day of the price', () => {
+  const close = (day: string, c: number) => ({ t: Date.parse(`${day}T03:45:00Z`) / 1000, close: c });
+  const nifty = [close('2026-11-20', 100), close('2026-11-23', 200), close('2026-12-07', 220)];
+  const s = spellOf(lateOrder(), 'A', { price: 880, day: '2026-12-07' }, nifty)!;
+  assert.deepEqual([s.from, s.to, s.gainPct.toFixed(1), (s.marketPct as number).toFixed(1)], ['2026-11-23', '2026-12-07', '10.0', '10.0']);
+  const sold = must(sell(lateOrder(), 'A', 10, 880, ist('2027-01-08', '11:00'), 'order', { priceDay: '2026-12-07', sharesDay: '2027-01-07' }));
+  assert.equal(spellOf(sold.portfolio, 'A', { sale: sold.trade.id }, nifty)!.to, '2026-12-07');
 });

@@ -6,6 +6,8 @@ import { practiceHref } from '@/lib/checklist';
 import { companyHref } from '@/lib/company';
 import { compareHref } from '@/lib/compare';
 import { buysLine, lookCloser } from '@/lib/matches';
+import { lateDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { LENDERS } from '@/lib/profile';
 import { filedOn, KIND_WORDS, oldNews, orderWords, shareWords } from '@/lib/themes';
 import { Button } from '../../ui/Button';
@@ -42,7 +44,8 @@ function Row({ m, perStock, today }: { m: ThemeCompany; perStock: number | null;
   const name = s.name ?? s.symbol;
   const share = shareWords(m), order = orderWords(m.order);
   const shares = perStock !== null && s.price ? Math.floor(perStock / s.price) : 0;
-  const buys = perStock !== null ? buysLine(shares, s.price, perStock) : null;
+  const late = useLate();
+  const buys = perStock !== null ? buysLine(shares, s.price, perStock, late?.day && lateDay(late.day)) : null;
   const lender = !!s.sector && LENDERS.has(s.sector);
   const old = oldNews(m.latest, today);
   const care = [

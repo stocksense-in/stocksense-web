@@ -10,6 +10,8 @@ import { useFirstOrder } from '@/lib/firstOrderStore';
 import { useGoals } from '@/lib/goalsStore';
 import { INDICES, loadIndices, pricesTaken } from '@/lib/indices';
 import { doneCount, next, steps } from '@/lib/journey';
+import { dated, onDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { amountGiven } from '@/lib/profile';
 import { pageHref, PATHS } from '@/lib/nav';
 import { tradeCount } from '@/lib/paper';
@@ -67,9 +69,10 @@ export function HomePage() {
   const [quotes] = usePolled(loadIndices, 15_000);
   const [overview, retry] = usePolled(api.overview, 60_000);
   const taken = pricesTaken(overview?.indices);
+  const late = useLate();
   return (
     <>
-      <PageHeader title="Today’s market" sub={daySentence(quotes ?? null, overview?.breadth) ?? 'Indices, your watchlist and what moved.'} />
+      <PageHeader title={dated(late, 'Today’s market', d => `The market on ${d}`, 'The market')} sub={daySentence(quotes ?? null, overview?.breadth) ?? 'Indices, your watchlist and what moved.'} />
       <div className="nx-stack hp">
         <NextStep />
         <Indices quotes={quotes} taken={taken} />
@@ -132,7 +135,8 @@ function NextStep() {
 }
 
 function Indices({ quotes, taken }: { quotes: Loaded<IndexQuote[]>; taken: string | null }) {
-  if (quotes === null) return <Card><ErrorState title="Index prices didn’t load">They refresh every 15 seconds, so they may be back shortly.</ErrorState></Card>;
+  const late = useLate();
+  if (quotes === null) return <Card><ErrorState title="Index prices didn’t load">{late ? null : 'They refresh every 15 seconds, so they may be back shortly.'}</ErrorState></Card>;
   return (
     <Card pad={false} aria-label={`Indices${taken ? `, ${taken}` : ''}`}>
       <dl className="hp-indices">
@@ -200,15 +204,16 @@ function Watchlist() {
 
 function Movers({ overview, retry }: { overview: Loaded<Overview>; retry: () => void }) {
   const [side, setSide] = useState<'gainers' | 'losers'>('gainers');
+  const late = useLate();
   return (
     <Card>
-      <SectionHeader title="Biggest moves today" sub="A big one-day move says what the market did, not whether the company is good. The score does that."
+      <SectionHeader title={`Biggest moves${onDay(late)}`} sub="A big one-day move says what the market did, not whether the company is good. The score does that."
         action={<Segmented label="Which moves" value={side} onChange={setSide} options={[{ id: 'gainers', label: 'Up' }, { id: 'losers', label: 'Down' }]} />} />
       {overview === undefined ? <SkeletonRows rows={6} what="the biggest moves" />
         : overview === null ? <ErrorState title="Market data didn’t load" onRetry={retry}>The StockSense server isn’t answering. Your saved goals, profile and lessons still work.</ErrorState>
-        : !overview.movers[side].length ? <EmptyState icon="clock" title="No moves yet">Prices appear here once trading starts at 9:15 am.</EmptyState>
+        : !overview.movers[side].length ? <EmptyState icon="clock" title={late ? 'No prices to show' : 'No moves yet'}>{late ? null : 'Prices appear here once trading starts at 9:15 am.'}</EmptyState>
         : (
-          <Table key={side} flush caption={side === 'gainers' ? 'Stocks that rose most today' : 'Stocks that fell most today'} rows={overview.movers[side].slice(0, 6)} rowKey={s => s.symbol}
+          <Table key={side} flush caption={`Stocks that ${side === 'gainers' ? 'rose' : 'fell'} most${onDay(late)}`} rows={overview.movers[side].slice(0, 6)} rowKey={s => s.symbol}
             columns={[
               { key: 'name', label: 'Company', cell: s => <Link href={companyHref(s.symbol)}><strong>{s.name ?? s.symbol}</strong><small>{[s.symbol, s.sector_label].filter(Boolean).join(', ')}</small><InsolvencyTag stock={s} /><WatchTag stock={s} /></Link> },
               { key: 'price', label: 'Price', num: true, cell: s => <Price value={s.price} /> },
@@ -222,6 +227,7 @@ function Movers({ overview, retry }: { overview: Loaded<Overview>; retry: () => 
 }
 
 function Sectors({ overview, retry }: { overview: Loaded<Overview>; retry: () => void }) {
+  const late = useLate();
   if (overview === null) return null; // Movers, just above, says so and offers the retry
   const shown = endsOf(overview?.sectors ?? [], 4);
   return (
@@ -229,7 +235,7 @@ function Sectors({ overview, retry }: { overview: Loaded<Overview>; retry: () =>
       <SectionHeader title="Sectors" sub={`${(overview?.sectors.length ?? 0) > 8 ? 'The four best and four worst. ' : ''}Each is the average of its companies, with larger ones counting for more.`} />
       {overview === undefined ? <SkeletonRows rows={8} what="sectors" />
         : shown.length ? <MoveBars items={shown.map(s => ({ label: s.label, pct: s.change_pct, shown: <Change pct={s.change_pct} />, title: `${s.advancers} up, ${s.decliners} down` }))} />
-        : <EmptyState icon="clock" title="No sector moves yet" actions={<Button size="sm" onClick={retry}>Check again</Button>} />}
+        : <EmptyState icon="clock" title={late ? 'No prices to show' : 'No sector moves yet'} actions={<Button size="sm" onClick={retry}>Check again</Button>} />}
     </Card>
   );
 }

@@ -113,8 +113,9 @@ def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame
     return {"generated": today.isoformat(), "source": "NSE corporate actions", "companies": companies}
 
 
-def note(entry: dict | None, price: float | None = None) -> str | None:
-    """One line a beginner can read: the habit, and the yield at today's price."""
+def note(entry: dict | None, price: float | None = None, late: tuple[float | None, str] | None = None) -> str | None:
+    """One line a beginner can read: the habit, and the yield at today's price. With delayed prices on, `late` is the yield
+    on a past day and that day in words: what was paid since then can't be set against the price of then."""
     if not entry:
         return None
     streak, ttm = entry.get("paid_years_in_a_row", 0), entry.get("ttm_per_share") or 0
@@ -128,7 +129,9 @@ def note(entry: dict | None, price: float | None = None) -> str | None:
              "Paid a dividend last year." if streak == 1 else "No dividend in the last full year."]
     if ttm > 0:
         line = f"₹{ttm:g} per share over the past 12 months"
-        if price and price > 0:
+        if late is not None:
+            line += f". At the price of {late[1]}, the dividends of the year before it were a {late[0]:.1f}% yield" if late[0] else ""
+        elif price and price > 0:
             line += f", a {100 * ttm / price:.1f}% yield at ₹{price:,.0f}"
         parts.append(line + ".")
     return " ".join(parts)
