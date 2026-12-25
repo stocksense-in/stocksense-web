@@ -5,7 +5,7 @@
 // The path follows the planner's mix at each point: a goal seven years away holds shares now and none in
 // its last three years, so it doesn't earn the first year's rate all the way. plan().sip counts this too.
 import type { Holding, HoldingsState, Row } from './checkup';
-import type { Goal, GoalKind, GoalsState, Mix, Planner, Risk, Track, TrackUpdate } from './goals';
+import type { Bad, Goal, GoalKind, GoalsState, Mix, Planner, Risk, Track, TrackUpdate } from './goals';
 
 /** Fewer days than this and a month's timing matters more than anything the figures could show. */
 export const EARLY_DAYS = 60;
@@ -17,6 +17,8 @@ export const LAST_MONTHS = 12;
 export const RECENT_DAYS = 92;
 /** How far "a later date" looks. */
 const MAX_EXTRA_MONTHS = 180;
+/** Payments that leave it this far under the path are behind, whatever the market did. */
+const MISSED = 0.05;
 
 // ── days and months ─────────────────────────────────────────────────────────
 
@@ -44,12 +46,13 @@ export function monthsBetween(a: string, b: string): number {
 
 // ── the path ────────────────────────────────────────────────────────────────
 
-/** Growth of ₹1 from the start of a plan `total` months long, month by month as its mix changes. */
-function growth(total: number, risk: Risk, kind: GoalKind, p: Planner, lowerBy = 0): (t: number) => number {
-  const g = p.growthPath(total, left => p.mix(left, risk, kind), lowerBy);
+/** Growth of ₹1 from the start of a plan `total` months long, month by month as its mix changes. With `bad`, only to the end
+ *  of the stretch that goes badly. */
+function growth(total: number, risk: Risk, kind: GoalKind, p: Planner, bad?: Bad): (t: number) => number {
+  const g = p.growthPath(total, left => p.mix(left, risk, kind), bad);
   return t => {
     const at = Math.max(0, Math.min(total, t)), k = Math.floor(at);
-    return k === total ? g[total] : g[k] * (g[k + 1] / g[k]) ** (at - k);
+    return at === k ? g[k] : g[k] * (g[k + 1] / g[k]) ** (at - k);
   };
 }
 
@@ -65,11 +68,11 @@ function valueAt(t: number, n: number, lump: number, sip: number, g: (t: number)
 
 export interface PathPoint { month: number; day: string; low: number; normal: number }
 
-/** The band the plan expects at each month: returns as planned, and LOWER_BY a year lower. */
+/** The band the plan expects at each month: returns as planned, and as bad as past stretches of just that length have been. */
 export function path(t: Track, kind: GoalKind, p: Planner): PathPoint[] {
-  const n = total(t), g = growth(n, t.risk, kind, p), l = growth(n, t.risk, kind, p, p.lowerBy);
+  const n = total(t), g = growth(n, t.risk, kind, p);
   return Array.from({ length: n + 1 }, (_, month) => ({
-    month, day: month === n ? t.by : addMonths(t.from, month), low: valueAt(month, n, t.lump, t.sip, l), normal: valueAt(month, n, t.lump, t.sip, g),
+    month, day: month === n ? t.by : addMonths(t.from, month), low: valueAt(month, n, t.lump, t.sip, growth(n, t.risk, kind, p, { off: p.off, to: month })), normal: valueAt(month, n, t.lump, t.sip, g),
   }));
 }
 
@@ -146,7 +149,7 @@ export interface Course {
   fromPut: number;    // because more or less was put in than planned
   fromMarket: number; // because returns were above or below the planning rate
   finish: number;     // on the date, with the planned amount a month from here and planned returns; past it, what there was
-  finishLow: number;  // the same with returns LOWER_BY a year below the planning rates
+  finishLow: number;  // the same if the time left goes as badly as past stretches of its length have
   monthsLeft: number;
   years: number;      // of history
   steady: boolean;    // nothing in shares, or from next month, so its value moves little
@@ -157,8 +160,8 @@ export function course(t: Track, kind: GoalKind, now: string, p: Planner): Cours
   const last = latest(t);
   if (!last) return null;
   const n = total(t), at = Math.min(n, monthsBetween(t.from, last.on));
-  const g = growth(n, t.risk, kind, p), l = growth(n, t.risk, kind, p, p.lowerBy);
-  const normal = valueAt(at, n, t.lump, t.sip, g), low = valueAt(at, n, t.lump, t.sip, l);
+  const g = growth(n, t.risk, kind, p), bad = (from: number, to: number) => growth(n, t.risk, kind, p, { off: p.off, from, to });
+  const normal = valueAt(at, n, t.lump, t.sip, g), low = valueAt(at, n, t.lump, t.sip, bad(0, at));
   const expected = atPlannedReturns(t, n, g, at);
   const ends = (h: (t: number) => number) => {
     let v = (last.value * h(n)) / h(at);
@@ -170,13 +173,15 @@ export function course(t: Track, kind: GoalKind, now: string, p: Planner): Cours
   const slack = Math.max(t.sip, normal * 0.01);
   // In the last year the path matters less than the goal: there are few payments left to make anything up.
   const lateAndShort = n - at <= LAST_MONTHS && finish + slack < t.cost;
+  // Payments that were missed don't pass for a weak market, however wide the range is.
+  const missed = expected < normal - Math.max(slack, normal * MISSED) && last.value < normal - slack;
   const state: CourseState = now >= t.by || last.on >= t.by ? 'past' : daysBetween(t.from, last.on) < EARLY_DAYS ? 'early'
-    : lateAndShort || last.value < low - slack ? 'behind' : last.value > normal + slack ? 'ahead' : 'on';
+    : lateAndShort || missed || last.value < low - slack ? 'behind' : last.value > normal + slack ? 'ahead' : 'on';
   return {
     state, on: last.on, value: last.value, put: last.put, low, normal, plannedPut: plannedPut(t, last.on),
     gap: last.value - normal, fromPut: expected - normal, fromMarket: last.value - expected,
     // Past the date nothing more is coming: what there was is what there is.
-    ...(state === 'past' ? { finish: last.value, finishLow: last.value, monthsLeft: 0 } : { finish, finishLow: ends(l), monthsLeft: n - at }), years: at / 12, steady: p.mix((n - at - 1) / 12, t.risk, kind).equity === 0,
+    ...(state === 'past' ? { finish: last.value, finishLow: last.value, monthsLeft: 0 } : { finish, finishLow: ends(bad(at, n)), monthsLeft: n - at }), years: at / 12, steady: p.mix((n - at - 1) / 12, t.risk, kind).equity === 0,
   };
 }
 
@@ -228,10 +233,10 @@ export function options(t: Track, kind: GoalKind, c: Course, now: string, p: Pla
   };
 }
 
-/** What a plan leads to on its date, from its start: at returns LOWER_BY a year lower, and as planned. */
+/** What a plan leads to on its date, from its start: in a bad stretch, and as planned. */
 export function outlook(t: Track, kind: GoalKind, p: Planner): { low: number; normal: number } {
-  const end = path(t, kind, p).at(-1)!;
-  return { low: end.low, normal: end.normal };
+  const n = total(t), end = (bad?: Bad) => valueAt(n, n, t.lump, t.sip, growth(n, t.risk, kind, p, bad));
+  return { low: end({ off: p.off }), normal: end() };
 }
 
 /** Where a plan leads from today's figures, or from its start while there are none. */
@@ -381,7 +386,8 @@ export function headline(c: Course, t: Track, money: Money, fell = false): strin
   if (c.state === 'behind' && c.monthsLeft <= LAST_MONTHS && c.finish < t.cost) return `About ${money(t.cost - c.finish)} short of the goal, with ${timeLeft(c.monthsLeft)} left.`;
   if (c.state === 'behind') return `Behind the plan by about ${gap}${fell ? ', after a fall' : ''}.`;
   if (c.state === 'ahead') return `Ahead of the plan by about ${gap}.`;
-  return Math.abs(c.gap) < c.normal * 0.005 ? 'On course, right on the plan’s path.' : `On course, about ${gap} ${c.gap < 0 ? 'under' : 'over'} the plan’s path.`;
+  if (Math.abs(c.gap) < c.normal * 0.005) return 'On course, right on the plan’s path.';
+  return `On course, about ${gap} ${c.gap < 0 ? 'under' : 'over'} the plan’s path${c.gap < -c.normal * 0.03 ? ' but inside its range' : ''}.`;
 }
 
 /** A few words for a list. */
@@ -403,9 +409,9 @@ export function sureness(c: Course): string {
 }
 
 /** A range at the date, against the cost, in one sentence. */
-export function verdict(to: { low: number; normal: number }, cost: number, lowerBy: string, money: Money): string {
-  if (to.low >= cost * 0.995) return `Enough, even if returns are ${lowerBy} a year lower than planned.`;
-  if (to.normal >= cost * 0.995) return `Enough if returns are as planned. If they are ${lowerBy} a year lower, about ${money(cost - to.low)} short.`;
+export function verdict(to: { low: number; normal: number }, cost: number, money: Money): string {
+  if (to.low >= cost * 0.995) return 'Enough, even in a bad stretch.';
+  if (to.normal >= cost * 0.995) return `Enough if returns are as planned. In a bad stretch, about ${money(cost - to.low)} short.`;
   return `Between ${money(cost - to.normal)} and ${money(cost - to.low)} short.`;
 }
 

@@ -60,7 +60,7 @@ function Cost({ cost, amount, twoYears, about }: { cost: SaleCost; amount: numbe
 }
 
 /** A step out of shares: new money first, then the rest in dated parts, and what that could cost. */
-export function MovingOut({ m, held, sip, now, about }: { m: Moving; held: SharesNow; sip: number; now: string; about: Money }) {
+export function MovingOut({ m, held, sip, now, about, spent }: { m: Moving; /** The money is spent over years after the date, not on it. */ spent?: boolean; held: SharesNow; sip: number; now: string; about: Money }) {
   const { plan } = m, n = plan.parts.length;
   return (
     <section>
@@ -68,6 +68,7 @@ export function MovingOut({ m, held, sip, now, about }: { m: Moving; held: Share
       <p>{plan.late ? `The plan has none of this in shares from ${nice(m.on)}. ` : `The plan then has ${m.to > 0 ? `${Math.round(m.to * 100)}%` : 'none'} of this in shares. `}
         {held.known ? `You have about ${about(held.shares)} there.` : `If you haven’t moved any yet, about ${about(held.shares)} is there, going by the plan. Enter the real figure with your next update.`}
         {plan.late ? ` Another fall of a third would take about ${about(held.shares / 3)}.` : ''}</p>
+      {spent && m.to === 0 ? <p>You won’t spend all of this on the date, though. Before you move the last of it, read “How long could it last?” below: part of it could stay in shares.</p> : null}
       <ol className="pl-steps gf-notes">
         {sip > 0 ? <li><strong>New money first.</strong> Put {plan.late ? 'each month’s' : 'all of each month’s'} {rupees(sip)} into bonds from now{plan.late ? '' : ', so you don’t buy what you’d soon sell'}.</li> : null}
         {n ? (

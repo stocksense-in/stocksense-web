@@ -51,8 +51,13 @@ def test_the_rate_that_was_set_is_the_one_earned():
 def test_the_rule():
     raw = pd.DataFrame({0.0: [1.0, 0.2, 0.4], 0.5: [6.1, 3.0, 4.2], 1.0: [5.0, 8.0, 1.0]}, index=[1, 2, 3])
     got = b.points(raw)
-    # A longer stretch never has more points, more shares never fewer, never under the floor, up to the next half.
-    assert got.to_numpy().tolist() == [[2.0, 6.5, 8.0], [2.0, 4.5, 8.0], [2.0, 4.5, 4.5]]
+    # A longer stretch never has more points a year, more shares never fewer, never under the floor, up to the next half...
+    assert got.to_numpy().tolist() == [[2.0, 6.5, 8.0], [2.0, 4.5, 8.0], [2.0, 4.5, 5.5]]
+
+
+def test_a_longer_stretch_never_loses_less_in_all():
+    raw = pd.DataFrame({1.0: [20.0, 4.0, 1.0, -3.0]}, index=[1, 2, 3, 4])
+    assert b.points(raw)[1.0].tolist() == [20.0, 10.0, 7.0, 5.0]
 
 
 def test_between_the_lines_and_past_them():

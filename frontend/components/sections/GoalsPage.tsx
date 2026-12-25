@@ -6,7 +6,7 @@ import type { Page } from '@/lib/types';
 import { fmtRupees } from '@/lib/api';
 import { SipHistory } from '@/components/learn/SipHistory';
 import {
-  addGoal, categories, emptyState, INFLATION, KINDS, LOWER_BY, MAX_GOALS, plan, RATES, removeGoal, updateGoal,
+  addGoal, categories, emptyState, INFLATION, KINDS, MAX_GOALS, plan, RATES, removeGoal, updateGoal,
   type Goal, type GoalsState, type Risk,
 } from '@/lib/goals';
 import { defaultProfile, RISKS } from '@/lib/profile';
@@ -60,7 +60,7 @@ function GoalCard({ goal, risk, onChange, onRemove, onNav }: {
         </div>
         <div style={{ fontSize: 10, color: 'var(--cream-mute)', textAlign: 'right', lineHeight: 1.6 }}>
           Costs <span style={{ color: 'var(--cream)', ...mono }}>{rupees(p.cost)}</span> in {goal.years} year{goal.years === 1 ? '' : 's'} at {pct(INFLATION)} inflation
-          {p.sip > 0 && <><br />If returns run {pct(LOWER_BY)} lower: <span style={{ color: 'var(--cream)', ...mono }}>{rupees(p.sipIfLower)}</span> a month</>}
+          {p.sip > 0 && <><br />In a bad stretch: <span style={{ color: 'var(--cream)', ...mono }}>{rupees(p.sipIfBad)}</span> a month</>}
         </div>
       </div>
 
@@ -185,8 +185,8 @@ export function GoalsPage({ onNav }: { onNav: (p: Page) => void }) {
               <div style={{ fontSize: 10.5, color: 'var(--cream-dim)', lineHeight: 1.7 }}>
                 Costs rise {pct(INFLATION)} a year. Planning returns are {pct(RATES.equity)} a year for shares,{' '}
                 {pct(RATES.debt)} for bonds and {pct(RATES.gold)} for gold. These are rough long-run figures, not forecasts: any
-                ten years can be much better or worse, which is why each goal also shows the SIP if returns run{' '}
-                {pct(LOWER_BY)} lower. The move from shares to bonds as the date nears is counted. SIPs are taken as paid at the start of each month. Taxes and fund costs are not included.
+                ten years can be much better or worse, which is why each goal also shows the SIP for a bad{' '}
+                stretch, one that at most 1 in 10 past ones of its length fell below (a careful guess past nine years). The move from shares to bonds as the date nears is counted. SIPs are taken as paid at the start of each month. Taxes and fund costs are not included.
               </div>
             </div>
 

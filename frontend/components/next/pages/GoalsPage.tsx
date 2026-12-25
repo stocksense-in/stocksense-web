@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { addGoal, categories, directShare, fundInOrder, INFLATION, KINDS, LOWER_BY, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, withLess, type Goal, type GoalKind, type Risk } from '@/lib/goals';
+import { addGoal, badMeans, categories, directShare, fundInOrder, INFLATION, KINDS, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, withLess, type Goal, type GoalKind, type Risk } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
 import { inShort, monthsBetween, setAside, today } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
@@ -22,8 +22,10 @@ import { Icon } from '../ui/Icon';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
 import { StartSheet, type Followed } from './goals/FollowSheets';
+import { BadChanged } from './goals/BadChanged';
 import { Following } from './goals/Following';
 import { SipOutcomes } from './goals/SipOutcomes';
+import { Spending } from './goals/Spending';
 import { FundSheet } from './plan/FundSheet';
 import { RiskSheet } from './plan/RiskSheet';
 import { ASSET, DoItSteps, focusOn, kindName, percent, rupees, SmallParts, SplitList, useSettled, useWide, YearsField, yearsText, type Part } from './plan/parts';
@@ -93,6 +95,8 @@ export function GoalsPage() {
           <KindList onPick={add} />
         </Card>
       ) : (
+        <>
+        {state!.toldBad ? null : <BadChanged state={state!} risk={risk} now={day} onClose={() => { update({ ...current(), toldBad: true }); focusOn(`goal-${(open ?? goals[0]).id}`); }} />}
         <div className="gl">
           <div className="nx-stack">
             <div className="gl-total">
@@ -122,12 +126,13 @@ export function GoalsPage() {
           </div>
           {wide && open ? <Card aria-label={nameOf(open)}>{editor}</Card> : null}
         </div>
+        </>
       )}
       <Card className="gl-more">
         {goals.length ? <Disclosure summary="How to start: what to do outside StockSense"><DoItSteps mode="monthly"><Link className="nx-text-link" href={PATHS.paper}>Practise buying a fund</Link> with virtual money first.</DoItSteps></Disclosure> : null}
         <SipOutcomes />
         <Disclosure summary="How this works">
-          <p><strong>Where the numbers come from.</strong> Prices are taken to rise {percent(INFLATION)} a year, shares {percent(RATES.equity)}, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. These are rough long-run figures, not forecasts. The move from shares to bonds as the date nears is counted. SIPs are taken as paid at the start of each month and rounded up to ₹100.</p>
+          <p><strong>Where the numbers come from.</strong> Prices are taken to rise {percent(INFLATION)} a year, shares {percent(RATES.equity)}, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. These are rough long-run figures, not forecasts. A bad stretch takes off what at most 1 in 10 past stretches of the same length and mix fell below since 2007; for goals over nine years away it is a careful guess, because our records are too short to count. The move from shares to bonds as the date nears is counted. SIPs are taken as paid at the start of each month and rounded up to ₹100.</p>
           <p><strong>Direct or regular plans.</strong> Choose the direct plan of a fund: same fund, lower yearly cost, which adds up over the years. Two or three funds for a goal is plenty.</p>
           <p><strong>What isn’t included.</strong> Tax and fund costs.</p>
         </Disclosure>
@@ -231,7 +236,7 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
         ) : <p className="gl-enough">You’ve already saved enough if returns match our estimate.</p>}
         <p>It will cost about {about(p.cost)} by {byYear(g)}, as prices rise.
           <InfoTip term="Future cost">Prices rise about {percent(INFLATION)} a year, so ₹100 of things today costs about ₹{Math.round(100 * (1 + INFLATION) ** 10)} in ten years.</InfoTip></p>
-        {p.sipIfLower > 0 ? <p>If returns are {percent(LOWER_BY)} a year lower: {rupees(monthlySip(p.sipIfLower))} a month.</p> : null}
+        {p.sipIfBad > 0 ? <p>To get there even in a bad stretch: {rupees(monthlySip(p.sipIfBad))} a month. <InfoTip term="A bad stretch">{badMeans(g.years)}</InfoTip></p> : null}
         {toSplit > 0 ? (
           <div className="gl-split">
             <h3>{sip > 0 ? 'Where it goes each month' : 'How to split what you’ve saved'}</h3>
@@ -242,6 +247,7 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
           </div>
         ) : null}
       </div>
+      {bad || g.kind !== 'retirement' ? null : <Spending sum={g.target} risk={risk} />}
       {bad ? null : (
         <div className="gl-follow">
           <div><h3>Started, or about to?</h3><p>Follow this goal and see each month whether you’re on course.</p></div>
