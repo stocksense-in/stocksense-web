@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import StockSensePage from '@/app/page';
 import { JsonLd } from '@/components/JsonLd';
 import { CompanyWords } from '@/components/next/words/CompanyWords';
-import { companyHref, SYMBOL_RE } from '@/lib/company';
+import { companyHref, symbolFrom } from '@/lib/company';
 import { companyDescription, companyTitle, enough, type CompanyFacts } from '@/lib/companyWords';
 import { PATHS } from '@/lib/nav';
 import { ownMeta, trail } from '@/lib/seo';
@@ -20,9 +20,8 @@ type Props = { params: Promise<{ symbol: string }> };
 /** The company an address names. /stocks/infy shows the same page, whose canonical address is /stocks/INFY: a redirect from a page
  *  kept like this one sends its Location twice the first time (Next 16.4.6), and some readers of links then follow neither. */
 async function named(params: Props['params']): Promise<Company> {
-  const raw = decodeURIComponent((await params).symbol);
-  if (!SYMBOL_RE.test(raw)) notFound();
-  const c = await company(raw.toUpperCase());
+  const symbol = symbolFrom((await params).symbol);
+  const c = symbol ? await company(symbol) : null;
   return c ?? notFound();
 }
 

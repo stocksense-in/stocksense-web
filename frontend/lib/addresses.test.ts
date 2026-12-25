@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { fundFromPath, fundHref, fundsAddress, fundSlug, lessonFromPath, lessonHref, movedTo } from './addresses.ts';
-import { companyFromAddress, companyHref } from './company.ts';
+import { companyFromAddress, companyHref, symbolFrom } from './company.ts';
 import { themeHref, themeId } from './themes.ts';
 
 test('a fund’s address says which fund it is', () => {
@@ -47,4 +47,10 @@ test('everything else stays where it is', () => {
   const moved = (address: string) => { const u = new URL(address, 'http://x'); return movedTo(u.pathname, u.searchParams); };
   for (const a of ['/analysis', '/analysis?s=', '/analysis?s=%2F%2Fevil.example', '/analysis?s=..%2Fx', '/funds?category=Liquid', '/funds?code=abc', '/funds?compare=1,2&code=3',
     '/course?from=course&lesson=buying', '/themes?t=%3Cscript%3E', '/paper-trading?s=INFY', '/compare?s=INFY,TCS', '/tip-check?s=INFY']) assert.equal(moved(a), null, a);
+});
+
+test('a garbled company address names no company, instead of breaking the page', () => {
+  for (const bad of ['%E0%A4', '%', '<script>', '..%2fhealth', '']) assert.equal(symbolFrom(bad), null);
+  assert.equal(symbolFrom('m%26m'), 'M&M');
+  assert.equal(companyFromAddress('/stocks/%E0%A4', null).example, true);
 });
