@@ -13,7 +13,7 @@ export interface JourneyFacts {
   /** Rehearsals of a real order taken to the end (/first-order). Left out by the classic look, which has no such step. */
   rehearsals?: number;
   /** The lesson to go on with, so that the step opens it and not the list. */
-  lesson?: { n: number; title: string; minutes: number; query: string };
+  lesson?: { n: number; title: string; minutes: number; href: string };
 }
 
 export interface Step {
@@ -21,8 +21,8 @@ export interface Step {
   title: string;
   why: string;
   page: Page;
-  /** Goes after the page's address. */
-  query?: string;
+  /** Opens one thing on that page, such as a lesson, instead of the page. */
+  href?: string;
   action: string;
   done: boolean;
   progress: string;
@@ -32,7 +32,7 @@ export function steps(f: JourneyFacts): Step[] {
   const classic = f.rehearsals === undefined; // its pages keep their own names
   return [
     {
-      id: 'learn', title: 'Learn the basics', page: 'course', query: f.lesson?.query,
+      id: 'learn', title: 'Learn the basics', page: 'course', href: f.lesson?.href,
       action: f.lesson ? `${f.lesson.n === 1 ? 'Start' : 'Go on with'} lesson ${f.lesson.n}` : f.lessonsDone ? 'Continue the course' : 'Start the course',
       why: f.lesson ? `Next: ${f.lesson.title}, ${f.lesson.minutes} minutes.` : 'Nine short lessons: how buying a share works, what it costs, and the habits that keep mistakes small.',
       done: f.lessonsTotal > 0 && f.lessonsDone >= f.lessonsTotal, progress: `${f.lessonsDone} of ${f.lessonsTotal} lessons`,

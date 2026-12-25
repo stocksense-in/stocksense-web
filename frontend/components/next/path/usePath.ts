@@ -1,18 +1,19 @@
 'use client';
-import { LESSONS, lessonQuery, nextLesson, numberOf } from '@/lib/course';
+import { lessonHref } from '@/lib/addresses';
+import { LESSONS, nextLesson, numberOf } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
 import { useFirstOrder } from '@/lib/firstOrderStore';
 import { useGoals } from '@/lib/goalsStore';
 import { useHoldings } from '@/lib/holdingsStore';
 import { next, steps, type Step } from '@/lib/journey';
-import { pageHref } from '@/lib/nav';
+import { PATHS } from '@/lib/nav';
 import { tradeCount } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { amountGiven } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { useWatchlist } from '@/lib/watchlist';
 
-export const stepHref = (s: Step) => pageHref(s.page, s.query);
+export const stepHref = (s: Step) => s.href ?? PATHS[s.page];
 
 /** The beginner's path as this browser has it. Every page that says what comes next asks here, so they all say the same. */
 export function usePath(): { all: Step[]; now: Step | null; /** Anything saved at all: they have been here before. */ known: boolean; /** They have put in what they really own. */ owns: boolean } {
@@ -27,7 +28,7 @@ export function usePath(): { all: Step[]; now: Step | null; /** Anything saved a
   const all = steps({
     lessonsDone: progress.done.length, lessonsTotal: LESSONS.length, goals: goals?.goals.length ?? 0,
     profile: profile !== null && amountGiven(profile), paperTrades: tradeCount(portfolio), watched: list.length, rehearsals: order?.tries ?? 0,
-    lesson: lesson ? { n: numberOf(lesson), title: lesson.title, minutes: lesson.minutes, query: lessonQuery(lesson.id) } : undefined,
+    lesson: lesson ? { n: numberOf(lesson), title: lesson.title, minutes: lesson.minutes, href: lessonHref(lesson.id) } : undefined,
   });
   return {
     all, now: next(all), owns: !!holdings?.holdings.length,

@@ -3,7 +3,8 @@
 // script has run: everything but the live example is in the server's HTML.
 import Link from 'next/link';
 import { useState } from 'react';
-import { LESSONS, lessonQuery, totalMinutes } from '@/lib/course';
+import { lessonHref } from '@/lib/addresses';
+import { LESSONS, totalMinutes } from '@/lib/course';
 import { DESTINATIONS, pageHref, PATHS } from '@/lib/nav';
 import type { Page } from '@/lib/types';
 import { useUiVersion } from '@/lib/uiStore';
@@ -29,7 +30,7 @@ const DOORS: { page: Page; label: string }[] = [
 
 export function LandingPage() {
   const { known, now } = usePath();
-  const main = known ? { href: PATHS.dashboard, label: 'Open StockSense' } : { href: pageHref('course', lessonQuery(LESSONS[0].id)), label: 'Start learning' };
+  const main = known ? { href: PATHS.dashboard, label: 'Open StockSense' } : { href: lessonHref(LESSONS[0].id), label: 'Start learning' };
   return (
     <div className="nx lp" data-shell="next">
       <a href="#content" className="nx-skip">Skip to content</a>

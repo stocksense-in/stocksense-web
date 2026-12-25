@@ -47,8 +47,8 @@ test('the new look plans on one page and asks for no profile by itself; the clas
 });
 
 test('the first step opens the lesson to go on with', () => {
-  const lesson = { n: 3, title: 'Opening an account', minutes: 4, query: '?lesson=demat' };
+  const lesson = { n: 3, title: 'Opening an account', minutes: 4, href: '/course/demat' };
   const [s] = steps({ ...blank, lessonsDone: 2, rehearsals: 0, lesson });
-  assert.deepEqual([s.action, s.query, s.why], ['Go on with lesson 3', '?lesson=demat', 'Next: Opening an account, 4 minutes.']);
+  assert.deepEqual([s.action, s.href, s.why], ['Go on with lesson 3', '/course/demat', 'Next: Opening an account, 4 minutes.']);
   assert.equal(steps({ ...blank, rehearsals: 0, lesson: { ...lesson, n: 1 } })[0].action, 'Start lesson 1');
 });
