@@ -108,7 +108,7 @@ export function OrderSheet({ draft, onDraft, onClose, quotes, offline, onRetry, 
   const foot = !draft || !p || draft.step === 'pick' || (draft.step === 'form' && !p.price) ? undefined
     : draft.step === 'form' ? <Button type="submit" form={formId} variant="primary" block disabled={!ready}>Review order</Button>
     : draft.step === 'review' ? <><Button onClick={() => set({ step: 'form' })}>Change</Button><Button variant="primary" onClick={place} disabled={!ready}>Place practice order</Button></>
-    : <>{lesson ? <ButtonLink href={`/course${lesson.query}`}>{lesson.label}</ButtonLink> : null}<Button variant="primary" onClick={onClose}>See my portfolio</Button></>;
+    : <>{lesson ? <ButtonLink href={lesson.href}>{lesson.label}</ButtonLink> : null}<Button variant="primary" onClick={onClose}>See my portfolio</Button></>;
 
   return (
     <Dialog open={!!draft} onClose={onClose} title={title} kind="sheet" foot={foot}>

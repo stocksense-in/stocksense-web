@@ -74,7 +74,7 @@ What you can expect from StockSense, and what we ask of you.
 | Statement | Rests on |
 |---|---|
 | StockSense is for learning about shares and mutual funds in India. It explains companies’ and funds’ figures, helps you plan, and lets you practise with virtual money. | `frontend/lib/nav.ts`<br>`frontend/lib/course.ts` |
-| You can’t buy or sell anything here. No order leaves the site, and it never holds your money. Orders in Practice and in the rehearsal are pretend. | `frontend/lib/paper.ts`<br>`frontend/lib/firstOrder.ts`<br>`backend/stocksense/api/app.py` |
+| You can’t buy or sell anything here. No order leaves the site, and it never holds your money. Orders in Practice and in the rehearsals are pretend. | `frontend/lib/paper.ts`<br>`frontend/lib/firstOrder.ts`<br>`frontend/lib/firstSip.ts`<br>`backend/stocksense/api/app.py` |
 | There is nothing to pay and no account to open. | `frontend/components/next/pages/LoginPage.tsx`<br>`backend/stocksense/api/app.py` |
 | **[OWNER: whether anything will be charged for later, and how the site pays its costs]** | To be filled in |
 
@@ -163,7 +163,9 @@ What StockSense keeps, what it sends, and to whom.
 | When “What changed” was last opened, and how each company’s checks stood then | `stocksense.changes` | `frontend/lib/changesStore.ts` |
 | The income tax slab chosen for the tax estimate | `stocksense.tax.slab` | `frontend/lib/taxStore.ts` |
 | Games played on “Live through a crash” | `stocksense.crash` | `frontend/lib/crashStore.ts` |
+| Companies read on “Could you have seen it coming?”, and the lines marked in each | `stocksense.spot` | `frontend/lib/spotStore.ts` |
 | Order rehearsals, and the ticks on the list for real money | `stocksense.firstOrder` | `frontend/lib/firstOrderStore.ts` |
+| The SIP rehearsal, and the ticks on the list for real money | `stocksense.firstSip` | `frontend/lib/firstSipStore.ts` |
 | The chosen look: new or classic | `stocksense.ui` | `frontend/lib/uiVersion.ts` |
 | Light, dark or the device’s own setting | `stocksense.theme` | `frontend/lib/uiVersion.ts` |
 | Written and removed at once, to see whether the browser allows saving | `stocksense.check` | `frontend/lib/browserStorage.ts` |

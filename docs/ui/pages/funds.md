@@ -1,4 +1,4 @@
-# Funds: list and detail (`/funds`, `/funds?code=…`)
+# Funds: list and detail (`/funds`, `/funds/<code>-<name>`)
 
 **List question:** "Which kind of fund is this for, and how do the ones in it compare?"
 **Detail question:** "Is this fund any good compared with similar ones, and could I live with its falls?"
@@ -140,7 +140,7 @@ Worst fall adds "₹10,000 would have become ₹6,600 before recovering."
 ## Acceptance
 
 - [ ] `/funds` shows no ranking until a kind, category or search is chosen.
-- [ ] `/funds?code=122639`, `/funds?category=…&sort=…&page=…` and shared links open what they name.
+- [ ] `/funds/122639-parag-parikh-flexi-cap`, `/funds?code=122639`, `/funds?category=…&sort=…&page=…` and shared links open what they name.
 - [ ] Back from a fund returns to the same place in the list.
 - [ ] A row on a phone shows name, consistency, return and worst fall with no sideways scroll at 320px.
 - [ ] Readings match `lib/mf.ts` exactly; the planner's verdict matches `/goals`.

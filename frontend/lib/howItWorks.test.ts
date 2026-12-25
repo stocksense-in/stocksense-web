@@ -73,7 +73,7 @@ test('coverage counts companies still traded, and says nothing for the spare cop
 
 test('every finding rests on a study that holds its numbers', () => {
   const held: Record<string, string[]> = {
-    score: ['+1.5 points (−2.7 to +5.9)', '−3.5 points (−18.6 to +11.6)', 'one tradable share in eleven', '35% of the score'],
+    score: ['one tradable share in twenty', '35% of the score', 'This one adds 260 that have since left the exchange', '**not met**'],
     profile: ['None of the three did clearly better than simply taking every company of its size'],
     insiders: ['about 7 percentage points more', '45 in 100', 'About 232 shares a date'],
     ipo: ['436 have six months of trading', '| no clear difference |', '0.53 (0.46 to 0.61)'],
@@ -85,6 +85,32 @@ test('every finding rests on a study that holds its numbers', () => {
     for (const n of held[f.id]) assert.ok(text.includes(n), `${f.study}: ${n}`);
   }
   assert.deepEqual(Object.keys(held).sort(), FINDINGS.map(f => f.id).sort());
+});
+
+// The report leads with the latest run and keeps the first one below, under a heading of its own.
+const latest = read('ml/reports/score-track-record-2026-12.md').split('\n# The first run')[0].replace(/\r/g, '');
+const row = (label: string) => latest.split('\n').find(l => l.startsWith(`| ${label}`))!.split('|').slice(2, 4).map(c => c.trim());
+
+test('the score’s figures are those of the latest run, not of an earlier one', () => {
+  const said = FINDINGS.find(f => f.id === 'score')!.detail.join(' ');
+  const gaps = row('Strong minus Weak, average return').map(c => c.match(/^([+−])([\d.]+) points \(−([\d.]+) to \+([\d.]+)\)$/)!);
+  const way = (sign: string) => (sign === '+' ? 'better' : 'worse');
+  const [one, three] = gaps;
+  assert.ok(said.includes(`Over one year Strong did ${one[2]} percentage points ${way(one[1])} than Weak on average, but the real gap could lie anywhere from ${one[3]} points worse to ${one[4]} better`));
+  assert.ok(said.includes(`Over three years it did ${three[2]} points ${way(three[1])}, somewhere between ${three[3]} worse and ${three[4]} better`));
+  assert.ok(said.includes(`on ${row('Dates Strong was ahead')[0].match(/of (\d+)$/)![1]} dates since 2012`));
+});
+
+test('what the page says about the missing companies is what the fairness test found', () => {
+  const said = FINDINGS.find(f => f.id === 'score')!.detail.join(' ');
+  assert.ok(row("If every departed share we can't score had been Strong").every(c => c.startsWith('−')) && said.includes('Count them all as Strong, and Strong did worse than Weak'));
+  assert.ok(row('If every one had been Weak').every(c => c.startsWith('+')) && said.includes('Count them all as Weak, and it did better'));
+});
+
+test('the count of shares that lost half stays off the page: the missing companies could turn it round', () => {
+  const [one, three] = latest.split('\n').filter(l => l.startsWith('| lost half')).map(l => l.split('|').slice(-3, -1).map(c => Number(c.replace(/[* ]/g, ''))));
+  assert.ok(one[0] > 0 && one[1] < 0 && three[0] > 0 && three[1] < 0); // each row: with them as Strong, then as Weak
+  assert.doesNotMatch(JSON.stringify(FINDINGS.filter(f => f.study.includes('score-track-record'))), /lost (half|money)|half (of )?(its|their) value|safer/i);
 });
 
 test('the page never says or hints that the score or the checks beat the market', () => {

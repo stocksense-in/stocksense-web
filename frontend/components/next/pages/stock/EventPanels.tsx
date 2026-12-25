@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Link } from '../../ui/Link';
 import type { CallQuote, CompanyEvents, CompanyHeadline, Concall, StockOut } from '@/lib/api';
 import { fmtCrore, fmtNum, fmtPct, timeAgo } from '@/lib/api';
 import { companyHref } from '@/lib/company';

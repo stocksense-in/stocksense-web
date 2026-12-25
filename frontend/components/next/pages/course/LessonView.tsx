@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useEffect } from 'react';
-import { AFTER, courseOf, fromLessonQuery, lessonQuery, START, numberOf, splitLead, TRY_LABEL, tryOf, type Lesson } from '@/lib/course';
+import { lessonHref } from '@/lib/addresses';
+import { AFTER, courseOf, fromLessonQuery, START, numberOf, splitLead, TRY_LABEL, tryOf, type Lesson } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
 import { pageHref } from '@/lib/nav';
 import { useSavingWorks } from '@/lib/browserStorage';
@@ -13,7 +14,7 @@ import { ProgressBar } from '../../ui/Meter';
 import { ChargesTable } from './ChargesTable';
 import { Quiz } from './Quiz';
 
-const href = (l: Lesson) => pageHref('course', lessonQuery(l.id));
+const href = (l: Lesson) => lessonHref(l.id);
 
 export function LessonView({ lesson }: { lesson: Lesson }) {
   const course = courseOf(lesson);
@@ -85,8 +86,17 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
         {lesson.id === 'buying' ? (
           <p className="cp-links">Never seen a broker’s order screen? <Link className="cp-link" href={pageHref('order', fromLessonQuery(lesson.id))}>Rehearse a real order</Link> first.</p>
         ) : null}
+        {lesson.id === 'sips' || lesson.id === 'regular-direct' ? (
+          <p className="cp-links">{lesson.id === 'sips' ? 'Never started one?' : 'Would you spot it in a list?'} <Link className="cp-link" href={pageHref('sip', fromLessonQuery(lesson.id))}>Rehearse your first SIP</Link>, from KYC to selling.</p>
+        ) : null}
         {lesson.id === 'mistakes' ? (
           <p className="cp-links">Would you sell in a fall? <Link className="cp-link" href={pageHref('crash', fromLessonQuery(lesson.id))}>Live through a real one</Link>, one decision at a time.</p>
+        ) : null}
+        {lesson.id === 'mistakes' ? (
+          <p className="cp-links">Could you have seen a company’s trouble coming? <Link className="cp-link" href={pageHref('spot', fromLessonQuery(lesson.id))}>Read some real ones</Link> before you’re told who they were.</p>
+        ) : null}
+        {lesson.id === 'reading' ? (
+          <p className="cp-links">Want practice first? <Link className="cp-link" href={pageHref('spot', fromLessonQuery(lesson.id))}>Read a real company’s past figures</Link>, then see what happened to it.</p>
         ) : null}
         {lesson.id === 'tips' ? (
           <p className="cp-links">Got a tip right now? <Link className="cp-link" href={pageHref('tip', fromLessonQuery(lesson.id))}>Check it step by step</Link>.</p>

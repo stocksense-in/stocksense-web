@@ -1,7 +1,8 @@
-import Link from 'next/link';
+import { Link } from './Link';
 import type { ReactNode } from 'react';
 import type { StockOut } from '@/lib/api';
 import { fmtPct } from '@/lib/api';
+import { fundHref } from '@/lib/addresses';
 import { companyHref } from '@/lib/company';
 import type { FundSummary } from '@/lib/mf';
 import { Change, Price } from './Price';
@@ -34,7 +35,7 @@ export function FundRow({ fund: f, years = 3 }: { fund: Pick<FundSummary, 'code'
   const r = { 1: f.return_1y, 3: f.return_3y, 5: f.return_5y }[years];
   return (
     <li>
-      <Link href={`/funds?code=${f.code}`} className="nx-item">
+      <Link href={fundHref(f)} className="nx-item">
         <div style={{ minWidth: 0 }}><div className="nx-item-name nx-clip">{f.name}</div><div className="nx-item-sub nx-clip">{f.category}</div></div>
         <div className="nx-item-end"><div className="nx-num">{fmtPct(r, 1, true)}</div><div className="nx-item-sub">{years === 1 ? 'past year' : `a year, ${years} years`}</div></div>
       </Link>

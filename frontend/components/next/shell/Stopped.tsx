@@ -16,6 +16,7 @@ export function Stopped({ title, children, action }: { title: string; children: 
             <div className="nx-state-actions">
               {action}
               <a href="/dashboard" className={`nx-btn nx-btn-${action ? 'secondary' : 'primary'}`}>Go to the home page</a>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- as above */}
               <a href="/course" className="nx-btn nx-btn-secondary">Open the course</a>
             </div>
           </div>

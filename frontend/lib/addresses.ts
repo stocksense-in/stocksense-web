@@ -1,0 +1,61 @@
+// The address of each lesson and fund, and where the old addresses with a query went. A company's is companyHref in
+// lib/company.ts, a theme's is themeHref in lib/themes.ts. Pure, tested in lib/addresses.test.ts.
+
+export const lessonHref = (id: string): string => `/course/${id}`;
+export const lessonFromPath = (path: string | null): string | null => /^\/course\/([a-z][a-z0-9-]*)$/.exec(path ?? '')?.[1] ?? null;
+
+/** A fund's name as it reads in its address: "Parag Parikh Flexi Cap Fund" gives "parag-parikh-flexi-cap". What a fund
+ *  used to be called, in brackets, is left out, and a long name is cut between words. */
+export function fundSlug(name: string): string {
+  const words = name.replace(/\((?:erstwhile|formerly|earlier)[^)]*\)?/gi, ' ').normalize('NFKD').toLowerCase()
+    .replace(/&/g, ' and ').replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+  if (words.length > 1 && words[words.length - 1] === 'fund') words.pop();
+  let slug = '';
+  for (const w of words) {
+    const longer = slug ? `${slug}-${w}` : w;
+    if (longer.length > 60) break;
+    slug = longer;
+  }
+  return slug;
+}
+
+/** `list` is the query of the list it was opened from, so the page can lead back there. Without a name the address
+ *  still works: the server adds it. */
+export function fundHref(f: { code: number; name?: string | null }, list = ''): string {
+  const slug = fundSlug(f.name ?? '');
+  return `/funds/${f.code}${slug ? `-${slug}` : ''}${list ? `?${list}` : ''}`;
+}
+
+/** The address of a view of the funds pages, from its query (toQuery or openQuery in lib/mf.ts). */
+export function fundsAddress(query: string, name?: string): string {
+  const rest = new URLSearchParams(query);
+  const code = Number(rest.get('code'));
+  rest.delete('code');
+  return code ? fundHref({ code, name }, rest.toString()) : `/funds${rest.size ? `?${rest}` : ''}`;
+}
+
+const FUND = /^\/funds\/([1-9]\d{0,6})(?:-[^/]*)?$/;
+export const fundFromPath = (path: string | null): number | null => Number(FUND.exec(path ?? '')?.[1] ?? 0) || null;
+
+type Query = { get(name: string): string | null; toString(): string };
+const SYMBOL = /^[A-Za-z0-9&_-]{1,20}$/;
+
+/** Where an address from before December 2026 lives now, or null when it hasn't moved. The rest of its query is kept. */
+export function movedTo(path: string, query: Query): string | null {
+  const to = (name: string, ok: RegExp, address: (v: string) => string) => {
+    const v = query.get(name)?.trim() ?? '';
+    if (!ok.test(v)) return null;
+    const rest = new URLSearchParams(query.toString());
+    rest.delete(name);
+    return address(v) + (rest.size ? `?${rest}` : '');
+  };
+  switch (path) {
+    case '/analysis': return to('s', SYMBOL, v => `/stocks/${encodeURIComponent(v.toUpperCase())}`);
+    case '/themes': return to('t', /^[A-Za-z][A-Za-z0-9-]{1,40}$/, v => `/themes/${v.toLowerCase()}`);
+    // ?from=course&lesson=… on another page is the way back to a lesson, not the lesson.
+    case '/course': return query.get('from') ? null : to('lesson', /^[a-z][a-z0-9-]*$/, lessonHref);
+    // ?compare= puts funds side by side and wins over an open one, as it always did.
+    case '/funds': return query.get('compare') !== null ? null : to('code', /^[1-9]\d{0,6}$/, v => `/funds/${v}`);
+    default: return null;
+  }
+}

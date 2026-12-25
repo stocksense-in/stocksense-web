@@ -1,7 +1,9 @@
 export type Page =
   | 'dashboard'
   | 'crash'
+  | 'spot'
   | 'order'
+  | 'sip'
   | 'themes'
   | 'tip'
   | 'analysis'

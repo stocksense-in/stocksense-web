@@ -18,6 +18,12 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** return on equity and debt weren't on file before March 2025, so past scores use the other four figures. Where both exist they agree well.
 - **To undo:** collect results for the companies that left (379), run `python -m stocksense track-record` again with the same rules, and
   build the page if the answer keeps its sign.
+- **Done on 25 December, and the answer stands.** With 260 departed companies added, Strong minus Weak is +1.0 points over one year (−2.7 to +4.8) and −1.6 over three (−14.4 to +11.1). About one tradable share in twenty
+  still can't be scored, and still turns the sign: −7.0 to +4.7 and −29.1 to +11.6. So by the rule there is no page.
+- **Left off the site on purpose:** fewer Strong companies than Weak ones lost half their value (4.7% against 7.0% after a year, 10.1% against 15.2% after three). Among the companies we could score that is clear, but the missing ones could turn it
+  round (+2.8 and +6.4 points if all were Strong), Fair did as well as Strong, and there is no such gap among the 100 largest. People would read it as "Strong is safe", when one in ten lost half in three years.
+- **Also not quoted:** that Strong beat the NIFTY 500. So did Fair and Weak.
+- **To revisit now:** when the gaps in the departed companies' filings are filled, from annual reports or BSE.
 
 ## 22 December 2026
 
@@ -360,6 +366,9 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   it still sums up a company's figures fairly for someone learning to read them; or tune it until past results look good, which proves nothing.
 - **Why:** people will act on this number with their own money. On companies still listed, Strong and Weak did about the same.
 - **To revisit:** when results for the companies that left the exchange are in the lake and the same test has been run again.
+- **Revisited on 25 December:** the test was run again with 260 of them (decision 31), by the same rules. It still couldn't show it, so the sentence stays word for word. "How it works" now has the new figures, and tests tie them to the
+  report. A check added after the rules were fixed, without the 2,639 filings that decision 49 leaves out, changes nothing that matters.
+- **Why the score isn't changed either:** higher scores went with slightly better returns (rank correlation 0.07 to 0.08). In a pair of companies the higher score did better 52 or 53 times in 100, which is no use to someone choosing ten.
 
 ### 36. The P/E comes from the company's own filings, and Yahoo's is the fallback
 - **Chosen:** market value divided by the owners' profit over the last four quarters filed, when all four are there, in a row and under 200 days old.
@@ -693,3 +702,52 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   past SIPs starts in 2012 without dividends, so its figures differ.
 - **Evidence:** `ml/reports/bad-case-2026-12.md`, from `python -m stocksense bad-case`.
 - **Undo:** `BAD_POINTS` in `frontend/lib/goals.ts` (all 2s is the old rule), `goals/Spending.tsx` and `goals/BadChanged.tsx`. `toldBad` in saved goals does no harm.
+
+### 61. A first SIP is rehearsed with someone's own numbers, and the wrong choices are open
+- **The problem:** the site took people as far as a kind of fund and a monthly amount, then left them in front of a fund app they had never seen.
+- **Chosen:** `/first-sip`, in the order the real thing happens: KYC, where to buy, which of four look-alike names, date and mandate, which day's NAV, then the years after. Every answer can be picked, and says what follows from it only afterwards.
+- **One fund, not the whole plan.** A goal's plan has several parts. The rehearsal takes the largest kind of fund in whatever most of the money goes into, because a first SIP is one fund.
+- **A real fund's name and unit value,** the first that passes the checks everyone's plan uses, called an example. A made-up fund would hide the thing the step teaches: which words to look for in the name.
+- **The cost of a regular plan is the fund's own,** measured from unit values. For funds without a measured pair it is the middle one of similar funds, and says so.
+- **Kinds of places, no apps.** MF Central is the one name, as an example of a site for all fund houses.
+- **An example exit load,** 1% within 12 months, because we hold none. It is labelled each time.
+- **The bad first year** uses the figure from decision 57 for one year. Nothing new was counted.
+- **Other options:** a longer lesson, which explains and doesn't ask; one more scene in `/first-order`, which would mix two different ways of buying; a checklist only, which nobody needs until they know why.
+- **Limits:** rules differ between fund houses in pausing, dates and raising, so those are examples from two of them. Holidays are the share market's, and a bank holiday can move a date by a day. What couldn't be confirmed is listed in `docs/course-sources.md`.
+- **Undo:** remove `sip` from `PATHS`, the tab in `lib/nav.ts`, and the four links to it. The saved rehearsal does no harm.
+
+### 60. Reading a real company before its name: rounds drawn by a rule, and "you couldn't have seen it" said plainly
+- **Chosen:** `/spot-the-trouble` shows a real company's filed figures as they stood on 30 June 2013, 2014 or 2015, without its name. The reader marks the lines that worry them, gets the arithmetic of six signs (a loss, thin interest cover, short of cash, falling
+  sales, one-off profit, pledged shares), then the name, what happened with dates and sources, and what ₹10,000 became.
+- **The rule came first.** Days, signs, lines and the draw were committed before any outcome was looked at. 13 rounds: 4 that ended in trouble with three signs or more, 3 with none, 3 that showed three or more and came through, 3 ordinary ones, each taken from the top of a fixed
+  hash. No company was passed over. "Trouble" is an official event (a tribunal case, or removal by the exchange), never a price.
+- **What the signs were worth,** over 1,645 readings of 784 companies: 120 were followed by trouble within five years (7 in 100). With three signs or more it was 50 of 212, with none 28 of 1,001. Five signs went with trouble. **One-off profit didn't** (17 of 211 against 103 of 1,434), and the page says so.
+- **Not a forecast of prices.** On 30 June 2020 and 2021 the signs went with trouble again (13 of 171 with three or more, 1 of 890 with none), but the middle company did about as well with them (₹20,490) as without (₹21,610). The page says both.
+- **Changed after the first look, and written down in the code:** 31 insolvency cases that were somebody else's or undone at once no longer count, and three removals the filings had missed do; the second look lost 2018 and 2019, where interest is missing from the filings. After the draw, Orbit
+  Corporation's signs turned out to be read from the group's figures while its table showed the company alone, so a round's signs now come from its own table. The same 13 companies stayed.
+- **Old prices are exempt from the 30-day switch** (decision 47): they stop in June 2020 at the latest, and a test holds them there.
+- **In the site, not the API:** one file of 66 KB, so it works with the API down and needs no account. Marks are saved in the browser.
+- **Other options:** picking well-known failures by hand, which flatters the lesson; only failures, which teaches that every bad year is the end; asking whether the price rose, which is a guessing game.
+- **Limits:** quarterly results held no balance sheet or cash flow then, so debt shows only by its interest, and "cash left" is profit plus depreciation. The page says both. Banks and lenders are left out. The mix is ours, so trouble is far commoner here than in life; the page says that too.
+  Gujarat NRE Coke's liquidation order is sourced from the insolvency board's list, because the filing's title doesn't name it. Four notices by NSE have no file to link to.
+- **Undo:** remove `spot` from `frontend/lib/nav.ts` and `frontend/lib/seo.ts`, the route, and the three links (two lessons, the stock checklist). `stocksense.spot` in the browser does no harm.
+
+### 58. Every company, fund, lesson and theme has an address of its own, with words the server writes and no price in them
+- **What was wrong:** all companies shared `/analysis?s=…`. To a search engine or WhatsApp each was the same page, with the same title and picture and four words: "Loading the page …". An unknown symbol answered "all is well".
+- **Chosen:**
+  - **Addresses:** `/stocks/INFY`, `/funds/122639-parag-parikh-flexi-cap` (the number decides), `/course/buying`, `/themes/railways`. The older ones lead there with a permanent redirect. A fund's number without its name, or a symbol in small
+    letters, shows the same page, which names its right address (canonical). Next sends the address of such a redirect twice, and some readers of links then get "not found". A tab stays in the query.
+  - **What the server writes:** the name, and "in plain words": is it profitable, what does it owe, who owns it, does it pay a dividend, and what its score is made of. Fixed rules, each figure with its date. The interactive page
+    is the one we had, and the words stay under it for everyone.
+  - **No price, and nothing worked out from one,** in the HTML, titles or pictures: no P/E, market value, dividend yield or score. These pages are kept for 6 hours, where the switch of decision 47 couldn't reach them. A test holds it.
+  - **Drawn when first asked for,** then kept for 6 hours. A build makes only the lessons and never asks the API.
+  - **When the API is down** a kept page stays up; one that isn't kept answers 500, which nothing stores, and the browser tries by itself. "Not found" is said only when the API can list the other companies and this one isn't there.
+  - **Only pages with something to say are offered to search engines:** 2,247 of 2,684 companies (four quarters of results, and still trading) and 1,177 of 1,753 funds (three years old). The rest open but ask not to be listed. The API's `/addresses` decides for the sitemaps.
+  - **Structured data:** the trail (breadcrumbs) only. Google's course list wants a named teacher and at least three courses; we have two that nobody leads.
+  - **A year carried by one quarter** (Vodafone Idea's ₹34,552 crore) is explained on the page and left out of the description and the picture, which are too short to explain it.
+- **Other options:** drawing all 4,000 pages at build time, which calls the API thousands of times and ties a build to it; the whole page drawn by the server on each visit, which puts prices in the HTML and makes every visit wait for the API; `/stocks/infosys`, which
+  breaks when a company changes its name; leaving the old addresses with a "canonical" hint, which keeps two of everything.
+- **Limits:** the words are alike from one company to the next, and Google may list only some. A company listed today can answer "not found" for up to 6 hours if someone asked before. In the classic look the server's words are in the HTML and not on the page.
+  Opening a company asks our server first, so on a slow line a thin bar shows at the top until it answers.
+- **To revisit:** the words could say what a company does, once we have that; the index rule, after Search Console has a month of figures.
+- **Undo:** remove `app/stocks`, `app/funds/[fund]`, `app/course/[lesson]` and `app/themes/[theme]`, turn `companyHref`, `fundHref`, `lessonHref` and `themeHref` back, and make `proxy.ts` redirect the other way for as long as links are out there.

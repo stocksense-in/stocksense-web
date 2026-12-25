@@ -1,11 +1,12 @@
 'use client';
 // Two or three funds over the dates they share (/funds?compare=…). No total and no winner: each line says what one fund did,
 // and the first lines say when a comparison isn't a fair one. The arithmetic is in lib/held.ts.
-import Link from 'next/link';
+import { Link } from '../../ui/Link';
+import { fundHref } from '@/lib/addresses';
 import { useMemo, useRef, useState } from 'react';
 import { api, fmtRupees } from '@/lib/api';
 import { inStep, type Side, stepWords, together } from '@/lib/held';
-import { EMPTY_VIEW, fmtDate, type FundDetail, type FundSummary, kindOf, MAX_SIDES, openQuery, pct, RANGES } from '@/lib/mf';
+import { fmtDate, type FundDetail, type FundSummary, kindOf, MAX_SIDES, pct, RANGES } from '@/lib/mf';
 import { IconButton } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Disclosure } from '../../ui/Disclosure';
@@ -47,7 +48,7 @@ export function Sides({ codes, got, retry, go }: { codes: number[]; got: Record<
                 return (
                   <li key={c} data-n={i + 1}>
                     <div>
-                      {f && f !== 'unknown' ? <><Link href={`/funds?${openQuery({ ...EMPTY_VIEW, code: c })}`} scroll={false} className="cmp-name">{f.name}</Link><p className="nx-item-sub">{f.category}</p></>
+                      {f && f !== 'unknown' ? <><Link href={fundHref(f)} scroll={false} className="cmp-name">{f.name}</Link><p className="nx-item-sub">{f.category}</p></>
                         : f === undefined ? <><Skeleton w={160} h={20} /><Skeleton w={90} h={16} /></>
                         : <><p className="cmp-name">{name}</p><p className="cmp-problem">{f === null ? 'This fund didn’t load.' : 'We don’t have this fund. It may have closed.'}</p></>}
                     </div>

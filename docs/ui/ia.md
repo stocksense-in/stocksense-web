@@ -10,7 +10,7 @@ Is this company or fund any good? How am I doing?** Navigation should read like 
 | Destination | Question | Opens | Second row (tabs under the title) |
 |---|---|---|---|
 | **Home** | What should I do next? | `/dashboard` | none |
-| **Learn** | How does this work? | `/course` | Course · Metrics · A crash · An order |
+| **Learn** | How does this work? | `/course` | Course · Metrics · A crash · A company · An order |
 | **Plan** | What do I do with my money? | `/invest` | An amount · A goal · My profile |
 | **Explore** | Is this any good? | `/screener` | Stocks · Funds · IPOs · World news |
 | **Portfolio** | How am I doing? | `/paper-trading` | Practice · What I own · Changes |
@@ -29,8 +29,11 @@ virtual with real money, so Practice always carries a "Virtual money" Badge besi
 
 ## Where every page lives
 
-No address changes, and every query string in use today keeps working (`/analysis?s=&tab=`, `/funds?code=` and its view, `/screener?…`,
-`/paper-trading?s=&q=`, `/compare?s=INFY,TCS`). Only names and places change. The classic look keeps its sidebar and its names.
+**One company, fund, lesson or theme has an address of its own** (decision 58): `/stocks/INFY` (`?tab=holders` for a tab), `/funds/122639-parag-parikh-flexi-cap`,
+`/course/buying`, `/themes/railways`. Make them with `companyHref`, `fundHref`, `lessonHref` and `themeHref`, never by hand. The older `/analysis?s=&tab=`, `/funds?code=`,
+`/course?lesson=` and `/themes?t=` lead there for good (`frontend/proxy.ts`). `/analysis` alone shows the example company.
+
+No other address changes, and every other query string keeps working (`/funds?…` for a list, `/screener?…`, `/paper-trading?s=&q=`, `/compare?s=INFY,TCS`). Only names and places change. The classic look keeps its sidebar and its names.
 
 | Address | Today's name | New name | Lives in |
 |---|---|---|---|
@@ -39,7 +42,9 @@ No address changes, and every query string in use today keeps working (`/analysi
 | `/course` | Start Here | Course | Learn |
 | `/learn` | Learn the Metrics | Metrics | Learn |
 | `/crash` | none (new look only) | Live through a crash | Learn |
+| `/spot-the-trouble` | none (new look only) | Could you have seen it coming? | Learn |
 | `/first-order` | none (new look only) | Your first real order | Learn |
+| `/first-sip` | none (new look only) | Your first SIP, rehearsed | Learn |
 | `/invest` | Invest an Amount | An amount | Plan |
 | `/goals` | Goals & Mutual Funds | A goal | Plan |
 | `/profile` | Investment Profile | My profile | Plan |
@@ -109,7 +114,7 @@ the five things to do outside StockSense.
 
 ### 3. Check a stock before buying (target: 3 minutes)
 
-Search from anywhere → `/analysis?s=X` (foundation session) → **Before you buy** checks → either **Practise buying** (`/paper-trading?s=X&q=n`) or **Compare similar
+Search from anywhere → `/stocks/X` (foundation session) → **Before you buy** checks → either **Practise buying** (`/paper-trading?s=X&q=n`) or **Compare similar
 companies** (`/screener?sector=…`). *Drop-off risk:* a tip from a friend and a hurry. The seven checks must be readable without opening anything.
 
 ### 4. Review what I own (target: 5 minutes the first time, 1 minute after)

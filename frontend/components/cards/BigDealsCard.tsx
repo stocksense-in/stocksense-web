@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Alert } from '@/lib/api';
 import { api, fmtCrore } from '@/lib/api';
+import { companyHref } from '@/lib/company';
 
 const day = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 const SHOWN = 6;
@@ -29,7 +30,7 @@ export function BigDealsCard() {
       {top.map((a, i) => {
         const bought = (a.value ?? 0) >= 0;
         return (
-          <button key={a.symbol + i} onClick={() => router.push(`/analysis?s=${encodeURIComponent(a.symbol)}&tab=events`)}
+          <button key={a.symbol + i} onClick={() => router.push(companyHref(a.symbol, 'events'))}
             style={{ all: 'unset', cursor: 'pointer', display: 'block', width: '100%', padding: '7px 0', borderBottom: i < top.length - 1 ? '1px solid rgba(201,168,76,0.04)' : 'none' }}
             title={a.text}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>

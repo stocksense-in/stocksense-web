@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { courseOf, nextLesson, PASS, passed, score, lessonQuery, type Lesson, type Progress } from '@/lib/course';
+import { lessonHref } from '@/lib/addresses';
+import { courseOf, nextLesson, PASS, passed, score, type Lesson, type Progress } from '@/lib/course';
 import { pageHref } from '@/lib/nav';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
@@ -69,7 +70,7 @@ export function Quiz({ lesson, progress, onResult }: { lesson: Lesson; progress:
             </p>
             <div className="nx-row cp-result-do">
               {!passed(correct) ? <Button variant="primary" onClick={retry}>Try again</Button>
-                : next ? <ButtonLink variant="primary" href={pageHref('course', lessonQuery(next.id))}>Next: {next.title}</ButtonLink>
+                : next ? <ButtonLink variant="primary" href={lessonHref(next.id)}>Next: {next.title}</ButtonLink>
                 : <ButtonLink variant="primary" href={pageHref('course')}>See what to do next</ButtonLink>}
             </div>
           </div>
