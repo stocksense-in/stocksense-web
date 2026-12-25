@@ -106,3 +106,14 @@ def test_the_api_gives_the_figures_with_the_shares_alike():
         assert client.get("/stocks/BIG").json()["available"]["trading"] is True
     with TestClient(create_app(market=MarketData(rows=[{"symbol": "BIG", "name": "Big Ltd", "sector": "it"}]), trading=lambda: None)) as client:
         assert client.get("/stocks/BIG").json()["available"]["trading"] is False
+
+
+def test_moves_stop_at_a_fall_nothing_explains():
+    fell = np.where(DAYS >= "2022-03-10", 66.0, 100.0)  # DTIL, Aug 2021: a third gone in a day, too small for the 60% rule
+    close, traded = _frame(DTIL=fell), _frame(DTIL=1e6)
+    market = pd.Series(100.0, index=DAYS)
+    first = {"DTIL": DAYS[0]}
+    plain = trading.build(_rows(close, traded), market, first, since=date(2020, 1, 1))["companies"]["DTIL"]
+    known = trading.build(_rows(close, traded), market, first, since=date(2020, 1, 1), known={"DTIL": [pd.Timestamp("2022-03-10")]})["companies"]["DTIL"]
+    assert plain["moves"]["1y"]["pct"] == -34.0 and plain["fall"]["pct"] == -34.0
+    assert known["moves"]["1y"] is None and known["moves"]["1m"]["pct"] == 0 and known["fall"] is None

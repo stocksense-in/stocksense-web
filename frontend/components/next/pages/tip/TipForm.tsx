@@ -2,6 +2,7 @@
 // The tip itself: which share, where it came from, what it promised and what it asked for. Nothing here is saved.
 import { useId, type ReactNode } from 'react';
 import { api, type StockOut } from '@/lib/api';
+import { wasText } from '@/lib/oldSymbol';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { ASKS, CLAIMS, PERIODS, SOURCES, type Tip } from '@/lib/tipCheck';
 import { Chip } from '../../ui/Badge';
@@ -24,7 +25,7 @@ export function TipForm({ symbol, got, tip, onTip, onPick, read, folded }: { /**
         {symbol ? <Chosen symbol={symbol} got={got} onChange={() => onPick(null)} /> : (
           <div className="tp-find">
             <Picker<StockOut> label="Which share?" placeholder="Name or symbol, such as Infosys" min={2} load={find} name={s => s.name ?? s.symbol} picked={null} onPick={s => { if (s) onPick(s.symbol); }}
-              row={s => <><span className="nx-clip">{s.name ?? s.symbol}</span><small>{[s.symbol, s.sector_label].filter(Boolean).join(', ')}</small></>} />
+              row={s => <><span className="nx-clip">{s.name ?? s.symbol}</span><small>{[s.symbol, wasText(s.was), s.sector_label].filter(Boolean).join(', ')}</small></>} />
             <Chip pressed={tip.unlisted} onClick={() => set({ unlisted: !tip.unlisted })}>I can’t find it here</Chip>
           </div>
         )}

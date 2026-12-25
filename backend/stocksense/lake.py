@@ -39,7 +39,7 @@ log = get_logger(__name__)
 
 # What holds share, index or commodity prices, or deals made at them. Each has a `date` column.
 PRICE_TABLES = ("eod_prices", "eod_adjusted", "index_prices", "macro_prices", "prices", "fno_prices", "fno_summary", "fno_summary_current",
-                "deals", "insider_trades")
+                "deals", "insider_trades", "price_breaks")
 PARTITION = "date"  # hive-style partition key: clean/<dataset>/date=YYYY-MM-DD/
 TABLE_FILE = "data.parquet"  # an unpartitioned table: clean/<dataset>/data.parquet
 CATALOG_FILE = "catalog.duckdb"

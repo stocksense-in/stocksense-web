@@ -3,13 +3,13 @@
 // moves as the date nears. Every figure and sentence comes from lib/goalTrack.ts.
 import { useMemo, useState, type CSSProperties } from 'react';
 import { moveOut, putRight, saleCost } from '@/lib/goalMix';
-import { badMeans, BAD_LONGEST, categories, INFLATION, PLANNER, updateGoal, type GoalsState, type Mix, type Risk } from '@/lib/goals';
+import { badMeans, BAD_LONGEST, INFLATION, PLANNER, updateGoal, type GoalsState, type Mix, type Risk } from '@/lib/goals';
 import {
   addMonths, changedElsewhere, course, daysBetween, EARLY_DAYS, enough, fall, glide, headline, held, inTodaysMoney, lastStep, latest, leads, lookDue, monthsBetween, nextLook, options, path, plannedPut, reasons, RECENT_DAYS,
   STALE_DAYS, staleFor, sureness, timeLeft, today, verdict, type Glide,
 } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
-import { apportion, type Asset } from '@/lib/invest';
+import { apportion } from '@/lib/invest';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { RULES as TAX, yearOf } from '@/lib/tax';
 import { Button, IconButton } from '../../ui/Button';
@@ -20,8 +20,8 @@ import { Table } from '../../ui/Table';
 import { InfoTip } from '../../ui/Tooltip';
 import { Segmented } from '../../ui/Tabs';
 import { toast } from '../../ui/Toast';
-import { FundSheet } from '../plan/FundSheet';
-import { ASSET, focusOn, kindName, percent, rupees, SmallParts, SplitList, yearsText, type Part } from '../plan/parts';
+import { GoalSplit } from '../plan/GoalSplit';
+import { ASSET, focusOn, percent, rupees, yearsText } from '../plan/parts';
 import { AfterFall, LastYear, MovingOut, PuttingRight, type Moving, type SharesNow } from './Care';
 import { about, ChangeSheet, monthOf, nice, range, UpdateSheet, withUpdate, type Change, type Followed } from './FollowSheets';
 import { Spending } from './Spending';
@@ -64,7 +64,6 @@ export function Following({ goal: g, risk, spare, state, current, update }: { go
   const [panel, setPanel] = useState<'update' | 'change' | 'look' | null>(null);
   const [change, setChange] = useState<Change>({});
   const [thenLook, setThenLook] = useState(false);
-  const [asset, setAsset] = useState<Asset | null>(null);
   const t = g.track, now = today();
   const own = useOwned(panel === 'update' || t.holds.length > 0);
   const c = course(t, g.kind, now, PLANNER);
@@ -140,7 +139,7 @@ export function Following({ goal: g, risk, spare, state, current, update }: { go
         : ways ? <section><h3>{over ? 'What can still change' : 'What would close the gap'}</h3><Ways ways={ways} sip={t.sip} over={over} onUse={openChange} /></section> : null}
 
       <Chart g={g} now={now} />
-      <MixAhead g={g} now={now} m={mix} value={c?.value ?? t.lump} actual={actual} fixing={look.move !== null || look.right !== null} unpriced={t.holds.length > 0 && own.failed} onOpen={setAsset} />
+      <MixAhead g={g} now={now} m={mix} value={c?.value ?? t.lump} actual={actual} fixing={look.move !== null || look.right !== null} unpriced={t.holds.length > 0 && own.failed} onUse={() => put(updateGoal(current(), g.id, { split: 2 }), 'Using the newer split')} />
       {g.kind === 'retirement' ? <Spending sum={Math.round(inTodaysMoney(t.cost, t.by, now, PLANNER) / 1000) * 1000} risk={t.risk} /> : null}
 
       {t.updates.length ? (
@@ -165,7 +164,6 @@ export function Following({ goal: g, risk, spare, state, current, update }: { go
       {panel === 'change' ? <ChangeSheet goal={g} risk={risk} change={change} onClose={() => setPanel(null)} onSave={next => { const s = current(); put({ ...s, goals: s.goals.map(x => (x.id === g.id ? { ...next, name: x.name } : x)) }, 'Following the changed plan'); }} /> : null}
       {panel === 'look' ? <YearlyLook goal={g} now={now} needs={ways?.sip ?? null} spare={spare} mix={mixSays} onClose={() => setPanel(null)}
         onSave={(next, changed) => { const s = current(); put({ ...s, goals: s.goals.map(x => (x.id === g.id ? { ...next, name: x.name } : x)) }, changed ? 'Following the changed plan' : 'Looked at for this year'); }} /> : null}
-      <Funds g={g} now={now} asset={asset} onClose={() => setAsset(null)} />
     </div>
   );
 }
@@ -225,15 +223,11 @@ const Bar = ({ label, mix }: { label: string; mix: Mix }) => (
   <li><span>{label}</span><div className="pl-bar" aria-hidden="true">{PARTS.map(a => (mix[a] > 0 ? <i key={a} style={{ flexGrow: mix[a], background: ASSET[a].color } as CSSProperties} /> : null))}</div><small>{mixText(mix)}</small></li>
 );
 
-function MixAhead({ g, now, m, value, actual, fixing, unpriced, onOpen }: { g: Followed; now: string; m: Glide; value: number; fixing: boolean; actual: Mix | null; unpriced: boolean; onOpen: (a: Asset) => void }) {
+function MixAhead({ g, now, m, value, actual, fixing, unpriced, onUse }: { g: Followed; now: string; m: Glide; value: number; fixing: boolean; actual: Mix | null; unpriced: boolean; onUse: () => void }) {
   const late = useLate();
   const t = g.track;
   if (now >= t.by) return null;
   const moves = m.next ? (m.now.equity - m.next.mix.equity) * value : 0;
-  const cats = categories(m.years, t.risk, g.kind);
-  const assets = PARTS.filter(a => m.now[a] > 0);
-  const amounts = apportion(assets.map(a => m.now[a]), t.sip, 100), pcts = apportion(assets.map(a => m.now[a]), 100);
-  const parts: Part[] = assets.map((a, i) => ({ asset: a, amount: amounts[i], pct: pcts[i], sub: cats[a].map(c => kindName(c.name)).join(', ') })).filter(p => p.amount > 0);
   return (
     <>
       <section>
@@ -249,13 +243,7 @@ function MixAhead({ g, now, m, value, actual, fixing, unpriced, onOpen }: { g: F
         ) : g.kind === 'emergency' ? <p>An emergency fund has to be there on a bad day, so none of it is ever in shares.</p>
           : <p>The plan now keeps all of this out of shares: a fall this close to the date might not be made up in time.{fixing || actual ? '' : ' If some of yours is still there, enter how much with your next update, and we’ll show how to move it.'}</p>}
       </section>
-      {parts.length ? <section><h3>{fixing && m.now.equity > 0 ? `The plan’s split of ${rupees(t.sip)} a month` : `Where each month’s ${rupees(t.sip)} goes now`}</h3>{fixing && m.now.equity > 0 ? <p className="nx-note">Not for now: until the mix is right, new money goes to one side, as above.</p> : null}<SplitList parts={parts} onOpen={onOpen} /><SmallParts parts={parts} mode="monthly" /></section> : null}
+      {t.sip > 0 ? <section><h3>{fixing && m.now.equity > 0 ? `The plan’s split of ${rupees(t.sip)} a month` : `Where each month’s ${rupees(t.sip)} goes now`}</h3>{fixing && m.now.equity > 0 ? <p className="nx-note">Not for now: until the mix is right, new money goes to one side, as above.</p> : null}<GoalSplit key={g.split} goal={g} amount={t.sip} mode="monthly" years={m.years} risk={t.risk} onUse={onUse} /></section> : null}
     </>
   );
-}
-
-function Funds({ g, now, asset, onClose }: { g: Followed; now: string; asset: Asset | null; onClose: () => void }) {
-  const t = g.track, m = glide(t, g.kind, now, PLANNER), cats = categories(m.years, t.risk, g.kind);
-  const amount = asset && asset in cats ? apportion(PARTS.map(a => m.now[a]), t.sip, 100)[PARTS.indexOf(asset as typeof PARTS[number])] : 0;
-  return <FundSheet shared={amount > 0 ? { amount, mode: 'monthly' } : undefined} open={asset !== null} onClose={onClose} title={asset ? ASSET[asset].name : ''} parts={asset && asset in cats ? cats[asset as keyof typeof cats].map(c => ({ kind: c.name, why: c.why })) : []} />;
 }

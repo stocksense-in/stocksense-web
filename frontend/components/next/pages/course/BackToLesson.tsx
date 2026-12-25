@@ -7,7 +7,9 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import '../course.css';
 
-const LessonBar = dynamic(() => import('./LessonBar').then(m => m.LessonBar), { loading: () => <div className="cp-return" /> });
+/** Lessons call this ahead of time. It has to be this very import: another one gets a file of its own when the site is built. */
+export const loadLessonBar = () => import('./LessonBar');
+const LessonBar = dynamic(() => loadLessonBar().then(m => m.LessonBar), { loading: () => <div className="cp-return" /> });
 
 function Bar() {
   const params = useSearchParams();

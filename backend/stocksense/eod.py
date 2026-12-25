@@ -16,6 +16,7 @@ Reference tables (clean/, built by `python -m stocksense ingest-corporate-action
     symbol_map           (traded symbol, valid_from, until) → current symbol, renames resolved
     price_adjustments    one row per share-count change: multiplier used and how it was checked
     adjustment_factors   (symbol, valid_from, valid_to, factor) ranges the view joins on
+    price_breaks         days a price moved further than its band lets it with nothing on record that explains it
 
 How a multiplier is checked: against the price jump the market actually shows,
 (last close before the ex-date) / (open on the ex-date). The bhavcopy's prev_close
@@ -35,11 +36,13 @@ import pandas as pd
 from .lake import Lake
 from .log import get_logger
 from .sources.nse_corporate import rights_terms as nc_rights_terms
+from .sources.nse_corporate import split_ratio
 
 log = get_logger(__name__)
 
 SHARE_KINDS = ("split", "bonus", "bonus_split", "consolidation")
-EQUITY_SERIES = ("EQ", "BE", "BZ", "SM", "ST")
+SME_SERIES = ("SM", "ST", "SZ")
+EQUITY_SERIES = ("EQ", "BE", "BZ", *SME_SERIES)
 BEGINNING = date(1900, 1, 1)
 FOREVER = date(9999, 12, 31)
 AGREE_WITHIN = 0.10  # parsed ratio vs the overnight price jump (which includes a normal day's move)
@@ -51,6 +54,8 @@ INFER_MIN_PRICE = 10  # below ₹10, one 5-paise tick can look like a split
 STALE_OPEN = 0.25  # a first trade this far from the same day's close was not at the new price
 UNITS_WITHIN = 0.25  # fund units fall by a round number, give or take a first day of thin trading
 MAX_RENAME_CHAIN = 20
+BAND = (0.79, 1.25)  # a close beyond this, beside the last one, is well outside NSE's 20% price band
+BREAK_MIN_PRICE = 5  # below ₹5, one 5-paise tick is 1% or more and the band is rounded
 
 
 # ── symbols ─────────────────────────────────────────────────────────────────
@@ -100,7 +105,8 @@ def map_symbols(symbols: pd.Series, days: pd.Series, symbol_map: pd.DataFrame) -
 
 # ── adjustments ─────────────────────────────────────────────────────────────
 
-_DEMERGER = r"(?i)demerg|scheme of arrangement"
+# As NSE types them: "Composite Scheme Of Amalgamation And Arrangement" (SABTN, 2016), "Sheme Of Arrangement" (STLTECH, 2016).
+_DEMERGER = r"(?i)demerg|sc?heme of (?:amalgamation (?:and|&) )?arrangement"
 
 
 def _normalise_subject(subject: str) -> str:
@@ -115,7 +121,7 @@ def share_actions(actions: pd.DataFrame) -> pd.DataFrame:
     listed together with a dividend counts too (WEIZMANIND, Dec 2010).
     """
     demerger = ~actions["kind"].isin(SHARE_KINDS) & actions["subject"].str.contains(_DEMERGER, regex=True)
-    df = actions[(actions["kind"].isin(SHARE_KINDS) | demerger) & (actions["series"] == "EQ")].copy()
+    df = actions[(actions["kind"].isin(SHARE_KINDS) | demerger) & actions["series"].isin(EQUITY_SERIES)].copy()
     if df.empty:
         return pd.DataFrame(columns=["symbol", "ex_date", "parsed", "subject", "price_only"])
     df["_norm"] = df["subject"].map(_normalise_subject)
@@ -170,7 +176,8 @@ def choose_multipliers(acts: pd.DataFrame) -> pd.DataFrame:
       parsed    — no prices around the ex-date; parsed ratio used unchecked
       no_jump   — parsed, but the price didn't move that way: not applied (applying it
                   would create a fake crash; usually a cancelled or re-dated action)
-      demerger  — a demerger with a big overnight drop: the drop is used (price only)
+      demerger  — a demerger with a big overnight drop: the drop is used (price only). With a bonus the
+                  same day (AHLEAST, Oct 2022: 1:2, and the price halved), only the bonus changes the share count
       skipped   — nothing to apply
     """
     acts = acts.copy()
@@ -187,7 +194,7 @@ def choose_multipliers(acts: pd.DataFrame) -> pd.DataFrame:
     # "Demerger" says the price will step down, so a modest drop counts (RELIANCE / Jio
     # Financial, Jul 2023: ~10%). A vaguer "Scheme of Arrangement" is often a merger with
     # no price effect, so it needs a big drop.
-    named = acts["subject"].str.contains(r"(?i)demerg", regex=True) if "subject" in acts else False
+    named = acts["subject"].str.contains(r"(?i)demerg", regex=True) if "subject" in acts else pd.Series(False, index=acts.index)
     demerger_drop = observed.notna() & observed.between(0.02, 60) & (
         (named & (observed > 1 + DEMERGER_MIN_DROP)) | (observed > 1 + CLEAR_JUMP))
     acts["status"] = np.select(
@@ -202,7 +209,23 @@ def choose_multipliers(acts: pd.DataFrame) -> pd.DataFrame:
         [parsed, observed],
         default=np.nan,
     )
+    both_kinds = ~demerger & named & parsed.notna() & (observed > parsed * (1 + DEMERGER_MIN_DROP))
+    acts["shares"] = parsed.where(both_kinds)  # what the share count changes by, where that isn't the multiplier
+    acts.loc[both_kinds, "status"] = "demerger"
+    acts.loc[both_kinds, "multiplier"] = observed[both_kinds]
     return acts
+
+
+def face_values_then(rows: pd.DataFrame, actions: pd.DataFrame) -> pd.Series:
+    """
+    NSE's list gives every row today's face value. NARMADA's rights of Sep 2024 were at ₹15 (10 + 5); the shares were
+    split since, and the list says 5. So each face value is taken back through the splits that came after the row.
+    Both tables hold today's symbol.
+    """
+    splits = actions[actions["kind"].isin(("split", "bonus_split"))].drop_duplicates(["symbol", "ex_date"])
+    by = {s: list(zip(g["ex_date"], g["subject"].map(split_ratio))) for s, g in splits.groupby("symbol")}
+    return pd.Series([r.face_value * float(np.prod([k for d, k in by.get(r.symbol, []) if d > r.ex_date]))
+                      for r in rows.itertuples(index=False)], index=rows.index, dtype="float64")
 
 
 def rights_adjustments(actions: pd.DataFrame, prices: pd.DataFrame) -> pd.DataFrame:
@@ -212,6 +235,8 @@ def rights_adjustments(actions: pd.DataFrame, prices: pd.DataFrame) -> pd.DataFr
     the last close before the ex-date and TERP = (held·P + new·issue price) / (held + new),
     issue price = face value + premium. Price only (`price_only`). `actions` holds
     rights rows with today's symbol; `prices` date, symbol, close.
+    `face_value` must be the one of that day (`face_values_then`). Where the feed doesn't give
+    the premium, nothing is adjusted: the fall that day stays, and it is marked if it is too big to be one.
     """
     cols = ["symbol", "traded_symbol", "ex_date", "parsed", "observed", "subject", "price_only", "status", "multiplier"]
     rows = []
@@ -219,7 +244,7 @@ def rights_adjustments(actions: pd.DataFrame, prices: pd.DataFrame) -> pd.DataFr
     for a in actions.itertuples(index=False):
         terms = nc_rights_terms(a.subject)
         g = by_symbol.get(a.symbol)
-        if terms is None or g is None or pd.isna(a.face_value):
+        if terms is None or terms[2] is None or g is None or pd.isna(a.face_value):
             continue
         before = g[g["date"] < pd.Timestamp(a.ex_date)]
         if before.empty or (pd.Timestamp(a.ex_date) - before["date"].iloc[-1]).days > 10:
@@ -300,15 +325,71 @@ def factor_ranges(adjustments: pd.DataFrame) -> pd.DataFrame:
     used = adjustments.dropna(subset=["multiplier"]).sort_values(["symbol", "ex_date"])
     if "price_only" not in used:
         used = used.assign(price_only=False)
+    counts = used["multiplier"] if "shares" not in used else used["shares"].fillna(used["multiplier"])
+    used = used.assign(_shares=counts.where(~used["price_only"].astype(bool), 1.0))
     for symbol, g in used.groupby("symbol", sort=False):
         ex_dates = list(g["ex_date"])
         mults = list(g["multiplier"])
-        shares = [1.0 if p else m for m, p in zip(mults, g["price_only"])]
+        shares = list(g["_shares"])
         start = BEGINNING
         for i, ex in enumerate(ex_dates):
             rows.append((symbol, start, ex, float(np.prod(mults[i:])), float(np.prod(shares[i:]))))
             start = ex
     return pd.DataFrame(rows, columns=["symbol", "valid_from", "valid_to", "factor", "volume_factor"])
+
+
+def unexplained(rows: pd.DataFrame, futures: pd.DataFrame, dividends: pd.DataFrame) -> pd.DataFrame:
+    """
+    Days on which a share's adjusted price moved further than its price band lets it, with nothing on record that says
+    why: a split or bonus nobody listed, a demerger, or a price found by auction after a halt. The history before such
+    a day can't be compared with the one after it, so readers stop there (trading.py, charts.py).
+
+    A share on the SME board can't close more than 20% from its last close, however long ago that was. The main board has
+    the same band, except for shares with futures, so those are left out while they have them, and so are gaps
+    of over 5 days. Large dividends are added back (AURUM, Dec 2020: 974 of its 986 rupees).
+
+    `rows`: symbol, date, series, close, close_traded, one a day in date order; `futures`: symbol, first, last;
+    `dividends`: symbol, date, dividend. Symbols are today's.
+    """
+    cols = ["symbol", "date", "last_day", "last_close", "close", "ratio"]
+    g = rows.groupby("symbol", sort=False)
+    d = rows.assign(last_day=g["date"].shift(), was=g["close"].shift(), last_close=g["close_traded"].shift(), before=g["series"].shift())
+    d = d[(d["last_close"] >= BREAK_MIN_PRICE) & ~(d["close"] / d["was"]).between(*BAND)]
+    d = d.merge(dividends.groupby(["symbol", "date"], as_index=False)["dividend"].sum(), on=["symbol", "date"], how="left")
+    ratio = d["close"] / d["was"] + (d["dividend"].fillna(0) / d["last_close"])
+    sme = d["series"].isin(SME_SERIES) & d["before"].isin(SME_SERIES)
+    d = d.assign(ratio=ratio)[~ratio.between(*BAND) & (sme | ((d["date"] - d["last_day"]).dt.days <= 5))]
+    d = d.merge(futures, on="symbol", how="left")
+    free = (d["date"] >= d["first"] - pd.Timedelta(days=5)) & (d["date"] <= d["last"] + pd.Timedelta(days=5))
+    return d.loc[~free, ["symbol", "date", "last_day", "last_close", "close_traded", "ratio"]].set_axis(cols, axis=1).reset_index(drop=True)
+
+
+def find_breaks(lake: Lake) -> pd.DataFrame:
+    """`unexplained`, read from the lake once the adjusted view is up to date."""
+    series = ", ".join(f"'{s}'" for s in EQUITY_SERIES)
+    rows = lake.query(f"""
+        select symbol, date, series, close, close_traded from eod_adjusted
+        where series in ({series}) and close > 0 and (isin is null or isin not like 'INF%') and not regexp_matches(traded_symbol, '-RE[0-9]*$')
+        qualify row_number() over (partition by symbol, date order by volume desc nulls last) = 1 order by symbol, date""")
+    rows["date"] = pd.to_datetime(rows["date"])
+    futures = pd.DataFrame(columns=["symbol", "first", "last"])
+    if "fno_prices" in lake.datasets():
+        futures = lake.query("""select coalesce(m.current_symbol, f.symbol) as symbol, min(f.date) as first, max(f.date) as last from fno_prices f
+            left join symbol_map m on m.traded_symbol = f.symbol and f.date >= m.valid_from and f.date < m.until group by 1""")
+    paid = lake.query("""select coalesce(m.current_symbol, a.symbol) as symbol, a.ex_date as date, a.dividend from corporate_actions a
+        left join symbol_map m on m.traded_symbol = a.symbol and a.ex_date >= m.valid_from and a.ex_date < m.until where a.dividend > 0""")
+    for frame, names in ((futures, ("first", "last")), (paid, ("date",))):
+        for name in names:
+            frame[name] = pd.to_datetime(frame[name])
+    return unexplained(rows, futures, paid)
+
+
+def breaks_by_share(lake: Lake) -> dict[str, list[pd.Timestamp]]:
+    """symbol → the days its history starts again (clean/price_breaks); empty before the table is first built."""
+    if "price_breaks" not in lake.datasets():
+        return {}
+    rows = lake.query("select symbol, date from price_breaks order by symbol, date")
+    return {s: list(pd.to_datetime(g["date"])) for s, g in rows.groupby("symbol")}
 
 
 ADJUSTED_VIEW = """
@@ -352,9 +433,11 @@ def build_adjustments(lake: Lake, actions: pd.DataFrame, changes: pd.DataFrame) 
     # while it still traded under the old one on the ex-date (MINDAIND → UNOMINDA).
     acts["traded_symbol"] = acts["symbol"]
     acts["symbol"] = map_symbols(acts["symbol"], acts["ex_date"], symbol_map)
-    rights = actions[(actions["kind"] == "rights") & (actions["series"] == "EQ")].copy()
+    rights = actions[(actions["kind"] == "rights") & actions["series"].isin(EQUITY_SERIES)].copy()
     rights["traded_symbol"] = rights["symbol"]
     rights["symbol"] = map_symbols(rights["symbol"], rights["ex_date"], symbol_map)
+    listed = actions[actions["series"].isin(EQUITY_SERIES)]
+    rights["face_value"] = face_values_then(rights, listed.assign(symbol=map_symbols(listed["symbol"], listed["ex_date"], symbol_map)))
     current = set(acts["symbol"]) | set(rights["symbol"])
     old_names = symbol_map.loc[symbol_map["current_symbol"].isin(current), "traded_symbol"]
     wanted = sorted(current | set(acts["traded_symbol"]) | set(rights["traded_symbol"]) | set(old_names))
@@ -419,6 +502,10 @@ def build_adjustments(lake: Lake, actions: pd.DataFrame, changes: pd.DataFrame) 
     lake.write_table(factors, "adjustment_factors", refresh=False)
     lake.refresh_catalog()
     create_view(lake)
+    if "corporate_actions" in lake.datasets() and "eod_prices" in lake.datasets():
+        breaks = find_breaks(lake)
+        lake.write_table(breaks, "price_breaks")
+        log.info(f"Moves beyond the price band with nothing on record: {len(breaks)} in {breaks['symbol'].nunique()} shares")
     counts = acts["status"].value_counts().to_dict()
     log.info(f"Adjustments: {len(acts)} share-count actions → {counts}; {len(symbol_map)} symbol mappings")
     return acts

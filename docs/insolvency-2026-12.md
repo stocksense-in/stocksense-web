@@ -1,4 +1,4 @@
-# Which companies are in insolvency, and how we know (22 December 2026)
+# Which companies are in insolvency, and how we know (22 December 2026, letters read since 26 December)
 
 In insolvency a tribunal takes a company away from its board and gives it to a manager until lenders agree a rescue plan or
 it is closed down. A beginner must see that before a price or a score. `stocksense/insolvency.py` reads it from the
@@ -25,7 +25,48 @@ ended, asked for, about someone else, or nothing but the category. They are foll
 
 "Stop" and "caution" are marked on lists and kept out of anything that suggests companies. "Stop" also has no score.
 
-## Read by hand
+## The letter comes before NSE's short line (26 December)
+
+Hundreds of these filings say nothing in NSE's line but the category's name. The letter behind each says whose case it is. `python -m stocksense
+ingest-insolvency-letters` keeps the text of every such letter of the last three years (2,651 so far: 70 are scans, 3 can't be read), and
+`insolvency_letters.py` reads the covering letter, not the order stapled behind it. What it says replaces the short line.
+
+- **"In insolvency" needs a letter that names this company as the one in the process,** or that its manager signs, within two years. Without one
+  the page says "we can't tell", as a caution.
+- **Part of a company:** a builder whose case a tribunal limited to some projects is a caution, "Part of this company is in insolvency".
+- **An approved plan** isn't undone by the lenders' last minutes, filed days after it. A plan only the lenders approved isn't one yet.
+- **Someone else's case** no longer counts as a red flag among a company's announcements either.
+- **Read by hand,** because the text couldn't be: GENSOL (a scan: admitted 13 June 2025), CCCL ("the order copy", a withdrawal), Affle (a case against
+  a company it holds shares in), ABHISHEK (liquidation closed, on the 20th page).
+
+Every company marked "stop" on the site was then read, letter by letter, and all 26 are on NSE's own list of companies under insolvency, which the rules
+don't use. What changed on the site, with the filing that decides it:
+
+| Company | Before | Now | Filing |
+|---|---|---|---|
+| ABAN | can't tell | in insolvency | 2 Dec 2026, signed by its resolution professional |
+| AGSTRA | open case | in insolvency | 21 Dec 2026, 20th lenders' meeting |
+| ANKITMETAL | old case | in insolvency | 21 Jan 2026, 34th lenders' meeting, "currently undergoing" |
+| ANSALAPI | in insolvency | part of it is | 12 Jan and 7 Dec 2026, limited to its Lucknow and Rajasthan projects |
+| GAYAPROJ | old case | ended | 12 Sep 2025, withdrawn under section 12A |
+| VISACHROME | old case | ended | 26 Sep 2025 |
+| AHLWEST | old case | nothing | 9 Jan 2024, the appeal tribunal closed it |
+| CCCL | old case | nothing | 9 Jan 2024, withdrawn |
+| AKSHOPTFBR | can't tell | on hold | 30 Jun 2026, the manager may take no further steps |
+| HITECHGEAR | can't tell | on hold | 13 Oct 2026 |
+| RPOWER | can't tell | asked for | 29 Apr 2026, US Exim Bank's application |
+| MADHUCON | nothing | asked for | 22 Feb 2025 |
+| NIBL | nothing | ended | 21 Mar 2025, the application was withdrawn |
+| SEYAIND | nothing | old case | 15 Nov 2023, admitted; nothing since |
+| SVPGLOB | can't tell | nothing | 4 Sep 2026, its subsidiary's case |
+
+On the site: "stop" 24 to 26, "caution" 7 and 7, notes 23 to 21. In the whole file: 41 to 43, 16 to 24, 92 to 83.
+
+**Still uncertain.** DPSCLTD stays "in insolvency", but the Supreme Court ordered status quo on 18 December 2026. GOLDENTOBC, ORTEL, LAKPRE and SANWARIA have
+old cases with no end filed. RELINFRA and VHLTD are on NSE's list, but nothing they filed here speaks of a case of their own, so they have no mark.
+The rules for letters were written while reading these same companies, so new ones may surprise them.
+
+## The short lines, read by hand (22 December)
 
 I read the filings' short texts of all 86 (first, deciding and last ones), then compared. The rules were adjusted on these same
 companies, so this shows that they fit, not how they would do on new ones. The attachments were not opened: the lake has only
@@ -48,6 +89,8 @@ their links.
   filed results and new orders normally since, but its September 2025 filings don't say in words what happened.
 
 The site now has 24 companies marked in insolvency and 7 with an open case or a plan.
+
+The section above has replaced the cases this list left open, and these counts.
 
 ## Filed elsewhere, or long ago
 

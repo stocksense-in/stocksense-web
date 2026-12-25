@@ -9,7 +9,10 @@ import { parseTime } from './market';
 import type { Directory } from './bringIn';
 import type { Watch } from './extraWatch';
 import type { InsolvencyCase } from './insolvency';
+import type { Became, Was } from './oldSymbol';
 import type { ShareAction } from './paper';
+import type { MetricKey } from './types';
+import { KEPT_DATA } from './offline';
 import { HEADER as PRICES_AS_OF } from './pricesAsOf';
 import { heard, howToAsk, otherDay } from './pricesAsOfStore';
 
@@ -42,6 +45,7 @@ export interface StockOut {
   stale: boolean;
   insolvency?: InsolvencyCase | null; // only for companies with a case of their own to mention
   watch?: Watch | null; // NSE's extra-watch lists; missing when we don't know
+  was?: Was | null; // only from search: the earlier symbol searched for, which led here
 }
 
 export interface PeerStanding {
@@ -92,6 +96,8 @@ export interface ScoreDetail {
 }
 
 export interface StockDetail {
+  /** Only for a symbol that no longer trades and whose end our data explains. Missing from an older API. */
+  became?: Became | null;
   stock: StockOut;
   score: ScoreDetail;
   pe_note?: string | null; // where the P/E comes from, or why there is none
@@ -403,7 +409,7 @@ export interface Dividends {
 
 /** Splits, bonuses and dividends by ex-date, for each company asked for. */
 /** GET /stocks/names: every covered company as [symbol, name], the largest first; earlier symbols; and [symbol, name] on the SME board. */
-export interface ShareNames { names: [string, string][]; was: Record<string, string>; sme: [string, string | null][] }
+export interface ShareNames { names: [string, string][]; was: Record<string, string>; sme: [string, string | null][]; /** Companies that split up or merged. Missing from an older API. */ old?: Became[] }
 export interface ShareActions { as_of: string; since: string; symbols: Record<string, ShareAction[]> }
 
 export interface History {
@@ -413,6 +419,8 @@ export interface History {
   /** Dividends of 3% of the price or more, which look like a fall, and the change over the period with them counted. */
   dividends?: { t: number; ex_date: string; per_share: number; pct: number }[];
   with_dividends_pct?: number | null;
+  /** The chart starts here, not earlier: a move that day beyond NSE's limit, which nothing on record explains. */
+  starts?: string | null;
 }
 
 /** What /health says of the data being served: counts of companies, and the day each data file runs to. */
@@ -560,6 +568,19 @@ export interface LearnMetric {
 
 export interface LearnMetrics { sector: string; sector_label: string; market_note: string | null; stages: Record<string, string>; metrics: LearnMetric[] }
 
+/** GET /learn/metrics/{metric}: what is usual for one metric, in the whole market and in each kind of business. */
+export interface Spread { companies: number; p25: number; median: number; p75: number }
+export interface SectorSpread extends Spread { sector: string; label: string }
+export interface UsualMetric {
+  metric: string;
+  period: string | null; // the day the accounts behind most of the figures run to
+  read_on: string | null;
+  everyone: (Spread & { p10: number; p90: number }) | null;
+  from_filings: number; // of the figures in `everyone`; the rest are Yahoo Finance's
+  below_zero: number; // for P/E: companies without one because of a loss
+  groups: SectorSpread[];
+}
+
 export interface ScreenPage {
   total: number;
   page: number;
@@ -596,9 +617,11 @@ const get = sharing(async (path, signal) => {
   signal.addEventListener('abort', stop, { once: true });
   try {
     const ask = (cache: RequestCache) => fetch(`${API_URL}${path}`, { cache, signal: ctl.signal, headers: { Accept: 'application/json' } });
-    // An error page from something in between says nothing about prices.
-    const says = (r: Response) => r.ok || r.headers.has(PRICES_AS_OF);
-    let res = await ask(howToAsk());
+    // An error page from something in between says nothing about prices. Nor does an answer kept for use without a
+    // connection (lib/offline.ts): it holds no current price, and would put the day it was kept on newer ones.
+    const says = (r: Response) => !KEPT_DATA.includes(path) && (r.ok || r.headers.has(PRICES_AS_OF));
+    // Answers may be reused for a while (the API says how long), but not to hide that there is no connection now.
+    let res = await ask(navigator.onLine === false ? 'no-cache' : howToAsk());
     if (says(res) && otherDay(res.headers.get(PRICES_AS_OF))) res = await ask('reload'); // the browser's copy may be from another day
     if (says(res)) heard(res.headers.get(PRICES_AS_OF)); // before the figures themselves are shown
     return res.ok ? await res.json() : null;
@@ -618,6 +641,7 @@ export const api = {
   economy: (signal?: AbortSignal) => get<Economy>('/economy', signal),
   news: (q: { topic?: string; sector?: string; limit?: number } = {}, signal?: AbortSignal) => get<NewsEvent[]>(`/news${qs(q)}`, signal),
   learn: (sector = 'general', signal?: AbortSignal) => get<LearnMetrics>(`/learn/metrics?sector=${encodeURIComponent(sector)}`, signal),
+  usualMetric: (metric: MetricKey, signal?: AbortSignal) => get<UsualMetric>(`/learn/metrics/${metric}`, signal),
   sipHistory: (signal?: AbortSignal) => get<SipHistory>('/learn/sip-history', signal),
   crashes: (signal?: AbortSignal) => get<CrashReplay>('/learn/crashes', signal),
   prospectusRules: (signal?: AbortSignal) => get<ScanRule[]>('/prospectus/rules', signal),

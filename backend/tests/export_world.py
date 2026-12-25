@@ -120,7 +120,8 @@ def figures() -> dict:
         "earnings": financials.build_earnings(df, capital[capital["kind"] != "rights"], patterns),
         "counts": share_count.export(df, patterns, capital, notices(), {"DELTA": date(2026, 10, 5)}),
         "dividends": dividends.build(acts, TODAY),
-        "trading": trading.build(px, market, {s: g["date"].min() for s, g in px.groupby("symbol")}, since=date(2018, 6, 1)),
+        "trading": trading.build(px, market, {s: g["date"].min() for s, g in px.groupby("symbol")}, since=date(2018, 6, 1),
+                                 known={"ACME": [pd.Timestamp("2022-03-15")], "CROWN": [pd.Timestamp("2025-06-10")]}),
         "events": events.announcements(notices(), TODAY),
     }
     return json.loads(json.dumps(doc, default=str, ensure_ascii=False), parse_constant=lambda _: None)

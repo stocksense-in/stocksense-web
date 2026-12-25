@@ -5,7 +5,7 @@ then the split/bonus adjustment tables and the `eod_adjusted` view (stocksense/e
     python -m stocksense ingest-corporate-actions
     python -m stocksense check-eod            # data checks on the price history
 
-Raw copies: raw/nse_corporate_actions/<today>/actions.json and symbolchange.csv.
+Raw copies: raw/nse_corporate_actions/<today>/actions.json, actions_sme.json and symbolchange.csv.
 Run it after `ingest-bhavcopy` (the adjustment checks read the prices) and again
 every day: a split or bonus must be known before its ex-date to be adjusted out of that
 day's charts and alerts (the engine runs it daily).
@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import json
 from datetime import date
+
+import pandas as pd
 
 from .. import eod
 from ..lake import Lake
@@ -33,13 +35,18 @@ def run(lake: Lake | None = None, today: date | None = None) -> None:
     today = today or date.today()
     folder = lake.raw_dir(SOURCE, today)
 
-    rows = nse_corporate.fetch_actions(START, date(today.year + 1, 12, 31))  # ex-dates announced ahead too
-    actions = nse_corporate.actions_frame(rows)
+    until = date(today.year + 1, 12, 31)  # ex-dates announced ahead too
+    rows = {board: nse_corporate.fetch_actions(START, until, board=board) for board in nse_corporate.BOARDS}
+    boards = {board: nse_corporate.actions_frame(r) for board, r in rows.items()}
     if "corporate_actions" in lake.datasets():
-        held = int(lake.query("select count(*) n from corporate_actions")["n"][0])
-        if len(actions) < KEEP_SHARE * held:
-            raise ValueError(f"NSE returned {len(actions)} corporate actions against {held} held; keeping what we have")
-    (folder / "actions.json").write_text(json.dumps(rows), encoding="utf-8")
+        sme = lake.query("select series in ('SM', 'ST', 'SZ') as sme, count(*) n from corporate_actions group by 1").set_index("sme")["n"]
+        for board, new in boards.items():  # each on its own: an empty SME list would drown in the other's 35,000 rows
+            held = int(sme.get(board == "sme", 0))
+            if len(new) < KEEP_SHARE * held:
+                raise ValueError(f"NSE returned {len(new)} corporate actions ({board}) against {held} held; keeping what we have")
+    actions = nse_corporate.add_filed(pd.concat(boards.values(), ignore_index=True)).sort_values(["ex_date", "symbol"]).reset_index(drop=True)
+    for board, name in (("equities", "actions.json"), ("sme", "actions_sme.json")):
+        (folder / name).write_text(json.dumps(rows[board]), encoding="utf-8")
     changes_csv = nse_corporate.fetch_symbol_changes()
     (folder / "symbolchange.csv").write_bytes(changes_csv)
 

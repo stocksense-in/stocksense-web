@@ -6,8 +6,8 @@ import type { Plain } from './tipMessage';
 
 export interface Listed { symbol: string; name: string }
 /** `words` are the message's own, `from` is where they begin in it. */
-export interface Named { share: Listed; words: string; from: number; /** The symbol it had before, when that is what was written. */ was: string | null }
-export interface Unclear { words: string; from: number; choices: Listed[]; /** More fit than are shown. */ more: boolean }
+export interface Named { share: Listed; words: string; from: number; /** The symbol it had before, when that is what was written. */ was: string | null; /** It was another company, which merged into this one. */ merged?: true }
+export interface Unclear { words: string; from: number; choices: Listed[]; /** More fit than are shown. */ more: boolean; /** One company that split into these. */ split?: true }
 export interface Shares {
   sure: Named[]; ask: Unclear[];
   /** On NSE's board for small firms, which we don't cover. */ sme: { symbol: string; name: string | null; words: string }[];
@@ -61,14 +61,14 @@ const TOKEN = /[a-z0-9&\u0900-\u097f]+/g;
 const tokens = (s: string) => (flat(s).match(TOKEN) ?? []).filter(w => w !== '&' && w !== 'and');
 const ENDINGS = new Set(['limited', 'ltd', 'corporation', 'corp', 'company', 'co', 'india']);
 
-type Hit = { sure: boolean; symbols: string[]; was?: string };
-export interface Index { by: Map<string, Listed>; rank: Map<string, number>; symbols: Map<string, string>; was: Map<string, string>; full: Map<string, string[]>; starts: Map<string, string[]>; near: Map<string, string[]>; sme: Map<string, { symbol: string; name: string | null }> }
+type Hit = { sure: boolean; symbols: string[]; was?: string; merged?: true; split?: true };
+export interface Index { by: Map<string, Listed>; rank: Map<string, number>; symbols: Map<string, string>; was: Map<string, string>; /** Symbols and names of companies that split up or merged. */ old: Map<string, { what: string; into: string[] }>; full: Map<string, string[]>; starts: Map<string, string[]>; near: Map<string, string[]>; sme: Map<string, { symbol: string; name: string | null }> }
 
 const BIG = 300;      // the largest companies: their names are taken at their word
 const NEARBY = 1200;  // how many companies a misspelling is compared with
 
 export function buildIndex(list: ShareNames): Index {
-  const x: Index = { by: new Map(), rank: new Map(), symbols: new Map(), was: new Map(), full: new Map(), starts: new Map(), near: new Map(), sme: new Map() };
+  const x: Index = { by: new Map(), rank: new Map(), symbols: new Map(), was: new Map(), old: new Map(), full: new Map(), starts: new Map(), near: new Map(), sme: new Map() };
   const push = (m: Map<string, string[]>, k: string, s: string) => { const had = m.get(k); if (!had) m.set(k, [s]); else if (!had.includes(s)) had.push(s); };
   list.names.forEach(([symbol, name], i) => {
     x.by.set(symbol, { symbol, name });
@@ -87,6 +87,13 @@ export function buildIndex(list: ShareNames): Index {
     if (i < NEARBY) for (const w of new Set([joined, parts[0]])) if (w.length >= 5 && /^[a-z]+$/.test(w) && !COMMON.has(w)) push(x.near, w, symbol);
   });
   for (const [old, now] of Object.entries(list.was)) x.was.set(flat(old), now);
+  for (const o of list.old ?? []) {
+    const into = o.into.map(c => c.symbol).filter(s => x.by.has(s)), end = { what: o.what, into };
+    if (!into.length) continue;
+    x.old.set(flat(o.symbol), end);
+    const name = tokens(o.name ?? '').filter(w => w !== 'limited' && w !== 'ltd').join(' ');
+    if (name.includes(' ') && !x.full.has(name)) x.old.set(name, end); // today's company of that name comes first
+  }
   for (const [symbol, name] of list.sme) {
     const one = { symbol, name };
     x.sme.set(flat(symbol), one);
@@ -183,6 +190,8 @@ export function findShares(p: Plain, x: Index): Shares {
       const big = x.rank.get(symbol)! < BIG, brief = phrase.length <= 4;
       if (plainWords ? ctx : ctx || (ws[i].caps && !shouting) || (big && (!brief || ws[i].caps || !/^[a-z]{1,2}$/.test(phrase))) || (!brief && !shouting)) return { sure: true, symbols: [symbol] };
     }
+    const old = x.old.get(phrase);
+    if (old && !plainWords && (phrase.length > 4 || ctx || ws[i].caps)) return { sure: old.into.length === 1, symbols: old.into, was: typed(i, j), ...(old.what === 'merged' ? { merged: true } : { split: true }) };
     const was = x.was.get(phrase);
     if (was && !plainWords && (phrase.length > 4 || ctx || ws[i].caps) && x.by.has(was)) return { sure: true, symbols: [was], was: phrase.toUpperCase() };
     const full = x.full.get(phrase);
@@ -202,8 +211,8 @@ export function findShares(p: Plain, x: Index): Shares {
   const add = (h: Hit, i: number, j: number) => {
     for (let k = i; k < j; k++) taken.add(k);
     const words = typed(i, j), from = p.at[ws[i].from];
-    if (h.sure) { if (!out.sure.some(s => s.share.symbol === h.symbols[0])) out.sure.push({ share: listed(h.symbols[0]), words, from, was: h.was ?? null }); }
-    else if (!out.ask.some(a => a.choices.map(c => c.symbol).join() === h.symbols.slice(0, MOST_CHOICES).join())) out.ask.push({ words, from, choices: h.symbols.slice(0, MOST_CHOICES).map(listed), more: h.symbols.length > MOST_CHOICES });
+    if (h.sure) { if (!out.sure.some(s => s.share.symbol === h.symbols[0])) out.sure.push({ share: listed(h.symbols[0]), words, from, was: h.was ?? null, ...(h.merged && { merged: true }) }); }
+    else if (!out.ask.some(a => a.choices.map(c => c.symbol).join() === h.symbols.slice(0, MOST_CHOICES).join())) out.ask.push({ words, from, choices: h.symbols.slice(0, MOST_CHOICES).map(listed), more: h.symbols.length > MOST_CHOICES, ...(h.split && { split: true }) });
   };
 
   for (let i = 0; i < n; i++) {

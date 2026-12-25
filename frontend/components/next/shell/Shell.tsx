@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useCallback, useState, type ReactNode } from 'react';
 import { PATHS } from '@/lib/nav';
+import { useNoConnection } from '@/lib/offlineStore';
 import { useTheme } from '@/lib/uiStore';
 import type { Page } from '@/lib/types';
 import { BackToLesson } from '../pages/course/BackToLesson';
@@ -25,6 +26,16 @@ function ThemeColor() {
   );
 }
 
+/** Only while the browser says there is no connection. */
+function NoConnection() {
+  if (!useNoConnection()) return null;
+  return (
+    <p className="nx-offline" role="status">
+      No connection. The <Link href={PATHS.course}>lessons</Link>, <Link href={PATHS.crash}>a crash</Link> and <Link href={PATHS.order}>an order</Link> still work. Prices don’t load until you’re back.
+    </p>
+  );
+}
+
 /** The frame around every page of the new interface. */
 export function Shell({ page, children }: { page?: Page; children: ReactNode }) {
   const [search, setSearch] = useState(false);
@@ -37,6 +48,7 @@ export function Shell({ page, children }: { page?: Page; children: ReactNode }) 
       <a href="#content" className="nx-skip">Skip to content</a>
       <Header page={page} onSearch={open} />
       <SubNav page={page} />
+      <NoConnection />
       <BackToLesson key={page} />
       <main id="content" tabIndex={-1} className="nx-main"><LateNotice />{children}</main>
       <footer className="nx-foot">

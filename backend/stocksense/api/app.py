@@ -12,7 +12,7 @@ import json
 import threading
 from contextlib import asynccontextmanager
 from dataclasses import replace
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Literal
 
@@ -27,6 +27,7 @@ from .. import extra_watch as watch_mod
 from .. import insolvency as insolvency_mod
 from .. import holders as own
 from .. import mf as mf_mod
+from .. import old_symbols as old_symbols_mod
 from .. import delayed as late_mod
 from .. import own_data
 from .. import published
@@ -52,6 +53,7 @@ LISTINGS_TTL_SECONDS = 6 * 3600
 CHART_TTL_SECONDS = {"1d": 120, "5d": 600}  # intraday refreshes often; daily ranges hourly
 MAX_UPLOAD_BYTES = 60 * 1024 * 1024  # DRHPs run 10–40 MB
 MAX_CONCURRENT_SCANS = 2  # each keeps a CPU core busy for up to a minute and a half
+OLD_SYMBOL_DAYS = 3 * 365  # a list of holdings can carry a symbol that stopped trading this long ago
 MAX_OUTSIDE_REQUESTS = 8  # charts and company news fetched for a visitor; a slow source must not take every thread
 ANALOGUES_PATH = DATA_DIR / "geo_analogues.json"  # written by `python -m stocksense event-study`
 VALUATION_PATH = DATA_DIR / "valuation_context.json"  # written by `python -m stocksense valuation-context`
@@ -61,6 +63,7 @@ ALERTS_PATH = DATA_DIR / "alerts.json"  # written daily by `python -m stocksense
 CALENDAR_PATH = DATA_DIR / "calendar.json"  # written daily by `python -m stocksense calendar-export`
 HOLDERS_PATH = DATA_DIR / "holders.json"  # written by `python -m stocksense holders-export`
 DIVIDENDS_PATH = DATA_DIR / "dividends.json"  # written by `python -m stocksense dividends-export`
+OLD_SYMBOLS_PATH = DATA_DIR / "old_symbols.json"  # written daily by `python -m stocksense old-symbols-export`
 SHARE_NAMES_PATH = DATA_DIR / "share_names.json"  # written daily by `python -m stocksense share-names-export`
 SHARE_ACTIONS_PATH = DATA_DIR / "share_actions.json"  # written daily by `python -m stocksense share-actions-export`
 TRADING_PATH = DATA_DIR / "trading.json"  # written daily by `python -m stocksense trading-export`
@@ -222,6 +225,11 @@ def load_share_names(path: Path = SHARE_NAMES_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_old_symbols(path: Path = OLD_SYMBOLS_PATH) -> dict | None:
+    """What renamed, split and merged companies became (backend/data/old_symbols.json)."""
+    return _load_json(path)
+
+
 def load_trading(path: Path = TRADING_PATH) -> dict | None:
     """Traded value, past moves, and how often shares rose by how much (backend/data/trading.json)."""
     return _load_json(path)
@@ -337,6 +345,7 @@ def create_app(
     dividends: Callable[[], dict | None] | None = None,
     share_actions: Callable[[], dict | None] | None = None,
     share_names: Callable[[], dict | None] | None = None,
+    old_symbols: Callable[[], dict | None] | None = None,
     company_headlines: Callable[[str], list[news.Headline]] | None = None,
     alerts: Callable[[], dict | None] | None = None,
     events: Callable[[], dict | None] | None = None,
@@ -418,6 +427,7 @@ def create_app(
     app.state.dividends = priced("dividends.json", dividends, load_dividends)
     app.state.share_actions = share_actions or load_share_actions
     app.state.share_names = share_names or load_share_names
+    app.state.old_symbols = old_symbols or load_old_symbols
     app.state.events = priced("events.json", events, load_events)
     app.state.economy = economy or load_economy
     app.state.ipo_prospectus = ipo_prospectus or load_ipo_prospectus
@@ -462,6 +472,9 @@ def create_app(
 
     def out(request: Request, s: Stock) -> schemas.StockOut:
         return _stock_out(s, request.app.state.insolvency(), watch_mod.current(request.app.state.extra_watch()))
+
+    def _names(stocks: dict[str, Stock]) -> dict[str, str]:
+        return {symbol: s.name for symbol, s in stocks.items()}
 
     def scored(request: Request, stocks: list[Stock]) -> list[Stock]:
         """The same companies with the scores of those in insolvency withheld, so none ranks or passes on one."""
@@ -613,7 +626,20 @@ def create_app(
 
     @app.get("/stocks/search", response_model=list[schemas.StockOut], tags=["stocks"])
     def search(request: Request, q: str = Query(..., min_length=1, max_length=40), limit: int = Query(8, ge=1, le=25)):
-        return [out(request, s) for s in analytics.search(market_of(request).stocks(), q, limit)]
+        """An earlier symbol or name leads to what the company became: `was` says which. One we can't follow is still found itself."""
+        stocks = {s.symbol: s for s in market_of(request).stocks()}
+        names, doc = _names(stocks), request.app.state.old_symbols()
+        gone = {b["symbol"]: b for b in old_symbols_mod.followed(doc, names)}
+        asked, wanted = q.strip().upper(), old_symbols_mod.plain(q)
+        exact = [b for s, b in gone.items() if s == asked or (wanted and wanted == old_symbols_mod.plain(b["name"]))]
+        found: dict[str, schemas.StockOut] = {}
+        for b in exact + [gone.get(s.symbol) or s for s in analytics.search(list(stocks.values()), q, limit)]:
+            if isinstance(b, dict):
+                for i in (i for i in b["into"] if i["page"]):
+                    found.setdefault(i["symbol"], out(request, stocks[i["symbol"]]).model_copy(update={"was": schemas.Was(symbol=b["symbol"], what=b["what"])}))
+            else:
+                found.setdefault(b.symbol, out(request, b))
+        return list(found.values())[:limit]
 
     @app.get("/directory", response_model=schemas.Directory, tags=["stocks"])
     def directory(request: Request):
@@ -623,8 +649,13 @@ def create_app(
         """
         isins = request.app.state.isins()
         funds = (request.app.state.mutual_funds() or {}).get("funds", [])
+        stocks, doc = {s.symbol: s for s in market_of(request).stocks()}, request.app.state.old_symbols()
+        names, since = _names(stocks), (date.today() - timedelta(days=OLD_SYMBOL_DAYS)).isoformat()
+        old = [old_symbols_mod.became(doc, s, names) for s, e in (doc or {}).get("symbols", {}).items() if (e["last"] or "") >= since or s in stocks]
+        gone = {b["symbol"] for b in old}
         return {
-            "companies": [{"symbol": s.symbol, "name": s.name, "isin": isins.get(s.symbol)} for s in market_of(request).stocks()],
+            "companies": [{"symbol": s.symbol, "name": s.name, "isin": isins.get(s.symbol)} for s in stocks.values() if s.symbol not in gone],
+            "old": old,
             "funds": [{"code": f["code"], "name": f["name"], "isin": f.get("isin"), "regular": bool(f.get("regular")),
                        "regular_isin": (f.get("regular") or {}).get("isin")} for f in funds],
         }
@@ -638,8 +669,12 @@ def create_app(
         doc = request.app.state.share_names() or {"was": {}, "sme": []}
         stocks = {st.symbol: st for st in market_of(request).stocks()}
         was = {old: new for old, new in doc["was"].items() if new in stocks}
-        rows = sorted((st for st in stocks.values() if st.symbol not in was), key=lambda st: -(st.market_cap or 0))
-        return {"names": [(st.symbol, st.name) for st in rows], "was": was, "sme": [(s, n) for s, n in doc["sme"] if s not in stocks]}
+        names, ends = _names(stocks), request.app.state.old_symbols()
+        old = [b for b in old_symbols_mod.followed(ends, names) if b["what"] == "merged" or len(b["into"]) > 1]
+        gone = {b["symbol"] for b in old}
+        rows = sorted((st for st in stocks.values() if st.symbol not in was and st.symbol not in gone), key=lambda st: -(st.market_cap or 0))
+        return {"names": [(st.symbol, st.name) for st in rows], "was": was, "old": old,
+                "sme": [(s, n) for s, n in doc["sme"] if s not in stocks]}
 
     @app.get("/stocks/actions", response_model=schemas.ShareActions, tags=["stocks"])
     def share_actions_since(request: Request, symbols: str = Query(..., min_length=1, max_length=2000, description="Comma separated"),
@@ -686,6 +721,16 @@ def create_app(
                 for m in WEIGHTS
             ],
         )
+
+    @app.get("/learn/metrics/{metric}", response_model=schemas.UsualMetric, tags=["learn"])
+    def learn_metric(request: Request, metric: Literal["pe", "roe", "de", "margin", "promoter", "cagr"]):
+        """
+        What is usual for one metric, in the whole market and in each kind of business: for the metric's own page.
+        Only the P/E comes from share prices. The others are filed figures, so the site may keep them in its pages.
+        """
+        filed_in = "promoters.json" if metric == "promoter" else "earnings.json"
+        return {**benchmarks.usual(metric, market_of(request).fresh_stocks(), _benchmarks(request)),
+                "read_on": published.date_of(_load_json(DATA_DIR / filed_in))}
 
     @app.get("/learn/sip-history", response_model=schemas.SipHistory, tags=["learn"])
     def learn_sip_history(request: Request):
@@ -966,6 +1011,7 @@ def create_app(
                                         business=_business_of(request, stock.symbol) is not None,
                                         trading=trading_mod.has(request.app.state.trading(), stock.symbol)),
             themes=themes_mod.of_company(request.app.state.themes(), stock.symbol),
+            became=old_symbols_mod.became(request.app.state.old_symbols(), stock.symbol, _names({s.symbol: s for s in m.stocks()})),
         )
 
     @app.get("/stocks/{symbol}/history", response_model=schemas.History, tags=["stocks"])
@@ -981,7 +1027,8 @@ def create_app(
         except (LookupError, TimeoutError):
             points = []
         marks, total = dividends_mod.on_chart(points, _dividends_of(request, sym)) if range != "1d" else ([], None)
-        return schemas.History(symbol=sym, range=range, points=[{"t": t, "close": c} for t, c in points], dividends=marks, with_dividends_pct=total)
+        return schemas.History(symbol=sym, range=range, points=[{"t": t, "close": c} for t, c in points], dividends=marks, with_dividends_pct=total,
+                               starts=charts.start_of(request.app.state.charts(), sym, range) if points else None)
 
     # ── news & geopolitics ──────────────────────────────────────────────────
 
