@@ -163,6 +163,8 @@ test('pressing a column sorts by it, then turns it round and back', () => {
   assert.deepEqual(pressSort({ ...s, sort: 'pe', order: 'desc' }, 'pe'), { sort: 'pe' });
   assert.equal(sortWords('pe'), 'Lowest P/E');
   assert.equal(sortWords('roe', 'asc'), 'Lowest ROE');
+  assert.equal(sortWords('change_pct'), 'Rose most today');
+  assert.equal(sortWords('change_pct', 'desc', 'on 23 Nov'), 'Rose most on 23 Nov');
 });
 
 test('a row shows what was filtered or sorted on', () => {

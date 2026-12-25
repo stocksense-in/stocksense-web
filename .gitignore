@@ -66,3 +66,5 @@ backend/upstox_token.json
 
 # Charts export: ~10 MB rewritten every day; where it's published is a deploy decision
 backend/data/charts.json
+# The same at 30 days old, and the rest that comes from prices (stocksense/delayed.py)
+backend/data/delayed/

@@ -8,6 +8,7 @@ import { BackToLesson } from '../pages/course/BackToLesson';
 import { Icon } from '../ui/Icon';
 import { Toaster } from '../ui/Toast';
 import { Header } from './Header';
+import { LateNotice } from './LateNotice';
 import { SearchDialog, useSearchShortcut } from './Search';
 import { SiteLinks } from './SiteLinks';
 import { SubNav } from './SubNav';
@@ -37,7 +38,7 @@ export function Shell({ page, children }: { page?: Page; children: ReactNode }) 
       <Header page={page} onSearch={open} />
       <SubNav page={page} />
       <BackToLesson key={page} />
-      <main id="content" tabIndex={-1} className="nx-main">{children}</main>
+      <main id="content" tabIndex={-1} className="nx-main"><LateNotice />{children}</main>
       <footer className="nx-foot">
         <p>StockSense teaches; it doesn’t advise. Scores and checks describe companies and funds, they are not recommendations to buy or sell, and StockSense is not a SEBI-registered adviser.</p>
         <SiteLinks />

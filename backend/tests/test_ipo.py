@@ -70,6 +70,8 @@ def test_recent_listings_returns_and_filters():
     ]
     rows = ipo.recent_listings(past, {"ORIENTCABL": 414.1}, days=30, today=TODAY)
     assert [r["symbol"] for r in rows] == ["NOPX", "ORIENTCABL"]
+    # Old prices on purpose: a price from before the listing is some other share's
+    assert [ipo.recent_listings(past, {"ORIENTCABL": 414.1}, days=30, today=TODAY, priced_to=d)[1]["price"] for d in ("2026-10-02", "2026-10-05")] == [None, 414.1]
     assert rows[1]["return_pct"] == 52.24
     assert rows[0]["issue_price"] == 55 and rows[0]["return_pct"] is None and rows[0]["board"] == "sme"
 

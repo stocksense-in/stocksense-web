@@ -11,6 +11,8 @@ import {
   type Sort, sortWords, toQuery,
 } from '@/lib/screens';
 import { useScreens } from '@/lib/screensStore';
+import { onDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { openSearch } from '../shell/Search';
 import { PageHeader } from '../shell/Shell';
 import { Chip } from '../ui/Badge';
@@ -137,6 +139,7 @@ function Results({ heading, screen, chosen, page, typical, sectorLabel, notes, o
   heading: React.RefObject<HTMLHeadingElement | null>; screen: Screen; chosen: boolean; page: number; typical: ReturnType<typeof useTypical>;
   sectorLabel: (code: string) => string; notes: string[]; onSave: () => void;
 }) {
+  const late = useLate();
   const { data, loading, retry } = useCompanies(asQuery(screen, page));
   const slow = useSlow(loading);
   const wide = useWide();
@@ -178,7 +181,7 @@ function Results({ heading, screen, chosen, page, typical, sectorLabel, notes, o
       <div className="sc-head">
         <h2 id="sc-results" ref={heading} tabIndex={-1}>{title}</h2>
         <div className="sc-tools">
-          <Select label="Sort by" hideLabel value={`${at.sort} ${at.order}`} options={options.map(o => ({ id: `${o.sort} ${o.order}`, label: sortWords(o.sort, o.order) }))}
+          <Select label="Sort by" hideLabel value={`${at.sort} ${at.order}`} options={options.map(o => ({ id: `${o.sort} ${o.order}`, label: sortWords(o.sort, o.order, onDay(late).trim() || 'by price') }))}
             onChange={v => { const [sort, order] = v.split(' ') as [Sort, 'asc' | 'desc']; visit({ filters: f, sort, ...(order === firstOrder(sort) ? {} : { order }) }); }} />
           {chosen ? <><Button size="sm" onClick={onSave}>Save</Button><Button size="sm" onClick={share}>Share</Button></> : null}
         </div>
@@ -210,6 +213,7 @@ function Results({ heading, screen, chosen, page, typical, sectorLabel, notes, o
 function List({ data, screen, page, wide, typical, title, turn, clear }: {
   data: ScreenPage; screen: Screen; page: number; wide: boolean; typical: ReturnType<typeof useTypical>; title: string; turn: (page: number) => void; clear: () => void;
 }) {
+  const late = useLate();
   if (!data.total) return <EmptyState icon="funnel" title="No company passes all of these" actions={<Button size="sm" onClick={clear}>Clear all</Button>}>Try removing one of the filters above, starting with the strictest number.</EmptyState>;
   if (!data.results.length) return <EmptyState title="This page is past the end of the list" actions={<Button size="sm" onClick={() => turn(1)}>Go to the first page</Button>} />;
   const props = { rows: data.results, screen, caption: title, typical, onSort: (s: Sort) => visit({ filters: screen.filters, ...pressSort(screen, s) }) };
@@ -218,7 +222,7 @@ function List({ data, screen, page, wide, typical, title, turn, clear }: {
     <>
       {wide ? <CompanyTable {...props} /> : <CompanyRows {...props} />}
       <div className="sc-foot">
-        <p className="nx-note">A list to read from, not to buy from. The score describes a company’s figures today. We couldn’t show from past years that it tells you how a share will do.{wide ? null : <> What the score means<ScoreTip /></>}</p>
+        <p className="nx-note">A list to read from, not to buy from. The score describes a company’s figures{late ? ' at the prices shown here' : ' today'}. We couldn’t show from past years that it tells you how a share will do.{wide ? null : <> What the score means<ScoreTip /></>}</p>
         {last > 1 ? (
           <nav aria-label="Pages of companies" className="nx-row">
             <span className="nx-note nx-num">{pageRange(data.page, PAGE_SIZE, data.total)}</span>

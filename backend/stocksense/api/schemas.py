@@ -68,7 +68,7 @@ class StockOut(BaseModel):
     updated_at: str | None = Field(description="When its fundamentals were last read")
     price_at: str | None = Field(description="When `price` was taken (UTC)")
     stale: bool = Field(description="Data is over a week older than the latest refresh — usually delisted or renamed")
-    pe_from: str | None = Field(None, description="filings | continuing (from filings, without a gain from outside its continuing business) | yahoo, or why there is no P/E: loss (four quarters add up to one) | unclear (filings and Yahoo far apart, neither backed up)")
+    pe_from: str | None = Field(None, description="filings | continuing (from filings, without a gain from outside its continuing business) | yahoo, or why there is no P/E: loss (four quarters add up to one) | unclear (filings and Yahoo far apart, neither backed up) | undated (delayed prices are on and only Yahoo has one)")
     pe_to: str | None = Field(None, description="The last of the four quarters behind the P/E, when it comes from filings")
     insolvency: InsolvencyCase | None = Field(None, description="Only for companies with an insolvency case of their own to mention")
     watch: Watch | None = Field(None, description="NSE's extra-watch lists; null when we don't know, which isn't the same as being on none")

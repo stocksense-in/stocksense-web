@@ -1,6 +1,7 @@
 'use client';
 import { cell, ended, ENDING, fullDate, luck, marked, moneyLines, monthYear, rupees, usual, type Round, type Sign, type SpotDoc } from '@/lib/spot';
 import { companyHref } from '@/lib/company';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { Badge } from '../../ui/Badge';
 import { BarList } from '../../ui/BarList';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -12,7 +13,7 @@ import { Behind, Figures } from './Figures';
 
 /** Who it was, what happened with its sources, what the money became, and how usual that was. */
 export function RevealView({ doc, round, picks, next, onNext, onHome }: { doc: SpotDoc; round: Round; picks: Sign[]; next: Round | null; onNext: () => void; onHome: () => void }) {
-  const { reveal: r } = round, m = r.money, lines = moneyLines(doc, round);
+  const { reveal: r } = round, m = r.money, lines = moneyLines(doc, round), late = useLate();
   return (
     <div className="nx-stack st-reveal">
       <Card>
@@ -64,7 +65,7 @@ export function RevealView({ doc, round, picks, next, onNext, onHome }: { doc: S
           </Card>
           <div className="nx-row st-more">
             {next ? <Button variant="quiet" onClick={onHome}>That’s enough for now</Button> : null}
-            {r.symbol ? <ButtonLink variant="quiet" href={companyHref(r.symbol)}>See its figures today</ButtonLink> : null}
+            {r.symbol ? <ButtonLink variant="quiet" href={companyHref(r.symbol)}>{late ? 'See its page here' : 'See its figures today'}</ButtonLink> : null}
           </div>
         </div>
       </div>

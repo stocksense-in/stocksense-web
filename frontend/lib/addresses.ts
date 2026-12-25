@@ -1,6 +1,10 @@
 // The address of each lesson and fund, and where the old addresses with a query went. A company's is companyHref in
 // lib/company.ts, a theme's is themeHref in lib/themes.ts. Pure, tested in lib/addresses.test.ts.
 
+/** Companies in alphabetical order, for a page the server draws and keeps: the API gives the largest first, and that order moves with prices. */
+export const byName = <T extends { symbol: string; name: string | null }>(xs: T[]): T[] =>
+  [...xs].sort((a, b) => (a.name ?? a.symbol).localeCompare(b.name ?? b.symbol, 'en'));
+
 export const lessonHref = (id: string): string => `/course/${id}`;
 export const lessonFromPath = (path: string | null): string | null => /^\/course\/([a-z][a-z0-9-]*)$/.exec(path ?? '')?.[1] ?? null;
 
