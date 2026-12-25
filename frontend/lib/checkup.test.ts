@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  addFund, addStock, allChecks, assetMix, concentration, emptyHoldings, findings, fundKind, fundSplit, fundVerdict, hasVirtual, HORIZON_YEARS, importPaper,
+  addFund, addStock, allChecks, alreadyIn, assetMix, bringInto, concentration, emptyHoldings, findings, fundKind, leavingCost, MAX_HOLDINGS, overlaps, setNote, fundSplit, fundVerdict, hasVirtual, HORIZON_YEARS, importPaper,
   level, LIMITS, mixGap, ordinal, parse, removeHolding, setBought, replacedByPaper, rows, sectorShares, setCash, setComplete, totals,
   type FundQuote, type HoldingsState, type StockQuote,
 } from './checkup.ts';
+import type { Item } from './bringIn.ts';
 import { FUND_QUERIES, MIN_PERIODS, pickFunds, SHOW, type Fund } from './funds.ts';
 import { mix } from './goals.ts';
+import { taxRange } from './tax.ts';
 import { buy, MAX_WEIGHT, newPortfolio } from './paper.ts';
 
 const close = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
@@ -326,7 +328,7 @@ test('one holding raises no alarm about spread until the list is said to be ever
   assert.equal(all[0].title, 'One company is 100% of everything');
 });
 
-test('findings: high before watch, then company, three, sector, mix, and holdings with the most misses first', () => {
+test('findings: high before watch, then companies, mix, and holdings with the most misses first; what repeats a finding is left out', () => {
   let s = emptyHoldings();
   const q: Record<string, StockQuote> = {};
   for (const [symbol, qty, sector] of [['A', 20, 'Banking'], ['B', 15, 'Banking'], ['C', 12, 'IT'], ['D', 3, 'FMCG']] as const) {
@@ -339,8 +341,9 @@ test('findings: high before watch, then company, three, sector, mix, and holding
   const no = { question: 'Is the business making money?', reason: '' };
   const checks = run(s, q, {}, { gaps, stocks: [{ id: 1, judged: 7, failed: [no] }, { id: 2, judged: 6, failed: [no, no] }, { id: 3, judged: 7, failed: [] }] });
   assert.deepEqual(checks.map(c => [c.id, c.level]), [['company', 'watch'], ['three', 'watch'], ['sector', 'watch'], ['mix', 'watch'], ['stock-2', 'watch'], ['stock-1', 'watch'], ['stock-3', 'ok']]);
-  assert.deepEqual(findings(checks).map(c => c.id), ['company', 'three', 'sector', 'mix', 'stock-2', 'stock-1']);
-  assert.equal(checks[0].title, 'One company is 20% of everything');
+  assert.deepEqual(findings(checks).map(c => c.id), ['company', 'mix', 'stock-2', 'stock-1']);
+  assert.equal(checks[0].title, 'Three companies are 47% of everything');
+  assert.equal(checks[0].reason, 'A Ltd 20%, B Ltd 15% and C Ltd 12%. Under 10% each is usually comfortable.');
   assert.equal(checks[2].title, '35% is in one sector, Banking');
   assert.equal(checks[3].reason, '50% now, 35% planned.');
   assert.equal(checks[4].title, 'B Ltd misses 2 of 6 checks');
@@ -362,7 +365,7 @@ test('every finding states its figure and its range, and none tells anyone to bu
   for (const c of checks) {
     if (c.id !== 'mix' && c.level !== 'ok') assert.match(`${c.title} ${c.reason}`, /\d/, c.id);
     assert.ok(c.range.length > 20, c.id);
-    assert.doesNotMatch(`${c.title} ${c.reason} ${c.range} ${c.usually}`, /\b(sell now|reduce|best|recommend\w*|you should)\b/i, c.id);
+    assert.doesNotMatch(`${c.title} ${c.reason} ${c.range} ${c.usually} ${c.costs}`, /\b(sell now|reduce|best|recommend\w*|you should|must)\b/i, c.id);
   }
   assert.ok(!checks.some(c => c.id === 'fund-9')); // too new isn't a warning
   assert.match(checks.find(c => c.id === 'fund-4')!.title, /behind similar funds more often than not/);
@@ -384,4 +387,119 @@ test('a purchase date can be given and taken away, survives a reload, and goes w
   assert.ok(!('bought' in setBought(s, id, null).holdings[0]));
   assert.ok(!('bought' in addStock(s, { symbol: 'INFY', qty: 1, avg: 1200 }).holdings[0]));
   assert.ok(!('bought' in parse(JSON.stringify({ ...s, holdings: [{ ...s.holdings[0], bought: 'soon' }] }))!.holdings[0]));
+});
+
+// ── bringing in a list ──────────────────────────────────────────────────────
+
+const infy: Item = { kind: 'stock', symbol: 'INFY', name: 'Infosys', qty: 10, avg: 1_400 };
+const flexi = (o: Partial<Extract<Item, { kind: 'fund' }>> = {}): Item => ({ kind: 'fund', code: 1, name: 'Flexi', units: 100, value: null, invested: 5_000, ...o });
+
+test('replacing the list keeps cash, notes and the day bought, and nothing else that the file doesn’t have', () => {
+  let s = addStock(addStock(emptyHoldings(), { symbol: 'INFY', qty: 10, avg: 1_300 }), { symbol: 'TCS', qty: 1, avg: 3_000 });
+  const note = { at: '2026-01-05', reasons: [] } as unknown as Parameters<typeof setNote>[2];
+  s = setComplete(setCash(setNote(setBought(s, 1, '2025-06-02'), 1, note), 5_000), true);
+  const { state, left } = bringInto(s, [infy, flexi()], { mode: 'replace' });
+  assert.deepEqual(left, []);
+  assert.deepEqual(state, { version: 1, cash: 5_000, nextId: 4, holdings: [
+    { id: 1, kind: 'stock', symbol: 'INFY', qty: 10, avg: 1_400, note, bought: '2025-06-02' },
+    { id: 3, kind: 'fund', code: 1, name: 'Flexi', invested: 5_000, units: 100, value: null },
+  ] });
+  assert.deepEqual(parse(JSON.stringify(state)), state);
+  assert.ok(!('bought' in bringInto(s, [{ ...infy, qty: 12 }], { mode: 'replace' }).state.holdings[0])); // more were bought since
+});
+
+test('adding: what is in both takes the file’s figures or is added up, as chosen', () => {
+  const s = addFund(addStock(addStock(emptyHoldings(), { symbol: 'INFY', qty: 10, avg: 1_200 }), { symbol: 'TCS', qty: 1, avg: 3_000 }), { code: 1, name: 'Flexi', units: 100, value: null, invested: 5_000 });
+  const file = [infy, flexi(), flexi({ plan: 'regular' })];
+  assert.deepEqual(alreadyIn(s, file), [infy, flexi()]); // the regular plan is another holding
+  const same = bringInto(s, file, { mode: 'add', both: 'file' }).state.holdings, sum = bringInto(s, file, { mode: 'add', both: 'sum' }).state.holdings;
+  assert.deepEqual(same.map(h => (h.kind === 'stock' ? [h.symbol, h.qty, h.avg] : [h.code, h.units, h.invested])), [['INFY', 10, 1_400], ['TCS', 1, 3_000], [1, 100, 5_000], [1, 100, 5_000]]);
+  assert.deepEqual(sum.map(h => (h.kind === 'stock' ? [h.symbol, h.qty, h.avg] : [h.code, h.units, h.invested])), [['INFY', 20, 1_300], ['TCS', 1, 3_000], [1, 200, 10_000], [1, 100, 5_000]]);
+  assert.equal(bringInto(s, file, { mode: 'add', both: 'file' }).state.holdings[3].kind === 'fund' && same[3].id, 4);
+});
+
+test('one share in two accounts is one holding, and what can’t go in is named', () => {
+  const two = bringInto(emptyHoldings(), [infy, { ...infy, avg: 1_000 }], { mode: 'replace' });
+  assert.deepEqual(two.state.holdings.map(h => h.kind === 'stock' && [h.qty, h.avg]), [[20, 1_200]]);
+  // Units and a value can't be added up without a price.
+  const mixed = bringInto(addFund(emptyHoldings(), { code: 1, name: 'Flexi', invested: 5_000, units: null, value: 9_000 }), [flexi()], { mode: 'add', both: 'sum' });
+  assert.deepEqual(mixed.left, ['Flexi']);
+  assert.equal(mixed.state.holdings[0].kind === 'fund' && mixed.state.holdings[0].value, 9_000);
+  const lots: Item[] = Array.from({ length: MAX_HOLDINGS + 2 }, (_, i) => ({ ...infy, symbol: `S${i}`, name: `S${i}` }));
+  const full = bringInto(emptyHoldings(), lots, { mode: 'replace' });
+  assert.deepEqual([full.state.holdings.length, full.left], [MAX_HOLDINGS, [`S${MAX_HOLDINGS}`, `S${MAX_HOLDINGS + 1}`]]);
+});
+
+test('practice shares never mix with a file’s: they give way, and practice cash goes with them', () => {
+  const p = buy(newPortfolio(new Date('2026-12-01T05:00:00Z')), { symbol: 'INFY', qty: 10, price: 1_200, sector: null }, new Date('2026-12-01T05:00:00Z'));
+  assert.ok(p.ok);
+  const s = importPaper(emptyHoldings(), p.portfolio);
+  assert.deepEqual(alreadyIn(s, [infy]), []);
+  const swapped = bringInto(s, [infy], { mode: 'replace' }).state;
+  assert.deepEqual([hasVirtual(swapped), swapped.cash], [false, 0]);
+  assert.deepEqual(bringInto(s, [infy], { mode: 'add', both: 'sum' }).state.holdings, [{ id: 1, kind: 'stock', symbol: 'INFY', qty: 10, avg: 1_400 }]);
+});
+
+// ── fourteen shares and four funds ──────────────────────────────────────────
+
+test('someone with most of it in two companies: one cause is said once, so the rest is seen', () => {
+  let s = emptyHoldings();
+  const q: Record<string, StockQuote> = {};
+  const add = (symbol: string, value: number, sector: string) => { s = addStock(s, { symbol, qty: value / 100, avg: 80 }); q[symbol] = quote(symbol, 100, sector); };
+  add('BANK', 360_000, 'Banking'); add('OIL', 270_000, 'Energy'); add('LENDER', 20_000, 'Banking');
+  for (let i = 0; i < 11; i++) add(`S${i}`, 10_000, `Sector ${i}`);
+  for (const code of [1, 2, 3, 4]) s = addFund(s, { code, name: `F${code}`, invested: 40_000, units: 500, value: null, ...(code === 4 && { plan: 'regular' as const }) });
+  const twin = { code: 40, isin: null, nav: 100, nav_date: '2026-12-10', gap_1y: 1, gap_3y: 1, gap_5y: 1 };
+  const funds: Record<number, FundQuote> = { 1: fund(1), 2: fund(2), 3: fund(3, { group: 'Index Fund', category: 'Index Fund (Equity)', tracks: 'NIFTY 50' }), 4: fund(4, { category: 'Small Cap', regular: twin }) };
+  const rs = rows(s, q, funds), no = { question: 'Is there too much debt?', reason: '' };
+  const cost = (id: number) => { const r = rs.find(x => x.id === id)!; return leavingCost({ holding: r.kind, gain: r.gain, kind: 'equity', range: taxRange(r.gain ?? 0, 'equity') }); };
+  const watched = [{ id: 9, stop: false, head: 'NSE has this share under extra watch', means: ['The whole price has to be in your account before you order.', 'Second.'], why: ['NSE lists shares whose price has moved a lot.'] }];
+  const checks = run(s, q, funds, { watched, overlaps: overlaps(s, funds), cost, regular: [{ id: 18, label: 'Fund 4 (Regular)', cost: 500 }],
+    stocks: s.holdings.slice(0, 14).map((h, i) => ({ id: h.id, judged: 7, failed: i < 8 ? [no] : [] })) });
+  const found = findings(checks);
+  assert.deepEqual(found.map(f => f.id), ['company', 'watch-9', 'regular', 'overlap-15', 'stocks']);
+  assert.equal(found[0].title, 'Two companies are 66% of everything');
+  assert.equal(found[0].level, 'high');
+  assert.match(found[0].usually, /about ₹4,80,000 of new money elsewhere to bring BANK Ltd under 25% that way/); // 3,60,000 / 0.25 - 9,60,000
+  assert.match(found[0].costs!, /^BANK Ltd: Tax falls due only on a sale.*gain of ₹72,000 would bring no tax if it was held over a year, or ₹14,976 if not/);
+  assert.match(found[1].reason, /It is 1% of everything/);
+  assert.match(found[2].costs!, /Starting new SIPs in the direct plan costs nothing.*April 2025\.$/);
+  assert.doesNotMatch(found[2].costs!, /up to 3%/);
+  assert.equal(found[3].title, 'Two of your funds do the same job');
+  assert.match(found[3].costs!, /exit load, up to 3%/);
+  assert.equal(found[4].title, '8 of your 14 companies miss at least one check');
+  // Nothing is hidden: what was left out is still in the full list.
+  assert.deepEqual(checks.filter(c => c.level !== 'ok' && !found.includes(c)).map(c => c.id).slice(0, 2), ['three', 'sector']);
+  assert.ok(found.every(f => f.usually && f.range));
+});
+
+test('a share that can’t be sold comes before everything', () => {
+  let s = emptyHoldings();
+  for (const symbol of ['A', 'B', 'C']) s = addStock(s, { symbol, qty: 1, avg: 100 });
+  const q = Object.fromEntries(['A', 'B', 'C'].map(k => [k, quote(k, k === 'C' ? 10 : 100, null)]));
+  const watched = [{ id: 3, stop: true, head: 'Trading in this share is suspended', means: ['You can’t sell it now.'], why: [] }];
+  assert.deepEqual(findings(run(s, q, {}, { watched })).map(f => f.id), ['watch-3', 'company']);
+});
+
+test('funds overlap by index or kind, never by sector, and two plans of one fund are said to be one', () => {
+  const of = (...fs: [number, Partial<FundQuote>, 'regular'?][]) => {
+    let s = emptyHoldings();
+    for (const [code, , plan] of fs) s = addFund(s, { code, name: `F${code}`, invested: 1, units: 1, value: null, ...(plan && { plan }) });
+    return overlaps(s, Object.fromEntries(fs.map(([code, o]) => [code, fund(code, o)])));
+  };
+  assert.deepEqual(of([1, { tracks: 'NIFTY 50' }], [2, { tracks: 'NIFTY 50' }], [3, { tracks: 'Gold' }]), [{ ids: [1, 2], job: 'NIFTY 50', copies: true }]);
+  assert.deepEqual(of([1, { category: 'Sectoral/Thematic' }], [2, { category: 'Sectoral/Thematic' }]), []);
+  assert.deepEqual(of([1, { group: 'Other', category: 'FoF Domestic' }], [2, { group: 'Other', category: 'FoF Domestic' }]), []);
+  assert.deepEqual(of([1, {}], [1, {}, 'regular']), [{ ids: [1, 2], job: null, copies: false }]);
+  assert.deepEqual(of([1, {}], [2, { category: 'Small Cap' }]), []);
+});
+
+test('what leaving costs, in words', () => {
+  const say = (o: Partial<Parameters<typeof leavingCost>[0]>) => leavingCost({ holding: 'fund', gain: 1_000, kind: 'equity', range: taxRange(1_000, 'equity'), ...o });
+  assert.match(say({ gain: -5, range: null })!, /no gain to tax/);
+  assert.match(say({ kind: 'debt', range: null })!, /income-tax slab/);
+  assert.match(say({ kind: null, range: null })!, /depends on what the fund holds/);
+  assert.match(say({ elss: true })!, /three years/);
+  assert.doesNotMatch(say({ holding: 'stock' })!, /exit load/);
+  assert.equal(say({ gain: null }), null);
 });
