@@ -38,7 +38,7 @@
   .pf-spread { margin-top: var(--nx-1); .nx-tip-anchor { margin-left: 2px; } }
   .pf-checks { display: flex; flex-wrap: wrap; gap: var(--nx-2); margin-top: var(--nx-2); .nx-badge { background: var(--nx-surface); } }
   .pf-go { margin-top: var(--nx-5); .nx-btn { white-space: normal; } }
-  .pf-used { font-size: var(--nx-t-sm); color: var(--nx-ink-2); a { color: var(--nx-ink); text-decoration: underline; text-underline-offset: 3px; } }
+  .pf-used { font-size: var(--nx-t-sm); color: var(--nx-ink-2); a { padding-block: var(--nx-press, 4px); color: var(--nx-ink); text-decoration: underline; text-underline-offset: 3px; } }
   .pf-bar { display: none; }
 
   @media (max-width: 1023px) {

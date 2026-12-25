@@ -302,7 +302,7 @@ function Deals() {
         {top.deals.map((d, i) => (
           <li key={d.symbol + i}>
             <Link href={companyHref(d.symbol, 'events')} className="nx-item" title={d.text}>
-              <div style={{ minWidth: 0 }}><div className="nx-item-name">{d.symbol}</div><div className="nx-item-sub nx-clip">{d.investor}, {d.block ? 'block deal' : 'bulk deal'}</div></div>
+              <div style={{ minWidth: 0 }}><div className="nx-item-name">{d.symbol}</div><div className="nx-item-sub">{d.investor}, {d.block ? 'block deal' : 'bulk deal'}</div></div>
               <div className="nx-item-end"><div className="nx-num">{fmtCrore(d.crore)}</div><div><Badge tone={d.bought ? 'gain' : 'loss'} icon={d.bought ? 'arrow-up' : 'arrow-down'}>{d.bought ? 'Bought' : 'Sold'}</Badge></div></div>
             </Link>
           </li>

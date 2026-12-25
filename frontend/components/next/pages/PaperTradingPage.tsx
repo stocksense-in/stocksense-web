@@ -133,7 +133,7 @@ export function PaperTradingPage() {
         ) : <FirstTime quotes={quotes} offline={offline} onPick={s => setDraft(newDraft('BUY', s))} onSearch={buyMore} onFund={buyFund} />}
         <p className="pt-lesson">Thinking of real money? <Link href="/first-order" className="nx-text-link">Rehearse a broker’s order screen</Link> first.</p>
       </div>
-      <div className="pt-bar"><Button onClick={buyFund}>Buy a fund</Button><Button variant="primary" disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div>
+      <div className="nx-footbar pt-bar"><Button onClick={buyFund}>Buy a fund</Button><Button variant="primary" disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div>
 
       <OrderSheet draft={order} onDraft={setDraft} onClose={close} quotes={quotes} offline={offline} onRetry={again} portfolio={p} reading={order?.symbol ? readings[order.symbol] : undefined} onReadAgain={readAgain} nifty={history.nifty}
         onPlace={place => {
@@ -234,7 +234,7 @@ function Total({ p, prices, waiting, history }: { p: Portfolio; prices: Record<s
         </>
       )}
       <Benchmark p={p} mine={v.returnPct} history={history} />
-      {history.byDay.length >= 2 ? <ValueChart days={history.byDay} funds={!!p.fundTrades?.length} /> : null}
+      {history.byDay.length >= 2 ? <ValueChart days={history.byDay} funds={!!p.fundTrades?.length} /> : history.loading && charted(p) ? <div className="pt-chart"><Skeleton h={300} /></div> : null}
       <div className="pt-stats">
         <StatGrid>
           <Stat label="Cash" value={rupees(p.cash)} />
@@ -249,12 +249,15 @@ function Total({ p, prices, waiting, history }: { p: Portfolio; prices: Record<s
   );
 }
 
+/** Long enough since the start for the chart to have two days, so its place is kept while it loads. */
+const charted = (p: Portfolio) => p.trades.length + (p.fundTrades?.length ?? 0) > 0 && new Date().getTime() - Date.parse(p.startedAt) > 5 * 86_400_000;
+
 const paidForShares = (p: Portfolio) => p.positions.reduce((s, x) => s + x.qty * x.avgCost, 0);
 
 function Benchmark({ p, mine, history }: { p: Portfolio; mine: number | null; history: ReturnType<typeof useHistory> }) {
   const late = useLate();
   const tip = <InfoTip term="NIFTY 50">The 50 largest companies on NSE. If a fund that simply follows them does better than you, that’s worth knowing.</InfoTip>;
-  if (history.loading) return <p className="pt-nifty"><Skeleton w="70%" /></p>;
+  if (history.loading) return <p className="pt-nifty"><Skeleton h={40} /></p>;
   if (history.failed) return <p className="pt-nifty">The comparison with NIFTY 50 didn’t load.</p>;
   if (history.benchmark === null) return <p className="pt-nifty">Compare with the market once {late ? 'prices from after your first order are shown here' : 'the next trading day closes'}.{tip}</p>;
   const { funds } = p;

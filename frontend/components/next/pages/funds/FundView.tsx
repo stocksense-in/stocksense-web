@@ -103,7 +103,7 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
           </Card>
         </div>
       </div>
-      <div className="fp-bar fp-two">{practise('Practise it')}{compare}</div>
+      <div className="nx-footbar fp-two">{practise('Practise it')}{compare}</div>
     </>
   );
 }
