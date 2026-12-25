@@ -39,19 +39,19 @@ export async function launch() {
     child.stdio[3].write(`${JSON.stringify({ id, method, params, sessionId })}\0`);
   });
 
-  /** A tab with storage of its own. `seed` is put in localStorage before the page's scripts run. */
-  async function open({ width, height = 900, theme = 'light', seed = {}, reduced = false, slow = 1, before = '' }) {
+  /** A tab with storage of its own. `seed` is put in localStorage before the page's scripts run; `fresh` is a first visit, with nothing in it. */
+  async function open({ width, height = 900, theme = 'light', seed = {}, reduced = false, slow = 1, before = '', fresh = false }) {
     const { browserContextId } = await send('Target.createBrowserContext');
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, width, height });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const cdp = (m, p) => send(m, p, sessionId);
-    const tab = { cdp, console: [], failed: [], scripts: 0, requests: 0, api: [], busy: new Map(), quietSince: Date.now() };
+    const tab = { cdp, console: [], failed: [], refused: [], scripts: 0, requests: 0, api: [], busy: new Map(), quietSince: Date.now() };
     listeners.set(sessionId, (method, p) => {
       if (method === 'Runtime.consoleAPICalled' && (p.type === 'error' || p.type === 'warning')) tab.console.push(p.args.map(a => a.value ?? a.description ?? '').join(' ').slice(0, 300));
       if (method === 'Runtime.exceptionThrown') tab.console.push(`exception: ${p.exceptionDetails.exception?.description ?? p.exceptionDetails.text}`.slice(0, 300));
       if (method === 'Log.entryAdded' && p.entry.level !== 'verbose' && p.entry.level !== 'info') tab.console.push(`${p.entry.source}: ${p.entry.text} ${p.entry.url ?? ''}`.slice(0, 300));
       if (method === 'Network.requestWillBeSent') { tab.busy.set(p.requestId, p); tab.requests++; tab.quietSince = Date.now(); }
-      if (method === 'Network.responseReceived') { const r = tab.busy.get(p.requestId); if (r) { r.type = p.type; r.status = p.response.status; } }
+      if (method === 'Network.responseReceived') { const r = tab.busy.get(p.requestId); if (r) { r.type = p.type; r.status = p.response.status; } if (p.response.status >= 400) tab.refused.push({ status: p.response.status, url: p.response.url }); }
       if (method === 'Network.loadingFinished' || method === 'Network.loadingFailed') {
         const r = tab.busy.get(p.requestId);
         tab.busy.delete(p.requestId); tab.quietSince = Date.now();
@@ -77,7 +77,7 @@ export async function launch() {
     };
     tab.goto = async url => { tab.quietSince = Date.now(); await cdp('Page.navigate', { url }); await sleep(150); return tab.settle(); };
     tab.key = async (key, { shift = false, text } = {}) => {
-      const code = { Tab: 9, Escape: 27, Enter: 13, ArrowDown: 40, ArrowRight: 39, ' ': 32 }[key] ?? 0;
+      const code = { Tab: 9, Escape: 27, Enter: 13, ArrowDown: 40, ArrowUp: 38, ArrowLeft: 37, ArrowRight: 39, ' ': 32 }[key] ?? 0;
       const p = { key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: code, modifiers: shift ? 8 : 0, text: text ?? (key === 'Enter' ? '\r' : key === ' ' ? ' ' : undefined) };
       await cdp('Input.dispatchKeyEvent', { type: p.text ? 'keyDown' : 'rawKeyDown', ...p });
       await cdp('Input.dispatchKeyEvent', { type: 'keyUp', ...p, text: undefined });
@@ -89,7 +89,7 @@ export async function launch() {
     if (width < 768) await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
     if (reduced) await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     if (slow > 1) await cdp('Emulation.setCPUThrottlingRate', { rate: slow });
-    const store = { 'stocksense.theme': theme, 'stocksense.ui': 'next', ...seed };
+    const store = fresh ? seed : { 'stocksense.theme': theme, 'stocksense.ui': 'next', ...seed };
     await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `try{if(!sessionStorage.getItem('audit')){sessionStorage.setItem('audit','1');for(const[k,v]of Object.entries(${JSON.stringify(store)}))localStorage.setItem(k,v)}}catch{};${before}` });
     return tab;
   }
