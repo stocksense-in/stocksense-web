@@ -308,6 +308,7 @@ async function search(me) {
 async function forget(me) {
   await me.go('/course/why-invest');
   await saves(me, 'course', 'the lesson opened last', 'v => v.last === "why-invest"');
+  await me.holds('waiting for the lessons to be kept for use offline', async () => (await caches.keys()).length > 0 && !!(await navigator.serviceWorker.getRegistration())?.active);
   await me.go('/stocks/INFY');
   await me.press('Watch', button);
   await saves(me, 'watchlist', 'the watched company', 'v => v.includes("INFY")');
@@ -332,7 +333,7 @@ async function forget(me) {
   await me.press('Delete everything', button);
   await me.arrives('/');
   await me.gone('Welcome back');
-  await me.holds('making sure nothing is left', () => localStorage.length === 0);
+  await me.holds('making sure nothing is left', async () => localStorage.length === 0 && !(await caches.keys()).length && !(await navigator.serviceWorker.getRegistrations()).length);
   await me.go('/goals');
   await me.heading('What are you saving for?');
 }

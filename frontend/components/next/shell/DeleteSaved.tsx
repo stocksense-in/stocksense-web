@@ -1,13 +1,15 @@
 'use client';
 import { useState } from 'react';
+import { forgetKept } from '@/components/OfflineWorker';
 import { deleteSaved } from '@/lib/savedHere';
 import { Button } from '../ui/Button';
 
 /** Everything the site keeps, gone in one go: there is no account to close, and some of it has no page to delete it on. */
 export function DeleteSaved() {
   const [asking, setAsking] = useState(false);
-  const go = () => {
+  const go = async () => {
     try { deleteSaved(localStorage); } catch { /* storage is blocked, so nothing was kept */ }
+    await forgetKept();
     window.location.replace('/'); // a fresh page: this one still remembers
   };
   return (
