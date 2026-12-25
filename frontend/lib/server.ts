@@ -9,10 +9,13 @@ import type { FundDetail } from './mf';
  *  has to be this number, written out: Next reads it without running the file. */
 export const KEEP = 21_600;
 const GIVE_UP_MS = 10_000;
+/** Next keeps the API's answers apart from the pages, and a new deployment still finds them. They hold prices, and which similar
+ *  companies are the largest. Asked with another header it keeps them separately, so a site built for delayed prices never draws from answers given before. */
+const LATE: Record<string, string> = /^(1|true|yes|on)$/i.test(process.env.NEXT_PUBLIC_DELAYED_PRICES ?? '') ? { 'X-Site-Prices': 'delayed' } : {};
 
 /** null only when the API says there is no such thing. Anything else that goes wrong is thrown, so that nothing is kept. */
 async function ask<T>(path: string): Promise<T | null> {
-  const res = await fetch(`${API_URL}${path}`, { headers: { Accept: 'application/json' }, next: { revalidate: KEEP }, signal: AbortSignal.timeout(GIVE_UP_MS) });
+  const res = await fetch(`${API_URL}${path}`, { headers: { Accept: 'application/json', ...LATE }, next: { revalidate: KEEP }, signal: AbortSignal.timeout(GIVE_UP_MS) });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`The API answered ${res.status} for ${path}`);
   return await res.json() as T;

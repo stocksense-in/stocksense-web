@@ -10,7 +10,7 @@ import type { AnyOrder, FundOrder } from './paper';
 export type Found = undefined | 'failed' | 'none' | PlanFund | PlanShares;
 export type PlanFund = Omit<FundOrder, 'amount'> & { min: number | null };
 export interface PlanShares {
-  companies: { symbol: string; name: string | null; sector: string | null; price: number | null; priceDay?: string }[];
+  companies: { symbol: string; name: string | null; sector: string | null; price: number | null; priceDay?: string; sharesDay?: string }[];
   /** How many companies the part is shared between, some of which may not have passed today. */
   holdings: number;
   /** Part of the list didn't load. */

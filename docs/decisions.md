@@ -533,6 +533,28 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   name with an open fund: nearly all look like its old share classes, but a merged namesake would be missed. The classic look gets the corrected figures but none of the new parts.
 - **Undo:** `load_closed` in `backend/stocksense/mf.py` and `mf_peers.py` for the figures; `funds/Held.tsx`, `Sides.tsx` and `BeforeYouBuy.tsx` for the page.
 
+### 47. If prices must be 30 days old, one switch makes every figure stand on one evening
+- **Why now:** SEBI's circular of 8 May 2026 lets price data be used for education only 30 days late. A lawyer will say whether it binds this site. `STOCKSENSE_DELAYED_PRICES=on` applies it the same day. It is off, and off changes nothing.
+- **One day for everything:** the last session whose 15:30 close is 30 whole days old, so today minus 31. The engine runs its usual exports on a lake whose prices end there and writes them to `data/delayed/`.
+  Prices, charts, market values, P/E, yields, scores, sector ranges and studies are then all of that evening.
+- **It is done where data leaves, not where it is shown.** With the switch on the API has no way to the newer files, Supabase's prices or Yahoo's charts. If the old prices are missing, undated or too new, it shows none.
+- **P/E is the value then over profit filed by then.** NSE gives no filing time for 1 row in 20. The time of the company's other filing for that quarter stands in, or 75 days after the quarter. Where only Yahoo has a P/E (429 of 2,626 companies, SBI Life
+  and Bajaj Holdings among the largest), we can't tell which profits are in it, so none is shown. P/B is left out for the same reason.
+- **Margin, return on equity, growth, debt and shareholding stay the newest filed.** They aren't prices, and a beginner should see the newest accounts. So a score mixes that day's P/E with today's accounts.
+- **Prices are in today's shares.** A split since then is allowed for, as on any chart. The API says up to which day (`X-Prices-As-Of: 2026-11-23; shares=2026-12-24`), and a practice portfolio gets its split on the real date.
+- **Practice fills at the delayed close and says so** in the form, the review and the receipt. The comparison with NIFTY 50 starts from the day of the price. A price from before a purchase can't set off its safety sale.
+- **The API's header decides the words.** Pages say "on 23 Nov" where they said "today", and the badge says "Delayed prices", never open or closed. Both looks do it.
+- **Answers from two days are never put together.** Seen on the way: after a change of the switch, a price kept by the browser stood under the other day's date. With it on, answers are kept for a minute at most, and one that
+  names another day is asked for again. If the day has changed, the pages are drawn again.
+- **Pages the server keeps hold nothing that moves with prices** (decision 58). They can be shown long after they were drawn, so the switch can't reach them. Their similar companies stood
+  largest first, an order that comes from prices; it is the alphabet now, with the switch off too. A site built with the switch on also doesn't draw from API answers it kept before. A new page of this kind fails a test until it is checked.
+- **Mutual fund NAVs aren't touched,** on the fund pages, their pictures or `/first-sip`. The circular speaks of securities' price data and names neither funds nor NAVs. Index funds follow the index to the day, so it is on the lawyer's list.
+- **A test asks every route** with every newer price changed, and a second one builds two lakes that differ only after the cut-off. A route or file nobody has classified fails.
+- **Other options:** a cut-off in each page or route, which one forgotten place defeats; keeping only a price history and working figures out in the API, which can't redo the studies; a second Supabase table, which leaves the first one readable.
+- **Limits:** the number of shares is today's, so a value then is off for a company that issued many since. SENSEX has no source of ours and shows none. The export adds about 20 minutes to the evening run, half of them for the results pages of 2,600 companies. What it can't reach is in the launch checklist:
+  headlines, NAVs, files already in this public repository, and Supabase's own tables. We don't claim it makes the site compliant.
+- **Undo:** set the switch to `off`. To remove it: `stocksense/delayed.py`, `DelayedMarket` in `market.py` and `lib/pricesAsOf.ts`, and what uses them.
+
 ### 49. Faults in filed figures are left out or told in words, and never adjusted quietly
 - **Another company's results.** For June 2022 NSE's feed answers 86 requests (60 companies) with somebody else's figures. Shree Cement's says ₹11,058 crore of sales and an EPS of ₹3.01, where its profit
   and 3.6 crore shares make ₹224; Dhampur Sugar's and Dixon's are the same to the rupee. This corrects decision 43, which took it for several quarters in one. All 86 lack the paid-up capital and face
@@ -760,15 +782,15 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   - **The network first, and what is kept after 2 seconds or a failure.** Showing the kept copy first would be quicker, but would show an old version once after every update.
   - **No answer of the API is kept, but one:** the falls that `/crash` plays, which ended years ago and carry their dates. Every other page gives way to one that says it needs a connection, with ways to what works.
     When the phone knows it is offline, the site also stops reusing answers the browser holds by itself.
+    With delayed prices on, every answer names their day; the kept one is not listened to, because it may be from an earlier day.
   - **The order rehearsal can start with a made-up company at ₹500,** named as such, because a real last price can't be had offline. A saved rehearsal now calls its price the "last price when you began".
   - **Each build is a new version** that throws the old copy away whole, so no old script outlives the switch for delayed prices (decision 47). A page left open loads itself again once nobody has used it for 10 minutes.
   - **The off switch** is `NEXT_PUBLIC_OFFLINE=off` and a new build (`docs/launch-checklist.md`, step 8).
   - **The home screen is offered under a finished lesson,** once the lessons really are on the device, and never again after a no. An iPhone gets the steps in words, and is told that the app there starts with its own progress.
     The icon opens the course, because that opens with or without a connection.
 - **Checked** with a real Chrome, both servers gone (`frontend/scripts/offline-check.mjs`): offline, on a line that answers nothing, across an update, and with the off switch. Until a lesson can be read, on slow 4G with a slow
-  processor: the first visit is unchanged (1.5 seconds with and without the worker), the second takes 0.7 seconds instead of 0.8, and on a line that answers nothing 2.1. Without a connection it was never; now 0.1.
+  processor: the first visit is often half a second slower with the worker (1.5 to 2.0 seconds; without it mostly 1.5 to 1.6), the second takes about 0.8 with it or without, and on a line that answers nothing 2.1. Without a connection it was never; now 0.1.
 - **Other options:** Serwist or Workbox, a package for what a page of code does; keeping prices with their date, which people would still read as today's; the browser's own install pop-up on arrival.
 - **Limits:** 30 to 50 more requests on the first visit to a lesson, and about 25 after each update, which count towards the host's limit. An iPhone clears what a site keeps if it isn't opened for some weeks. Nobody can be reached by the off switch
-  before their next visit with a connection. Not tried on a real phone. `/first-sip`
-  and `/spot-the-trouble` came later and need a connection.
+  before their next visit with a connection. Not tried on a real phone. `/first-sip` and `/spot-the-trouble` came later and need a connection.
 - **Undo:** set the off switch, leave it for some months, then remove the files.

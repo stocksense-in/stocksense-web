@@ -3,7 +3,8 @@
 // the wording are in lib/lookBack.ts; the days, the rupees and NIFTY 50 come from spellOf() in lib/paper.ts.
 import { lookBack, outcomeOf, readStood, type Look } from '@/lib/lookBack';
 import { daysBetween, plannedSale, readNote, review, type Reading, type Stood } from '@/lib/notes';
-import { spellOf, type Close, type Portfolio, type Position, type Trade } from '@/lib/paper';
+import { boughtAfter, spellOf, type Close, type Portfolio, type Position, type Trade } from '@/lib/paper';
+import { currentLate } from '@/lib/pricesAsOfStore';
 import { LessonLink } from '../course/LessonLink';
 import { Mark } from './Notes';
 
@@ -16,16 +17,19 @@ export const stoodBy = (x: Pick<Position, 'note'>, today: Reading | null | undef
   return n && today ? Object.fromEntries(review(n, today, null).lines.map(l => [l.id, l.state])) : null;
 };
 
+/** Old prices on the site can be from before a purchase, and then say nothing about it. */
+const tooOld = (p: Portfolio, symbol: string, day: string) => !!currentLate() && boughtAfter(p, symbol, day);
+
 /** Something still held. Null while it is too soon, or a price is missing. */
 export function lookAtHolding(p: Portfolio, x: Position, price: number | null | undefined, day: string | null, nifty: Nifty, today: Reading | null | undefined): Look | null {
-  if (price == null || !day || nifty === undefined) return null;
+  if (price == null || !day || nifty === undefined || tooOld(p, x.symbol, day)) return null;
   const spell = spellOf(p, x.symbol, { price, day }, nifty), note = readNote(x.note);
   return spell && lookBack({ note, lateDays: note ? daysBetween(spell.openedAt, note.at) : 0, spell, startCash: p.startCash, stood: stoodBy(x, today) });
 }
 
 /** The price since buying, beside the market: for the sell sheet, however soon it is. */
 export function sinceBuying(p: Portfolio, x: Position, price: number | null, day: string | null, nifty: Nifty): string[] {
-  const spell = price === null || !day || nifty === undefined ? null : spellOf(p, x.symbol, { price, day }, nifty);
+  const spell = price === null || !day || nifty === undefined || tooOld(p, x.symbol, day) ? null : spellOf(p, x.symbol, { price, day }, nifty);
   return spell ? outcomeOf(spell).lines : [];
 }
 

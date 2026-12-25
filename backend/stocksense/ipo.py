@@ -169,10 +169,11 @@ _DEBT_SYMBOL = re.compile(r"^\d+[A-Z]+\d{2}[A-Z]?$")
 LISTED_WITHIN_DAYS = 45
 
 
-def recent_listings(past: list[dict], prices: dict[str, float], days: int = 90, today: date | None = None) -> list[dict]:
+def recent_listings(past: list[dict], prices: dict[str, float], days: int = 90, today: date | None = None, priced_to: str | None = None) -> list[dict]:
     """
     Equity IPOs that listed in the last `days` days, with the return from the issue
-    price to the latest price. `prices` maps NSE symbol → latest price.
+    price to the latest price. `prices` maps NSE symbol → latest price. `priced_to`: the day those prices are of, when
+    they are old on purpose: a share that listed later has none, even if its symbol traded before.
     """
     today = today or today_ist()
     rows = []
@@ -191,7 +192,7 @@ def recent_listings(past: list[dict], prices: dict[str, float], days: int = 90, 
         band = parse_band(p.get("priceRange"))
         if issue_price is None and band:
             issue_price = band[1]
-        current = prices.get((p.get("symbol") or "").strip().upper())
+        current = prices.get((p.get("symbol") or "").strip().upper()) if priced_to is None or listed.isoformat() <= priced_to else None
         rows.append(
             {
                 "symbol": (p.get("symbol") or "").strip().upper(),

@@ -10,6 +10,9 @@ import type { Directory } from './bringIn';
 import type { Watch } from './extraWatch';
 import type { InsolvencyCase } from './insolvency';
 import type { ShareAction } from './paper';
+import { KEPT_DATA } from './offline';
+import { HEADER as PRICES_AS_OF } from './pricesAsOf';
+import { heard, howToAsk, otherDay } from './pricesAsOfStore';
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 
@@ -25,7 +28,7 @@ export interface StockOut {
   week52_high: number | null;
   week52_low: number | null;
   pe: number | null;
-  pe_from?: 'filings' | 'continuing' | 'yahoo' | 'loss' | 'unclear' | null; // where it comes from, or why there is none
+  pe_from?: 'filings' | 'continuing' | 'yahoo' | 'loss' | 'unclear' | 'undated' | null; // where it comes from, or why there is none
   pe_to?: string | null; // the last of the four quarters behind it
   pb: number | null;
   roe: number | null;
@@ -593,8 +596,14 @@ const get = sharing(async (path, signal) => {
   const timer = setTimeout(stop, GIVE_UP_MS);
   signal.addEventListener('abort', stop, { once: true });
   try {
+    const ask = (cache: RequestCache) => fetch(`${API_URL}${path}`, { cache, signal: ctl.signal, headers: { Accept: 'application/json' } });
+    // An error page from something in between says nothing about prices. Nor does an answer kept for use without a
+    // connection (lib/offline.ts): it holds no current price, and would put the day it was kept on newer ones.
+    const says = (r: Response) => !KEPT_DATA.includes(path) && (r.ok || r.headers.has(PRICES_AS_OF));
     // Answers may be reused for a while (the API says how long), but not to hide that there is no connection now.
-    const res = await fetch(`${API_URL}${path}`, { signal: ctl.signal, headers: { Accept: 'application/json' }, cache: navigator.onLine === false ? 'no-cache' : 'default' });
+    let res = await ask(navigator.onLine === false ? 'no-cache' : howToAsk());
+    if (says(res) && otherDay(res.headers.get(PRICES_AS_OF))) res = await ask('reload'); // the browser's copy may be from another day
+    if (says(res)) heard(res.headers.get(PRICES_AS_OF)); // before the figures themselves are shown
     return res.ok ? await res.json() : null;
   } catch {
     return null;

@@ -23,17 +23,18 @@ const share = async bytes => {
 };
 
 /** A server that passes everything on to `to`, until told to go quiet (`hang`), to hang up at once (`cut`) or to
- *  close, which Windows takes two seconds to notice. */
+ *  close, which Windows takes two seconds to notice. `quiet` is one address left unanswered, and `day` the day it says
+ *  its prices are from, as the API does with delayed prices on. */
 function door(port, to) {
-  const d = { to, hang: false, cut: false, asked: [] };
+  const d = { to, hang: false, cut: false, quiet: null, day: null, asked: [] };
   const server = http.createServer(async (req, res) => {
     d.asked.push(req.url);
-    if (d.hang) return;
+    if (d.hang || req.url === d.quiet) return;
     if (d.cut) { req.socket.destroy(); return; }
     await sleep(line.rtt);
     const on = new URL(d.to);
     const up = http.request({ host: on.hostname, port: on.port, path: req.url, method: req.method, headers: { ...req.headers, host: on.host } }, async back => {
-      res.writeHead(back.statusCode, { ...back.headers, ...(port === API_DOOR ? { 'access-control-allow-origin': '*' } : {}) });
+      res.writeHead(back.statusCode, { ...back.headers, ...(port === API_DOOR ? { 'access-control-allow-origin': '*' } : {}), ...(d.day ? { 'x-prices-as-of': d.day, 'access-control-expose-headers': 'X-Prices-As-Of' } : {}) });
       for await (const chunk of back) for (let i = 0; i < chunk.length; i += 4096) { const part = chunk.subarray(i, i + 4096); await share(part.length); res.write(part); }
       res.end();
     });
@@ -182,6 +183,22 @@ async function offline() {
   await tab.run(() => document.querySelectorAll('.cp-groups a')[5].click()); check('and to another lesson', await until(tab, () => !!document.querySelector('.cp-body p')));
   await visit(tab, '/crash'); check('the crash exercise loads', await says(tab, 'one decision') && (await says(tab, 'Put your money in') || await says(tab, 'Hold')), await words(tab));
   site.hang = api.hang = false;
+
+  console.log('\nDelayed prices, a day after the visit that kept the crash history');
+  // Every day the page ever names is noted: a wrong one may be put right again a moment later.
+  const late = await browser.open({ ...phone, before: `window.__days = []; new MutationObserver(() => { const d = document.querySelector('.nx-late')?.textContent.match(/\\d+ November/)?.[0]; if (d && d !== window.__days.at(-1)) window.__days.push(d); }).observe(document, { childList: true, subtree: true, characterData: true });` });
+  const days = () => late.run(() => window.__days.join(', '));
+  api.day = '2026-11-24';
+  await visit(late, '/crash'); await ready(late); await late.settle(); await sleep(2000);
+  check('the page names the day', await days() === '24 November', await days());
+  api.day = '2026-11-25'; api.quiet = '/learn/crashes'; api.asked.length = 0;
+  await late.cdp('Network.clearBrowserCache');
+  await visit(late, '/crash');
+  check('the kept history opens', await until(late, () => /Put your money in|Hold/.test(document.querySelector('main')?.innerText ?? '')) && api.asked.includes(api.quiet), await words(late));
+  await sleep(6000);
+  check('and never puts its own day on newer prices', await days() === '25 November', await days());
+  api.day = api.quiet = null;
+  await late.close();
 
   console.log('\nThe classic look');
   const old = await browser.open({ ...phone, seed: { 'stocksense.ui': 'classic' } });

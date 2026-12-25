@@ -6,6 +6,8 @@ import { practiceHref } from '@/lib/checklist';
 import { companyHref } from '@/lib/company';
 import { lessonHref } from '@/lib/addresses';
 import { pageHref } from '@/lib/nav';
+import { dated } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { ALSO, day, FIRST_COUNT, inHundred, PERIODS, placesFor, PLACES, PLACES_CHECKED, stops, TOPICS, type Claim, type Ending, type Fact, type Period, type PlaceId, type Sign, type Target, type Tip } from '@/lib/tipCheck';
 import type { Found, Quote, Reading } from '@/lib/tipMessage';
 import { Badge } from '../../ui/Badge';
@@ -105,7 +107,7 @@ export function Facts({ name, symbol, list, asOf }: { name: string; symbol: stri
 
 /** `kind`: a target price the tip gave, or a promise such as "double in a month" turned into one. */
 export function TargetCard({ t, period, tooNew, kind = 'target', words, longer, undated }: { t: Target; period: Period; tooNew: boolean; kind?: 'target' | 'promise'; words?: string; longer?: boolean; /** The message gave no time. */ undated?: boolean }) {
-  const time = PERIODS.find(p => p.id === period)!.words, o = t.odds, id = `tip-${kind}`;
+  const time = PERIODS.find(p => p.id === period)!.words, o = t.odds, id = `tip-${kind}`, late = useLate();
   return (
     <Card aria-labelledby={id}>
       <SectionHeader id={id} title={kind === 'target' ? 'What the target asks for' : 'The promise beside what shares have done'} />
@@ -115,7 +117,7 @@ export function TargetCard({ t, period, tooNew, kind = 'target', words, longer, 
       {longer ? <p className="nx-note tp-gap">The message gives it longer than three years, which is the longest we count. So this asks for more than the message does.</p> : null}
       {o ? (
         <>
-          <p className="nx-prose tp-gap">This share is among {o.group} now. For every month since {day(o.since).replace(/^\d+ /, '')} we took the shares in that place at the time. How many of them rose {o.gain}% or more in {time}?</p>
+          <p className="nx-prose tp-gap">This share {dated(late, `is among ${o.group} now`, d => `was among ${o.group} on ${d}`, `was among ${o.group}`)}. For every month since {day(o.since).replace(/^\d+ /, '')} we took the shares in that place at the time. How many of them rose {o.gain}% or more in {time}?</p>
           <StatGrid>
             <Stat label="Were that high at the end" value={inHundred(o.closed)} />
             <Stat label="Got there on some day" value={inHundred(o.touched)} note="and may have fallen back" />
