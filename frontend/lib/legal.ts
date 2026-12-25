@@ -22,6 +22,7 @@ export const STORED: { key: string; what: string; file: string }[] = [
   { key: 'stocksense.course', what: 'Lessons finished in the first course, best quiz scores, and the lesson opened last', file: 'frontend/lib/courseStore.ts' },
   { key: 'stocksense.course.after', what: 'The same for the second course', file: 'frontend/lib/courseStore.ts' },
   { key: 'stocksense.course.lang', what: 'The language chosen for the lessons: English or Hindi', file: 'frontend/lib/courseLangStore.ts' },
+  { key: 'stocksense.recall', what: 'Looking back at finished lessons: when each comes back, which questions were asked and which was missed, and when you pressed “Not now”', file: 'frontend/lib/recallStore.ts' },
   { key: 'stocksense.profile', what: 'The profile: the amount to invest, for how long, comfort with risk, and chosen sectors', file: 'frontend/lib/profileStore.ts' },
   { key: 'stocksense.goals', what: 'Goals: names, amounts, years, savings, and the updates entered while following one', file: 'frontend/lib/goalsStore.ts' },
   { key: 'stocksense.holdings', what: 'Shares, funds and cash entered in “What I own”: quantities, prices paid, dates, and notes on why', file: 'frontend/lib/holdingsStore.ts' },

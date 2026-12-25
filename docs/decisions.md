@@ -396,6 +396,29 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 25 December 2026
 
+### 72. Each of the six numbers has a page of its own, with what is usual from our own data and not from our fixed cut-offs
+- **What was wrong:** all six shared `/learn`, whose served page held four words: "Loading the page …". Nobody who searches "what is a good PE ratio" could land on an answer.
+- **Chosen:** `/learn/pe-ratio` and five more. Each says what the number is, works a sum with a made-up company, shows what is usual in the whole market and in each kind of business with ten companies or more, gives three or four cases where it misleads, and names what to read beside it. The server writes the words.
+- **"Usual" is the middle half of our companies,** with how many there are, the date of most accounts, the day we read them, and how many figures companies filed themselves. The page says that usual isn't the same as good.
+- **The P/E's figures aren't in the served page.** A P/E holds a price, so by decision 58 the browser asks for it, and by decision 47 it says which day's prices it is from. With the 30-day switch on, the API works it out from the old prices. The served page says why the figures are missing. The other five come from filings and don't move with prices; a test holds that.
+- **Our fixed cut-offs aren't on these pages, because they look wrong beside the data.** Share of companies they call strong and weak, on 25 December:
+
+  | Number | Strong | Weak | Where it goes wrong |
+  |---|---|---|---|
+  | Return on equity | 5% | 81% | No bank is strong; 95% of banks and NBFCs are weak |
+  | Net profit margin | 10% | 78% | 80% of IT and 92% of car companies are weak, 70% of NBFCs strong |
+  | Revenue growth | 9% | 77% | No bank is strong, 95% are weak |
+  | P/E | 45% | 31% | 84% of defence companies are weak, 85% of banks strong |
+  | Debt to equity | 88% | 4% | It hardly tells companies apart |
+  | Promoter holding | 56% | 9% | |
+
+  They are 30% of a score. **Needs the owner:** changing them moves every company's score, so they are as they were, there and on `/learn`.
+- **When the API is down,** the server uses the last answer it had, up to a month old, with its date. If it has none, the page goes out without figures and is kept for a minute, not six hours.
+- **Links lead there** from the score's explanations on a company's page, the notes on what a figure measures, two lessons and the search. `/learn?sector=it#roe` works as before.
+- **Other options:** sections on one long page, which gives a search engine one title for six questions; a "good" range of our own, which would be a tip without a source; the P/E's figures in the page with a date, which would stay in search results and caches after the 30-day rule says they must not be there.
+- **Limits:** "usual" is of companies on NSE that we follow, and each counts once, whatever its size. The part from Yahoo is stated, not left out. The pages are in English; the Hindi lessons don't link to them. The cases that name a company (IndiGo, Hindustan Unilever, HDFC Bank) carry their date and don't renew themselves.
+- **Undo:** remove `frontend/app/learn/[metric]`, its lines in `sitemap.ts`, and the links to `metricHref`.
+
 ### 38. Old price histories are put right by rule, not company by company
 - **Chosen:** three rules, after a scan of every overnight move of more than 35% since 2010. The exchange's short forms ("Fv Splt Frm Rs 10 To Rs 2", "Int Div-Rs.3/-") are read.
   When a demerger day opens more than 25% away from where it closes, the close is used, because the first trade was still at the old price. Fund units that drop to about a tenth,
@@ -752,6 +775,23 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   past SIPs starts in 2012 without dividends, so its figures differ.
 - **Evidence:** `ml/reports/bad-case-2026-12.md`, from `python -m stocksense bad-case`.
 - **Undo:** `BAD_POINTS` in `frontend/lib/goals.ts` (all 2s is the old rule), `goals/Spending.tsx` and `goals/BadChanged.tsx`. `toldBad` in saved goals does no harm.
+
+### 71. A finished lesson comes back as one question, after longer and longer gaps
+- **The problem:** a lesson ended with its quiz, and nothing brought it back. Weeks later, when someone has money to invest, the lesson is long gone.
+- **Chosen:**
+  - **When:** two days after a lesson is finished, then a week, three weeks and two months after each right answer, and then no more. A question missed comes back in two days, before the others, and its lesson starts over. The gaps are a choice, not a measurement of our readers.
+  - **How much:** one question a lesson, five in a day at most, and a day off between rounds. Someone who finished all 17 lessons long ago gets five questions, not 17. When they finished was never saved, so those lessons count from the first visit.
+  - **What:** 51 new questions, three a lesson, each a small made-up case to work out. They use only what the lesson says. Each names a phrase of the paragraph that explains it, and links there. If the phrase goes, a test fails, so a changed lesson gets its questions read again.
+  - **Where:** one plain card under the next step on Home, and one under the first course in the list, only on a day something is due. The questions are at `/course/recall`, without a tab, a search entry or a place in search engines. It ends with the same one next step as every other page.
+  - **"Not now"** holds for a week, then three weeks, then two months if it is pressed again. So somebody who never wants it sees a card a few times a year, and needs no setting to turn it off.
+  - **No score, streak, points or reminder.** An answer counts at once, so a round can be left halfway. "Not sure, show me" is there, because a lucky guess would send the question away for a week.
+- **The right answer isn't given away:** a test keeps the three places even and stops the right one from standing out as the longest or the shortest. The first draft had it shortest in 38 of 51.
+- **Days are Indian ones,** as elsewhere here, so travelling moves nothing. A date still to come means the device's clock was ahead when it was saved. It becomes today, or the lesson might not return for years.
+- **Saved** under a key of its own, `stocksense.recall`. The course's own progress keeps its shape, so older progress loads as it was.
+- **Other options:** the lesson's quiz again, which tests remembering the quiz; a date for each lesson inside the course's progress, which a tab running older code would drop; questions inside the next step, which would push the next step away; an exercise in the Exercises tab, which nobody would think to open on the right day.
+- **Limits:** nobody has measured whether people remember more. The questions were written and checked by us, not tried on beginners. **Hindi readers don't get it:** the questions are only in English. In the classic look its address says it is in the new look.
+- **To revisit:** Hindi questions, once the Hindi lessons have been read by somebody who speaks it.
+- **Undo:** remove `RecallCard` from `HomePage.tsx` and `course/LessonList.tsx`, and `app/course/recall`. `stocksense.recall` in a browser does no harm.
 
 ### 64. The first course is also in Hindi, at addresses of its own, and stays out of public builds until somebody who speaks it has read it
 - **Why:** most people in India who have never invested read Hindi more easily than English, and the lessons are the heart of the site.

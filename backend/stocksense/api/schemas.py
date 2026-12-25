@@ -311,6 +311,33 @@ class LearnMetrics(BaseModel):
     metrics: list[MetricGuide]
 
 
+class Spread(BaseModel):
+    companies: int = Field(description="How many companies have the figure")
+    p25: float
+    median: float
+    p75: float
+
+
+class MarketSpread(Spread):
+    p10: float
+    p90: float
+
+
+class SectorSpread(Spread):
+    sector: str
+    label: str
+
+
+class UsualMetric(BaseModel):
+    metric: str
+    period: str | None = Field(description="The day the accounts behind most of the figures run to")
+    read_on: str | None = Field(description="The day the filings were last read")
+    everyone: MarketSpread | None
+    from_filings: int = Field(description="How many of the figures come from the companies' own filings; the rest are Yahoo Finance's")
+    below_zero: int = Field(description="Companies below zero: a loss, or shrinking sales. For P/E, companies without one because of a loss")
+    groups: list[SectorSpread] = Field(description="Kinds of business with at least ten figures, by code: no order of merit")
+
+
 class Available(BaseModel):
     financials: bool = Field(description="GET /stocks/{symbol}/financials has filed results for this company")
     holders: bool = Field(description="GET /stocks/{symbol}/holders has shareholding filings for this company")
