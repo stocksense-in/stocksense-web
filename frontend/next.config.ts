@@ -9,6 +9,10 @@ import { legalApproved } from "./lib/seo";
 
 const production = process.env.NODE_ENV === "production";
 
+// A name for this build. It goes into /sw.js, so that browsers see a new file and take the new version (lib/offline.ts).
+// Kept in the environment because Next.js may read this file more than once in one build.
+process.env.NEXT_PUBLIC_BUILD ||= Date.now().toString(36);
+
 // These are written into the pages when they are built. Without the first, a public site would ask the visitor's own
 // computer for its data; without the second, its links in search results would point there too.
 if (process.env.VERCEL_ENV === "production") {
@@ -26,16 +30,18 @@ const untrue = hindiChecked() ? hindiNotReady(pairUp(LESSONS, HINDI, tryOf, { en
 if (untrue) throw new Error(untrue);
 
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_BUILD: process.env.NEXT_PUBLIC_BUILD },
   // The repo root AGENTS.md already carries the Next.js notes; don't generate copies in frontend/.
   agentRules: false,
   poweredByHeader: false,
   // Companies live at /stocks/INFY; somebody who shortens that address gets the list. Other old addresses: proxy.ts.
   redirects: async () => [{ source: "/stocks", destination: "/screener", permanent: false }],
   // Development needs eval and web sockets, which the policy forbids.
-  headers: async () => (production ? [{
-    source: "/(.*)",
-    headers: securityHeaders([apiOrigin(process.env.NEXT_PUBLIC_API_URL), apiOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL, "")]),
-  }] : []),
+  headers: async () => (production ? [
+    { source: "/(.*)", headers: securityHeaders([apiOrigin(process.env.NEXT_PUBLIC_API_URL), apiOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL, "")]) },
+    // Asked for anew every time, or an update and the off switch would reach people late.
+    { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+  ] : []),
 };
 
 export default nextConfig;

@@ -43,7 +43,8 @@ lived. At the end the same rule gets its dates and what came after, dotted. That
 ## States
 
 - **Reload or leave:** the game is its list of choices in `localStorage` (`stocksense.crash`); everything else is worked out from it.
-- **API unreachable:** an error that says saved choices are safe. **Storage blocked:** one line says leaving ends the game.
+- **No connection:** it plays from the copy kept on the device; these falls ended years ago, and every figure has its date.
+- **API unreachable** and nothing kept: an error that says saved choices are safe. **Storage blocked:** one line says leaving ends the game.
 - **Keyboard:** Hold keeps focus so it can be pressed again; after a sale or purchase, and at the end, focus moves to the heading. Each step is
   announced as one sentence.
 - **Phone:** the decision stays above the tab bar.
