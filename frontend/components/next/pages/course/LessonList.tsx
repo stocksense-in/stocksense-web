@@ -14,6 +14,8 @@ import { Disclosure } from '../../ui/Disclosure';
 import { Icon } from '../../ui/Icon';
 import { ProgressBar } from '../../ui/Meter';
 import { toast } from '../../ui/Toast';
+import { LanguageChoice } from './LanguageChoice';
+import { useCourseText } from './language';
 
 /** What each course is for, shown until it is begun. */
 const PROMISE: Record<Course['id'], string> = {
@@ -48,6 +50,7 @@ export function LessonList() {
           <p>Learn to invest, from why to your first trade and after it.</p>
         </div>
       </div>
+      <LanguageChoice />
       {saving ? null : <p className="nx-note cp-unsaved" role="status">Your browser isn’t saving progress. The lessons all work, but they will show as not done next time.</p>}
 
       <CourseBlock course={order[0]} lead action={main} both={startDone && afterDone} />
@@ -63,9 +66,11 @@ export function LessonList() {
 }
 
 /** One course: where you are in it, and its lessons in groups. Only the lead course draws a main button. */
-function CourseBlock({ course, lead, action, both }: { course: Course; lead: boolean; action: { href: string; text: string }; both: boolean }) {
+export function CourseBlock({ course, lead, action, both }: { course: Course; lead: boolean; action: { href: string; text: string }; both: boolean }) {
   const { progress, reset } = useCourse(course.id);
   const [asking, setAsking] = useState(false);
+  const { hindi, t, title, href } = useCourseText();
+  const name = t(course.title);
   const { lessons, groups } = course;
   const next = nextLesson(progress, course);
   const begun = started(progress);
@@ -74,23 +79,23 @@ function CourseBlock({ course, lead, action, both }: { course: Course; lead: boo
   return (
     <section className="cp-course" id={`course-${course.id}`} aria-labelledby={`cp-${course.id}`}>
       <div className="cp-course-head">
-        <h2 id={`cp-${course.id}`}>{course.title}</h2>
-        <p>{lessons.length} lessons, {course.minutes} minutes in all.</p>
+        <h2 id={`cp-${course.id}`}>{name}</h2>
+        <p>{t('{n} lessons, {m} minutes in all.', { n: lessons.length, m: course.minutes })}</p>
       </div>
       <div className="cp-list">
-        <Card tone={lead ? 'brass' : 'default'} className="cp-next" aria-label={next ? `Your next lesson in ${course.title}` : `${course.title}: finished`}>
+        <Card tone={lead ? 'brass' : 'default'} className="cp-next" aria-label={next ? t('Your next lesson in {course}', { course: name }) : t('{course}: finished', { course: name })}>
           {next ? (
             <>
-              <p className="cp-next-at">Next: lesson {numberOf(next)}, {next.minutes} min</p>
-              <h3>{next.title}</h3>
+              <p className="cp-next-at">{t('Next: lesson {n}, {m} min', { n: numberOf(next), m: next.minutes })}</p>
+              <h3>{title(next)}</h3>
             </>
           ) : (
-            <h3>{both && lead ? 'You’ve finished both courses.' : 'You’ve finished this course.'}</h3>
+            <h3>{both && lead ? t('You’ve finished both courses.') : t('You’ve finished this course.')}</h3>
           )}
           <div className="cp-next-more">
-            {!next ? <p>Use it while it’s fresh. The lessons stay here to read again.</p>
-              : begun ? <><ProgressBar value={done} max={lessons.length} label={`Lessons done in ${course.title}`} /><p>{done} of {lessons.length} done</p></>
-              : <p>{PROMISE[course.id]}</p>}
+            {!next ? <p>{t('Use it while it’s fresh. The lessons stay here to read again.')}</p>
+              : begun ? <><ProgressBar value={done} max={lessons.length} label={t('Lessons done in {course}', { course: name })} /><p>{t('{n} of {total} done', { n: done, total: lessons.length })}</p></>
+              : <p>{t(PROMISE[course.id])}</p>}
           </div>
           {lead ? <ButtonLink variant="primary" href={action.href} className="cp-do cp-wide">{action.text}</ButtonLink>
             : both ? null : <ButtonLink href={action.href} className="cp-do">{action.text}</ButtonLink>}
@@ -99,7 +104,7 @@ function CourseBlock({ course, lead, action, both }: { course: Course; lead: boo
         <div className="nx-stack cp-groups">
           {groups.map(g => (
             <section key={g.title} aria-labelledby={`cp-${g.ids[0]}`}>
-              <h3 id={`cp-${g.ids[0]}`}>{g.title}</h3>
+              <h3 id={`cp-${g.ids[0]}`}>{t(g.title)}</h3>
               <ol className="nx-list" start={numberOf(lessonById(g.ids[0])!)}>
                 {g.ids.map(id => {
                   const l = lessonById(id)!;
@@ -107,11 +112,11 @@ function CourseBlock({ course, lead, action, both }: { course: Course; lead: boo
                   const state = progress.done.includes(id) ? 'done' : begun && next?.id === id ? 'next' : 'todo';
                   return (
                     <li key={id}>
-                      <Link href={lessonHref(id)} className="nx-item" data-state={state}>
+                      <Link href={href(l)} className="nx-item" data-state={state}>
                         <span className="cp-mark" aria-hidden="true">{state === 'done' ? <Icon name="check" size={16} /> : numberOf(l)}</span>
-                        <span className="cp-name"><span className="nx-sr">Lesson {numberOf(l)}: </span>{l.title}</span>
+                        <span className="cp-name"><span className="nx-sr">{t('Lesson {n}: ', { n: numberOf(l) })}</span>{title(l)}</span>
                         <span className="cp-when">
-                          {state === 'done' ? `Done${best === undefined ? '' : `, ${best} of 3`}` : state === 'next' ? `Next, ${l.minutes} min` : `${l.minutes} min`}
+                          {state === 'done' ? (best === undefined ? t('Done') : t('Done, {n} of 3', { n: best })) : state === 'next' ? t('Next, {m} min', { m: l.minutes }) : t('{m} min', { m: l.minutes })}
                         </span>
                       </Link>
                     </li>
@@ -120,16 +125,16 @@ function CourseBlock({ course, lead, action, both }: { course: Course; lead: boo
               </ol>
             </section>
           ))}
-          {begun ? <div><Button variant="quiet" size="sm" onClick={() => setAsking(true)}>Start over<span className="nx-sr">: {course.title}</span></Button></div> : null}
+          {begun ? <div><Button variant="quiet" size="sm" onClick={() => setAsking(true)}>{t('Start over')}<span className="nx-sr">: {name}</span></Button></div> : null}
         </div>
       </div>
 
-      <Dialog open={asking} onClose={() => setAsking(false)} title="Clear your progress in this course?"
+      <Dialog open={asking} onClose={() => setAsking(false)} title={t('Clear your progress in this course?')}
         foot={<>
-          <Button onClick={() => setAsking(false)}>Keep it</Button>
-          <Button variant="primary" onClick={() => { reset(); setAsking(false); toast('Course progress cleared'); }}>Clear progress</Button>
+          <Button onClick={() => setAsking(false)}>{t('Keep it')}</Button>
+          <Button variant="primary" onClick={() => { reset(); setAsking(false); toast(t('Course progress cleared'), undefined, hindi ? 'hi' : undefined); }}>{t('Clear progress')}</Button>
         </>}>
-        <p>All {lessons.length} lessons in “{course.title}” will show as not done. The other course isn’t touched.</p>
+        <p>{t('All {n} lessons in “{course}” will show as not done. The other course isn’t touched.', { n: lessons.length, course: name })}</p>
       </Dialog>
     </section>
   );
