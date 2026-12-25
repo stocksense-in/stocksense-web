@@ -126,9 +126,9 @@ A pasted tip and a broker's file are read in the browser too. A file's own "wort
 ## Checklist for sign-off
 
 - [ ] No public endpoint serves Upstox data (Change 1)
-- [ ] No public field comes from Screener.in (Change 2)
-- [ ] Yahoo removed from scores (Change 2), quotes (Change 1) and charts (Change 3; done but
-      the intraday 1d chart and SENSEX, which need dropping or another source)
+- [ ] No public field comes from Screener.in (Change 2): built, `STOCKSENSE_NO_YAHOO=on` (decision 62)
+- [ ] Yahoo removed from scores (Change 2), quotes (Change 1) and charts (Change 3), the intraday 1d chart and
+      SENSEX included: built, the same setting. The owner decides when, because about a quarter of the scores go with it
 - [ ] IPO pages use filings, or are marked as a prototype (Change 4)
 - [x] Filings, holdings, events, dividends, alerts, economy, geopolitics, news and mutual funds (AMFI NAVs) already
       publishable as served (headlines and filings shown as title + link)

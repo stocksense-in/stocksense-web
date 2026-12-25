@@ -52,9 +52,13 @@
   .nx-note a { text-decoration: underline; text-underline-offset: 3px; }
   .sp-peer-score { display: inline-flex; align-items: center; gap: var(--nx-2); font-weight: 600; .nx-badge { min-width: 76px; } }
 
+  .sp-next { display: grid; gap: var(--nx-2); .nx-btn { max-width: 400px; } }
+
   @media (max-width: 1023px) { .sp-top, .sp-side { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 767px) {
     .sp, .sp-top, .sp-side { --nx-gap: var(--nx-4); gap: var(--nx-4); }
+    /* One row, the main one first: Watch and Compare give up their icons for it. */
+    .sp-actions { flex-wrap: nowrap; --nx-gap: var(--nx-2); .nx-btn { padding-inline: var(--nx-3); svg { display: none; } } .nx-btn-primary { order: -1; flex: 1; } }
     .sp-parts { grid-template-columns: minmax(0, 1fr); }
     .sp-recent li { grid-template-columns: auto minmax(0, 1fr); > :last-child { grid-column: 1 / -1; } }
     .sp-checks li { grid-template-columns: minmax(0, 1fr); gap: var(--nx-2); }

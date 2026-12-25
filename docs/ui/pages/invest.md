@@ -1,8 +1,8 @@
-# An amount (`/invest`)
+# Money to invest (`/invest`)
 
 **Question:** "I have ₹X. What should I do with it?"
-**Primary action:** **See my plan**, then **Save this plan**.
-**Lives in:** Plan › An amount. This is the page Plan opens on, so it is most people's first real result.
+**Primary action:** **See my plan**, then **Save this plan**, then **Practise this plan**.
+**Lives in:** Plan › My money. This is the page Plan opens on, so it is most people's first real result.
 
 ## Content order
 
@@ -100,6 +100,7 @@ One press places them all with virtual money, or none if one can't be placed. Th
 
 ## States
 
+- **Saved:** the page stays on the plan and says so, with **Practise this plan** as the one main button and a link to the goal. Changing an answer makes it a new, unsaved plan.
 - **First visit:** question 1 with ₹1,00,000 filled in, so **Next** always works. Choice questions move on when answered. No empty plan is ever shown.
 - **Returning:** the profile is saved, so open on the plan with "Change answers".
 - **Loading:** the split needs no network, so it shows at once. Fund rows in a Sheet: skeletons.
@@ -114,7 +115,7 @@ One press places them all with virtual money, or none if one can't be placed. Th
 
 | Where | Text |
 |---|---|
-| `h1` | An amount |
+| `h1` | Money to invest |
 | Q1 | How much do you have? |
 | Q2 | When might you need it? — hint under 3 years: "Too soon for shares. They can fall by a third and take years to recover." |
 | Q3 | If shares fell by a third, what would you do? |

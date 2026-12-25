@@ -27,7 +27,8 @@ const pages = readdirSync(app, { recursive: true, encoding: 'utf8' }).map(f => f
   .filter(f => f.endsWith('.html') && !f.startsWith('_') && f !== 'ui-gallery.html').sort();
 const rows = {}, over = [], unknown = new Set(Object.keys(LIMITS));
 for (const file of pages) {
-  const html = readFileSync(join(app, file), 'utf8'), path = `/${file.replace(/\.html$/, '')}`.replace(/^\/index$/, '/');
+  // The scripts marked noModule are for browsers from before 2018; the others never fetch them.
+  const html = readFileSync(join(app, file), 'utf8').replace(/<script[^>]* noModule[^>]*>/gi, ''), path = `/${file.replace(/\.html$/, '')}`.replace(/^\/index$/, '/');
   const named = end => [...new Set([...html.matchAll(new RegExp(`/_next/static/((?:chunks|media)/[^"\\\\?]+\\.${end})`, 'g'))].map(m => m[1]))];
   const sum = (files, of) => kB(files.reduce((n, f) => n + of(f), 0));
   const got = { scripts: sum(named('js'), zipped), styles: sum(named('css'), zipped), fonts: sum(named('woff2'), raw), html: kB(gzipSync(html).length) };

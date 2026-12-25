@@ -2,7 +2,7 @@
 
 **Question:** "I know the kind of fund and the amount. What will the app ask me, and what happens after?"
 **Primary action:** **Start the rehearsal**, then **Next** on each step, then **Follow this goal**.
-**Lives in:** Learn › A SIP. A goal, the plan on An amount, the lessons "SIPs and mutual funds for your goals" and "Regular or direct", and every fund's page link to it.
+**Lives in:** Learn › Exercises. The path (Home) for anyone with a plan, a goal, the plan on Money to invest, the lessons "SIPs and mutual funds for your goals" and "Regular or direct", and every fund's page link to it.
 New look only: classic shows a note and a switch.
 
 ## Steps
@@ -26,7 +26,9 @@ A one-time payment skips the date, the mandate, the bounce and the raise.
 - **The first SIP date** is at least a week away, and moves to the next working day. Holidays are the share market's.
 - **Selling** gives each instalment its own clock. The exit load, 1% within 12 months, is an example and says so.
 - **In the address:** `?goal=1`, `?fund=` a fund's code, or `?amount=&years=&kind=`. With a rehearsal under way, the set-up offers to carry on with it.
-- **Saved** in this browser under `stocksense.firstSip`. An answer that can't be read sends them back to its question.
+- **A goal that needs nothing more a month** gives what is already there, paid once.
+- **Before the first rehearsal** the list for real money is folded.
+- **Saved** in this browser under `stocksense.firstSip`, with whether one was ever finished (`been`). An answer that can't be read sends them back to its question.
 
 ## Keep to
 

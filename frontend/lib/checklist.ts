@@ -172,7 +172,7 @@ export function priceCheck(i: ChecklistInput): Check {
   const pe = i.stock.pe;
   const p = part(i.score, 'pe');
   if (i.stock.pe_from === 'unclear') {
-    return { ...base, status: 'na', figure: 'No P/E', reason: 'The company\'s filings and Yahoo Finance give very different P/Es, so none is shown.' };
+    return { ...base, status: 'na', figure: 'No P/E', reason: 'The figures we have for this company don\'t agree well enough to work one out, so none is shown.' };
   }
   if (pe == null || pe <= 0) {
     return { ...base, status: 'na', figure: 'No P/E', reason: 'No meaningful P/E: without a profit, the price can\'t be compared with earnings.' };

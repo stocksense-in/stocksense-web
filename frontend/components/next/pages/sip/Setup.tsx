@@ -22,29 +22,29 @@ import { kindName, percent, rupees, YearsField } from '../plan/parts';
 import { fundByCode, fundOfKind, madeUp, priced } from './fund';
 
 /** Somewhere the numbers can come from: a goal, the plan someone just made, or an example. */
-interface Source { id: string; label: string; purpose: string; goal: number | null; amount: number; years: number; kind: string; whole: number }
+interface Source { id: string; label: string; purpose: string; goal: number | null; amount: number; years: number; kind: string; whole: number; /** Money there already, put in at once. */ once?: boolean }
 
 const EXAMPLE: Source = { id: 'example', label: 'An example: ₹5,000 a month for 10 years', purpose: 'An example', goal: null, amount: 5000, years: 10, kind: 'Flexi Cap Fund', whole: 5000 };
 const fits = (n: number) => Math.min(MOST, Math.max(LEAST, Math.round(n)));
 
-/** The main part of what a goal's plan puts in each month: a first SIP is one fund. Null when nothing more is needed. */
+/** The main part of what a goal's plan puts in each month, or of what is there already when nothing more is needed: a first SIP is one fund. Null when there is neither. */
 function fromGoal(g: Goal, risk: Risk): Source | null {
   const years = g.track ? monthsBetween(today(), g.track.by) / 12 : g.years;
   if (years < 0.1) return null;
-  const r = g.track?.risk ?? risk, from = startYears(years, r, g.kind), whole = g.track?.sip ?? monthlySip(plan(g, r).sip);
+  const r = g.track?.risk ?? risk, from = startYears(years, r, g.kind), monthly = g.track?.sip ?? monthlySip(plan(g, r).sip), once = !(monthly > 0), whole = once ? g.saved : monthly;
   if (!(whole > 0)) return null;
-  const { slices } = allocate({ mode: 'monthly', mix: mix(from, r, g.kind), kinds: categories(from, r, g.kind), stocksShare: 0, amount: whole, emergencyGap: 0 });
+  const { slices } = allocate({ mode: once ? 'once' : 'monthly', mix: mix(from, r, g.kind), kinds: categories(from, r, g.kind), stocksShare: 0, amount: whole, emergencyGap: 0 });
   const most = mainPart(slices, k => !!FUND_QUERIES[k]);
   if (!most) return null;
   const name = g.name.trim() || KINDS.find(k => k.id === g.kind)!.label;
-  return { id: `goal-${g.id}`, label: `${name}${g.track ? ' (you follow it)' : ''}`, purpose: name, goal: g.id, amount: fits(most.amount), years: Math.min(40, Math.max(1, Math.round(years))), kind: most.kind, whole };
+  return { id: `goal-${g.id}`, label: `${name}${g.track ? ' (you follow it)' : ''}`, purpose: name, goal: g.id, amount: fits(most.amount), years: Math.min(40, Math.max(1, Math.round(years))), kind: most.kind, whole, once };
 }
 
 const find = (words: string, signal: AbortSignal) => api.mfFunds({ q: words, limit: 8 }, signal).then(l => l && l.funds.filter(priced).slice(0, 6));
 
 export function Setup({ query, open, onCarryOn, onStart }: {
   query: ReturnType<typeof asked>; /** A rehearsal under way that a link has come in on top of. */ open: Run | null; onCarryOn: () => void;
-  onStart: (r: Pick<Run, 'purpose' | 'goal' | 'fund' | 'amount' | 'years'>) => void;
+  onStart: (r: Pick<Run, 'purpose' | 'goal' | 'fund' | 'amount' | 'years' | 'mode'>) => void;
 }) {
   const id = useId();
   const saving = useSavingWorks();
@@ -86,18 +86,18 @@ export function Setup({ query, open, onCarryOn, onStart }: {
   return (
     <div className="fo-setup">
       <Card>
-        <form className="nx-stack fo-form" noValidate onSubmit={e => { e.preventDefault(); setTried(true); if (!bad && fund) onStart({ purpose: from.purpose.slice(0, 80), goal: from.goal, fund, amount: Math.round(amount!), years }); }}>
+        <form className="nx-stack fo-form" noValidate onSubmit={e => { e.preventDefault(); setTried(true); if (!bad && fund) onStart({ purpose: from.purpose.slice(0, 80), goal: from.goal, fund, amount: Math.round(amount!), years, mode: from.once ? 'once' : undefined }); }}>
           <h2 id="sip-at" tabIndex={-1}>Set up the rehearsal</h2>
           {open ? (
             <div className="fs-open">
-              <p>You have one under way: {rupees(open.amount)} a month for {open.purpose}.</p>
+              <p>You have one under way: {rupees(open.amount)}{open.mode === 'once' ? '' : ' a month'} for {open.purpose}.</p>
               <Button size="sm" onClick={onCarryOn}>Carry on with it</Button>
             </div>
           ) : null}
           {sources.length > 1 ? <Select label="Whose numbers" options={sources.map(s => ({ id: s.id, label: s.label }))} value={from.id} onChange={v => { setSource(v); setAmount(undefined); setYears(undefined); setPretend(false); }} />
             : <p className="nx-note">You have no goal saved here, so this starts from an example. Change anything, or <Link className="nx-text-link" href={pageHref('goals')}>plan for a goal</Link> first.</p>}
-          <RupeeInput label="Into this fund each month" value={amount} onChange={setAmount} error={tried || (amount ?? 0) > MOST ? bad : null}
-            hint={part && typed === undefined ? `Your goal’s plan is ${rupees(from.whole)} a month. This much goes into its main kind of fund: ${kindName(from.kind).toLowerCase().replace('nifty', 'NIFTY')}.` : undefined} />
+          <RupeeInput label={from.once ? 'Into this fund, once' : 'Into this fund each month'} value={amount} onChange={setAmount} error={tried || (amount ?? 0) > MOST ? bad : null}
+            hint={part && typed === undefined ? `Your goal’s plan is ${rupees(from.whole)}${from.once ? ' at once' : ' a month'}. This much goes into its main kind of fund: ${kindName(from.kind).toLowerCase().replace('nifty', 'NIFTY')}.` : undefined} />
           <YearsField label="For how long" value={years} max={30} onChange={setYears} />
           {searching ? (
             <Picker<FundSummary> label="Fund" placeholder="Name, such as flexi cap" min={3} load={find} name={f => f.name} picked={picked} onPick={f => { setPicked(f); if (f) setPretend(false); }}

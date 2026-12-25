@@ -49,6 +49,13 @@ test('every file named is one the API dates, with the weekly ones called weekly'
   }
 });
 
+test('without Yahoo no row names it, and every row it had is rewritten', () => {
+  assert.equal(sourcesFor(false, 30, undefined), SOURCES);
+  assert.ok(SOURCES.some(s => s.from.includes('Yahoo')));
+  assert.doesNotMatch(JSON.stringify([sourcesFor(false, 30, true), sourcesFor(true, 30, true)]), /Yahoo|Screener|SENSEX/);
+  assert.equal(sourcesFor(false, 30, true).filter((s, i) => s.from !== SOURCES[i].from).length, 3);
+});
+
 test('a row runs to its oldest file, and to nothing when one is unknown', () => {
   const files = { 'a.json': '2026-12-24', 'b.json': '2026-12-20', 'c.json': null };
   assert.equal(runsTo(['a.json', 'b.json'], { files }), '2026-12-20');

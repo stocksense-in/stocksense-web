@@ -9,6 +9,7 @@ import { usePaperPortfolio } from '@/lib/paperStore';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Disclosure } from '../../ui/Disclosure';
+import { Fold } from '../../ui/Fold';
 import { Table } from '../../ui/Table';
 import { InfoTip } from '../../ui/Tooltip';
 import { paise } from '../practice/money';
@@ -33,6 +34,7 @@ export function After({ game, ticket: t, onAgain, onOtherDay }: { game: Game; ti
 
       {got ? (t.product === 'delivery' ? <Delivered game={game} o={o} got={got} /> : <SameDay game={game} o={o} got={got} />) : null}
 
+      <Fold label="The same order, placed other ways">
       <Card>
         <SectionHeader title="The same order, placed other ways" sub={`On the same made-up day, for ${shares(t.qty)}. Extra cost is what you paid beyond the last price.`} />
         <Table<Way> caption="The same order placed other ways" rows={ways(game.base, game.scene, game.day, t)} rowKey={w => w.id} current={w => w.yours} columns={[
@@ -47,6 +49,7 @@ export function After({ game, ticket: t, onAgain, onOtherDay }: { game: Game; ti
           <Button onClick={onAgain}>Try a different market</Button>
         </div>
       </Card>
+      </Fold>
 
       <Card className="nx-stack">
         <SectionHeader title={practised ? 'Is the company worth it?' : 'Do it at real prices next'}
