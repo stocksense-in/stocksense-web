@@ -418,6 +418,8 @@ def create_app(
     no_yahoo = getattr(app.state.market, "no_yahoo", False)
     # Yahoo's charts run to this minute, so with delayed prices on they are never asked for
     app.state.history = (lambda symbol, range_: charts.points(app.state.charts(), symbol, range_) or []) if late else own_history if no_yahoo else history or eod_history
+    # What our own files can answer needs no turn in the queue for other sites, however many people ask (stock_history)
+    app.state.own_history = app.state.history if late or no_yahoo else (lambda s, r: None) if history else (lambda s, r: charts.points(load_charts(), s, r))
     app.state.cache = TTLCache()
     app.state.nse = nse
     study = priced("geo_analogues.json", analogues, load_analogues)
@@ -1045,8 +1047,11 @@ def create_app(
         # Only names we know: anything else would be passed on to Yahoo, and kept in memory, at a stranger's wish.
         known = sym in INDEX_SYMBOLS or market_of(request).stock(sym) or sym in ((request.app.state.charts() or {}).get("symbols") or {})
         try:
-            points = kept(f"chart:{sym}:{range}", ttl, from_outside(
-                lambda: some(request.app.state.history(sym, range)))) if known else []
+            points = request.app.state.own_history(sym, range) if known else []
+            if points is None:
+                points = kept(f"chart:{sym}:{range}", ttl, from_outside(lambda: some(request.app.state.history(sym, range))))
+            elif known:
+                points = some(points)
         except (LookupError, TimeoutError):
             points = []
             response.headers["Cache-Control"] = NEVER

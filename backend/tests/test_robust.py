@@ -57,14 +57,17 @@ def test_a_crowd_at_a_slow_source_leaves_threads_for_everybody_else(market, path
     assert status == 200 and took < 3 and crowd <= {200, 503}
 
 
-def test_a_crowd_at_our_own_charts_is_answered_in_full(market):
-    app = create_app(market=market, headlines=lambda: [], history=lambda s, r: time.sleep(0.01) or [(1, 100.0)])
-
-    async def run():
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test", timeout=30) as c:
-            return await asyncio.gather(*[c.get(f"/stocks/{s}/history?range={r}") for s in ("INFY", "TCS", "NIFTY50") for r in ("1y", "5y", "6mo", "1mo") for _ in range(8)])
-
-    assert all(r.json()["points"] for r in asyncio.run(run()))
+def test_our_own_charts_never_wait_for_other_sites(market, monkeypatch):
+    api = sys.modules["stocksense.api.app"]
+    monkeypatch.setattr(api, "load_charts", lambda: {})
+    monkeypatch.setattr(api.charts, "points", lambda doc, symbol, range_: [(1, 100.0)] if range_ != "1d" else None)
+    monkeypatch.setattr(api.chart, "history", lambda *_: [(1, 100.0)])
+    app = create_app(market=market, headlines=lambda: [])
+    app.state.waiting = threading.BoundedSemaphore(1)
+    app.state.waiting.acquire()  # somebody is waiting for another site, and there is no room for more
+    c = TestClient(app)
+    assert all(c.get(f"/stocks/INFY/history?range={r}").json()["points"] for r in ("1mo", "6mo", "1y", "5y"))
+    assert c.get("/stocks/INFY/history?range=1d").json()["points"] == []  # today's comes from outside
 
 
 # ── an answer that is empty only because something is down ──
