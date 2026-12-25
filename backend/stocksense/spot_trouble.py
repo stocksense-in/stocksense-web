@@ -19,7 +19,7 @@ Companies  ordinary shares on NSE's main board that could really be traded (trac
            left out: interest is their raw material, so they are read in another way.
 Followed   five years, FIVE below. "Trouble" is an official event, never a price: the company told the exchange that a
            tribunal had opened its insolvency or liquidation case, or its share stopped trading while in the exchange's
-           non-compliance series (BZ). Beside it stands how many shares had lost three quarters of their value, dividends
+           non-compliance series (BZ) or was removed by the exchange. Beside it stands how many shares had lost three quarters of their value, dividends
            included. A share that left in any other way (a merger, a buyout) keeps its last price as cash.
 
 Signs      over the last twelve months unless said otherwise, worked out only from figures in the table the reader sees:
@@ -33,6 +33,10 @@ Second look  the same signs, pledges aside, on 30 June 2020 and 2021. The days b
            2016 and 2017 reached the exchange's list without their interest, and eight quarters are needed.
 A sign "goes with trouble" if companies with it had trouble more often than companies without it, and the 95% interval of
 that difference (resampling whole companies, because one company can count on three days) is above zero.
+
+Changed after the first run, before any round was drawn: the filings behind the insolvency cases were read by hand, and 31
+companies whose case was somebody else's or was undone at once no longer count, three the exchange removed now do
+(spot_endings.py); and the second look dropped 2018 and 2019, where the interest was missing. No rule about signs changed.
 
 Rounds     four groups, so that no lesson is flattered:
   seen       three signs or more, and trouble within five years                                          4 rounds
@@ -59,6 +63,7 @@ import pandas as pd
 
 from . import exceptional, filing_faults, insolvency
 from . import track_record as tr
+from .spot_endings import CASES, REMOVED
 from .lake import Lake
 
 DAYS = tuple(pd.Timestamp(d) for d in ("2013-06-30", "2014-06-30", "2015-06-30"))
@@ -222,13 +227,23 @@ def cases(lake: Lake) -> dict[str, tuple[pd.Timestamp, str | None]]:
         first = next((f for f in insolvency.read(g) if f.signal in ("running", "admitted", "liquidation")), None)
         if first:
             out[s] = (pd.Timestamp(first.day), first.link)
+    for s, (day, _) in CASES.items():
+        out.pop(s, None)
+        if day:
+            out[s] = (pd.Timestamp(day), None)
     return out
+
+
+def stopped(p: tr.Prices, symbol: str) -> bool:
+    """Whether the share left the exchange because of the exchange's own rules, not by a merger or a buyout."""
+    gone = p.last_day[symbol] < p.total.index[-1] - pd.Timedelta(days=30)
+    return bool(gone and (p.last_series[symbol] == "BZ" or symbol in REMOVED))
 
 
 def trouble_day(symbol: str, opened: dict, p: tr.Prices) -> pd.Timestamp | None:
     """The day of its first official trouble, if it ever had any."""
     days = [opened[symbol][0]] if symbol in opened else []
-    if p.last_series[symbol] == "BZ" and p.last_day[symbol] < p.total.index[-1] - pd.Timedelta(days=30):
+    if stopped(p, symbol):
         days.append(p.last_day[symbol])
     return min(days) if days else None
 
@@ -244,7 +259,7 @@ def follow(seen: pd.DataFrame, p: tr.Prices, opened: dict, years: int = FIVE) ->
     out["trouble"] = (day > out["date"]) & (day <= end)
     out["ever"] = day > out["date"]
     out["became"] = np.nan
-    broke = set(opened)
+    broke = set(opened) | set(REMOVED)
     for d, g in out.groupby("date"):
         grid = tr.path(p, list(g["symbol"]), d, years, broke)
         out.loc[g.index, "became"] = grid.iloc[-1].reindex(g["symbol"]).to_numpy()
