@@ -129,7 +129,7 @@ export function GoalsPage() {
         </>
       )}
       <Card className="gl-more">
-        {goals.length ? <Disclosure summary="How to start: what to do outside StockSense"><DoItSteps mode="monthly"><Link className="nx-text-link" href={PATHS.paper}>Practise buying a fund</Link> with virtual money first.</DoItSteps></Disclosure> : null}
+        {goals.length ? <Disclosure summary="How to start: what to do outside StockSense"><DoItSteps mode="monthly"><Link className="nx-text-link" href={PATHS.sip}>Rehearse your first SIP</Link>, from KYC to selling, or <Link className="nx-text-link" href={PATHS.paper}>practise buying a fund</Link> with virtual money.</DoItSteps></Disclosure> : null}
         <SipOutcomes />
         <Disclosure summary="How this works">
           <p><strong>Where the numbers come from.</strong> Prices are taken to rise {percent(INFLATION)} a year, shares {percent(RATES.equity)}, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. These are rough long-run figures, not forecasts. A bad stretch takes off what at most 1 in 10 past stretches of the same length and mix fell below since 2007; for goals over nine years away it is a careful guess, because our records are too short to count. The move from shares to bonds as the date nears is counted. SIPs are taken as paid at the start of each month and rounded up to ₹100.</p>
@@ -252,6 +252,7 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
         <div className="gl-follow">
           <div><h3>Started, or about to?</h3><p>Follow this goal and see each month whether you’re on course.</p></div>
           <Button icon="target" aria-haspopup="dialog" onClick={() => setStarting(true)}>Follow this goal</Button>
+          {sip > 0 ? <p className="nx-note">Never started one? <Link className="nx-text-link" href={`${PATHS.sip}?goal=${g.id}`}>Rehearse your first SIP</Link> with these numbers.</p> : null}
         </div>
       )}
       {g.kind === 'other' ? null : name}
