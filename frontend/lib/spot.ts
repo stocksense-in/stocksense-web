@@ -221,7 +221,7 @@ export function worthText(doc: SpotDoc): string[] {
     `We read every company we could on 30 June 2013, 2014 and 2015: ${times(all.times)} readings of ${times(all.companies)} companies. ${times(all.trouble)} of the readings, about ${Math.round((all.trouble / all.times) * 100)} in 100, were followed by official trouble within five years.`,
     `With three signs or more it was ${outOf(three.trouble, three.times)}. With none it was ${outOf(none.trouble, none.times)}, so ${none.trouble} times there was nothing to see.`,
     ...(flat.length ? [`${flat.length === 1 ? 'One sign' : 'Some signs'} didn’t tell them apart: ${flat.join(', ')}. It is still worth knowing where a profit came from, but it didn’t warn of trouble.`] : []),
-    `Signs of trouble aren’t signs of price. On the same day in 2020 and 2021 the signs went with trouble again, yet the middle company with three or more turned ${rupees(doc.amount)} into ${rupees(later.middle! * doc.amount)} in five years, and the middle one with none into ${rupees(laterNone.middle! * doc.amount)}.`,
+    `Signs of trouble aren’t signs of price. On 30 June 2020 and 2021 we looked again, without pledges, which weren’t in the results any more. The signs went with trouble again, yet the middle company with three or more turned ${rupees(doc.amount)} into ${rupees(later.middle! * doc.amount)} in five years, and the middle one with none into ${rupees(laterNone.middle! * doc.amount)}.`,
   ];
 }
 

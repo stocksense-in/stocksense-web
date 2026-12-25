@@ -88,6 +88,12 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
         {lesson.id === 'mistakes' ? (
           <p className="cp-links">Would you sell in a fall? <Link className="cp-link" href={pageHref('crash', fromLessonQuery(lesson.id))}>Live through a real one</Link>, one decision at a time.</p>
         ) : null}
+        {lesson.id === 'mistakes' ? (
+          <p className="cp-links">Could you have seen a company’s trouble coming? <Link className="cp-link" href={pageHref('spot', fromLessonQuery(lesson.id))}>Read some real ones</Link> before you’re told who they were.</p>
+        ) : null}
+        {lesson.id === 'reading' ? (
+          <p className="cp-links">Want practice first? <Link className="cp-link" href={pageHref('spot', fromLessonQuery(lesson.id))}>Read a real company’s past figures</Link>, then see what happened to it.</p>
+        ) : null}
         {lesson.id === 'tips' ? (
           <p className="cp-links">Got a tip right now? <Link className="cp-link" href={pageHref('tip', fromLessonQuery(lesson.id))}>Check it step by step</Link>.</p>
         ) : null}

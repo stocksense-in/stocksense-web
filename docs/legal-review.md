@@ -163,6 +163,7 @@ What StockSense keeps, what it sends, and to whom.
 | When “What changed” was last opened, and how each company’s checks stood then | `stocksense.changes` | `frontend/lib/changesStore.ts` |
 | The income tax slab chosen for the tax estimate | `stocksense.tax.slab` | `frontend/lib/taxStore.ts` |
 | Games played on “Live through a crash” | `stocksense.crash` | `frontend/lib/crashStore.ts` |
+| Companies read on “Could you have seen it coming?”, and the lines marked in each | `stocksense.spot` | `frontend/lib/spotStore.ts` |
 | Order rehearsals, and the ticks on the list for real money | `stocksense.firstOrder` | `frontend/lib/firstOrderStore.ts` |
 | The chosen look: new or classic | `stocksense.ui` | `frontend/lib/uiVersion.ts` |
 | Light, dark or the device’s own setting | `stocksense.theme` | `frontend/lib/uiVersion.ts` |

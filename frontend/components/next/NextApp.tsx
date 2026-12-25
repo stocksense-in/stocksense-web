@@ -33,6 +33,7 @@ const PAGES: Record<Page, PageView> = {
   tip: dynamic(() => import('./pages/TipPage').then(m => m.TipPage)),
   themes: dynamic(() => import('./pages/ThemesPage').then(m => m.ThemesPage)),
   crash: dynamic(() => import('./pages/CrashPage').then(m => m.CrashPage)),
+  spot: dynamic(() => import('./pages/SpotPage').then(m => m.SpotPage)),
   order: dynamic(() => import('./pages/FirstOrderPage').then(m => m.FirstOrderPage)),
   geo: dynamic(() => import('./pages/GeoPage').then(m => m.GeoPage)),
   how: dynamic(() => import('./pages/HowPage').then(m => m.HowPage)),
