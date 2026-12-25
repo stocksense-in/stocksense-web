@@ -269,7 +269,95 @@ def test_a_cut_short_answer_from_nse_doesnt_replace_the_action_history(tmp_path,
     row = {"series": "EQ", "comp": "X", "recDate": "02-Dec-2026", "faceVal": "10", "subject": "Dividend - Rs 5 Per Share"}
     full = [{**row, "symbol": f"S{i}", "exDate": "02-Dec-2026"} for i in range(20)]
     lake.write_table(nc.actions_frame(full), "corporate_actions")
-    monkeypatch.setattr(nc, "fetch_actions", lambda start, end: full[:3])
+    monkeypatch.setattr(nc, "fetch_actions", lambda start, end, board: full[:3] if board == "equities" else [])
     with pytest.raises(ValueError, match="3 corporate actions"):
         job.run(lake=lake, today=date(2026, 12, 2))
     assert lake.query("select count(*) n from corporate_actions")["n"][0] == 20
+
+
+def test_the_sme_list_is_fetched_too_and_a_short_one_is_refused(tmp_path, monkeypatch):
+    from stocksense.jobs import ingest_corporate_actions as job
+
+    lake = Lake(tmp_path).ensure()
+    row = {"comp": "X", "recDate": "02-Dec-2026", "faceVal": "10", "subject": "Bonus 1:1", "exDate": "02-Dec-2026"}
+    lists = {"equities": [{**row, "symbol": f"S{i}", "series": "EQ"} for i in range(20)],
+             "sme": [{**row, "symbol": f"T{i}", "series": "SM", "isin": "46500"} for i in range(10)]}
+    monkeypatch.setattr(nc, "fetch_actions", lambda start, end, board: lists[board])
+    monkeypatch.setattr(nc, "fetch_symbol_changes", lambda: b"")
+    monkeypatch.setattr(nc, "symbol_changes_frame", lambda raw: changes(), raising=False)
+    monkeypatch.setattr(job.eod, "build_adjustments", lambda lake, actions, changes: None)
+    job.run(lake=lake, today=date(2026, 12, 2))
+    held = lake.query("select series, count(*) n, max(isin) isin from corporate_actions group by 1 order by 1")
+    assert dict(zip(held["series"], held["n"])) == {"EQ": 20, "SM": 13}  # 3 of them read in the companies' own filings
+    lists["sme"] = lists["sme"][:2]  # lost among the 20 others, if the two lists were counted together
+    with pytest.raises(ValueError, match="sme"):
+        job.run(lake=lake, today=date(2026, 12, 3))
+
+
+def test_an_sme_bonus_is_adjusted_like_any_other():
+    rows = nc.actions_frame([{"symbol": "ACCENT", "series": "SM", "exDate": "08-Jan-2021", "subject": "Bonus 1:1", "isin": "46500"},
+                             {"symbol": "OLD", "series": "SZ", "exDate": "08-Jan-2021", "subject": "Bonus 1:1"},
+                             {"symbol": "DEBT", "series": "N1", "exDate": "08-Jan-2021", "subject": "Bonus 1:1"}])
+    assert rows["isin"].tolist()[0] == ""  # the SME list has a number where the ISIN belongs
+    assert set(eod.share_actions(rows)["symbol"]) == {"ACCENT", "OLD"}
+
+
+def test_splits_read_in_filings_are_added_until_nse_lists_them():
+    empty = nc.actions_frame([])
+    got = nc.add_filed(empty).set_index("symbol")["multiplier"].to_dict()
+    assert got == {"GICL": 4.0, "KEERTI": pytest.approx(3.1), "NANDANI": 2.5}
+    listed = nc.actions_frame([{"symbol": "KEERTI", "series": "SM", "exDate": "02-Jul-2020", "subject": "Bonus 21:10"}])
+    assert (nc.add_filed(listed)["symbol"] == "KEERTI").sum() == 1
+
+
+@pytest.mark.parametrize("subject, terms", [
+    ("Rights 19:67 @ Premium Rs 215 Per Share", (19, 67, 215)),
+    ("Rights 1:1 @ Prm Rs 40/-", (1, 1, 40)),       # was read as a premium of nothing
+    ("Rights 2:7", (2, 7, None)),                    # JMCPROJECT, 2016: it was at a premium of ₹191
+    ("Rights 1:4 At Par", (1, 4, 0)),
+])
+def test_a_rights_price_that_isnt_given_stays_unknown(subject, terms):
+    assert nc.rights_terms(subject) == terms
+
+
+def test_a_rights_issue_without_a_price_is_not_adjusted():
+    acts = nc.actions_frame([{"symbol": s, "series": "EQ", "exDate": "11-Jan-2016", "faceVal": "10", "subject": t}
+                             for s, t in (("SAID", "Rights 1:1 At Par"), ("UNSAID", "Rights 1:1"))]).assign(traded_symbol="X")
+    px = pd.concat([prices(s, [("2016-01-08", 100, 100), ("2016-01-11", 56, 56)]) for s in ("SAID", "UNSAID")])
+    got = eod.rights_adjustments(acts, px)
+    assert got["symbol"].tolist() == ["SAID"] and got["multiplier"].iloc[0] == pytest.approx(100 / 55)
+
+
+def test_an_old_rights_issue_is_priced_with_the_face_value_of_its_day():
+    # NARMADA: ₹10 when the rights were offered in Sep 2024, split in two since. NSE's list says 5 on both rows
+    acts = nc.actions_frame([{"symbol": "NARMADA", "series": "EQ", "exDate": d, "faceVal": "5", "subject": t} for d, t in (
+        ("05-Sep-2024", "Rights 1:1 @ Premium Rs 5/-"), ("05-Dec-2025", "Face Value Split (Sub-Division) - From Rs 10/- Per Share To Rs 5/- Per Share"))])
+    assert eod.face_values_then(acts, acts).tolist() == [10.0, 5.0]
+
+
+def test_a_bonus_on_the_day_of_a_demerger_changes_the_share_count_only_by_the_bonus():
+    # AHLEAST, Oct 2022: 1:2 bonus, and the hotels left with the demerged company
+    acts = pd.DataFrame({"symbol": ["AHLEAST"], "ex_date": [date(2022, 10, 20)], "parsed": [1.5], "observed": [2.6],
+                         "subject": ["Demerger/Bonus 1:2"], "price_only": [False]})
+    out = eod.choose_multipliers(acts)
+    assert (out["status"].iloc[0], out["multiplier"].iloc[0], out["shares"].iloc[0]) == ("demerger", 2.6, 1.5)
+    ranges = eod.factor_ranges(out)
+    assert (ranges["factor"].iloc[0], ranges["volume_factor"].iloc[0]) == (2.6, 1.5)
+
+
+def moves(*rows):
+    return pd.DataFrame(rows, columns=["symbol", "date", "series", "close"]).assign(date=lambda d: pd.to_datetime(d["date"]), close_traded=lambda d: d["close"])
+
+
+def test_only_a_fall_the_price_band_forbids_and_nothing_explains_is_a_break():
+    rows = moves(("DESTINY", "2023-01-25", "SM", 40.0), ("DESTINY", "2023-01-27", "SM", 25.0),
+                 ("IDLE", "2022-01-05", "ST", 100.0), ("IDLE", "2022-09-05", "ST", 50.0),      # the SME band holds however long it slept
+                 ("HALTED", "2022-01-05", "BE", 100.0), ("HALTED", "2022-09-05", "BE", 50.0),  # the main board finds a new price after a halt
+                 ("FALLS", "2022-01-05", "SM", 100.0), ("FALLS", "2022-01-06", "SM", 80.0),
+                 ("YESBANK", "2020-03-05", "EQ", 37.0), ("YESBANK", "2020-03-06", "EQ", 16.0),
+                 ("AURUM", "2020-12-10", "EQ", 986.0), ("AURUM", "2020-12-11", "EQ", 90.0),
+                 ("PENNY", "2020-12-10", "SM", 1.0), ("PENNY", "2020-12-11", "SM", 0.5))
+    futures = pd.DataFrame({"symbol": ["YESBANK"], "first": [pd.Timestamp("2010-01-01")], "last": [pd.Timestamp("2020-03-20")]})
+    paid = pd.DataFrame({"symbol": ["AURUM"], "date": [pd.Timestamp("2020-12-11")], "dividend": [974.0]})
+    got = eod.unexplained(rows, futures, paid)
+    assert got["symbol"].tolist() == ["DESTINY", "IDLE"] and got["ratio"].tolist() == [0.625, 0.5]

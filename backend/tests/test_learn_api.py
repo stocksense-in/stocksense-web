@@ -69,3 +69,9 @@ def test_every_metric_says_what_to_watch_for(client):
     assert all(m["watch_for"] for m in metrics)
     de = next(m for m in metrics if m["metric"] == "de")
     assert "banks" in de["watch_for"]
+
+
+def test_one_metric_across_the_market(client):
+    body = client.get("/learn/metrics/roe").json()
+    assert body["metric"] == "roe" and body["everyone"]["companies"] >= 7 and "read_on" in body
+    assert client.get("/learn/metrics/price").status_code == 422

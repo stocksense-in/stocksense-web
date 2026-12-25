@@ -1,8 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useEffect } from 'react';
+import { metricHref } from '@/lib/addresses';
 import { AFTER, courseOf, fromLessonQuery, START, numberOf, splitLead, TRY_LABEL, tryOf, type Lesson } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
+import { METRIC_CONTENT, METRIC_KEYS } from '@/lib/metricContent';
 import { pageHref } from '@/lib/nav';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { Badge } from '../../ui/Badge';
@@ -107,6 +109,14 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
         ) : null}
         {lesson.id === 'reading' ? (
           <p className="cp-links">{t('Want practice first?')} <Link className="cp-link" href={pageHref('spot', fromLessonQuery(lesson.id))}>{t('Read a real company’s past figures')}</Link>{t(', then see what happened to it.')}</p>
+        ) : null}
+        {lesson.id === 'reading' && !hindi ? (
+          <p className="cp-links">Each number with a worked sum, and what is usual: {METRIC_KEYS.map((k, i) => (
+            <span key={k}>{i ? ', ' : ''}<Link className="cp-link" href={metricHref(k) + fromLessonQuery(lesson.id)}>{METRIC_CONTENT[k].name}</Link></span>
+          ))}.</p>
+        ) : null}
+        {lesson.id === 'results' && !hindi ? (
+          <p className="cp-links">Is 9% a good margin? <Link className="cp-link" href={metricHref('margin') + fromLessonQuery(lesson.id)}>See what other companies keep</Link>, by kind of business.</p>
         ) : null}
         {lesson.id === 'tips' ? (
           <p className="cp-links">Got a tip right now? <Link className="cp-link" href={pageHref('tip', fromLessonQuery(lesson.id))}>Check it step by step</Link>.</p>

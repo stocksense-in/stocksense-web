@@ -80,3 +80,22 @@ def test_guardrails():
     assert bm.guardrails("de", stock(sector="bank", de=8.0)) is None  # lenders run on debt
     assert "losing money" in bm.guardrails("margin", stock(margin=-4))
     assert bm.guardrails("roe", stock(roe=12)) is None
+
+
+def test_usual_values_by_kind_of_business(benches):
+    u = bm.usual("pe", UNIVERSE, benches)
+    assert u["everyone"]["companies"] == 14 and u["below_zero"] == 1  # the loss is counted apart, not ranked
+    assert u["everyone"]["p10"] < u["everyone"]["p25"] < u["everyone"]["median"] < u["everyone"]["p75"] < u["everyone"]["p90"]
+    assert [g["sector"] for g in u["groups"]] == ["it"]  # three FMCG companies can't say what is usual
+    assert u["groups"][0]["label"] == "IT Services" and u["groups"][0]["median"] == 65.0
+    assert u["period"] is None
+
+
+def test_usual_values_leave_out_other_and_name_the_period():
+    stocks = [stock("general", margin=-float(i)) for i in range(1, 13)]
+    for i, s in enumerate(stocks):
+        s.sources = {"margin": ["filings", "2026-09-30" if i else "2026-06-30"]}
+    u = bm.usual("margin", stocks, bm.build(stocks))
+    assert u["groups"] == [] and u["everyone"]["companies"] == 12 and u["below_zero"] == 12
+    assert u["period"] == "2026-09-30" and u["from_filings"] == 12
+    assert bm.usual("roe", [], {}) == {"metric": "roe", "period": None, "everyone": None, "from_filings": 0, "below_zero": 0, "groups": []}

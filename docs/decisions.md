@@ -396,6 +396,29 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 25 December 2026
 
+### 72. Each of the six numbers has a page of its own, with what is usual from our own data and not from our fixed cut-offs
+- **What was wrong:** all six shared `/learn`, whose served page held four words: "Loading the page …". Nobody who searches "what is a good PE ratio" could land on an answer.
+- **Chosen:** `/learn/pe-ratio` and five more. Each says what the number is, works a sum with a made-up company, shows what is usual in the whole market and in each kind of business with ten companies or more, gives three or four cases where it misleads, and names what to read beside it. The server writes the words.
+- **"Usual" is the middle half of our companies,** with how many there are, the date of most accounts, the day we read them, and how many figures companies filed themselves. The page says that usual isn't the same as good.
+- **The P/E's figures aren't in the served page.** A P/E holds a price, so by decision 58 the browser asks for it, and by decision 47 it says which day's prices it is from. With the 30-day switch on, the API works it out from the old prices. The served page says why the figures are missing. The other five come from filings and don't move with prices; a test holds that.
+- **Our fixed cut-offs aren't on these pages, because they look wrong beside the data.** Share of companies they call strong and weak, on 25 December:
+
+  | Number | Strong | Weak | Where it goes wrong |
+  |---|---|---|---|
+  | Return on equity | 5% | 81% | No bank is strong; 95% of banks and NBFCs are weak |
+  | Net profit margin | 10% | 78% | 80% of IT and 92% of car companies are weak, 70% of NBFCs strong |
+  | Revenue growth | 9% | 77% | No bank is strong, 95% are weak |
+  | P/E | 45% | 31% | 84% of defence companies are weak, 85% of banks strong |
+  | Debt to equity | 88% | 4% | It hardly tells companies apart |
+  | Promoter holding | 56% | 9% | |
+
+  They are 30% of a score. **Needs the owner:** changing them moves every company's score, so they are as they were, there and on `/learn`.
+- **When the API is down,** the server uses the last answer it had, up to a month old, with its date. If it has none, the page goes out without figures and is kept for a minute, not six hours.
+- **Links lead there** from the score's explanations on a company's page, the notes on what a figure measures, two lessons and the search. `/learn?sector=it#roe` works as before.
+- **Other options:** sections on one long page, which gives a search engine one title for six questions; a "good" range of our own, which would be a tip without a source; the P/E's figures in the page with a date, which would stay in search results and caches after the 30-day rule says they must not be there.
+- **Limits:** "usual" is of companies on NSE that we follow, and each counts once, whatever its size. The part from Yahoo is stated, not left out. The pages are in English; the Hindi lessons don't link to them. The cases that name a company (IndiGo, Hindustan Unilever, HDFC Bank) carry their date and don't renew themselves.
+- **Undo:** remove `frontend/app/learn/[metric]`, its lines in `sitemap.ts`, and the links to `metricHref`.
+
 ### 38. Old price histories are put right by rule, not company by company
 - **Chosen:** three rules, after a scan of every overnight move of more than 35% since 2010. The exchange's short forms ("Fv Splt Frm Rs 10 To Rs 2", "Int Div-Rs.3/-") are read.
   When a demerger day opens more than 25% away from where it closes, the close is used, because the first trade was still at the old price. Fund units that drop to about a tenth,
@@ -917,3 +940,24 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** 30 to 50 more requests on the first visit to a lesson, and about 25 after each update, which count towards the host's limit. An iPhone clears what a site keeps if it isn't opened for some weeks. Nobody can be reached by the off switch
   before their next visit with a connection. Not tried on a real phone. `/first-sip` and `/spot-the-trouble` came later and need a connection.
 - **Undo:** set the off switch, leave it for some months, then remove the files.
+
+### 67. Three faults in filed data are put right at their source, and what can't be confirmed is marked, not guessed
+- **Insolvency is read from the letter, not from NSE's short line.** Hundreds of these filings say nothing in that line but the category's name. The letters of the last three years (2,651) are now kept as text, and "in insolvency"
+  needs one that names this company as the one in the process, or that its manager signs. 15 marks change on the site: ABAN, AGSTRA and ANKITMETAL are now "in insolvency", ANSALAPI no longer is (only some of its projects are),
+  and GAYAPROJ's case has ended. "Stop" goes from 24 companies to 26. All were read, and all are on NSE's own list, which the rule doesn't use. The table is in [insolvency-2026-12.md](insolvency-2026-12.md).
+- **Someone else's case is no red flag:** a filing about a subsidiary's or a customer's insolvency is filed under legal matters.
+- **Splits and bonuses of the SME board** come from NSE's own list for that board, which we had never asked for. 195 adjustments are new, nearly all of them there: 161 splits and bonuses, 30 rights issues and 4 demergers. Falls that no price band allows drop from 142 to 1 in SME shares.
+  The IPO record had guessed these bonuses from the size of the fall; NSE's list gives almost the same figures, so the guess is gone.
+- **Rights issues at a premium** are worked out from the full price, face value included: VHL's earlier prices had been divided by 1.62 instead of 1.095.
+- **A move nothing explains is marked.** Nine days are left on which a price moved further than NSE lets it, with no action, filing or price of the exchange's to explain it (Mask Investments, 28 October 2024; DTIL, 5 August 2021).
+  The chart starts there and says why. Past moves, worst falls and the IPO record don't count across such a day.
+- **The lockdown quarter counts when its own filing bears it out.** 222 quarters to June 2020 were left out as "out of line". 186 now stand, because three things hold in them that a slip breaks: depreciation as in the quarters
+  around, EPS × the company's own shares = profit, and lines that add up. 84 companies get their year to March 2021 back, Maruti, IndiGo and PVR Inox among them. The other 36 stay out.
+- **Decision 49's faults stay out:** the same 86 filings with another company's figures and the same 20 with more than one quarter. A 21st joins them, Sejal Glass's December 2025: the rule looked four rows back for the same quarter a year
+  before, and one of Sejal's quarters is missing. It now looks by date.
+- **With decision 47's switch** (prices 30 days old) a day marked after the cut-off is left out as well, so the older chart keeps its history.
+- **Other options:** guess a missing split from the size of the fall, which would hide a real crash; show the old prices with a warning, which still leaves a wrong five-year return on the page; let every low quarter stand if it is
+  consistent, which would bring back hundreds about which we know less than about the lockdown.
+- **Limits:** hotels and cinemas were still shut in September 2020: those quarters stay out of line. A letter that is a scan (70) isn't read, and a company whose only proof is one shows less than it could. The charts cover the main
+  board, so an SME share's corrected prices show only once it moves there. A bonus on NSE's list that the price doesn't clearly show counts as "likely" (Alcodis, 14 October 2024). The study of past scores wasn't run again.
+- **Undo:** `insolvency_letters` (the table), `price_breaks` (the table), `BOARDS` in `sources/nse_corporate.py` and `lockdown` in `filing_faults.py` each work alone; then run the export again.

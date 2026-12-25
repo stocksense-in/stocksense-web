@@ -60,8 +60,9 @@ def _lake(root, k: float) -> Lake:
                                for d, m in ((early, 1), (late, k))]),
         "insider_trades": pd.DataFrame([{"date": d, "symbol": "ACME", "person": "P", "person_category": "Director", "security_type": "Equity", "mode": "Market Purchase",
                                          "value": 1e7 * m, "pct_after": 1.0} for d, m in ((early, 1), (late, k))]),
-        "announcements": pd.DataFrame([{"date": late, "symbol": "ACME", "category": "Outcome of Board Meeting", "summary": "ACME approved its results", "attachment": None,
+        "announcements": pd.DataFrame([{"date": late, "symbol": "ACME", "company": "Acme Limited", "category": "Outcome of Board Meeting", "summary": "ACME approved its results", "attachment": None,
                                         "broadcast_at": pd.Timestamp(late)}]),
+        "price_breaks": pd.DataFrame([{"symbol": "BETA", "date": late, "move_pct": -80.0}]),
     }
     for name, df in tables.items():
         lake.write_table(df, name, refresh=False)
@@ -110,6 +111,15 @@ def test_the_made_up_prices_do_reach_the_files_when_nothing_is_held_back(worlds,
     for export in (charts, ipo_record, trading, valuation):
         one, two = (export.write(lake, tmp_path / "x.json") for lake, _, _ in worlds)
         assert {**one, "generated_at": 0} != {**two, "generated_at": 0}
+
+
+def test_a_fall_after_the_cut_off_takes_nothing_from_the_older_chart(worlds, tmp_path):
+    from stocksense import charts
+
+    late = str(TODAY - timedelta(days=5))
+    assert charts.write(worlds[0][0], tmp_path / "x.json")["starts"] == {"BETA": late}
+    old = worlds[0][1]["charts.json"]
+    assert "starts" not in old and old["symbols"]["BETA"]["d"][-1]
 
 
 def test_a_share_is_quoted_as_it_stood_in_todays_shares(worlds):

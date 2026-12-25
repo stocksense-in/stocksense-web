@@ -151,13 +151,28 @@ def money(crore: float) -> str:
     return f"₹{crore:,.1f} cr".replace(".0 cr", " cr")
 
 
-def announcements(df: pd.DataFrame, today: date) -> dict[str, dict]:
+def cases_not_its_own(df: pd.DataFrame, letters: dict[str, str] | None) -> pd.Series:
+    """True for filings under NSE's insolvency categories that aren't a red flag about this company: a subsidiary's or a
+    customer's case, one that ended, or a filing whose words and letter don't say what happened."""
+    from . import insolvency  # it reads links with this module
+
+    def quiet(r) -> bool:
+        if not insolvency.CATEGORY.match(r.category or ""):
+            return False
+        signal, _, _ = insolvency.signal_with_letter(r.category, r.summary, getattr(r, "company", None) or "", r.attachment, letters)
+        return signal in ("other", "ended", "bare", "none")
+
+    return pd.Series([quiet(r) for r in df.itertuples()], index=df.index, dtype=bool)
+
+
+def announcements(df: pd.DataFrame, today: date, letters: dict[str, str] | None = None) -> dict[str, dict]:
     """symbol -> {"items": [...], "counts": {group: n}} over the past year."""
     if not len(df):
         return {}
     df = df.copy()
     df["group"] = [group_of(c, s) for c, s in zip(df["category"], df["summary"])]
     df = df[df["group"].notna() & df["symbol"].notna()]
+    df.loc[cases_not_its_own(df, letters), "group"] = "legal"
     df["at"] = pd.to_datetime(df["broadcast_at"])
     df = df[df["at"] >= pd.Timestamp(today - timedelta(days=WINDOW_DAYS))]
     df["title"] = [title_of(s, c) for s, c in zip(df["summary"], df["category"])]
@@ -267,9 +282,9 @@ def deals_by_company(df: pd.DataFrame | None) -> tuple[dict[str, list[dict]], st
 
 
 def build(ann: pd.DataFrame, insiders: pd.DataFrame, today: date | None = None,
-          deals: pd.DataFrame | None = None) -> dict:
+          deals: pd.DataFrame | None = None, letters: dict[str, str] | None = None) -> dict:
     today = today or date.today()
-    notices = announcements(ann, today)
+    notices = announcements(ann, today, letters)
     trades, insider_until = insider_trades(insiders)
     big, deals_since = deals_by_company(deals)
     companies = {s: {"announcements": notices.get(s, {}).get("items", []),
@@ -314,7 +329,7 @@ def write(lake, output: Path = OUTPUT, today: date | None = None) -> dict:
     today = today or date.today()
     since = (today - timedelta(days=WINDOW_DAYS)).isoformat()
     present = set(lake.datasets())
-    ann = (lake.query("select symbol, category, summary, attachment, broadcast_at from announcements "
+    ann = (lake.query("select symbol, company, category, summary, attachment, broadcast_at from announcements "
                       "where date >= ?", [since]) if "announcements" in present else pd.DataFrame())
     # A company that changed its symbol keeps the trades disclosed under the old one
     symbol, renames = "i.symbol", ""
@@ -326,7 +341,9 @@ def write(lake, output: Path = OUTPUT, today: date | None = None) -> dict:
            if "insider_trades" in present else pd.DataFrame())
     deals = (lake.query("select date, kind, symbol, client, side, quantity, price, value_cr from deals "
                         "where date >= ?", [since]) if "deals" in present else None)
-    doc = build(ann, ins, today, deals)
+    from . import insolvency
+
+    doc = build(ann, ins, today, deals, insolvency.load_letters(lake))
     output.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     return doc

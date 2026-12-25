@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { fundFromPath, fundHref, fundsAddress, fundSlug, lessonFromPath, lessonHref, lessonPartHref, movedTo, RECALL_HREF } from './addresses.ts';
+import { fundFromPath, fundHref, fundsAddress, fundSlug, lessonFromPath, lessonHref, lessonPartHref, METRIC_SLUGS, metricFromPath, metricHref, movedTo, RECALL_HREF } from './addresses.ts';
 import { companyFromAddress, companyHref } from './company.ts';
 import { lessonById } from './course.ts';
 import { themeHref, themeId } from './themes.ts';
@@ -32,6 +32,10 @@ test('addresses are read back as they are written', () => {
   assert.equal(lessonFromPath(lessonHref('small-companies')), 'small-companies');
   assert.equal(lessonFromPath('/course'), null);
   assert.equal(lessonFromPath('/course/a/b'), null);
+  for (const [k, slug] of Object.entries(METRIC_SLUGS)) { assert.match(slug, /^[a-z]+(-[a-z]+)+$/); assert.equal(metricFromPath(metricHref(k as 'pe')), k); }
+  assert.equal(metricHref('pe'), '/learn/pe-ratio');
+  assert.equal(metricFromPath('/learn'), null);
+  assert.equal(metricFromPath('/learn/toString'), undefined); // an address we don't have, not the list
 });
 
 test('a part of a lesson has an address, and no lesson takes the ones the course uses itself', () => {

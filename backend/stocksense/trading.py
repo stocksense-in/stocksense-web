@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 
 from .config import DATA_DIR
+from .eod import breaks_by_share
 from .lake import Lake, write_atomic
 
 OUTPUT = DATA_DIR / "trading.json"
@@ -66,9 +67,18 @@ def breaks(close: pd.DataFrame) -> np.ndarray:
         return ((ratio > JUMP_UP) | (ratio < JUMP_DOWN)) & (before >= MIN_PRICE)
 
 
-def split_at_breaks(close: pd.DataFrame, traded: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+def all_breaks(close: pd.DataFrame, known: dict[str, list[pd.Timestamp]] | None) -> np.ndarray:
+    """`breaks`, and the smaller moves nothing on record explains (`known`, from eod.py's price_breaks)."""
+    cut = breaks(close)
+    for symbol, days in (known or {}).items():
+        if symbol in close.columns:
+            cut[np.searchsorted(close.index, [d for d in days if close.index[0] < d <= close.index[-1]]), close.columns.get_loc(symbol)] = True
+    return cut
+
+
+def split_at_breaks(close: pd.DataFrame, traded: pd.DataFrame, known: dict[str, list[pd.Timestamp]] | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """The same history with each share cut into separate columns at its breaks."""
-    cut, columns, values = breaks(close), {}, {}
+    cut, columns, values = all_breaks(close, known), {}, {}
     for j, symbol in enumerate(close.columns):
         edges = [0, *np.flatnonzero(cut[:, j]), len(close)]
         for k, (a, b) in enumerate(zip(edges[:-1], edges[1:])):
@@ -80,12 +90,12 @@ def split_at_breaks(close: pd.DataFrame, traded: pd.DataFrame) -> tuple[pd.DataF
     return pd.DataFrame(columns, index=close.index), pd.DataFrame(values, index=close.index)
 
 
-def study(close: pd.DataFrame, traded: pd.DataFrame, since: date = STUDY_SINCE) -> dict:
+def study(close: pd.DataFrame, traded: pd.DataFrame, since: date = STUDY_SINCE, known: dict[str, list[pd.Timestamp]] | None = None) -> dict:
     """
     How often shares rose by each of GAINS over each of HORIZONS, by traded-value group.
     `close` and `traded` (₹ a day) are date × symbol; no trade is NaN and 0.
     """
-    close, traded = split_at_breaks(close, traded)
+    close, traded = split_at_breaks(close, traded, known)
     days, n = close.index, len(close)
     C, T = close.to_numpy(), traded.to_numpy()
     F = close.ffill().to_numpy()
@@ -189,12 +199,13 @@ def _daily(lake: Lake) -> pd.DataFrame:
     return rows
 
 
-def build(rows: pd.DataFrame, market: pd.Series, first_days: dict[str, pd.Timestamp], since: date = STUDY_SINCE) -> dict:
+def build(rows: pd.DataFrame, market: pd.Series, first_days: dict[str, pd.Timestamp], since: date = STUDY_SINCE,
+          known: dict[str, list[pd.Timestamp]] | None = None) -> dict:
     """The document from daily rows, NIFTY 500 closes and the day each share first traded on any NSE board."""
     close = rows.pivot(index="date", columns="symbol", values="close").sort_index()
     traded = rows.pivot(index="date", columns="symbol", values="traded").reindex_like(close).fillna(0.0)
     sessions, as_of = close.index, close.index[-1]
-    cut = pd.DataFrame(breaks(close), index=sessions, columns=close.columns)
+    cut = pd.DataFrame(all_breaks(close, known), index=sessions, columns=close.columns)
     companies = {}
     for symbol, own in rows.set_index("date").groupby("symbol", sort=True):
         if (as_of - own.index[-1]).days > ACTIVE_DAYS:
@@ -208,7 +219,7 @@ def build(rows: pd.DataFrame, market: pd.Series, first_days: dict[str, pd.Timest
     for rank, symbol in enumerate(sorted(companies, key=lambda s: -companies[s]["typical"]), start=1):
         companies[symbol]["group"] = group_of(rank)
     return {"source": "NSE end-of-day prices, adjusted for splits, bonuses, rights and demergers", "as_of": as_of.date().isoformat(),
-            "study": study(close, traded, since), "companies": companies}
+            "study": study(close, traded, since, known), "companies": companies}
 
 
 def write(lake: Lake, output: Path = OUTPUT) -> dict:
@@ -216,7 +227,7 @@ def write(lake: Lake, output: Path = OUTPUT) -> dict:
     first = lake.query(f"select symbol, min(date) as d from eod_adjusted where series in ({boards}) group by symbol")
     index = lake.query("select date, close from index_prices where index = ? order by date", [MARKET])
     market = pd.Series(index["close"].to_numpy(), index=pd.to_datetime(index["date"]))
-    doc = build(_daily(lake), market, dict(zip(first["symbol"], pd.to_datetime(first["d"]))))
+    doc = build(_daily(lake), market, dict(zip(first["symbol"], pd.to_datetime(first["d"]))), known=breaks_by_share(lake))
     output.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(output, json.dumps(doc, separators=(",", ":")))
     return doc

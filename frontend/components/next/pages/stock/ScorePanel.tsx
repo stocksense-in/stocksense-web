@@ -1,9 +1,12 @@
 import type { ScoreDetail, ScorePart } from '@/lib/api';
 import { fmtNum } from '@/lib/api';
+import { metricHref } from '@/lib/addresses';
 import { METRIC_CONTENT, type MetricExplainer } from '@/lib/metricContent';
+import type { MetricKey } from '@/lib/types';
 import { LevelBadge } from '../../ui/Badge';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Disclosure } from '../../ui/Disclosure';
+import { Link } from '../../ui/Link';
 import { Meter } from '../../ui/Meter';
 import { Facts } from '../../ui/Stat';
 import { useWide } from '../../ui/useWide';
@@ -53,7 +56,8 @@ function Part({ part: p, source }: { part: ScorePart; source?: string | null }) 
         {source ? <p>{source}</p> : null}
         {missing && !loss ? <p>There is no figure for this yet, so the score is built from the others.</p> : null}
         {notes.map(n => <p key={n}>{n}</p>)}
-        {learn ? <><h4>Why it matters</h4><p>{learn.why}</p><h4>Watch out for</h4><ul>{learn.risks.map(r => <li key={r}>{r}</li>)}</ul></> : null}
+        {learn ? <><h4>Why it matters</h4><p>{learn.why}</p><h4>Watch out for</h4><ul>{learn.risks.map(r => <li key={r}>{r}</li>)}</ul>
+          <p><Link className="nx-text-link" href={metricHref(p.metric as MetricKey)}>{learn.name}: a worked sum, and what is usual</Link></p></> : null}
       </Disclosure>
     </section>
   );

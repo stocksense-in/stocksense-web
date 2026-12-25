@@ -75,18 +75,11 @@ def test_a_change_of_symbol_carries_the_later_split_back():
     assert list(got) == [50, 100, 100, 110]
 
 
-def test_an_sme_bonus_missing_from_the_feed_is_undone_and_a_real_fall_is_not():
-    bonus = rec.joined(prices([("2021-01-01", "A", "SM", 100, 100), ("2021-01-02", "A", "SM", 52.5, 52.5)]))
-    assert list(bonus) == [50, 52.5]
-    limit_down = rec.joined(prices([("2021-01-01", "A", "SM", 100, 100), ("2021-01-02", "A", "SM", 80, 80)]))
-    assert list(limit_down) == [100, 80]
-    crash = rec.joined(prices([("2021-01-01", "A", "EQ", 100, 100), ("2021-01-02", "A", "EQ", 30, 30)]))
-    assert list(crash) == [100, 30]
-
-
-@pytest.mark.parametrize("drop,ratio", [(0.525, 2), (0.35, 3), (0.21, 5), (0.262, 4), (0.418, 2.5), (0.105, 10), (0.035, 30)])
-def test_split_ratio(drop, ratio):
-    assert rec.split_ratio(drop) == ratio
+def test_a_return_past_an_unexplained_fall_is_left_out():
+    index = pd.Series(100.0, index=pd.date_range("2020-01-01", "2022-01-01"))
+    close = pd.Series([100.0, 100.0, 60.0], index=[T("2020-01-13"), T("2020-07-10"), T("2020-10-01")])
+    got = rec.outcome(Row, close, 100.0, index, T("2022-01-01"), [T("2020-10-01")])
+    assert got["6m"]["bought"] == 0 and "1y" not in got
 
 
 class Row:
