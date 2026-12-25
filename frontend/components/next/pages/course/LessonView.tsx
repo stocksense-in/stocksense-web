@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useEffect } from 'react';
-import { AFTER, courseOf, fromLessonQuery, lessonQuery, START, numberOf, splitLead, TRY_LABEL, tryOf, type Lesson } from '@/lib/course';
+import { lessonHref } from '@/lib/addresses';
+import { AFTER, courseOf, fromLessonQuery, START, numberOf, splitLead, TRY_LABEL, tryOf, type Lesson } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
 import { pageHref } from '@/lib/nav';
 import { useSavingWorks } from '@/lib/browserStorage';
@@ -13,7 +14,7 @@ import { ProgressBar } from '../../ui/Meter';
 import { ChargesTable } from './ChargesTable';
 import { Quiz } from './Quiz';
 
-const href = (l: Lesson) => pageHref('course', lessonQuery(l.id));
+const href = (l: Lesson) => lessonHref(l.id);
 
 export function LessonView({ lesson }: { lesson: Lesson }) {
   const course = courseOf(lesson);

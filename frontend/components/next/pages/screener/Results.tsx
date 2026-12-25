@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { Link } from '../../ui/Link';
 import type { ReactNode } from 'react';
 import { fmtCrore, fmtNum, fmtPct, type StockOut } from '@/lib/api';
 import { companyHref } from '@/lib/company';

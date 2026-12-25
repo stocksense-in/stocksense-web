@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, type IpoPipeline as Pipeline, type PipelineIssue } from '@/lib/api';
+import { companyHref } from '@/lib/company';
 
 const day = (s: string | null) => (s ? new Date(s + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '');
 
@@ -18,7 +19,7 @@ function Issue({ i }: { i: PipelineIssue }) {
           {i.company}
           {i.symbol && (
             <button className="pill pill-g" style={{ fontSize: 8, marginLeft: 8, cursor: 'pointer', verticalAlign: 'middle' }}
-              onClick={() => router.push(`/analysis?s=${encodeURIComponent(i.symbol ?? '')}`)} title="It has listed: open its analysis">
+              onClick={() => router.push(companyHref(i.symbol ?? ''))} title="It has listed: open its analysis">
               Listed · {i.symbol} →
             </button>
           )}

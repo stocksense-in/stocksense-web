@@ -1,0 +1,8 @@
+/* "In plain words": the part of a company's or fund's page that the server writes (components/next/words). */
+[data-ui="next"] {
+  .ww { display: grid; gap: var(--nx-5); margin-top: var(--nx-6); p { max-width: 72ch; text-wrap: pretty; } h3 { font-size: var(--nx-t-md); } }
+  .ww-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: var(--nx-6) var(--nx-10); section { display: grid; gap: var(--nx-2); align-content: start; } p { color: var(--nx-ink-2); } }
+  .ww-warn { display: grid; gap: var(--nx-1); padding-left: var(--nx-4); border-left: 3px solid var(--nx-alert); }
+  .ww-score { display: grid; gap: var(--nx-3); > p { color: var(--nx-ink-2); } }
+  .ww-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); column-gap: var(--nx-10); > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--nx-4); padding: var(--nx-3) 0; border-top: 1px solid var(--nx-line); } dd { text-align: right; } small { display: block; color: var(--nx-ink-2); font-size: var(--nx-t-sm); font-weight: 400; } }
+}
