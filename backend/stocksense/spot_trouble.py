@@ -29,6 +29,8 @@ Signs      over the last twelve months unless said otherwise, worked out only fr
   sales      sales are at least 10% under the twelve months before
   oneoff     half or more of its profit before tax came from one-off gains and other income
   pledge     its promoters had pledged at least half of their shares (the share at which SEBI has asked for reasons since 2019)
+Second look  the same signs, pledges aside, on 30 June 2020 and 2021. The days between can't be used: most results filed in
+           2016 and 2017 reached the exchange's list without their interest, and eight quarters are needed.
 A sign "goes with trouble" if companies with it had trouble more often than companies without it, and the 95% interval of
 that difference (resampling whole companies, because one company can count on three days) is above zero.
 
@@ -60,7 +62,7 @@ from . import track_record as tr
 from .lake import Lake
 
 DAYS = tuple(pd.Timestamp(d) for d in ("2013-06-30", "2014-06-30", "2015-06-30"))
-LATER = tuple(pd.Timestamp(d) for d in ("2018-06-30", "2019-06-30", "2020-06-30", "2021-06-30"))  # a second look, without pledges
+LATER = tuple(pd.Timestamp(d) for d in ("2020-06-30", "2021-06-30"))  # a second look, without pledges
 FIVE = 5
 SIGNS = ("loss", "interest", "cash", "sales", "oneoff", "pledge")
 COVER, SALES_FALL, ONE_OFF, PLEDGED, LOST = 1.5, 0.10, 0.5, 50.0, 0.25
@@ -119,16 +121,14 @@ def quarter_ends(days: tuple[pd.Timestamp, ...], quarters: int) -> set[str]:
 
 def load_results(lake: Lake, departed: Path, days: tuple[pd.Timestamp, ...]) -> pd.DataFrame:
     """Results of listed and departed companies that readers can use, with `filed` (first filed) and `version_filed`."""
-    from .jobs.ingest_results import clean
     keys = ["symbol", "period_end", "consolidated"]
     held = lake.query("select * from financial_results")
-    gone = read_raw(departed)
-    gone = clean(gone[~gone["symbol"].isin(set(held["symbol"]))].reset_index(drop=True))
-    more = read_raw(lake.root, quarter_ends(days, ROUND_QUARTERS))
-    held["period_end"] = pd.to_datetime(held["period_end"])
-    more["period_end"], gone["period_end"] = pd.to_datetime(more["period_end"]), pd.to_datetime(gone["period_end"])
-    held = held.drop(columns=[c for c in ("exceptional_items",) if c in held]).merge(
-        more[[*keys, "exceptional_items", "raw_pbt", "extraordinary", "pledged", "company"]], on=keys, how="left")
+    gone = Lake(departed).query("select * from financial_results")
+    gone = gone[~gone["symbol"].isin(set(held["symbol"]))]
+    more = [read_raw(root, quarter_ends(days, ROUND_QUARTERS)) for root in (lake.root, departed)]
+    held, gone = [t.drop(columns=["exceptional_items"], errors="ignore").assign(period_end=pd.to_datetime(t["period_end"])).merge(
+        m.assign(period_end=pd.to_datetime(m["period_end"]))[[*keys, "exceptional_items", "raw_pbt", "extraordinary", "pledged", "company"]], on=keys, how="left")
+        for t, m in ((held, more[0]), (gone, more[1]))]
     df = pd.concat([held, gone], ignore_index=True)
     df["version_filed"] = tr.filed_days(df)
     first = pd.read_parquet(departed / "first_filed.parquet")
