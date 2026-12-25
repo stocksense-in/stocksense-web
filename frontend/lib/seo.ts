@@ -77,6 +77,7 @@ export const ROUTES: Route[] = [
   { path: '/privacy', title: 'Privacy policy', description: 'What StockSense keeps in your browser, what is sent to a server, and which other companies receive anything.', priority: 0.2, legal: true },
   { path: '/disclaimer', title: 'Disclaimer', description: 'StockSense is for learning. What its scores, checks and figures can’t tell you, and what to do before you invest.', priority: 0.2, legal: true },
   { path: '/login', title: 'Sign in', description: DESCRIPTION, priority: 0, index: false },
+  { path: '/offline', title: 'No connection', description: 'Shown when a page can’t be reached: which parts of StockSense work without a connection.', priority: 0, index: false },
   { path: '/ui-gallery', title: 'Interface gallery', description: 'The building blocks of the StockSense interface, for people working on the site.', priority: 0, index: false },
 ];
 

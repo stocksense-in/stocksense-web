@@ -573,7 +573,8 @@ const get = sharing(async (path, signal) => {
   const timer = setTimeout(stop, GIVE_UP_MS);
   signal.addEventListener('abort', stop, { once: true });
   try {
-    const res = await fetch(`${API_URL}${path}`, { signal: ctl.signal, headers: { Accept: 'application/json' } });
+    // Answers may be reused for a while (the API says how long), but not to hide that there is no connection now.
+    const res = await fetch(`${API_URL}${path}`, { signal: ctl.signal, headers: { Accept: 'application/json' }, cache: navigator.onLine === false ? 'no-cache' : 'default' });
     return res.ok ? await res.json() : null;
   } catch {
     return null;
