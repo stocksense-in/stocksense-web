@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import ipaddress
 import json
 import re
+from typing import Callable
 
 from starlette.datastructures import Headers, MutableHeaders
 
@@ -51,8 +53,9 @@ def cache_control(path: str, query: str, status: int, late: bool = False) -> str
 class CacheHeaders:
     """Buffers GET answers (all are JSON of known size) to give them an ETag."""
 
-    def __init__(self, app, late: bool = False):
-        self.app, self.late = app, late
+    def __init__(self, app, late: bool = False, brief: Callable[[], bool] = lambda: False):
+        """`brief`: whether what we say now should soon be asked again."""
+        self.app, self.late, self.brief = app, late, brief
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or scope["method"] not in ("GET", "HEAD"):
@@ -69,7 +72,9 @@ class CacheHeaders:
                 return
             headers = MutableHeaders(raw=start["headers"])
             headers["X-Content-Type-Options"] = "nosniff"
-            headers["Cache-Control"] = cache_control(scope["path"], scope.get("query_string", b"").decode("latin-1"), start["status"], self.late)
+            # A route says "no-store" itself when its answer is only empty because something is down.
+            if headers.get("cache-control") != NEVER:
+                headers["Cache-Control"] = cache_control(scope["path"], scope.get("query_string", b"").decode("latin-1"), start["status"], self.late or self.brief())
             # Anyone may read these answers: there is no sign-in and nothing private in them. One value for every site, because
             # a CDN keeps one copy; kept with a single site's name, it would be refused by the browser everywhere else.
             headers["Access-Control-Allow-Origin"] = "*"
@@ -104,7 +109,7 @@ class UploadLimits:
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or scope["method"] != "POST":
             return await self.app(scope, receive, send)
-        who = (scope.get("client") or ("?",))[0]
+        who = _connection((scope.get("client") or ("?",))[0])
         too_big = f"That file is over {self.max_bytes // (1024 * 1024)} MB. Upload the DRHP or RHP PDF only."
         length = Headers(scope=scope).get("content-length", "")
         if length.isdigit() and int(length) > self.max_bytes:
@@ -148,6 +153,17 @@ class UploadLimits:
             self.uploading.remove(who)
         if refused and not started:
             await _refuse(send, *refused)
+
+
+def _connection(address: str) -> str:
+    """One line, however many addresses it has: over IPv6 each is given a /64."""
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    if ip.version == 4:
+        return address
+    return str(ip.ipv4_mapped or ipaddress.ip_network((int(ip), 64), strict=False))
 
 
 class _Refused(Exception):

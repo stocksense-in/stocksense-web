@@ -133,6 +133,21 @@ def test_one_upload_from_each_address_and_a_few_in_all():
     assert asyncio.run(crowd()) == ([200, 200], 429, 503, 200)
 
 
+def test_one_connection_with_many_ipv6_addresses_counts_once():
+    """A home or phone line is given a whole /64: 18 billion billion addresses."""
+    limits = UploadLimits(_reader, max_bytes=100)
+
+    async def pair(a, b):
+        first = asyncio.create_task(_through(limits, [b"x", 0.1, b"y"], client=(a, 1)))
+        await asyncio.sleep(0.02)
+        second = (await _through(limits, [b"x"], client=(b, 1)))[0]
+        return (await first)[0], second
+
+    assert asyncio.run(pair("2001:db8:1:2::1", "2001:db8:1:2:ffff::9")) == (200, 429)
+    assert asyncio.run(pair("2001:db8:1:2::1", "2001:db8:1:3::1")) == (200, 200)
+    assert asyncio.run(pair("testclient", "1.2.3.4")) == (200, 200)
+
+
 def test_an_oversized_upload_gets_words_the_site_can_show(market, monkeypatch):
     monkeypatch.setattr(sys.modules["stocksense.api.app"], "MAX_UPLOAD_BYTES", 1024 * 1024)
     c = TestClient(create_app(market=market, headlines=lambda: []))
