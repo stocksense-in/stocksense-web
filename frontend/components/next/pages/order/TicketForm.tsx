@@ -43,7 +43,7 @@ export function TicketForm({ game, onBuy, onLeave }: { game: Game; onBuy: (t: Ti
           <div className="fo-head">
             <Rehearsal />
             <h2 id="order-at" tabIndex={-1}>{game.name}</h2>
-            <p><strong className="nx-num fo-last">{inr(last)}</strong> <span className="nx-note">{scene === 'limit' ? `up ${BAND * 100}% today, its limit` : 'last price'}</span></p>
+            <p><strong className="nx-num fo-last">{inr(last)}</strong> <span className="nx-note">{scene === 'limit' ? `up ${BAND * 100}% today, its limit` : 'last price when you began'}</span></p>
             {scene === 'evening' ? <p className="nx-note">The market is closed. Your order will wait for the morning.</p> : null}
           </div>
 

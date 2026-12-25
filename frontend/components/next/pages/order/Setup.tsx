@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
 import { useSavingWorks } from '@/lib/browserStorage';
-import { BAND, BOOKS, GAP, inr, MAX_AMOUNT, MIN_AMOUNT, PATH, SCENES, SHOWN, type Game, type Scene } from '@/lib/firstOrder';
+import { BAND, BOOKS, GAP, inr, MADE_UP, MAX_AMOUNT, MIN_AMOUNT, PATH, SCENES, SHOWN, type Game, type Scene } from '@/lib/firstOrder';
 import { FIRST_ORDER, STARTERS } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { amountGiven } from '@/lib/profile';
@@ -15,7 +15,7 @@ import { RupeeInput } from '../../ui/Field';
 import { Price } from '../../ui/Price';
 import { ErrorState, Loading, Skeleton } from '../../ui/State';
 import { Picker } from '../checkup/Picker';
-import { Choice } from '../plan/parts';
+import { Choice, focusOn } from '../plan/parts';
 import { pricedAt } from '../practice/money';
 
 /** Below a rupee one tick is a large part of the price, and nothing here would look like a usual order. */
@@ -34,6 +34,7 @@ export function Setup({ onStart }: { onStart: (g: Pick<Game, 'symbol' | 'name' |
   const [attempt, setAttempt] = useState(0);
   const [picked, setPicked] = useState<StockOut | null>(null);
   const [searching, setSearching] = useState(false);
+  const [madeUp, setMadeUp] = useState(false);
   const { profile } = useProfile();
   const [typed, setAmount] = useState<number | null | undefined>(undefined);
   // The usual first order, or what they have when that is less.
@@ -48,40 +49,56 @@ export function Setup({ onStart }: { onStart: (g: Pick<Game, 'symbol' | 'name' |
     return () => ctl.abort();
   }, [wanted, attempt]);
 
-  const stock = picked ?? first;
-  const price = stock?.price ?? null;
+  const real = picked ?? first;
+  const company = madeUp ? MADE_UP : real && real.price !== null ? { symbol: real.symbol, name: real.name ?? real.symbol, price: real.price } : null;
+  const price = company?.price ?? null;
+  const retry = () => { setMadeUp(false); setFirst(undefined); setAttempt(a => a + 1); };
   const bad = amount === null || amount < MIN_AMOUNT ? `Enter ${inr(MIN_AMOUNT)} or more.` : amount > MAX_AMOUNT ? `Enter ${inr(MAX_AMOUNT)} or less. A first order is small.` : null;
   const oneShare = price !== null && amount !== null && !bad && price > amount;
 
   return (
     <div className="fo-setup">
       <Card>
-        <form className="nx-stack fo-form" noValidate onSubmit={e => { e.preventDefault(); setTried(true); if (!bad && stock && price !== null) onStart({ symbol: stock.symbol, name: stock.name ?? stock.symbol, base: price, amount: amount!, scene }); }}>
+        <form className="nx-stack fo-form" noValidate onSubmit={e => { e.preventDefault(); setTried(true); if (!bad && company) onStart({ symbol: company.symbol, name: company.name, base: company.price, amount: amount!, scene }); }}>
           <h2 id="order-at" tabIndex={-1}>Set up the rehearsal</h2>
-          {searching || (first === null && picked) ? (
+          {madeUp ? (
+            <div className="nx-field">
+              <span className="nx-label">Company</span>
+              <div className="fo-company">
+                <div><p className="nx-item-name">{MADE_UP.name}</p><p className="nx-item-sub">Not a real share. Its price is made up too.</p></div>
+                <strong><Price value={MADE_UP.price} /></strong>
+                <Button size="sm" onClick={retry}>Use a real one</Button>
+              </div>
+            </div>
+          ) : searching || (first === null && picked) ? (
             <div>
               <Picker<StockOut> label="Company" placeholder="Name or symbol, such as Infosys" min={2} load={find} name={s => s.name ?? s.symbol} picked={picked}
                 hint={picked ? `${inr(picked.price!)}. ${pricedAt(picked.price_at ?? picked.updated_at)}.` : 'Any company on NSE with a price.'} onPick={setPicked}
                 row={s => <><span className="nx-clip">{s.name ?? s.symbol}</span><small>{[s.symbol, s.sector_label, inr(s.price!)].filter(Boolean).join(', ')}</small></>} />
             </div>
           ) : first === undefined ? <Loading what="a company and its price"><Skeleton w="60%" h={24} /><Skeleton w="40%" /></Loading>
-            : stock ? (
+            : real ? (
               <div className="nx-field">
                 <span className="nx-label">Company</span>
                 <div className="fo-company">
-                  <div><p className="nx-item-name">{stock.name ?? stock.symbol}</p><p className="nx-item-sub">{stock.symbol}. {pricedAt(stock.price_at ?? stock.updated_at)}</p></div>
+                  <div><p className="nx-item-name">{real.name ?? real.symbol}</p><p className="nx-item-sub">{real.symbol}. {pricedAt(real.price_at ?? real.updated_at)}</p></div>
                   <strong><Price value={price} /></strong>
                   <Button size="sm" onClick={() => setSearching(true)} aria-label="Choose another company">Change</Button>
                 </div>
               </div>
-            ) : <ErrorState title="We couldn’t load a price" onRetry={() => { setFirst(undefined); setAttempt(a => a + 1); }}>The rehearsal starts from a company’s real last price. Anything you’ve saved here is safe.</ErrorState>}
+            ) : (
+              <>
+                <ErrorState title="We couldn’t load a price" onRetry={retry}>The rehearsal starts from a company’s real last price. Without a connection, you can rehearse with a made-up company instead. Anything you’ve saved here is safe.</ErrorState>
+                <div><Button onClick={() => { setMadeUp(true); focusOn('order-at'); }}>Use a made-up company</Button></div>
+              </>
+            )}
           <RupeeInput label="About how much" value={amount} onChange={setAmount} error={tried || (amount ?? 0) > MAX_AMOUNT ? bad : null}
             hint={oneShare ? `One share costs ${inr(price)}, and you can’t buy part of one, so the order will be for 1.` : undefined} />
           <div className="nx-field">
             <span className="nx-label" id="order-scene">What the market is like</span>
             <Choice labelledBy="order-scene" value={scene} onChange={setScene} options={SCENES.map(s => ({ id: s.id, label: <span className="fo-option"><b>{s.label}</b><small>{s.about}</small></span> }))} />
           </div>
-          <Button type="submit" variant="primary" disabled={!stock || price === null}>Open the order screen</Button>
+          <Button type="submit" variant="primary" disabled={!company}>Open the order screen</Button>
           {saving ? null : <p className="nx-note">Your browser isn’t saving, so leaving the page ends the rehearsal.</p>}
         </form>
       </Card>
@@ -96,7 +113,7 @@ export function Setup({ onStart }: { onStart: (g: Pick<Game, 'symbol' | 'name' |
           </ol>
         </section>
         <Disclosure summary="What’s real and what’s made up">
-          <p><strong>Real:</strong> the company, its last price, the steps its price moves in, and the taxes and charges.</p>
+          <p><strong>Real:</strong> the company, its last price, the steps its price moves in, and the taxes and charges. When no price can be loaded you can use a made-up company, and then only the taxes and charges are real.</p>
           <p><strong>Made up:</strong> everyone else’s orders, and the rest of the day. They follow the same rules every time, whatever the company, and say nothing about how its shares really trade.</p>
           <ul className="fo-rules">
             <li>In a busy share, prices are {percent(BOOKS.busy.gap)} of the last price apart, with about {inr(BOOKS.busy.worth)} of shares at the nearest. In a quiet one they are {percent(BOOKS.quiet.gap)} apart with about {inr(BOOKS.quiet.worth)}. Never less than one step of the price, or one share, and each price further away has a little more.</li>

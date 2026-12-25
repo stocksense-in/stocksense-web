@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { companyHref } from '@/lib/company';
 import { lessonQuery } from '@/lib/course';
-import { average, breakEven, count, extra, inr, play, sameDayResult, shares, tickSize, verdict, ways, worth, type Game, type Outcome, type Ticket, type Way } from '@/lib/firstOrder';
+import { average, breakEven, count, extra, inr, MADE_UP, play, sameDayResult, shares, tickSize, verdict, ways, worth, type Game, type Outcome, type Ticket, type Way } from '@/lib/firstOrder';
 import { pageHref } from '@/lib/nav';
 import { CHARGES, charges, tradeCount, type Charges } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
@@ -22,7 +22,8 @@ export function After({ game, ticket: t, onAgain, onOtherDay }: { game: Game; ti
   const o = play(game.base, game.scene, game.day, t);
   const v = verdict(game.scene, t, o), got = count(o.bought);
   const practise = got || t.qty;
-  const practised = tradeCount(usePaperPortfolio().portfolio) > 0; // sending them back to where they came from goes round in a circle
+  const madeUp = game.symbol === MADE_UP.symbol; // there is nothing to read about it, or to buy
+  const practised = tradeCount(usePaperPortfolio().portfolio) > 0 && !madeUp; // sending them back to where they came from goes round in a circle
 
   return (
     <>
@@ -53,8 +54,8 @@ export function After({ game, ticket: t, onAgain, onOtherDay }: { game: Game; ti
           sub={practised ? 'You’ve practised, and you’ve seen the order screen. What is left is the company itself, and then the list below.' : 'Practice uses virtual money and keeps your shares, so you can watch them for weeks.'} />
         <div className="fo-next">
           {practised ? <ButtonLink variant="primary" href={companyHref(game.symbol, 'checklist')}>Ask the seven questions</ButtonLink> : null}
-          <ButtonLink variant={practised ? undefined : 'primary'} href={pageHref('paper', `?s=${encodeURIComponent(game.symbol)}&q=${practise}`)}>Place it in Practice</ButtonLink>
-          {practised ? null : <ButtonLink href={companyHref(game.symbol, 'checklist')}>Read about the company</ButtonLink>}
+          <ButtonLink variant={practised ? undefined : 'primary'} href={pageHref('paper', madeUp ? '' : `?s=${encodeURIComponent(game.symbol)}&q=${practise}`)}>{madeUp ? 'Open Practice' : 'Place it in Practice'}</ButtonLink>
+          {practised || madeUp ? null : <ButtonLink href={companyHref(game.symbol, 'checklist')}>Read about the company</ButtonLink>}
           <ButtonLink variant="quiet" href={pageHref('course', lessonQuery('buying'))}>Lesson 4: how buying works</ButtonLink>
         </div>
       </Card>
