@@ -33,6 +33,7 @@ Jobs
     ingest-calendar    board meetings, market holidays and IPO dates from NSE → lake  (daily)
     calendar-export    results, ex-dates, IPOs and RBI decisions, 7 days back to 60 ahead → data/calendar.json  (daily)
     events-export      each company's notable announcements + insider trades → data/events.json  (daily)
+    ingest-insolvency-letters  the letters behind insolvency filings, a few a day → lake  (daily)
     insolvency-export  companies in insolvency, each with the filing that says so → data/insolvency.json  (daily)
     ingest-watch       shares on NSE's extra-watch lists (ASM, GSM, ESM…), suspensions, price bands → lake  (daily)
     extra-watch-export  the same, for the API → data/extra_watch.json  (daily)
@@ -189,6 +190,8 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("ingest-calendar", help="board meetings, market holidays and IPO dates from NSE")
     jobs.add_parser("calendar-export", help="what is coming up for companies, for the API")
     jobs.add_parser("events-export", help="notable announcements and insider trades per company, for the API")
+    p = jobs.add_parser("ingest-insolvency-letters", help="the letters behind insolvency filings, read by insolvency-export")
+    p.add_argument("--most", type=int, default=600, help="files to fetch at most, one a second")
     jobs.add_parser("insolvency-export", help="companies in insolvency by their own filings, for the API")
     p = jobs.add_parser("ingest-watch", help="NSE's extra-watch lists, suspensions and price bands")
     p.add_argument("--start", type=date.fromisoformat, help="fill in the days from here; default: the last ten")
@@ -539,6 +542,12 @@ def main() -> None:
 
         doc = events.write(Lake.from_settings())
         print(f"Wrote events for {len(doc['companies'])} companies to {events.OUTPUT}")
+        return
+
+    if args.job == "ingest-insolvency-letters":
+        from .jobs import ingest_insolvency_letters
+
+        print(f"Read {ingest_insolvency_letters.run(most=args.most)} letters")
         return
 
     if args.job == "insolvency-export":

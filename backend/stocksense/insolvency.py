@@ -14,11 +14,16 @@ else. So each filing's own words are read for one signal, and the signals are fo
   stay       a higher tribunal has paused it
   liquidation  the company is being wound up
   plan       the tribunal has approved a rescue plan (only counts after a case of its own)
+  projects   its case is confined to some of its projects (a builder's, on appeal)
   ended      withdrawn, settled, set aside, dismissed, closed
   petition   someone has asked the tribunal; nothing decided
   bare       the category and nothing else in the text
 
-"In insolvency" needs a running filing, not older than RECENT_DAYS, with nothing later that ends or pauses it.
+The short text is only NSE's summary. The letter behind the filing is read too (insolvency_letters.py, collected by
+`ingest-insolvency-letters`), and where the two differ the letter counts: it names the company in the process.
+
+"In insolvency" needs a running filing, not older than RECENT_DAYS, with nothing later that ends or pauses it, and a
+letter of the same period that names this company as the one in the process or is signed by its manager.
 Everything less certain is a "caution" or a "note" that says only what was filed. A false "in insolvency" on a
 sound company is the worst mistake, so doubt always goes that way. Method, hand-read sample and misses:
 docs/insolvency-2026-12.md.
@@ -35,6 +40,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from . import insolvency_letters
 from .config import DATA_DIR
 from .events import short_link
 from .files import write_atomic
@@ -116,6 +122,7 @@ class Filing:
     quote: str
     link: str | None
     filed_as_case: bool = True  # under one of NSE's insolvency categories
+    own: bool = False           # its letter calls this company the one in the process
 
 
 def words(summary: str | None) -> str:
@@ -183,19 +190,45 @@ def quote_of(text: str) -> str:
     return text if len(text) <= QUOTE_CHARS else text[:QUOTE_CHARS - 1].rsplit(" ", 1)[0] + "…"
 
 
-def read(rows: pd.DataFrame) -> list[Filing]:
-    """One company's filings, oldest first, each with its signal."""
+def settle(short: str, letter: str) -> str:
+    """The signal of a filing from its short text and its letter. The letter counts, except where it can only be older news:
+    a letter about a case set aside or approved also tells how it began."""
+    if letter == "unread":
+        return short
+    if short == "running" and letter == "admitted":
+        return short  # it tells how the case began, and names the manager
+    if short in ("ended", "stay", "plan") and letter not in ("other", "ended", "stay", "plan"):
+        return short
+    return letter
+
+
+def signal_with_letter(category: str, summary: str | None, company: str, attachment: str | None, letters: dict[str, str] | None) -> tuple[str, str, str]:
+    """(the filing's signal, by its short text alone, by its letter alone)."""
+    text = (letters or {}).get(attachment)
+    short = signal_of(category, summary, company)
+    letter = insolvency_letters.by_hand(attachment) or (insolvency_letters.signal(text, company) if text else "unread")
+    return settle(short, letter), short, letter
+
+
+def read(rows: pd.DataFrame, letters: dict[str, str] | None = None) -> list[Filing]:
+    """One company's filings, oldest first, each with its signal. `letters`: attachment link → the letter's text."""
     out = []
     for r in rows.sort_values("broadcast_at").itertuples():
-        signal = signal_of(r.category, r.summary, r.company or "")
-        if signal != "none":
-            out.append(Filing(pd.Timestamp(r.broadcast_at).date(), signal, quote_of(words(r.summary)) or r.category, short_link(r.attachment),
-                              bool(CATEGORY.match(r.category or ""))))
+        company, text = r.company or "", (letters or {}).get(r.attachment)
+        signal, short, letter = signal_with_letter(r.category, r.summary, company, r.attachment, letters)
+        if signal == "none":
+            continue
+        quote = quote_of(words(r.summary)) or r.category
+        if short in ("bare", "none", "other") and letter != "unread" and text:
+            quote = quote_of(insolvency_letters.subject_of(insolvency_letters.cover(text))) or quote
+        out.append(Filing(pd.Timestamp(r.broadcast_at).date(), signal, quote, short_link(r.attachment),
+                          bool(CATEGORY.match(r.category or "")), letter in ("running", "liquidation", "admitted")))
     return out
 
 
-def decide(filings: list[Filing], today: date) -> dict | None:
-    """Where the company's own case stands, with the filing that decides it; None when there is nothing to say."""
+def decide(filings: list[Filing], today: date, letters_read: bool = False) -> dict | None:
+    """Where the company's own case stands, with the filing that decides it; None when there is nothing to say.
+    With `letters_read`, only a letter that names the company as the one in the process makes it "in insolvency"."""
     state, by, since = None, None, None
     first_bare = None
     case_days = [f.day for f in filings if f.filed_as_case and f.signal != "other"]
@@ -205,10 +238,15 @@ def decide(filings: list[Filing], today: date) -> dict | None:
             if state in (None, "ended", "petition", "plan") and (first_bare is None or (f.day - first_bare.day).days > START_GAP_DAYS):
                 first_bare = f
             continue
-        open_ = state in ("running", "admitted", "stay", "liquidation")
+        open_ = state in ("running", "admitted", "stay", "liquidation", "projects")
         if s in ("running", "admitted", "liquidation"):
             if state == "plan" and s == "running" and (f.day - by.day).days <= PLAN_DAYS and not _LENDERS.search(f.quote):
                 continue  # the manager's last papers after the plan
+            if state == "ended" and s == "running" and (f.day - by.day).days <= START_GAP_DAYS and not _LENDERS.search(f.quote):
+                continue  # the copy of the order that ended it, or the manager's last papers
+            if state == "projects":
+                by = f
+                continue
             if s == "admitted" and state in ("running", "liquidation"):
                 continue
             if s == "running" and state == "liquidation" and not _LENDERS.search(f.quote):
@@ -220,6 +258,8 @@ def decide(filings: list[Filing], today: date) -> dict | None:
                 near = first_bare and 0 <= (f.day - first_bare.day).days <= START_GAP_DAYS
                 since = first_bare.day if near else f.day
             state, by = s, f
+        elif s == "projects":
+            state, by = "projects", f
         elif s == "stay":
             if open_:
                 state, by = "stay", f
@@ -243,11 +283,14 @@ def decide(filings: list[Filing], today: date) -> dict | None:
 
     bare = [f for f in filings if f.signal == "bare"]
     if state in ("running", "liquidation"):
-        if age <= RECENT_DAYS:
+        named = not letters_read or any(f.own and (today - f.day).days <= RECENT_DAYS for f in filings)
+        if age <= RECENT_DAYS and named:
             return out("in_liquidation" if state == "liquidation" else "in_insolvency", STOP, None, by, since)
         return out("open_case", CAUTION if age <= QUIET_DAYS else NOTE, "quiet", by, since)
     if state == "admitted" and age <= RECENT_DAYS:  # and no manager ever named: an old one says too little
         return out("open_case", CAUTION, "admitted", by, since)
+    if state == "projects":
+        return out("open_case", CAUTION, "projects", by, since) if age <= RECENT_DAYS else None
     if state == "stay":
         return out("open_case", CAUTION, "stayed", by, since) if age <= NOTE_DAYS else None
     if state == "plan" and age <= NOTE_DAYS:
@@ -270,11 +313,11 @@ def level_of(doc: dict | None, symbol: str) -> str | None:
     return found["level"] if found else None
 
 
-def build(ann: pd.DataFrame, today: date | None = None) -> dict:
+def build(ann: pd.DataFrame, today: date | None = None, letters: dict[str, str] | None = None) -> dict:
     today = today or date.today()
     companies = {}
     for symbol, rows in (ann.groupby("symbol") if len(ann) else ()):
-        found = decide(read(rows), today)
+        found = decide(read(rows, letters), today, letters is not None)
         if found:
             companies[symbol] = found
     return {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -289,8 +332,16 @@ def load(lake) -> pd.DataFrame:
                       f"or regexp_matches(lower(summary), '{WORDS}'))")
 
 
+def load_letters(lake) -> dict[str, str] | None:
+    """Attachment link → the letter's text, or None before any were collected."""
+    if insolvency_letters.DATASET not in set(lake.datasets()):
+        return None
+    rows = lake.query(f"select attachment, text from {insolvency_letters.DATASET} where text <> ''")
+    return dict(zip(rows["attachment"], rows["text"]))
+
+
 def write(lake, output: Path = OUTPUT, today: date | None = None) -> dict:
-    doc = build(load(lake), today)
+    doc = build(load(lake), today, load_letters(lake))
     output.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     return doc
