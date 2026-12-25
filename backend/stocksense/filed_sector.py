@@ -327,7 +327,9 @@ def write(lake, output: Path = OUTPUT, business_file: Path = business.OUTPUT) ->
     told = json.loads(business_file.read_text(encoding="utf-8")) if business_file.exists() else None
     doc = build(collect(lake, told))
     output.parent.mkdir(parents=True, exist_ok=True)
-    write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
+    head = json.dumps({k: v for k, v in doc.items() if k != "companies"}, ensure_ascii=False)
+    lines = ",\n".join(f"{json.dumps(s)}:{json.dumps(c, separators=(',', ':'), ensure_ascii=False)}" for s, c in doc["companies"].items())
+    write_atomic(output, f'{head[:-1]}, "companies": {{\n{lines}\n}}}}\n')  # a line each, so changes can be read
     log.info("sectors: %d of %d companies", sum(c["code"] is not None for c in doc["companies"].values()), len(doc["companies"]))
     return doc
 

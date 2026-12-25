@@ -66,6 +66,6 @@ def test_default_steps_cover_every_source(tmp_path):
     assert names == [("bhavcopy", False), ("indices", False), ("macro", False), ("gdelt", False), ("fno", False), ("filings", False), ("corporate_actions", False), ("share_actions_export", False), ("share_names_export", False), ("old_symbols_export", False), ("alerts_export", False), ("events_export", False), ("insolvency_export", False), ("extra_watch", False), ("extra_watch_export", False),
                      ("charts_export", False), ("trading_export", False), ("ipo_pipeline", False), ("calendar", False), ("ipo_record", False), ("calendar_export", False), ("mutual_funds", False), ("mf_export", False), ("dividends_export", True), ("india_macro", True), ("event_study", True), ("valuation_context", True),
                      ("sip_history", True), ("crash_replay", True),
-                     ("results", True), ("financials_export", True),
+                     ("results", True), ("sectors_export", True), ("financials_export", True),
                      ("shareholding", True), ("holders_export", True), ("transcripts", True), ("concalls_export", True), ("themes_export", True), ("business_export", True)]
 

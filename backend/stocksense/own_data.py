@@ -12,7 +12,7 @@ wrote before anything else reads it, and puts in what filings and the exchange g
   market value        that close × the shares the company has filed (share_count.py)
   price to book       that value ÷ the owners' equity on its last half-year balance sheet
   dividend yield      dividends of the last twelve months ÷ that close
-  name, sector        NSE's name; the sector from NSE's label or the kind of results it files, else "Other"
+  name, sector        NSE's name; the sector from the company's own filings (filed_sector.py), "Other" when they don't settle it
 
 P/E, return on equity, margin, growth, promoter holding and debt to equity then come from filings or not at all, and
 Yahoo's silence no longer confirms anything. Charts it alone has (one day, SENSEX) are gone, and so is the part of the
@@ -32,8 +32,8 @@ COLUMNS = ("name", "sector", "industry", "market_cap", "price", "price_change_pc
            "score_coverage", "last_updated")
 INDICES = ("SENSEX",)  # the one index NSE's files don't have
 
-# NSE's old industry labels, on the announcements of companies listed before it stopped giving them. What a filing's own
-# kind says (a bank's results, an insurer's) comes first.
+# NSE's old industry labels, on the announcements of companies listed before it stopped giving them. filed_sector.py reads them
+# as one witness among others; `sector` below is what is left when its file is missing.
 INDUSTRIES = {
     "bank": ("Banks",),
     "nbfc": ("Finance", "Finance - Housing", "Financial Institution"),
@@ -130,14 +130,15 @@ def analogues(doc: dict | None) -> dict | None:
 # ── export, on the engine ───────────────────────────────────────────────────
 
 def said_by_exchange(lake) -> tuple[dict[str, str], dict[str, str]]:
-    """Each symbol's name, and the last industry NSE gave it on an announcement."""
+    """Each symbol's name, and the last industry NSE gave it on an announcement that says something."""
     names, labels = {}, {}
     for path in sorted((lake.raw / "nse_announcements").glob("*/announcements.json")):
         for a in json.loads(path.read_text(encoding="utf-8")):
             if a.get("symbol") and a.get("sm_name"):
                 names[a["symbol"]] = a["sm_name"].strip()
-            if a.get("symbol") and (a.get("smIndustry") or "-").strip() not in ("", "-"):
-                labels[a["symbol"]] = a["smIndustry"].strip()
+            label = (a.get("smIndustry") or "-").strip()
+            if a.get("symbol") and label != "-" and (label in SECTOR_OF or labels.get(a["symbol"]) not in SECTOR_OF):  # "Miscellaneous" replaces nothing
+                labels[a["symbol"]] = label
     if "announcements" in lake.datasets():
         got = lake.query("select symbol, arg_max(company, date) as name from announcements where company is not null group by symbol")
         names.update({s: n for s, n in zip(got["symbol"], got["name"]) if n})
@@ -148,8 +149,12 @@ def said_by_exchange(lake) -> tuple[dict[str, str], dict[str, str]]:
     return names, labels
 
 
-def listed(lake, results) -> dict[str, list]:
-    """earnings.json's `listed`: {symbol: [name, sector code or None]}, from the exchange and the kind of results filed."""
+def listed(lake, results, sectors: dict[str, dict] | None = None) -> dict[str, list]:
+    """earnings.json's `listed`: {symbol: [name, sector code or None]}. `sectors` is filed_sector.load(); without it, the sector is
+    NSE's old label or the kind of results filed, as far as those go."""
     kinds = results.sort_values("period_end").groupby("symbol")["kind"].last().to_dict()
     names, labels = said_by_exchange(lake)
-    return {s: [names.get(s), sector(labels.get(s), kinds.get(s))] for s in sorted(names.keys() | labels.keys() | kinds.keys())}
+    def code(s: str) -> str | None:
+        return sector(labels.get(s), kinds.get(s)) if sectors is None else (sectors.get(s) or {}).get("code")
+
+    return {s: [names.get(s), code(s)] for s in sorted(names.keys() | labels.keys() | kinds.keys())}

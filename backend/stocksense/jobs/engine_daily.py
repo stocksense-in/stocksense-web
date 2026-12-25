@@ -27,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
-from .. import alerts, business, calendar_export, charts, concalls, crash_replay, delayed, dividends, eod, events, extra_watch, financials, holders, insolvency, ipo_record, lake_checks, mf, old_symbols, published, share_actions, share_names, sip_history, themes, trading, valuation
+from .. import alerts, business, calendar_export, charts, concalls, crash_replay, delayed, dividends, eod, events, extra_watch, filed_sector, financials, holders, insolvency, ipo_record, lake_checks, mf, old_symbols, published, share_actions, share_names, sip_history, themes, trading, valuation
 from ..config import get_settings
 from ..lake import Lake
 from ..log import get_logger
@@ -113,6 +113,8 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         # result since Mar 2025 is an integrated filing, so one list request per company finds it.
         Step("results", lambda: ingest_results.run(everything=True, recent=RESULTS_RECENT, by_size=True, lake=lake,
                                                    rests=RESULTS_RESTS), weekly=True),
+        # Each company's sector, read in the same filings (two minutes). financials_export takes the last one there is
+        Step("sectors_export", lambda: filed_sector.write(lake), weekly=True),
         Step("financials_export", lambda: financials.write(lake), weekly=True),
         # Two requests per company, every NSE equity (~2 h); pledge history builds from these snapshots.
         Step("shareholding", lambda: ingest_shareholding.run(everything=True, lake=lake, rests=SHAREHOLDING_RESTS),
