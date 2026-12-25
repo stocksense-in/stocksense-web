@@ -63,6 +63,7 @@ asks every route with every newer price changed, and fails if an answer differs 
 |---|---|---|
 | `/market/indices`, `/market/overview` | index levels, day moves, risers and fallers, breadth, sector moves | that day's; SENSEX left out (no end-of-day source of ours) |
 | `/stocks`, `/stocks/search`, `/stocks/{symbol}` | price, day move, market value, P/E, P/B, dividend yield, year's high and low, the score and its peers' P/E range, sorting and filters | that day's; P/B left out, and a P/E only Yahoo has |
+| `/stocks/names` | only the order: the largest market value first | that day's order |
 | `/stocks/{symbol}/history` | charts, and dividends as a share of the price | end that day; no 1-day chart |
 | `/stocks/{symbol}/trading` | past moves, falls, volume, what similar shares did | worked out again as of that day |
 | `/stocks/{symbol}/financials` | how the share moved after results | only moves complete by then; results themselves are current |
@@ -76,13 +77,16 @@ asks every route with every newer price changed, and fails if an answer differs 
 | `/ipos/pipeline`, `/prospectus/rules`, `/prospectus/scan` | how past IPOs with a flag did | left out until the study itself is old enough |
 | `/health` | counts, the dates of files | of the delayed files |
 
-**Not from prices:** `/sectors`, `/stocks/actions`, `/stocks/{symbol}/holders`, `/stocks/{symbol}/concall`, `/economy`, `/calendar`, `/news`, `/stocks/{symbol}/news`, `/geopolitics`, and
+**Not from prices:** `/directory`, `/sectors`, `/stocks/actions`, `/stocks/{symbol}/holders`, `/stocks/{symbol}/concall`, `/economy`, `/calendar`, `/news`, `/stocks/{symbol}/news`, `/geopolitics`, and
 `/ipos` (offer prices and bids). `/mf/*` serves NAVs, which funds publish. The circular doesn't mention them, so they are left alone and are a question for the lawyer.
 
 **Files:** `charts`, `trading`, `alerts`, `events`, `financials`, `dividends`, `valuation_context`, `sip_history`, `crash_replay`, `geo_analogues`, `rhp_evidence`, `ipo_pipeline` and `ipo_record` get a delayed twin; `snapshot`'s prices are dropped as it is read.
 The reason each other file needs none is in `NOT_PRICED` (`backend/stocksense/delayed.py`).
 
 **Pages** work out more from those answers in the browser: what you own, the practice portfolio with its safety sales and tax sketch, fits my profile, the plan's companies, tip check, compare and what changed. They get no newer price, so they can't show one.
+A pasted tip and a broker's file are read in the browser too. A file's own "worth today" column belongs to the person who brought it.
+
+**Written into the code:** the bad case of a plan (`BAD_POINTS` in `frontend/lib/goals.ts`) and the results quoted on `/how-it-works` come from studies that used index and share prices up to the day each was run. The switch doesn't change them.
 
 ## The four changes before going public
 

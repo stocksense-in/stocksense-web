@@ -209,4 +209,6 @@ To turn it off: set all three back, publish, restart and build. Nothing people s
 - **NSE's extra-watch lists.** They name shares today because of how their price moved lately, but hold no price.
 - **IPOs.** Issue prices, price bands and bids so far stay current. They are what the company asks, not what a market pays.
 - **What people saved.** A practice order from before the switch keeps the price it was made at, and gains on it read oddly until the delayed prices pass that day. The page says so.
+- **Studies written into the code.** The bad case of a plan (`ml/reports/bad-case-2026-12.md`, prices to December 2026) and the results on `/how-it-works` hold no price, only what past
+  prices did. A study is more than 30 days old by itself a month after it was run: don't launch with one that is newer.
 - **An agreement with an exchange,** with the audit trail the circular describes. No setting makes one.
