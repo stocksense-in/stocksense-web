@@ -20,7 +20,7 @@ from typing import Callable
 
 import httpx
 
-from . import delayed, earnings, filed as others
+from . import delayed, earnings, filed as others, own_data
 from .config import DATA_DIR, SNAPSHOT_PATH, get_settings
 from .log import get_logger
 from .sectors import by_industry
@@ -29,6 +29,7 @@ log = get_logger(__name__)
 
 STOCKS_TTL_SECONDS = 900  # fundamentals change daily; every read counts against the database's monthly traffic
 PRICES_TTL_SECONDS = 60  # prices change by the minute
+DIVIDENDS_PATH = DATA_DIR / "dividends.json"
 CHARTS_PATH = DATA_DIR / "charts.json"  # the exchange's own closes, written each night on the engine PC
 RETRY_SECONDS = 30  # after a failed load
 LONG_AGO_SECONDS = 600
@@ -330,6 +331,8 @@ class MarketData:
         charts: dict | None = None,
         filed: dict | None = None,
         promoters: dict | None = None,
+        dividends: dict | None = None,
+        no_yahoo: bool | None = None,
     ):
         self._static = rows is not None
         self._rows = rows or []
@@ -338,12 +341,14 @@ class MarketData:
         self._charts = charts
         self._filed = filed
         self._promoters = promoters
+        self._dividends = dividends
         self._cache = TTLCache()
         self._quotes: tuple | None = None
         self._kept: _Listing | None = None
         self._read: set[str] = set()  # tables read from Supabase at least once
         self._failing: set[str] = set()  # tables whose last read failed
         settings = get_settings()
+        self.no_yahoo = settings.no_yahoo if no_yahoo is None else no_yahoo
         self._url = settings.supabase_url
         self._key = settings.supabase_anon_key or settings.supabase_service_key
         self.source = "fixture" if self._static else ("supabase" if self._url and self._key else "snapshot")
@@ -371,12 +376,16 @@ class MarketData:
         return kept[2]
 
     def _load_closes(self) -> dict[str, Quote]:
-        if self._charts is not None or self._static:
-            return official_closes(self._charts)
-        try:
-            return official_closes(json.loads(CHARTS_PATH.read_text(encoding="utf-8")))
-        except (OSError, ValueError):  # not on a public server, or being rewritten: the saved prices stand
-            return {}
+        return official_closes(self._load_charts())
+
+    def _load_charts(self) -> dict | None:
+        charts = self._charts
+        if charts is None and not self._static:
+            try:
+                charts = json.loads(CHARTS_PATH.read_text(encoding="utf-8"))
+            except (OSError, ValueError):  # not on a public server, or being rewritten: the saved prices stand
+                return None
+        return own_data.quotes(charts) if self.no_yahoo else charts
 
     def stocks(self) -> list[Stock]:
         """Every stock, including stale ones (flagged). Use fresh_stocks() for lists and rankings. Shared: don't change it."""
@@ -438,6 +447,15 @@ class MarketData:
     # ── loading ─────────────────────────────────────────────────────────────
 
     def _load(self, table: str, columns: str, snapshot_key: str) -> list[dict]:
+        if not self.no_yahoo:
+            return self._load_saved(table, columns, snapshot_key)
+        if table != "stocks":  # `live_prices` is Yahoo's: the exchange's closes stand alone
+            return []
+        # Emptied here, where they come in, so that nothing after this has seen what Yahoo said
+        dividends = self._dividends or (None if self._static else _read(DIVIDENDS_PATH))
+        return own_data.rows(self._load_saved(table, columns, snapshot_key), self._filings()[0], self._load_charts(), dividends)
+
+    def _load_saved(self, table: str, columns: str, snapshot_key: str) -> list[dict]:
         if self._static:
             return self._rows if table == "stocks" else self._price_rows
         if self.source == "supabase":
@@ -518,6 +536,12 @@ class DelayedMarket(MarketData):
 
     def _priced(self, stock: Stock, quotes: dict[str, Quote]) -> Stock:
         return stock
+
+    def _load_charts(self) -> dict | None:
+        """Each share's one old close, in the form of charts.json: what own_data.py needs to work out market values without Yahoo."""
+        stocks = (self._late() or {}).get("stocks") or {}
+        days = sorted({q["day"] for q in stocks.values()})
+        return {"days": days, "symbols": {s: {"d": [q["price"] if d == q["day"] else None for d in days]} for s, q in stocks.items()}} if days else None
 
     def _load_stocks(self) -> list[dict]:
         rows = self._load("stocks", "*", "stocks")

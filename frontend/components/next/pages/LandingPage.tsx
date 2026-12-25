@@ -127,7 +127,7 @@ function Foot() {
     <footer className="lp-foot">
       <div className="lp-in">
         <p>For learning, not investment advice. StockSense isn’t a SEBI-registered adviser.</p>
-        <p>Share prices are from NSE, company figures from Yahoo Finance and the companies’ own filings, and fund prices from AMFI.</p>
+        <p>Share prices are from NSE, company figures from the companies’ own filings, with Yahoo Finance for some they don’t give, and fund prices from AMFI.</p>
         <SiteLinks />
         <button type="button" onClick={() => { setUi('classic'); window.scrollTo(0, 0); }}>Switch to the classic look</button>
       </div>

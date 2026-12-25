@@ -26,7 +26,7 @@ from pathlib import Path
 
 import httpx
 
-from . import delayed
+from . import delayed, own_data
 from .config import DATA_DIR, get_settings
 from .files import write_atomic
 from .log import get_logger
@@ -80,8 +80,8 @@ def too_old(dates: dict[str, str | None], today: date, delayed_prices: bool = Fa
 
 
 def pack(folder: Path = DATA_DIR, delayed_prices: bool | None = None) -> tuple[bytes, dict]:
-    """(zip, manifest). Refuses to pack a file that isn't whole JSON. With delayed prices on, nothing newer goes in: the
-    release is public."""
+    """(zip, manifest). Refuses to pack a file that isn't whole JSON. The release is public: with delayed prices on, nothing newer
+    goes in, and with STOCKSENSE_NO_YAHOO on, the parts of a file that rest on Yahoo's prices stay out."""
     out, dates = io.BytesIO(), {}
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for name in bundled(delayed_prices):
@@ -92,6 +92,8 @@ def pack(folder: Path = DATA_DIR, delayed_prices: bool | None = None) -> tuple[b
                 if name in DELAYED_FILES and not delayed.old_enough(doc):
                     raise ValueError(f"{name} holds prices that are too new to publish")
                 dates[name] = date_of(doc)
+                if name.endswith("geo_analogues.json") and get_settings().no_yahoo:
+                    raw = json.dumps(own_data.analogues(doc), ensure_ascii=False).encode()
                 z.writestr(name, raw)
     data = out.getvalue()
     return data, {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data), "files": dates,

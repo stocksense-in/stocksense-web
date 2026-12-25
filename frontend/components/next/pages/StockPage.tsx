@@ -125,7 +125,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
       <>
         <PageHeader title="No such company" />
         <Card>
-          <EmptyState icon="search" title={`Nothing on NSE is listed as “${symbol}”`} actions={<Button size="sm" icon="search" onClick={openSearch}>Find a company</Button>}>
+          <EmptyState h="h2" icon="search" title={`Nothing on NSE is listed as “${symbol}”`} actions={<Button size="sm" icon="search" onClick={openSearch}>Find a company</Button>}>
             Search by the company’s name instead. It may also have changed its symbol, or be listed only on BSE.
           </EmptyState>
         </Card>
