@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from stocksense.api import create_app
+from stocksense.market import MarketData
 from stocksense.sources import nse_ipo
 
 
@@ -80,3 +81,34 @@ def test_an_answer_that_is_empty_for_good_reason_is_kept(market):
                                  history=lambda s, r: [(1, 1.0)], company_headlines=lambda q: [Headline("Somebody else", "https://a.example", "A", None)]))
     for path in ("/stocks/NOSUCH/history", "/stocks/INFY/news", "/news?topic=nothing", "/news", "/stocks/INFY/history"):
         assert "s-maxage" in fine.get(path).headers["cache-control"], path
+
+
+# ── the snapshot of 70 companies, standing in for a database that hasn't answered since the start ──
+
+@pytest.fixture
+def standing_in(monkeypatch):
+    m = MarketData()
+    m.source = "supabase"
+
+    def refuse(*_):
+        raise httpx.ConnectError("no")
+
+    monkeypatch.setattr(m, "_select_all", refuse)
+    return m
+
+
+def test_a_company_isnt_said_to_be_missing_while_the_database_is_down(standing_in):
+    """The site keeps "not found" for six hours, and search engines then drop the address."""
+    c = TestClient(create_app(market=standing_in, headlines=lambda: []))
+    assert c.get("/stocks/INFY").status_code == 200
+    for path in ("/stocks/20MICRONS", "/addresses"):
+        got = c.get(path)
+        assert (got.status_code, got.headers["cache-control"]) == (503, "no-store"), path
+
+
+def test_answers_from_the_snapshot_are_kept_briefly(standing_in):
+    c = TestClient(create_app(market=standing_in, headlines=lambda: []))
+    for path in ("/stocks/names", "/directory", "/market/overview"):
+        assert c.get(path).headers["cache-control"] == "public, max-age=30, s-maxage=60", path
+    standing_in._read.add("stocks")  # it answered
+    assert "s-maxage=1800" in c.get("/directory").headers["cache-control"]

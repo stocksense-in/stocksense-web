@@ -393,7 +393,7 @@ def create_app(
         allow_methods=["GET", "POST"],
         allow_headers=["*"],
     )
-    app.add_middleware(CacheHeaders, late=late)
+    app.add_middleware(CacheHeaders, late=late, brief=lambda: getattr(app.state.market, "standing_in", False))
     if late:
         app.add_middleware(late_mod.PricesAsOf, as_of=lambda: app.state.market.prices_as_of())
     # Lists of companies and dates shrink to about a sixth: seconds saved on a slow phone connection.
@@ -483,6 +483,11 @@ def create_app(
         cases = request.app.state.insolvency()
         return [_scored(s, cases) for s in stocks]
 
+    def whole_market(m: MarketData) -> None:
+        """Before saying that a company doesn't exist, or that these are all there are. The site and search engines keep that for long."""
+        if m.standing_in:
+            raise HTTPException(503, "The list of companies can't be read right now. Try again in a minute.")
+
     # ── health ──────────────────────────────────────────────────────────────
 
     @app.get("/health", response_model=schemas.Health, tags=["meta"])
@@ -548,9 +553,10 @@ def create_app(
         than three years. The site leaves those out of search engines.
         """
         results = (request.app.state.financials() or {}).get("companies") or {}
+        stocks = sorted(market_of(request).stocks(), key=lambda s: s.symbol)
+        whole_market(market_of(request))
         return {
-            "companies": [{"symbol": s.symbol, "enough": s.symbol in results and not s.stale}
-                          for s in sorted(market_of(request).stocks(), key=lambda s: s.symbol)],
+            "companies": [{"symbol": s.symbol, "enough": s.symbol in results and not s.stale} for s in stocks],
             "funds": [{"code": f["code"], "name": f["name"], "enough": f.get("return_3y") is not None}
                       for f in sorted((request.app.state.mutual_funds() or {}).get("funds", []), key=lambda f: f["code"])],
             "themes": [t["id"] for t in (request.app.state.themes() or {}).get("themes", [])],
@@ -945,6 +951,7 @@ def create_app(
         m = market_of(request)
         stock = m.stock(symbol)
         if stock is None:
+            whole_market(m)
             raise HTTPException(404, f"No NSE stock with symbol {symbol.upper()}.")
         metrics = {"pe": stock.pe, "roe": stock.roe, "de": stock.de, "margin": stock.margin, "promoter": stock.promoter, "cagr": stock.cagr}
         known_loss = blend.scored_as_loss(stock)  # counted: no P/E, scored 0

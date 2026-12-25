@@ -13,6 +13,7 @@ import hashlib
 import ipaddress
 import json
 import re
+from typing import Callable
 
 from starlette.datastructures import Headers, MutableHeaders
 
@@ -52,8 +53,9 @@ def cache_control(path: str, query: str, status: int, late: bool = False) -> str
 class CacheHeaders:
     """Buffers GET answers (all are JSON of known size) to give them an ETag."""
 
-    def __init__(self, app, late: bool = False):
-        self.app, self.late = app, late
+    def __init__(self, app, late: bool = False, brief: Callable[[], bool] = lambda: False):
+        """`brief`: whether what we say now should soon be asked again."""
+        self.app, self.late, self.brief = app, late, brief
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or scope["method"] not in ("GET", "HEAD"):
@@ -72,7 +74,7 @@ class CacheHeaders:
             headers["X-Content-Type-Options"] = "nosniff"
             # A route says "no-store" itself when its answer is only empty because something is down.
             if headers.get("cache-control") != NEVER:
-                headers["Cache-Control"] = cache_control(scope["path"], scope.get("query_string", b"").decode("latin-1"), start["status"], self.late)
+                headers["Cache-Control"] = cache_control(scope["path"], scope.get("query_string", b"").decode("latin-1"), start["status"], self.late or self.brief())
             # Anyone may read these answers: there is no sign-in and nothing private in them. One value for every site, because
             # a CDN keeps one copy; kept with a single site's name, it would be refused by the browser everywhere else.
             headers["Access-Control-Allow-Origin"] = "*"

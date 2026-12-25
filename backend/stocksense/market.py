@@ -360,7 +360,12 @@ class MarketData:
     @property
     def serving(self) -> str:
         """Where the stocks being served come from: the snapshot, when Supabase hasn't answered since the start."""
-        return "snapshot" if self.source == "supabase" and "stocks" not in self._read else self.source
+        return "snapshot" if self.standing_in else self.source
+
+    @property
+    def standing_in(self) -> bool:
+        """Whether 70 companies stand in for the whole market. Then a company that isn't there may well exist."""
+        return self.source == "supabase" and "stocks" not in self._read
 
     @property
     def healthy(self) -> bool:
