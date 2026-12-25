@@ -725,6 +725,22 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Evidence:** `ml/reports/bad-case-2026-12.md`, from `python -m stocksense bad-case`.
 - **Undo:** `BAD_POINTS` in `frontend/lib/goals.ts` (all 2s is the old rule), `goals/Spending.tsx` and `goals/BadChanged.tsx`. `toldBad` in saved goals does no harm.
 
+### 63. One path with one next step, and a phone shows less at first
+- **The problem:** each new page was good alone, but a student with ₹5,000 went past 377 choices and 77 phone screens from the landing page to the last step (now 226 and 55), met two "Start lesson 1" buttons, and was sent back to the start after the last lesson. Four walks were counted by a script before and after: `docs/ui/beginner-path.md`.
+- **Chosen:**
+  - **One path, asked for in one place.** `usePath()` gives Home, the landing page, the course and the last quiz the same next step. Five steps: learn, make a plan, practise, rehearse, shortlist. The profile is no longer its own step, because the plan asks the same things.
+  - **What people rehearse follows their plan:** a fund, at `/first-sip`, for anyone with a goal or plan; a share order for the others. Either counts, and following a goal does too. The SIP rehearsal now takes money paid once, so a ₹5,000 plan starts with its own numbers.
+  - **The landing page** has one button, to lesson 1, and four questions under it: money to invest, something to save for, a tip, shares already owned.
+  - **Home** starts with the next step (after what changed, for someone who entered holdings), then what is theirs, then the market, folded on phones and not fetched until opened.
+  - **Learn** has three tabs: Course, Exercises, Metrics. The four exercises share one tab, which fits a phone without scrolling sideways. A new exercise goes in that list.
+  - **The tip check answers first** and shows the figures after. When the message asks for money or promises a return, the main button is the lesson on tips and not the company.
+  - **A company's page:** a shorter chart on phones, a button to the seven questions, and the score said twice, not three times.
+- **Folded, not removed.** Everything is where it was in search and by address, and wide screens show nearly all of it open. No figure changed. Saved data loads as before; a rehearsal finished earlier counts. The classic look keeps its steps.
+- **Other options:** a guided mode that hides the rest of the site, which someone has to find and then leave; hiding pages until lessons are done, which locks out the person with a tip in hand; a separate beginner's Home, which makes two of everything.
+- **Limits:** counted by a script, not watched with beginners. The list of hard words is ours. Money to invest and A goal still split the same money by different rules, and making them agree would change figures. What the server writes on a company's page is folded in part, but still in the HTML.
+- **To revisit:** after five beginners have tried it (`docs/ui/ia.md`, the last section).
+- **Undo:** `lib/journey.ts` and `components/next/path/usePath.ts` hold the steps, `lib/nav.ts` the tabs. `Fold` shows its content to everyone if its button is hidden and the rule in `app/next.css` is removed.
+
 ### 61. A first SIP is rehearsed with someone's own numbers, and the wrong choices are open
 - **The problem:** the site took people as far as a kind of fund and a monthly amount, then left them in front of a fund app they had never seen.
 - **Chosen:** `/first-sip`, in the order the real thing happens: KYC, where to buy, which of four look-alike names, date and mandate, which day's NAV, then the years after. Every answer can be picked, and says what follows from it only afterwards.
