@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CompanyEvents, Financials, SharesAlike, Trading } from './api';
 import type { Check } from './checklist';
-import { ASKS, CLAIMS, ending, facts, groupWords, inHundred, latestQuarter, NO_TIP, PERIODS, PLACES, placesFor, rupees, signs, SOURCES, stops, target, tipHref, tipSymbol, type Known, type Tip } from './tipCheck.ts';
+import { ASKS, CLAIMS, ending, facts, groupWords, inHundred, latestQuarter, NO_TIP, PERIODS, PLACES, placesFor, rupees, signs, statedPrice, SOURCES, stops, target, tipHref, tipSymbol, type Known, type Tip } from './tipCheck.ts';
 
 const tip = (part: Partial<Tip>): Tip => ({ ...NO_TIP, ...part });
 const TRADING: Trading = {
@@ -147,6 +147,12 @@ test('counts and amounts in words', () => {
   assert.deepEqual([rupees(99_970), rupees(9_990_000)], ['₹1 lakh', '₹1 crore']);
   assert.equal(groupWords({ from: 1, to: 100 }), 'the 100 most traded shares');
   assert.equal(groupWords({ from: 1001, to: null }), 'the shares outside the 1,000 most traded');
+});
+
+test('a price in the message that isn’t the share’s is pointed out, and a near one is not', () => {
+  assert.match(statedPrice(480, 281.75)!, /puts the price at ₹480, but the last price is ₹281\.75\. It may be old, mean another share, or be wrong/);
+  assert.match(statedPrice(100, 281.75, '23 Nov')!, /but on 23 Nov it was ₹281\.75/);
+  assert.deepEqual([statedPrice(290, 281.75), statedPrice(null, 281.75), statedPrice(480, null)], [null, null, null]);
 });
 
 test('the end lists what is known, what isn’t, and never a verdict', () => {

@@ -72,6 +72,20 @@ test('a target goes with the company it was written for', () => {
   assert.equal(of('WIPRO'), 300);
 });
 
+test('the price a message gives for now is read apart from its target, and times and percentages aren’t prices', () => {
+  const now = (s: string) => read(s).now.map(x => x.price);
+  assert.deepEqual(now('KPI Green now at 480, target 900 in 3 months'), [480]);
+  assert.deepEqual(now('Buy INFY CMP 1,085 TGT 1400'), [1085]);
+  assert.deepEqual(now('Buy TATASTEEL at 150. Buy WIPRO @ Rs 245.50'), [150, 245.5]);
+  for (const s of ['Market opens now at 9:15', 'Join now at 5 pm', 'Buy at 20% discount', 'available at 5 lakh', 'Buy before it closes at 3', 'Target 900', 'Don’t buy at 480']) assert.deepEqual(now(s), [], s);
+});
+
+test('someone who works there is a claim of inside news, but only when a share is spoken of', () => {
+  assert.ok(read('Buy KPI Green now. Big order coming, my friend works there').found.inside);
+  assert.ok(read('INFY share lelo, mera dost wahan kaam karta hai').found.inside);
+  assert.ok(!read('Try the new cafe, my friend works there').found.inside);
+});
+
 test('empty, useless and endless messages are read without an error, and in good time', () => {
   for (const t of ['', ' ', '\n\n', '🚀🚀🚀', '👍', '.', '?!', '0', 'ok', 'a', '\ud83d', '\u202e\u200f', '<script>alert(1)</script>', '((((', '%%%', '\\', 'null']) {
     const r = read(t);
