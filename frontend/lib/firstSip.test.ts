@@ -135,3 +135,13 @@ test('each instalment has its own clock for the exit load and for tax', () => {
 });
 
 test('the list for real money has no repeats', () => assert.equal(new Set(CHECKS.map(c => c.id)).size, CHECKS.length));
+
+test('a rehearsal taken to the end is remembered after it is cleared, and one finished before this was kept counts', () => {
+  const run = { purpose: 'A goal', goal: 1, fund: FUND, amount: 5000, years: 7, stage: 'later', day: 5, payday: 1, raise: 10, kyc: 'new', place: 'house', pick: 'direct', mode: 'sip', limit: 'double', when: 'morning', bounce: 'ready', fall: 'carry', sell: 'end' } as Run;
+  const s = move({ ...emptySaved(), now: run }, 1);
+  assert.deepEqual([s.now?.stage, s.been], ['done', true]);
+  assert.equal(parseSaved(JSON.stringify({ ...s, now: null })).been, true);
+  const older = { v: s.v, now: s.now, checks: s.checks };
+  assert.equal(parseSaved(JSON.stringify(older)).been, true);
+  assert.equal(parseSaved(JSON.stringify({ v: 1, now: null, checks: [] })).been, false);
+});

@@ -1,6 +1,5 @@
 /* The course: the lesson list, a lesson and its questions. */
 [data-ui="next"] {
-  .cp-terms { font-size: var(--nx-t-sm); color: var(--nx-ink-3); }
   .cp-unsaved { margin-bottom: var(--nx-4); color: var(--nx-alert); }
   .nx h1:focus, .cp-result:focus { outline: none; }
 
@@ -24,13 +23,8 @@
   }
 
   /* the two courses */
-  .cp-jump {
-    display: flex; flex-wrap: wrap; gap: var(--nx-3); margin-bottom: var(--nx-6);
-    a { flex: 0 1 auto; min-height: 44px; padding: var(--nx-2) var(--nx-4); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-r-sm); line-height: 1.35; &:hover { border-color: var(--nx-ink); } }
-    strong { display: block; font-weight: 600; }
-    small { font-size: var(--nx-t-sm); color: var(--nx-ink-3); }
-  }
-  .cp-course { + .cp-course { margin-top: var(--nx-10); padding-top: var(--nx-8); border-top: 1px solid var(--nx-line); } }
+  /* the course that isn't the one to do now, folded under it */
+  .cp-other { margin-top: var(--nx-8); padding-top: var(--nx-4); border-top: 1px solid var(--nx-line); > .nx-more > summary { font-size: var(--nx-t-md); } .nx-more-body { padding-top: var(--nx-4); font-size: var(--nx-t-md); color: inherit; } }
   .cp-course-head { margin-bottom: var(--nx-4); h2 { font-size: var(--nx-t-xl); } p { font-size: var(--nx-t-sm); color: var(--nx-ink-3); } }
 
   /* the list */

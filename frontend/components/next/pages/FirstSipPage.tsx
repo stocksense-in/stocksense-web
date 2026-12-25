@@ -7,6 +7,7 @@ import { asked, move, STAGES, start, type Run, type Saved, type Stage } from '@/
 import { useFirstSip } from '@/lib/firstSipStore';
 import { PageHeader } from '../shell/Shell';
 import { Card } from '../ui/Card';
+import { Disclosure } from '../ui/Disclosure';
 import { Loading, Skeleton } from '../ui/State';
 import { focusOn } from './plan/parts';
 import { Checks, Done } from './sip/Done';
@@ -62,6 +63,8 @@ function Rehearse() {
   const back = () => go(s => move(s, -1));
 
   if (saved === null) return waiting;
+  // The list for real money comes after a rehearsal, or when a link or a tick asks for it.
+  const soon = !run && !saved.been && !saved.checks.length && window.location.hash !== '#before-real';
   return (
     <div className="nx-stack fo-stack" data-doing={View ? true : undefined}>
       <ol className="fo-steps" aria-label="Steps">
@@ -70,7 +73,7 @@ function Rehearse() {
       {!run ? <Setup query={query} open={linked && saved.now?.stage !== 'done' ? saved.now : null} onCarryOn={() => go(s => s)} onStart={r => go(s => start(s, r))} />
         : View ? <View key={run.stage} run={run} set={set} onNext={() => go(s => move(s, 1))} onBack={back} />
           : <Done run={run} onBack={back} onAgain={() => go(s => ({ ...s, now: null }))} />}
-      {View ? null : <Checks saved={saved} update={update} />}
+      {View ? null : soon ? <Disclosure summary="For later: the list before real money"><Checks saved={saved} update={update} /></Disclosure> : <Checks saved={saved} update={update} />}
     </div>
   );
 }

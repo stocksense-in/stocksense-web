@@ -5,12 +5,12 @@ import { lessonHref } from '@/lib/addresses';
 import { AFTER, COURSES, finished, lessonById, nextLesson, numberOf, START, started, type Course } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
 import { pageHref } from '@/lib/nav';
-import { tradeCount } from '@/lib/paper';
-import { usePaperPortfolio } from '@/lib/paperStore';
 import { useSavingWorks } from '@/lib/browserStorage';
+import { stepHref, usePath } from '../../path/usePath';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Dialog } from '../../ui/Dialog';
+import { Disclosure } from '../../ui/Disclosure';
 import { Icon } from '../../ui/Icon';
 import { ProgressBar } from '../../ui/Meter';
 import { toast } from '../../ui/Toast';
@@ -23,17 +23,18 @@ const PROMISE: Record<Course['id'], string> = {
   after: 'What comes next: results, when to sell, funds, IPOs and scams. Open to anyone, and easier after the first course.',
 };
 
-/** The two courses. Nothing is locked; the one to do now comes first, with the page's main action. */
+/** The two courses. Nothing is locked: the one to do now is open, and the other is folded under it. */
 export function LessonList() {
   const first = useCourse(START.id).progress;
   const second = useCourse(AFTER.id).progress;
-  const { portfolio } = usePaperPortfolio();
+  const { now: step } = usePath();
   const saving = useSavingWorks();
   const startDone = finished(first, START);
   const afterDone = finished(second, AFTER);
-  const order = startDone && !afterDone ? [AFTER, START] : COURSES;
+  // The second course follows a first buy. Until that has been practised, the next step on the path comes before it.
+  const order = startDone && !afterDone && (!step || step.id === 'shortlist' || started(second)) ? [AFTER, START] : COURSES;
 
-  const use = tradeCount(portfolio) ? { href: pageHref('checkup'), text: 'Check what I own' } : { href: pageHref('paper'), text: 'Make a practice trade' };
+  const use = step ? { href: stepHref(step), text: step.action } : { href: pageHref('checkup'), text: 'Check what I own' };
   const action = (c: Course) => {
     const p = c === START ? first : second;
     const next = nextLesson(p, c);
@@ -47,16 +48,17 @@ export function LessonList() {
         <div>
           <h1 tabIndex={-1}>Course</h1>
           <p>Learn to invest, from why to your first trade and after it.</p>
-          <p className="cp-terms">Two short courses. Free. No account.</p>
         </div>
       </div>
-      <nav className="cp-jump" aria-label="Courses">
-        {order.map(c => <a key={c.id} href={`#course-${c.id}`}><strong>{c.title}</strong><small>{c.lessons.length} lessons, {c.minutes} min</small></a>)}
-      </nav>
       <LanguageChoice />
       {saving ? null : <p className="nx-note cp-unsaved" role="status">Your browser isn’t saving progress. The lessons all work, but they will show as not done next time.</p>}
 
-      {order.map((c, i) => <CourseBlock key={c.id} course={c} lead={i === 0} action={action(c)} both={startDone && afterDone} />)}
+      <CourseBlock course={order[0]} lead action={main} both={startDone && afterDone} />
+      <div className="cp-other">
+        <Disclosure summary={`${order[1] === AFTER ? 'For later' : 'Done'}: ${order[1].title}, ${order[1].lessons.length} lessons`}>
+          <CourseBlock course={order[1]} lead={false} action={action(order[1])} both={startDone && afterDone} />
+        </Disclosure>
+      </div>
 
       <div className="cp-bar"><ButtonLink variant="primary" block href={main.href}>{main.text}</ButtonLink></div>
     </>

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { courseOf, nextLesson, PASS, passed, score, type Lesson, type Progress } from '@/lib/course';
 import { pageHref } from '@/lib/nav';
+import { stepHref, usePath } from '../../path/usePath';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Icon } from '../../ui/Icon';
@@ -9,7 +10,7 @@ import { useCourseText } from './language';
 
 /** Three questions, marked together, each with its reason. Two right completes the lesson. */
 export function Quiz({ lesson, progress, onResult }: { lesson: Lesson; progress: Progress; onResult: (correct: number) => void }) {
-  const { t, text, title, href } = useCourseText();
+  const { hindi, t, text, title, href } = useCourseText();
   const quiz = text(lesson).quiz;
   const empty = () => lesson.quiz.map((): number | null => null);
   const [answers, setAnswers] = useState(empty);
@@ -20,6 +21,7 @@ export function Quiz({ lesson, progress, onResult }: { lesson: Lesson; progress:
   const tries = useRef(0);
   const correct = score(lesson, answers);
   const next = nextLesson(progress, courseOf(lesson));
+  const { now: after } = usePath(); // the course is done: on to the next step, not back to a list
 
   const focusQuestion = (i: number) => root.current?.querySelectorAll('fieldset')[i]?.querySelector('input')?.focus();
   // After checking, on to the result; after "Try again", back to the first question.
@@ -73,7 +75,8 @@ export function Quiz({ lesson, progress, onResult }: { lesson: Lesson; progress:
             <div className="nx-row cp-result-do">
               {!passed(correct) ? <Button variant="primary" onClick={retry}>{t('Try again')}</Button>
                 : next ? <ButtonLink variant="primary" href={href(next)}>{t('Next: {title}', { title: title(next) })}</ButtonLink>
-                : <ButtonLink variant="primary" href={pageHref('course')}>{t('See what to do next')}</ButtonLink>}
+                : after && !hindi ? <ButtonLink variant="primary" href={stepHref(after)}>Next: {after.title[0].toLowerCase()}{after.title.slice(1)}</ButtonLink>
+                : <ButtonLink variant="primary" href={after ? stepHref(after) : pageHref('dashboard')}>{t('See what to do next')}</ButtonLink>}
             </div>
           </div>
         ) : (

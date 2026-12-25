@@ -10,9 +10,9 @@ Is this company or fund any good? How am I doing?** Navigation should read like 
 | Destination | Question | Opens | Second row (tabs under the title) |
 |---|---|---|---|
 | **Home** | What should I do next? | `/dashboard` | none |
-| **Learn** | How does this work? | `/course` | Course · Metrics · A crash · A company · An order |
-| **Plan** | What do I do with my money? | `/invest` | An amount · A goal · My profile |
-| **Explore** | Is this any good? | `/screener` | Stocks · Funds · IPOs · World news |
+| **Learn** | How does this work? | `/course` | Course · Exercises · Metrics |
+| **Plan** | What do I do with my money? | `/invest` | My money · A goal · My profile |
+| **Explore** | Is this any good? | `/screener` | Stocks · Funds · IPOs · Tip check · World news |
 | **Portfolio** | How am I doing? | `/paper-trading` | Practice · What I own · Changes |
 
 - **Desktop:** the five in the top bar, search in the middle, market status and a settings menu (theme, new or classic look) on the right.
@@ -41,11 +41,11 @@ No other address changes, and every other query string keeps working (`/funds?�
 | `/dashboard` | Dashboard | Home | Home |
 | `/course` | Start Here | Course | Learn |
 | `/learn` | Learn the Metrics | Metrics | Learn |
-| `/crash` | none (new look only) | Live through a crash | Learn |
-| `/spot-the-trouble` | none (new look only) | Could you have seen it coming? | Learn |
-| `/first-order` | none (new look only) | Your first real order | Learn |
-| `/first-sip` | none (new look only) | Your first SIP, rehearsed | Learn |
-| `/invest` | Invest an Amount | An amount | Plan |
+| `/crash` | none (new look only) | Live through a crash | Learn › Exercises |
+| `/spot-the-trouble` | none (new look only) | Could you have seen it coming? | Learn › Exercises |
+| `/first-order` | none (new look only) | Your first real order | Learn › Exercises |
+| `/first-sip` | none (new look only) | Your first SIP, rehearsed | Learn › Exercises |
+| `/invest` | Invest an Amount | Money to invest (tab: My money) | Plan |
 | `/goals` | Goals & Mutual Funds | A goal | Plan |
 | `/profile` | Investment Profile | My profile | Plan |
 | `/screener` | Screener | Stocks: Find by numbers | Explore › Stocks |
@@ -66,7 +66,7 @@ No other address changes, and every other query string keeps working (`/funds?�
 | `/terms`, `/privacy`, `/disclaimer` | the same text, plainly set | Terms, Privacy, Disclaimer | the footer, once approved (decision 52) |
 | `/login` | Sign in | Sign in | Settings menu, once accounts exist |
 
-Stocks holds four pages and IPOs two: a `Segmented control` under the tabs switches between them. It is a link to the other
+Stocks holds four pages, Exercises four (a new exercise goes there) and IPOs two: a `Segmented control` under the tabs switches between them. It is a link to the other
 address, not a state change, so back and sharing work.
 
 **Drop:** the PRO tag (nothing is paid), the words Engine, Analyser and Scanner, and the section names Core and Intelligence.
@@ -95,10 +95,9 @@ Each names its first screen, the one thing to press on each, and where people ar
 
 | Step | Screen | They press | Risk of losing them | What the design does |
 |---|---|---|---|---|
-| 1 | `/` | **Start learning** | "Is this selling me something?" | "Free. No account. No tips." beside the button |
-| 2 | `/course` | **Start lesson 1** | Nine lessons looks long | Show about 40 minutes in total, 4–5 each; the lesson list says "do any one first" |
+| 1 | `/` | **Start learning** | "Is this selling me something?" | The button opens lesson 1, with its minutes and "Free, no account" under it. Four questions below it are for people who came with something else |
 | 3 | A lesson | **Check my answers** | Wall of text | One idea per screen part; the takeaway stays in view |
-| 4 | Lesson's "Try it" | **Try it now** | Leaves and never returns | The next page shows a slim "Lesson 4 of 9: back to the course" bar |
+| 4 | "Try it", after the quiz | **Try it now** | Leaves and never returns | The next page shows a slim "Lesson 4 of 9: back to the course" bar |
 | 5 | `/paper-trading` | **Buy with virtual money** | "Which stock? How many?" | Three well-known companies to start from, labelled as examples, not picks; quantity filled in for about ₹10,000 |
 | 6 | The order review | **Place practice order** | Fear of a real order | "Virtual money" Badge, and charges in plain words |
 | 7 | Confirmation | **See my portfolio** | "Now what?" | One line on what to watch, and the next lesson |
@@ -107,9 +106,9 @@ People who skip the course can still trade: Practice asks "New to this? Take les
 
 ### 2. "I have ₹X" to a plan (target: 2 minutes)
 
-`/` or Home **I have money to invest** → `/invest` asks one thing at a time: how much, when you need it, how you'd feel about a fall, emergency fund and
-costly debt → **See my plan** → the plan as a short list of parts in rupees → open a part to see the funds that pass and why → **Save and see the steps** →
-the five things to do outside StockSense.
+`/` **I have some money to invest**, or Home's **Make a plan** → `/invest` asks one thing at a time: how much, when you need it, how you'd feel about a fall, emergency fund and
+costly debt → **See my plan** → the plan as a short list of parts in rupees → open a part to see the funds that pass and why → **Save this plan**, which stays on the plan →
+**Practise this plan** with virtual money. The things to do outside StockSense are under it.
 *Drop-off risk:* the fund names look like orders. Every one carries "passes the checks", never "recommended", and links to its page.
 
 ### 3. Check a stock before buying (target: 3 minutes)
@@ -122,13 +121,21 @@ companies** (`/screener?sector=…`). *Drop-off risk:* a tip from a friend and a
 Portfolio › **What I own** → **Add a holding** (one at a time, or bring in practice positions) → "Three things worth a look", worst first → open one for the reason and range →
 the plan's mix (`/invest` or `/goals`). *Drop-off risk:* typing in holdings. Show a useful result after the first one, not after the tenth.
 
+## The path
+
+`lib/journey.ts` holds the beginner's five steps: learn, make a plan, practise, rehearse a real order, shortlist companies. `usePath()` (`components/next/path/usePath.ts`) reads them from what the
+browser has saved. Home, `/`, the course and the last lesson all ask it, so they name the same next step. A page that ends something should ask it too, and not send people back to a list.
+Someone with a plan rehearses buying a fund (`/first-sip`), because that is what the plan starts with; without one it is an order for a share. Either counts. The classic look keeps its own steps.
+
 ## Links between pages
 
 | After | Offer |
 |---|---|
-| A lesson | its "Try it" page, then the next lesson |
-| A plan (`/invest`) | save it as a goal; the funds in it |
-| A goal | the funds that pass, one kind at a time |
+| A lesson | the next lesson; its "Try it" page |
+| The last lesson | the next step on the path |
+| A plan (`/invest`) | save it, then practise it; the goal it was saved as |
+| A goal | how to set it up, then following it; the funds that pass, one kind at a time |
+| A tip whose message asks for money or promises a return | the lesson on tips, before the company's page |
 | A fund | others of its kind; the goal planner |
 | A screen | open a company; save the screen |
 | A practice trade | the lesson left open or the next one, or the next habit to try |

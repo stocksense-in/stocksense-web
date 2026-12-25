@@ -1,12 +1,12 @@
 # Landing (`/`)
 
 **Question:** "What is this, is it for me, and is it selling something?"
-**Primary action:** **Start learning** (`/course`).
+**Primary action:** **Start learning** (lesson 1).
 **Lives:** outside the app shell. A returning visitor with anything saved sees **Open StockSense** (`/dashboard`) as the main button instead.
 
 ## Content order
 
-1. What it is, the two ways in, and the promise: free, no account, no tips.
+1. What it is, one button that opens lesson 1, and four questions people arrive with, each a link to the page that answers it: money to invest, something to save for, a tip, shares already owned (decision 63).
 2. **Try it here:** one real company figure explained, live.
 3. Three things you can do.
 4. How we're different: what we don't do.
@@ -22,8 +22,12 @@ Shares and mutual funds for people
 in India who are just starting.
 
 [ Start learning           ]
-[ I have money to invest   ]
-Free. No account. No tips.
+The first lesson takes 4 minutes.
+Or start from where you are
+I have some money to invest      ›
+I'm saving for something         ›
+Someone sent me a tip            ›
+I already own shares or funds    ›
 
 See how it works
 ┌──────────────────────────────────┐

@@ -27,6 +27,16 @@
   .lp-actions { display: flex; flex-wrap: wrap; gap: var(--nx-3); margin: var(--nx-5) 0 var(--nx-3); }
   .lp-promise { min-height: 24px; color: var(--nx-ink-2); a { font-weight: 600; color: var(--nx-ink); text-decoration: underline; text-underline-offset: 3px; } }
 
+  .lp-doors {
+    margin-top: var(--nx-4);
+    &.lp-doors h2 { font-size: var(--nx-t-sm); font-weight: 600; letter-spacing: 0; color: var(--nx-ink-2); }
+    ul { margin-top: var(--nx-1); }
+    li { border-top: 1px solid var(--nx-line-strong); }
+    li:first-child { border-top: 0; }
+    a { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-weight: 500; &:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--nx-brass-fill); text-decoration-thickness: 2px; } }
+    svg { flex-shrink: 0; color: var(--nx-ink-3); }
+  }
+
   .lp-example { background: var(--nx-surface); border-block: 1px solid var(--nx-line); .lp-in { min-height: 498px; padding-block: var(--nx-10); } }
   .lp-example-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--nx-3) var(--nx-6); margin-bottom: var(--nx-6); min-height: 44px; }
   .lp-made { font-weight: 500; color: var(--nx-ink-2); }
@@ -75,8 +85,8 @@
     li { flex-basis: 0; min-width: 0; padding: var(--nx-3) var(--nx-3) 0 var(--nx-2); border-left: 1px solid var(--nx-line-strong); font-size: var(--nx-t-sm); line-height: 1.35; }
     small { display: block; margin-top: 2px; font-size: var(--nx-t-xs); color: var(--nx-ink-3); }
   }
-  .lp-course .lp-rest { display: none; }
-  .lp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--nx-8) var(--nx-14); margin-top: var(--nx-14); .nx-facts { margin-top: var(--nx-4); } }
+  .lp-ways h3 { --nx-press: 12px; }
+  .lp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--nx-8) var(--nx-14); margin-top: var(--nx-10); }
 
   .lp-wont {
     padding-block: var(--nx-6) var(--nx-10);
@@ -118,8 +128,9 @@
     .lp-rule { margin-top: var(--nx-4); }
     .lp-field { height: 68px; }
     .lp-ways { padding-block: var(--nx-6); h2 { margin-bottom: var(--nx-4); } h3 { font-size: var(--nx-t-lg); } }
-    .lp-course { [data-more] { display: none; } .lp-rest { display: block; color: var(--nx-ink-3); } }
-    .lp-pair { grid-template-columns: minmax(0, 1fr); gap: var(--nx-6); margin-top: var(--nx-6); .nx-facts { margin-top: var(--nx-2); } .nx-facts > div { padding-block: 6px; } .nx-note { margin-top: var(--nx-2); } }
+    /* The lessons themselves are one tap away. */
+    .lp-course ol { display: none; }
+    .lp-pair { grid-template-columns: minmax(0, 1fr); gap: var(--nx-6); margin-top: var(--nx-6); }
     .lp-wont { padding-block: 0 var(--nx-6); ul { grid-template-columns: minmax(0, 1fr); gap: var(--nx-3); margin-top: var(--nx-3); } strong { font-size: var(--nx-t-md); } }
     .lp-end { gap: var(--nx-3); padding-block: 0 var(--nx-6); p { font-size: var(--nx-t-lg); } .nx-btn { width: 100%; } }
   }

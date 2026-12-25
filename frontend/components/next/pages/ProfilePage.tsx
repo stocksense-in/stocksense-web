@@ -18,7 +18,7 @@ import { ProfileForm } from './profile/ProfileForm';
 import './profile.css';
 
 const USED_IN = [
-  { href: pageHref('goals'), label: 'A goal' }, { href: pageHref('invest'), label: 'An amount' },
+  { href: pageHref('goals'), label: 'A goal' }, { href: pageHref('invest'), label: 'Money to invest' },
   { href: pageHref('premium'), label: 'Fits my profile' }, { href: pageHref('checkup'), label: 'What I own' },
 ];
 
