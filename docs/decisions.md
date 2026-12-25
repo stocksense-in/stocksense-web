@@ -395,7 +395,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   November 2016. Genesys's ₹125 dividend of 2019 is the 1¼ paise it was filed as.
 - **Other options:** fix only the three companies already known, which leaves the same faults in the others; or treat every large drop as an adjustment, which would hide real crashes
   such as GTL, Core Education and Infibeam's 70% in a day.
-- **Limits:** on a demerger day the share's own move can't be told from the step down, so that day counts as no change. Large special dividends still show as a fall in price.
+- **Limits:** on a demerger day the share's own move can't be told from the step down, so that day counts as no change. Large special dividends still show as a fall in price. (Marked on the chart since decision 49.)
 - **Undo:** the rules are in `spell_out` (`sources/nse_corporate.py`), `observed_ratios` and `infer_splits` (`eod.py`); then run `ingest-corporate-actions`.
 
 ### 39. Shares under NSE's extra watch are marked everywhere, and never suggested
@@ -461,7 +461,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   insiders they have too few figures. Three of the 19 are worth over ₹2,700 crore (IGL Spirits, Grand Oak, Deccan Gold), the rest under ₹100 crore.
 - **Checked by hand against the raw filings,** read separately from our own tables: FACT (90% government-owned; Yahoo says 0), Bosch (70.5%; 14), ICICI Bank (no promoters; 3.7), Greaves Cotton
   (return on equity 5.7; −1.0), Sammaan Capital (a loss; 0), BLAL (margin about −2; 108), Optiemus (growth 14.6; 814), Hindustan Unilever (margin 15.5 without the ice cream gain; 22.0). In
-  the other two Yahoo was right and the rules keep it: Tega (the group lost money, the parent didn't) and Shree Cement (its June 2022 filing holds about ₹11,058 crore, beside quarters of ₹4,000).
+  the other two Yahoo was right and the rules keep it: Tega (the group lost money, the parent didn't) and Shree Cement (its June 2022 filing shows about ₹11,058 crore, beside quarters of ₹4,000: another company's, see decision 49).
 - **One figure everywhere:** the Financials tab, comparisons and notes worked out their own growth, margin or debt, and now show the score's. The Score tab says where each figure comes from,
   or why there is none, so the "score still uses" sentence is gone.
 - **Also fixed:** a share's rise over a year started from different closes on the chart and the trading page (116.3% and 118%). 1,984 of 2,220 companies disagreed; now 1 does.
@@ -523,6 +523,32 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   fund it joined. 22 closed funds whose plans can't be told apart stay out, and so do 101 closed schemes that share a
   name with an open fund: nearly all look like its old share classes, but a merged namesake would be missed. The classic look gets the corrected figures but none of the new parts.
 - **Undo:** `load_closed` in `backend/stocksense/mf.py` and `mf_peers.py` for the figures; `funds/Held.tsx`, `Sides.tsx` and `BeforeYouBuy.tsx` for the page.
+
+### 49. Faults in filed figures are left out or told in words, and never adjusted quietly
+- **Another company's results.** For June 2022 NSE's feed answers 86 requests (60 companies) with somebody else's figures. Shree Cement's says ₹11,058 crore of sales and an EPS of ₹3.01, where its profit
+  and 3.6 crore shares make ₹224; Dhampur Sugar's and Dixon's are the same to the rupee. This corrects decision 43, which took it for several quarters in one. All 86 lack the paid-up capital and face
+  value those companies give in every other filing, and that is the rule. The lake had flagged 47 of them.
+- **More than one quarter in one.** 20 filings hold the year so far (Maruti, September 2017). Sales, costs and depreciation must all equal the year's earlier quarters plus one ordinary one, and fall back
+  in the next quarter and in the same quarter a year away, so a season isn't mistaken for it (Dhanuka).
+- **No total is built on either.** 23 yearly bars go, one each in 23 companies: 21 held another company's June 2022 (Dr Reddy's, Colgate, Jubilant FoodWorks), two a year so far. The bar's place stays empty and a line says why. That line now also explains gaps
+  that were silent: a quarter never filed, or one the lake calls out of line. Growth moved to Yahoo's figure for 13 companies.
+- **Exceptional items are said in words.** Filings name them, and three lines must add up before we say anything. When they come to a tenth or more of the profit before them, the Financials tab, the P/E, the
+  margin and the return on equity say how much and what the profit was without them. 1,505 quarters in 847 companies, two in three of them costs; in 130 quarters the cost turned a profit into a loss. Crompton
+  made ₹232 crore before tax in March 2026 and lost ₹484 crore after a ₹716 crore cost. The profit isn't changed: some companies have an "exceptional" cost every year.
+- **Large dividends are marked, not adjusted for.** On the price chart a ring and a note show each dividend of 3% of the price or more: 261 in five years, in 137 companies. The note gives the change with and
+  without the cash. TV Today paid ₹67 when the price was ₹308. The prices stay the ones people paid.
+- **Number of shares.** Yahoo's market value now gives way when it is over a quarter out and two filings, the results and the shareholding pattern, agree on the number of shares. Five companies: MSP Steel
+  ₹1,037 crore to 1,653, Uniphos Enterprises 1,409 to 705, and three under ₹35 crore. For Gujarat Themis and Radhika Jeweltech Yahoo was right and our count wrong: one typed its EPS as the face
+  value, the other filed its number of shares as its capital. Both are now read correctly, and so are some twenty others.
+- **Names and lost characters.** Insiders' names filed in capitals are made readable (1,331 of 3,681 shown before, none now). A "?" becomes "₹" only before an amount in crore, lakh or "/-", and "’"
+  only before an s. "? 800 kV" stays as filed, because we can't know what it was.
+- **What moved:** 27 scores: Uniphos by 12 (70 to 58), MSP Steel by 7, Arihant Capital by 5, the rest by 3 or less.
+- **Other options:** guess the missing quarter, or take it from Yahoo; show profit without exceptional items, which lets a company decide what counts; draw a chart with dividends put back, whose prices
+  nobody ever paid.
+- **Limits:** the newest quarter can't be judged for "more than one quarter", and a few older slips are too small or too odd for the rule (Sejal Glass, December 2025). A real collapse can be called out of
+  line: 108 of those lines are about June 2020, the lockdown quarter, so the line says we can't tell. Exceptional items are read from March 2025 on, until the lake is rebuilt. "Check a tip" and the comparison
+  chart still count price alone; the chart says so.
+- **Undo:** `backend/stocksense/filing_faults.py`, `exceptional.py`, `large` in `dividends.py`, `patterns` in `earnings.py` and `person_name` in `events.py`, each on its own; then export again.
 
 ### 50. A practice buy is looked back on in two halves, and a rise is never called a good decision
 - **Tried first,** as someone with three lessons done and two practice buys six weeks old. The notes from decision 27 were there, but nothing asked for them for 90 days. A company bought "because it has been going
