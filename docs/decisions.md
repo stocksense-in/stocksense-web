@@ -622,3 +622,18 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** prices only, without dividends, costs or tax. IPOs only on BSE are missing, and 32 on NSE's list are left out as not new or traded elsewhere first. We hold no record of how many applicants got shares, so nobody's true average can be
   worked out. The chance beside the bids is the least it can be, not a forecast. NSE's splits feed misses SME companies, so the step finds those splits itself from the prices.
 - **Undo:** remove `PastIpos`, `SureGain` and `Apply` from the IPO page and the `ipo_record` step from `jobs/engine_daily.py`.
+
+### 56. A whole list comes in from a broker's file, read only in the browser; the check-up says each problem once, with what it costs
+- **Bringing it in:** a CSV or Excel file from any broker, or a pasted table, on What I own. Columns are recognised by what they mean. ISIN first, then the NSE symbol, then the full name.
+- **Nothing is guessed.** A name that is only close, an old ISIN, a fund without its plan, pledged shares and a missing price are asked about. What isn't found says why. All of it is shown before anything is saved.
+- **Add or replace** is asked with nothing chosen beforehand, and so is what to do with holdings that are in both. Undo stays on the page until the list changes. Notes, cash and purchase dates survive where they still hold true.
+- **Privacy:** the file is never sent. To match it, the browser fetches `/directory`, one list of every company and fund that is the same for everybody (95 KB compressed). Sending the file's symbols to be looked up would have been
+  smaller, but would tell the server what someone owns before they decided to save it. Afterwards the page asks for prices by name, as it always has, and says so.
+- **Excel without a package:** an .xlsx is a zip of XML, and browsers can unpack it. Our reader has limits on size, unpacked size, rows and columns, and takes a formula's saved result as text.
+- **The check-up:** the most serious thing first, with what people usually do about it on the page itself. A sector that only repeats "two companies are 58%" is left to "All checks". New: shares under NSE's extra watch, funds that do the same
+  job, and what leaving would cost in tax and exit load. It never says to buy or sell.
+- **The limit is 100 holdings,** up from 50, because a broker's file can easily hold more than fifty.
+- **Other options:** a reader for each broker, which breaks when one renames a column; reading the file on the server, which is easier to fix and worse for the person; the CAS statement, which has everything but is locked with a password that is often the PAN.
+- **Limits:** brokers don't publish their columns, so the layouts come from public code that reads them and no real export has been tried. ETFs, bonds, gold bonds and shares only on BSE aren't covered, and are named as left out. The ISINs are as old
+  as `backend/_nse_symbols_cache.json` at the last deploy. Exit loads aren't in our data, so we give SEBI's ceiling of 3% and point to the fund's page.
+- **Undo:** remove the "Whole list" tab from `AddSheet.tsx` and `/directory` from the API. Saved holdings have the same shape as before; an older version keeps only the first 50.
