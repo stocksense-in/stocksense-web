@@ -2,7 +2,10 @@
 // lib/company.ts, a theme's is themeHref in lib/themes.ts. Pure, tested in lib/addresses.test.ts.
 
 export const lessonHref = (id: string): string => `/course/${id}`;
-export const lessonFromPath = (path: string | null): string | null => /^\/course\/([a-z][a-z0-9-]*)$/.exec(path ?? '')?.[1] ?? null;
+/** The same lesson in Hindi (lib/courseHindi.ts), or without a lesson the Hindi list. No lesson may ever be called "hi". */
+export const hindiHref = (id?: string): string => (id ? `/course/hi/${id}` : '/course/hi');
+/** The lesson named by an address, in either language. */
+export const lessonFromPath = (path: string | null): string | null => /^\/course\/(?:hi\/|(?!hi$))([a-z][a-z0-9-]*)$/.exec(path ?? '')?.[1] ?? null;
 
 /** A fund's name as it reads in its address: "Parag Parikh Flexi Cap Fund" gives "parag-parikh-flexi-cap". What a fund
  *  used to be called, in brackets, is left out, and a long name is cut between words. */

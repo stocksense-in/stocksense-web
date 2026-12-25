@@ -4,6 +4,25 @@
   .cp-unsaved { margin-bottom: var(--nx-4); color: var(--nx-alert); }
   .nx h1:focus, .cp-result:focus { outline: none; }
 
+  /* English or Hindi */
+  .cp-lang { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nx-2) var(--nx-3); margin-bottom: var(--nx-5); .nx-note { flex: 1 1 240px; } }
+  .cp-draft { margin-bottom: var(--nx-5); font-size: var(--nx-t-sm); }
+  .cp-top :is(.cp-lang, .cp-draft) { margin: var(--nx-3) 0 0; }
+  .cp-then { display: grid; justify-items: start; gap: var(--nx-1); color: var(--nx-ink-2); h2 { font-size: var(--nx-t-lg); color: var(--nx-ink); } .nx-btn { margin-top: var(--nx-3); } }
+
+  /* Hindi, in the Devanagari typeface each device has already: Android, Apple, Windows. Latin letters, digits and ₹ stay in ours.
+     It is smaller to the eye than Latin at the same size, and its signs above and below the line need room. */
+  .cp-hi, .cp-lang [lang="hi"] { font-family: var(--nx-font-face), "Noto Sans Devanagari", "Noto Sans Devanagari UI", "Kohinoor Devanagari", "Nirmala UI", "Devanagari Sangam MN", Mangal, system-ui, sans-serif; }
+  .cp-hi {
+    --nx-t-xs: 14px; --nx-t-sm: 15px; --nx-t-md: 17px;
+    font-size: var(--nx-t-md); line-height: 1.7;
+    h1, h2, h3 { line-height: 1.45; letter-spacing: normal; }
+    :is(.nx-btn, .cp-name, .cp-option, .cp-side a, .cp-ends a, legend) { line-height: 1.55; }
+    .nx-btn { padding-block: var(--nx-1); }
+    :is(.cp-body, .cp-takeaway, .cp-rates) { font-size: 18px; line-height: 1.8; }
+    [lang="en"] { line-height: 1.5; }
+  }
+
   /* the two courses */
   .cp-jump {
     display: flex; flex-wrap: wrap; gap: var(--nx-3); margin-bottom: var(--nx-6);
