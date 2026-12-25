@@ -12,9 +12,11 @@ consolidated are filed minutes apart).
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, time
 from functools import lru_cache
 
+import numpy as np
 import pandas as pd
 
 from . import filing_faults
@@ -24,10 +26,18 @@ HORIZONS = (1, 5)
 BIG_MOVE = 5.0  # % excess move that counts as a strong reaction
 CLEAR_MOVE = 2.0  # % excess move that counts as a direction at all (smaller is noise)
 SHOWN = 8       # results per company in the export
+# The way nearly all are written: read directly, because strptime is ten times slower
+_USUAL_TIME = re.compile(r"(\d\d)-([A-Za-z]{3})-(\d{4}) (\d\d):(\d\d)(?::(\d\d))?\Z", re.ASCII)
+_MONTHS = {m: i for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(), start=1)}
 
 
 @lru_cache(maxsize=500_000)  # the same filings are read again for every day of alerts
 def filed_time(value: str | None) -> datetime | None:
+    if isinstance(value, str) and (m := _USUAL_TIME.match(value)) and (month := _MONTHS.get(m[2].title())):
+        try:
+            return datetime(int(m[3]), month, int(m[1]), int(m[4]), int(m[5]), int(m[6] or 0))
+        except ValueError:
+            return None
     for fmt in ("%d-%b-%Y %H:%M:%S", "%d-%b-%Y %H:%M"):
         try:
             return datetime.strptime(value.strip().title(), fmt)
@@ -38,22 +48,28 @@ def filed_time(value: str | None) -> datetime | None:
 
 def _yoy(rows: pd.DataFrame) -> pd.DataFrame:
     """Year-on-year revenue and profit change within each basis (same quarter, a year earlier)."""
-    out = []
-    for _, g in rows.groupby(["symbol", "consolidated"]):
-        g = g.sort_values("period_end").set_index("period_end")
-        for end, r in g.iterrows():
-            year_ago = end - pd.DateOffset(years=1)
-            prev = g[(g.index >= year_ago - pd.Timedelta(days=10)) & (g.index <= year_ago + pd.Timedelta(days=10))]
-            rev = profit = None
-            if len(prev):
-                p = prev.iloc[-1]
-                if p["revenue"] and p["revenue"] > 0 and pd.notna(r["revenue"]):
-                    rev = 100 * (r["revenue"] / p["revenue"] - 1)
-                if p["net_profit"] and p["net_profit"] > 0 and pd.notna(r["net_profit"]):
-                    profit = 100 * (r["net_profit"] / p["net_profit"] - 1)
-            out.append({"symbol": r["symbol"], "period_end": end, "consolidated": r["consolidated"],
-                        "revenue_yoy_pct": rev, "profit_yoy_pct": profit})
-    return pd.DataFrame(out)
+    rows = rows.sort_values(["symbol", "consolidated", "period_end"], kind="stable")
+    ends = rows["period_end"]
+    year_ago = ends - pd.DateOffset(years=1)
+    first, last = (year_ago - pd.Timedelta(days=10)).to_numpy(), (year_ago + pd.Timedelta(days=10)).to_numpy()
+    ends = ends.to_numpy()
+    before = np.full(len(rows), -1)  # where each quarter's year-ago one stands: the last within ten days of the day
+    start = 0
+    for size in rows.groupby(["symbol", "consolidated"]).size():
+        part = slice(start, start + size)
+        at = ends[part].searchsorted(last[part], side="right") - 1
+        found = (at >= 0) & (ends[part][at] >= first[part])
+        before[part] = np.where(found, start + at, -1)
+        start += size
+
+    def change(column: str) -> np.ndarray:
+        now = pd.to_numeric(rows[column]).to_numpy(dtype=float)
+        past = np.where(before >= 0, now[before], np.nan)
+        past = np.where(past > 0, past, np.nan)
+        return 100 * (now / past - 1)
+
+    return pd.DataFrame({"symbol": rows["symbol"].to_numpy(), "period_end": ends, "consolidated": rows["consolidated"].to_numpy(),
+                         "revenue_yoy_pct": change("revenue"), "profit_yoy_pct": change("net_profit")})
 
 
 def reactions(results: pd.DataFrame, prices: pd.DataFrame, index: pd.DataFrame) -> pd.DataFrame:
@@ -75,24 +91,23 @@ def reactions(results: pd.DataFrame, prices: pd.DataFrame, index: pd.DataFrame) 
     px = prices.assign(date=pd.to_datetime(prices["date"])).pivot_table(index="date", columns="symbol", values="close")
     nifty = index.assign(date=pd.to_datetime(index["date"])).set_index("date")["close"].sort_index()
     days = px.index.intersection(nifty.index).sort_values()
-    rows = []
-    for r in out.itertuples():
-        filed = r.filed
-        base_day = pd.Timestamp(filed.date())
-        before = days[days <= base_day] if filed.time() >= MARKET_CLOSE else days[days < base_day]
-        after = days[days > before[-1]] if len(before) else days[:0]
-        row = {"symbol": r.symbol, "period_end": r.period_end.date(), "filed": filed.isoformat(sep=" "),
-               "revenue_yoy_pct": r.revenue_yoy_pct, "profit_yoy_pct": r.profit_yoy_pct}
-        for h in HORIZONS:
-            row[f"move_{h}d_pct"] = row[f"excess_{h}d_pct"] = None
-            if r.symbol in px.columns and len(before) and len(after) >= h:
-                b, a = before[-1], after[h - 1]
-                stock = px.at[a, r.symbol] / px.at[b, r.symbol] - 1 if pd.notna(px.at[b, r.symbol]) else None
-                market = nifty[a] / nifty[b] - 1
-                if stock is not None and pd.notna(stock):
-                    row[f"move_{h}d_pct"] = round(100 * stock, 2)
-                    row[f"excess_{h}d_pct"] = round(100 * (stock - market), 2)
-        rows.append(row)
+    if not len(out):
+        return pd.DataFrame()
+    # How many sessions had closed before the market could react: those up to the day itself when filed after the close
+    base = out["filed"].dt.normalize().to_numpy()
+    late = (out["filed"].dt.time >= MARKET_CLOSE).to_numpy()
+    before = np.where(late, days.searchsorted(base, side="right"), days.searchsorted(base, side="left"))
+    closes, market = px.loc[days].to_numpy(dtype=float), nifty.loc[days].to_numpy(dtype=float)
+    column = px.columns.get_indexer(out["symbol"])
+    rows = {"symbol": out["symbol"].to_numpy(), "period_end": out["period_end"].dt.date, "filed": [t.isoformat(sep=" ") for t in out["filed"]],
+            "revenue_yoy_pct": out["revenue_yoy_pct"].to_numpy(), "profit_yoy_pct": out["profit_yoy_pct"].to_numpy()}
+    for h in HORIZONS:
+        known = np.flatnonzero((column >= 0) & (before > 0) & (before + h <= len(days)))
+        b, a, own = before[known] - 1, before[known] + h - 1, column[known]
+        stock, index = closes[a, own] / closes[b, own] - 1, market[a] / market[b] - 1
+        rows[f"move_{h}d_pct"], rows[f"excess_{h}d_pct"] = np.full(len(out), np.nan), np.full(len(out), np.nan)
+        rows[f"move_{h}d_pct"][known] = np.round(100 * stock, 2)
+        rows[f"excess_{h}d_pct"][known] = np.round(100 * (stock - index), 2)
     return pd.DataFrame(rows)
 
 
