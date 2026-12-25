@@ -989,7 +989,7 @@ def create_app(
         breakdown = analytics.score_breakdown(stock, _benchmarks(request), request.app.state.valuation(), holders, financials)
         if no_group:
             for part in breakdown:
-                if part["metric"] == "promoter" and not part.get("note"):
+                if part["metric"] == "promoter":  # what being near a line would mean doesn't apply
                     part["note"] = NO_PROMOTER_NOTE
         return schemas.StockDetail(
             stock=out(request, stock),
