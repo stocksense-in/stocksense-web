@@ -7,6 +7,7 @@ import { fmtRupees } from '@/lib/api';
 import { practiceFundHref } from '@/lib/checklist';
 import { ordinal } from '@/lib/checkup';
 import { loadFunds } from '@/lib/fundLoader';
+import { pageHref } from '@/lib/nav';
 import { dropOut, type Fund, FUND_QUERIES, MIN_BEAT, MIN_PERIODS, nextInLine, pickFunds, SHOW } from '@/lib/funds';
 import {
   fmtAge, fmtDate, type FundDetail, headline, inShort, isTracker, kindOf, lastYears, type Measure, medianOf, type Medians, minAge, navChange, pct, plannerKind,
@@ -67,6 +68,7 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
         <div className="fd-side">
           <PlannerCard f={f} planner={planner} peers={peers} />
           <div className="fd-compare nx-stack">{compare}{practise('Practise buying it')}</div>
+          <p className="nx-note">Never started a SIP? <Link className="nx-text-link" href={pageHref('sip', `?fund=${f.code}`)}>Rehearse the first one with this fund</Link>.</p>
           <LessonLink id="choosing-fund" ask="Not sure what to compare?" />
         </div>
         <div className="fd-rest">

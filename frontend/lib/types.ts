@@ -3,6 +3,7 @@ export type Page =
   | 'crash'
   | 'spot'
   | 'order'
+  | 'sip'
   | 'themes'
   | 'tip'
   | 'analysis'

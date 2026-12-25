@@ -66,7 +66,7 @@
   .fo-checks {
     li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--nx-3); padding: var(--nx-3) 0; border-top: 1px solid var(--nx-line); }
     input { width: 24px; height: 24px; margin: 0; accent-color: var(--nx-ink); cursor: pointer; }
-    label { font-weight: 600; cursor: pointer; }
+    label { display: inline-block; min-height: 24px; font-weight: 600; cursor: pointer; }
     p { max-width: 72ch; font-size: var(--nx-t-sm); color: var(--nx-ink-2); text-wrap: pretty; }
   }
   .fo-out { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; }
