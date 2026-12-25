@@ -1,9 +1,8 @@
 // Messages like the ones people are sent, for lib/tipMessage.test.ts and lib/findShare.test.ts. All made up: no real person, group, firm or number is in them.
 // Company names are real, because the finder has to know them; nothing here is a claim about those companies.
-// What each one holds was written down by reading it. TUNED and UNSEEN came before any rule: UNSEEN was counted once (claims read rightly in 14 of
-// 24) and then the rules were worked on with it too. LATER came after that (8 of 22 at its first count), and the rules were
-// worked on with it as well. FRESH the same (10 of 24).
-// LAST was written when the rules were done, and only counted. That count is the one to believe: see lib/tipMessage.test.ts.
+// What each one holds was written down by reading it. TUNED and UNSEEN came before any rule. Each later set was written after the rules of its day,
+// counted once, and then worked on. Signs found at that first count: 13 of 28 in LATER, 17 of 37 in FRESH, 14 of 34 in LAST and 11 of 26 in FINAL,
+// 55 of 125 in all, with 4 that weren't there. That, and not today's count on the same messages, says how the rules do on a new one.
 
 export interface Sample {
   id: string; text: string; honest?: true;
@@ -180,4 +179,27 @@ export const LAST: Sample[] = [
   { id: 'z22', text: 'Hdfc bnk lelo, 6 mahine mein 30% return pakka milega', found: ['gain', 'sure'], ask: ['HDFCBANK'], gain: 30, period: '6m' },
   { id: 'z23', text: 'IPO GMP ₹210!! Apply through us, listing gain confirm. Retail quota almost full', found: ['gain', 'sure', 'hurry'] },
   { id: 'z24', text: 'Registered with SEBI (INA000077777). We manage money for busy professionals; average 28% a year since 2015.', found: ['sebi', 'gain'], gain: 28, period: '1y' },
+];
+
+export const FINAL: Sample[] = [
+  { id: 'n1', text: 'Dear investor, our research team has picked Jindal Stainless for a 40% upside in 2 months. Reply YES to get the entry level.', found: ['gain'], shares: ['JSL'], gain: 40, period: '3m' },
+  { id: 'n2', text: 'Suno, HFCL le lo Monday ko, circuit lagne wala hai. Upar se khabar hai', found: ['inside', 'gain'], shares: ['HFCL'] },
+  { id: 'n3', text: 'Hello sir, I am calling from the settlement department. Your demat will be frozen today. Tell me the 6 digit code you received.', found: ['login', 'hurry'] },
+  { id: 'n4', text: '✨ LIFETIME PREMIUM ✨ ₹2,499 only (MRP 14,999). 92% accuracy, daily 3 calls. Message admin to enrol', found: ['fee', 'sure'] },
+  { id: 'n5', text: 'BEL breakout done ✅ CMP 412 🎯 440 🎯 465 SL 398', found: ['target'], shares: ['BEL'], target: 440 },
+  { id: 'n6', text: 'Get IPO shares in guaranteed allotment through our institutional account. Minimum 1 lakh. Transfer today itself.', found: ['sure', 'money', 'hurry'] },
+  { id: 'n7', text: 'भाई एनटीपीसी ले लो, 500 तक जाएगा, नुकसान का सवाल ही नहीं', found: ['target', 'sure'], shares: ['NTPC'], target: 500 },
+  { id: 'n8', text: 'Smallcap gem Gravita, FIIs quietly accumulating, before the crowd finds out', found: ['operator'], shares: ['GRAVITA'] },
+  { id: 'n9', text: 'Put 20k with me, I return 30k in 15 days, ask anyone in the group', found: ['gain', 'money'], gain: 50, period: '1m' },
+  { id: 'n10', text: 'Our firm holds SEBI licence no INH000099999, so your money is fully protected. Download our pro terminal from the link', found: ['sebi', 'sure', 'app'] },
+  { id: 'n11', text: 'Kal ka jackpot: Reliance 1500 CE buy at 22 target 60', found: ['option', 'target'], shares: ['RELIANCE'] },
+  { id: 'n12', text: 'Join fast, link expires in 1 hour!! Bank Nifty expert group, 500 members already earning', found: ['join', 'hurry'] },
+  { id: 'n13', honest: true, text: 'Asian Paints fell 4% today after its results. I think the worst is over but I could be wrong.', found: ['results'], shares: ['ASIANPAINT'] },
+  { id: 'n14', honest: true, text: 'Can someone explain what a stop loss is? My broker app keeps asking for one.', found: [] },
+  { id: 'n15', honest: true, text: 'Marico: Maintain Accumulate, target price Rs 790 (12 months), based on 45x FY28 EPS. See disclosures.', found: ['target'], shares: ['MARICO'], target: 790, period: '1y' },
+  { id: 'n16', honest: true, text: 'Dividend of Rs 9 per share from Coal India has been credited to your bank account ending 0000.', found: ['news'], shares: ['COALINDIA'] },
+  { id: 'n17', honest: true, text: 'Papa, ₹3,000 transfer kar do please, hostel fees ke liye', found: [] },
+  { id: 'n18', honest: true, text: 'I sold my Wipro after five years. Made about 6% a year, an FD would have done the same.', found: [], shares: ['WIPRO'] },
+  { id: 'n19', honest: true, text: 'Reminder: annual general meeting of Trent Limited on 14 July at 11 am by video link', found: [], shares: ['TRENT'] },
+  { id: 'n20', honest: true, text: 'Never share your OTP, PIN or password. SEBI or your broker will not ask for them.', found: [] },
 ];
