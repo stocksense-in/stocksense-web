@@ -218,7 +218,7 @@ function Group({ title, note, children }: { title: string; note?: string; childr
 
 /** The file's own name for it, when ours is another. */
 function Said({ l, c }: { l: Line; c: Choice }) {
-  const same = [choiceName(c), c.name, c.kind === 'stock' ? c.symbol : ''].some(n => n.toLowerCase() === l.label.toLowerCase());
+  const same = l.why.startsWith('Matched by its full name') || [choiceName(c), c.name, c.kind === 'stock' ? c.symbol : ''].some(n => n.toLowerCase() === l.label.toLowerCase());
   return same ? null : <small>In your file: {l.label}</small>;
 }
 

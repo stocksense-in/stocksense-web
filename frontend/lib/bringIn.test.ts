@@ -38,6 +38,14 @@ test('Zerodha: the console’s Excel file, with a sheet that repeats the others,
   assert.deepEqual(items(ls)[0], { kind: 'stock', symbol: 'HDFCBANK', name: 'HDFC Bank Limited', qty: 420, avg: 742.35 });
 });
 
+test('two tables on one sheet: the sums and personal lines between them are not read', () => {
+  const both = [...tables(file('zerodha-console-equity.csv'))[0], ...tables(file('groww-funds.csv'))[0]];
+  const r = readTables([both]), ls = match(r);
+  assert.equal(ls.length, 18);
+  assert.ok(ls.every(l => l.status === 'matched'));
+  assert.doesNotMatch(JSON.stringify(r), /242731|Portfolio Value|TEST PERSON|AAAAA/i);
+});
+
 test('Zerodha: Kite’s CSV has symbols only, and an ETF is said to be one', () => {
   const ls = lines(file('zerodha-kite.csv'));
   assert.deepEqual(ls.map(l => l.status), ['matched', 'matched', 'matched', 'matched', 'matched', 'missing']);
