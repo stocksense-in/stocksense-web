@@ -1,5 +1,6 @@
 // node --test lib/pricesAsOf.test.ts
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { asShown, dated, lateNotice, lateStatus, onDay, readLate, sameDay } from './pricesAsOf.ts';
@@ -39,4 +40,21 @@ test('old prices are never called open, live or today’s', () => {
   assert.match(lateNotice(LATE), /closing prices of 23 November 2026/);
   assert.match(lateNotice(readLate('none')!), /aren’t shown right now/);
   assert.match(lateNotice(waiting), /at least 30 days old/);
+});
+
+// A page the server draws is kept for hours, longer if nobody opens it, so turning on delayed prices can't reach it: it must hold no
+// price at any time. A new file that asks the API on the server fails here until somebody has checked it and added it.
+test('what the server draws and keeps holds nothing that comes from a price', () => {
+  const app = new URL('../app/', import.meta.url);
+  const files = readdirSync(app, { recursive: true, encoding: 'utf8' }).map(f => f.replaceAll('\\', '/')).filter(f => /\.tsx?$/.test(f));
+  const asks = files.map(f => ({ f, text: readFileSync(new URL(f.split('/').map(encodeURIComponent).join('/'), app), 'utf8') })).filter(x => /lib\/server'|\bfetch\(|lib\/api'/.test(x.text.replace(/import type .*/g, '')));
+  assert.deepEqual(asks.map(x => x.f).sort(), [
+    'course/[lesson]/opengraph-image.tsx', 'funds/[fund]/opengraph-image.tsx', 'funds/[fund]/page.tsx', 'funds/sitemap.ts',
+    'stocks/[symbol]/opengraph-image.tsx', 'stocks/[symbol]/page.tsx', 'stocks/sitemap.ts',
+    'themes/[theme]/opengraph-image.tsx', 'themes/[theme]/page.tsx', 'themes/sitemap.ts',
+  ]);
+  for (const { f, text } of asks) {
+    assert.doesNotMatch(text, /\.(price|change\w*|pe|pb|market_cap|score|dividend_yield|yield\w*|reaction\w*|history)\b(?!\.breakdown)/, f);
+    if (/\b(peers|members)\b/.test(text)) assert.match(text, /byName\(|members\.length/, `${f}: companies in the API's order, the largest first`);
+  }
 });
