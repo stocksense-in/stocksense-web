@@ -34,7 +34,7 @@ from pathlib import Path
 import pandas as pd
 
 from .config import DATA_DIR
-from .events import short_link
+from .events import full_link, short_link
 from .files import write_atomic
 from .log import get_logger
 from .themes import product_table, stock_index
@@ -48,9 +48,18 @@ PROSPECTUS_DAYS = 3 * 365    # an older prospectus describes another company
 PROSPECTUS_FIRST_DAYS = 2 * 365  # up to this age its summary, written for the public, is preferred
 RESULTS_QUARTERS = 7         # how far back a full year of segment sales is looked for
 NOTES_QUARTERS = 3
+YEAR_DAYS = 550              # a full year that ended longer ago than this is no longer "where its sales come from"
 REPORT_FROM = 2025           # annual reports for years ending before this are too old
 MAX_PARTS = 6
 _I = re.I
+
+# Read by hand and left out: true of the parent company alone, and misleading about the group, which no rule here can tell.
+READ_AND_LEFT_OUT = {
+    ("NYKAA", "about"),       # "through offline channels": the parent's own brands; the group sells online
+    ("IIFL", "about"),        # leaves out gold loans, its largest business
+    ("PREMIERENE", "about"),  # the parent trades solar modules; the group makes them
+    ("BHEL", "about"),        # new technologies, not the power plants that bring three quarters of its sales
+}
 
 
 # ── words ────────────────────────────────────────────────────────────────────
@@ -79,7 +88,7 @@ def clean(text: str) -> str:
 
 
 def vocabulary(pages: Iterable[str]) -> Counter:
-    return Counter(w for page in pages for w in re.findall(r"[a-z]{4,5}(?![a-z])", re.sub(r"[A-Za-z]{6,}", " ", clean(page))))
+    return Counter(w for page in pages for w in re.findall(r"(?<![A-Za-z])[a-z]{4,5}(?![a-z])", page))
 
 
 def flat(text: str) -> str:
@@ -151,7 +160,7 @@ PRAISE = re.compile(
     r"\b(?:leading|leaders?|largest|biggest|foremost|fastest|premier|renowned|world.?class|best|pioneer\w*|most (?:trusted|admired|preferred)|trusted|"
     r"state.of.the.art|cutting.edge|unparalleled|unmatched|excellence|prestigious|reputed|well.known|innovative|strive\w*|committed|commitment|"
     r"unforgettable|exceptional|superior|proud\w*|passion\w*|strong presence|one of (?:the|india)|only company|first company|award\w*|"
-    r"according to|crisil|f&s|frost|technopak|1lattice|market share|ranked|cagr)\b", _I)
+    r"one.stop|destination|dynamic|solutions? partner|according to|crisil|f&s|frost|technopak|1lattice|market share|ranked|cagr|intricately|super.premium|source:|target customers|select companies)\b", _I)
 
 
 # ── what it does ─────────────────────────────────────────────────────────────
@@ -168,13 +177,17 @@ WE = re.compile(
 NOT_ABOUT = re.compile(
     r"\bnot\b|\bno\b|non.banking financial or housing|infrastructur(?:e|al) facilit|service industry|discontinu|slump|demerg|merger|litigat|arbitrat|"
     r"\b(?:was|were|will|shall|would|proposes?|propos\w+|intends?|plans? to|erstwhile)\b|research activit|section \d|order is|clause|restoration|corporate social|\bCSR\b|"
-    r"other companies|holding shares|energy.saving|accordingly|scrap|\bseason|\balso\b|registered (?:and|&|office)|corporate office|economic conditions|results of operations|\bdependent\b", _I)
+    r"other companies|holding shares|energy.saving|accordingly|scrap|\bseason|\balso\b|registered (?:and|&|office)|corporate office|economic conditions|results of operations|\bdependent\b|"
+    r"following (?:business )?segments|of same type|\blocated at\b|"
+    r"\b(?:in|across) (?:Brazil|Italy|Germany|France|Indonesia|Vietnam|Thailand|Mexico|Spain|Poland|Turkey|Egypt|Kenya|Nigeria|South Africa|Australia|Singapore|China|the UK|the USA?)\.?$", _I)
 SUBSIDIARY = re.compile(r"subsidiary|joint venture|associate company|step.?down|incorporated in|\bJV\b|100%|acquired", _I)
 # Where the useful part of the sentence ends: accounting language after what it does.
 _TAIL = re.compile(
-    r"\s*(?:,|;|\(|–|-)?\s*(?:\b(?:which|this|and|that|hence|as)\s+(?:in the context|thus|with|our|is monitored|are monitored|is considered|are considered|constitut\w+|represents?|management|operates? in (?:a |only |one )|has (?:only |a single |one |no )|have (?:only |a single |one |no )|"
+    r"\s*(?:,|;|\(|–|-)?\s*(?:\b(?:which|this|and|that|hence|as)\s+(?:other products are|in the context|thus|with|our|is monitored|are monitored|is considered|are considered|constitut\w+|represents?|management|operates? in (?:a |only |one )|has (?:only |a single |one |no )|have (?:only |a single |one |no )|"
     r"comes? under|falls? (?:under|within)|there (?:is|are)|the entire|considers?|therefore|hence|accordingly|as such|all|per)\b|\bwith operations spread\b|\bin the context of\b|\bin accordance with\b|\bin terms of\b|"
     r"\bas per\b|\bas defined\b|\bunder (?:relevant|the provisions)\b|\bconstitut\w+\b|\bhence\b|\bthus\b|\btherefore\b|\bconsidering\b|\bgoverned by\b|\bInd ?AS\b|\bwhich is (?:a |the |its )?(?:single|only)|\bwhich (?:has|are|have) (?:been )?(?:a |the |its )?(?:single|only|similar)|"
+    r"\bwhose\b|\bwhere operating\b|\band its performance\b|\band the (?:same|company[’']s)\b|\b(?:as )?reviewed by\b|\b(?:having|with) similar\b|\bwhich in\b|\bwhich is being\b|\band has identified\b|\band (?:generates?s? )?revenues?\b|\band may\b|"
+    r"\band is (?:a|an|operated)\b|\band consequently\b|\bas detailed\b|\bduring the (?:period|year|quarter)\b|\band deals with\b|\s\.\s+(?=[A-Z])|"
     r"\breferred to\b|\bcollectively\b|\b(?:and|which) (?:is|are) (?:considered|governed|listed|registered)|\band (?:its|the) (?:operat\w+|activit\w+)\b|\bas (?:a|its|the) (?:single|only)).*$", _I)
 _VAGUE = set("""the of in and or a an is are business businesses activities activity related allied other services service products product various manufacturing manufacture
 manufactures sale selling trading trade dealing providing supply sales goods engaged primarily company group its different other segment industry sector india indian operations
@@ -220,7 +233,7 @@ def about_sentence(text: str, before: str = "", results: bool = False, name: str
     if NOT_ABOUT.search(said) or PRAISE.search(said) or not _useful(trimmed) or len(said.split()) < MIN_WORDS or broken(said):
         return None
     said = cut(said if not whole else said + ".")
-    if said.count("(") != said.count(")") or said.count("“") != said.count("”"):
+    if said.count("(") != said.count(")") or said.count("“") != said.count("”") or "(i)" in said and "(ii)" not in said or re.search(r"\b(\w+) \1\b|\b(?:and|of|the|in|or|for)\W*$", said, _I):
         return None
     return said if whole or said.endswith("…") else said + "…"
 
@@ -267,6 +280,15 @@ def touches(said: str, *names: str) -> bool:
     return bool(words & {w[:5] for w in re.findall(r"[a-z]{4,}", re.split(r"\bto (?:its|the|our)\b", said)[0].lower())})
 
 
+def covers(said: str, table: dict | None) -> bool:
+    """Whether a sentence about "the Company" alone speaks of every large part of a group's sales. Adani Enterprises'
+    own business is resources and mining; its group's is airports, copper and solar panels as well."""
+    if not table or not table.get("group") or re.search(r"\bGroup\b|\bsubsidiar", said) or said.startswith(("We ", "Our ")):
+        return True
+    large = [n for n, share in table["rows"] if share >= 15 and _named(n) and not _OTHERS.match(n)]
+    return all(touches(said, n) for n in large)
+
+
 def _named(s: str) -> set[str]:
     return {w for w in re.findall(r"[a-z]{4,}", s.lower())} - _VAGUE
 
@@ -304,7 +326,7 @@ _REGION = re.compile(
     r"africa|asia|asia.pacific|apac|middle east|amesa|eap|emea|mena|germany|china|singapore|australia|japan|canada|france|brazil|countries|region|regions|sri lanka|bangladesh|nepal|apmea|saudi arabia|kenya|egypt|nigeria|oman|qatar|kuwait|bahrain|indonesia|malaysia|thailand|vietnam|philippines|mexico|russia|cis|italy|spain|poland|turkey|netherlands|belgium|switzerland|hong kong|"
     r"mauritius|tanzania|uganda|ghana|zambia|ethiopia|south korea|korea|new zealand|usa and canada)"
     r"(?:[\s,&/()-]+(?:and |& )?(?:india|the|rest|of|world|countries|others?|america|africa|asia|middle east|sales?|revenue|market|pacific|uk|usa|states|exports?|business))*$", _I)
-_OTHERS = re.compile(r"^(?:(?:all )?others?|un[- ]?alloca\w*|corporate(?: ?[/&(-]? ?(?:un[- ]?alloca\w*|others?|office)\)?)?|other (?:segments?|business\w*|operations?|income|un[- ]?alloca\w*)|un[- ]?alloca\w* corporate|residual\w*|miscellaneous)(?: ?[/&(-] ?(?:others?|un[- ]?alloca\w*|corporate|elimination\w*)\)?)?$", _I)
+_OTHERS = re.compile(r"^(?:(?:all )?others?|un[- ]?alloca\w*|corporate(?: ?[/&(-]? ?(?:un[- ]?alloca\w*|others?|office)\)?)?|other (?:non.?reportable segments?|segments?|business\w*|operations?|income|un[- ]?alloca\w*)|un[- ]?alloca\w* (?:corporate|revenue|income|expen\w+)|residual\w*|miscellaneous)(?: ?[/&(-] ?(?:others?|un[- ]?alloca\w*|corporate|elimination\w*)\)?)?$", _I)
 _JUNK = re.compile(r"^(?:|0|-+|na|n\.?a\.?|nil|not applicable|segment ?-? ?[\da-z]?|others? \d|total|reportable segments?|geographical|single segment|\d+)$", _I)
 _INTERNAL = re.compile(r"inter.?segment|eliminat|less\b", _I)
 _ACRONYMS = {"FMCG", "EPC", "NBFC", "IMFL", "TMT", "PVC", "CNG", "LNG", "LPG", "API", "APIS", "PET", "LED", "BPO", "OEM", "AC", "UPS", "PCB", "EMS", "HFC", "IT", "ITES", "DI", "ERW", "MS", "SS", "GI", "BOPP", "BOPET", "DAP",
@@ -314,7 +336,8 @@ _ACRONYMS = {"FMCG", "EPC", "NBFC", "IMFL", "TMT", "PVC", "CNG", "LNG", "LPG", "
 def label(name: str) -> str:
     """A part's name as filed, but not shouted: "IRON & STEEL" → "Iron & steel"."""
     name = flat(clean(name)).strip(" .:-*")
-    name = re.sub(r"^(?:\(?(?:[a-h]|[ivx]+|\d)\s*[).]\s*|segment\s*[-–:]?\s*[a-h\d]\s*[-–:]?\s*(?=\())", "", name, flags=_I)
+    name = re.sub(r"^(?:(?:\(?(?:[a-h]|[ivx]+|\d)\s*(?:\)|\.(?=\s|\())\s*|\d\.\s*)+|segment\s*[-–:]\s*[a-h\d]\b\s*[-–:]?\s*(?=\w)|segment\s*[a-h\d]\s*[-–:]?\s*(?=\())", "", name, flags=_I).strip(" .")
+    name = re.sub(r"(?<=\w) segments?$", "", name, flags=_I) if not re.match(r"^\W*(?:other|reportable|single|non.?report)", name, _I) else name
     if name.startswith("(") and name.endswith(")"):
         name = name[1:-1].strip()
     letters = [c for c in re.sub(r"\([^)]*\)", "", name) if c.isalpha()]
@@ -404,7 +427,11 @@ def shares(year: dict) -> dict | None:
 
 
 _NO_NAME = re.compile(r"^(?:|0|-+|\.|na|n\.?/?a\.?|nil|none|not applicable|(?:(?:one|only|a|the|is|operates? in|company|business|reportable|operating|primary|in|has|have)\s*)*(?:single|one)\b.*|segments?|business|services?|products?|equity|debt|company|limited|product company|"
-                      r"manufactur\w+|trading|others?|.*\bInd ?AS\b.*|.*consolidated.*|.*\bsegment (?:information|report\w*)\b.*|.*evaluated.*|.*\bapplicable\b.*|.*mentioned.*|.*\bnotes?\b.*|[A-Z]{1,4}[- ]?S\d|[a-z]{1,2})$", _I)
+                      r"manufactur\w+|trading|others?|.*\bInd ?AS\b.*|.*consolidated.*|.*\bsegment (?:information|report\w*)\b.*|.*evaluated.*|.*\bapplicable\b.*|.*mentioned.*|.*\bnotes?\b.*|[A-Z]{1,4}[- ]?S[\dI]|[a-z]{1,2})$", _I)
+
+
+# A sentence about segments where the name of one belongs.
+_SAYS = re.compile(r"\b(?:is|are|has|have|do|does|falls?|relates?|holds?|limited|there|segments?|terms|disclosures?|operating in|business activity|discontinued)\b|^(?:operating|exports?|investment company|service industry)$|\bof$", _I)
 
 
 def single_part(text: str | None) -> str | None:
@@ -414,7 +441,7 @@ def single_part(text: str | None) -> str | None:
     name = re.sub(r"^business of ", "", _TAIL.sub("", name), flags=_I).strip(" ,;:-")
     name = name[:1].upper() + name[1:]
     name = re.sub(r"\s*\b(?:segment|division)\.?$", "", name, flags=_I)
-    return None if _NO_NAME.match(name) or len(name) < 4 or len(name) > 110 or broken(name) else name
+    return None if _NO_NAME.match(name) or _SAYS.search(name) or len(name) < 4 or len(name) > 110 or broken(name) else name
 
 
 def notes_text(xml: str) -> str:
@@ -519,9 +546,9 @@ TOPICS: tuple[tuple[str, re.Pattern], ...] = tuple((name, re.compile(p, _I)) for
     ("World events and trade", r"\btariffs?\b|anti.dumping|import dut|trade (?:restrictions?|barriers?|polic\w+)|geopolitic\w+|geo.political"),
     ("Exchange rates", r"\bcurrency\b|foreign exchange|exchange rates?|rupee"),
     ("Rules and licences", r"\b(?:regulatory (?:changes?|actions?|approvals?|requirements?)|changes? in (?:\w+ ){0,3}(?:regulations?|laws?|polic\w+)|government polic\w+|polic(?:y|ies) (?:change|shift)\w*|licen[cs]es?|USFDA|subsid(?:y|ies))\b"),
-    ("Demand", r"\b(?:slowdown|downturn|cyclical\w*|demand|discretionary|consumer (?:spending|sentiment|preferences?))\b"),
+    ("Demand", r"\b(?:econom\w+ (?:\w+ )?(?:slowdown|downturn|weakness)|(?:slowdown|downturn|cyclical\w*) (?:in|of) (?:the |our |consum|econom)\w*(?! manufactur)|demand|discretionary|consumer (?:spending|sentiment|preferences?))\b"),
     ("Competition", r"\bcompetiti\w+|competitors?\b|new entrants"),
-    ("Delays in projects", r"\b(?:delays?|cost overruns?|land acquisition|time overruns?)\b"),
+    ("Delays in projects", r"\bdelays? in (?:\w+ ){0,3}(?:projects?|execution|approvals?|construction|commission\w+|transmission)|project delays?|cost overruns?|land acquisition|time overruns?|\bprojects? (?:\w+ )?delays?"),
     ("Supply hold-ups", r"\bsupply.chains?\b|\bsupply disruption"),
 ))
 _MAY = re.compile(r"\b(?:may|could|can|might)\b", _I)
@@ -643,7 +670,7 @@ def from_prospectus(pages: list[str], day: str, link: str) -> dict:
     return out
 
 
-def from_results(filings: Iterable[tuple[str, bool, dict]], has_group: bool) -> dict:
+def from_results(filings: Iterable[tuple[str, bool, dict]], has_group: bool, today: date) -> dict:
     """From a company's results filings, newest first: (quarter end, the group's?, {filing, xml}). When it files for a
     group, only the group's sales count: its parent's own table would show a part of the business as all of it."""
     out: dict = {}
@@ -664,7 +691,8 @@ def from_results(filings: Iterable[tuple[str, bool, dict]], has_group: bool) -> 
                 out["only"] = {"name": one, "source": f"Results for {when}", "date": day, "link": link}
             if year.get("whole"):
                 year_seen = True  # only the latest full year: an older table may show businesses since sold
-                table = None if year["kind"] == "Single segment" else shares(year)
+                old = date.fromisoformat(year["to"]) < today - timedelta(days=YEAR_DAYS)
+                table = None if old or year["kind"] == "Single segment" else shares(year)
                 if table and len(table["rows"]) == 1:
                     if table["by"] == "business" and not _NO_NAME.match(table["rows"][0][0]):
                         out["only"] = {"name": table["rows"][0][0], "source": f"Results for {when}", "date": day, "link": link}
@@ -686,9 +714,10 @@ def merge(report: dict, prospectus: dict, results: dict, today: date, industry: 
     sales = results.get("sales") or report.get("products")
     table = next((t for t in (results.get("sales"), report.get("products")) if t and t["by"] != "region"), None)
     main = table["rows"][0][0] if table else results.get("only", {}).get("name") or industry
-    in_report = next((bit for rank, bit in report.get("abouts", []) if rank == 0 or rank == 1 and touches(bit["quote"], main, industry) or agrees(bit["quote"], main)), None)
+    alone = results.get("only", {}).get("name")
+    in_report = next((bit for rank, bit in report.get("abouts", []) if covers(bit["quote"], table) and (not alone or touches(bit["quote"], alone, industry)) and (rank == 0 or rank == 1 and touches(bit["quote"], main, industry) or agrees(bit["quote"], main))), None)
     fresh = prospectus.get("about") and prospectus["about"]["date"] >= (today - timedelta(days=PROSPECTUS_FIRST_DAYS)).isoformat()
-    about = (prospectus.get("about") if fresh else None) or in_report or results.get("about") or prospectus.get("about")
+    about = (prospectus.get("about") if fresh else None) or in_report or (results.get("about") if covers(results.get("about", {}).get("quote", ""), table) else None) or prospectus.get("about")
     out = {"about": about, "sales": sales, "only": None if sales else results.get("only"), "exports": report.get("exports"), "customers": report.get("customers"),
            "risks": report.get("risks") or prospectus.get("risks") or [], "report": report.get("report")}
     if not any(out[k] for k in ("about", "sales", "only", "customers")) and not out["risks"] and out["exports"] is None and not out["report"]:
@@ -719,12 +748,12 @@ def collect(lake, symbols: dict[str, dict], today: date) -> dict[str, dict]:
         rows = lake.query("select symbol, period_end, consolidated, seq from financial_results where source = 'nse_integrated' order by symbol, period_end desc, consolidated desc")
         for symbol, group in rows.groupby("symbol"):
             if symbol in symbols:
-                results[symbol] = from_results(_filings(lake, symbol, group), bool(group["consolidated"].any()))
+                results[symbol] = from_results(_filings(lake, symbol, group), bool(group["consolidated"].any()), today)
     out = {}
     for symbol in sorted(symbols):
         doc = merge(reports.get(symbol, {}), prospectuses.get(symbol, {}), results.get(symbol, {}), today, symbols[symbol]["industry"] or "")
         if doc:
-            out[symbol] = doc
+            out[symbol] = {k: v for k, v in doc.items() if (symbol, k) not in READ_AND_LEFT_OUT}
     return out
 
 
@@ -748,3 +777,14 @@ def write(lake, output: Path = OUTPUT, today: date | None = None, symbols: dict[
     output.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     return doc
+
+
+def unpack(entry: dict) -> dict:
+    """One company from the file as the API gives it: whole links, and names instead of short keys."""
+    def linked(bit: dict) -> dict:
+        return {**bit, "link": full_link(bit.get("link"))}
+    out = {k: linked(v) for k, v in entry.items() if isinstance(v, dict)}
+    out["risks"] = [linked(r) for r in entry.get("risks", [])]
+    if "sales" in out:
+        out["sales"] = {**out["sales"], "parts": [{"name": n, "share": v} for n, v in out["sales"].pop("rows")]}
+    return out

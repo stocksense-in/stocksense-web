@@ -67,5 +67,5 @@ def test_default_steps_cover_every_source(tmp_path):
                      ("charts_export", False), ("trading_export", False), ("ipo_pipeline", False), ("calendar", False), ("ipo_record", False), ("calendar_export", False), ("mutual_funds", False), ("mf_export", False), ("dividends_export", True), ("india_macro", True), ("event_study", True), ("valuation_context", True),
                      ("sip_history", True), ("crash_replay", True),
                      ("results", True), ("financials_export", True),
-                     ("shareholding", True), ("holders_export", True), ("transcripts", True), ("concalls_export", True), ("themes_export", True)]
+                     ("shareholding", True), ("holders_export", True), ("transcripts", True), ("concalls_export", True), ("themes_export", True), ("business_export", True)]
 
