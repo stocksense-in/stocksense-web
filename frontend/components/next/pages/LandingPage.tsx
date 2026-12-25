@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { lessonHref } from '@/lib/addresses';
 import { LESSONS, totalMinutes } from '@/lib/course';
-import { DESTINATIONS, pageHref, PATHS } from '@/lib/nav';
+import { DESTINATIONS, PATHS } from '@/lib/nav';
 import type { Page } from '@/lib/types';
 import { useUiVersion } from '@/lib/uiStore';
 import { stepHref, usePath } from '../path/usePath';
