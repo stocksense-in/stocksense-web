@@ -3,19 +3,25 @@
 import type { Health } from './api';
 import type { MetricKey } from './types';
 
-/** The six figures behind the score. `weight` is out of 100; `low` and `high` are where its fixed scale starts and ends. */
-export const MEASURES: { key: MetricKey; name: string; weight: number; asks: string; from: string; low: string; high: string; lenders?: string }[] = [
-  { key: 'pe', name: 'P/E ratio', weight: 20, asks: 'How many rupees people pay for one rupee of its yearly profit', from: 'Its own results and number of shares, at the exchange’s price', low: '50 or more', high: '8 or less', lenders: '38 or more to 8 or less' },
-  { key: 'roe', name: 'Return on equity', weight: 20, asks: 'What it earns in a year on every ₹100 the owners have in it', from: 'Its own results', low: '0%', high: '50%' },
-  { key: 'margin', name: 'Net profit margin', weight: 20, asks: 'What it keeps from every ₹100 of sales', from: 'Its own results', low: '0%', high: '38%' },
-  { key: 'de', name: 'Debt to equity', weight: 15, asks: 'What it owes for every rupee the owners have in it', from: 'Its own balance sheet, twice a year', low: '3.5 or more', high: '0', lenders: '15 or more to 3 or less' },
-  { key: 'cagr', name: 'Sales growth', weight: 15, asks: 'How fast sales grew each year over three years', from: 'Its own results', low: '0%', high: '55%' },
-  { key: 'promoter', name: 'Promoter holding', weight: 10, asks: 'How much of it the founders or controlling group own', from: 'Its own shareholding filing', low: '0%', high: '80%' },
+/** The six figures behind the score. `weight` is out of 100; `weak` and `strong` are where the words begin, and `lines` says where those come from. */
+export const MEASURES: { key: MetricKey; name: string; weight: number; asks: string; from: string; weak: string; strong: string; lines: string }[] = [
+  { key: 'pe', name: 'P/E ratio', weight: 20, asks: 'How many rupees people pay for one rupee of its yearly profit', from: 'Its own results and number of shares, at the exchange’s price',
+    weak: 'Above 28 to 50', strong: '8 to 20, or less', lines: 'By kind of business: what companies of its kind had over ten years. Above 50 is weak for all' },
+  { key: 'roe', name: 'Return on equity', weight: 20, asks: 'What it earns in a year on every ₹100 the owners have in it', from: 'Its own results',
+    weak: 'Below 7%', strong: '15% or more', lines: 'Below what a bank deposit pays, and about twice that' },
+  { key: 'margin', name: 'Net profit margin', weight: 20, asks: 'What it keeps from every ₹100 of sales', from: 'Its own results',
+    weak: 'Below 2% to 17%', strong: '6% to 55%, or more', lines: 'By kind of business: what companies of its kind had over ten years. Below 2% is weak for all' },
+  { key: 'de', name: 'Debt to equity', weight: 15, asks: 'What it owes for every rupee the owners have in it', from: 'Its own balance sheet, twice a year',
+    weak: 'Above 1', strong: '0.5 or less', lines: 'Above 1 it owes more than its owners have in it. Lenders have 6 and 3, power and water companies 2 and 1; for banks it isn’t judged' },
+  { key: 'cagr', name: 'Sales growth', weight: 15, asks: 'How fast sales grew each year over three years', from: 'Its own results',
+    weak: 'Below 5%', strong: '15% or more', lines: 'Slower than prices usually rise, and fast enough to double in five years' },
+  { key: 'promoter', name: 'Promoter holding', weight: 10, asks: 'How much of it the founders or controlling group own', from: 'Its own shareholding filing',
+    weak: 'Below 25%', strong: '50% or more', lines: 'Too little to block a big decision alone, and enough to decide most votes' },
 ];
 
 /** Out of 100. */
 export const BANDS = { strong: 65, fair: 45 };
-export const PEER_SHARE = 70;      // the rest is the fixed scale
+export const PEER_SHARE = 70;      // the rest comes from the fixed lines
 export const LEAST_MEASURES = 4;
 export const LEAST_PEERS = 10;
 export const OLDEST_FILING_DAYS = 200;
@@ -92,6 +98,7 @@ export const FINDINGS: Finding[] = [
       'Companies that failed or were bought have left the exchange, and leaving them out can make shares look better than they were. So we ran the test again with 260 of them added. The answer stayed the same.',
       'It still isn’t a fair test by the rule we set beforehand. On those dates, about one tradable share in twenty has since left the exchange and still has no score. Count them all as Strong, and Strong did worse than Weak. Count them all as Weak, and it did better.',
       'Return on equity and debt, 35% of the score, weren’t on file for past years, so the test used the other four measures.',
+      'After the test, on 26 December 2026, we redrew the fixed lines behind part of the points. The new score puts companies in nearly the same order as the old one. It hasn’t been tested on its own, and we don’t claim that it says more about returns.',
     ], study: 'ml/reports/score-track-record-2026-12.md' },
   { id: 'profile', asked: 'Do the companies in “Fits my profile” do better?', tone: 'no', found: 'We couldn’t show it',
     answer: 'None of the three sets of checks did clearly better than simply taking every company of the same size.',

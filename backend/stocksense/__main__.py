@@ -52,6 +52,7 @@ Jobs
     crash-replay       past market falls, step by step, to live through → data/crash_replay.json  (weekly)
     bad-case           how badly can a plan go? prints the study's tables, from past SIPs in mixes (by hand)
     track-record       would the score have helped? rebuilds it on past dates, prints the study's tables (by hand; ~5 min)
+    cutoffs            the lines for P/E and margin from ten years of filings, beside the ones in use (by hand; ~5 min)
     spot-export        real companies' figures on a past day, for "Could you have seen it coming?" → frontend/lib/data (by hand; ~3 min)
     insider-record     did shares do better after promoters and directors bought? prints the study's tables (by hand; ~1 min)
     alerts         what happened to companies on a day: big moves, volume, results, orders, stakes, pledges
@@ -213,6 +214,8 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("bad-case", help="how badly can a plan go? prints the tables of the study (reads the lake only)")
     p = jobs.add_parser("spot-export", help="real companies' figures on a past day, for /spot-the-trouble (reads the lake only)")
     p.add_argument("--departed", metavar="DIR", required=True, help="results fetched for companies that have left the exchange")
+    jobs.add_parser("cutoffs", help="work out the lines for P/E and margin again from the filings (reads the lake only)")
+
     p = jobs.add_parser("track-record", help="would the score have helped? prints the tables of the study (reads the lake only)")
     p.add_argument("--departed", metavar="DIR", help="also results fetched for companies that have left the exchange")
     jobs.add_parser("insider-record", help="did shares do better after insiders bought? prints the tables of the study (reads the lake only)")
@@ -651,6 +654,11 @@ def main() -> None:
 
         doc = spot_trouble.write(Lake.from_settings(), Path(args.departed))
         print(f"{len(doc['rounds'])} rounds, drawn from {doc['drawn_from']}; {doc['rates']['all']} -> {spot_trouble.OUTPUT}")
+        return
+
+    if args.job == "cutoffs":
+        from . import cutoffs
+        cutoffs.run()
         return
 
     if args.job == "track-record":
