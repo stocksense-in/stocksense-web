@@ -727,6 +727,16 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   as `backend/_nse_symbols_cache.json` at the last deploy. Exit loads aren't in our data, so we give SEBI's ceiling of 3% and point to the fund's page.
 - **Undo:** remove the "Whole list" tab from `AddSheet.tsx` and `/directory` from the API. Saved holdings have the same shape as before; an older version keeps only the first 50.
 
+### 69. Without Yahoo, a company's sector comes from its own filings, and stays open when they don't settle it
+- **Why:** with decision 62's switch on, 1,623 companies were "Other", and every broker and holding company counted as a lender.
+- **Chosen:** fixed words read in what the lake already holds: the form and business of the results, annual reports, prospectuses, NSE's old labels and the name. Each is worth points, a sector needs enough of them, and every answer keeps its evidence.
+  A company is a lender only if it files as a finance company and loans are at least half of what it owns.
+- **Result:** 1,959 of 2,633 companies have a sector (1,010 before), about 97% of them right by our own reading, even if every arguable one counts as wrong. All 41 banks and every insurer are right. **No score comes back:** the 644 lost ones lack figures, not a sector.
+- **Only with the switch on.** Today's sectors stay as they are, and where Yahoo is shown to be wrong it is listed in [sectors-2026-12.md](sectors-2026-12.md), not changed.
+- **Other options:** NSE's own classification, whose terms we haven't read; a language model, whose answers can't be traced to a rule; giving everyone the likeliest sector, which would mislabel lenders.
+- **Limits:** 674 stay "Other", some large (Reliance, Larsen & Toubro). A company that changes its business is noticed with its next results.
+- **Undo:** delete `backend/data/sectors.json`, take `sectors_export` out of the weekly run and run `financials-export`: the old rule applies again.
+
 ### 68. The same money gets the same split wherever it is asked for, in few funds, and small parts go to bonds
 - **The problem:** Money to invest and A goal each had a rule of their own. ₹5,000 for 7 years was 56/44 in two funds on one and 56/34/10 on the other, with ₹500 for gold that no fund takes. Over 18 amounts, once and monthly, 1 to 30 years and three risk choices
   (3,240 cases) they differed in 1,226. Up to ₹7,500 once and ₹3,000 a month every case with shares in it differed by 5 points or more, 60 at worst. ₹1,000 a month went 100% into shares on one page.
@@ -925,6 +935,21 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** 30 to 50 more requests on the first visit to a lesson, and about 25 after each update, which count towards the host's limit. An iPhone clears what a site keeps if it isn't opened for some weeks. Nobody can be reached by the off switch
   before their next visit with a connection. Not tried on a real phone. `/first-sip` and `/spot-the-trouble` came later and need a connection.
 - **Undo:** set the off switch, leave it for some months, then remove the files.
+
+### 73. Before the launch: what a stranger, a crowd or a source that is down can do to the API
+- **Why:** the API is about to be open to anyone. It was tried with 3,000 odd requests, broken and hostile PDFs, slow sources and damaged saves, on a local copy only. No odd request made it fail, and every answer stayed under a quarter of a second. What did need mending:
+- **Whose upload it is.** One prospectus at a time from each connection. The address is now the one the proxies in front of us saw, read past their known ranges, and never one written into the request. Over IPv6 a whole /64 is one connection.
+- **A slow source.** At most 16 of the 40 threads may wait for the first answer of NSE, Yahoo or Google News. The rest are told within a fifth of a second that it isn't there, so the other pages go on working.
+- **An empty answer because something is down** is marked "don't keep". An answer that is empty for a good reason is kept as before.
+- **The snapshot of 70 companies** stands in when the database hasn't answered since the start. The API then says that it can't tell whether another company exists (503), instead of "not found", which the site and search engines keep. What it does say is kept for a minute at most.
+- **The prospectus reader:** a file waits on the disk until its turn. If memory runs out, Linux ends the reading and not the API. The log gets the kind of a failure and nothing from the file.
+- **Packages:** the web server and the PDF reader have floors without known holes that matter here. `npm audit` finds nothing. pypdf 7, which a new container takes, puts some spaces elsewhere in quotes than the 6 on the college PC: of five prospectuses, the findings were the same
+  in four, and in one the pages that mention legal proceedings were counted as 20 instead of 18.
+- **The site:** a damaged practice portfolio starts fresh, like every other damaged save, where it used to stop the page. A stray `%` in a company's address is "not found".
+- **Other options:** believing the host's own header for the visitor's address (Fly-Client-IP), which names Cloudflare once that is in front; a request limit inside the API, which Cloudflare's rule does before a request costs us anything.
+- **Limits:** the ranges of Cloudflare are written into the `Dockerfile`. If it adds one, visitors through it count as one connection until the list is updated. A host that adds the app's own address needs `APP_ADDRESS` (launch checklist, step 6).
+- **Checked:** 122 answers before and after are the same to the byte, with the same instructions for keeping them.
+- **Undo:** each part is a commit of its own.
 
 ### 67. Three faults in filed data are put right at their source, and what can't be confirmed is marked, not guessed
 - **Insolvency is read from the letter, not from NSE's short line.** Hundreds of these filings say nothing in that line but the category's name. The letters of the last three years (2,651) are now kept as text, and "in insolvency"

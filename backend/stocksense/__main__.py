@@ -62,6 +62,7 @@ Jobs
     concall        a company's latest earnings call: results, guidance and what changed, quoted with pages
     concall-summaries    the latest calls in 3 to 5 sentences, each quoted (needs the local language model)
     concalls-export      every company's latest call, quoted → data/concalls.json  (weekly)
+    sectors-export   each company's sector from its own filings, with what each source said → data/sectors.json  (weekly)
     business-export  what each company does, where its sales come from, its risks, quoted from filings → data/business.json  (weekly)
     themes-export  companies that work in defence, railways, water…, from their own filings → data/themes.json  (weekly)
     engine-daily   update every lake source for the last N days, check the data, log the run  (daily)
@@ -276,6 +277,7 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("mf-export", help="fund returns, risk and category medians from the NAV history, for the API")
 
     jobs.add_parser("concalls-export", help="every company's latest earnings call, quoted, for the API")
+    jobs.add_parser("sectors-export", help="each company's sector from its own filings, with what each source said")
     jobs.add_parser("business-export", help="what each company does and where its sales come from, quoted from its filings, for the API")
     jobs.add_parser("themes-export", help="companies by theme, each with its own filing as evidence, for the API")
     p = jobs.add_parser("concall-summaries", help="write the latest calls' summaries with the local language model (M3.6)")
@@ -769,6 +771,14 @@ def main() -> None:
 
         doc = concalls.write(Lake.from_settings())
         print(f"Wrote calls for {len(doc['companies'])} companies to {concalls.OUTPUT}")
+        return
+
+    if args.job == "sectors-export":
+        from . import filed_sector
+        from .lake import Lake
+
+        doc = filed_sector.write(Lake.from_settings())
+        print(f"Settled {sum(c['code'] is not None for c in doc['companies'].values())} of {len(doc['companies'])} companies in {filed_sector.OUTPUT}")
         return
 
     if args.job == "business-export":

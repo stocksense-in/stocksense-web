@@ -1,10 +1,12 @@
 # What the API alone needs, for the container (Dockerfile). The pipeline's packages (requirements.txt) stay out:
 # less to download and less that can have a hole. tests/test_container.py checks nothing is missing.
-python-dotenv>=1.0
+# The floors of what reads strangers’ requests and files are the first versions without a hole that matters here (`uvx pip-audit -r requirements-api.txt`).
+python-dotenv>=1.2.2
 fastapi>=0.115
-uvicorn>=0.30
-python-multipart>=0.0.9
-pypdf>=5.0
+starlette>=1.3.1
+uvicorn>=0.31
+python-multipart>=0.0.32
+pypdf>=6.21.4,<7
 httpx>=0.27
 # The modules that write the data files also serve them, and import these at the top.
 pandas>=2.0
