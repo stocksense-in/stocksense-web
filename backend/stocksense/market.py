@@ -23,6 +23,7 @@ import httpx
 from . import delayed, earnings, filed as others
 from .config import DATA_DIR, SNAPSHOT_PATH, get_settings
 from .log import get_logger
+from .sectors import by_industry
 
 log = get_logger(__name__)
 
@@ -407,7 +408,8 @@ class MarketData:
 
     def _load_stocks(self) -> list[dict]:
         """The rows with the figures companies filed in place of Yahoo's, and the scores that follow from them."""
-        rows = self._load("stocks", "*", "stocks")
+        # A row stored before an industry's sector was put right is read as if it had been: it is rewritten only when Yahoo is asked again
+        rows = [r if (code := by_industry(r.get("industry"))) in (None, r.get("sector")) else {**r, "sector": code} for r in self._load("stocks", "*", "stocks")]
         filed, promoters = self._filings()
         return earnings.settle(rows, filed, promoters=promoters, rescore=len(rows) >= WHOLE_MARKET or self._static)
 
