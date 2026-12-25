@@ -25,6 +25,7 @@
   .pl-part-pct { color: var(--nx-ink-2); }
 
   .pl-heed { display: flex; gap: var(--nx-2); padding: var(--nx-3); border: 1px solid var(--nx-alert-line); border-radius: var(--nx-r-sm); background: var(--nx-alert-tint); font-size: var(--nx-t-sm); svg { margin-top: 2px; color: var(--nx-alert); } }
+  .pl-newer { margin-top: var(--nx-4); > div { min-width: 0; } .nx-row { margin-top: var(--nx-3); } }
 
   .pl-sheet {
     --nx-gap: var(--nx-5);

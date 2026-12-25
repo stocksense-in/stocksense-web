@@ -158,6 +158,26 @@ Free. This is what makes a busy day cheap: the API already tells it how long eac
       `frontend/components/next/pages/AboutPage.tsx`). The page is public, and visitors see the marks until then.
 - [ ] Once the hosts are chosen, read the privacy draft again: which logs they keep and for how long, and which cookies they set.
 
+### How updates reach people, and the off switch
+
+Browsers keep a copy of the lessons, the crash exercise and the order rehearsal, so that they open without a connection
+(`frontend/offline/worker.js`, a service worker served as `/sw.js`). It keeps no price, score or fund figure: the only answer of the API it
+holds is `/learn/crashes`, history that ended years ago.
+
+- **Who gets it:** the first visit to the course, `/crash` or `/first-order` starts it, 30 to 50 requests in the background, most of them small, and about 25 after each new build. They count towards the host's limit (last table). Someone who only looks up a company isn't sent the lessons.
+- **An update needs nothing from you.** Every build gives `/sw.js` a new version. Browsers ask for that file each time a page is loaded, and the site asks when it is brought back after an
+  hour. The new worker keeps the new lessons first, then throws the whole old copy away. Pages always come from the network when it answers within 2 seconds, so most people see the new version at once.
+  On a very slow line, or none, someone sees the lessons from their last visit until the update has come through. A page left open loads itself again once unused for 10 minutes.
+- **Delayed prices** (decision 47): when they are switched on, build the site again too, even if nothing in it changed. That throws out every kept script that doesn't know about them.
+  The kept crash history has no say in which day the site's prices are from (`lib/api.ts`): it may have been kept on another day.
+- **To switch it off for everybody:** set `NEXT_PUBLIC_OFFLINE=off` for production and build again. `/sw.js` then holds a worker that deletes the copy and removes itself, and pages do the same. Each browser
+  is cleaned on its next visit with a connection; nobody can be reached before that. Leave the setting for some months: people who come rarely need it too. Remove it to switch offline use on again.
+- **Going back to an older version** with Promote is safe if that version has `/sw.js`. One from before this feature hasn't: people who already have the worker keep it, and it goes on asking the network
+  first. To clean up then, switch it off from a newer build instead.
+- **Never** put `/sw.js` behind a long cache: it is sent with `no-cache` (`next.config.ts`), and Cloudflare must not override that if the site is ever put behind it.
+- [ ] After the first deployment: open a lesson on a phone, wait ten seconds, switch on flight mode, and open another lesson. Then deploy again and check that `/sw.js` starts with a new `version`.
+- To test all of it here, off switch included: `frontend/scripts/offline-check.mjs` (how is at its top).
+
 ## 9. Know when it breaks
 
 - [ ] [UptimeRobot](https://uptimerobot.com/pricing/), free: 50 monitors every 5 minutes, keyword checks included. One for the site;

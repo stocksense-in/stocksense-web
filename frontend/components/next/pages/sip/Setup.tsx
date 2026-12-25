@@ -5,10 +5,10 @@ import { api } from '@/lib/api';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { asked, LEAST, MADE_UP, mainPart, MOST, type Run, type SipFund } from '@/lib/firstSip';
 import { FUND_QUERIES } from '@/lib/funds';
-import { categories, KINDS, mix, monthlySip, plan, startYears, type Goal, type Risk } from '@/lib/goals';
+import { categories, KINDS, monthlySip, plan, SPLIT_RULES, startYears, type Goal, type Risk } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
 import { monthsBetween, today } from '@/lib/goalTrack';
-import { allocate } from '@/lib/invest';
+import { goalMoney, splitBefore, splitMoney } from '@/lib/invest';
 import type { FundSummary } from '@/lib/mf';
 import { pageHref } from '@/lib/nav';
 import { useProfile } from '@/lib/profileStore';
@@ -31,9 +31,11 @@ const fits = (n: number) => Math.min(MOST, Math.max(LEAST, Math.round(n)));
 function fromGoal(g: Goal, risk: Risk): Source | null {
   const years = g.track ? monthsBetween(today(), g.track.by) / 12 : g.years;
   if (years < 0.1) return null;
-  const r = g.track?.risk ?? risk, from = startYears(years, r, g.kind), monthly = g.track?.sip ?? monthlySip(plan(g, r).sip), once = !(monthly > 0), whole = once ? g.saved : monthly;
+  const r = g.track?.risk ?? risk, monthly = g.track?.sip ?? monthlySip(plan(g, r).sip), once = !(monthly > 0), whole = once ? g.saved : monthly;
   if (!(whole > 0)) return null;
-  const { slices } = allocate({ mode: once ? 'once' : 'monthly', mix: mix(from, r, g.kind), kinds: categories(from, r, g.kind), stocksShare: 0, amount: whole, emergencyGap: 0 });
+  const split = splitMoney(goalMoney({ ...g, years }, monthly, r), SPLIT_RULES), was = splitBefore(whole, split.target), kinds = categories(startYears(years, r, g.kind), r, g.kind);
+  // A goal that still has the older split rehearses that one: each part's first kind of fund.
+  const slices: { asset: string; kind: string; amount: number }[] = g.split === 2 ? split.slices : (['equity', 'debt', 'gold'] as const).flatMap(asset => kinds[asset].slice(0, 1).map(c => ({ asset, kind: c.name, amount: was[asset] })));
   const most = mainPart(slices, k => !!FUND_QUERIES[k]);
   if (!most) return null;
   const name = g.name.trim() || KINDS.find(k => k.id === g.kind)!.label;

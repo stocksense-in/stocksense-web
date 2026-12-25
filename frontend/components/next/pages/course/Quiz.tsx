@@ -6,6 +6,7 @@ import { stepHref, usePath } from '../../path/usePath';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Icon } from '../../ui/Icon';
+import { OnYourPhone } from './OnYourPhone';
 import { useCourseText } from './language';
 
 /** The answers to one question, inside its fieldset. Once checked, the right one and a wrong choice say so in words. */
@@ -84,6 +85,7 @@ export function Quiz({ lesson, progress, onResult }: { lesson: Lesson; progress:
                 : after && !hindi ? <ButtonLink variant="primary" href={stepHref(after)}>Next: {after.title[0].toLowerCase()}{after.title.slice(1)}</ButtonLink>
                 : <ButtonLink variant="primary" href={after ? stepHref(after) : pageHref('dashboard')}>{t('See what to do next')}</ButtonLink>}
             </div>
+            {passed(correct) ? <OnYourPhone /> : null}
           </div>
         ) : (
           <div className="cp-bar cp-bar-quiz"><Button variant="primary" type="submit">{t('Check my answers')}</Button></div>
