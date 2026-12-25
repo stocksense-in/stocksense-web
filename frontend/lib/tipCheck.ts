@@ -5,6 +5,7 @@
 // where each was read are in docs/course-sources.md under "Check a tip".
 import type { CalendarEvent, CompanyEvents, Financials, SharesAlike, StockOut, Trading } from './api';
 import type { Check } from './checklist';
+import type { Gain, Reading } from './tipMessage';
 
 // ── the tip ─────────────────────────────────────────────────────────────────
 
@@ -12,7 +13,7 @@ export type Source = 'group' | 'video' | 'friend' | 'stranger' | 'paid' | 'news'
 export type Claim = 'sure' | 'gain' | 'hurry' | 'operator' | 'inside' | 'news' | 'results' | 'target' | 'sebi' | 'option';
 export type Ask = 'money' | 'login' | 'app' | 'fee' | 'join';
 export type Period = '1w' | '1m' | '3m' | '6m' | '1y' | '2y' | '3y';
-export interface Tip { source: Source | null; claims: Claim[]; asks: Ask[]; target: number | null; period: Period; /** Not found on NSE. */ unlisted: boolean }
+export interface Tip { source: Source | null; claims: Claim[]; asks: Ask[]; target: number | null; period: Period; /** Not found on NSE. */ unlisted: boolean; /** What a pasted message promises; the form has no question for it. */ gain?: Gain | null; /** It named a time longer than three years. */ longer?: boolean }
 export const NO_TIP: Tip = { source: null, claims: [], asks: [], target: null, period: '1y', unlisted: false };
 
 export const SOURCES: { id: Source; label: string }[] = [
@@ -20,13 +21,13 @@ export const SOURCES: { id: Source; label: string }[] = [
   { id: 'stranger', label: 'A call or message from someone I don’t know' }, { id: 'paid', label: 'Someone who sells advice' }, { id: 'news', label: 'The news or my broker’s app' },
 ];
 export const CLAIMS: { id: Claim; label: string }[] = [
-  { id: 'sure', label: 'A sure or guaranteed return' }, { id: 'hurry', label: 'Buy now, before it’s too late' }, { id: 'target', label: 'A target price' },
+  { id: 'sure', label: 'A sure or guaranteed return' }, { id: 'gain', label: 'A big gain, such as double your money' }, { id: 'hurry', label: 'Buy now, before it’s too late' }, { id: 'target', label: 'A target price' },
   { id: 'operator', label: 'Operators or big players are buying' }, { id: 'inside', label: 'News that isn’t public yet' },
-  { id: 'news', label: 'A big order, deal or bonus' }, { id: 'results', label: 'Great results' },
+  { id: 'news', label: 'A big order, deal or bonus' }, { id: 'results', label: 'Great results' }, { id: 'sebi', label: 'That the sender is SEBI registered' }, { id: 'option', label: 'An option or a future (CE, PE, F&O)' },
 ];
 export const ASKS: { id: Ask; label: string }[] = [
   { id: 'fee', label: 'Pay to join or get more tips' }, { id: 'money', label: 'Send money to an account or UPI ID' },
-  { id: 'login', label: 'Share a password or OTP, or let them trade for me' }, { id: 'app', label: 'Install an app or open a link' },
+  { id: 'login', label: 'Share a password or OTP, or let them trade for me' }, { id: 'app', label: 'Install an app or open a link' }, { id: 'join', label: 'Join a group or channel' },
 ];
 export const PERIODS: { id: Period; label: string; words: string; years: number }[] = [
   { id: '1w', label: 'A week', words: 'a week', years: 7 / 365 }, { id: '1m', label: 'A month', words: 'a month', years: 1 / 12 }, { id: '3m', label: '3 months', words: 'three months', years: 0.25 },
@@ -43,13 +44,15 @@ export function tipSymbol(params: { get(name: string): string | null } | null): 
 
 // ── what the message says about itself ──────────────────────────────────────
 
-export type PlaceId = 'registered' | 'check' | 'apps' | 'cyber' | 'scores' | 'mi';
-/** SEBI's and the police's own addresses, each opened and recorded in docs/course-sources.md. */
+export type PlaceId = 'registered' | 'check' | 'apps' | 'cyber' | 'chakshu' | 'scores' | 'mi';
+/** The government's own addresses, each opened on PLACES_CHECKED and recorded in docs/course-sources.md. */
+export const PLACES_CHECKED = '2026-12-25';
 export const PLACES: Record<PlaceId, { label: string; what: string; href: string }> = {
-  registered: { label: 'SEBI’s list of registered firms', what: 'Look the adviser or research analyst up by name, and call the number shown there, not the one in the message.', href: 'https://www.sebi.gov.in/sebiweb/other/OtherAction.do?doRecognised=yes' },
+  registered: { label: 'SEBI’s list of registered firms', what: 'Look the adviser or research analyst up by name or registration number, and call the number shown there, not the one in the message.', href: 'https://www.sebi.gov.in/sebiweb/other/OtherAction.do?doRecognised=yes' },
   check: { label: 'SEBI Check', what: 'See whether a UPI ID or bank account belongs to a registered firm.', href: 'https://siportal.sebi.gov.in/intermediary/sebi-check' },
   apps: { label: 'Real trading apps of registered brokers', what: 'SEBI’s investor site lists them.', href: 'https://investor.sebi.gov.in/Investor-support.html' },
   cyber: { label: 'Report online fraud', what: 'Call 1930, or use the government’s cybercrime site. The sooner the better if money has gone.', href: 'https://cybercrime.gov.in/' },
+  chakshu: { label: 'Report the message or the number', what: 'The telecom department’s Chakshu page takes WhatsApp messages, SMS and calls that look like fraud, within 30 days of getting them. It doesn’t get money back: for that, call 1930.', href: 'https://sancharsaathi.gov.in/sfc/' },
   scores: { label: 'SCORES', what: 'Complain about a registered firm or a listed company that hasn’t put something right.', href: 'https://scores.sebi.gov.in/' },
   mi: { label: 'Tell SEBI about a suspicious tip', what: 'SEBI’s market intelligence site takes information about broken market rules. It doesn’t reply.', href: 'https://mi.sebi.gov.in/' },
 };
@@ -57,14 +60,16 @@ export const PLACES: Record<PlaceId, { label: string; what: string; href: string
 export interface Sign { id: Ask | Claim | Source; title: string; text: string; places?: PlaceId[] }
 
 const ASK_SIGNS: Record<Ask, Sign> = {
-  money: { id: 'money', title: 'Don’t send the money', places: ['check', 'cyber'],
+  money: { id: 'money', title: 'Don’t send the money', places: ['check', 'cyber', 'chakshu'],
     text: 'You buy shares through your own broker, with money from your own bank account. Money sent to a person’s or a group’s account doesn’t buy you anything you can hold them to. If you have already sent some, call 1930 now.' },
-  login: { id: 'login', title: 'Keep your password and OTP to yourself', places: ['cyber'],
+  login: { id: 'login', title: 'Keep your password and OTP to yourself', places: ['cyber', 'chakshu'],
     text: 'Nobody needs them to give advice, and a real broker won’t ask. Whoever has them can trade in your name. If you have shared them, change the password, tell your broker and call 1930.' },
-  app: { id: 'app', title: 'Don’t install it from the message', places: ['apps', 'cyber'],
+  app: { id: 'app', title: 'Don’t install it from the message', places: ['apps', 'cyber', 'chakshu'],
     text: 'SEBI has warned about fake trading apps that show profits nobody made, until you ask for your money back. Use only your own broker’s app, from its own website or your phone’s app store.' },
   fee: { id: 'fee', title: 'Check who you’d be paying first', places: ['registered', 'check', 'scores'],
     text: 'Anyone who is paid for advice on shares must be registered with SEBI. Look them up yourself, because certificates and logos are easy to copy. Being registered means there are rules and somewhere to complain. It doesn’t make the advice right.' },
+  join: { id: 'join', title: 'You don’t have to join', places: ['chakshu', 'mi'],
+    text: 'SEBI has warned about groups where some members post false profits and praise the “expert” so that others follow. It advises against joining groups that unknown people invite you to.' },
 };
 const CLAIM_SIGNS: Partial<Record<Claim, Sign>> = {
   sure: { id: 'sure', title: 'Nobody can promise a return on shares', places: ['registered', 'mi'],
@@ -73,6 +78,12 @@ const CLAIM_SIGNS: Partial<Record<Claim, Sign>> = {
     text: 'SEBI’s rules bar anyone who holds secret news about a company from trading on it, however they came by it. That can include you. If it isn’t true, you would be buying a story.' },
   operator: { id: 'operator', title: '“Operators are buying” is a reason for care', places: ['mi'],
     text: 'It means a few people are said to be pushing the price up. Doing that on purpose is against the law, and they need other buyers to sell to at the end. We can’t see from prices whether it is so.' },
+  gain: { id: 'gain', title: 'A big number costs the sender nothing',
+    text: 'Nobody knows how much a price will rise, or by when. If it doesn’t happen, you lose money, and the sender doesn’t.' },
+  sebi: { id: 'sebi', title: 'Look the registration up yourself', places: ['registered', 'scores'],
+    text: 'Anyone can type a number, and SEBI says fraudsters pose as registered firms. On SEBI’s list, choose Research Analyst or Investment Adviser and search by the registration number. See whether the name, phone and email there belong to whoever is writing to you. We can’t tell you whether a number is real, and a real one doesn’t make the tip right.' },
+  option: { id: 'option', title: 'This is a bet with an end date, not a share',
+    text: 'An option can lose all its value by a fixed day, even if the company does well. SEBI counted that about 88 in 100 people who traded options and futures lost money in the year to March 2026. The figures on this page are about shares and don’t cover it.' },
   hurry: { id: 'hurry', title: 'The hurry is there to stop you checking',
     text: 'If the business is good, it will still be good next week. If the chance is gone in a day, it was a bet on the price and not on the company.' },
 };
@@ -93,18 +104,36 @@ const SOURCE_SIGNS: Record<Source, Sign> = {
 
 /** What the tip shows by itself, most serious first: what it asks for, what it promises, where it came from. */
 export function signs(tip: Pick<Tip, 'source' | 'claims' | 'asks'>): Sign[] {
-  const asks = (['money', 'login', 'app', 'fee'] as const).filter(a => tip.asks.includes(a)).map(a => ASK_SIGNS[a]);
-  const claims = (['sure', 'inside', 'operator', 'hurry'] as const).filter(c => tip.claims.includes(c)).map(c => CLAIM_SIGNS[c]!);
-  // Paying for advice and being asked for a fee are the same answer.
-  const source = tip.source && !(tip.source === 'paid' && tip.asks.includes('fee')) ? [SOURCE_SIGNS[tip.source]] : [];
+  const asks = (['money', 'login', 'app', 'fee', 'join'] as const).filter(a => tip.asks.includes(a)).map(a => ASK_SIGNS[a]);
+  const claims = (['sure', 'inside', 'operator', 'gain', 'hurry', 'sebi', 'option'] as const).filter(c => tip.claims.includes(c)).map(c => CLAIM_SIGNS[c]!);
+  // Paying for advice and being asked for a fee are the same answer, and so are a group and being asked to join one.
+  const source = tip.source && !(tip.source === 'paid' && tip.asks.includes('fee')) && !(tip.source === 'group' && tip.asks.includes('join')) ? [SOURCE_SIGNS[tip.source]] : [];
   return [...asks, ...claims, ...source];
 }
 
 /** Money, a login, an app or a promise: enough to stop, whatever the share turns out to be. */
-export const stops = (tip: Pick<Tip, 'claims' | 'asks'>): boolean => tip.asks.some(a => a !== 'fee') || tip.claims.includes('sure');
+export const stops = (tip: Pick<Tip, 'claims' | 'asks'>): boolean => tip.asks.some(a => a !== 'fee' && a !== 'join') || tip.claims.includes('sure');
 
 /** SEBI's places for these signs, once each, in the order they come up. */
 export const placesFor = (list: Sign[]): PlaceId[] => [...new Set(list.flatMap(s => s.places ?? []))];
+
+/** Claims that aren't warnings: what a pasted message says besides, and what this page does with it. */
+export const ALSO: Partial<Record<Claim, { title: string; text: string }>> = {
+  target: { title: 'A target price', text: 'It is one person’s guess. Once the share is chosen, you can see below what it asks for.' },
+  news: { title: 'News about the company', text: 'A listed company has to tell the exchange about important orders, deals and bonuses. Once the share is chosen, we look for them in its filings.' },
+  results: { title: 'Its results', text: 'Companies publish these every quarter. Once the share is chosen, you can see the latest ones we have.' },
+};
+
+/** The form's answers as the message gives them. `price` is the target that goes with the chosen share. */
+export function fromMessage(r: Reading, price: number | null): Tip {
+  return {
+    ...NO_TIP, claims: CLAIMS.map(c => c.id).filter(c => r.found[c]), asks: ASKS.map(a => a.id).filter(a => r.found[a]),
+    target: price, period: r.period ?? NO_TIP.period, gain: r.gain, longer: r.longer,
+  };
+}
+
+/** How the rules did on made-up messages they had never seen, before being worked on with them (lib/fixtures/tipSamples.ts). */
+export const FIRST_COUNT = { messages: 90, signs: 125, found: 55 };
 
 // ── wording ─────────────────────────────────────────────────────────────────
 
@@ -380,6 +409,30 @@ export function target(price: number | null, goal: number | null, period: Period
   return { rise, yearly, words, odds: at < 0 ? null : {
     gain: alike!.gains[at], closed: seen!.closed[at], touched: seen!.touched[at], lower: seen!.lower, halved: seen!.halved, stopped: seen!.stopped,
     cases: seen!.cases, since: alike!.since!, group: groupWords(alike!) } };
+}
+
+/** Trading days or weeks in a month, to work out what "5% daily" comes to. */
+const TIMES = { day: 21, week: 52 / 12, month: 1, year: 1 } as const;
+
+export interface Promised { /** What it comes to over `period`, %. */ pct: number; period: Period; words: string }
+/** A promise without a target price: "double in a month", "5% daily". Null when it names no figure. */
+export function promised(tip: Pick<Tip, 'gain' | 'period'>): Promised | null {
+  const g = tip.gain;
+  if (!g || g.pct === null || g.pct <= 0) return null;
+  if (!g.every || g.every === 'year') return { pct: g.pct, period: g.every ? '1y' : tip.period, words: '' };
+  const total = ((1 + g.pct / 100) ** TIMES[g.every] - 1) * 100;
+  const grown = 10_000 * (1 + total / 100), year = 10_000 * (1 + g.pct / 100) ** ({ day: 250, week: 52, month: 12 }[g.every]);
+  const inAYear = year > 1e7 ? 'more than ₹1 crore' : `about ${rupees(year)}`;
+  return { pct: total, period: '1m', words: g.every === 'month' ? `${pct(g.pct)} every month would turn ₹10,000 into ${inAYear} in a year. Whoever could do that wouldn’t need your money.`
+    : `${pct(g.pct)} every ${g.every === 'day' ? 'trading day' : 'week'} would turn ₹10,000 into about ${rupees(grown)} in a month, and ${inAYear} in a year. Whoever could do that wouldn’t need your money.` };
+}
+
+/** The promise as a target for the chosen share, unless the message's own target price asks for much the same. */
+export function promiseTarget(price: number | null, tip: Pick<Tip, 'gain' | 'period'>, alike: SharesAlike | null | undefined, stated: Target | null): Target | null {
+  const p = promised(tip);
+  if (!p || !price) return null;
+  const t = target(price, price * (1 + p.pct / 100), p.period, alike);
+  return t && stated && p.period === tip.period && Math.abs(stated.rise - t.rise) <= 5 ? null : t;
 }
 
 // ── what is known now, and what isn't ───────────────────────────────────────
