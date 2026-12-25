@@ -193,7 +193,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
               {emergencyMonths !== null ? <p className="nx-prose iv-assumed">Your emergency fund is full in about {emergencyMonths} month{emergencyMonths === 1 ? '' : 's'}.{invested > 0 ? ` Then all ${rupees(amount)} a month follows the rest of the plan.` : ' Then you can start investing.'}</p> : null}
               <SplitList parts={partsOf(slices)} onOpen={setSheet} />
               {invested > 0 ? <AimNote years={years} target={target} held={held} mode={mode} /> : null}
-              {why ? <p className="nx-note">{NO_COMPANIES[why]}{why === 'soon' ? '' : <> Curious about one? <Link className="nx-text-link" href={pageHref('themes')}>Read about a theme</Link>, and <Link className="nx-text-link" href={PATHS.paper}>practise</Link> before using real money.</>}</p> : null}
+              {why && (why === 'soon' || held.equity > 0) ? <p className="nx-note">{NO_COMPANIES[why]}{why === 'soon' ? '' : <> Curious about one? <Link className="nx-text-link" href={pageHref('themes')}>Read about a theme</Link>, and <Link className="nx-text-link" href={PATHS.paper}>practise</Link> before using real money.</>}</p> : null}
               {invested > 0 ? (
                 <div className="iv-grow">
                   <h3>In {yearsText(years)}, if growth is near our estimate
