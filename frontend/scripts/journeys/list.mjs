@@ -411,7 +411,8 @@ const sipDown = async me => {
 const holdingsDown = async me => {
   await me.go('/checkup');
   await me.press('Bring in a whole list');
-  await me.give(sample('zerodha-kite.csv'));
+  await me.sees("We couldn't load the list of companies and funds");
+  await me.press('Try again', button);
   await me.sees("We couldn't load the list of companies and funds");
 };
 const searchDown = async me => {

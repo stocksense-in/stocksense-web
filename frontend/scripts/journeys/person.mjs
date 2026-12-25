@@ -171,6 +171,7 @@ export function person(tab, { site, api, patience = 15000, note = () => {} }) {
     give: file => act(`choosing ${file.split(/[\\/]/).pop()}`, async () => {
       const { result } = await tab.cdp('Runtime.evaluate', { expression: 'document.querySelector("dialog[open] input[type=file]") ?? document.querySelector("input[type=file]")' });
       if (!result.objectId) throw new Error('no file field');
+      if (await tab.run(() => (document.querySelector('dialog[open] input[type=file]') ?? document.querySelector('input[type=file]')).disabled)) throw new Error('it isn’t ready for a file');
       if (!await tab.run(() => { const i = document.querySelector('dialog[open] input[type=file]') ?? document.querySelector('input[type=file]'); return Object.keys(i).some(k => k.startsWith('__reactFiber$')); })) throw new Error('its script hasn’t started');
       await tab.cdp('DOM.setFileInputFiles', { files: [file], objectId: result.objectId });
     }),
