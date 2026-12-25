@@ -198,7 +198,7 @@ type PlanWords = (text: string) => { words: string; plan: PlanKind | null };
 const LEGAL = /\b(ltd|limited|lt|the|co|company|corp|corpn|corporation|inc)\b/g;
 const words = (t: string) => t.toLowerCase().replace(/&/g, ' and ').replace(/['’.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const companyWords = (t: string) => words(t).replace(LEGAL, ' ').replace(/\s+/g, ' ').trim();
-const fundWords = (t: string) => words(t.replace(/\bfund of funds?\b/gi, 'fof')).replace(/\b(fund|scheme|growth|option|plan|the|gr)\b/g, ' ').replace(/\s+/g, ' ').trim();
+const fundWords = (t: string) => words(t.replace(/\bfund of funds?\b/gi, 'fof').replace(/\b(mid|small|large|flexi|multi)[\s-]+cap\b/gi, '$1cap')).replace(/\b(fund|scheme|growth|option|plan|the|gr|idcw|payout|reinvest\w*|dividend(?! yield))\b/g, ' ').replace(/\s+/g, ' ').trim();
 const PAYS_OUT = /\bidcw\b|\bdividend\b(?!\s+yield)|\breinvest\w*|\bincome distribution\b/i;
 const ETF = /\betfs?\b(?!\s*(fof|fund of))|bees\b/i;
 
@@ -342,7 +342,7 @@ function identify(r: Raw, x: Index, planWords: PlanWords): Found {
     if (same?.length === 1 && !typo) return yes('Matched by its full name', same[0]);
     if (same) return which(typo ? `${typo}Its name fits this company.` : 'More than one share has this name.', same);
     const first = x.symbol.get(cleanSymbol((r.name ?? r.symbol ?? '').split(' ')[0]));
-    const near = nearest(x, said, null, 4, 0.45), all = [...(first ? [first] : []), ...near.filter(c => c !== first)].slice(0, 4);
+    const near = nearest(x, said, null, 4, 0.35), all = [...(first ? [first] : []), ...near.filter(c => c !== first)].slice(0, 4);
     if (all.length) return which(`${typo}Not an exact name, but close to ${all.length === 1 ? 'this one' : 'these'}.`, bothPlans(x, all));
     return no(`${typo}No company on NSE or fund that we cover has a name or symbol like this. It may trade only on BSE, or have been renamed.`);
   }
