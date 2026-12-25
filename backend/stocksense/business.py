@@ -540,8 +540,8 @@ def products(page: str) -> list[list] | None:
 
 # (topic, what the sentence must name as the cause). Things every company says (cyber attacks, key staff) are not here.
 TOPICS: tuple[tuple[str, re.Pattern], ...] = tuple((name, re.compile(p, _I)) for name, p in (
-    ("A few customers", r"\b(?:top|largest|few|limited number of|certain|key|major) (?:\w+ ){0,3}(?:customers?|clients?)\b|customer concentration|dependen\w+ on (?:\w+ ){0,3}(?:customers?|clients?)\b"),
-    ("A few suppliers", r"\b(?:few|limited number of|certain|key|top|single) (?:\w+ ){0,3}(?:suppliers?|vendors?)\b|dependen\w+ on (?:\w+ ){0,3}(?:suppliers?|imports?)\b"),
+    ("A few customers", r"\b(?:top|largest|few|limited number of|key|major) (?:\w+ ){0,3}(?:customers?|clients?)\b|customer concentration|dependen\w+ on (?:\w+ ){0,3}(?:customers?|clients?)\b"),
+    ("A few suppliers", r"\b(?:few|limited number of|key|top|single) (?:\w+ ){0,3}(?:suppliers?|vendors?)\b|dependen\w+ on (?:\w+ ){0,3}(?:suppliers?|imports?)\b"),
     ("One product or place", r"\b(?:single|one|our) (?:\w+ ){0,2}(?:manufacturing facility|plant|state|region)\b|geographic\w* concentrat|concentrated in|revenues? (?:\w+ ){0,3}from (?:a |one |the )(?:single|limited|sale of)"),
     ("Loans not repaid", r"\bdefaults?\b.{0,60}\bborrowers?|\bborrowers?\b.{0,60}\bdefault|non.performing|\bNPAs?\b|asset quality|unsecured loans"),
     ("Interest rates", r"\binterest rates?\b|borrowing costs?|cost of (?:funds|borrowings?)"),
