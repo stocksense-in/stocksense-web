@@ -84,7 +84,7 @@
     li { flex-basis: 0; min-width: 0; padding: var(--nx-3) var(--nx-3) 0 var(--nx-2); border-left: 1px solid var(--nx-line-strong); font-size: var(--nx-t-sm); line-height: 1.35; }
     small { display: block; margin-top: 2px; font-size: var(--nx-t-xs); color: var(--nx-ink-3); }
   }
-  .lp-ways h3 { --nx-press: 9px; }
+  .lp-ways h3 { --nx-press: 12px; }
   .lp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--nx-8) var(--nx-14); margin-top: var(--nx-10); }
 
   .lp-wont {
