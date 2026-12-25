@@ -43,7 +43,7 @@ from ..scoring import GUIDE, WEIGHTS, healthy_range, score_stock
 from ..sectors import SECTOR_LABELS
 from ..sources import chart, news, nse_ipo, sebi_offers
 from . import schemas
-from .edge import NEVER, CacheHeaders, UploadLimits
+from .edge import NEVER, CacheHeaders, OnlyOurCdn, RequestLimits, UploadLimits
 
 log = get_logger(__name__)
 
@@ -53,6 +53,7 @@ LISTINGS_TTL_SECONDS = 6 * 3600
 CHART_TTL_SECONDS = {"1d": 120, "5d": 600}  # intraday refreshes often; daily ranges hourly
 MAX_UPLOAD_BYTES = 60 * 1024 * 1024  # DRHPs run 10–40 MB
 MAX_CONCURRENT_SCANS = 2  # each keeps a CPU core busy for up to a minute and a half
+REQUEST_BURST_SECONDS = 20  # so much of a visitor's allowance may be used at once: a class behind one address opens the same page together
 OLD_SYMBOL_DAYS = 3 * 365  # a list of holdings can carry a symbol that stopped trading this long ago
 MAX_OUTSIDE_REQUESTS = 8  # charts and company news fetched for a visitor; a slow source must not take every thread
 MAX_WAITING = 16  # of the 40 threads, those that may wait for such a source's first answer, whoever fetches it
@@ -366,8 +367,11 @@ def create_app(
     extra_watch: Callable[[], dict | None] | None = None,
     isins: Callable[[], dict[str, str]] | None = None,
     delayed: bool | None = None,
+    requests_per_second: float | None = None,
+    edge_keys: tuple[str, ...] | None = None,
 ) -> FastAPI:
-    """`delayed`: only prices at least 30 days old (stocksense/delayed.py). By default, what STOCKSENSE_DELAYED_PRICES says."""
+    """`delayed`: only prices at least 30 days old (stocksense/delayed.py). By default, what STOCKSENSE_DELAYED_PRICES says.
+    `requests_per_second` and `edge_keys`: see RequestLimits and OnlyOurCdn in edge.py, and the settings of the same names."""
     late = get_settings().delayed_prices if delayed is None else delayed
 
     def priced(name: str, given: Callable, load: Callable) -> Callable:
@@ -407,6 +411,13 @@ def create_app(
         app.add_middleware(late_mod.PricesAsOf, as_of=lambda: app.state.market.prices_as_of())
     # Lists of companies and dates shrink to about a sixth: seconds saved on a slow phone connection.
     app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)
+    each = get_settings().requests_per_second if requests_per_second is None else requests_per_second
+    if each:
+        app.add_middleware(RequestLimits, per_second=each, burst=each * REQUEST_BURST_SECONDS)
+    keys = get_settings().edge_keys if edge_keys is None else edge_keys
+    if keys:
+        OnlyOurCdn(app, keys)  # a key that can't be one is told now, and not at the first request
+        app.add_middleware(OnlyOurCdn, keys=keys)
     app.state.market = market or (DelayedMarket(prices=lambda: load_delayed(late_mod.PRICES)) if late else MarketData())
     if late and not isinstance(app.state.market, DelayedMarket):
         raise TypeError("With delayed prices on, the market has to be a DelayedMarket.")

@@ -1,5 +1,7 @@
 """
-What stands between the open internet and the routes: how long each answer may be kept, and limits on uploads.
+What stands between the open internet and the routes: who may ask and how much, how long each answer may be kept, and limits on uploads.
+
+`OnlyOurCdn` (off by default) and `RequestLimits` see a request first.
 
 `CacheHeaders` lets browsers and a CDN answer repeat requests, so a busy day costs the server little:
 Cache-Control by route, an ETag so an unchanged answer is sent as a few bytes, and one CORS header that is
@@ -10,12 +12,16 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import hmac
 import ipaddress
 import json
+import math
 import re
 from typing import Callable
 
 from starlette.datastructures import Headers, MutableHeaders
+
+from ..allowance import Allowance
 
 # (browser seconds, CDN seconds). A CDN may also hand out an old answer while it fetches a new one, or if we are down.
 PRICES = (30, 60)
@@ -96,6 +102,46 @@ class CacheHeaders:
         await self.app(scope, receive, hold)
 
 
+class RequestLimits:
+    """
+    Each visitor may ask `burst` times at once and `per_second` in the long run. The address is the one the proxies in front of us saw
+    (uvicorn's --forwarded-allow-ips), never one written into the request. A cached answer of the CDN isn't counted: it doesn't come here.
+    """
+
+    def __init__(self, app, per_second: float, burst: float, max_visitors: int = 20_000):
+        self.app, self.allowance = app, Allowance(burst, per_second, max_visitors)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["path"] == "/health":  # a monitor must always hear how we are
+            return await self.app(scope, receive, send)
+        address = visitor(scope)
+        if address in ("127.0.0.1", "::1") and "x-forwarded-for" not in Headers(scope=scope):
+            return await self.app(scope, receive, send)  # this computer: the site in development, or a script of ours
+        wait = self.allowance.take(address)
+        if wait:
+            return await _refuse(send, 429, "That was a lot of requests in a short time. Try again in a moment.", wait, anywhere=True)
+        await self.app(scope, receive, send)
+
+
+class OnlyOurCdn:
+    """
+    Lets in only what carries one of `keys` in the X-Edge-Key header. Our CDN writes it into every request it passes on, so nobody can go
+    around the CDN and its limits. There may be two keys while one is replaced by the other.
+    """
+
+    def __init__(self, app, keys: tuple[str, ...]):
+        if any(len(k) < 16 for k in keys):
+            raise ValueError("STOCKSENSE_EDGE_KEY is too short to keep anybody out: use at least 16 characters")
+        self.app, self.keys = app, [k.encode() for k in keys]
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["path"] != "/health":  # the host asks that around the CDN
+            given = Headers(scope=scope).get("x-edge-key", "").encode()
+            if not any([hmac.compare_digest(given, key) for key in self.keys]):
+                return await _refuse(send, 403, "Not available at this address.", anywhere=True)
+        await self.app(scope, receive, send)
+
+
 class UploadLimits:
     """
     At most `at_once` uploads in all and one from each address, no more than `max_bytes`, sent within `seconds`.
@@ -109,7 +155,7 @@ class UploadLimits:
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or scope["method"] != "POST":
             return await self.app(scope, receive, send)
-        who = _connection((scope.get("client") or ("?",))[0])
+        who = visitor(scope)
         too_big = f"That file is over {self.max_bytes // (1024 * 1024)} MB. Upload the DRHP or RHP PDF only."
         length = Headers(scope=scope).get("content-length", "")
         if length.isdigit() and int(length) > self.max_bytes:
@@ -155,6 +201,10 @@ class UploadLimits:
             await _refuse(send, *refused)
 
 
+def visitor(scope) -> str:
+    return _connection((scope.get("client") or ("?",))[0])
+
+
 def _connection(address: str) -> str:
     """One line, however many addresses it has: over IPv6 each is given a /64."""
     try:
@@ -170,8 +220,13 @@ class _Refused(Exception):
     """The upload broke a limit; what to say is already decided."""
 
 
-async def _refuse(send, status: int, detail: str) -> None:
+async def _refuse(send, status: int, detail: str, wait: float = 0, anywhere: bool = False) -> None:
+    """`wait`: seconds until asking again makes sense. `anywhere`: any site may read this, as with every GET answer."""
     body = json.dumps({"detail": detail}).encode()
-    await send({"type": "http.response.start", "status": status, "headers": [
-        (b"content-type", b"application/json"), (b"content-length", str(len(body)).encode()), (b"cache-control", b"no-store")]})
+    headers = [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode()), (b"cache-control", b"no-store")]
+    if wait:
+        headers.append((b"retry-after", str(math.ceil(wait)).encode()))
+    if anywhere:
+        headers.append((b"access-control-allow-origin", b"*"))
+    await send({"type": "http.response.start", "status": status, "headers": headers})
     await send({"type": "http.response.body", "body": body})
