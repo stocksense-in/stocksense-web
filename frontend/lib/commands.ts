@@ -28,6 +28,7 @@ export const PAGE_COMMANDS: PageCommand[] = [
   { page: 'learn', codes: ['LEARN', 'HELP'], label: 'Learn the metrics', words: 'pe roe debt margin healthy range' },
   { page: 'crash', codes: ['CRASH'], label: 'Live through a crash', words: 'fall panic selling simulator market history hold' },
   { page: 'order', codes: ['ORDER'], label: 'Your first real order', words: 'broker buy share market limit delivery intraday demat contract note rehearse' },
+  { page: 'sip', codes: ['FIRSTSIP'], label: 'Your first SIP, rehearsed', words: 'sip mutual fund kyc mandate direct regular nav cut-off units statement cas pause stop redeem exit load start buy rehearse' },
   { page: 'geo', codes: ['GEO'], label: 'World news', words: 'geopolitics engine crude oil war rupee' },
   { page: 'rhp', codes: ['RHP'], label: 'Check a prospectus', words: 'scanner drhp rhp red flags upload pdf' },
   { page: 'how', codes: ['HOW'], label: 'How it works', words: 'method sources data score weights tested accuracy trust yahoo amfi nse expense ratio holdings' },

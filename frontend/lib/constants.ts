@@ -22,6 +22,7 @@ export const PAGE_TITLES: Record<Page, string> = {
   tip: 'Check a Tip',
   crash: 'Live Through a Crash',
   order: 'Your First Real Order',
+  sip: 'Your First SIP',
   how: 'How It Works',
   about: 'About',
 };

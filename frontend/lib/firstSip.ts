@@ -9,8 +9,9 @@ export const STAMP = 0.00005;
 export const FAILS = 3;
 /** An example, and said to be one: we don't hold each fund's exit load. */
 export const EXAMPLE_LOAD = { pct: 1, months: 12 };
-/** One-year SIPs in the NIFTY 50, dividends where known, by starting month: ml/reports/bad-case-2026-12.md. */
-export const YEAR_ONE = { count: 219, since: 'October 2007', middle: 0.127, low: -0.109, worst: -0.655 };
+/** One-year SIPs in the NIFTY 50, dividends where known, by starting month: ml/reports/bad-case-2026-12.md. One in ten did
+ *  worse than `low`; `gold` is the same for gold. */
+export const YEAR_ONE = { count: 219, since: 'October 2007', low: -0.109, gold: -0.081, worst: -0.655 };
 /** The middle gap of large cap funds, as the course gives it: only for the made-up fund, when no real one loads. */
 export const MADE_UP = { name: 'Example Large Cap Fund', category: 'Large Cap', gap: 1.2, nav: 50 };
 
@@ -139,6 +140,15 @@ export function move(s: Saved, by: 1 | -1): Saved {
   if (by > 0 && !answered(s.now, s.now.stage)) return s;
   return { ...s, now: { ...s.now, stage: to } };
 }
+
+/** The part of a plan a first SIP goes into: one fund, of the largest kind in whatever most of the money goes into. */
+export function mainPart<P extends { asset: string; kind: string; amount: number }>(parts: P[], known: (kind: string) => boolean): P | null {
+  const funds = parts.filter(p => known(p.kind) && p.amount >= LEAST), all = (p: P) => funds.reduce((x, f) => (f.asset === p.asset ? x + f.amount : x), 0);
+  return [...funds].sort((a, b) => all(b) - all(a) || b.amount - a.amount)[0] ?? null;
+}
+/** The address that opens the rehearsal on a plan: the other way round from `asked`. */
+export const planQuery = (part: { kind: string; amount: number }, years: number): string =>
+  `?amount=${Math.min(MOST, Math.round(part.amount))}&years=${Math.min(40, Math.max(1, Math.round(years)))}&kind=${encodeURIComponent(part.kind)}`;
 
 /** A rehearsal asked for in the address: ?goal=1, ?fund=119551, or ?amount=5000&years=7&kind=Flexi Cap Fund. */
 export function asked(p: { get(k: string): string | null } | null): { goal: number | null; fund: number | null; amount: number | null; years: number | null; kind: string | null } {

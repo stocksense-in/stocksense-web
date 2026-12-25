@@ -6,7 +6,7 @@ import type { Page } from './types';
 export const PATHS: Record<Page, string> = {
   dashboard: '/dashboard', analysis: '/analysis', ipo: '/ipo', paper: '/paper-trading', rhp: '/rhp-analyser',
   geo: '/geopolitics-engine', screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals',
-  funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', order: '/first-order', changes: '/what-changed', themes: '/themes', tip: '/tip-check',
+  funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', order: '/first-order', sip: '/first-sip', changes: '/what-changed', themes: '/themes', tip: '/tip-check',
   how: '/how-it-works', about: '/about',
 };
 
@@ -32,6 +32,7 @@ export const NAV_BLURBS: Record<Page, string> = {
   learn: 'P/E, ROE, debt and more, with healthy ranges',
   crash: 'A real market fall, one decision at a time',
   order: 'A broker’s order screen, rehearsed before it’s real',
+  sip: 'A first fund purchase, rehearsed from KYC to selling',
   changes: 'What happened to what you own, practise with or watch',
   themes: 'Defence, water, railways: who really works in them',
   tip: 'Someone told you to buy a share? Look at this first',
@@ -49,7 +50,7 @@ const one = (label: string, page: Page): NavTab => ({ label, pages: [{ page, lab
 /** The whole navigation: five questions a beginner arrives with (docs/ui/ia.md). To move a page, move it here. */
 export const DESTINATIONS: Destination[] = [
   { id: 'home', label: 'Home', question: 'What should I do next?', opens: 'dashboard', tabs: [one('Home', 'dashboard')] },
-  { id: 'learn', label: 'Learn', question: 'How does this work?', opens: 'course', tabs: [one('Course', 'course'), one('Metrics', 'learn'), one('A crash', 'crash'), one('An order', 'order')] },
+  { id: 'learn', label: 'Learn', question: 'How does this work?', opens: 'course', tabs: [one('Course', 'course'), one('Metrics', 'learn'), one('A crash', 'crash'), one('An order', 'order'), one('A SIP', 'sip')] },
   { id: 'plan', label: 'Plan', question: 'What do I do with my money?', opens: 'invest', tabs: [one('An amount', 'invest'), one('A goal', 'goals'), one('My profile', 'profile')] },
   { id: 'explore', label: 'Explore', question: 'Is this any good?', opens: 'screener', tabs: [
     { label: 'Stocks', pages: [{ page: 'screener', label: 'Find by numbers' }, { page: 'premium', label: 'Fits my profile' }, { page: 'themes', label: 'Themes' }, { page: 'compare', label: 'Compare' }], also: ['analysis'] },

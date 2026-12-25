@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  answered, asked, buys, CHECKS, emptySaved, firstDate, isLiquid, limitOf, middle, missed, move, NAMES, outgrows, parseSaved, paysCommission, planName, pricing,
+  answered, asked, buys, CHECKS, emptySaved, firstDate, isLiquid, limitOf, mainPart, middle, missed, move, NAMES, outgrows, parseSaved, paysCommission, planName, planQuery, pricing,
   raisedEnd, raisedTo, sale, sellAfter, sincePay, STAGES, start, statementBy, workingAfter, workingFrom, type Run, type Saved, type SipFund,
 } from './firstSip.ts';
 import { outcomes } from './regular.ts';
@@ -54,6 +54,14 @@ test('what the address asks for is checked before it is used', () => {
   assert.deepEqual(q('goal=2&fund=119551'), { goal: 2, fund: 119551, amount: null, years: null, kind: null });
   assert.deepEqual(q('amount=-5&years=0&goal=x&fund=1.5'), { goal: null, fund: null, amount: null, years: null, kind: null });
   assert.equal(asked(null).goal, null);
+});
+
+test('a first SIP goes into the largest kind of what most of a plan is in', () => {
+  const parts = [{ asset: 'debt', kind: 'Corporate Bond Fund', amount: 3500 }, { asset: 'equity', kind: 'Index Fund (NIFTY 50)', amount: 2750 }, { asset: 'equity', kind: 'Flexi Cap Fund', amount: 1375 }, { asset: 'stocks', kind: 'Direct stocks', amount: 9000 }];
+  const main = mainPart(parts, k => k !== 'Direct stocks')!;
+  assert.equal(main.kind, 'Index Fund (NIFTY 50)');
+  assert.deepEqual(asked(new URLSearchParams(planQuery(main, 7.2))), { goal: null, fund: null, amount: 2750, years: 7, kind: 'Index Fund (NIFTY 50)' });
+  assert.equal(mainPart([], () => true), null);
 });
 
 test('four look-alike names, two of which pay a commission', () => {
