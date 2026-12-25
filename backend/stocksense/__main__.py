@@ -230,6 +230,7 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="largest companies first (a multi-night --all backfill covers what matters most early)")
     p.add_argument("--recent", type=int, metavar="N",
                    help="only the last N quarters from integrated filings, one basis each (fast, whole market)")
+    p.add_argument("--build-only", action="store_true", help="rebuild the table from the saved filings, without fetching")
 
     p = jobs.add_parser("ingest-shareholding", help="promoter holding by quarter and promoter pledges")
     p.add_argument("--symbols", nargs="+", metavar="SYM", help="these companies")
@@ -452,6 +453,11 @@ def main() -> None:
     if args.job == "ingest-results":
         from .jobs import ingest_results
 
+        if args.build_only:
+            from .lake import Lake
+
+            ingest_results.build(Lake.from_settings())
+            return
         ingest_results.run(args.symbols, args.top, rests=args.rests, everything=args.all, recent=args.recent,
                            start=args.start, by_size=args.largest_first, checkpoint=args.checkpoint)
         return
