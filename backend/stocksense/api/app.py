@@ -1215,12 +1215,12 @@ def create_app(
     @app.post("/prospectus/scan", response_model=schemas.ScanResult, tags=["prospectus"])
     def prospectus_scan(request: Request, file: UploadFile = File(..., description="DRHP or RHP as a text PDF")):
         """Upload a prospectus PDF; get its red flags with page-numbered quotes. The file is not stored."""
-        data = file.file.read()  # UploadLimits has already refused anything over MAX_UPLOAD_BYTES
         slots = request.app.state.scan_slots
         if not slots.acquire(timeout=5):
             raise HTTPException(503, "The scanner is busy with other prospectuses. Try again in a minute.")
         try:
-            result = scan_worker.scan(data)
+            # Only now into memory: until its turn comes the file waits on the disk. UploadLimits has refused anything over MAX_UPLOAD_BYTES
+            result = scan_worker.scan(file.file.read())
             if late:  # the scanner's own process looks the study up by itself
                 for finding in result["findings"]:
                     finding["track_record"] = track_record(finding["id"])
