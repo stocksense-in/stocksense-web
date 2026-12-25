@@ -49,6 +49,7 @@ Jobs
     crash-replay       past market falls, step by step, to live through → data/crash_replay.json  (weekly)
     bad-case           how badly can a plan go? prints the study's tables, from past SIPs in mixes (by hand)
     track-record       would the score have helped? rebuilds it on past dates, prints the study's tables (by hand; ~5 min)
+    spot-export        real companies' figures on a past day, for "Could you have seen it coming?" → frontend/lib/data (by hand; ~3 min)
     insider-record     did shares do better after promoters and directors bought? prints the study's tables (by hand; ~1 min)
     alerts         what happened to companies on a day: big moves, volume, results, orders, stakes, pledges
     ingest-results quarterly P&L history since 2005 from NSE filings (default: 20 largest companies)
@@ -202,6 +203,8 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("ipo-record", help="how past IPOs did on the first day and after, for the API")
     jobs.add_parser("crash-replay", help="past market falls, step by step, for the API")
     jobs.add_parser("bad-case", help="how badly can a plan go? prints the tables of the study (reads the lake only)")
+    p = jobs.add_parser("spot-export", help="real companies' figures on a past day, for /spot-the-trouble (reads the lake only)")
+    p.add_argument("--departed", metavar="DIR", required=True, help="results fetched for companies that have left the exchange")
     p = jobs.add_parser("track-record", help="would the score have helped? prints the tables of the study (reads the lake only)")
     p.add_argument("--departed", metavar="DIR", help="also results fetched for companies that have left the exchange")
     jobs.add_parser("insider-record", help="did shares do better after insiders bought? prints the tables of the study (reads the lake only)")
@@ -609,6 +612,16 @@ def main() -> None:
         from .lake import Lake
 
         print(bad_case.run(Lake.from_settings()))
+        return
+
+    if args.job == "spot-export":
+        from pathlib import Path
+
+        from . import spot_trouble
+        from .lake import Lake
+
+        doc = spot_trouble.write(Lake.from_settings(), Path(args.departed))
+        print(f"{len(doc['rounds'])} rounds, drawn from {doc['drawn_from']}; {doc['rates']['all']} -> {spot_trouble.OUTPUT}")
         return
 
     if args.job == "track-record":

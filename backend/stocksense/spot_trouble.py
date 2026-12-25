@@ -38,6 +38,11 @@ Changed after the first run, before any round was drawn: the filings behind the 
 companies whose case was somebody else's or was undone at once no longer count, three the exchange removed now do
 (spot_endings.py); and the second look dropped 2018 and 2019, where the interest was missing. No rule about signs changed.
 
+Changed after the draw: a round's signs are now read from its own twelve quarters, and those must put the company in the
+group it was drawn for. The study reads eight quarters, and where the whole group had filed only those eight, the round falls
+back on the company alone: 6 of 438 candidates then showed other signs than the study had counted, Orbit Corporation among
+the 13. The same 13 companies stay, and the counts of the study are untouched.
+
 Rounds     four groups, so that no lesson is flattered:
   seen       three signs or more, and trouble within five years                                          4 rounds
   unseen     no sign at all, and trouble within five years                                               3 rounds
@@ -47,7 +52,11 @@ Within a group the companies are put in the order of a fixed hash of symbol and 
 the top; a company is used once. A round also needs twelve quarters, none of them corrected or with an extraordinary item
 (so that the table adds up), sales of ₹100 crore a year and ₹1 crore traded on the middle day, so that it was a company
 people met. One whose ending can't be sourced is passed over, and spot_endings.py says which and why. If a group has too
-few, it gets fewer rounds; it isn't filled from elsewhere. The page gives the rounds in the same hash's order, mixed.
+few, it gets fewer rounds; it isn't filled from elsewhere. The page gives the rounds in the order of the same hash read
+backwards, so that the groups come mixed.
+
+Prices: decision 47 asks that prices shown for learning be 30 days old. These are exempt from its switch because they can
+never be newer: they stop five years after the days above, on 30 June 2020 at the latest. No later price is written.
 """
 
 from __future__ import annotations
@@ -63,9 +72,12 @@ import pandas as pd
 
 from . import exceptional, filing_faults, insolvency
 from . import track_record as tr
-from .spot_endings import CASES, REMOVED
+from .config import REPO_DIR
+from .files import write_atomic
+from .spot_endings import CASES, ENDINGS, PASSED_OVER, REMOVED
 from .lake import Lake
 
+OUTPUT = REPO_DIR / "frontend" / "lib" / "data" / "spotTheTrouble.json"
 DAYS = tuple(pd.Timestamp(d) for d in ("2013-06-30", "2014-06-30", "2015-06-30"))
 LATER = tuple(pd.Timestamp(d) for d in ("2020-06-30", "2021-06-30"))  # a second look, without pledges
 FIVE = 5
@@ -329,6 +341,11 @@ def round_rows(results: pd.DataFrame, symbol: str, day: pd.Timestamp) -> pd.Data
     return r if sound.all() and r["exceptional_items"].iloc[-8:].notna().all() and r["pledged"].iloc[-1:].notna().all() else None
 
 
+def table_signs(rows: pd.DataFrame) -> list[str]:
+    """The signs in the figures a round shows, which may be on another basis than the eight quarters of the study."""
+    return signs(twelve_months(rows.iloc[-4:]), twelve_months(rows.iloc[-8:-4]), float(rows["pledged"].iloc[-1]))
+
+
 def candidates(followed: pd.DataFrame, p: tr.Prices) -> pd.DataFrame:
     """Company-days that fit a group and are large enough, in the order of the draw."""
     f = followed[(followed["read"] == "yes") & ~followed["before"]].copy()
@@ -348,9 +365,91 @@ def choose(cands: pd.DataFrame, results: pd.DataFrame, passed_over: set[str] = f
         for r in cands[cands["group"] == group].itertuples():
             if have == wanted:
                 break
-            if r.symbol in used or r.symbol in passed_over or round_rows(results, r.symbol, r.date) is None:
+            if r.symbol in used or r.symbol in passed_over:
+                continue
+            rows = round_rows(results, r.symbol, r.date)
+            if rows is None or group_of(r._replace(count=len(table_signs(rows)))) != group:
                 continue
             picked.append(r.Index)
             used.add(r.symbol)
             have += 1
-    return cands.loc[picked].sort_values("draw")
+    return cands.loc[picked].sort_values("draw", key=lambda d: d.str[::-1])
+
+
+# ── the file the page reads ─────────────────────────────────────────────────
+
+AMOUNT = 10_000
+CHART_EVERY = 63   # trading days between points of the chart, about a quarter
+
+
+def _day(d) -> str:
+    return pd.Timestamp(d).date().isoformat()
+
+
+def _crore(v) -> float | None:
+    return None if v is None or pd.isna(v) else round(float(v), 1)
+
+
+def table(rows: pd.DataFrame) -> dict:
+    """What the reader sees: three years and eight quarters, in ₹ crore, exactly as filed."""
+    years = []
+    for i in range(0, len(rows), 4):
+        part = rows.iloc[i:i + 4]
+        year = {k: _crore(v) for k, v in twelve_months(part).items()}
+        if part["exceptional_items"].isna().any():
+            year["one_off"] = None  # not given for every quarter: said as such, never as none
+        years.append({"to": _day(part["period_end"].iloc[-1]), **year, "pledged": _crore(part["pledged"].iloc[-1])})
+    quarters = [{"to": _day(q.period_end), "sales": _crore(q.revenue), "net": _crore(q.net_profit)} for q in rows.iloc[-QUARTERS:].itertuples()]
+    return {"basis": "group" if bool(rows["consolidated"].iloc[0]) else "company", "filed": _day(rows["filed"].iloc[-1]), "years": years, "quarters": quarters}
+
+
+def years_after(results: pd.DataFrame, symbol: str, group: bool, day: pd.Timestamp, years: int = FIVE) -> list[dict]:
+    """Sales and profit of the Marches that followed, on the same basis, where all four quarters were filed. For the reveal only."""
+    rows = results[(results["symbol"] == symbol) & (results["consolidated"] == group)]
+    out = []
+    for k in range(1, years + 1):
+        ends = pd.date_range(end=day - pd.offsets.MonthEnd(3) + pd.DateOffset(years=k), periods=4, freq="QE")
+        part = rows[rows["period_end"].isin(ends)]
+        if len(part) == 4 and part[["revenue", "net_profit"]].notna().all(axis=None):
+            out.append({"to": _day(ends[-1]), "sales": _crore(part["revenue"].sum()), "net": _crore(part["net_profit"].sum())})
+    return out
+
+
+def money(p: tr.Prices, symbol: str, day: pd.Timestamp, broke: set[str], years: int = FIVE) -> dict:
+    """What AMOUNT became, in the share and in the NIFTY 500, both with dividends put back in; never past `years`."""
+    line = tr.path(p, [symbol], day, years, broke)[symbol]
+    index = p.index.reindex(p.total.index).ffill().loc[line.index[0]:line.index[-1]]
+    index = index / index.iloc[0]
+    at = sorted({*range(0, len(line), CHART_EVERY), len(line) - 1})
+    return {"from": _day(line.index[0]), "to": _day(line.index[-1]), "share": round(float(line.iloc[-1]) * AMOUNT), "index": round(float(index.iloc[-1]) * AMOUNT),
+            "path": [[_day(line.index[i]), round(float(line.iloc[i]) * AMOUNT), round(float(index.iloc[i]) * AMOUNT)] for i in at]}
+
+
+def build(results: pd.DataFrame, p: tr.Prices, opened: dict, endings: dict | None = None, days: tuple = DAYS, later: tuple = LATER) -> dict:
+    endings = ENDINGS if endings is None else endings
+    seen = pd.concat([observe(results, tr.tradable(p, d), d) for d in (*days, *later)], ignore_index=True)
+    followed = follow(seen, p, opened)
+    first, second = followed[followed["date"].isin(days)], followed[followed["date"].isin(later)]
+    chosen = choose(candidates(first, p), results, set(PASSED_OVER))
+    missing = [s for s in chosen["symbol"] if s not in endings]
+    if missing:
+        raise RuntimeError(f"no sourced ending for {', '.join(missing)}: add it to spot_endings.py, or pass the company over there and say why")
+    broke, last, rounds = set(opened) | set(REMOVED), p.total.index[-1], []
+    for i, r in enumerate(chosen.itertuples(), 1):
+        rows, end = round_rows(results, r.symbol, r.date), endings[r.symbol]
+        listed = p.last_day[r.symbol] >= last - pd.Timedelta(days=30)
+        rounds.append({
+            "id": f"c{i}", "date": _day(r.date), "does": end["does"], **table(rows), "signs": table_signs(rows),
+            "reveal": {"group": r.group, "name": end["name"], "then": end["then"], "symbol": r.symbol if listed else None, "events": end["events"], "after": end["after"],
+                       "money": money(p, r.symbol, r.date, broke), "years_after": years_after(results, r.symbol, bool(rows["consolidated"].iloc[0]), r.date)},
+        })
+    drawn = candidates(first, p)["group"].value_counts()
+    return {"as_of": _day(last), "years": FIVE, "amount": AMOUNT, "days": [_day(d) for d in days], "later_days": [_day(d) for d in later],
+            "drawn_from": {g: int(drawn.get(g, 0)) for g in GROUPS}, "rates": rates(first), "later": rates(second, SIGNS[:-1]), "rounds": rounds}
+
+
+def write(lake: Lake, departed: Path, output: Path = OUTPUT) -> dict:
+    doc = build(load_results(lake, departed, DAYS + LATER), tr.load_prices(lake), cases(lake))
+    output.parent.mkdir(parents=True, exist_ok=True)
+    write_atomic(output, json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
+    return doc

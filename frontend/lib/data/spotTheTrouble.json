@@ -1,0 +1,3561 @@
+{
+ "as_of": "2026-12-24",
+ "years": 5,
+ "amount": 10000,
+ "days": [
+  "2013-06-30",
+  "2014-06-30",
+  "2015-06-30"
+ ],
+ "later_days": [
+  "2020-06-30",
+  "2021-06-30"
+ ],
+ "drawn_from": {
+  "seen": 19,
+  "unseen": 12,
+  "survived": 17,
+  "ordinary": 629
+ },
+ "rates": {
+  "all": {
+   "times": 1645,
+   "companies": 784,
+   "trouble": 120,
+   "lost": 251,
+   "doubled": 510,
+   "middle": 1.221
+  },
+  "signs": [
+   {
+    "id": "loss",
+    "with": {
+     "times": 237,
+     "companies": 166,
+     "trouble": 43,
+     "lost": 60,
+     "doubled": 50,
+     "middle": 0.701
+    },
+    "without": {
+     "times": 1408,
+     "companies": 713,
+     "trouble": 77,
+     "lost": 191,
+     "doubled": 460,
+     "middle": 1.306
+    },
+    "low": 0.0688,
+    "high": 0.1868,
+    "goes_with_trouble": true
+   },
+   {
+    "id": "interest",
+    "with": {
+     "times": 392,
+     "companies": 232,
+     "trouble": 73,
+     "lost": 118,
+     "doubled": 73,
+     "middle": 0.62
+    },
+    "without": {
+     "times": 1253,
+     "companies": 639,
+     "trouble": 47,
+     "lost": 133,
+     "doubled": 437,
+     "middle": 1.405
+    },
+    "low": 0.0972,
+    "high": 0.2014,
+    "goes_with_trouble": true
+   },
+   {
+    "id": "cash",
+    "with": {
+     "times": 131,
+     "companies": 92,
+     "trouble": 35,
+     "lost": 46,
+     "doubled": 19,
+     "middle": 0.448
+    },
+    "without": {
+     "times": 1514,
+     "companies": 743,
+     "trouble": 85,
+     "lost": 205,
+     "doubled": 491,
+     "middle": 1.292
+    },
+    "low": 0.1231,
+    "high": 0.3061,
+    "goes_with_trouble": true
+   },
+   {
+    "id": "sales",
+    "with": {
+     "times": 206,
+     "companies": 164,
+     "trouble": 37,
+     "lost": 52,
+     "doubled": 43,
+     "middle": 0.81
+    },
+    "without": {
+     "times": 1439,
+     "companies": 732,
+     "trouble": 83,
+     "lost": 199,
+     "doubled": 467,
+     "middle": 1.275
+    },
+    "low": 0.0603,
+    "high": 0.1869,
+    "goes_with_trouble": true
+   },
+   {
+    "id": "oneoff",
+    "with": {
+     "times": 211,
+     "companies": 159,
+     "trouble": 17,
+     "lost": 46,
+     "doubled": 53,
+     "middle": 1.093
+    },
+    "without": {
+     "times": 1434,
+     "companies": 729,
+     "trouble": 103,
+     "lost": 205,
+     "doubled": 457,
+     "middle": 1.235
+    },
+    "low": -0.0352,
+    "high": 0.0579,
+    "goes_with_trouble": false
+   },
+   {
+    "id": "pledge",
+    "with": {
+     "times": 179,
+     "companies": 111,
+     "trouble": 49,
+     "lost": 80,
+     "doubled": 16,
+     "middle": 0.339
+    },
+    "without": {
+     "times": 1466,
+     "companies": 718,
+     "trouble": 71,
+     "lost": 171,
+     "doubled": 494,
+     "middle": 1.348
+    },
+    "low": 0.1425,
+    "high": 0.3157,
+    "goes_with_trouble": true
+   }
+  ],
+  "counts": [
+   {
+    "signs": 0,
+    "times": 1001,
+    "companies": 536,
+    "trouble": 28,
+    "lost": 85,
+    "doubled": 368,
+    "middle": 1.47
+   },
+   {
+    "signs": 1,
+    "times": 260,
+    "companies": 219,
+    "trouble": 28,
+    "lost": 61,
+    "doubled": 70,
+    "middle": 1.112
+   },
+   {
+    "signs": 2,
+    "times": 172,
+    "companies": 139,
+    "trouble": 14,
+    "lost": 29,
+    "doubled": 42,
+    "middle": 1.045
+   },
+   {
+    "signs": 3,
+    "times": 212,
+    "companies": 148,
+    "trouble": 50,
+    "lost": 76,
+    "doubled": 30,
+    "middle": 0.455
+   }
+  ],
+  "no_march_result": {
+   "times": 149,
+   "companies": 139,
+   "trouble": 25,
+   "lost": 38,
+   "doubled": 40,
+   "middle": 1.03
+  }
+ },
+ "later": {
+  "all": {
+   "times": 1488,
+   "companies": 931,
+   "trouble": 16,
+   "lost": 23,
+   "doubled": 822,
+   "middle": 2.293
+  },
+  "signs": [
+   {
+    "id": "loss",
+    "with": {
+     "times": 199,
+     "companies": 182,
+     "trouble": 13,
+     "lost": 15,
+     "doubled": 101,
+     "middle": 2.049
+    },
+    "without": {
+     "times": 1289,
+     "companies": 816,
+     "trouble": 3,
+     "lost": 8,
+     "doubled": 721,
+     "middle": 2.331
+    },
+    "low": 0.0291,
+    "high": 0.103,
+    "goes_with_trouble": true
+   },
+   {
+    "id": "interest",
+    "with": {
+     "times": 252,
+     "companies": 219,
+     "trouble": 15,
+     "lost": 17,
+     "doubled": 141,
+     "middle": 2.339
+    },
+    "without": {
+     "times": 1236,
+     "companies": 773,
+     "trouble": 1,
+     "lost": 6,
+     "doubled": 681,
+     "middle": 2.289
+    },
+    "low": 0.03,
+    "high": 0.092,
+    "goes_with_trouble": true
+   },
+   {
+    "id": "cash",
+    "with": {
+     "times": 99,
+     "companies": 87,
+     "trouble": 10,
+     "lost": 11,
+     "doubled": 45,
+     "middle": 1.68
+    },
+    "without": {
+     "times": 1389,
+     "companies": 871,
+     "trouble": 6,
+     "lost": 12,
+     "doubled": 777,
+     "middle": 2.323
+    },
+    "low": 0.0373,
+    "high": 0.1657,
+    "goes_with_trouble": true
+   },
+   {
+    "id": "sales",
+    "with": {
+     "times": 401,
+     "companies": 360,
+     "trouble": 13,
+     "lost": 15,
+     "doubled": 229,
+     "middle": 2.424
+    },
+    "without": {
+     "times": 1087,
+     "companies": 746,
+     "trouble": 3,
+     "lost": 8,
+     "doubled": 593,
+     "middle": 2.225
+    },
+    "low": 0.0121,
+    "high": 0.0501,
+    "goes_with_trouble": true
+   },
+   {
+    "id": "oneoff",
+    "with": {
+     "times": 196,
+     "companies": 171,
+     "trouble": 1,
+     "lost": 2,
+     "doubled": 115,
+     "middle": 2.701
+    },
+    "without": {
+     "times": 1292,
+     "companies": 836,
+     "trouble": 15,
+     "lost": 21,
+     "doubled": 707,
+     "middle": 2.227
+    },
+    "low": -0.0168,
+    "high": 0.0065,
+    "goes_with_trouble": false
+   }
+  ],
+  "counts": [
+   {
+    "signs": 0,
+    "times": 890,
+    "companies": 614,
+    "trouble": 1,
+    "lost": 5,
+    "doubled": 472,
+    "middle": 2.161
+   },
+   {
+    "signs": 1,
+    "times": 293,
+    "companies": 267,
+    "trouble": 1,
+    "lost": 1,
+    "doubled": 186,
+    "middle": 2.929
+   },
+   {
+    "signs": 2,
+    "times": 134,
+    "companies": 125,
+    "trouble": 1,
+    "lost": 3,
+    "doubled": 78,
+    "middle": 2.815
+   },
+   {
+    "signs": 3,
+    "times": 171,
+    "companies": 154,
+    "trouble": 13,
+    "lost": 14,
+    "doubled": 86,
+    "middle": 2.049
+   }
+  ],
+  "no_march_result": {
+   "times": 231,
+   "companies": 204,
+   "trouble": 24,
+   "lost": 27,
+   "doubled": 129,
+   "middle": 2.495
+  }
+ },
+ "rounds": [
+  {
+   "id": "c1",
+   "date": "2015-06-30",
+   "does": "Builds large equipment, for the government and for private customers",
+   "basis": "company",
+   "filed": "2015-06-26",
+   "years": [
+    {
+     "to": "2013-03-31",
+     "sales": 2516.2,
+     "other": 28.5,
+     "one_off": 0.0,
+     "interest": 397.5,
+     "depreciation": 122.7,
+     "before_tax": 41.4,
+     "net": 28.7,
+     "pledged": 97.0
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 2267.2,
+     "other": 40.1,
+     "one_off": 0.0,
+     "interest": 413.7,
+     "depreciation": 161.7,
+     "before_tax": 27.9,
+     "net": 8.4,
+     "pledged": 99.7
+    },
+    {
+     "to": "2015-03-31",
+     "sales": 824.0,
+     "other": 31.1,
+     "one_off": 0.0,
+     "interest": 452.7,
+     "depreciation": 131.3,
+     "before_tax": -460.1,
+     "net": -369.0,
+     "pledged": 99.6
+    }
+   ],
+   "quarters": [
+    {
+     "to": "2013-06-30",
+     "sales": 699.3,
+     "net": 7.3
+    },
+    {
+     "to": "2013-09-30",
+     "sales": 804.8,
+     "net": 4.5
+    },
+    {
+     "to": "2013-12-31",
+     "sales": 314.0,
+     "net": -4.8
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 449.1,
+     "net": 1.3
+    },
+    {
+     "to": "2014-06-30",
+     "sales": 315.5,
+     "net": 5.6
+    },
+    {
+     "to": "2014-09-30",
+     "sales": 208.2,
+     "net": -68.3
+    },
+    {
+     "to": "2014-12-31",
+     "sales": 251.0,
+     "net": -70.2
+    },
+    {
+     "to": "2015-03-31",
+     "sales": 49.4,
+     "net": -236.0
+    }
+   ],
+   "signs": [
+    "loss",
+    "interest",
+    "cash",
+    "sales",
+    "pledge"
+   ],
+   "reveal": {
+    "group": "seen",
+    "name": "Reliance Naval and Engineering",
+    "then": "Pipavav Defence and Offshore Engineering",
+    "symbol": null,
+    "events": [
+     {
+      "date": "2015-04-01",
+      "text": "The company told the exchange that its lenders had agreed to restructure its debt. A reader on the day could have known this too.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/pipavav_04012015104701_2.zip"
+     },
+     {
+      "date": "2020-01-17",
+      "text": "The company told the exchange that the tribunal had admitted a bank’s claim of ₹1,159 crore: its insolvency case had begun.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/RNAVAL_17012020215158_Letter_to_SE_NCLT_247.pdf"
+     },
+     {
+      "date": "2022-12-29",
+      "text": "It filed the tribunal’s order approving a rescue plan by a new owner.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/RNAVAL_29122022111623_Orderregardingapprovalofresolutionplansw.pdf"
+     },
+     {
+      "date": "2023-07-11",
+      "text": "NSE said trading would stop on 14 July 2023, because the tribunal’s order reduced the share capital.",
+      "source": "NSE notice to members",
+      "url": null
+     }
+    ],
+    "after": "Five of the six signs showed, and it still took more than four years to reach the tribunal. Figures can show strain. They don’t show when it ends.",
+    "money": {
+     "from": "2015-07-01",
+     "to": "2020-07-01",
+     "share": 450,
+     "index": 13024,
+     "path": [
+      [
+       "2015-07-01",
+       10000,
+       10000
+      ],
+      [
+       "2015-09-30",
+       9800,
+       9564
+      ],
+      [
+       "2016-01-04",
+       14892,
+       9575
+      ],
+      [
+       "2016-04-06",
+       11075,
+       9245
+      ],
+      [
+       "2016-07-08",
+       10933,
+       10238
+      ],
+      [
+       "2016-10-10",
+       10225,
+       10989
+      ],
+      [
+       "2017-01-10",
+       9742,
+       10439
+      ],
+      [
+       "2017-04-13",
+       10750,
+       11810
+      ],
+      [
+       "2017-07-14",
+       10100,
+       12719
+      ],
+      [
+       "2017-10-16",
+       8583,
+       13258
+      ],
+      [
+       "2018-01-15",
+       9208,
+       14346
+      ],
+      [
+       "2018-04-19",
+       4817,
+       13873
+      ],
+      [
+       "2018-07-18",
+       1983,
+       13781
+      ],
+      [
+       "2018-10-23",
+       1867,
+       12658
+      ],
+      [
+       "2019-01-23",
+       2108,
+       13560
+      ],
+      [
+       "2019-04-26",
+       1458,
+       14530
+      ],
+      [
+       "2019-07-29",
+       442,
+       13699
+      ],
+      [
+       "2019-11-04",
+       625,
+       14684
+      ],
+      [
+       "2020-02-01",
+       342,
+       14538
+      ],
+      [
+       "2020-05-08",
+       167,
+       11472
+      ],
+      [
+       "2020-07-01",
+       450,
+       13024
+      ]
+     ]
+    },
+    "years_after": [
+     {
+      "to": "2016-03-31",
+      "sales": 305.2,
+      "net": -528.9
+     },
+     {
+      "to": "2017-03-31",
+      "sales": 515.8,
+      "net": -523.4
+     },
+     {
+      "to": "2018-03-31",
+      "sales": 335.2,
+      "net": -956.1
+     },
+     {
+      "to": "2019-03-31",
+      "sales": 180.0,
+      "net": -10481.0
+     },
+     {
+      "to": "2020-03-31",
+      "sales": 75.5,
+      "net": -1621.3
+     }
+    ]
+   }
+  },
+  {
+   "id": "c2",
+   "date": "2015-06-30",
+   "does": "Builds and runs large public works",
+   "basis": "group",
+   "filed": "2015-06-05",
+   "years": [
+    {
+     "to": "2013-03-31",
+     "sales": 9832.8,
+     "other": 332.4,
+     "one_off": 777.3,
+     "interest": 2099.0,
+     "depreciation": 1039.8,
+     "before_tax": 392.9,
+     "net": 88.1,
+     "pledged": 36.8
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 10567.0,
+     "other": 386.2,
+     "one_off": 1820.2,
+     "interest": 2971.9,
+     "depreciation": 1455.0,
+     "before_tax": 274.7,
+     "net": 10.0,
+     "pledged": 64.0
+    },
+    {
+     "to": "2015-03-31",
+     "sales": 10935.2,
+     "other": 332.4,
+     "one_off": -304.1,
+     "interest": 3571.9,
+     "depreciation": 1812.5,
+     "before_tax": -2806.4,
+     "net": -2733.3,
+     "pledged": 88.5
+    }
+   ],
+   "quarters": [
+    {
+     "to": "2013-06-30",
+     "sales": 2614.7,
+     "net": -326.0
+    },
+    {
+     "to": "2013-09-30",
+     "sales": 2397.2,
+     "net": -393.1
+    },
+    {
+     "to": "2013-12-31",
+     "sales": 2625.0,
+     "net": -441.1
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 2930.0,
+     "net": 1170.2
+    },
+    {
+     "to": "2014-06-30",
+     "sales": 2699.4,
+     "net": -593.2
+    },
+    {
+     "to": "2014-09-30",
+     "sales": 2636.0,
+     "net": -609.9
+    },
+    {
+     "to": "2014-12-31",
+     "sales": 2727.8,
+     "net": -638.3
+    },
+    {
+     "to": "2015-03-31",
+     "sales": 2872.0,
+     "net": -891.9
+    }
+   ],
+   "signs": [
+    "loss",
+    "interest",
+    "cash",
+    "pledge"
+   ],
+   "reveal": {
+    "group": "survived",
+    "name": "GMR Airports",
+    "then": "GMR Infrastructure",
+    "symbol": "GMRAIRPORT",
+    "events": [
+     {
+      "date": "2016-05-13",
+      "text": "It announced that lenders to one of its power companies would turn part of their loans into shares.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/GIPressReleaseGILannouncesSDRofGMRRajahmundryEnergyLtd3052016_13052016191455_222.zip"
+     },
+     {
+      "date": "2020-02-20",
+      "text": "It announced a partnership with Groupe ADP, a French airport company, for its airports business.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/GMRINFRA_20022020221247_GMRPressReleasestrategicpaternership20022020.pdf"
+     },
+     {
+      "date": "2020-07-07",
+      "text": "It announced that the deal with Groupe ADP was complete.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/GMRINFRA_07072020214708_GILPressRelease.pdf"
+     }
+    ],
+    "after": "It showed four of the six signs and came through: lenders to a power company took shares for loans, and a new partner put money into its airports. Neither was in the table you read, so nobody could have counted on them.",
+    "money": {
+     "from": "2015-07-01",
+     "to": "2020-07-01",
+     "share": 13980,
+     "index": 13024,
+     "path": [
+      [
+       "2015-07-01",
+       10000,
+       10000
+      ],
+      [
+       "2015-09-30",
+       9218,
+       9564
+      ],
+      [
+       "2016-01-04",
+       10850,
+       9575
+      ],
+      [
+       "2016-04-06",
+       7789,
+       9245
+      ],
+      [
+       "2016-07-08",
+       9150,
+       10238
+      ],
+      [
+       "2016-10-10",
+       8741,
+       10989
+      ],
+      [
+       "2017-01-10",
+       8605,
+       10439
+      ],
+      [
+       "2017-04-13",
+       10612,
+       11810
+      ],
+      [
+       "2017-07-14",
+       12245,
+       12719
+      ],
+      [
+       "2017-10-16",
+       10918,
+       13258
+      ],
+      [
+       "2018-01-15",
+       15034,
+       14346
+      ],
+      [
+       "2018-04-19",
+       13571,
+       13873
+      ],
+      [
+       "2018-07-18",
+       12245,
+       13781
+      ],
+      [
+       "2018-10-23",
+       10884,
+       12658
+      ],
+      [
+       "2019-01-23",
+       10986,
+       13560
+      ],
+      [
+       "2019-04-26",
+       11531,
+       14530
+      ],
+      [
+       "2019-07-29",
+       9966,
+       13699
+      ],
+      [
+       "2019-11-04",
+       14184,
+       14684
+      ],
+      [
+       "2020-02-01",
+       14490,
+       14538
+      ],
+      [
+       "2020-05-08",
+       12007,
+       11472
+      ],
+      [
+       "2020-07-01",
+       13980,
+       13024
+      ]
+     ]
+    },
+    "years_after": [
+     {
+      "to": "2016-03-31",
+      "sales": 13248.2,
+      "net": -2161.0
+     },
+     {
+      "to": "2019-03-31",
+      "sales": 7498.1,
+      "net": -3486.1
+     },
+     {
+      "to": "2020-03-31",
+      "sales": 8555.5,
+      "net": -2202.2
+     }
+    ]
+   }
+  },
+  {
+   "id": "c3",
+   "date": "2013-06-30",
+   "does": "Builds roads, buildings and waterworks for others",
+   "basis": "group",
+   "filed": "2013-05-31",
+   "years": [
+    {
+     "to": "2011-03-31",
+     "sales": 6121.5,
+     "other": 22.2,
+     "one_off": 0.0,
+     "interest": 276.4,
+     "depreciation": 136.0,
+     "before_tax": 324.8,
+     "net": 222.2,
+     "pledged": 25.3
+    },
+    {
+     "to": "2012-03-31",
+     "sales": 6658.3,
+     "other": 30.8,
+     "one_off": 0.0,
+     "interest": 574.1,
+     "depreciation": 264.5,
+     "before_tax": 89.9,
+     "net": 54.9,
+     "pledged": 50.5
+    },
+    {
+     "to": "2013-03-31",
+     "sales": 6898.3,
+     "other": 91.0,
+     "one_off": 0.0,
+     "interest": 595.1,
+     "depreciation": 228.4,
+     "before_tax": 90.1,
+     "net": 52.7,
+     "pledged": 60.1
+    }
+   ],
+   "quarters": [
+    {
+     "to": "2011-06-30",
+     "sales": 1599.3,
+     "net": 31.3
+    },
+    {
+     "to": "2011-09-30",
+     "sales": 1472.2,
+     "net": 29.4
+    },
+    {
+     "to": "2011-12-31",
+     "sales": 1532.8,
+     "net": -10.3
+    },
+    {
+     "to": "2012-03-31",
+     "sales": 2054.1,
+     "net": 4.6
+    },
+    {
+     "to": "2012-06-30",
+     "sales": 1792.5,
+     "net": 20.3
+    },
+    {
+     "to": "2012-09-30",
+     "sales": 1616.0,
+     "net": 7.6
+    },
+    {
+     "to": "2012-12-31",
+     "sales": 1521.5,
+     "net": 12.4
+    },
+    {
+     "to": "2013-03-31",
+     "sales": 1968.3,
+     "net": 12.3
+    }
+   ],
+   "signs": [
+    "interest",
+    "oneoff",
+    "pledge"
+   ],
+   "reveal": {
+    "group": "survived",
+    "name": "NCC",
+    "then": null,
+    "symbol": "NCC",
+    "events": [
+     {
+      "date": "2014-09-18",
+      "text": "Its shares went ex-rights: owners could buy 7 new shares for every 6 they held, at ₹20 each. That brought in new money from its own shareholders.",
+      "source": "NSE’s list of corporate actions",
+      "url": null
+     }
+    ],
+    "after": "Interest was taking nearly all it earned and most of its promoters’ shares were pledged. New money from shareholders came a year later. Someone who stayed away read the figures correctly, and missed a large gain.",
+    "money": {
+     "from": "2013-07-01",
+     "to": "2018-06-29",
+     "share": 59315,
+     "index": 21327,
+     "path": [
+      [
+       "2013-07-01",
+       10000,
+       10000
+      ],
+      [
+       "2013-10-01",
+       6726,
+       9711
+      ],
+      [
+       "2014-01-02",
+       11655,
+       10687
+      ],
+      [
+       "2014-04-02",
+       13453,
+       11664
+      ],
+      [
+       "2014-07-07",
+       28480,
+       14033
+      ],
+      [
+       "2014-10-10",
+       26746,
+       14096
+      ],
+      [
+       "2015-01-14",
+       45993,
+       15162
+      ],
+      [
+       "2015-04-20",
+       58834,
+       15590
+      ],
+      [
+       "2015-07-17",
+       49879,
+       16069
+      ],
+      [
+       "2015-10-19",
+       50369,
+       15580
+      ],
+      [
+       "2016-01-20",
+       39081,
+       13843
+      ],
+      [
+       "2016-04-27",
+       50034,
+       15187
+      ],
+      [
+       "2016-07-26",
+       49423,
+       16572
+      ],
+      [
+       "2016-10-28",
+       57485,
+       17136
+      ],
+      [
+       "2017-01-27",
+       51675,
+       17102
+      ],
+      [
+       "2017-05-03",
+       60313,
+       18930
+      ],
+      [
+       "2017-08-01",
+       54657,
+       20330
+      ],
+      [
+       "2017-11-02",
+       67775,
+       21361
+      ],
+      [
+       "2018-02-01",
+       77131,
+       22452
+      ],
+      [
+       "2018-05-08",
+       81608,
+       21890
+      ],
+      [
+       "2018-06-29",
+       59315,
+       21327
+      ]
+     ]
+    },
+    "years_after": [
+     {
+      "to": "2014-03-31",
+      "sales": 7448.1,
+      "net": 2.5
+     },
+     {
+      "to": "2015-03-31",
+      "sales": 9497.1,
+      "net": 53.9
+     },
+     {
+      "to": "2016-03-31",
+      "sales": 9532.0,
+      "net": 110.6
+     }
+    ]
+   }
+  },
+  {
+   "id": "c4",
+   "date": "2015-06-30",
+   "does": "Makes steel pipes",
+   "basis": "group",
+   "filed": "2015-05-05",
+   "years": [
+    {
+     "to": "2013-03-31",
+     "sales": 10778.6,
+     "other": 402.5,
+     "one_off": -109.1,
+     "interest": 493.1,
+     "depreciation": 476.1,
+     "before_tax": -49.4,
+     "net": -70.3,
+     "pledged": 38.2
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 8432.1,
+     "other": 216.0,
+     "one_off": 0.0,
+     "interest": 394.7,
+     "depreciation": 468.9,
+     "before_tax": -23.8,
+     "net": -73.1,
+     "pledged": 0.0
+    },
+    {
+     "to": "2015-03-31",
+     "sales": 8125.6,
+     "other": 110.2,
+     "one_off": 0.0,
+     "interest": 283.0,
+     "depreciation": 436.5,
+     "before_tax": 231.3,
+     "net": 72.4,
+     "pledged": 0.0
+    }
+   ],
+   "quarters": [
+    {
+     "to": "2013-06-30",
+     "sales": 2675.7,
+     "net": -59.4
+    },
+    {
+     "to": "2013-09-30",
+     "sales": 2479.9,
+     "net": -33.8
+    },
+    {
+     "to": "2013-12-31",
+     "sales": 1742.0,
+     "net": 7.5
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 1534.5,
+     "net": 12.6
+    },
+    {
+     "to": "2014-06-30",
+     "sales": 1426.1,
+     "net": -97.5
+    },
+    {
+     "to": "2014-09-30",
+     "sales": 2298.5,
+     "net": 5.2
+    },
+    {
+     "to": "2014-12-31",
+     "sales": 2138.8,
+     "net": 17.5
+    },
+    {
+     "to": "2015-03-31",
+     "sales": 2262.3,
+     "net": 147.1
+    }
+   ],
+   "signs": [],
+   "reveal": {
+    "group": "ordinary",
+    "name": "Welspun Corp",
+    "then": null,
+    "symbol": "WELCORP",
+    "events": [
+     {
+      "date": "2019-05-27",
+      "text": "It issued shares to complete the merger of Welspun Pipes into it.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/WELCORP_27052019192643_ALLOTMENTOFSHARES_559.pdf"
+     }
+    ],
+    "after": "No sign showed, and the company had no official trouble. Its shares were still worth less after five years than at the start. A sound company and a good investment aren’t the same thing.",
+    "money": {
+     "from": "2015-07-01",
+     "to": "2020-07-01",
+     "share": 7698,
+     "index": 13024,
+     "path": [
+      [
+       "2015-07-01",
+       10000,
+       10000
+      ],
+      [
+       "2015-09-30",
+       10342,
+       9564
+      ],
+      [
+       "2016-01-04",
+       9896,
+       9575
+      ],
+      [
+       "2016-04-06",
+       9077,
+       9245
+      ],
+      [
+       "2016-07-08",
+       7463,
+       10238
+      ],
+      [
+       "2016-10-10",
+       6584,
+       10989
+      ],
+      [
+       "2017-01-10",
+       7354,
+       10439
+      ],
+      [
+       "2017-04-13",
+       7472,
+       11810
+      ],
+      [
+       "2017-07-14",
+       9774,
+       12719
+      ],
+      [
+       "2017-10-16",
+       12315,
+       13258
+      ],
+      [
+       "2018-01-15",
+       16920,
+       14346
+      ],
+      [
+       "2018-04-19",
+       13878,
+       13873
+      ],
+      [
+       "2018-07-18",
+       9713,
+       13781
+      ],
+      [
+       "2018-10-23",
+       11305,
+       12658
+      ],
+      [
+       "2019-01-23",
+       10504,
+       13560
+      ],
+      [
+       "2019-04-26",
+       12110,
+       14530
+      ],
+      [
+       "2019-07-29",
+       10283,
+       13699
+      ],
+      [
+       "2019-11-04",
+       13064,
+       14684
+      ],
+      [
+       "2020-02-01",
+       15285,
+       14538
+      ],
+      [
+       "2020-05-08",
+       6030,
+       11472
+      ],
+      [
+       "2020-07-01",
+       7698,
+       13024
+      ]
+     ]
+    },
+    "years_after": [
+     {
+      "to": "2016-03-31",
+      "sales": 7182.8,
+      "net": 177.1
+     },
+     {
+      "to": "2017-03-31",
+      "sales": 5763.4,
+      "net": 42.0
+     },
+     {
+      "to": "2018-03-31",
+      "sales": 7355.1,
+      "net": 213.2
+     },
+     {
+      "to": "2019-03-31",
+      "sales": 9792.1,
+      "net": -19.2
+     },
+     {
+      "to": "2020-03-31",
+      "sales": 9956.8,
+      "net": 648.1
+     }
+    ]
+   }
+  },
+  {
+   "id": "c5",
+   "date": "2015-06-30",
+   "does": "A construction contractor",
+   "basis": "company",
+   "filed": "2015-05-30",
+   "years": [
+    {
+     "to": "2013-03-31",
+     "sales": 1089.2,
+     "other": 12.3,
+     "one_off": 0.0,
+     "interest": 58.3,
+     "depreciation": 29.6,
+     "before_tax": 43.7,
+     "net": 27.9,
+     "pledged": 0.0
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 1428.6,
+     "other": 10.1,
+     "one_off": 0.0,
+     "interest": 77.0,
+     "depreciation": 24.4,
+     "before_tax": 40.5,
+     "net": 25.0,
+     "pledged": 0.0
+    },
+    {
+     "to": "2015-03-31",
+     "sales": 1647.5,
+     "other": 16.3,
+     "one_off": 0.0,
+     "interest": 77.9,
+     "depreciation": 25.9,
+     "before_tax": 55.8,
+     "net": 36.9,
+     "pledged": 0.0
+    }
+   ],
+   "quarters": [
+    {
+     "to": "2013-06-30",
+     "sales": 298.8,
+     "net": 6.1
+    },
+    {
+     "to": "2013-09-30",
+     "sales": 273.0,
+     "net": 1.9
+    },
+    {
+     "to": "2013-12-31",
+     "sales": 362.1,
+     "net": 6.3
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 494.7,
+     "net": 10.7
+    },
+    {
+     "to": "2014-06-30",
+     "sales": 384.1,
+     "net": 9.0
+    },
+    {
+     "to": "2014-09-30",
+     "sales": 304.1,
+     "net": 6.5
+    },
+    {
+     "to": "2014-12-31",
+     "sales": 416.9,
+     "net": 9.1
+    },
+    {
+     "to": "2015-03-31",
+     "sales": 542.5,
+     "net": 12.2
+    }
+   ],
+   "signs": [],
+   "reveal": {
+    "group": "unseen",
+    "name": "Sunil Hitech Engineers",
+    "then": null,
+    "symbol": null,
+    "events": [
+     {
+      "date": "2018-09-14",
+      "text": "The company told the exchange that the tribunal had admitted a petition against it: its insolvency case had begun.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/SUNILHITEC_14092018195930_Intimation_857.pdf"
+     },
+     {
+      "date": "2019-06-29",
+      "text": "It told the exchange that liquidation had begun: the company was to be wound up and its assets sold.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/SUNILHITEC_29062019184028_IntimationofLiquidation_401.pdf"
+     },
+     {
+      "date": "2019-07-16",
+      "text": "Last day of trading.",
+      "source": "NSE notice to members, 9 July 2019",
+      "url": null
+     },
+     {
+      "date": "2021-02-24",
+      "text": "NSE removed the share from its list.",
+      "source": "NSE delisting notice",
+      "url": "https://nsearchives.nseindia.com/corporate/SUNILHITEC_03022021210107_delisting_eng.pdf"
+     }
+    ],
+    "after": "None of the six signs showed. Interest was covered 1.7 times, which is thin but above the line. You couldn’t have seen this coming from these figures, and nobody should tell you that you missed it.",
+    "money": {
+     "from": "2015-07-01",
+     "to": "2020-07-01",
+     "share": 0,
+     "index": 13024,
+     "path": [
+      [
+       "2015-07-01",
+       10000,
+       10000
+      ],
+      [
+       "2015-09-30",
+       13552,
+       9564
+      ],
+      [
+       "2016-01-04",
+       13693,
+       9575
+      ],
+      [
+       "2016-04-06",
+       11508,
+       9245
+      ],
+      [
+       "2016-07-08",
+       8813,
+       10238
+      ],
+      [
+       "2016-10-10",
+       19142,
+       10989
+      ],
+      [
+       "2017-01-10",
+       12303,
+       10439
+      ],
+      [
+       "2017-04-13",
+       14631,
+       11810
+      ],
+      [
+       "2017-07-14",
+       13973,
+       12719
+      ],
+      [
+       "2017-10-16",
+       12840,
+       13258
+      ],
+      [
+       "2018-01-15",
+       14267,
+       14346
+      ],
+      [
+       "2018-04-19",
+       7796,
+       13873
+      ],
+      [
+       "2018-07-18",
+       2904,
+       13781
+      ],
+      [
+       "2018-10-23",
+       1427,
+       12658
+      ],
+      [
+       "2019-01-23",
+       1274,
+       13560
+      ],
+      [
+       "2019-04-26",
+       1172,
+       14530
+      ],
+      [
+       "2019-07-29",
+       0,
+       13699
+      ],
+      [
+       "2019-11-04",
+       0,
+       14684
+      ],
+      [
+       "2020-02-01",
+       0,
+       14538
+      ],
+      [
+       "2020-05-08",
+       0,
+       11472
+      ],
+      [
+       "2020-07-01",
+       0,
+       13024
+      ]
+     ]
+    },
+    "years_after": [
+     {
+      "to": "2016-03-31",
+      "sales": 1826.3,
+      "net": 48.1
+     },
+     {
+      "to": "2017-03-31",
+      "sales": 2091.2,
+      "net": 41.5
+     },
+     {
+      "to": "2018-03-31",
+      "sales": 2488.1,
+      "net": 3.4
+     }
+    ]
+   }
+  },
+  {
+   "id": "c6",
+   "date": "2013-06-30",
+   "does": "Makes electrical goods for homes",
+   "basis": "company",
+   "filed": "2013-05-27",
+   "years": [
+    {
+     "to": "2011-03-31",
+     "sales": 726.3,
+     "other": 1.7,
+     "one_off": 3.6,
+     "interest": 11.3,
+     "depreciation": 7.9,
+     "before_tax": 59.1,
+     "net": 42.6,
+     "pledged": null
+    },
+    {
+     "to": "2012-03-31",
+     "sales": 992.4,
+     "other": 2.4,
+     "one_off": 0.0,
+     "interest": 17.0,
+     "depreciation": 9.7,
+     "before_tax": 69.2,
+     "net": 50.8,
+     "pledged": null
+    },
+    {
+     "to": "2013-03-31",
+     "sales": 1358.7,
+     "other": 3.6,
+     "one_off": 0.0,
+     "interest": 20.0,
+     "depreciation": 11.4,
+     "before_tax": 82.2,
+     "net": 62.9,
+     "pledged": 0.0
+    }
+   ],
+   "quarters": [
+    {
+     "to": "2011-06-30",
+     "sales": 240.1,
+     "net": 12.3
+    },
+    {
+     "to": "2011-09-30",
+     "sales": 219.0,
+     "net": 6.8
+    },
+    {
+     "to": "2011-12-31",
+     "sales": 256.9,
+     "net": 12.5
+    },
+    {
+     "to": "2012-03-31",
+     "sales": 276.5,
+     "net": 19.2
+    },
+    {
+     "to": "2012-06-30",
+     "sales": 327.2,
+     "net": 20.7
+    },
+    {
+     "to": "2012-09-30",
+     "sales": 311.9,
+     "net": 18.0
+    },
+    {
+     "to": "2012-12-31",
+     "sales": 348.1,
+     "net": 15.4
+    },
+    {
+     "to": "2013-03-31",
+     "sales": 371.4,
+     "net": 8.9
+    }
+   ],
+   "signs": [],
+   "reveal": {
+    "group": "ordinary",
+    "name": "V-Guard Industries",
+    "then": null,
+    "symbol": "VGUARD",
+    "events": [
+     {
+      "date": "2016-08-30",
+      "text": "Each ₹10 share was split into ten ₹1 shares.",
+      "source": "NSE’s list of corporate actions",
+      "url": null
+     },
+     {
+      "date": "2017-03-15",
+      "text": "Owners got 2 free shares for every 5 they held.",
+      "source": "NSE’s list of corporate actions",
+      "url": null
+     }
+    ],
+    "after": "The figures were calm and the shares did very well. Most calm companies didn’t do this well: the group’s middle result, below, is the fairer guide.",
+    "money": {
+     "from": "2013-07-01",
+     "to": "2018-06-29",
+     "share": 60632,
+     "index": 21327,
+     "path": [
+      [
+       "2013-07-01",
+       10000,
+       10000
+      ],
+      [
+       "2013-10-01",
+       10574,
+       9711
+      ],
+      [
+       "2014-01-02",
+       10317,
+       10687
+      ],
+      [
+       "2014-04-02",
+       10058,
+       11664
+      ],
+      [
+       "2014-07-07",
+       14136,
+       14033
+      ],
+      [
+       "2014-10-10",
+       19543,
+       14096
+      ],
+      [
+       "2015-01-14",
+       24192,
+       15162
+      ],
+      [
+       "2015-04-20",
+       21527,
+       15590
+      ],
+      [
+       "2015-07-17",
+       20510,
+       16069
+      ],
+      [
+       "2015-10-19",
+       20357,
+       15580
+      ],
+      [
+       "2016-01-20",
+       18484,
+       13843
+      ],
+      [
+       "2016-04-27",
+       21181,
+       15187
+      ],
+      [
+       "2016-07-26",
+       34202,
+       16572
+      ],
+      [
+       "2016-10-28",
+       46024,
+       17136
+      ],
+      [
+       "2017-01-27",
+       43131,
+       17102
+      ],
+      [
+       "2017-05-03",
+       58089,
+       18930
+      ],
+      [
+       "2017-08-01",
+       55902,
+       20330
+      ],
+      [
+       "2017-11-02",
+       69537,
+       21361
+      ],
+      [
+       "2018-02-01",
+       70913,
+       22452
+      ],
+      [
+       "2018-05-08",
+       74855,
+       21890
+      ],
+      [
+       "2018-06-29",
+       60632,
+       21327
+      ]
+     ]
+    },
+    "years_after": [
+     {
+      "to": "2014-03-31",
+      "sales": 1506.1,
+      "net": 70.1
+     },
+     {
+      "to": "2016-03-31",
+      "sales": 1849.8,
+      "net": 111.7
+     },
+     {
+      "to": "2018-03-31",
+      "sales": 2311.1,
+      "net": 133.1
+     }
+    ]
+   }
+  },
+  {
+   "id": "c7",
+   "date": "2014-06-30",
+   "does": "Makes a fuel that steel plants need",
+   "basis": "company",
+   "filed": "2014-05-27",
+   "years": [
+    {
+     "to": "2012-03-31",
+     "sales": 1372.2,
+     "other": 37.2,
+     "one_off": -79.2,
+     "interest": 190.2,
+     "depreciation": 56.8,
+     "before_tax": 5.5,
+     "net": 3.1,
+     "pledged": 88.1
+    },
+    {
+     "to": "2013-03-31",
+     "sales": 1713.0,
+     "other": 38.9,
+     "one_off": -60.1,
+     "interest": 250.9,
+     "depreciation": 58.3,
+     "before_tax": 46.3,
+     "net": 31.0,
+     "pledged": null
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 932.4,
+     "other": 318.3,
+     "one_off": -73.3,
+     "interest": 305.5,
+     "depreciation": 61.3,
+     "before_tax": -834.4,
+     "net": -560.8,
+     "pledged": 100.0
+    }
+   ],
+   "quarters": [
+    {
+     "to": "2012-06-30",
+     "sales": 526.1,
+     "net": -11.0
+    },
+    {
+     "to": "2012-09-30",
+     "sales": 331.8,
+     "net": 16.7
+    },
+    {
+     "to": "2012-12-31",
+     "sales": 527.1,
+     "net": 20.1
+    },
+    {
+     "to": "2013-03-31",
+     "sales": 328.0,
+     "net": 5.2
+    },
+    {
+     "to": "2013-06-30",
+     "sales": 326.5,
+     "net": 3.7
+    },
+    {
+     "to": "2013-09-30",
+     "sales": 322.6,
+     "net": -90.4
+    },
+    {
+     "to": "2013-12-31",
+     "sales": 193.9,
+     "net": -277.5
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 89.4,
+     "net": -196.6
+    }
+   ],
+   "signs": [
+    "loss",
+    "interest",
+    "cash",
+    "sales",
+    "pledge"
+   ],
+   "reveal": {
+    "group": "seen",
+    "name": "Gujarat NRE Coke",
+    "then": null,
+    "symbol": null,
+    "events": [
+     {
+      "date": "2017-04-10",
+      "text": "The company told the exchange that the tribunal had admitted its own application, and that its insolvency case began on 7 April 2017.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/SE10042017_10042017141006_028.zip"
+     },
+     {
+      "date": "2018-01-11",
+      "text": "The tribunal ordered its liquidation.",
+      "source": "Orders listed by the Insolvency and Bankruptcy Board of India",
+      "url": "https://ibbi.gov.in/claims/order-process/L51909WB1986PLC040098"
+     },
+     {
+      "date": "2018-02-09",
+      "text": "Last day of trading.",
+      "source": "NSE’s daily price files",
+      "url": null
+     },
+     {
+      "date": "2021-09-27",
+      "text": "NSE gave notice that it would remove the share from its list.",
+      "source": "NSE delisting notice",
+      "url": "https://nsearchives.nseindia.com/corporate/GUJNRECOKE_27092021193237_Final_Public_Notice_English.pdf"
+     }
+    ],
+    "after": "Five of the six signs showed, after a year that lost ₹561 crore. Here the figures did warn, almost three years ahead.",
+    "money": {
+     "from": "2014-07-01",
+     "to": "2019-07-01",
+     "share": 0,
+     "index": 16613,
+     "path": [
+      [
+       "2014-07-01",
+       10000,
+       10000
+      ],
+      [
+       "2014-10-01",
+       5276,
+       10352
+      ],
+      [
+       "2015-01-08",
+       3931,
+       10965
+      ],
+      [
+       "2015-04-13",
+       4034,
+       11862
+      ],
+      [
+       "2015-07-13",
+       2759,
+       11461
+      ],
+      [
+       "2015-10-13",
+       2586,
+       11141
+      ],
+      [
+       "2016-01-14",
+       2690,
+       10490
+      ],
+      [
+       "2016-04-21",
+       2069,
+       10953
+      ],
+      [
+       "2016-07-20",
+       2655,
+       11961
+      ],
+      [
+       "2016-10-24",
+       2793,
+       12546
+      ],
+      [
+       "2017-01-20",
+       2000,
+       12006
+      ],
+      [
+       "2017-04-26",
+       1828,
+       13761
+      ],
+      [
+       "2017-07-26",
+       1897,
+       14666
+      ],
+      [
+       "2017-10-27",
+       1138,
+       15298
+      ],
+      [
+       "2018-01-25",
+       862,
+       16522
+      ],
+      [
+       "2018-05-02",
+       0,
+       15948
+      ],
+      [
+       "2018-07-30",
+       0,
+       16286
+      ],
+      [
+       "2018-11-02",
+       0,
+       15111
+      ],
+      [
+       "2019-02-04",
+       0,
+       15398
+      ],
+      [
+       "2019-05-10",
+       0,
+       15865
+      ],
+      [
+       "2019-07-01",
+       0,
+       16613
+      ]
+     ]
+    },
+    "years_after": [
+     {
+      "to": "2015-03-31",
+      "sales": 378.9,
+      "net": -321.7
+     },
+     {
+      "to": "2016-03-31",
+      "sales": 743.9,
+      "net": -803.5
+     },
+     {
+      "to": "2017-03-31",
+      "sales": 541.2,
+      "net": -675.8
+     },
+     {
+      "to": "2018-03-31",
+      "sales": 574.1,
+      "net": -427.3
+     }
+    ]
+   }
+  },
+  {
+   "id": "c8",
+   "date": "2015-06-30",
+   "does": "Makes cooling equipment and its parts",
+   "basis": "company",
+   "filed": "2015-05-29",
+   "years": [
+    {
+     "to": "2013-03-31",
+     "sales": 1001.7,
+     "other": 0.0,
+     "one_off": 0.0,
+     "interest": 41.4,
+     "depreciation": 20.6,
+     "before_tax": 63.5,
+     "net": 48.8,
+     "pledged": 0.0
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 1439.7,
+     "other": 0.0,
+     "one_off": 0.0,
+     "interest": 84.0,
+     "depreciation": 23.8,
+     "before_tax": 81.8,
+     "net": 76.1,
+     "pledged": 0.0
+    },
+    {
+     "to": "2015-03-31",
+     "sales": 1835.0,
+     "other": 2.1,
+     "one_off": 0.0,
+     "interest": 92.9,
+     "depreciation": 34.0,
+     "before_tax": 103.0,
+     "net": 81.6,
+     "pledged": 0.0
+    }
+   ],
+   "quarters": [
+    {
+     "to": "2013-06-30",
+     "sales": 374.2,
+     "net": 15.9
+    },
+    {
+     "to": "2013-09-30",
+     "sales": 229.9,
+     "net": 4.0
+    },
+    {
+     "to": "2013-12-31",
+     "sales": 324.8,
+     "net": 18.5
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 510.7,
+     "net": 37.7
+    },
+    {
+     "to": "2014-06-30",
+     "sales": 533.6,
+     "net": 22.0
+    },
+    {
+     "to": "2014-09-30",
+     "sales": 304.4,
+     "net": 4.4
+    },
+    {
+     "to": "2014-12-31",
+     "sales": 378.7,
+     "net": 5.2
+    },
+    {
+     "to": "2015-03-31",
+     "sales": 618.3,
+     "net": 50.0
+    }
+   ],
+   "signs": [],
+   "reveal": {
+    "group": "unseen",
+    "name": "LEEL Electricals",
+    "then": "Lloyd Electric & Engineering",
+    "symbol": null,
+    "events": [
+     {
+      "date": "2017-06-08",
+      "text": "Its shares went ex-dividend for a special dividend of ₹20 a share, about a tenth of what a share cost on the day you read about.",
+      "source": "NSE’s list of corporate actions",
+      "url": null
+     },
+     {
+      "date": "2019-08-16",
+      "text": "NSE said it would suspend trading from 19 August 2019 because the company hadn’t complied with the listing rules. After that it traded about once a week.",
+      "source": "NSE notice to members",
+      "url": null
+     },
+     {
+      "date": "2020-03-05",
+      "text": "The company told the exchange that its insolvency case had begun. The tribunal’s order was dated 4 March 2020.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/LEEL_05032020180844_IntimationforCIRP.pdf"
+     },
+     {
+      "date": "2020-03-09",
+      "text": "Last day of trading.",
+      "source": "NSE’s daily price files",
+      "url": null
+     },
+     {
+      "date": "2022-07-21",
+      "text": "It filed the tribunal’s liquidation order, dated 6 December 2021.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/LEEL_21072022174657_NCLTOrderforLiquidation06122021_leelElectrical.pdf"
+     }
+    ],
+    "after": "Sales and profit were rising, interest was covered twice and no shares were pledged. Nothing in the figures of that day pointed to this. Reading them again each year matters more than one good look.",
+    "money": {
+     "from": "2015-07-01",
+     "to": "2020-07-01",
+     "share": 0,
+     "index": 13024,
+     "path": [
+      [
+       "2015-07-01",
+       10000,
+       10000
+      ],
+      [
+       "2015-09-30",
+       10146,
+       9564
+      ],
+      [
+       "2016-01-04",
+       15574,
+       9575
+      ],
+      [
+       "2016-04-06",
+       13047,
+       9245
+      ],
+      [
+       "2016-07-08",
+       13013,
+       10238
+      ],
+      [
+       "2016-10-10",
+       14557,
+       10989
+      ],
+      [
+       "2017-01-10",
+       14298,
+       10439
+      ],
+      [
+       "2017-04-13",
+       13172,
+       11810
+      ],
+      [
+       "2017-07-14",
+       11896,
+       12719
+      ],
+      [
+       "2017-10-16",
+       18396,
+       13258
+      ],
+      [
+       "2018-01-15",
+       17012,
+       14346
+      ],
+      [
+       "2018-04-19",
+       13964,
+       13873
+      ],
+      [
+       "2018-07-18",
+       5246,
+       13781
+      ],
+      [
+       "2018-10-23",
+       3788,
+       12658
+      ],
+      [
+       "2019-01-23",
+       2318,
+       13560
+      ],
+      [
+       "2019-04-26",
+       1003,
+       14530
+      ],
+      [
+       "2019-07-29",
+       327,
+       13699
+      ],
+      [
+       "2019-11-04",
+       163,
+       14684
+      ],
+      [
+       "2020-02-01",
+       172,
+       14538
+      ],
+      [
+       "2020-05-08",
+       0,
+       11472
+      ],
+      [
+       "2020-07-01",
+       0,
+       13024
+      ]
+     ]
+    },
+    "years_after": [
+     {
+      "to": "2016-03-31",
+      "sales": 2357.5,
+      "net": 54.8
+     },
+     {
+      "to": "2017-03-31",
+      "sales": 2980.7,
+      "net": 85.1
+     },
+     {
+      "to": "2018-03-31",
+      "sales": 1956.4,
+      "net": 522.1
+     }
+    ]
+   }
+  },
+  {
+   "id": "c9",
+   "date": "2014-06-30",
+   "does": "Hires out vessels and equipment to oil companies",
+   "basis": "company",
+   "filed": "2014-06-07",
+   "years": [
+    {
+     "to": "2012-03-31",
+     "sales": 797.7,
+     "other": 77.9,
+     "one_off": 0.0,
+     "interest": 176.6,
+     "depreciation": 172.2,
+     "before_tax": 114.2,
+     "net": 73.3,
+     "pledged": null
+    },
+    {
+     "to": "2013-03-31",
+     "sales": 843.4,
+     "other": 180.3,
+     "one_off": 0.0,
+     "interest": 208.8,
+     "depreciation": 179.4,
+     "before_tax": 107.4,
+     "net": 60.7,
+     "pledged": 0.0
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 950.6,
+     "other": 71.8,
+     "one_off": 0.0,
+     "interest": 214.6,
+     "depreciation": 181.8,
+     "before_tax": 157.4,
+     "net": 121.7,
+     "pledged": 48.3
+    }
+   ],
+   "quarters": [
+    {
+     "to": "2012-06-30",
+     "sales": 192.6,
+     "net": 48.0
+    },
+    {
+     "to": "2012-09-30",
+     "sales": 205.1,
+     "net": 3.8
+    },
+    {
+     "to": "2012-12-31",
+     "sales": 219.1,
+     "net": 19.1
+    },
+    {
+     "to": "2013-03-31",
+     "sales": 226.6,
+     "net": -10.2
+    },
+    {
+     "to": "2013-06-30",
+     "sales": 235.1,
+     "net": 33.5
+    },
+    {
+     "to": "2013-09-30",
+     "sales": 229.8,
+     "net": 50.8
+    },
+    {
+     "to": "2013-12-31",
+     "sales": 227.2,
+     "net": 24.5
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 258.5,
+     "net": 13.0
+    }
+   ],
+   "signs": [],
+   "reveal": {
+    "group": "unseen",
+    "name": "GOL Offshore",
+    "then": null,
+    "symbol": null,
+    "events": [
+     {
+      "date": "2016-04-06",
+      "text": "Its board approved in principle that lenders turn debt into as much as 74% of its shares.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/DisclosureunderRegulation30ofLODR_06042016173718_586.zip"
+     },
+     {
+      "date": "2017-05-08",
+      "text": "The company told the exchange that the Bombay High Court had admitted petitions by two banks to wind it up.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/update08052017_08052017173056_145.zip"
+     },
+     {
+      "date": "2017-07-18",
+      "text": "Last day of trading. The court had appointed a provisional liquidator.",
+      "source": "NSE notice to members, 11 July 2017",
+      "url": null
+     },
+     {
+      "date": "2018-07-02",
+      "text": "NSE removed the share from its list.",
+      "source": "NSE delisting notice",
+      "url": "https://nsearchives.nseindia.com/corporate/13th_Final_Public_Notice_15062018_English_18062018180050.zip"
+     }
+    ],
+    "after": "No sign crossed our lines, though 48% of the promoters’ shares were pledged and interest took a large share of what it earned. A year later it reported a loss. Lines are ours; a figure just inside one deserves a second look.",
+    "money": {
+     "from": "2014-07-01",
+     "to": "2019-07-01",
+     "share": 0,
+     "index": 16613,
+     "path": [
+      [
+       "2014-07-01",
+       10000,
+       10000
+      ],
+      [
+       "2014-10-01",
+       7943,
+       10352
+      ],
+      [
+       "2015-01-08",
+       5964,
+       10965
+      ],
+      [
+       "2015-04-13",
+       5513,
+       11862
+      ],
+      [
+       "2015-07-13",
+       4719,
+       11461
+      ],
+      [
+       "2015-10-13",
+       4538,
+       11141
+      ],
+      [
+       "2016-01-14",
+       4053,
+       10490
+      ],
+      [
+       "2016-04-21",
+       3697,
+       10953
+      ],
+      [
+       "2016-07-20",
+       3641,
+       11961
+      ],
+      [
+       "2016-10-24",
+       2520,
+       12546
+      ],
+      [
+       "2017-01-20",
+       2185,
+       12006
+      ],
+      [
+       "2017-04-26",
+       1473,
+       13761
+      ],
+      [
+       "2017-07-26",
+       0,
+       14666
+      ],
+      [
+       "2017-10-27",
+       0,
+       15298
+      ],
+      [
+       "2018-01-25",
+       0,
+       16522
+      ],
+      [
+       "2018-05-02",
+       0,
+       15948
+      ],
+      [
+       "2018-07-30",
+       0,
+       16286
+      ],
+      [
+       "2018-11-02",
+       0,
+       15111
+      ],
+      [
+       "2019-02-04",
+       0,
+       15398
+      ],
+      [
+       "2019-05-10",
+       0,
+       15865
+      ],
+      [
+       "2019-07-01",
+       0,
+       16613
+      ]
+     ]
+    },
+    "years_after": [
+     {
+      "to": "2015-03-31",
+      "sales": 1057.5,
+      "net": -12.8
+     },
+     {
+      "to": "2016-03-31",
+      "sales": 925.9,
+      "net": -817.6
+     }
+    ]
+   }
+  },
+  {
+   "id": "c10",
+   "date": "2013-06-30",
+   "does": "Builds and sells homes",
+   "basis": "company",
+   "filed": "2013-05-20",
+   "years": [
+    {
+     "to": "2011-03-31",
+     "sales": 356.8,
+     "other": 4.5,
+     "one_off": 0.0,
+     "interest": 61.3,
+     "depreciation": 4.7,
+     "before_tax": 108.0,
+     "net": 75.5,
+     "pledged": 77.2
+    },
+    {
+     "to": "2012-03-31",
+     "sales": 308.5,
+     "other": 3.8,
+     "one_off": 0.0,
+     "interest": 109.3,
+     "depreciation": 5.3,
+     "before_tax": 14.9,
+     "net": 1.9,
+     "pledged": 55.2
+    },
+    {
+     "to": "2013-03-31",
+     "sales": 210.3,
+     "other": 3.7,
+     "one_off": 0.0,
+     "interest": 137.9,
+     "depreciation": 4.5,
+     "before_tax": -20.2,
+     "net": -4.2,
+     "pledged": 87.0
+    }
+   ],
+   "quarters": [
+    {
+     "to": "2011-06-30",
+     "sales": 67.8,
+     "net": 7.1
+    },
+    {
+     "to": "2011-09-30",
+     "sales": 91.3,
+     "net": 2.6
+    },
+    {
+     "to": "2011-12-31",
+     "sales": 51.6,
+     "net": 0.8
+    },
+    {
+     "to": "2012-03-31",
+     "sales": 97.7,
+     "net": -8.5
+    },
+    {
+     "to": "2012-06-30",
+     "sales": 61.7,
+     "net": -5.3
+    },
+    {
+     "to": "2012-09-30",
+     "sales": 86.9,
+     "net": 6.1
+    },
+    {
+     "to": "2012-12-31",
+     "sales": 41.5,
+     "net": 8.4
+    },
+    {
+     "to": "2013-03-31",
+     "sales": 20.1,
+     "net": -13.5
+    }
+   ],
+   "signs": [
+    "loss",
+    "interest",
+    "cash",
+    "sales",
+    "pledge"
+   ],
+   "reveal": {
+    "group": "seen",
+    "name": "Orbit Corporation",
+    "then": null,
+    "symbol": null,
+    "events": [
+     {
+      "date": "2017-05-29",
+      "text": "NSE moved the share to its series for companies that haven’t met the listing rules.",
+      "source": "NSE’s daily price files",
+      "url": null
+     },
+     {
+      "date": "2018-02-05",
+      "text": "Last day of trading.",
+      "source": "NSE’s daily price files",
+      "url": null
+     },
+     {
+      "date": "2018-07-26",
+      "text": "NSE gave notice that it would remove the share from its list on 8 August 2018.",
+      "source": "NSE delisting notice",
+      "url": "https://nsearchives.nseindia.com/corporate/14th_Final_Public_Notice_27072018_English_26072018183517.zip"
+     }
+    ],
+    "after": "Sales had fallen two years running, and the interest was more than half of sales. The figures did warn, but the share price rose by more than half in the first year before it fell. A warning isn’t a date.",
+    "money": {
+     "from": "2013-07-01",
+     "to": "2018-06-29",
+     "share": 0,
+     "index": 21327,
+     "path": [
+      [
+       "2013-07-01",
+       10000,
+       10000
+      ],
+      [
+       "2013-10-01",
+       8134,
+       9711
+      ],
+      [
+       "2014-01-02",
+       11393,
+       10687
+      ],
+      [
+       "2014-04-02",
+       9582,
+       11664
+      ],
+      [
+       "2014-07-07",
+       13677,
+       14033
+      ],
+      [
+       "2014-10-10",
+       8134,
+       14096
+      ],
+      [
+       "2015-01-14",
+       7187,
+       15162
+      ],
+      [
+       "2015-04-20",
+       7187,
+       15590
+      ],
+      [
+       "2015-07-17",
+       4986,
+       16069
+      ],
+      [
+       "2015-10-19",
+       4318,
+       15580
+      ],
+      [
+       "2016-01-20",
+       3593,
+       13843
+      ],
+      [
+       "2016-04-27",
+       3426,
+       15187
+      ],
+      [
+       "2016-07-26",
+       4262,
+       16572
+      ],
+      [
+       "2016-10-28",
+       3008,
+       17136
+      ],
+      [
+       "2017-01-27",
+       2479,
+       17102
+      ],
+      [
+       "2017-05-03",
+       2507,
+       18930
+      ],
+      [
+       "2017-08-01",
+       1170,
+       20330
+      ],
+      [
+       "2017-11-02",
+       864,
+       21361
+      ],
+      [
+       "2018-02-01",
+       975,
+       22452
+      ],
+      [
+       "2018-05-08",
+       0,
+       21890
+      ],
+      [
+       "2018-06-29",
+       0,
+       21327
+      ]
+     ]
+    },
+    "years_after": [
+     {
+      "to": "2016-03-31",
+      "sales": 1.8,
+      "net": -345.9
+     }
+    ]
+   }
+  },
+  {
+   "id": "c11",
+   "date": "2014-06-30",
+   "does": "Makes fertilisers and other products for farms and factories",
+   "basis": "company",
+   "filed": "2014-05-20",
+   "years": [
+    {
+     "to": "2012-03-31",
+     "sales": 3862.0,
+     "other": 30.1,
+     "one_off": 0.0,
+     "interest": 31.6,
+     "depreciation": 130.5,
+     "before_tax": 417.4,
+     "net": 283.8,
+     "pledged": null
+    },
+    {
+     "to": "2013-03-31",
+     "sales": 4252.6,
+     "other": 40.4,
+     "one_off": 0.0,
+     "interest": 62.7,
+     "depreciation": 148.6,
+     "before_tax": 422.4,
+     "net": 273.1,
+     "pledged": 0.0
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 4847.2,
+     "other": 45.0,
+     "one_off": 0.0,
+     "interest": 92.4,
+     "depreciation": 145.3,
+     "before_tax": 423.8,
+     "net": 292.3,
+     "pledged": 0.0
+    }
+   ],
+   "quarters": [
+    {
+     "to": "2012-06-30",
+     "sales": 870.9,
+     "net": 32.7
+    },
+    {
+     "to": "2012-09-30",
+     "sales": 1165.8,
+     "net": 72.4
+    },
+    {
+     "to": "2012-12-31",
+     "sales": 1119.2,
+     "net": 100.7
+    },
+    {
+     "to": "2013-03-31",
+     "sales": 1096.7,
+     "net": 67.3
+    },
+    {
+     "to": "2013-06-30",
+     "sales": 959.0,
+     "net": 25.3
+    },
+    {
+     "to": "2013-09-30",
+     "sales": 1194.7,
+     "net": 74.7
+    },
+    {
+     "to": "2013-12-31",
+     "sales": 1368.0,
+     "net": 107.6
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 1325.5,
+     "net": 84.6
+    }
+   ],
+   "signs": [],
+   "reveal": {
+    "group": "ordinary",
+    "name": "Gujarat Narmada Valley Fertilizers & Chemicals",
+    "then": null,
+    "symbol": "GNFC",
+    "events": [],
+    "after": "No sign showed, yet the very next year it reported a loss, and then recovered. An ordinary company has bad years too, and one of them isn’t the end.",
+    "money": {
+     "from": "2014-07-01",
+     "to": "2019-07-01",
+     "share": 23978,
+     "index": 16613,
+     "path": [
+      [
+       "2014-07-01",
+       10000,
+       10000
+      ],
+      [
+       "2014-10-01",
+       8905,
+       10352
+      ],
+      [
+       "2015-01-08",
+       8121,
+       10965
+      ],
+      [
+       "2015-04-13",
+       7194,
+       11862
+      ],
+      [
+       "2015-07-13",
+       5874,
+       11461
+      ],
+      [
+       "2015-10-13",
+       5970,
+       11141
+      ],
+      [
+       "2016-01-14",
+       8073,
+       10490
+      ],
+      [
+       "2016-04-21",
+       8522,
+       10953
+      ],
+      [
+       "2016-07-20",
+       16280,
+       11961
+      ],
+      [
+       "2016-10-24",
+       27118,
+       12546
+      ],
+      [
+       "2017-01-20",
+       24466,
+       12006
+      ],
+      [
+       "2017-04-26",
+       28638,
+       13761
+      ],
+      [
+       "2017-07-26",
+       29829,
+       14666
+      ],
+      [
+       "2017-10-27",
+       49120,
+       15298
+      ],
+      [
+       "2018-01-25",
+       49075,
+       16522
+      ],
+      [
+       "2018-05-02",
+       44870,
+       15948
+      ],
+      [
+       "2018-07-30",
+       41010,
+       16286
+      ],
+      [
+       "2018-11-02",
+       38244,
+       15111
+      ],
+      [
+       "2019-02-04",
+       32238,
+       15398
+      ],
+      [
+       "2019-05-10",
+       29396,
+       15865
+      ],
+      [
+       "2019-07-01",
+       23978,
+       16613
+      ]
+     ]
+    },
+    "years_after": [
+     {
+      "to": "2015-03-31",
+      "sales": 4641.5,
+      "net": -452.1
+     },
+     {
+      "to": "2016-03-31",
+      "sales": 4836.4,
+      "net": 172.7
+     },
+     {
+      "to": "2017-03-31",
+      "sales": 4933.0,
+      "net": 521.3
+     },
+     {
+      "to": "2018-03-31",
+      "sales": 5916.6,
+      "net": 789.5
+     },
+     {
+      "to": "2019-03-31",
+      "sales": 5896.0,
+      "net": 741.2
+     }
+    ]
+   }
+  },
+  {
+   "id": "c12",
+   "date": "2014-06-30",
+   "does": "Makes sugar",
+   "basis": "company",
+   "filed": "2014-05-12",
+   "years": [
+    {
+     "to": "2012-03-31",
+     "sales": 2306.2,
+     "other": 9.2,
+     "one_off": 0.0,
+     "interest": 136.4,
+     "depreciation": 110.8,
+     "before_tax": 7.8,
+     "net": 6.6,
+     "pledged": null
+    },
+    {
+     "to": "2013-03-31",
+     "sales": 3274.9,
+     "other": 42.8,
+     "one_off": 0.0,
+     "interest": 143.9,
+     "depreciation": 108.3,
+     "before_tax": 210.6,
+     "net": 162.0,
+     "pledged": 0.0
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 2640.6,
+     "other": 25.9,
+     "one_off": 0.0,
+     "interest": 117.2,
+     "depreciation": 108.5,
+     "before_tax": 16.3,
+     "net": 7.3,
+     "pledged": 0.0
+    }
+   ],
+   "quarters": [
+    {
+     "to": "2012-06-30",
+     "sales": 692.0,
+     "net": -18.1
+    },
+    {
+     "to": "2012-09-30",
+     "sales": 888.2,
+     "net": 48.9
+    },
+    {
+     "to": "2012-12-31",
+     "sales": 949.9,
+     "net": 60.2
+    },
+    {
+     "to": "2013-03-31",
+     "sales": 744.7,
+     "net": 71.0
+    },
+    {
+     "to": "2013-06-30",
+     "sales": 681.6,
+     "net": -9.8
+    },
+    {
+     "to": "2013-09-30",
+     "sales": 568.3,
+     "net": -122.1
+    },
+    {
+     "to": "2013-12-31",
+     "sales": 690.7,
+     "net": -50.8
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 700.0,
+     "net": 189.9
+    }
+   ],
+   "signs": [
+    "interest",
+    "sales",
+    "oneoff"
+   ],
+   "reveal": {
+    "group": "survived",
+    "name": "Balrampur Chini Mills",
+    "then": null,
+    "symbol": "BALRAMCHIN",
+    "events": [
+     {
+      "date": "2017-01-12",
+      "text": "It went ex-date for a buyback: the company was buying back some of its own shares.",
+      "source": "NSE’s list of corporate actions",
+      "url": null
+     }
+    ],
+    "after": "In three years its profit went from ₹7 crore to ₹162 crore and back to ₹7 crore. A business whose years differ this much shows signs in every bad one. Look at several years, and at others in the same trade, before you read one bad year as the start of the end.",
+    "money": {
+     "from": "2014-07-01",
+     "to": "2019-07-01",
+     "share": 18638,
+     "index": 16613,
+     "path": [
+      [
+       "2014-07-01",
+       10000,
+       10000
+      ],
+      [
+       "2014-10-01",
+       6706,
+       10352
+      ],
+      [
+       "2015-01-08",
+       7633,
+       10965
+      ],
+      [
+       "2015-04-13",
+       6180,
+       11862
+      ],
+      [
+       "2015-07-13",
+       5488,
+       11461
+      ],
+      [
+       "2015-10-13",
+       7917,
+       11141
+      ],
+      [
+       "2016-01-14",
+       10810,
+       10490
+      ],
+      [
+       "2016-04-21",
+       12868,
+       10953
+      ],
+      [
+       "2016-07-20",
+       16026,
+       11961
+      ],
+      [
+       "2016-10-24",
+       15405,
+       12546
+      ],
+      [
+       "2017-01-20",
+       17719,
+       12006
+      ],
+      [
+       "2017-04-26",
+       21027,
+       13761
+      ],
+      [
+       "2017-07-26",
+       20377,
+       14666
+      ],
+      [
+       "2017-10-27",
+       20851,
+       15298
+      ],
+      [
+       "2018-01-25",
+       15753,
+       16522
+      ],
+      [
+       "2018-05-02",
+       8591,
+       15948
+      ],
+      [
+       "2018-07-30",
+       9400,
+       16286
+      ],
+      [
+       "2018-11-02",
+       14162,
+       15111
+      ],
+      [
+       "2019-02-04",
+       13243,
+       15398
+      ],
+      [
+       "2019-05-10",
+       19107,
+       15865
+      ],
+      [
+       "2019-07-01",
+       18638,
+       16613
+      ]
+     ]
+    },
+    "years_after": [
+     {
+      "to": "2016-03-31",
+      "sales": 2817.0,
+      "net": 101.0
+     },
+     {
+      "to": "2017-03-31",
+      "sales": 3641.0,
+      "net": 592.3
+     },
+     {
+      "to": "2018-03-31",
+      "sales": 4400.7,
+      "net": 221.1
+     },
+     {
+      "to": "2019-03-31",
+      "sales": 4285.8,
+      "net": 570.6
+     }
+    ]
+   }
+  },
+  {
+   "id": "c13",
+   "date": "2015-06-30",
+   "does": "A transport company",
+   "basis": "company",
+   "filed": "2015-06-05",
+   "years": [
+    {
+     "to": "2013-03-31",
+     "sales": 15881.9,
+     "other": 573.4,
+     "one_off": 106.5,
+     "interest": 1119.0,
+     "depreciation": 926.6,
+     "before_tax": -485.5,
+     "net": -485.5,
+     "pledged": 0.0
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 15994.7,
+     "other": 411.7,
+     "one_off": -722.0,
+     "interest": 997.2,
+     "depreciation": 875.8,
+     "before_tax": -3668.0,
+     "net": -3667.8,
+     "pledged": 0.0
+    },
+    {
+     "to": "2015-03-31",
+     "sales": 18044.2,
+     "other": 707.3,
+     "one_off": -758.5,
+     "interest": 884.1,
+     "depreciation": 762.5,
+     "before_tax": -1813.7,
+     "net": -1813.7,
+     "pledged": 0.0
+    }
+   ],
+   "quarters": [
+    {
+     "to": "2013-06-30",
+     "sales": 3778.8,
+     "net": -355.4
+    },
+    {
+     "to": "2013-09-30",
+     "sales": 3788.2,
+     "net": -891.0
+    },
+    {
+     "to": "2013-12-31",
+     "sales": 4229.4,
+     "net": -267.9
+    },
+    {
+     "to": "2014-03-31",
+     "sales": 4198.3,
+     "net": -2153.6
+    },
+    {
+     "to": "2014-06-30",
+     "sales": 4334.1,
+     "net": -217.7
+    },
+    {
+     "to": "2014-09-30",
+     "sales": 4402.8,
+     "net": 69.8
+    },
+    {
+     "to": "2014-12-31",
+     "sales": 4680.6,
+     "net": 63.1
+    },
+    {
+     "to": "2015-03-31",
+     "sales": 4626.8,
+     "net": -1729.0
+    }
+   ],
+   "signs": [
+    "loss",
+    "interest",
+    "cash"
+   ],
+   "reveal": {
+    "group": "seen",
+    "name": "Jet Airways (India)",
+    "then": null,
+    "symbol": null,
+    "events": [
+     {
+      "date": "2019-04-17",
+      "text": "It announced that it had stopped its operations for the time being.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/JETAIRWAYS_17042019185701_BSENSE170419_121.pdf"
+     },
+     {
+      "date": "2019-06-24",
+      "text": "It told the exchange that its insolvency case had begun. The tribunal’s order was dated 20 June 2019.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/listcontract1_24062019104738_JETAIRWAY_121.zip"
+     },
+     {
+      "date": "2024-11-07",
+      "text": "The Supreme Court ordered its liquidation, after an approved rescue plan wasn’t carried out. It was also the last day of trading.",
+      "source": "Company filing on NSE",
+      "url": "https://nsearchives.nseindia.com/corporate/JETAIRWAYS_07112024231908_SCOrder.pdf"
+     }
+    ],
+    "after": "It had lost money three years running. The next year it reported a profit, and by January 2018 the shares had tripled. Someone who acted on these figures would have looked wrong for years.",
+    "money": {
+     "from": "2015-07-01",
+     "to": "2020-07-01",
+     "share": 1161,
+     "index": 13024,
+     "path": [
+      [
+       "2015-07-01",
+       10000,
+       10000
+      ],
+      [
+       "2015-09-30",
+       11640,
+       9564
+      ],
+      [
+       "2016-01-04",
+       26304,
+       9575
+      ],
+      [
+       "2016-04-06",
+       22571,
+       9245
+      ],
+      [
+       "2016-07-08",
+       20474,
+       10238
+      ],
+      [
+       "2016-10-10",
+       16761,
+       10989
+      ],
+      [
+       "2017-01-10",
+       13944,
+       10439
+      ],
+      [
+       "2017-04-13",
+       18019,
+       11810
+      ],
+      [
+       "2017-07-14",
+       22144,
+       12719
+      ],
+      [
+       "2017-10-16",
+       17167,
+       13258
+      ],
+      [
+       "2018-01-15",
+       29463,
+       14346
+      ],
+      [
+       "2018-04-19",
+       22317,
+       13873
+      ],
+      [
+       "2018-07-18",
+       11041,
+       13781
+      ],
+      [
+       "2018-10-23",
+       7635,
+       12658
+      ],
+      [
+       "2019-01-23",
+       9528,
+       13560
+      ],
+      [
+       "2019-04-26",
+       6009,
+       14530
+      ],
+      [
+       "2019-07-29",
+       1331,
+       13699
+      ],
+      [
+       "2019-11-04",
+       892,
+       14684
+      ],
+      [
+       "2020-02-01",
+       1008,
+       14538
+      ],
+      [
+       "2020-05-08",
+       741,
+       11472
+      ],
+      [
+       "2020-07-01",
+       1161,
+       13024
+      ]
+     ]
+    },
+    "years_after": [
+     {
+      "to": "2016-03-31",
+      "sales": 19556.5,
+      "net": 1173.6
+     },
+     {
+      "to": "2017-03-31",
+      "sales": 19745.8,
+      "net": 916.9
+     },
+     {
+      "to": "2018-03-31",
+      "sales": 22507.5,
+      "net": -767.6
+     }
+    ]
+   }
+  }
+ ]
+}
