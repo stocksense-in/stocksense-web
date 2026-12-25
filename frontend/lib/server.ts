@@ -1,9 +1,12 @@
-// What the server asks the API for the pages it draws itself (app/stocks, app/funds, app/themes, their pictures and sitemaps).
+// What the server asks the API for the pages it draws itself (app/stocks, app/funds, app/themes, app/learn, their pictures and sitemaps).
 // The browser's own client, lib/api.ts, answers null both for "there is no such thing" and for "it isn't working". Here the two
 // must never be mixed up: a page saying that Infosys doesn't exist would be kept for hours, and Google would drop the address.
+import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
-import { API_URL, type Dividends, type Financials, type Holders, type StockDetail, type ThemeDetail } from './api';
+import { API_URL, type Dividends, type Financials, type Holders, type StockDetail, type ThemeDetail, type UsualMetric } from './api';
+import { movesWithPrices } from './metricPages';
 import type { FundDetail } from './mf';
+import type { MetricKey } from './types';
 
 /** Kept this long, then drawn again behind the next visit. The data is written once an evening. A page's own `revalidate`
  *  has to be this number, written out: Next reads it without running the file. */
@@ -14,8 +17,8 @@ const GIVE_UP_MS = 10_000;
 const LATE: Record<string, string> = /^(1|true|yes|on)$/i.test(process.env.NEXT_PUBLIC_DELAYED_PRICES ?? '') ? { 'X-Site-Prices': 'delayed' } : {};
 
 /** null only when the API says there is no such thing. Anything else that goes wrong is thrown, so that nothing is kept. */
-async function ask<T>(path: string): Promise<T | null> {
-  const res = await fetch(`${API_URL}${path}`, { headers: { Accept: 'application/json', ...LATE }, next: { revalidate: KEEP }, signal: AbortSignal.timeout(GIVE_UP_MS) });
+async function ask<T>(path: string, keep = KEEP): Promise<T | null> {
+  const res = await fetch(`${API_URL}${path}`, { headers: { Accept: 'application/json', ...LATE }, next: { revalidate: keep }, signal: AbortSignal.timeout(GIVE_UP_MS) });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`The API answered ${res.status} for ${path}`);
   return await res.json() as T;
@@ -60,3 +63,17 @@ export const fund = cache(async (code: number): Promise<FundDetail | null> =>
 
 export const theme = cache(async (id: string): Promise<ThemeDetail | null> =>
   (await ask<ThemeDetail>(`/themes/${id}`)) ?? trulyGone('themes', a => a.themes.includes(id)));
+
+const MONTH = 2_592_000;
+/** Asks nobody anything: a page that used it is drawn again a minute later. */
+const soon = unstable_cache(async () => null, ['soon'], { revalidate: 60 });
+
+/** What is usual for a metric whose figures companies file. Never the P/E: see movesWithPrices. The rest of a metric's page is in
+ *  the site, so it is shown whether the API answers or not: with the last figures kept, which say as of when they are, or with
+ *  none for a minute, while the browser asks for them itself. */
+export const usualFiled = cache(async (k: MetricKey): Promise<UsualMetric | null> => {
+  if (movesWithPrices(k)) return null;
+  const path = `/learn/metrics/${k}`;
+  const found = await ask<UsualMetric>(path).catch(() => ask<UsualMetric>(path, MONTH)).catch(() => null);
+  return found?.everyone ? found : soon();
+});

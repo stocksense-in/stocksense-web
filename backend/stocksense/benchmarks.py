@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import bisect
 import math
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 
@@ -136,6 +137,40 @@ def peer_context(metric: str, value: float | None, sector: str, benchmarks: Benc
     return {**out, "better_than_pct": round(better), "standing": standing(better),
             "text": (f"Better than {better:.0f}% of {bench.n} {out['group']} on this measure "
                      f"(typical range {out['typical_range']}, median {_fmt(metric, median)}).")}
+
+
+def usual(metric: str, stocks: list, benchmarks: Benchmarks) -> dict:
+    """
+    What is usual for one metric: the middle half and the middle company of the whole market, then of every kind of
+    business with at least MIN_PEERS figures. "Other" isn't a kind of business, so it only counts in the first.
+    `period` is the day the accounts behind most of the figures run to, None when no figure says; `from_filings` is how
+    many of the figures companies filed themselves (the others are Yahoo Finance's).
+    """
+    def source(s) -> tuple[str | None, str | None]:
+        if metric == "pe":
+            return getattr(s, "pe_from", None), getattr(s, "pe_to", None)
+        where, to = (getattr(s, "sources", None) or {}).get(metric) or (None, None)
+        return where, to
+
+    def spread(b: Benchmark) -> dict:
+        return {"companies": b.n, "p25": round(b.quantile(0.25), 2), "median": round(b.quantile(0.5), 2), "p75": round(b.quantile(0.75), 2)}
+
+    everyone = benchmarks.get((MARKET, metric))
+    if metric == "pe":  # a loss has no P/E, so it is told by its reason
+        losses = sum(1 for s in stocks if getattr(s, "pe_from", None) == "loss" or (s.pe is not None and s.pe <= 0))
+    else:
+        losses = sum(1 for v in everyone.values if v < 0) if everyone else 0
+    filed = [to for s in stocks if _usable(metric, getattr(s, metric)) for where, to in [source(s)] if where in ("filings", "continuing")]
+    ends = Counter(filter(None, filed))
+    return {
+        "metric": metric,
+        "period": ends.most_common(1)[0][0] if ends else None,
+        "everyone": {**spread(everyone), "p10": round(everyone.quantile(0.1), 2), "p90": round(everyone.quantile(0.9), 2)} if everyone else None,
+        "from_filings": len(filed),
+        "below_zero": losses,
+        "groups": [{"sector": code, "label": SECTOR_LABELS[code], **spread(b)} for (code, m), b in sorted(benchmarks.items())
+                   if m == metric and code in SECTOR_LABELS and code != "general" and b.n >= MIN_PEERS],
+    }
 
 
 # ── layer 2: company stage ──────────────────────────────────────────────────

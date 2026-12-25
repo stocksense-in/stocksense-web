@@ -41,6 +41,7 @@ No other address changes, and every other query string keeps working (`/funds?�
 | `/dashboard` | Dashboard | Home | Home |
 | `/course` | Start Here | Course | Learn |
 | `/learn` | Learn the Metrics | Metrics | Learn |
+| `/learn/pe-ratio` and five more | none (the classic look shows its Metrics page) | What is a good P/E ratio? | Learn › Metrics |
 | `/crash` | none (new look only) | Live through a crash | Learn › Exercises |
 | `/spot-the-trouble` | none (new look only) | Could you have seen it coming? | Learn › Exercises |
 | `/first-order` | none (new look only) | Your first real order | Learn › Exercises |
@@ -81,7 +82,7 @@ On phones, theme and the way back to the classic look are behind the settings ic
 
 One field finds companies, funds, pages and words.
 
-- **Order of results:** exact symbol, companies (`api.search`), funds (`api.mfFunds({ q })`), pages, metric names (to `/learn`). At most four of each, under small headings.
+- **Order of results:** exact symbol, companies (`api.search`), funds (`api.mfFunds({ q })`), metric names (each to its own page), pages. At most four of each, under small headings.
 - **Empty field:** the last five opened, then "Try: Infosys · Nifty 50 index fund · P/E".
 - Terminal codes (`INFY FA`) keep working for people who know them, but they leave the placeholder. New placeholder: **"Search a company, fund or word"**.
 - **No match:** "Nothing found for 'xyz'. Try the company's full name, or browse stocks or funds." with both links.

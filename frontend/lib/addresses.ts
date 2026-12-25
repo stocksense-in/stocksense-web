@@ -1,5 +1,7 @@
-// The address of each lesson and fund, and where the old addresses with a query went. A company's is companyHref in
+// The address of each lesson, metric and fund, and where the old addresses with a query went. A company's is companyHref in
 // lib/company.ts, a theme's is themeHref in lib/themes.ts. Pure, tested in lib/addresses.test.ts.
+
+import type { MetricKey } from './types';
 
 /** Companies in alphabetical order, for a page the server draws and keeps: the API gives the largest first, and that order moves with prices. */
 export const byName = <T extends { symbol: string; name: string | null }>(xs: T[]): T[] =>
@@ -14,6 +16,17 @@ export const RECALL_HREF = '/course/recall';
 export const hindiHref = (id?: string): string => (id ? `/course/hi/${id}` : '/course/hi');
 /** The lesson named by an address, in either language. */
 export const lessonFromPath = (path: string | null): string | null => /^\/course\/(?:hi\/|(?!hi$))([a-z][a-z0-9-]*)$/.exec(path ?? '')?.[1] ?? null;
+
+/** Each metric's page, by the words people search for. Links to them are out there: add, never rename. */
+export const METRIC_SLUGS: Record<MetricKey, string> = {
+  pe: 'pe-ratio', roe: 'return-on-equity', de: 'debt-to-equity', margin: 'net-profit-margin', promoter: 'promoter-holding', cagr: 'revenue-growth',
+};
+export const metricHref = (k: MetricKey): string => `/learn/${METRIC_SLUGS[k]}`;
+/** The metric an address names; undefined when it names one we don't have, null when it is /learn itself or another page. */
+export function metricFromPath(path: string | null): MetricKey | null | undefined {
+  const slug = /^\/learn\/([^/]+)$/.exec(path ?? '')?.[1];
+  return slug === undefined ? null : (Object.keys(METRIC_SLUGS) as MetricKey[]).find(k => METRIC_SLUGS[k] === slug);
+}
 
 /** A fund's name as it reads in its address: "Parag Parikh Flexi Cap Fund" gives "parag-parikh-flexi-cap". What a fund
  *  used to be called, in brackets, is left out, and a long name is cut between words. */

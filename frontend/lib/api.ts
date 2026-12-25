@@ -11,6 +11,7 @@ import type { Watch } from './extraWatch';
 import type { InsolvencyCase } from './insolvency';
 import type { Became, Was } from './oldSymbol';
 import type { ShareAction } from './paper';
+import type { MetricKey } from './types';
 import { KEPT_DATA } from './offline';
 import { HEADER as PRICES_AS_OF } from './pricesAsOf';
 import { heard, howToAsk, otherDay } from './pricesAsOfStore';
@@ -565,6 +566,19 @@ export interface LearnMetric {
 
 export interface LearnMetrics { sector: string; sector_label: string; market_note: string | null; stages: Record<string, string>; metrics: LearnMetric[] }
 
+/** GET /learn/metrics/{metric}: what is usual for one metric, in the whole market and in each kind of business. */
+export interface Spread { companies: number; p25: number; median: number; p75: number }
+export interface SectorSpread extends Spread { sector: string; label: string }
+export interface UsualMetric {
+  metric: string;
+  period: string | null; // the day the accounts behind most of the figures run to
+  read_on: string | null;
+  everyone: (Spread & { p10: number; p90: number }) | null;
+  from_filings: number; // of the figures in `everyone`; the rest are Yahoo Finance's
+  below_zero: number; // for P/E: companies without one because of a loss
+  groups: SectorSpread[];
+}
+
 export interface ScreenPage {
   total: number;
   page: number;
@@ -625,6 +639,7 @@ export const api = {
   economy: (signal?: AbortSignal) => get<Economy>('/economy', signal),
   news: (q: { topic?: string; sector?: string; limit?: number } = {}, signal?: AbortSignal) => get<NewsEvent[]>(`/news${qs(q)}`, signal),
   learn: (sector = 'general', signal?: AbortSignal) => get<LearnMetrics>(`/learn/metrics?sector=${encodeURIComponent(sector)}`, signal),
+  usualMetric: (metric: MetricKey, signal?: AbortSignal) => get<UsualMetric>(`/learn/metrics/${metric}`, signal),
   sipHistory: (signal?: AbortSignal) => get<SipHistory>('/learn/sip-history', signal),
   crashes: (signal?: AbortSignal) => get<CrashReplay>('/learn/crashes', signal),
   prospectusRules: (signal?: AbortSignal) => get<ScanRule[]>('/prospectus/rules', signal),

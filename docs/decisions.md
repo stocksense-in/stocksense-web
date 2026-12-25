@@ -396,6 +396,29 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 25 December 2026
 
+### 72. Each of the six numbers has a page of its own, with what is usual from our own data and not from our fixed cut-offs
+- **What was wrong:** all six shared `/learn`, whose served page held four words: "Loading the page …". Nobody who searches "what is a good PE ratio" could land on an answer.
+- **Chosen:** `/learn/pe-ratio` and five more. Each says what the number is, works a sum with a made-up company, shows what is usual in the whole market and in each kind of business with ten companies or more, gives three or four cases where it misleads, and names what to read beside it. The server writes the words.
+- **"Usual" is the middle half of our companies,** with how many there are, the date of most accounts, the day we read them, and how many figures companies filed themselves. The page says that usual isn't the same as good.
+- **The P/E's figures aren't in the served page.** A P/E holds a price, so by decision 58 the browser asks for it, and by decision 47 it says which day's prices it is from. With the 30-day switch on, the API works it out from the old prices. The served page says why the figures are missing. The other five come from filings and don't move with prices; a test holds that.
+- **Our fixed cut-offs aren't on these pages, because they look wrong beside the data.** Share of companies they call strong and weak, on 25 December:
+
+  | Number | Strong | Weak | Where it goes wrong |
+  |---|---|---|---|
+  | Return on equity | 5% | 81% | No bank is strong; 95% of banks and NBFCs are weak |
+  | Net profit margin | 10% | 78% | 80% of IT and 92% of car companies are weak, 70% of NBFCs strong |
+  | Revenue growth | 9% | 77% | No bank is strong, 95% are weak |
+  | P/E | 45% | 31% | 84% of defence companies are weak, 85% of banks strong |
+  | Debt to equity | 88% | 4% | It hardly tells companies apart |
+  | Promoter holding | 56% | 9% | |
+
+  They are 30% of a score. **Needs the owner:** changing them moves every company's score, so they are as they were, there and on `/learn`.
+- **When the API is down,** the server uses the last answer it had, up to a month old, with its date. If it has none, the page goes out without figures and is kept for a minute, not six hours.
+- **Links lead there** from the score's explanations on a company's page, the notes on what a figure measures, two lessons and the search. `/learn?sector=it#roe` works as before.
+- **Other options:** sections on one long page, which gives a search engine one title for six questions; a "good" range of our own, which would be a tip without a source; the P/E's figures in the page with a date, which would stay in search results and caches after the 30-day rule says they must not be there.
+- **Limits:** "usual" is of companies on NSE that we follow, and each counts once, whatever its size. The part from Yahoo is stated, not left out. The pages are in English; the Hindi lessons don't link to them. The cases that name a company (IndiGo, Hindustan Unilever, HDFC Bank) carry their date and don't renew themselves.
+- **Undo:** remove `frontend/app/learn/[metric]`, its lines in `sitemap.ts`, and the links to `metricHref`.
+
 ### 38. Old price histories are put right by rule, not company by company
 - **Chosen:** three rules, after a scan of every overnight move of more than 35% since 2010. The exchange's short forms ("Fv Splt Frm Rs 10 To Rs 2", "Int Div-Rs.3/-") are read.
   When a demerger day opens more than 25% away from where it closes, the close is used, because the first trade was still at the old price. Fund units that drop to about a tenth,
