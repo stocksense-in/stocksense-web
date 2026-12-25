@@ -8,7 +8,7 @@ Shared rules: [README](README.md). Why they are like this: decision 52.
 ## How it works
 
 1. **The short version.** Four lines. The first is that we couldn't show the score tells how a share will do.
-2. **What the score is made of.** The six figures with their weights, the comparison and the fixed scale, and what Strong, Fair and Weak mean. The exact rules are closed.
+2. **What the score is made of.** The six figures with their weights, the comparison and the fixed lines, and what Strong, Fair and Weak mean. The exact rules are closed.
 3. **Where each figure comes from.** Source, how old it can be, and the day ours runs to. Then what can still be wrong.
 4. **What we tested.** The question, the finding in a few words, one plain answer; the method and the study are closed under it.
 5. **What we don't know or can't show.**

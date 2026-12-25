@@ -542,8 +542,8 @@ Read results as historical tendencies, not forecasts or advice (PLAN §1.6).
 stocksense/
   __main__.py        CLI — every job and its options
   config.py          reads .env (the only file that touches environment variables)
-  scoring.py         the score's fixed curves + weights, and the plain-language metric guide
-  blend.py           the published score: 70% versus sector peers + 30% fixed curves
+  scoring.py         the score's fixed lines + weights, and the plain-language metric guide
+  blend.py           the published score: 70% versus sector peers + 30% fixed lines
   filing_metrics.py  margin, growth, ROE, D/E from quarterly filings (M1.2), promoter from patterns
   earnings.py        the P/E from filings: export, choice against Yahoo, note
   balance.py         loans, leases and equity from the raw half-year balance sheets, and when to doubt them
@@ -608,16 +608,14 @@ FMCG, and lenders carry far more debt than IT firms. So every metric in
 | Layer | Field | Source |
 |---|---|---|
 | What it means | `label`, `measures` | `scoring.GUIDE` |
-| How it scores | `verdict`, `healthy_range` | the score's own curves read backwards (`scoring.healthy_range`): strong = scores 70+, fair = 40+ |
+| How it scores | `verdict`, `healthy_range` | the score's own lines (`scoring.lines`): the word is the range read out; `yardstick` says what it compares with |
 | 1. Sector peers | `peers` (quartiles, `better_than_pct`, `standing`) | `benchmarks.py`, from every stock in the sector (whole market below 10 peers) |
 | 2. Company stage | `score.stage`, `stage_note` (P/E ÷ growth for growing firms) | `benchmarks.stage` / `growth_adjusted_pe` |
 | 3. Market and time | `market_note` (P/E) | `valuation.py` → `data/valuation_context.json`: the sector index's P/E today vs its median since Apr 2021 |
 | Guardrails | `guardrail`, `note` | losses, heavy debt for non-lenders, lenders' leverage, one-off profits |
 
-Example (Hindustan Unilever): net margin 22.6% is only "fair" on the score's curve, but
-better than 95% of FMCG companies; P/E 42 is weak, and expensive for 2% sales growth,
-while the FMCG sector as a whole is cheap against its own history. The score itself
-still uses fixed curves; making it sector-relative is the next step (PLAN.md).
+Where the lines come from, and how the words changed: `docs/cutoffs-2026-12.md`. The ones for margin
+and P/E are worked out again with `python -m stocksense cutoffs` (by hand, about once a year).
 
 Refresh the valuation layer weekly: `python -m stocksense valuation-context`.
 
@@ -625,15 +623,15 @@ Refresh the valuation layer weekly: `python -m stocksense valuation-context`.
 
 Six metrics, weighted: P/E 20%, ROE 20%, net margin 20%, D/E 15%, revenue CAGR 15%,
 promoter holding 10%. **Each metric's 0–100 sub-score is 70% "versus sector peers" + 30%
-a fixed curve** ([`stocksense/blend.py`](stocksense/blend.py), since 25 Nov 2026):
+fixed lines** ([`stocksense/blend.py`](stocksense/blend.py), since 25 Nov 2026):
 
 - *peer part* — the share of the company's sector peers it beats on that metric
   (direction-aware; the whole market when the sector has fewer than 10 values);
-- *absolute part* — a fixed curve ([`stocksense/scoring.py`](stocksense/scoring.py)):
-  banks and NBFCs are allowed more leverage, new-age platforms aren't judged on P/E,
+- *absolute part* — fixed lines ([`stocksense/scoring.py`](stocksense/scoring.py)): 40 points where weak ends,
+  70 where strong begins. NBFCs and utilities are allowed more debt, new-age platforms aren't judged on P/E,
   a P/E below 4 (usually one-off profits) scores neutral, a loss-making P/E scores 0.
 
-Why the blend: fixed curves alone misjudged whole sectors (NBFCs ~12 points too high,
+Why the blend: the first fixed curves alone misjudged whole sectors (NBFCs ~12 points too high,
 industrials too low — `ml/reports/score-comparison-2026-11-24.md`); a purely relative
 score would make every sector average ~50 and hide that some industries are better
 businesses. Missing metrics are skipped and the other weights re-normalised; a stock

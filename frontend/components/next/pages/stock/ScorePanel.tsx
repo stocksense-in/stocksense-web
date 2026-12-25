@@ -17,7 +17,7 @@ const UNIT: Record<string, string> = { pe: '×', de: '×', roe: '%', margin: '%'
 export function ScorePanel({ score, peNote }: { score: ScoreDetail; peNote?: string | null }) {
   return (
     <Card>
-      <SectionHeader title="What the score is made of" sub={['Each measure is set against companies in the same sector (70%) and a fixed yardstick (30%).', score.coverage_note].filter(Boolean).join(' ')} />
+      <SectionHeader title="What the score is made of" sub={['Its points come from how it compares with companies in the same sector (70%) and from fixed lines (30%). The word beside each goes by the lines; open one to see what it is compared with.', score.coverage_note].filter(Boolean).join(' ')} />
       <div className="sp-parts">{score.breakdown.map(p => <Part key={p.metric} part={p} source={p.source_note ?? (p.metric === 'pe' ? peNote : null)} />)}</div>
       {score.missing.filter(m => score.missing_notes?.[m]).map(m => <p className="nx-note" key={m}>{m}. {score.missing_notes![m]}</p>)}
     </Card>
@@ -46,10 +46,11 @@ function Part({ part: p, source }: { part: ScorePart; source?: string | null }) 
       <p className="nx-note">{p.measures[0].toUpperCase()}{p.measures.slice(1)}.</p>
       {wide ? beside : null}
       {p.guardrail ? <p>{p.guardrail}</p> : null}
-      <Disclosure summary={<>{wide || missing ? 'Healthy range and what to watch' : 'Beside similar companies, and what to watch'}<span className="nx-sr"> for {p.label}</span></>}>
+      <Disclosure summary={<>{wide || missing ? 'What the word means and what to watch' : 'What the word means, and similar companies'}<span className="nx-sr"> for {p.label}</span></>}>
         {wide ? null : beside}
+        {p.yardstick ? <p>{p.yardstick}</p> : null}
         <Facts items={[
-          ...(p.healthy_range ? [{ label: 'Healthy for any company', value: p.healthy_range }] : []),
+          ...(p.healthy_range ? [{ label: 'What the words mean here', value: p.healthy_range }] : []),
           ...(p.peers?.typical_range ? [{ label: `Typical in ${p.peers.group}`, value: p.peers.typical_range }] : []),
           { label: 'Points in the score', value: missing && !loss ? '—' : `${fmtNum(p.points, 1)} of ${Math.round(p.weight * 100)}` },
         ]} />
