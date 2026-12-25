@@ -1,11 +1,12 @@
 'use client';
-import Link from 'next/link';
+import { Link } from '../ui/Link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { fmtRupees } from '@/lib/api';
 import { practiceFund, practiceParams } from '@/lib/checklist';
 import { companyHref } from '@/lib/company';
-import { LESSONS, lessonQuery } from '@/lib/course';
+import { fundHref, lessonHref } from '@/lib/addresses';
+import { LESSONS } from '@/lib/course';
 import { due, noteStatus, ownRecord, readNote, reasonWords, review, type RecordRow } from '@/lib/notes';
 import { pricesTaken } from '@/lib/indices';
 import { fmtDate } from '@/lib/mf';
@@ -169,7 +170,7 @@ function FirstTime({ quotes, offline, onPick, onSearch, onFund }: { quotes: Para
         <Virtual />
         <h2 className="pt-total nx-num">{fmtRupees(START_CASH)}</h2>
         <p className="nx-prose">Yours to practise with. Real prices, real charges, nothing to lose.</p>
-        {buying >= 0 ? <p className="pt-lesson">New to this? <Link href={`/course${lessonQuery(LESSONS[buying].id)}`} className="nx-text-link">Lesson {buying + 1}: {LESSONS[buying].title}</Link> ({LESSONS[buying].minutes} min)</p> : null}
+        {buying >= 0 ? <p className="pt-lesson">New to this? <Link href={lessonHref(LESSONS[buying].id)} className="nx-text-link">Lesson {buying + 1}: {LESSONS[buying].title}</Link> ({LESSONS[buying].minutes} min)</p> : null}
       </Card>
       <Card>
         <SectionHeader title="Try one of these" sub="Well-known names to learn on, not picks." />
@@ -392,7 +393,7 @@ function Holdings({ p, quotes, offline, readings, onNote, onOrder, onFund, onBuy
       <div className="pt-holdings">
         <Table<Held> caption="Practice holdings" flush rows={rows} rowKey={h => h.is === 'fund' ? `fund-${h.x.code}` : h.x.symbol}
           columns={[
-            { key: 'name', label: funds ? 'Company or fund' : 'Company', cell: h => <><Link href={h.is === 'fund' ? `/funds?code=${h.x.code}` : companyHref(h.x.symbol)} title={name(h)}><strong className="pt-two">{name(h)}</strong><small>{h.is === 'fund' ? h.x.category?.includes('Fund') ? h.x.category : ['Fund', h.x.category].filter(Boolean).join(', ') : [h.x.symbol, h.x.sector].filter(Boolean).join(', ')}</small></Link>{h.is === 'shares' ? <NoteLink x={h.x} readings={readings} price={quotes[h.x.symbol]?.price} onNote={onNote} /> : null}</> },
+            { key: 'name', label: funds ? 'Company or fund' : 'Company', cell: h => <><Link href={h.is === 'fund' ? fundHref(h.x) : companyHref(h.x.symbol)} title={name(h)}><strong className="pt-two">{name(h)}</strong><small>{h.is === 'fund' ? h.x.category?.includes('Fund') ? h.x.category : ['Fund', h.x.category].filter(Boolean).join(', ') : [h.x.symbol, h.x.sector].filter(Boolean).join(', ')}</small></Link>{h.is === 'shares' ? <NoteLink x={h.x} readings={readings} price={quotes[h.x.symbol]?.price} onNote={onNote} /> : null}</> },
             { key: 'qty', label: funds ? 'Shares or units' : 'Shares', num: true, cell: h => h.is === 'fund' ? h.x.units.toLocaleString('en-IN', { maximumFractionDigits: 3 }) : h.x.qty.toLocaleString('en-IN') },
             { key: 'paid', label: funds ? 'Paid for each' : 'Paid', num: true, cell: h => <Price value={h.is === 'fund' ? h.x.cost / h.x.units : h.x.avgCost} /> },
             { key: 'now', label: 'Now', num: true, cell: h => waiting(h) ? <Skeleton w={64} /> : price(h) === null ? 'No price yet' : <><Price value={price(h)} />{h.is === 'fund' ? <small>{day(h.x.navDate)}</small> : null}</> },

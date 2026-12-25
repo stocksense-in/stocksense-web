@@ -281,6 +281,27 @@ with their reasons shown, never tips; the site stays educational, not SEBI-regis
   screen followed the same day. Done 23 Dec: a watchlist shows its own companies' dates, and exchange holidays are in the
   calendar and the market status.*
 
+### Merged 23–25 December 2026 (new look; the numbers are decisions in `docs/decisions.md`)
+
+- **Figures.** P/E, margin, return on equity, growth and promoter holding come from companies' own filings, with Yahoo as the
+  fallback; debt stays Yahoo's (36, 43). Wrong filings are left out or said in words (49), market values that missed a split
+  are put right (37), and so are 46 old price histories (38). Insider trades come from the XBRL filings again (34).
+- **Choosing.** The stock page says what a company does, in its own filed words (53). *Check a tip* reads a pasted message in the
+  browser (30, 54). Shares under NSE's extra watch are marked and never
+  suggested (39). Themes say how much of a company the theme is (45). The IPO page counts what happened to every past IPO (55).
+- **Funds.** Regular against direct plans, by the measured gap (32). Every past stretch, beside an average that counts closed
+  funds (46). Funds whose minimum is over the amount are left out (44).
+- **Plans.** One split on both sides of three, five and eight years (40), a sum belongs to one goal (44), a followed goal gets a
+  yearly look and calm after a fall (51), and the bad case comes from past stretches (57).
+- **Practice and holdings.** A practice buy is looked back on, decision apart from result (50). A whole list comes in from a
+  broker's file without being sent (56).
+- **Honesty.** The score says what it can't do where it is shown (35). *How it works* and *About* are open; terms, privacy and
+  disclaimer are drafts, hidden until approved (52). Two studies had their rules fixed first: insider buying was followed by a
+  little more on average (41), and the score study, run again with 260 companies that have left the exchange, still couldn't
+  show that the score tells how a share will do (31, `ml/reports/score-track-record-2026-12.md`).
+- **Going public.** The API and the site are prepared for one small server behind a CDN, switched off (42, M4.1).
+  *Waiting for the owner: `docs/launch-checklist.md`, `docs/legal-review.md`, AMFI's permission.*
+
 ---
 
 ## 6. How models are judged

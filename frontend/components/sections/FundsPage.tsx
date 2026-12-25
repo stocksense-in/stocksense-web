@@ -2,6 +2,8 @@
 // Mutual fund explorer: every current direct-plan growth fund from AMFI, by category, searchable and
 // sortable, with one fund open in detail. The address carries the view (lib/mf.ts), so it can be shared.
 import { Suspense, useEffect, useState } from 'react';
+import { useKept } from '@/components/kept';
+import { fundFromPath, fundsAddress } from '@/lib/addresses';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import {
@@ -20,12 +22,13 @@ export function FundsPage() {
 function Explorer() {
   const router = useRouter();
   const pathname = usePathname();
-  const view = fromQuery(useSearchParams());
+  const params = useSearchParams();
+  const view: View = { ...fromQuery(params), code: fundFromPath(pathname) ?? undefined };
   const key = toQuery(view);
   const [cats, setCats] = useState<FundCategories | null | undefined>(undefined);
   const [draft, setDraft] = useState(view.q);
   const [seenQ, setSeenQ] = useState(view.q);
-  const [result, setResult] = useState<{ key: string; data: FundList | null } | null>(null);
+  const [result, setResult] = useKept<{ key: string; data: FundList | null } | null>('classic-list', null);
   const [message, setMessage] = useState('');
 
   // A shared link or back/forward changes the search words: show them, unless they're what's being typed.
@@ -36,7 +39,7 @@ function Explorer() {
 
   const go = (v: View, push = false) => {
     const q = toQuery(v);
-    const url = q ? `${pathname}?${q}` : pathname;
+    const url = fundsAddress(q, result?.data?.funds.find(f => f.code === v.code)?.name);
     if (push) router.push(url, { scroll: false });
     else router.replace(url, { scroll: false });
     setMessage('');
@@ -54,17 +57,17 @@ function Explorer() {
     if (norm(draft) === v.q) return;
     const t = setTimeout(() => {
       const q = toQuery({ ...v, q: draft, page: 1 });
-      router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
+      router.replace(fundsAddress(q), { scroll: false });
     }, 350);
     return () => clearTimeout(t);
-  }, [draft, key, pathname, router]);
+  }, [draft, key, router]);
 
   const lkey = JSON.stringify(listQuery(view));
   useEffect(() => {
     const ctl = new AbortController();
     api.mfFunds(JSON.parse(lkey), ctl.signal).then(data => { if (!ctl.signal.aborted) setResult({ key: lkey, data }); });
     return () => ctl.abort();
-  }, [lkey]);
+  }, [lkey, setResult]);
 
   const loading = result?.key !== lkey;
   const data = result?.data ?? null;
@@ -204,7 +207,7 @@ function Explorer() {
                   <tr key={f.code} onClick={() => open(f.code)} style={{ cursor: 'pointer', background: f.code === view.code ? 'rgba(201,168,76,0.05)' : undefined }}>
                     <td style={{ color: 'var(--cream-mute)', ...mono, fontSize: 10 }}>{String((view.page - 1) * PAGE_SIZE + i + 1).padStart(2, '0')}</td>
                     <td style={{ minWidth: 220 }}>
-                      <a href={`${pathname}?${toQuery({ ...view, code: f.code })}`} onClick={e => { e.preventDefault(); e.stopPropagation(); open(f.code); }}
+                      <a href={fundsAddress(toQuery({ ...view, code: f.code }), f.name)} onClick={e => { e.preventDefault(); e.stopPropagation(); open(f.code); }}
                         style={{ fontWeight: 700, fontSize: 12, letterSpacing: '-0.3px', color: 'var(--cream)', textDecoration: 'none' }}>{f.name}</a>
                       <div style={{ fontSize: 9.5, color: 'var(--cream-mute)', marginTop: 2 }}>
                         {f.amc}{view.category ? '' : ` · ${f.category}`}{f.tracks ? ` · tracks ${f.tracks}` : ''}

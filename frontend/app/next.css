@@ -163,6 +163,9 @@
     clip-path: inset(50%); white-space: nowrap;
   }
   .nx-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* Around a page's placeholder, so that the server's words under it start below the screen and don't jump when the page comes. */
+  .nx-room { min-height: 100vh; }
+  .nx-going { position: fixed; z-index: 100; top: 0; left: 0; height: 3px; width: 85%; background: var(--nx-brass-fill); transform-origin: left; animation: nx-going 6s cubic-bezier(.1, .7, .2, 1) .15s backwards; }
   .nx-clip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nx-prose { color: var(--nx-ink-2); max-width: 68ch; text-wrap: pretty; }
   .nx-prose strong { color: var(--nx-ink); font-weight: 600; }
@@ -490,6 +493,7 @@
   }
 }
 
+@keyframes nx-going { from { transform: scaleX(0); } }
 @keyframes nx-spin { to { transform: rotate(360deg); } }
 @keyframes nx-pulse { 50% { opacity: .5; } }
 @keyframes nx-fade { from { opacity: 0; } }
@@ -547,7 +551,7 @@
   .nx-subnav { background: var(--nx-surface); border-bottom: 1px solid var(--nx-line); }
   .nx-subnav .nx-tabs, .nx-sibnav { width: 100%; max-width: calc(var(--nx-page) + 2 * var(--nx-gutter)); margin: 0 auto; padding: 0 var(--nx-gutter); }
   .nx-subnav .nx-tabs { border-bottom: 0; }
-  .nx-sibnav { padding-top: var(--nx-5); + .nx-main { padding-top: var(--nx-5); } }
+  .nx-sibnav { padding-top: var(--nx-5); + .nx-main, + template + .nx-main { padding-top: var(--nx-5); } }
   .nx-tabbar { display: none; }
   .nx-switchback {
     display: flex; gap: var(--nx-3); width: 100%; padding: var(--nx-3); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-r-sm); line-height: 1.35;

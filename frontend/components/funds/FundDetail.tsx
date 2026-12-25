@@ -1,5 +1,5 @@
 'use client';
-// One fund on /funds?code=…: its NAV chart, each figure against its category's typical fund with
+// One fund on /funds/<code>-<name>: its NAV chart, each figure against its category's typical fund with
 // what it means and a healthy range, and whether it passes the goal planner's checks for its kind
 // (the planner's own rules from lib/funds.ts). Readings and ranges: lib/mf.ts.
 import { useEffect, useMemo, useRef, useState } from 'react';

@@ -3,7 +3,8 @@ Would the StockSense score, and the screens behind "Fits my profile", have helpe
 
     python -m stocksense track-record             # about five minutes; prints the tables of the report
 
-What came of it: ml/reports/score-track-record-2026-12.md. F2 below failed, so the site shows no page on it.
+What came of it: ml/reports/score-track-record-2026-12.md. F2 below failed, with and without the companies that
+left, so the site shows no page on it.
 
 The study rebuilds the published score (blend.py on scoring.py, not a copy) on past dates from what had
 been filed by then, and measures the total return that followed. Everything below was fixed, and
@@ -46,6 +47,9 @@ The test is fair enough to show people only if both hold:
   F2  the companies we can't score because they left the exchange (the lake has results only for
       companies still listed) can't turn the answer round: with every one of them counted as Strong,
       and then as Weak, at its real return, the average difference keeps its sign.
+
+Added on 25 December 2026, after the run with the departed companies had been read: F2's question asked of the
+shares that lost half, and of those that lost money (`HAPPENED`). It decides nothing about the average.
 """
 
 from __future__ import annotations
@@ -358,9 +362,15 @@ def compare(diff: pd.Series, years: int) -> dict:
     return {"dates": len(v), "difference": float(v.mean()), "low": lo, "high": hi, "ahead": float((v > 0).mean()), "word": verdict(v, block)}
 
 
-def bounds(shares: pd.DataFrame) -> dict:
-    """F2: Strong minus Weak with every departed share counted as Strong, then as Weak."""
+HAPPENED = {"lost half": lambda r: r <= -0.5, "lost money": lambda r: r < 0}
+
+
+def bounds(shares: pd.DataFrame, what: str | None = None) -> dict:
+    """F2: Strong minus Weak with every departed share counted as Strong, then as Weak. With a name from HAPPENED,
+    the share of companies it happened to instead of the average return."""
     out = {}
+    if what:
+        shares = shares.assign(**{"return": HAPPENED[what](shares["return"]).astype(float)})
     for name, to in (("as Strong", "Strong"), ("as Weak", "Weak")):
         b = shares.assign(band=shares["band"].replace("gone", to)).groupby(["date", "band"])["return"].mean().unstack()
         out[name] = float((b["Strong"] - b["Weak"]).mean())
@@ -572,6 +582,8 @@ def tables(scores: pd.DataFrame, p: Prices, flagged: dict[pd.Timestamp, set[str]
             out.append(f"{name}: with departed shares {', '.join(f'{k} {v * 100:+.1f}' for k, v in b.items())}.\n")
         _, lost = outcomes(scores, p, years, broke, all_lost=True)
         out.append(f"Departed shares worth nothing: {', '.join(f'{k} {v * 100:+.1f}' for k, v in bounds(lost).items())}.\n")
+        for what in HAPPENED:
+            out.append(f"Share that {what}: with departed shares {', '.join(f'{k} {v * 100:+.1f}' for k, v in bounds(shares, what).items())}.\n")
         w = g.pivot(index="date", columns="group", values="average")
         n = g.pivot(index="date", columns="group", values="companies")
         out.append(md(["Bought", "Strong", "Fair", "Weak", "NIFTY 500", "Middle share", "Strong / Weak companies"],
