@@ -13,7 +13,8 @@ Shared rules: [README](README.md). Why they are like this: decision 52.
 4. **What we tested.** The question, the finding in a few words, one plain answer; the method and the study are closed under it.
 5. **What we don't know or can't show.**
 
-Words and numbers live in `lib/howItWorks.ts`. Its tests read the backend and the studies, so a changed weight fails them.
+Words and numbers live in `lib/howItWorks.ts`. Its tests read the backend and the studies, so a changed weight fails them. The score's figures
+must be those of the study's latest run. That fewer Strong companies lost half their value stays off the page (decision 31).
 
 | State | What people see |
 |---|---|
