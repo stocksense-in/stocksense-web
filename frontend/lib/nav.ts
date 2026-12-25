@@ -50,7 +50,12 @@ const one = (label: string, page: Page): NavTab => ({ label, pages: [{ page, lab
 /** The whole navigation: five questions a beginner arrives with (docs/ui/ia.md). To move a page, move it here. */
 export const DESTINATIONS: Destination[] = [
   { id: 'home', label: 'Home', question: 'What should I do next?', opens: 'dashboard', tabs: [one('Home', 'dashboard')] },
-  { id: 'learn', label: 'Learn', question: 'How does this work?', opens: 'course', tabs: [one('Course', 'course'), one('Metrics', 'learn'), one('A crash', 'crash'), one('A company', 'spot'), one('An order', 'order')] },
+  { id: 'learn', label: 'Learn', question: 'How does this work?', opens: 'course', tabs: [
+    one('Course', 'course'),
+    // The next exercise (a first SIP) goes in this list, after the order.
+    { label: 'Exercises', pages: [{ page: 'order', label: 'A first order' }, { page: 'crash', label: 'A crash' }, { page: 'spot', label: 'Spot the trouble' }] },
+    one('Metrics', 'learn'),
+  ] },
   { id: 'plan', label: 'Plan', question: 'What do I do with my money?', opens: 'invest', tabs: [one('My money', 'invest'), one('A goal', 'goals'), one('My profile', 'profile')] },
   { id: 'explore', label: 'Explore', question: 'Is this any good?', opens: 'screener', tabs: [
     { label: 'Stocks', pages: [{ page: 'screener', label: 'Find by numbers' }, { page: 'premium', label: 'Fits my profile' }, { page: 'themes', label: 'Themes' }, { page: 'compare', label: 'Compare' }], also: ['analysis'] },
