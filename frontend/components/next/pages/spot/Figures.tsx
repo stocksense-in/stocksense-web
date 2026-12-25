@@ -42,7 +42,8 @@ export function Behind({ round }: { round: Round }) {
           { key: 'net', label: 'Net profit', num: true, cell: q => cell(q.net) },
         ]} />
       </Disclosure>
-      <Disclosure summary="How the lines are worked out">
+      <Disclosure summary="What each line is, and how it’s worked out">
+        <dl className="st-quiet st-what">{ROWS.map(r => <div key={r.id}><dt>{r.label}</dt><dd>{r.note}</dd></div>)}</dl>
         <Table caption="Filed lines behind the table, in crore rupees" phone="scroll" rows={round.years} rowKey={y => y.to} columns={[
           { key: 'to', label: 'Year to', cell: y => monthYear(y.to) },
           { key: 'dep', label: 'Wear and tear', num: true, cell: y => cell(y.depreciation) },

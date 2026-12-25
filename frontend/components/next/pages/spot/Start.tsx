@@ -1,5 +1,5 @@
 'use client';
-import { compare, ended, ENDING, readRounds, SIGN, worth, worthText, type Round, type Saved, type SpotDoc } from '@/lib/spot';
+import { ended, ENDING, marked, readRounds, SIGN, worth, worthText, type Round, type Saved, type SpotDoc } from '@/lib/spot';
 import { lessonQuery } from '@/lib/course';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { pageHref } from '@/lib/nav';
@@ -49,7 +49,7 @@ export function Start({ doc, saved, next, onOpen }: { doc: SpotDoc; saved: Saved
           <ul className="nx-list">
             {read.map(r => (
               <li key={r.id} className="nx-item">
-                <div><p className="nx-item-name">{r.reveal.name}</p><p className="st-sub">{ENDING[r.reveal.group].tag}. {ended(doc, r)}. {compare(r, saved.read[r.id]).line}</p></div>
+                <div><p className="nx-item-name">{r.reveal.name}</p><p className="st-sub">{ENDING[r.reveal.group].tag}. {ended(doc, r)}. {marked(r, saved.read[r.id])}</p></div>
                 <Button size="sm" onClick={() => onOpen(r.id)} aria-label={`See ${r.reveal.name} again`}>See it</Button>
               </li>
             ))}

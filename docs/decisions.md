@@ -693,3 +693,19 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   past SIPs starts in 2012 without dividends, so its figures differ.
 - **Evidence:** `ml/reports/bad-case-2026-12.md`, from `python -m stocksense bad-case`.
 - **Undo:** `BAD_POINTS` in `frontend/lib/goals.ts` (all 2s is the old rule), `goals/Spending.tsx` and `goals/BadChanged.tsx`. `toldBad` in saved goals does no harm.
+
+### 60. Reading a real company before its name: rounds drawn by a rule, and "you couldn't have seen it" said plainly
+- **Chosen:** `/spot-the-trouble` shows a real company's filed figures as they stood on 30 June 2013, 2014 or 2015, without its name. The reader marks the lines that worry them, gets the arithmetic of six signs (a loss, thin interest cover, short of cash, falling
+  sales, one-off profit, pledged shares), then the name, what happened with dates and sources, and what ₹10,000 became.
+- **The rule came first.** Days, signs, lines and the draw were committed before any outcome was looked at. 13 rounds: 4 that ended in trouble with three signs or more, 3 with none, 3 that showed three or more and came through, 3 ordinary ones, each taken from the top of a fixed
+  hash. No company was passed over. "Trouble" is an official event (a tribunal case, or removal by the exchange), never a price.
+- **What the signs were worth,** over 1,645 readings of 784 companies: 120 were followed by trouble within five years (7 in 100). With three signs or more it was 50 of 212, with none 28 of 1,001. Five signs went with trouble. **One-off profit didn't** (17 of 211 against 103 of 1,434), and the page says so.
+- **Not a forecast of prices.** On 30 June 2020 and 2021 the signs went with trouble again (13 of 171 with three or more, 1 of 890 with none), but the middle company did about as well with them (₹20,490) as without (₹21,610). The page says both.
+- **Changed after the first look, and written down in the code:** 31 insolvency cases that were somebody else's or undone at once no longer count, and three removals the filings had missed do; the second look lost 2018 and 2019, where interest is missing from the filings. After the draw, Orbit
+  Corporation's signs turned out to be read from the group's figures while its table showed the company alone, so a round's signs now come from its own table. The same 13 companies stayed.
+- **Old prices are exempt from the 30-day switch** (decision 47): they stop in June 2020 at the latest, and a test holds them there.
+- **In the site, not the API:** one file of 66 KB, so it works with the API down and needs no account. Marks are saved in the browser.
+- **Other options:** picking well-known failures by hand, which flatters the lesson; only failures, which teaches that every bad year is the end; asking whether the price rose, which is a guessing game.
+- **Limits:** quarterly results held no balance sheet or cash flow then, so debt shows only by its interest, and "cash left" is profit plus depreciation. The page says both. Banks and lenders are left out. The mix is ours, so trouble is far commoner here than in life; the page says that too.
+  Gujarat NRE Coke's liquidation order is sourced from the insolvency board's list, because the filing's title doesn't name it. Four notices by NSE have no file to link to.
+- **Undo:** remove `spot` from `frontend/lib/nav.ts` and `frontend/lib/seo.ts`, the route, and the three links (two lessons, the stock checklist). `stocksense.spot` in the browser does no harm.

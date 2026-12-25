@@ -32,6 +32,7 @@ const USED = {
   'stocksense.holdings': { version: 1, cash: 20000, nextId: 5, holdings: [
     { id: 1, kind: 'stock', symbol: 'INFY', qty: 20, avg: 1400, bought: day }, { id: 2, kind: 'stock', symbol: 'TCS', qty: 5, avg: 3300 }, { id: 3, kind: 'stock', symbol: 'HDFCBANK', qty: 10, avg: 900 },
     { id: 4, kind: 'fund', code: 148928, name: 'Mirae Asset NYSE FANG + ETF Fund of Fund', invested: 20000, units: 500, value: null }] },
+  'stocksense.spot': { v: 1, now: { id: 'c2', picks: ['interest'], step: 'read' }, read: { c1: ['loss'] } },
   'stocksense.paper': { version: 1, startedAt: at, startCash: 100000, cash: 61000, nextId: 5,
     positions: [{ symbol: 'INFY', name: 'Infosys', sector: 'IT Services', qty: 10, avgCost: 1450, buyCharges: 18, stopPct: 8, openedAt: day }, { symbol: 'ITC', name: 'ITC', sector: 'FMCG', qty: 30, avgCost: 410, buyCharges: 14, stopPct: null, openedAt: day }],
     trades: [{ id: 1, at, symbol: 'INFY', side: 'BUY', qty: 10, price: 1450, charges: 18, reason: 'order', pnl: null }, { id: 2, at, symbol: 'ITC', side: 'BUY', qty: 30, price: 410, charges: 14, reason: 'order', pnl: null },
@@ -39,7 +40,7 @@ const USED = {
 };
 const seed = Object.fromEntries(Object.entries(USED).map(([k, v]) => [k, JSON.stringify(v)]));
 const VIEWS = [...PAGES, ...STATES].map(url => ({ url, id: url }))
-  .concat(['/dashboard', '/paper-trading', '/checkup', '/goals', '/goals?goal=1', '/what-changed', '/invest', '/premium', '/screener', '/profile', '/first-order'].map(url => ({ url, id: `${url} (used)`, seed })))
+  .concat(['/dashboard', '/paper-trading', '/checkup', '/goals', '/goals?goal=1', '/what-changed', '/invest', '/premium', '/screener', '/profile', '/first-order', '/spot-the-trouble'].map(url => ({ url, id: `${url} (used)`, seed })))
   .filter(v => !args.page || v.url === args.page || v.id === args.page);
 
 const faults = [], add = (view, width, theme, list) => { for (const f of list) faults.push({ page: view.id, width, theme, ...f }); };

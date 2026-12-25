@@ -49,7 +49,7 @@ ENDINGS: dict[str, dict] = {
         "events": [
             _e("2015-04-01", "The company told the exchange that its lenders had agreed to restructure its debt. A reader on the day could have known this too.", "Company filing on NSE", "pipavav_04012015104701_2.zip"),
             _e("2020-01-17", "The company told the exchange that the tribunal had admitted a bank’s claim of ₹1,159 crore: its insolvency case had begun.", "Company filing on NSE", "RNAVAL_17012020215158_Letter_to_SE_NCLT_247.pdf"),
-            _e("2022-12-29", "It filed the tribunal’s order approving a rescue plan by a new owner.", "Company filing on NSE", "RNAVAL_29122022111623_Orderregardingapprovalofresolutionplansw.pdf"),
+            _e("2022-12-29", "It filed the tribunal’s order approving a rescue plan.", "Company filing on NSE", "RNAVAL_29122022111623_Orderregardingapprovalofresolutionplansw.pdf"),
             _e("2023-07-11", "NSE said trading would stop on 14 July 2023, because the tribunal’s order reduced the share capital.", "NSE notice to members"),
         ],
         "after": "Five of the six signs showed, and it still took more than four years to reach the tribunal. Figures can show strain. They don’t show when it ends.",
