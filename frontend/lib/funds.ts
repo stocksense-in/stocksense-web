@@ -41,6 +41,7 @@ export const FUND_QUERIES: Record<string, FundQuery> = {
   'Flexi Cap Fund': { category: 'Flexi Cap', style: 'active', minAge: 5 },
   'Mid Cap Fund': { category: 'Mid Cap', style: 'active', minAge: 5 },
   'Small Cap Fund': { category: 'Small Cap', style: 'active', minAge: 5 },
+  'Aggressive Hybrid Fund': { category: 'Aggressive Hybrid', style: 'active', minAge: 5 },
   'Balanced Advantage Fund': { category: 'Balanced Advantage', style: 'active', minAge: 5 },
   'Liquid Fund': { category: 'Liquid', style: 'debt', minAge: 3 },
   'Short Duration Fund': { category: 'Short Term', style: 'debt', minAge: 3 },

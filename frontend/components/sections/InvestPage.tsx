@@ -27,7 +27,7 @@ const rupees = (v: number) => fmtRupees(Math.round(v), 0);
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const title = (s: string) => s[0].toUpperCase() + s.slice(1);
 const COLORS: Record<Asset, string> = {
-  emergency: 'var(--green)', equity: 'var(--gold)', stocks: '#e8d9a8', debt: 'var(--blue, #5b8def)', gold: '#d9b44a',
+  emergency: 'var(--green)', equity: 'var(--gold)', both: 'var(--gold)', stocks: '#e8d9a8', debt: 'var(--blue, #5b8def)', gold: '#d9b44a',
 };
 const PRESETS: Record<Mode, number[]> = { once: [25_000, 100_000, 500_000], monthly: [1_000, 5_000, 10_000, 25_000] };
 const short = (v: number) => (v >= 100_000 ? `₹${v / 100_000}L` : `₹${v / 1_000}K`);

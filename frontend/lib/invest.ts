@@ -1,14 +1,16 @@
 // How an amount of money becomes a plan: the emergency fund first, then shares, bonds and gold by
-// horizon and risk, each part spread over the kinds of fund that suit it, and part of the shares in
-// direct stocks once the amount is large enough. The page passes in mix(), categories() and
-// directShare() from lib/goals.ts, so this file has no value imports and `node --test` runs it as is.
-// Pure, tested in lib/invest.test.ts.
-import type { Category, Mix } from './goals';
+// horizon and risk, in as few funds as do the job, and part of the shares in direct stocks once the
+// amount is large enough. splitMoney() is the one rule every page of the new look uses, for an amount
+// and for a goal alike (decision 68); allocate() is the older rule, kept for the classic look only.
+// The page passes in the rules from lib/goals.ts, so this file has no value imports and `node --test`
+// runs it as is. Pure, tested in lib/invest.test.ts and, over the whole grid, lib/split.test.ts.
+import type { Category, GoalKind, Mix, Risk } from './goals';
 import type { Pick } from './funds';
 import type { Horizon } from './profile';
 
 export type Mode = 'once' | 'monthly';
-export type Asset = 'emergency' | 'equity' | 'stocks' | 'debt' | 'gold';
+/** `both` is one fund that holds shares and bonds together, for amounts too small for two funds. */
+export type Asset = 'emergency' | 'equity' | 'both' | 'stocks' | 'debt' | 'gold';
 
 export interface Slice {
   asset: Asset;
@@ -45,11 +47,111 @@ export const MIN_POSITION = 10_000;       // as in lib/profile.ts: smaller stock
 /** Weights within the equity funds: the NIFTY 50 index fund is the core, small caps get half a share. */
 export const WEIGHTS: Record<string, number> = { 'Index Fund (NIFTY 50)': 2, 'Small Cap Fund': 0.5 };
 
-const ORDER: Asset[] = ['emergency', 'equity', 'stocks', 'debt', 'gold'];
+const ORDER: Asset[] = ['emergency', 'equity', 'both', 'stocks', 'debt', 'gold'];
 const sum = (xs: Slice[]) => xs.reduce((a, s) => a + s.amount, 0);
 const largest = (xs: Slice[]) => xs.reduce((a, b) => (b.amount > a.amount ? b : a));
 const minimum = (s: Slice, mode: Mode) =>
   s.asset === 'stocks' ? (mode === 'once' ? 2 * MIN_POSITION : MIN_SLICE.monthly) : MIN_SLICE[mode];
+
+// ── the one rule ────────────────────────────────────────────────────────────
+
+/** A second or third share fund joins once it would hold this much: four of them make the ₹1 lakh (₹10,000 a month)
+ *  in shares from which directShare() adds companies. */
+export const EXTRA_FUND: Record<Mode, number> = { once: 25_000, monthly: 2_500 };
+export const BOTH_KIND = 'Aggressive Hybrid Fund';
+/** What that one fund counts as in shares: SEBI's rules keep it at 65-80%, and the check-up counts 70% too. */
+export const BOTH_SHARES = 0.7;
+
+export interface Money {
+  amount: number; mode: Mode; years: number; risk: Risk;
+  kind?: GoalKind;       // of the goal it is for, if any
+  emergencyGap?: number; // rupees the emergency fund still lacks; only an amount without a goal asks about it
+}
+
+/** A goal's money to split: what goes in each month, or, when nothing more is needed, what is there already. */
+export const goalMoney = (g: { years: number; saved: number; kind: GoalKind }, sip: number, risk: Risk): Money =>
+  ({ amount: sip > 0 ? sip : g.saved, mode: sip > 0 ? 'monthly' : 'once', years: g.years, risk, kind: g.kind });
+
+/** SPLIT_RULES in lib/goals.ts: how much goes where, before the size of the amount matters. */
+export interface SplitRules {
+  startYears: (years: number, risk: Risk, kind?: GoalKind) => number;
+  mix: (years: number, risk: Risk, kind?: GoalKind) => Mix;
+  categories: (years: number, risk: Risk, kind?: GoalKind) => { equity: Category[]; debt: Category[]; gold: Category[] };
+  directShare: (years: number, risk: Risk, now: number, monthly: number) => number;
+}
+
+export interface Divided extends Allocation {
+  target: Mix; // what the rule for those years aims for, whatever the amount
+}
+
+const down = (v: number) => Math.floor((v + 1e-6) / STEP) * STEP;
+
+/** Splits money the same way whichever page asks. The shares part is never above the rule for those years: it is rounded
+ *  down, and what is too small for a fund of its own goes to bonds, never into shares. Bonds always get enough for a fund.
+ *  An amount too small for two funds goes into one: a fund that holds both where the rule allows that much in shares,
+ *  else bonds. The parts add up to the whole, and each takes the least a fund asks for unless the whole amount doesn't. */
+export function splitMoney(m: Money, r: SplitRules): Divided {
+  const amount = Math.max(0, Math.floor(Number.isFinite(m.amount) ? m.amount : 0)), least = MIN_SLICE[m.mode];
+  const from = r.startYears(m.years, m.risk, m.kind), target = r.mix(from, m.risk, m.kind), kinds = r.categories(from, m.risk, m.kind);
+  const slices: Slice[] = [];
+  const add = (asset: Asset, kind: string, value: number, why: string, merged: string[] = []) => { if (value > 0) slices.push({ asset, kind, amount: value, why, merged }); };
+
+  // The emergency fund first: all of a sum, half of a monthly amount, until it is full.
+  const gap = Math.max(0, Math.round(m.emergencyGap || 0));
+  let emergency = 0;
+  if (gap > 0 && amount > 0) {
+    emergency = Math.min(amount, Math.max(gap, least), m.mode === 'once' ? amount : Math.ceil(amount / 2 / STEP) * STEP);
+    if (amount - emergency < least) emergency = amount;
+    add('emergency', EMERGENCY_KIND, emergency, m.mode === 'once'
+      ? 'The emergency fund comes first: money you can reach in a day, whatever markets are doing.'
+      : `${emergency === amount ? 'All' : 'Half'} of each month builds the emergency fund until it is full; after that, it joins the rest of the plan.`);
+  }
+
+  const invested = amount - emergency, wanted = Math.min(target.equity * invested, invested - least);
+  const [bonds, other] = kinds.debt, metals = kinds.gold[0];
+  if (target.equity >= BOTH_SHARES && wanted < BOTH_SHARES * invested - 1e-6) {
+    add('both', BOTH_KIND, invested, 'One fund that holds shares and bonds together: 65% to 80% in shares under SEBI’s rules, and we count 70%. It does the job of two funds while the amount is small.');
+  } else {
+    const equity = down(wanted) >= least ? down(wanted) : 0;
+    const gold = down(target.gold * invested) >= least ? down(target.gold * invested) : 0;
+    const stocks = down(equity * r.directShare(from, m.risk, m.mode === 'once' ? equity : 0, m.mode === 'monthly' ? equity : 0));
+    const inFunds = equity - stocks, weight = (c: Category) => WEIGHTS[c.name] ?? 1, all = kinds.equity.reduce((a, c) => a + weight(c), 0);
+    const [core, ...rest] = kinds.equity.map(c => ({ c, value: down((inFunds * weight(c)) / all) }));
+    const own = rest.filter(x => x.value >= EXTRA_FUND[m.mode]);
+    if (core) add('equity', core.c.name, inFunds - own.reduce((a, x) => a + x.value, 0), core.c.why, rest.filter(x => !own.includes(x)).map(x => x.c.name));
+    for (const x of own) add('equity', x.c.name, x.value, x.c.why);
+    add('stocks', STOCKS, stocks, 'Part of the shares held directly, if you want to learn to pick companies: '
+      + 'a few that pass your profile\'s checks, in equal amounts.');
+    if (bonds) add('debt', bonds.name, invested - equity - gold, other ? `${bonds.why} Alternative: ${other.name}. ${other.why}` : bonds.why, target.gold > 0 && !gold && metals ? [metals.name] : []);
+    if (metals) add('gold', metals.name, gold, metals.why);
+  }
+  slices.sort((a, b) => ORDER.indexOf(a.asset) - ORDER.indexOf(b.asset) || b.amount - a.amount);
+  return { slices, target, emergencyMonths: m.mode === 'monthly' && emergency > 0 ? Math.ceil(gap / emergency) : null };
+}
+
+/** The amount from which the shares part can be all the rule aims for, rounded up to ₹500. */
+export function sharesFrom(target: Mix, mode: Mode): number {
+  return target.equity > 0 ? Math.ceil(MIN_SLICE[mode] / Math.min(target.equity, 1 - target.equity) / 500 - 1e-9) * 500 : 0;
+}
+
+/** How a goal's money was shown split before that rule (goals saved then have no `split`): straight by the mix, with
+ *  parts too small for a fund left standing. */
+export function splitBefore(amount: number, target: Mix): Mix {
+  const [equity, debt, gold] = apportion([target.equity, target.debt, target.gold], amount, STEP);
+  return { equity, debt, gold };
+}
+
+/** Whether the newer split is worth telling someone about whose goal still has the older one: a part of theirs is too
+ *  small for a fund of its own, or at least one rupee in twenty would move. */
+export function worthChanging(amount: number, mode: Mode, target: Mix, slices: Slice[]): boolean {
+  const was = splitBefore(amount, target), is = effectiveMix(slices);
+  if (!(amount > 0)) return false;
+  const small = slices.length > 0 && Object.values(was).filter(v => v > 0).length > 1 && Object.values(was).some(v => v > 0 && v < MIN_SLICE[mode]);
+  const moved = (Math.abs(was.equity / amount - is.equity) + Math.abs(was.debt / amount - is.debt) + Math.abs(was.gold / amount - is.gold)) / 2;
+  return small || moved >= 0.05 - 1e-9;
+}
+
+// ── the older rule, for the classic look ────────────────────────────────────
 
 /** The parts of `invested` rupees before anything is folded or rounded. */
 function parts(s: Split, invested: number): Slice[] {
@@ -138,7 +240,7 @@ export function effectiveMix(slices: Slice[]): Mix {
   const total = sum(slices);
   if (total <= 0) return { equity: 0, debt: 1, gold: 0 };
   const share = (assets: Asset[]) => sum(slices.filter(s => assets.includes(s.asset))) / total;
-  const equity = share(['equity', 'stocks']);
+  const equity = share(['equity', 'stocks']) + BOTH_SHARES * share(['both']);
   const gold = share(['gold']);
   return { equity, gold, debt: 1 - equity - gold };
 }
@@ -196,7 +298,7 @@ export function planSentence(p: { mode: Mode; slices: Slice[]; owes?: boolean },
   const of = (...assets: Asset[]) => sum(p.slices.filter(s => assets.includes(s.asset)));
   const first = of('emergency');
   const invested = sum(p.slices) - first;
-  const parts = ([['shares', of('equity', 'stocks')], ['bonds', of('debt')], ['gold', of('gold')]] as const).filter(([, v]) => v > 0);
+  const parts = ([['shares', of('equity', 'stocks')], ['one fund that holds shares and bonds', of('both')], ['bonds', of('debt')], ['gold', of('gold')]] as const).filter(([, v]) => v > 0);
   const listed = parts.map(([name, v]) => `${money(v)} in ${name}`);
   const say = invested <= 0 ? 'All of this goes to your emergency fund for now. That’s the right first step.'
     : first > 0 ? `Put ${money(first)}${per} aside for emergencies first, and invest ${money(invested)}${per}.`
