@@ -56,7 +56,7 @@ UNDATED = "undated"  # why a P/E is missing: only Yahoo has one, and it doesn't 
 # Published files with something in them that comes from share or index prices. With the switch on, neither the API nor
 # the published bundle uses them; the engine writes a twin of each (but the snapshot, whose prices are dropped as it is read).
 TWINS = ("charts.json", "trading.json", "alerts.json", "events.json", "financials.json", "dividends.json", "valuation_context.json",
-         "sip_history.json", "crash_replay.json", "geo_analogues.json", "rhp_evidence.json", "ipo_pipeline.json")
+         "sip_history.json", "crash_replay.json", "geo_analogues.json", "rhp_evidence.json", "ipo_pipeline.json", "ipo_record.json")
 PRICED = (*TWINS, "snapshot.json")
 # The rest, each with the reason it needs no delay. A new data file has to go in one of the two (tests/test_delayed_api.py).
 NOT_PRICED = {
@@ -191,7 +191,7 @@ def without_new_prices(name: str, doc: dict | None, day: date) -> dict | None:
 
 def write(lake, folder: Path = OUTPUT, live: Path = DATA_DIR, now: datetime | None = None) -> dict:
     """Every price-derived file as it stood on the cut-off day. None is replaced until all have been worked out."""
-    from . import charts, crash_replay, dividends, events, financials, sip_history, trading, valuation
+    from . import charts, crash_replay, dividends, events, financials, ipo_record, sip_history, trading, valuation
     from .jobs import event_study
 
     limit = last_day(now)
@@ -210,6 +210,7 @@ def write(lake, folder: Path = OUTPUT, live: Path = DATA_DIR, now: datetime | No
         "sip_history.json": lambda out: sip_history.write(old, out),
         "crash_replay.json": lambda out: crash_replay.write(old, out),
         "geo_analogues.json": lambda out: event_study.publish(old, out),
+        "ipo_record.json": lambda out: ipo_record.write(old, out),
     }
     docs: dict[str, dict | None] = {}
     with tempfile.TemporaryDirectory() as tmp:

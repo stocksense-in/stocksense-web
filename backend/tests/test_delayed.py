@@ -35,6 +35,9 @@ def _lake(root, k: float) -> Lake:
                                     "low": close * 0.99, "close": close, "volume": 1000.0 * np.where(new, k, 1), "turnover": 1000 * close, "trades": 10, "close_traded": close * before, "prev_close": np.roll(close * before, 1),
                                     "adj_factor": before}))
     prices = pd.concat(frames)
+    # NEWCO listed in June 2026, at ₹40
+    newco = prices[(prices["symbol"] == "BETA") & (prices["date"] >= pd.Timestamp("2026-06-10").date())].assign(symbol="NEWCO", traded_symbol="NEWCO", isin="INE2")
+    prices = pd.concat([prices, newco])
     index = pd.concat([pd.DataFrame({"date": days.date, "index": name, "close": base * wave * np.where(new, k, 1), "pe": 20 * wave * np.where(new, k, 1), "div_yield": 1.2})
                        for name, base in (("NIFTY_50", 10_000), ("NIFTY_500", 9_000), ("INDIA_VIX", 15), ("NIFTY_IT", 20_000), ("NIFTY_SMALLCAP_250", 5_000), ("NIFTY_PSU_BANK", 3_000))])
     macro = pd.concat([pd.DataFrame({"date": days.date, "series": s, "close": base * wave[::-1] * np.where(new, k, 1)}) for s, base in (("GOLD", 1500), ("USDINR", 70), ("BRENT", 80), ("CRUDE", 75))])
@@ -51,6 +54,8 @@ def _lake(root, k: float) -> Lake:
             {"symbol": "ACME", "ex_date": pd.Timestamp("2026-08-03").date(), "kind": "dividend", "dividend": 8.0, "multiplier": None, "face_value": None, "series": "EQ", "subject": "Dividend"},
             {"symbol": "ACME", "ex_date": pd.Timestamp("2026-12-10").date(), "kind": "dividend", "dividend": 9.0, "multiplier": None, "face_value": None, "series": "EQ", "subject": "Dividend"},
             {"symbol": "ACME", "ex_date": pd.Timestamp("2026-12-01").date(), "kind": "split", "dividend": None, "multiplier": 2.0, "face_value": None, "series": "EQ", "subject": "Split"}]),
+        "ipo_issues": pd.DataFrame([{"symbol": "NEWCO", "company": "Newco Limited", "board": "mainboard", "opens": pd.Timestamp("2026-06-02"), "closes": pd.Timestamp("2026-06-04"),
+                                     "listing": pd.Timestamp("2026-06-10"), "price_low": 38.0, "price_high": 40.0, "issue_price": 40.0}]),
         "deals": pd.DataFrame([{"date": d, "kind": "bulk", "symbol": "ACME", "client": "A FUND", "side": "buy", "quantity": 1000.0, "price": 50.0 * m, "value_cr": 20.0 * m}
                                for d, m in ((early, 1), (late, k))]),
         "insider_trades": pd.DataFrame([{"date": d, "symbol": "ACME", "person": "P", "person_category": "Director", "security_type": "Equity", "mode": "Market Purchase",
@@ -100,9 +105,9 @@ def test_no_new_price_changes_any_file(worlds):
 
 
 def test_the_made_up_prices_do_reach_the_files_when_nothing_is_held_back(worlds, tmp_path):
-    from stocksense import charts, trading, valuation
+    from stocksense import charts, ipo_record, trading, valuation
 
-    for export in (charts, trading, valuation):
+    for export in (charts, ipo_record, trading, valuation):
         one, two = (export.write(lake, tmp_path / "x.json") for lake, _, _ in worlds)
         assert {**one, "generated_at": 0} != {**two, "generated_at": 0}
 

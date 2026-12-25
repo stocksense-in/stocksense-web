@@ -66,6 +66,7 @@ ROUTES = {
     "/geopolitics/analogues/{code}": (PRICED, ["/geopolitics/analogues/crude"]),
     "/ipos": (PLAIN, ["/ipos"]),  # offer prices and bids, not a market's prices
     "/ipos/pipeline": (PRICED, ["/ipos/pipeline"]),
+    "/ipos/record": (PRICED, ["/ipos/record"]),
     "/ipos/listings": (PRICED, ["/ipos/listings?days=365"]),
     "/mf/categories": (PLAIN, ["/mf/categories"]),  # NAVs: docs/decisions.md 47
     "/mf/funds": (PLAIN, ["/mf/funds"]),
@@ -144,6 +145,10 @@ def priced_files(until: str, k: float) -> dict[str, dict]:
                                     "recent": [{"date": until, "evidence": []}], "sectors": [study]}]},
         "rhp_evidence.json": {"as_of": until, "listed_from": "2016-02", "listed_to": "2026-05", "rules": {"losses": {
             "flagged": 100, "clear": 300, "verdict": "no clear difference", "median_flagged": -0.1 * k, "median_clear": 0.0, "weak_flagged": 0.5, "weak_clear": 0.4}}},
+        "ipo_record.json": {"as_of": until, "index": "NIFTY 500", "includes_dividends": False, "bands": [0.0], "left_out": {}, "boards": {"mainboard": {
+            "issues": 10, "first": "2016-02-01", "last": until, "gone": 0, "after": {}, "years": [],
+            "day_one": {"n": 10, "p10": 0.1, "p25": 0.1, "p50": 0.2 * k, "p75": 0.3, "p90": 0.4, "mean": 0.2, "below": 3, "bands": [3, 7]}}},
+            "recent": {"FRESH": [until, 10 * k, 50 * k, until]} if until > OLD else {}},
         "ipo_pipeline.json": {"generated": NEW, "window_days": 45, "issues": [{"company": "Fresh Limited", "filed": NEW, "url": "https://sebi", "price_band": None,
                                                                               "price_band_url": None, "pages": 10, "flags": [flag], "clear": 3, "low": 0}]},
     }
