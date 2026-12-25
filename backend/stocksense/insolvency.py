@@ -98,7 +98,7 @@ PLAN = _re(r"approv\w+[^.]{0,120}resolution plans?[^.]{0,160}" + TRIBUNAL, TRIBU
            r"approval of resolution plan by tribunal")
 NOT_PLAN = _re(r"(?:application|pending|hearing|filed|submi\w+|seeking|next date)[^.]{0,120}approval", r"approval[^.]{0,60}(?:is |has been )?(?:pending|listed|awaited)",
                r"approv\w+[^.]{0,60}by (?:the )?(?:members of (?:the )?)?(?:coc|committee of creditors)", r"\bproject", r"\bapproval of (?:the )?resolution plans\b", r"reject", r"rights? issue",
-               r"subject to[^.]{0,40}approval", r"submission of resolution plan")
+               r"subject to[^.]{0,40}approval", r"submission of resolution plan", r"(?:\bcoc|committee of creditors)[\s-]*approved (?:the )?resolution plan")
 CATEGORY = re.compile(r"^corporate insolvency resolution process$|^cirp - |^liquidation$", re.I)
 CATEGORY_SIGNAL = {"cirp - commencement": "admitted", "cirp - change in resolutional professional": "running", "cirp - filing of application": "petition",
                    "cirp - revocation/rejection": "ended", "liquidation": "liquidation"}
@@ -240,8 +240,10 @@ def decide(filings: list[Filing], today: date, letters_read: bool = False) -> di
             continue
         open_ = state in ("running", "admitted", "stay", "liquidation", "projects")
         if s in ("running", "admitted", "liquidation"):
-            if state == "plan" and s == "running" and (f.day - by.day).days <= PLAN_DAYS and not _LENDERS.search(f.quote):
-                continue  # the manager's last papers after the plan
+            if state == "plan" and s == "running":
+                after = (f.day - by.day).days
+                if after <= START_GAP_DAYS or (after <= PLAN_DAYS and not _LENDERS.search(f.quote)):
+                    continue  # the manager's last papers after the plan, minutes of the lenders' last meetings among them
             if state == "ended" and s == "running" and (f.day - by.day).days <= START_GAP_DAYS and not _LENDERS.search(f.quote):
                 continue  # the copy of the order that ended it, or the manager's last papers
             if state == "projects":

@@ -39,9 +39,9 @@ STAYED = _re(r"\bstay(?:ed|ing)?\b(?!\s*tuned)", r"(?:professional|\bi?rp\b)[\"'
 NOT_STAYED = _re(r"vacat\w*[^.]{0,40}stay", r"stay[^.]{0,60}(?:vacated|refused|declined|rejected)", r"(?:refus|declin|reject)\w*[^.]{0,40}stay", r"stay\s*application", r"(?:seeking|for)\s*(?:a\s*)?stay")
 PLAN = _re(r"resolution\s*plan[^.]{0,200}(?:approved|sanctioned)\s*by[^.]{0,60}" + _TRIBUNAL, _TRIBUNAL + r"[^.]{0,200}(?:approv|sanction)\w*[^.]{0,120}resolution\s*plan",
            r"approval\s*of\s*(?:the\s*)?resolution\s*plan[^.]{0,120}by[^.]{0,40}" + _TRIBUNAL, r"pursuant\s*to\s*(?:the\s*)?approved\s*resolution\s*plan", r"(?:implementation\s*and\s*)?monitoring\s*committee",
-           r"approved\s*resolution\s*plan")
+           r"approved\s*resolution\s*plan", r"\bsection\s*31\b[^.]{0,100}approving\s*(?:the\s*)?resolution\s*plan")
 NOT_PLAN = _re(r"\bproject\s*[\"'“”]?\s*of\s*(?:the\s*)?company", r"approv\w*[^.]{0,60}by\s*(?:the\s*)?(?:members\s*of\s*(?:the\s*)?)?(?:coc|committee\s*of\s*creditors)", r"(?:application|pending|seeking|filed|submi\w+)[^.]{0,100}(?:approval|approv)[^.]{0,60}(?:resolution\s*)?plan", r"plan[^.]{0,80}(?:application|filed|submitted|submission|pending)[^.]{0,80}" + _TRIBUNAL,
-               r"reject\w*[^.]{0,40}plan")
+               r"reject\w*[^.]{0,40}plan", r"(?:\bcoc|committee\s*of\s*creditors)[\s\-–]*approved\s*(?:the\s*)?resolution\s*plan")
 ADMITTED = _re(r"\badmi(?:t|ts|tted|tting|ssion)\b[^.]{0,200}", r"(?:initiat|commenc)\w*[^.]{0,60}" + _CASE, _CASE + r"[^.]{0,60}(?:initiated|commenced)")
 ASKED = _re(r"(?:filed|filing|received|receipt|served|preferred|listed|heard|hearing)[^.]{0,160}(?:petition|application|section\s*[79]\b|section\s*10\b)", r"(?:petition|application)[^.]{0,120}(?:filed|received|seeking|pending)",
             r"yet\s*to\s*be\s*admitted")
@@ -54,10 +54,12 @@ MANAGER = r"(?:(?:interim|deemed|erstwhile\s*interim|appointed|the)\s*)?(?:resol
 READ_BY_HAND = {
     # the tribunal's order of 13 June 2025 in IREDA v. Gensol Engineering, a scan: "this Application is hereby admitted"
     "GENSOLRP_18062025172822_nclt.pdf": "running",
-    # the stay is on a case against Talent Unlimited ("Bobble"), in which Affle holds shares
     # the tribunal's order of 5 January 2024 allows withdrawal under section 12A; the letter only says "the order copy"
     "CCCL_09012024152459_NCLTorderSEintimation.pdf": "ended",
+    # the stay is on a case against Talent Unlimited ("Bobble"), in which Affle holds shares
     "_Intimation_regarding_Supreme_Court_Order.pdf": "other",
+    # the last of its 20 pages, order of 4 February 2025: "Liquidation proceedings of the Corporate Debtor stands closed from the date of this order"
+    "ABHISHEK_05022025174433_Order.pdf": "ended",
 }
 
 

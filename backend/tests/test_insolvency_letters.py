@@ -35,6 +35,10 @@ REAL = {
     "ANSALAPI": ("Ansal Properties & Infrastructure Limited", "projects", "Reg: Outcome of the 54th Meeting of Committee of Creditors. Corporate Insolvency Resolution Process under Insolvency and Bankruptcy Code, 2016 has now been "
                  "confined to Lucknow and Rajasthan projects of the Company. These Projects are currently managed by Shri Navneet Kumar Gupta, Resolution Professional."),
     "ANKITMETAL": ("Ankit Metal & Power Limited", "running", "Sub: Intimation for the 34th Meeting of Committee of Creditors (CoC) of Ankit Metal & Power Limited, which is currently undergoing the Corporate Insolvency Resolution Process (CIRP)"),
+    "ZICOM": ("Zicom Electronic Security Systems Limited", "plan", "Sub: Intimation under Regulation 30 – Pronouncement of Order dated September 24, 2026 under Section 31 of the Insolvency and Bankruptcy Code, 2016 "
+              "approving resolution plan for Zicom Electronic Security Systems Limited (Under CIRP) by the Hon’ble National Company Law Tribunal, Mumbai Bench"),
+    "HINDNATGLS": ("Hindusthan National Glass & Industries Limited", "running", "Sub: Intimation regarding filing of CoC approved Resolution Plan with the NCLT. The Resolution Professional of Hindusthan National Glass & "
+                   "Industries Limited has filed the plan."),
     "BIDDER": ("Asha Mills Limited", "unread", "Sub: Trading window. The trading window for dealing in the securities of the Company stays closed until the results are declared, as informed earlier this month to the exchange."),
 }
 
@@ -86,8 +90,18 @@ def test_the_copy_of_the_order_that_ended_a_case_doesnt_open_it_again():
     assert ins.decide(rows, TODAY)["status"] == "ended"
 
 
+def test_the_lenders_last_minutes_dont_undo_an_approved_plan():
+    # Zicom: the plan of 24 September 2026 was filed on the 28th, and the vote of the lenders' August meeting an hour after it
+    rows = [ins.Filing(date(2024, 1, 3), "running", "25th CoC meeting", None), ins.Filing(date(2026, 9, 28), "plan", "approval of the plan", None),
+            ins.Filing(date(2026, 9, 28), "running", "e-voting of the 47th meeting of the CoC", None), ins.Filing(date(2026, 11, 4), "running", "the appeal (Under CIRP)", None)]
+    assert ins.decide(rows, TODAY)["status"] == "plan_approved"
+    again = [*rows, ins.Filing(date(2026, 12, 15), "running", "1st CoC meeting", None)]  # they meet again: the plan has failed
+    assert ins.decide(again, TODAY)["status"] == "in_insolvency"
+
+
 def test_scans_read_by_hand_are_named():
     assert letters.by_hand("https://nsearchives.nseindia.com/corporate/GENSOLRP_18062025172822_nclt.pdf") == "running"
+    assert letters.by_hand("https://nsearchives.nseindia.com/corporate/ABHISHEK_05022025174433_Order.pdf") == "ended"
     assert letters.by_hand("https://nsearchives.nseindia.com/corporate/other.pdf") is None and letters.by_hand(None) is None
 
 
