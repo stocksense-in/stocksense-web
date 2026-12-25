@@ -61,3 +61,20 @@ test('a slip is one letter, or two in a long word', () => {
   assert.ok(close('infosys', 'infosis') && close('reliance', 'relaince') && close('suzlon', 'suzlon'));
   assert.ok(!close('wipro', 'wockh') && !close('titan', 'trent') && !close('bosch', 'cosch'));
 });
+
+test('a company that split up is asked about, and one that merged leads to the company it is part of', () => {
+  const to = (symbol: string) => ({ symbol, name: symbol, page: true });
+  const x = buildIndex({
+    names, was: { ZOMATO: 'ETERNAL', TATAMOTORS: 'TMPV' }, sme: [], old: [
+      { symbol: 'TATAMOTORS', what: 'split', name: 'Tata Motors Ltd', isin: null, on: '2025-10-24', last: '2025-10-23', into: [to('TMPV'), to('TMCV')] },
+      { symbol: 'CIGNITITEC', what: 'merged', name: 'Cigniti Technologies Limited', isin: null, on: '2026-05-14', last: '2026-05-14', into: [to('COFORGE')] },
+      { symbol: 'NOWHERE', what: 'merged', name: 'Nowhere Works Limited', isin: null, on: '2026-05-14', last: '2026-05-14', into: [] },
+    ],
+  });
+  const read = (t: string) => findShares(plain(t), x);
+  const split = read('Buy TATAMOTORS target 900');
+  assert.deepEqual([split.sure, split.ask[0].choices.map(c => c.symbol), split.ask[0].split], [[], ['TMPV', 'TMCV'], true]);
+  for (const t of ['Buy CIGNITITEC now', 'Buy Cigniti Technologies now']) assert.deepEqual(read(t).sure.map(s => [s.share.symbol, s.merged]), [['COFORGE', true]]);
+  assert.deepEqual(read('Buy ZOMATO').sure.map(s => [s.share.symbol, s.merged]), [['ETERNAL', undefined]]);
+  assert.deepEqual(read('Buy Nowhere Works now').sure, []);
+});
