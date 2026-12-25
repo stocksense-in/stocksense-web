@@ -27,7 +27,8 @@ Legend: ✅ publishable as is · ⚠️ allowed for now, replace before going pu
 | `/learn/metrics` | teaching content | ours | ✅ | |
 | `/ipos` | open and upcoming issues, live subscription | NSE website API (`sources/nse_ipo.py`) | ⚠️ | §4: prototype only. **Change 4** |
 | `/ipos/pipeline` | RHPs filed in the last 45 days, price-band filings, prospectus flags | SEBI's register of red herring documents, PDFs scanned by our rules (`jobs/ipo_pipeline.py`, `data/ipo_pipeline.json`) | ✅ | added 12 Dec: titles, dates and links as filed, plus our own findings |
-| `/ipos/listings` | recent listings and gains | NSE past issues + `live_prices` | ⚠️ | follows Changes 1 and 4 |
+| `/ipos/listings` | recent listings and gains | NSE past issues + `live_prices`, and the bhavcopy's last close | ⚠️ | follows Changes 1 and 4 |
+| `/ipos/record` | what past IPOs did, in counts and percentiles | NSE past issues + bhavcopy (`ipo_record.py`, `data/ipo_record.json`) | ⚠️ | added 25 Dec: counts only, but the source follows Changes 1 and 4 |
 | `/mf/categories`, `/mf/funds`, `/mf/funds/{code}` | fund categories with medians; direct-plan growth funds with returns, consistency against the category, volatility, drawdown, weekly NAVs | AMFI's public NAV files (`jobs/ingest_mf.py`, `data/mf.json`) | ✅ in §4, **in question** | added 12 Dec: NAVs as published by AMFI, the figures our own analysis. AMFI's terms may not allow this: see "Open question" below. `expense_ratio` is null for every fund |
 | `/prospectus/rules`, `/prospectus/scan` | rule list; scan of a PDF the user uploads (not stored) | our rules (`rhp.py`) | ✅ | |
 
