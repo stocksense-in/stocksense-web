@@ -25,6 +25,7 @@ from . import balance
 from . import earnings
 from . import exceptional
 from . import filed
+from . import filed_sector
 from . import filing_faults
 from . import filing_metrics
 from . import own_data
@@ -236,4 +237,4 @@ def write_earnings(lake, results: pd.DataFrame, output: Path = earnings.OUTPUT) 
     return earnings.write(build_earnings(results, moves, patterns), date.today(), output, {
         "counts": share_count.export(results, patterns or {}, actions, notices, listed),
         "sheets": balance.export(lake, results, filed.group_filers(results)),
-        "listed": own_data.listed(lake, results)})
+        "listed": own_data.listed(lake, results, filed_sector.load())})

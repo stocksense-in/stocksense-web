@@ -105,9 +105,10 @@ Banks' return on equity comes from their capital and reserves, for all 41: 34 ar
 
 **644 of 2,513 companies lose their score,** 13 of the 117 worth over ₹1 lakh crore, among them ICICI Bank, LIC, Hindustan Unilever, Bajaj Finserv, Siemens and SBI Life.
 371 have no four quarters of results we can use, and for 189 the filings contradict each other with nobody to ask.
-No company gains one. Of the 1,869 that keep a score, 898 move by 3 points or more and 186 change band, mostly because without Yahoo's sectors 1,623 companies are compared with one group called "Other".
+No company gains one. Of the 1,869 that keep a score, 898 move by 3 points or more and 186 change band, partly because without Yahoo's sectors 1,623 companies are compared with one group called "Other".
+**Since then** ([sectors-2026-12.md](sectors-2026-12.md)): 1,959 companies have a sector from their own filings, 806 scores move by 3 points or more and 178 change band. The 644 still lose theirs, because they lack figures and not a sector.
 
-**The cheapest improvement before switching it on is a sector for every company.** NSE groups its companies by industry (**not confirmed** where it publishes that for all of them); whether we may use it is a question for the same letter as the prices.
+**A sector for every company** was named here as the first thing to mend, and is done for three in four. NSE groups its companies by industry (**not confirmed** where it publishes that for all of them); whether we may use it is a question for the same letter as the prices.
 
 ## How we know nothing gets out
 
