@@ -59,8 +59,12 @@ READ_AND_LEFT_OUT = {
     ("IIFL", "about"),        # leaves out gold loans, its largest business
     ("PREMIERENE", "about"),  # the parent trades solar modules; the group makes them
     ("BHEL", "about"),        # new technologies, not the power plants that bring three quarters of its sales
-    ("IDEAFORGE", "only"),    # "Operational"
 }
+
+
+# The same for the one business a company names: all of them were read in December 2026, and these say nothing.
+NAMES_SAYING_NOTHING = {"operational", "in line with", "revenue from operations", "manufacturing of product", "manufacturing of products", "manufcaturing", "contract", "contract work",
+                        "the manufacturing of the products of same type/ class"}
 
 
 # ── words ────────────────────────────────────────────────────────────────────
@@ -442,7 +446,7 @@ def single_part(text: str | None) -> str | None:
     name = re.sub(r"^business of ", "", _TAIL.sub("", name), flags=_I).strip(" ,;:-")
     name = name[:1].upper() + name[1:]
     name = re.sub(r"\s*\b(?:segment|division)\.?$", "", name, flags=_I)
-    return None if _NO_NAME.match(name) or _SAYS.search(name) or len(name) < 4 or len(name) > 110 or broken(name) else name
+    return None if _NO_NAME.match(name) or _SAYS.search(name) or name.lower() in NAMES_SAYING_NOTHING or len(name) < 4 or len(name) > 110 or broken(name) else name
 
 
 def notes_text(xml: str) -> str:
@@ -753,8 +757,9 @@ def collect(lake, symbols: dict[str, dict], today: date) -> dict[str, dict]:
     out = {}
     for symbol in sorted(symbols):
         doc = merge(reports.get(symbol, {}), prospectuses.get(symbol, {}), results.get(symbol, {}), today, symbols[symbol]["industry"] or "")
+        doc = {k: v for k, v in (doc or {}).items() if (symbol, k) not in READ_AND_LEFT_OUT}
         if doc:
-            out[symbol] = {k: v for k, v in doc.items() if (symbol, k) not in READ_AND_LEFT_OUT}
+            out[symbol] = doc
     return out
 
 
