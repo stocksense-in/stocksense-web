@@ -97,5 +97,5 @@ def test_usual_values_leave_out_other_and_name_the_period():
         s.sources = {"margin": ["filings", "2026-09-30" if i else "2026-06-30"]}
     u = bm.usual("margin", stocks, bm.build(stocks))
     assert u["groups"] == [] and u["everyone"]["companies"] == 12 and u["below_zero"] == 12
-    assert u["period"] == "2026-09-30"
-    assert bm.usual("roe", [], {}) == {"metric": "roe", "period": None, "everyone": None, "below_zero": 0, "groups": []}
+    assert u["period"] == "2026-09-30" and u["from_filings"] == 12
+    assert bm.usual("roe", [], {}) == {"metric": "roe", "period": None, "everyone": None, "from_filings": 0, "below_zero": 0, "groups": []}

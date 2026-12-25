@@ -310,6 +310,7 @@ class UsualMetric(BaseModel):
     period: str | None = Field(description="The day the accounts behind most of the figures run to")
     read_on: str | None = Field(description="The day the filings were last read")
     everyone: MarketSpread | None
+    from_filings: int = Field(description="How many of the figures come from the companies' own filings; the rest are Yahoo Finance's")
     below_zero: int = Field(description="Companies below zero: a loss, or shrinking sales. For P/E, companies without one because of a loss")
     groups: list[SectorSpread] = Field(description="Kinds of business with at least ten figures, by code: no order of merit")
 
