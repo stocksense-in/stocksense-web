@@ -394,6 +394,23 @@ class Business(BaseModel):
     report: ReportLink | None = Field(None, description="Its latest annual report, when we have read one")
 
 
+class CompanyAddress(BaseModel):
+    symbol: str
+    enough: bool = Field(description="It trades, and at least a year of its results has been filed and read")
+
+
+class FundAddress(BaseModel):
+    code: int
+    name: str
+    enough: bool = Field(description="At least three years of returns")
+
+
+class Addresses(BaseModel):
+    companies: list[CompanyAddress]
+    funds: list[FundAddress]
+    themes: list[str]
+
+
 class ThemeRef(BaseModel):
     id: str
     name: str
