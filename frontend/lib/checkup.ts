@@ -603,7 +603,7 @@ const about = (v: number) => { const step = 10 ** Math.max(0, Math.floor(Math.lo
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const names = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const PART: Record<Part, string> = { equity: 'shares', debt: 'bonds and cash', gold: 'gold' };
-const SPREAD_OUT = 'People usually point new money at other companies or a broad fund, so the share shrinks by itself.';
+const SPREAD_OUT = 'People usually point new money at other companies or a broad fund, so the share shrinks by itself with no tax to pay.';
 /** From this many, companies that miss a check are one finding, not a list that hides everything else. */
 const MANY = 3;
 

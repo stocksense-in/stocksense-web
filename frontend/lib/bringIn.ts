@@ -92,12 +92,15 @@ export function readTables(tables: Table[]): Reading {
   let skipped = 0, headed = false, trades = false;
   tables.forEach((table, n) => {
     let columns: Columns | null = null, width = 0;
-    for (const row of table) {
+    const last = table.findLastIndex(r => columnsOf(r));
+    for (const [i, row] of table.entries()) {
       const heads = row.map(heading);
       if (heads.filter(h => TRADES.test(h)).length || heads.some(h => SOLD.test(h))) { trades = trades || heads.length > 3; columns = null; continue; }
       const found = columnsOf(row);
       if (found) { columns = found; width = row.length; headed = true; continue; }
       if (!columns) continue; // above the table: whose account it is, dates and sums. Never read.
+      // Headings of something else, with another table of holdings further down: what is between them isn't read either.
+      if (i < last && row.filter(Boolean).length > 2 && !row.some(x => /\d/.test(x))) { columns = null; continue; }
       const raw = line(row, columns, width);
       if (raw) all.push({ table: n, raw }); else skipped++;
     }
