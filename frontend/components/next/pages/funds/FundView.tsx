@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { fmtRupees } from '@/lib/api';
-import { practiceFundHref } from '@/lib/checklist';
+import { practiceFundHref } from '@/lib/links';
 import { ordinal } from '@/lib/checkup';
 import { loadFunds } from '@/lib/fundLoader';
 import { pageHref } from '@/lib/nav';

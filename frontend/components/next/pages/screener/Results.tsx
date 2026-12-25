@@ -3,7 +3,7 @@ import { Link } from '../../ui/Link';
 import type { ReactNode } from 'react';
 import { fmtCrore, fmtNum, fmtPct, type StockOut } from '@/lib/api';
 import { companyHref } from '@/lib/company';
-import { compareHref } from '@/lib/compare';
+import { compareHref } from '@/lib/links';
 import { LENDERS } from '@/lib/profile';
 import { firstOrder, rowFigures, type Screen, SIZE_WORDS, sizeOf, type Sort } from '@/lib/screens';
 import { scoreVerdict } from '@/lib/today';

@@ -3,8 +3,10 @@
 // a company is only ever ahead on one figure, and only where the figure means the same for all of them.
 // Pure functions with only type imports, tested in lib/compare.test.ts.
 import type { Financials, History, Holders, ScoreDetail, StockOut } from './api';
+import { MAX_COMPARE } from './links.ts';
 
-export const MAX_COMPARE = 3;
+export { compareHref, MAX_COMPARE } from './links.ts';
+
 const SYMBOL_RE = /^[A-Za-z0-9&_-]{1,20}$/; // as in lib/company.ts
 
 export interface Asked { symbols: string[]; /** Not a symbol at all. */ bad: string[]; /** Past the third. */ extra: string[] }
@@ -14,10 +16,6 @@ export function parseCompare(params: URLSearchParams | null): Asked {
   const words = [...new Set((params?.get('s') ?? '').split(',').map(w => w.trim().toUpperCase()).filter(Boolean))];
   const good = words.filter(w => SYMBOL_RE.test(w));
   return { symbols: good.slice(0, MAX_COMPARE), bad: words.filter(w => !SYMBOL_RE.test(w)).map(w => w.slice(0, 20)).slice(0, 3), extra: good.slice(MAX_COMPARE, MAX_COMPARE + 5) };
-}
-
-export function compareHref(symbols: string[]): string {
-  return symbols.length ? `/compare?s=${symbols.map(s => encodeURIComponent(s.toUpperCase())).join(',')}` : '/compare';
 }
 
 /** "Infosys Limited" → "Infosys". A name too long for a sentence gives way to the symbol. */

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { lessonHref } from '@/lib/addresses';
-import { fmtDate } from '@/lib/mf';
+import { fmtDate } from '@/lib/dates';
 import { dayInIndia, practiceSale, type SaleBill } from '@/lib/tax';
 import { useSlab } from '@/lib/taxStore';
 import type { Portfolio } from '@/lib/paper';

@@ -2,9 +2,8 @@
 import { Link } from '../../ui/Link';
 import { type ReactNode, useState } from 'react';
 import { fmtCrore, type ThemeCompany, type ThemeEvidence } from '@/lib/api';
-import { practiceHref } from '@/lib/checklist';
+import { compareHref, practiceHref } from '@/lib/links';
 import { companyHref } from '@/lib/company';
-import { compareHref } from '@/lib/compare';
 import { buysLine, lookCloser } from '@/lib/matches';
 import { lateDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';

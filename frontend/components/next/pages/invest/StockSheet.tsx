@@ -2,9 +2,9 @@
 // The part of a plan for shares someone picks themselves: companies that pass their profile's checks, with
 // whole shares sized to the amount. The checks are in lib/profile.ts, the sums in lib/invest.ts.
 import Link from 'next/link';
-import { practiceHref } from '@/lib/checklist';
+import { practiceHref } from '@/lib/links';
 import { apportion, basket } from '@/lib/invest';
-import { charges } from '@/lib/paper';
+import { charges } from '@/lib/paperBook';
 import { lookCloser } from '@/lib/matches';
 import { asShown, dated } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';

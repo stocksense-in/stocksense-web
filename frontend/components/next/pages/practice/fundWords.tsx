@@ -1,4 +1,4 @@
-import { FUND_STAMP } from '@/lib/paper';
+import { FUND_STAMP } from '@/lib/paperBook';
 
 /** "12.345 units": statements show three decimals. */
 export const units = (n: number) => `${n.toLocaleString('en-IN', { maximumFractionDigits: 3 })} ${n === 1 ? 'unit' : 'units'}`;

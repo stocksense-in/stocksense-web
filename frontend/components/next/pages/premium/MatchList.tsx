@@ -3,7 +3,7 @@ import { Link } from '../../ui/Link';
 import type { ReactNode } from 'react';
 import { fmtCrore, type StockOut } from '@/lib/api';
 import { companyHref } from '@/lib/company';
-import { compareHref } from '@/lib/compare';
+import { compareHref } from '@/lib/links';
 import { buysLine, lookCloser, removalWords } from '@/lib/matches';
 import { asShown, lateDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';

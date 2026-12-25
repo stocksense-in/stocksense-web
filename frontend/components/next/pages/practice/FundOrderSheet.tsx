@@ -3,7 +3,8 @@
 // NAV, which the sheet always dates. The rules are buyFund() and sellFund() in lib/paper.ts.
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, fmtRupees } from '@/lib/api';
-import { fmtDate, type FundSummary } from '@/lib/mf';
+import type { FundSummary } from '@/lib/mf';
+import { fmtDate } from '@/lib/dates';
 import { fundKey } from '@/lib/tax';
 import {
   buyFund, FIRST_ORDER, fundWorth, MIN_FUND_ORDER, newPortfolio, pricedTotal, sellFund, unitsFor, type FundResult, type FundTrade, type Portfolio, type Side,

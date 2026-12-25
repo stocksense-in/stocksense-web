@@ -2,7 +2,7 @@
 // One practice order, start to finish: choose a company, set it up, review, done. Nothing is placed without the review.
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, fmtRupees, type StockOut } from '@/lib/api';
-import { MAX_PRACTICE_QTY, sharesFor } from '@/lib/checklist';
+import { MAX_PRACTICE_QTY, sharesFor } from '@/lib/links';
 import { goOn } from '@/lib/courseOutline';
 import { useCourse } from '@/lib/courseStore';
 import { holiday, inSession } from '@/lib/market';

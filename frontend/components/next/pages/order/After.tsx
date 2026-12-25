@@ -4,7 +4,7 @@ import { companyHref } from '@/lib/company';
 import { lessonHref } from '@/lib/addresses';
 import { average, breakEven, count, extra, inr, play, sameDayResult, shares, tickSize, verdict, ways, worth, type Game, type Outcome, type Ticket, type Way } from '@/lib/firstOrder';
 import { pageHref } from '@/lib/nav';
-import { CHARGES, charges, tradeCount, type Charges } from '@/lib/paper';
+import { CHARGES, charges, tradeCount, type Charges } from '@/lib/paperBook';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';

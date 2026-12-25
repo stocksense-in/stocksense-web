@@ -1,6 +1,6 @@
 import { chargesExplained } from '@/lib/course';
 import { fmtRupees } from '@/lib/api';
-import { CHARGES, charges } from '@/lib/paper';
+import { CHARGES, charges } from '@/lib/paperBook';
 import { Disclosure } from '../../ui/Disclosure';
 import { Table } from '../../ui/Table';
 

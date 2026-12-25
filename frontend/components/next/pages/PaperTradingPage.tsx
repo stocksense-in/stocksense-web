@@ -3,13 +3,13 @@ import { Link } from '../ui/Link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { fmtRupees } from '@/lib/api';
-import { practiceFund, practiceParams } from '@/lib/checklist';
+import { practiceFund, practiceParams } from '@/lib/links';
 import { companyHref } from '@/lib/company';
 import { fundHref, lessonHref } from '@/lib/addresses';
 import { START_OUTLINE } from '@/lib/courseOutline';
 import { due, noteStatus, ownRecord, readNote, reasonWords, review, type RecordRow } from '@/lib/notes';
 import { pricesTaken } from '@/lib/indices';
-import { fmtDate } from '@/lib/mf';
+import { fmtDate } from '@/lib/dates';
 import {
   boughtAfter, dayOf, dividendsOf, fundsAsOf, fundWorth, habits, HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, pricedTotal, setNote, START_CASH, STARTERS, stopPrice, tradeCount,
   tradesCsv, valuation, type DayValue, type FundPosition, type FundTrade, type Mission, type Portfolio, type Position, type Trade, type Applied,
