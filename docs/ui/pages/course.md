@@ -83,6 +83,9 @@ Course                                             ‹ All lessons
 - **Returning:** as drawn, on the next unfinished lesson.
 - **All done:** "You've finished the course." **Make a practice trade** if there are none, otherwise **Check what I own**. The list stays for re-reading.
 - **Loading and error:** none; lessons ship with the page. Progress is read from the browser after load, so reserve its space.
+- **No connection:** after one visit all lessons and quizzes open without one (`offline/worker.js`). A strip under the menu says so when the phone knows it is offline, and the end of the list
+  says the lessons are kept on the device. "Try it" pages that need prices show `/offline`, with ways back.
+- **Home screen:** offered under a finished lesson only, once the lessons are kept, and never again after a no. An iPhone gets the steps in words. It stays in Display settings.
 - **Storage blocked** (private window): lessons work; one line says "Your browser isn't saving progress."
 - **Long:** the longest lesson runs about two phone screens before the quiz. If one grows past three, split it into headed parts.
 
