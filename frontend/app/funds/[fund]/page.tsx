@@ -16,8 +16,8 @@ export const generateStaticParams = () => [];
 
 type Props = { params: Promise<{ fund: string }> };
 
-/** The fund an address names. The number decides. With a name that is missing, old or wrong the page is the same, and its canonical
- *  address has the right one; app/stocks/[symbol] says why that isn't a redirect. */
+/** The fund an address names. The number decides: with a name that is missing, old or wrong, proxy.ts leads to the right one, or while it
+ *  doesn't know that, shows the page of the number alone. */
 async function named(params: Props['params']): Promise<FundDetail> {
   const code = fundFromPath(`/funds/${(await params).fund}`);
   if (!code) notFound();

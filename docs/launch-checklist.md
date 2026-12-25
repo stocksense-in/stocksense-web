@@ -117,7 +117,7 @@ Suggested: Fly.io in Mumbai, near the visitors.
       `STOCKSENSE_DATA_URL=https://github.com/stocksense-in/stocksense-web/releases/download/data`.
       **Never `SUPABASE_SERVICE_KEY`:** it can change the data, and the API only reads.
 - [ ] On Fly.io also `APP_ADDRESS`: the app's own public addresses (`fly ips list`), separated by commas. Fly [writes them at the end](https://docs.fly.io/networking/request-headers)
-      of the header that names the visitor. Without it all visitors count as one, and only one prospectus is read at a time.
+      of the header that names the visitor. Without it all visitors count as one: only one prospectus is read at a time, and everybody shares one visitor's requests (step 7).
       Check: start a large upload on `/rhp-analyser` from two phones, one of them on mobile data. Both are read.
 - [ ] Check: `/health` says `"status":"ok"`, `"data_source":"supabase"`, about 2,600 stocks, and an empty `old_files`.
       The container was not built here (no Docker on this PC); the API was run with exactly the container's packages and settings.
@@ -134,9 +134,19 @@ Free. This is what makes a busy day cheap: the API already tells it how long eac
       Check: open `https://api.example.in/market/overview` twice; the second answer's `cf-cache-status` header is `HIT`.
 - [ ] Security → [rate limiting](https://developers.cloudflare.com/waf/rate-limiting-rules/): the free plan has one rule, counting by address over 10 seconds.
       Use 100 requests in 10 seconds: many phones in India share an address, and one page makes up to about 15.
-- [ ] The host's own address stays reachable around Cloudflare. The API's own limits still hold there.
+- [ ] The API has a limit of its own behind this one, for what Cloudflare doesn't answer from its copies: 600 requests at once from one visitor, then 30 a second.
+      `STOCKSENSE_REQUESTS_PER_SECOND` on the host changes it (20 times as many are allowed at once); `0` turns it off. `/health` is never limited.
+      If the site says that data can't be reached while `/health` is fine, look here first: `APP_ADDRESS` (step 6) may be missing.
+- [ ] The host's own address stays reachable around Cloudflare. To close it, make up a long random text and keep it in a password manager, never in the repository. Then, in this order:
+      1. Cloudflare → Rules → [Transform Rules → Modify Request Header](https://developers.cloudflare.com/rules/transform/request-header-modification/): for host `api.example.in`,
+         *Set static* `X-Edge-Key` to that text.
+      2. On the host, as a secret: `STOCKSENSE_EDGE_KEY` with the same text, at least 16 characters, then restart.
+
+      Check: `https://api.example.in/sectors` answers as before, the host's own address followed by `/sectors` says "Not available at this address", and `/health` answers at both, for the host's health check.
+      To change it, set the new and the old one on the host, separated by a comma, then change the rule, then take the old one away. The site needs nothing: its server asks through Cloudflare too.
+      Off when empty. Not tried with a real Cloudflare account.
 - [ ] The site's own server also asks the API: up to 4 requests the first time a company's page is opened, then none for 6 hours. While Google reads
-      2,200 companies that can meet the limit above. Nothing breaks (the page answers an error once and Google returns), but if Security → Events shows it, let the site's requests through.
+      2,200 companies that can meet the limit above. Nothing breaks (the site waits a moment and asks once more; if that fails too, the page answers an error once and Google returns), but if Security → Events shows it, let the site's requests through.
 
 ## 8. The site
 
@@ -148,7 +158,7 @@ Free. This is what makes a busy day cheap: the API already tells it how long eac
 - [ ] Check: every page opens with the college PC switched off; `/no-such-page` shows our own page; `/sitemap.xml` has the real domain;
       a link sent on WhatsApp shows the StockSense picture.
 - [ ] Check the pages search engines read: `https://example.in/stocks/INFY`, one fund, one lesson and one theme sent on WhatsApp each show their own name and picture;
-      `/stocks/NOSUCH` answers 404; `/stocks/sitemap.xml` lists over 2,000 companies; `/analysis?s=INFY` leads to `/stocks/INFY`. Browsers remember that last step for good, so settle the addresses before launch.
+      `/stocks/NOSUCH` answers 404; `/stocks/infy` and a fund's number without its name lead to the full address; `/stocks/sitemap.xml` lists over 2,000 companies; `/analysis?s=INFY` leads to `/stocks/INFY`. Browsers remember that last step for good, so settle the addresses before launch.
 - [ ] Before telling anyone the address, publish the terms, privacy policy and disclaimer. Put the lawyer's words and the owner's answers in
       `frontend/lib/legal.ts` (each gap is `{owner: …}` or `{lawyer: …}`), run `npm run legal-review` in `frontend`, then set
       `NEXT_PUBLIC_LEGAL=approved` for production and build again. The build stops while a gap is left. Without the setting the three
