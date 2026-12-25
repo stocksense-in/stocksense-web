@@ -2,7 +2,7 @@
 [data-ui="next"] {
   .tp { --nx-gap: var(--nx-5); max-width: 860px; }
   .tp-gap { margin-top: var(--nx-3); }
-  .tp-paste { display: grid; gap: var(--nx-3); margin-top: var(--nx-4); textarea { min-height: 112px; font-family: inherit; resize: vertical; overflow-wrap: anywhere; } }
+  .tp-paste { display: grid; gap: var(--nx-3); margin-top: var(--nx-4); textarea { min-height: 112px; resize: vertical; overflow-wrap: anywhere; } }
   .tp-which { display: grid; gap: var(--nx-4); margin-top: var(--nx-4); overflow-wrap: anywhere; }
   .tp-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--nx-2); p + & { margin-top: var(--nx-2); } }
   .tp-choice { display: grid; gap: 2px; width: 100%; min-height: 56px; padding: var(--nx-2) var(--nx-4); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-r-sm); background: var(--nx-surface); color: var(--nx-ink); text-align: left; cursor: pointer;

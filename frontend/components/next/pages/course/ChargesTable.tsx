@@ -1,13 +1,14 @@
-import { chargesExplained } from '@/lib/course';
 import { fmtRupees } from '@/lib/api';
-import { CHARGES, charges } from '@/lib/paper';
+import { charges } from '@/lib/paper';
 import { Disclosure } from '../../ui/Disclosure';
 import { Table } from '../../ui/Table';
+import { useCourseText } from './language';
 
 const EXAMPLE = 10_000;
 
-/** Lesson 4: what a delivery trade costs, at the rates practice trading uses. */
-export function ChargesTable() {
+/** Lesson 4: what a delivery trade costs, at the rates practice trading uses. `lines` says each rate in words. */
+export function ChargesTable({ lines }: { lines: string[] }) {
+  const { t } = useCourseText();
   const buy = charges('BUY', EXAMPLE);
   const sell = charges('SELL', EXAMPLE);
   const both = buy.total + sell.total;
@@ -18,24 +19,24 @@ export function ChargesTable() {
     { name: 'SEBI fee', buy: buy.sebi, sell: sell.sebi },
     { name: 'GST', buy: buy.gst, sell: sell.gst },
     { name: 'Depository (DP) charge', buy: buy.dp, sell: sell.dp },
-    { name: 'Total', buy: buy.total, sell: sell.total },
+    { name: t('Total'), buy: buy.total, sell: sell.total },
   ];
   return (
     <section className="cp-charges" aria-labelledby="cp-charges">
-      <ul className="cp-rates">{chargesExplained(CHARGES).map(t => <li key={t}>{t}</li>)}</ul>
-      <h2 id="cp-charges">What a {fmtRupees(EXAMPLE, 0)} trade costs</h2>
+      <ul className="cp-rates">{lines.map(line => <li key={line}>{line}</li>)}</ul>
+      <h2 id="cp-charges">{t('What a {amount} trade costs', { amount: fmtRupees(EXAMPLE, 0) })}</h2>
       <p>
-        Buying costs {fmtRupees(buy.total)} and selling at the same price costs {fmtRupees(sell.total)}: {fmtRupees(both)} in all,
-        about {(100 * both / EXAMPLE).toFixed(2)}%. The price has to rise by about that much before the trade makes anything.
+        {t('Buying costs {buy} and selling at the same price costs {sell}: {both} in all, about {pct}%. The price has to rise by about that much before the trade makes anything.',
+          { buy: fmtRupees(buy.total), sell: fmtRupees(sell.total), both: fmtRupees(both), pct: (100 * both / EXAMPLE).toFixed(2) })}
       </p>
-      <Disclosure summary="See each charge">
-        <Table caption={`Charges on buying and selling ${fmtRupees(EXAMPLE, 0)} of shares`} phone="scroll" rows={rows} rowKey={r => r.name} current={r => r.name === 'Total'}
+      <Disclosure summary={t('See each charge')}>
+        <Table caption={t('Charges on buying and selling {amount} of shares', { amount: fmtRupees(EXAMPLE, 0) })} phone="scroll" rows={rows} rowKey={r => r.name} current={r => r === rows[rows.length - 1]}
           columns={[
-            { key: 'name', label: 'Charge', cell: r => r.name },
-            { key: 'buy', label: 'Buy', num: true, cell: r => fmtRupees(r.buy) },
-            { key: 'sell', label: 'Sell', num: true, cell: r => fmtRupees(r.sell) },
+            { key: 'name', label: t('Charge'), cell: r => r.name },
+            { key: 'buy', label: t('Buy'), num: true, cell: r => fmtRupees(r.buy) },
+            { key: 'sell', label: t('Sell'), num: true, cell: r => fmtRupees(r.sell) },
           ]} />
-        <p className="cp-broker">Your broker may add brokerage on top. Practice charges exactly these amounts on every order, so you can see them before real money is involved.</p>
+        <p className="cp-broker">{t('Your broker may add brokerage on top. Practice charges exactly these amounts on every order, so you can see them before real money is involved.')}</p>
       </Disclosure>
     </section>
   );

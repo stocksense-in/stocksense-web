@@ -1,17 +1,30 @@
 /* The course: the lesson list, a lesson and its questions. */
 [data-ui="next"] {
-  .cp-terms { font-size: var(--nx-t-sm); color: var(--nx-ink-3); }
   .cp-unsaved { margin-bottom: var(--nx-4); color: var(--nx-alert); }
   .nx h1:focus, .cp-result:focus { outline: none; }
 
-  /* the two courses */
-  .cp-jump {
-    display: flex; flex-wrap: wrap; gap: var(--nx-3); margin-bottom: var(--nx-6);
-    a { flex: 0 1 auto; min-height: 44px; padding: var(--nx-2) var(--nx-4); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-r-sm); line-height: 1.35; &:hover { border-color: var(--nx-ink); } }
-    strong { display: block; font-weight: 600; }
-    small { font-size: var(--nx-t-sm); color: var(--nx-ink-3); }
+  /* English or Hindi */
+  .cp-lang { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nx-2) var(--nx-3); margin-bottom: var(--nx-5); .nx-note { flex: 1 1 240px; } }
+  .cp-draft { margin-bottom: var(--nx-5); font-size: var(--nx-t-sm); }
+  .cp-top :is(.cp-lang, .cp-draft) { margin: var(--nx-3) 0 0; }
+  .cp-then { display: grid; justify-items: start; gap: var(--nx-1); color: var(--nx-ink-2); h2 { font-size: var(--nx-t-lg); color: var(--nx-ink); } .nx-btn { margin-top: var(--nx-3); } }
+
+  /* Hindi, in the Devanagari typeface each device has already: Android, Apple, Windows. Latin letters, digits and ₹ stay in ours.
+     It is smaller to the eye than Latin at the same size, and its signs above and below the line need room. */
+  .cp-hi, .cp-lang [lang="hi"] { font-family: var(--nx-font-face), "Noto Sans Devanagari", "Noto Sans Devanagari UI", "Kohinoor Devanagari", "Nirmala UI", "Devanagari Sangam MN", Mangal, system-ui, sans-serif; }
+  .cp-hi {
+    --nx-t-xs: 14px; --nx-t-sm: 15px; --nx-t-md: 17px;
+    font-size: var(--nx-t-md); line-height: 1.7;
+    h1, h2, h3 { line-height: 1.45; letter-spacing: normal; }
+    :is(.nx-btn, .cp-name, .cp-option, .cp-side a, .cp-ends a, legend) { line-height: 1.55; }
+    .nx-btn { padding-block: var(--nx-1); }
+    :is(.cp-body, .cp-takeaway, .cp-rates) { font-size: 18px; line-height: 1.8; }
+    [lang="en"] { line-height: 1.5; }
   }
-  .cp-course { + .cp-course { margin-top: var(--nx-10); padding-top: var(--nx-8); border-top: 1px solid var(--nx-line); } }
+
+  /* the two courses */
+  /* the course that isn't the one to do now, folded under it */
+  .cp-other { margin-top: var(--nx-8); padding-top: var(--nx-4); border-top: 1px solid var(--nx-line); > .nx-more > summary { font-size: var(--nx-t-md); } .nx-more-body { padding-top: var(--nx-4); font-size: var(--nx-t-md); color: inherit; } }
   .cp-course-head { margin-bottom: var(--nx-4); h2 { font-size: var(--nx-t-xl); } p { font-size: var(--nx-t-sm); color: var(--nx-ink-3); } }
 
   /* the list */

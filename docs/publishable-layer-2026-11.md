@@ -48,11 +48,45 @@ is drafted in `docs/amfi-permission-request.md`; it has not been sent.
 
 ## SEBI's 30-day rule for price data used in education (found 25 Dec 2026)
 
-SEBI's circular of 8 May 2026 (HO/47/17/12(11)2025-MRD-POD3/I/11107/2026, reported to be in force since 1 July) lets
+SEBI's circular of 8 May 2026 (HO/47/17/12(11)2025-MRD-POD3/I/11107/2026, in force since 1 July) lets
 market price data be shared for investor education only with a lag of thirty days, and says a person engaged solely
 in education shouldn't use the last thirty days' prices of any security. SEBI repeated both in press release 48/2026.
 So the ✅ marks above for prices, charts and anything worked out from them are **open again**: whether and how the
 rule binds StockSense is the first question for the lawyer (`docs/launch-checklist.md`, step 1).
+
+### What comes from share or index prices
+
+With `STOCKSENSE_DELAYED_PRICES=on` all of it stands as it did on one evening at least 30 whole days back (decision 47). `tests/test_delayed_api.py`
+asks every route with every newer price changed, and fails if an answer differs or dates a price later. A new route or data file fails it until it is put in one of these lists.
+
+| Endpoint | What in it comes from prices | With the switch on |
+|---|---|---|
+| `/market/indices`, `/market/overview` | index levels, day moves, risers and fallers, breadth, sector moves | that day's; SENSEX left out (no end-of-day source of ours) |
+| `/stocks`, `/stocks/search`, `/stocks/{symbol}` | price, day move, market value, P/E, P/B, dividend yield, year's high and low, the score and its peers' P/E range, sorting and filters | that day's; P/B left out, and a P/E only Yahoo has |
+| `/stocks/names` | only the order: the largest market value first | that day's order |
+| `/stocks/{symbol}/history` | charts, and dividends as a share of the price | end that day; no 1-day chart |
+| `/stocks/{symbol}/trading` | past moves, falls, volume, what similar shares did | worked out again as of that day |
+| `/stocks/{symbol}/financials` | how the share moved after results | only moves complete by then; results themselves are current |
+| `/stocks/{symbol}/events`, `/alerts` | bulk and block deals, insider trades with their value, price and volume alerts | later ones left out; filings are current |
+| `/stocks/{symbol}/dividends` | the note on yield | the year up to that day; dividends themselves are current |
+| `/learn/metrics` | the P/E range and the market's P/E beside its past | that day's |
+| `/learn/sip-history`, `/learn/crashes`, `/geopolitics/analogues*` | studies of index prices | worked out again with prices up to that day |
+| `/themes`, `/themes/{id}` | sizes, P/E, falls, rupees traded, how often small shares halved | that day's; filings and orders are current |
+| `/ipos/listings` | price, first day and gain since the issue | that day's; none for a share that listed later |
+| `/ipos/record` | what past IPOs did on the first day and after | worked out again with prices up to that day |
+| `/ipos/pipeline`, `/prospectus/rules`, `/prospectus/scan` | how past IPOs with a flag did | left out until the study itself is old enough |
+| `/health` | counts, the dates of files | of the delayed files |
+
+**Not from prices:** `/directory`, `/addresses`, `/stocks/{symbol}/business`, `/sectors`, `/stocks/actions`, `/stocks/{symbol}/holders`, `/stocks/{symbol}/concall`, `/economy`, `/calendar`, `/news`, `/stocks/{symbol}/news`, `/geopolitics`, and
+`/ipos` (offer prices and bids). `/mf/*` serves NAVs, which funds publish. The circular doesn't mention them, so they are left alone and are a question for the lawyer.
+
+**Files:** `charts`, `trading`, `alerts`, `events`, `financials`, `dividends`, `valuation_context`, `sip_history`, `crash_replay`, `geo_analogues`, `rhp_evidence`, `ipo_pipeline` and `ipo_record` get a delayed twin; `snapshot`'s prices are dropped as it is read.
+The reason each other file needs none is in `NOT_PRICED` (`backend/stocksense/delayed.py`).
+
+**Pages** work out more from those answers in the browser: what you own, the practice portfolio with its safety sales and tax sketch, fits my profile, the plan's companies, tip check, compare and what changed. They get no newer price, so they can't show one.
+A pasted tip and a broker's file are read in the browser too. A file's own "worth today" column belongs to the person who brought it.
+
+**Written into the code:** the bad case of a plan (`BAD_POINTS` in `frontend/lib/goals.ts`) and the results quoted on `/how-it-works` come from studies that used index and share prices up to the day each was run. The switch doesn't change them.
 
 ## The four changes before going public
 
@@ -92,9 +126,9 @@ rule binds StockSense is the first question for the lawyer (`docs/launch-checkli
 ## Checklist for sign-off
 
 - [ ] No public endpoint serves Upstox data (Change 1)
-- [ ] No public field comes from Screener.in (Change 2)
-- [ ] Yahoo removed from scores (Change 2), quotes (Change 1) and charts (Change 3; done but
-      the intraday 1d chart and SENSEX, which need dropping or another source)
+- [ ] No public field comes from Screener.in (Change 2): built, `STOCKSENSE_NO_YAHOO=on` (decision 62)
+- [ ] Yahoo removed from scores (Change 2), quotes (Change 1) and charts (Change 3), the intraday 1d chart and
+      SENSEX included: built, the same setting. The owner decides when, because about a quarter of the scores go with it
 - [ ] IPO pages use filings, or are marked as a prototype (Change 4)
 - [x] Filings, holdings, events, dividends, alerts, economy, geopolitics, news and mutual funds (AMFI NAVs) already
       publishable as served (headlines and filings shown as title + link)

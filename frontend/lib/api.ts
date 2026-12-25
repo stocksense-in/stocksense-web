@@ -10,6 +10,8 @@ import type { Directory } from './bringIn';
 import type { Watch } from './extraWatch';
 import type { InsolvencyCase } from './insolvency';
 import type { ShareAction } from './paper';
+import { HEADER as PRICES_AS_OF } from './pricesAsOf';
+import { heard, howToAsk, otherDay } from './pricesAsOfStore';
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 
@@ -25,7 +27,7 @@ export interface StockOut {
   week52_high: number | null;
   week52_low: number | null;
   pe: number | null;
-  pe_from?: 'filings' | 'continuing' | 'yahoo' | 'loss' | 'unclear' | null; // where it comes from, or why there is none
+  pe_from?: 'filings' | 'continuing' | 'yahoo' | 'loss' | 'unclear' | 'undated' | null; // where it comes from, or why there is none
   pe_to?: string | null; // the last of the four quarters behind it
   pb: number | null;
   roe: number | null;
@@ -416,7 +418,7 @@ export interface History {
 }
 
 /** What /health says of the data being served: counts of companies, and the day each data file runs to. */
-export interface Health { stocks: number; stale: number; scored: number; files: Record<string, string | null> }
+export interface Health { stocks: number; stale: number; scored: number; files: Record<string, string | null>; no_yahoo?: boolean }
 
 export interface IndexQuote { symbol: string; label: string; price: number; change_pct: number | null; updated_at: string | null }
 
@@ -595,7 +597,12 @@ const get = sharing(async (path, signal) => {
   const timer = setTimeout(stop, GIVE_UP_MS);
   signal.addEventListener('abort', stop, { once: true });
   try {
-    const res = await fetch(`${API_URL}${path}`, { signal: ctl.signal, headers: { Accept: 'application/json' } });
+    const ask = (cache: RequestCache) => fetch(`${API_URL}${path}`, { cache, signal: ctl.signal, headers: { Accept: 'application/json' } });
+    // An error page from something in between says nothing about prices.
+    const says = (r: Response) => r.ok || r.headers.has(PRICES_AS_OF);
+    let res = await ask(howToAsk());
+    if (says(res) && otherDay(res.headers.get(PRICES_AS_OF))) res = await ask('reload'); // the browser's copy may be from another day
+    if (says(res)) heard(res.headers.get(PRICES_AS_OF)); // before the figures themselves are shown
     return res.ok ? await res.json() : null;
   } catch {
     return null;

@@ -5,6 +5,7 @@ import { fmtDate } from '@/lib/mf';
 import { dayInIndia, practiceSale, type SaleBill } from '@/lib/tax';
 import { useSlab } from '@/lib/taxStore';
 import type { Portfolio } from '@/lib/paper';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { Disclosure } from '../../ui/Disclosure';
 import { Facts } from '../../ui/Stat';
 import { Gain } from '../practice/money';
@@ -58,12 +59,12 @@ export function SellTax({ sale, unit, extra, after }: { sale: Sale; unit: 'share
 }
 
 function Waiting({ waits, qty, unit }: { waits: { from: string; qty: number; saving: number; fall: number }[]; qty: number; unit: string }) {
-  const first = waits[0], last = waits[waits.length - 1];
+  const first = waits[0], last = waits[waits.length - 1], late = useLate();
   const some = (n: number) => (Math.abs(n - qty) < 0.001 ? (unit === 'shares' && qty === 1 ? 'this share counts' : `all of these ${unit} count`) : `${n.toLocaleString('en-IN', { maximumFractionDigits: 3 })} of these ${unit} ${n === 1 ? 'counts' : 'count'}`);
   const fall = last.fall < 1 ? 'under 1%' : `about ${last.fall.toFixed(last.fall < 10 ? 1 : 0)}%`;
   return (
     <div className="tx-wait">
-      <p>From <strong>{fmtDate(first.from)}</strong>, {some(first.qty)} as long-term. At today’s price, selling then would mean about {rs(first.saving)} less tax.
+      <p>From <strong>{fmtDate(first.from)}</strong>, {some(first.qty)} as long-term. {late ? 'At this price' : 'At today’s price'}, selling then would mean about {rs(first.saving)} less tax.
         {last !== first ? <> From {fmtDate(last.from)}, {some(last.qty)}, and it would be about {rs(last.saving)} less.</> : null}</p>
       <p><strong>Waiting has its own risk.</strong> A fall of {fall} in the price would cost you as much as the tax saved, and prices often move more than that. If you have a reason to sell, tax isn’t a reason to stay.</p>
     </div>

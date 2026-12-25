@@ -14,6 +14,8 @@ import { useHoldings } from '@/lib/holdingsStore';
 import { warns } from '@/lib/insolvency';
 import { due, noteStatus, readNote, review } from '@/lib/notes';
 import { pricesTaken } from '@/lib/indices';
+import { dated, lateDay, onDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { HORIZONS, RULES } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
@@ -60,7 +62,7 @@ function sorted(rs: Row[], by: Sort): Row[] {
 const useRead = () => useSyncExternalStore(() => () => {}, () => true, () => false);
 
 export function CheckupPage() {
-  const read = useRead();
+  const read = useRead(), late = useLate();
   const { state, update, clear, current } = useHoldings();
   const { portfolio } = usePaperPortfolio();
   const { profile } = useProfile();
@@ -91,7 +93,7 @@ export function CheckupPage() {
     const r = rs.find(x => x.id === id), f = r?.kind === 'fund' ? c.funds[Number(r.key)] : null;
     if (!r) return null;
     const kind = r.kind === 'stock' ? 'equity' as const : taxKind(f?.category, f?.name);
-    return leavingCost({ holding: r.kind, gain: r.gain, kind, range: taxRange(r.gain ?? 0, kind), elss: /^ELSS/i.test(f?.category ?? '') });
+    return leavingCost({ holding: r.kind, gain: r.gain, kind, range: taxRange(r.gain ?? 0, kind), elss: /^ELSS/i.test(f?.category ?? ''), day: r.kind === 'stock' && late?.day ? lateDay(late.day) : null });
   };
   const watched: WatchResult[] = s.holdings.flatMap(h => {
     const q = h.kind === 'stock' ? c.quotes[h.symbol] : null, w = watchWords(q?.watch), stop = q?.watch?.level === 'stop' || q?.watch?.notice?.kind === 'suspension';
@@ -147,9 +149,9 @@ export function CheckupPage() {
           {brought && brought.after === JSON.stringify(s) ? <BroughtIn b={brought} cash={s.cash > 0} undo={() => { update(brought.before); setBrought(null); toast('Your list is as it was'); }} done={() => setBrought(null)} /> : null}
           <InsolvencyNotices stocks={quotes} />
           {c.failed && !c.pricing ? <Card><ErrorState title="We couldn’t load prices" onRetry={c.retry}>Your list is safe in this browser. Check your connection and try again.</ErrorState></Card> : null}
-          <Card className="cu-worth" aria-label="Worth now">
+          <Card className="cu-worth" aria-label={late ? `Worth${onDay(late)}` : 'Worth now'}>
             <div>
-              <p className="cu-label">Worth now{hasVirtual(s) ? <Badge>Includes virtual money</Badge> : null}</p>
+              <p className="cu-label">{late ? `Worth, with share prices${onDay(late)}` : 'Worth now'}{hasVirtual(s) ? <Badge>Includes virtual money</Badge> : null}</p>
               {c.pricing ? <Skeleton w={190} h={40} /> : <p className="cu-total nx-num">{!blind && (t.whole > 0 || !t.missing.length) ? rupees(t.whole) : '–'}</p>}
             </div>
             <div className="cu-gain">
@@ -175,13 +177,13 @@ export function CheckupPage() {
 
           <Card>
             <Disclosure summary="How this works">
-              <p>Shares are valued at the latest NSE price, and funds at the latest unit value of the plan you hold, direct or regular, or the amount you entered. What you type is kept in this browser, and clearing its data removes it. To show prices and checks, this page asks our server about those shares and funds by name. Amounts, dates and notes are never sent, and neither is a file you bring in.</p>
+              <p>Shares are valued at the {dated(late, 'latest NSE price', d => `NSE price of ${d}`, 'NSE price')}, and funds at the latest unit value of the plan you hold, direct or regular, or the amount you entered. What you type is kept in this browser, and clearing its data removes it. To show prices and checks, this page asks our server about those shares and funds by name. Amounts, dates and notes are never sent, and neither is a file you bring in.</p>
               <p>A large share in one broad fund is normal, because the fund holds dozens of companies. So “one company” and “one sector” count only the shares you hold directly.</p>
               <p>Each company goes through the seven questions on its Checklist tab. Each fund is judged by the goal planner’s rule for its kind. Your plan’s mix comes from your profile. None of this says to buy or sell anything.</p>
               <p>Past returns say what happened, not what will.</p>
             </Disclosure>
           </Card>
-          <div className="cu-bar"><Button variant="primary" block icon="plus" onClick={() => add()}>Add a holding</Button></div>
+          <div className="nx-footbar"><Button variant={spread ? undefined : 'primary'} block icon="plus" onClick={() => add()}>Add a holding</Button></div>
         </div>
       )}
 
@@ -253,7 +255,7 @@ function Look({ c, blind, found, checks, spread, count, profile, mixKnown, ask, 
     <Card className="cu-look">
       <SectionHeader title={`Worth a look${!c.pricing && found.length ? ` (${found.length})` : ''}`} />
       <p className="nx-sr" role="status">{settled && count ? (found.length ? things(found.length) : 'Nothing stands out') : ''}</p>
-      {c.pricing ? <><p className="cu-wait">Checking {holdings(count)}…</p><SkeletonRows rows={TOP} what="the checks" /></> : blind ? <p>We check your holdings once their prices load.</p> : (
+      {c.pricing ? <><p className="cu-wait">Checking {holdings(count)}…</p><SkeletonRows rows={TOP + 2} what="the checks" /></> : blind ? <p>We check your holdings once their prices load.</p> : (
         <>
           {found.length ? <ul className="nx-list cu-findings">{found.slice(0, found.length > TOP + 1 ? TOP : TOP + 1).map((f, i) => <FindingRow key={f.id} f={f} onOpen={open} lead={i === 0} />)}</ul>
             : settled && checks.length ? <p><strong>Nothing stands out.</strong>{company ? ` ${company.title}${close ? ', and your mix is close to your plan' : ''}.` : ''}{spread ? ' Come back in a few months.' : ''}</p>
@@ -324,7 +326,7 @@ function Holdings({ rs, c, s, readings, whole, open, cash, clear }: {
   const waiting = (r: Row) => (r.kind === 'stock' ? c.quotes[r.key] : c.funds[Number(r.key)]) === undefined && r.value == null;
   const detail = (r: Row) => { const h = held(r); return h?.kind === 'stock' ? `${h.qty.toLocaleString('en-IN')} ${h.qty === 1 ? 'share' : 'shares'}` : c.funds[Number(r.key)]?.category ?? 'Mutual fund'; };
   const worth = (r: Row): ReactNode => (waiting(r) ? <Skeleton w={70} /> : r.value == null ? <span className="cu-none">No price yet</span> : rupees(r.value));
-  const cashShare = whole > 0 ? s.cash / whole : null;
+  const cashShare = whole > 0 ? s.cash / whole : null, late = useLate();
 
   type Line = { id: string; row: Row | null };
   const lines: Line[] = [...shown.map(r => ({ id: String(r.id), row: r })), ...(s.cash > 0 ? [{ id: 'cash', row: null }] : [])];
@@ -333,7 +335,7 @@ function Holdings({ rs, c, s, readings, whole, open, cash, clear }: {
       <button type="button" className="cu-open" onClick={() => (r ? open(r.id) : cash())}><strong>{r ? r.label : 'Cash'}</strong><small>{r ? detail(r) : 'Set aside for investing'}{(r ? isVirtual(held(r)) : s.cashFrom) ? <Virtual /> : null}</small>{r && noteWords(held(r), r, readings) ? <small>{noteWords(held(r), r, readings)}</small> : null}</button>
     ) },
     { key: 'put', label: 'Put in', num: true, sort: l => l.row?.invested ?? null, cell: l => (l.row ? rupees(l.row.invested) : '') },
-    { key: 'worth', label: 'Worth now', num: true, sort: l => (l.row ? l.row.value : s.cash), cell: l => (l.row ? worth(l.row) : rupees(s.cash)) },
+    { key: 'worth', label: late ? 'Worth' : 'Worth now', num: true, sort: l => (l.row ? l.row.value : s.cash), cell: l => (l.row ? worth(l.row) : rupees(s.cash)) },
     { key: 'gain', label: 'Gain in total', num: true, sort: l => l.row?.gainPct ?? null, cell: l => (l.row ? <Gain value={l.row.gain} pct={l.row.gainPct} /> : '') },
     { key: 'share', label: 'Share', num: true, sort: l => (l.row ? l.row.weight : cashShare), cell: l => (c.pricing ? '' : share(l.row ? l.row.weight : cashShare)) },
     { key: 'checks', label: 'Checks', sort: l => (l.row ? status(l.row, c).text : null), cell: l => (l.row ? <Status r={l.row} c={c} /> : '') },

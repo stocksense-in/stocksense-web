@@ -13,16 +13,22 @@ Cost: the lawyer's fee. Done when: written answers to the questions below.
 **The 30-day rule for prices.** SEBI's circular of 8 May 2026 (HO/47/17/12(11)2025-MRD-POD3/I/11107/2026) lets market
 price data be shared for investor education only with a lag of thirty days, and says a person engaged solely in
 education shouldn't use the prices of the last thirty days, nor indicate a future price, nor advise. SEBI repeated it
-in [press release 48/2026, 17 August 2026](https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1786977152255.pdf),
-which we read. The circular itself we know from [a summary](https://taxguru.in/sebi/norms-sharing-usage-price-data-educational-purposes.html),
-which gives 1 July 2026 as its start (**not confirmed** on SEBI's site; NSE sent it to members as
-[COMP74156](https://nsearchives.nseindia.com/content/circulars/COMP74156.pdf), which wouldn't open).
+in [press release 48/2026, 17 August 2026](https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1786977152255.pdf).
+We read both, the circular [on SEBI's site](https://www.sebi.gov.in/sebi_data/attachdocs/may-2026/1778242522289.pdf). What the lawyer may want to know about it:
+
+- It applies from 1 July 2026. It is addressed to exchanges, clearing corporations, depositories, registered intermediaries and BSE as
+  the body supervising advisers and analysts, not to websites.
+- The sharing it allows is without monetary incentive, 30 days late, and under a legal agreement with the exchange or intermediary, with an audit trail.
+- It speaks of the price data of securities. It doesn't mention indices, mutual funds or NAVs.
+
 StockSense calls itself educational and shows today's or yesterday's prices on nearly every page.
 
 1. Does the 30-day rule bind StockSense? If so, which pages may show what? Prices are on the home page, company pages and
    charts, stocks list, compare, practice portfolio, check-up, first order, tip check, what changed, themes, and IPO listings.
    P/E, market value, the score's valuation part and the price and volume alerts are worked out from them.
-2. Do we need a data licence from NSE for end-of-day prices taken from its public files, with or without the lag?
+2. Do we need a data licence from NSE for end-of-day prices taken from its public files, with or without the lag? The circular
+   speaks of an agreement with whoever shares the data, and we have none.
+   Do mutual fund NAVs fall under the lag? An index fund's NAV follows its index day by day. Does it cover levels of NSE's indices?
 3. Is any of this "research" or "investment advice" that needs registration, even with the disclaimers? The places
    to show the lawyer:
    - `/premium`, "Stocks that fit your profile": named shares for one person's risk level, sectors and amount.
@@ -39,16 +45,16 @@ StockSense calls itself educational and shows today's or yesterday's prices on n
    The classic sign-in page still names "Privacy" and "Terms" without linking to anything.
 6. May the site use companies' names, NSE's index names and headlines with links the way it does?
 
-If the 30-day rule applies, the site needs work before launch, and that is a product decision: either everything drawn from
-prices ends 30 days back (one cut-off in the exports and in the prices written to Supabase), or prices are licensed.
+If the answer is that prices must be 30 days old, that is built and switched off: see "Turning on delayed prices" at the end. Whether
+it is enough is for the lawyer to say; "What the switch can't cover" there is the list to show them. The other way is to license prices.
 
 ## 2. Settle the sources (`docs/publishable-layer-2026-11.md`)
 
 Cost: none. These write to Supabase, so they wait for the owner.
 
 - [ ] Prices in Supabase from the exchange's end-of-day file, never from Upstox.
-- [ ] P/E, returns, debt and promoter holding from filings; nothing from Screener.in.
-- [ ] Drop the 1-day chart and SENSEX's chart (Yahoo), or find a licensed source.
+- [ ] Leave out Yahoo Finance and Screener.in, the one-day chart and SENSEX included. Built and switched off: see "Leaving out Yahoo" at the end.
+      It doesn't write to Supabase. Read what it costs there first.
 - [ ] IPO page from SEBI's filings only. NSE's own site is asked for the open and upcoming list today, which its terms may not allow
       and which often refuses cloud servers; the page then says it couldn't load. What happened to past IPOs (`ipo_record.json`) and the closes
       beside recent ones are worked out from NSE's own files, so they need the same permission as other prices.
@@ -92,7 +98,7 @@ when it changes. Tried here with a local server: 2 seconds, every file up to dat
 - [ ] In the PC's `backend/.env`: `STOCKSENSE_PUBLISH_DATA=on`. Check the next evening: the last step of the daily run is `data_publish`.
 
 The prices themselves are in Supabase, not in the zip. `.github/workflows/pipeline.yml` writes them on weekdays without the PC, once
-the `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` secrets are added to the repository, but from Yahoo: see step 2.
+the `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` secrets are added to the repository, but from Yahoo. With "Leaving out Yahoo" on, the API doesn't use them.
 
 ## 6. The API
 
@@ -145,6 +151,9 @@ Free. This is what makes a busy day cheap: the API already tells it how long eac
       `NEXT_PUBLIC_LEGAL=approved` for production and build again. The build stops while a gap is left. Without the setting the three
       addresses say "not found". To read the drafts: `npm run dev`, then `/terms`, `/privacy`, `/disclaimer`.
       Check: all three open, are linked in the footer and are in `/sitemap.xml`.
+- [ ] The Hindi lessons, when somebody who grew up with Hindi has read them: they work through `docs/hindi-review.md` and correct `frontend/lib/courseHindi.ts`. Then set `NEXT_PUBLIC_HINDI=checked` for production and build
+      again. The build stops if a lesson no longer matches its English. Without the setting `/course/hi` says "not found" and the lessons offer no choice of language, so this can wait until after launch.
+      Check: `/course/buying` offers हिन्दी, `/course/hi/buying` opens, and `/sitemap.xml` lists ten addresses under `/course/hi`.
 - [ ] Fill in the two marked gaps on `/about`: how StockSense makes money, and who runs it (`MONEY` and `WHO` in
       `frontend/components/next/pages/AboutPage.tsx`). The page is public, and visitors see the marks until then.
 - [ ] Once the hosts are chosen, read the privacy draft again: which logs they keep and for how long, and which cookies they set.
@@ -175,3 +184,66 @@ For 3,000 visits a day, assuming 3 pages a visit. Estimates from our own measure
 | API host | See step 6 | 170 answers a second from one process here, before any CDN | A free, sleeping server no; about $7 yes |
 
 About $7 a month plus the domain while the site is free and small; about $50 with Vercel Pro and Supabase Pro.
+
+## Leaving out Yahoo
+
+One setting, off by default. With it on, no figure from Yahoo Finance or Screener.in leaves the API on any address, and nothing is asked from Yahoo while a visitor waits.
+P/E, returns, margins, growth, debt and market value then come from the companies' filings and NSE's closes, or are blank and say why. The reasons are in [decision 62](decisions.md), the counts in [yahoo-figures-2026-12.md](yahoo-figures-2026-12.md).
+
+**What it costs, counted on 25 December 2026:** 644 of 2,513 companies lose their score, 13 of the 117 worth over ₹1 lakh crore among them (ICICI Bank, LIC, Hindustan Unilever, Bajaj Finserv, Siemens).
+Sales growth stays for 904 of 2,609 companies, P/E for 1,607 of 2,237. Nobody has an industry, and 1,623 companies are in the sector "Other". SENSEX and the one-day chart are gone.
+
+- [ ] College PC, `backend/.env`: `STOCKSENSE_NO_YAHOO=on`. The evening run then leaves Yahoo's part of the geopolitics study out of the published files. `python -m stocksense data-publish --apply` puts them up at once.
+- [ ] The API's host: the same `STOCKSENSE_NO_YAHOO=on`, then restart. Any other word than `off`, `0`, `no`, `false` or nothing counts as on.
+- [ ] Build the site again, and Cloudflare → Caching → Purge everything. Pages the server draws are otherwise kept for up to 6 hours with the older figures.
+- [ ] Check: `/health` says `"no_yahoo":true`. "How it works" doesn't name Yahoo. `/stocks/TCS/history?range=1d` has no points, and `/market/indices` no SENSEX.
+- [ ] Change three fixed sentences that name Yahoo: the one under the figures on the home page (`LandingPage.tsx`), and in `frontend/lib/legal.ts` what our server asks others for and where figures come from.
+- [ ] Together with delayed prices, set both the same way on both machines. That switch decides which day's prices are used, this one whose figures.
+
+What it can't cover:
+
+- **Supabase.** `stocks` and `live_prices` still hold Yahoo's figures and can be read by anyone with the public key. Leave `NEXT_PUBLIC_SUPABASE_URL` out of the site's build, or it reads index prices from there when the API is down.
+- **What is public already:** `geo_analogues.json` in this repository and its history.
+- **Two things worked out with Yahoo's help,** for the lawyer: the bad cases for goals use its NIFTY 50 from before February 2012, and the companies in themes were sorted with its names of industries. No figure of Yahoo's is shown.
+
+To turn it off: set both back, publish and restart.
+
+## Turning on delayed prices
+
+One switch, off by default. With it on, no share price, index level or figure worked out from them that is newer than 30 whole days
+leaves the API, on any address. All of them are from one evening. It takes about half an hour, most of it waiting.
+Every page then says which day the prices are from, and practice orders fill at that day's close.
+It applies a lag of thirty days. **Whether that makes the site lawful is the lawyer's to say.**
+
+- [ ] College PC, `backend/.env`: `STOCKSENSE_DELAYED_PRICES=on`. The evening run then makes the delayed files and publishes those in place of the newer ones.
+- [ ] In `backend`: `python -m stocksense delayed-export` (about 20 minutes on a busy PC). It prints the day the prices are from.
+- [ ] `python -m stocksense data-publish` lists the files. Every file with prices in it must be under `delayed/`. Then add `--apply`.
+      The new zip replaces the old one on the release.
+- [ ] The API's host: the same `STOCKSENSE_DELAYED_PRICES=on`, then restart. Any other word than `off`, `0`, `no`, `false` or nothing counts as on.
+- [ ] Cloudflare → Caching → Purge everything, before the site is built: its server would otherwise draw from answers kept there. A browser may show what it kept once more, for up to
+      5 hours, until the first new answer arrives. The page is then drawn again.
+- [ ] The site: `NEXT_PUBLIC_DELAYED_PRICES=on`, leave out `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and build again.
+      The API decides what is shown. This only keeps "today" off the page in the first second, and stops the site from reading prices straight from Supabase when the API is down.
+      The build also lets go of the company, fund and theme pages the server kept. They never hold a price, but which similar companies they name goes by market value.
+- [ ] Check: `curl -sI https://api.example.in/market/indices` has `x-prices-as-of:` with a day at least 31 days back, and `/health` has
+      `delayed/prices.json` under `files` and not under `old_files`. `none` in the header means the files are missing or too new, and no price is shown.
+- [ ] Check: the home page, a company, its chart and Practice all name that day.
+
+To turn it off: set all three back, publish, restart and build. Nothing people saved in their browsers changes.
+
+### What the switch can't cover
+
+- **Words of others.** Headlines, filings and earnings calls can quote a newer price. We show them as published.
+- **Mutual fund NAVs.** Left as they are: the circular doesn't mention them, and guessing would be deciding for the lawyer. Index funds show nearly the level of NIFTY 50 up to yesterday.
+  That goes for the fund pages, their words and pictures, and the rehearsed first SIP (`/first-sip`).
+- **What is public already.** `backend/data/*.json` in this repository and its history hold newer prices up to the day they were committed, and so do copies others made.
+  To take them out, stop committing the files in `PRICED` (`backend/stocksense/delayed.py`), and decide with the lawyer about the history.
+- **Supabase.** The tables with live prices can be read by anyone with the public key, which was in earlier builds of the site. For `live_prices`, which the API doesn't read with the switch on:
+  `drop policy "public read" on public.live_prices;` (running `schema.sql` again brings it back). `stocks` holds prices too, and the API reads it with that same
+  key, so it can only be closed once the API has a read-only key of its own. **Not built.**
+- **NSE's extra-watch lists.** They name shares today because of how their price moved lately, but hold no price.
+- **IPOs.** Issue prices, price bands and bids so far stay current. They are what the company asks, not what a market pays.
+- **What people saved.** A practice order from before the switch keeps the price it was made at, and gains on it read oddly until the delayed prices pass that day. The page says so.
+- **Studies written into the code.** The bad case of a plan (`ml/reports/bad-case-2026-12.md`, prices to December 2026) and the results on `/how-it-works` hold no price, only what past
+  prices did. A study is more than 30 days old by itself a month after it was run: don't launch with one that is newer.
+- **An agreement with an exchange,** with the audit trail the circular describes. No setting makes one.

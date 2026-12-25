@@ -20,7 +20,7 @@ from typing import Callable
 
 import httpx
 
-from . import earnings, filed as others
+from . import delayed, earnings, filed as others, own_data
 from .config import DATA_DIR, SNAPSHOT_PATH, get_settings
 from .log import get_logger
 
@@ -28,6 +28,7 @@ log = get_logger(__name__)
 
 STOCKS_TTL_SECONDS = 900  # fundamentals change daily; every read counts against the database's monthly traffic
 PRICES_TTL_SECONDS = 60  # prices change by the minute
+DIVIDENDS_PATH = DATA_DIR / "dividends.json"
 CHARTS_PATH = DATA_DIR / "charts.json"  # the exchange's own closes, written each night on the engine PC
 RETRY_SECONDS = 30  # after a failed load
 LONG_AGO_SECONDS = 600
@@ -127,7 +128,7 @@ def stock_from_row(row: dict, stale: bool = False) -> Stock:
         score=int(score) if score is not None else None,
         updated_at=row.get("last_updated"),
         stale=stale,
-        price_at=row.get("last_updated") if _num(row.get("price")) is not None else None,
+        price_at=(row["price_at"] if "price_at" in row else row.get("last_updated")) if _num(row.get("price")) is not None else None,
         pe_from=row.get("pe_from"),
         pe_to=row.get("pe_to"),
         sources=row.get("sources"),
@@ -329,6 +330,8 @@ class MarketData:
         charts: dict | None = None,
         filed: dict | None = None,
         promoters: dict | None = None,
+        dividends: dict | None = None,
+        no_yahoo: bool | None = None,
     ):
         self._static = rows is not None
         self._rows = rows or []
@@ -337,12 +340,14 @@ class MarketData:
         self._charts = charts
         self._filed = filed
         self._promoters = promoters
+        self._dividends = dividends
         self._cache = TTLCache()
         self._quotes: tuple | None = None
         self._kept: _Listing | None = None
         self._read: set[str] = set()  # tables read from Supabase at least once
         self._failing: set[str] = set()  # tables whose last read failed
         settings = get_settings()
+        self.no_yahoo = settings.no_yahoo if no_yahoo is None else no_yahoo
         self._url = settings.supabase_url
         self._key = settings.supabase_anon_key or settings.supabase_service_key
         self.source = "fixture" if self._static else ("supabase" if self._url and self._key else "snapshot")
@@ -370,12 +375,16 @@ class MarketData:
         return kept[2]
 
     def _load_closes(self) -> dict[str, Quote]:
-        if self._charts is not None or self._static:
-            return official_closes(self._charts)
-        try:
-            return official_closes(json.loads(CHARTS_PATH.read_text(encoding="utf-8")))
-        except (OSError, ValueError):  # not on a public server, or being rewritten: the saved prices stand
-            return {}
+        return official_closes(self._load_charts())
+
+    def _load_charts(self) -> dict | None:
+        charts = self._charts
+        if charts is None and not self._static:
+            try:
+                charts = json.loads(CHARTS_PATH.read_text(encoding="utf-8"))
+            except (OSError, ValueError):  # not on a public server, or being rewritten: the saved prices stand
+                return None
+        return own_data.quotes(charts) if self.no_yahoo else charts
 
     def stocks(self) -> list[Stock]:
         """Every stock, including stale ones (flagged). Use fresh_stocks() for lists and rankings. Shared: don't change it."""
@@ -390,19 +399,25 @@ class MarketData:
             latest = max((_timestamp(r.get("last_updated")) for r in rows), default=0.0)
             cutoff = latest - STALE_AFTER_DAYS * 86_400
             stocks = [
-                with_quote(stock_from_row(r, stale=_timestamp(r.get("last_updated")) < cutoff), quotes.get(r["symbol"]))
+                self._priced(stock_from_row(r, stale=_timestamp(r.get("last_updated")) < cutoff), quotes)
                 for r in rows
             ]
             kept = self._kept = _Listing(rows, quotes, stocks, [s for s in stocks if not s.stale], {s.symbol: s for s in stocks})
         return kept
 
+    def _priced(self, stock: Stock, quotes: dict[str, Quote]) -> Stock:
+        return with_quote(stock, quotes.get(stock.symbol))
+
+    def _filings(self) -> tuple[dict | None, dict | None]:
+        """earnings.json and promoters.json."""
+        if self._static:
+            return self._filed, self._promoters
+        return self._filed or _read(earnings.OUTPUT), self._promoters or _read(others.PROMOTERS)
+
     def _load_stocks(self) -> list[dict]:
         """The rows with the figures companies filed in place of Yahoo's, and the scores that follow from them."""
         rows = self._load("stocks", "*", "stocks")
-        filed, promoters = self._filed, self._promoters
-        if not self._static:
-            filed = filed or _read(earnings.OUTPUT)
-            promoters = promoters or _read(others.PROMOTERS)
+        filed, promoters = self._filings()
         return earnings.settle(rows, filed, promoters=promoters, rescore=len(rows) >= WHOLE_MARKET or self._static)
 
     def fresh_stocks(self) -> list[Stock]:
@@ -430,6 +445,15 @@ class MarketData:
     # ── loading ─────────────────────────────────────────────────────────────
 
     def _load(self, table: str, columns: str, snapshot_key: str) -> list[dict]:
+        if not self.no_yahoo:
+            return self._load_saved(table, columns, snapshot_key)
+        if table != "stocks":  # `live_prices` is Yahoo's: the exchange's closes stand alone
+            return []
+        # Emptied here, where they come in, so that nothing after this has seen what Yahoo said
+        dividends = self._dividends or (None if self._static else _read(DIVIDENDS_PATH))
+        return own_data.rows(self._load_saved(table, columns, snapshot_key), self._filings()[0], self._load_charts(), dividends)
+
+    def _load_saved(self, table: str, columns: str, snapshot_key: str) -> list[dict]:
         if self._static:
             return self._rows if table == "stocks" else self._price_rows
         if self.source == "supabase":
@@ -468,6 +492,58 @@ class MarketData:
         if not self._snapshot_path.exists():
             return {}
         return json.loads(self._snapshot_path.read_text(encoding="utf-8"))
+
+
+class DelayedMarket(MarketData):
+    """
+    The same market at prices at least 30 days old (stocksense/delayed.py). `prices` gives prices.json, or None when
+    there is none that is old enough: then no stock has a price, a market value, a P/E or a score, and there are no indices.
+    Neither the `live_prices` table nor the live charts are ever read.
+    """
+
+    def __init__(self, *args, prices: Callable[[], dict | None], **kwargs):
+        super().__init__(*args, **kwargs)
+        self._prices = prices
+
+    def _late(self) -> dict | None:
+        try:
+            return self._cache.get("late", PRICES_TTL_SECONDS, self._found)
+        except LookupError:
+            return None
+
+    def _found(self) -> dict:
+        doc = self._prices()
+        if doc is None:  # raising, so that a file that comes back is picked up soon, and one being replaced isn't missed
+            raise LookupError("no prices that are old enough")
+        return doc
+
+    def prices_as_of(self) -> str | None:
+        """For the X-Prices-As-Of header: the day of the prices, and the day whose shares they are in (splits and bonuses since)."""
+        doc = self._late()
+        if doc is None:
+            return None
+        return doc["as_of"] + (f"; shares={doc['shares_as_of']}" if doc.get("shares_as_of") else "")
+
+    def quotes(self) -> dict[str, Quote]:
+        """The indices. The stocks' own prices are in their rows."""
+        doc = self._late()
+        if self._quotes is None or self._quotes[0] is not doc:
+            self._quotes = (doc, {symbol: Quote(symbol=symbol, price=q["price"], change_pct=q["change_pct"], updated_at=f"{q['day']}T10:00:00+00:00")
+                                  for symbol, q in (doc or {}).get("indices", {}).items()})
+        return self._quotes[1]
+
+    def _priced(self, stock: Stock, quotes: dict[str, Quote]) -> Stock:
+        return stock
+
+    def _load_charts(self) -> dict | None:
+        """Each share's one old close, in the form of charts.json: what own_data.py needs to work out market values without Yahoo."""
+        stocks = (self._late() or {}).get("stocks") or {}
+        days = sorted({q["day"] for q in stocks.values()})
+        return {"days": days, "symbols": {s: {"d": [q["price"] if d == q["day"] else None for d in days]} for s, q in stocks.items()}} if days else None
+
+    def _load_stocks(self) -> list[dict]:
+        rows = self._load("stocks", "*", "stocks")
+        return delayed.settle(rows, self._late(), *self._filings(), whole_market=len(rows) >= WHOLE_MARKET or self._static)
 
 
 def _read(path: Path) -> dict | None:

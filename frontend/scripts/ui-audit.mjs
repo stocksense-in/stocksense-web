@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { launch, sleep } from './browser.mjs';
 import { face, focusNow, look, tabStops } from './ui-checks.mjs';
 
-const args = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')).map(([k, v]) => [k, v ?? true]));
+const args = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => /^--([^=]+)(?:=(.*))?$/s.exec(a)).map(([, k, v]) => [k, v ?? true]));
 const site = process.argv.slice(2).find(a => a.startsWith('http')) ?? 'http://127.0.0.1:3000';
 const only = args.only?.split(',') ?? ['look', 'keys', 'dialogs', 'motion'];
 const WIDTHS = [375, 768, 1440], AT_ONCE = Number(args.jobs ?? 4);
@@ -41,7 +41,35 @@ const USED = {
 const seed = Object.fromEntries(Object.entries(USED).map(([k, v]) => [k, JSON.stringify(v)]));
 const VIEWS = [...PAGES, ...STATES].map(url => ({ url, id: url }))
   .concat(['/dashboard', '/paper-trading', '/checkup', '/goals', '/goals?goal=1', '/what-changed', '/invest', '/premium', '/screener', '/profile', '/first-order', '/first-sip', '/first-sip?goal=1', '/spot-the-trouble'].map(url => ({ url, id: `${url} (used)`, seed })))
+  .concat([ // what shows only after something is pressed or typed: a button's words, or [a field, what to put in it]
+    { url: '/tip-check', id: '/tip-check (message)', steps: ['Try it with a made-up message'] },
+    { url: '/checkup', id: '/checkup (table read)', seed, steps: ['Add a holding', 'Whole list', ['dialog textarea', 'Infosys Ltd\t10\t1450.50\nITC\t90\t388.15\nTata\t5\t300'], 'Read what I pasted', 'Use these columns'] },
+  ])
   .filter(v => !args.page || v.url === args.page || v.id === args.page);
+
+/** Opens a view, and presses and types what it takes to get there. */
+async function visit(tab, view) {
+  let ok = await tab.goto(site + view.url);
+  for (const step of view.steps ?? []) {
+    const done = await tab.run(step => {
+      const seen = e => e.checkVisibility({ visibilityProperty: true });
+      if (Array.isArray(step)) {
+        const field = [...document.querySelectorAll(step[0])].find(seen);
+        if (!field) return false;
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value').set.call(field, step[1]);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        return true;
+      }
+      const button = [...document.querySelectorAll('button:not(:disabled)')].filter(b => seen(b) && b.textContent.trim() === step).pop();
+      button?.click();
+      return !!button;
+    }, step);
+    if (!done) throw new Error(`${view.id}: nothing to press or fill for “${step}”`);
+    await sleep(400);
+    ok = await tab.settle();
+  }
+  return ok;
+}
 
 const faults = [], add = (view, width, theme, list) => { for (const f of list) faults.push({ page: view.id, width, theme, ...f }); };
 const browser = await launch();
@@ -56,7 +84,7 @@ async function names(tab) {
 async function lookAt(view, width) {
   const tab = await browser.open({ width, seed: view.seed });
   try {
-    if (!await tab.goto(site + view.url)) add(view, width, 'light', [{ kind: 'loading', el: 'page', what: `still loading: ${[...tab.busy.values()].map(r => r.request.url).join(' ')}` }]);
+    if (!await visit(tab, view)) add(view, width, 'light', [{ kind: 'loading', el: 'page', what: `still loading: ${[...tab.busy.values()].map(r => r.request.url).join(' ')}` }]);
     add(view, width, 'light', [...await tab.run(look), ...await names(tab)]);
     if (args.shots) await shot(tab, view, width, 'light');
     // The theme is one attribute. Transitions would be caught half way.
@@ -81,7 +109,7 @@ async function shot(tab, view, width, theme) {
 async function keys(view, width) {
   const tab = await browser.open({ width, seed: view.seed });
   try {
-    await tab.goto(site + view.url);
+    await visit(tab, view);
     await tab.run(face);
     const stops = await tab.run(tabStops), list = [], reached = new Set();
     let still = 0, before;
@@ -109,7 +137,8 @@ async function dialogs(view, width) {
   const tab = await browser.open({ width, seed: view.seed });
   const LIST = '[...document.querySelectorAll("button:not(:disabled)")].filter(b => !b.closest(".nx-switchback, dialog") && b.checkVisibility({ visibilityProperty: true }))';
   try {
-    await tab.goto(site + view.url);
+    await visit(tab, view);
+    if (await tab.run(() => !!document.querySelector('dialog[open]'))) return; // the view is a dialog: the other checks look at it
     const count = await tab.run(`${LIST}.length`), list = [], opened = new Set(), tried = new Set();
     for (let i = 0; i < Math.min(count, 60); i++) {
       const label = await tab.run(`(() => { const b = ${LIST}[${i}]; if (!b) return null; b.focus(); window.__from = b; return (b.className + ' ' + (b.getAttribute('aria-label') || b.textContent)).trim().slice(0, 60); })()`);
@@ -163,7 +192,7 @@ async function dialogs(view, width) {
       }
       // A button that changed the page: begin again from the page as it was.
       const same = await tab.run(`location.href === ${JSON.stringify(site + view.url)} && ${LIST}.length === ${count}`);
-      if (!same || open) { await tab.run(s => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, { 'stocksense.ui': 'next', ...view.seed }); await tab.goto(site + view.url); }
+      if (!same || open) { await tab.run(s => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, { 'stocksense.ui': 'next', ...view.seed }); await visit(tab, view); }
     }
     add(view, width, 'light', list);
   } finally { await tab.close(); }
@@ -205,7 +234,7 @@ for (const v of VIEWS) {
 if (args.shots) mkdirSync(args.shots, { recursive: true });
 try {
   await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let j; (j = jobs.shift());) await j().catch(e => { console.error(`could not finish: ${e.message}`); process.exitCode = 1; }); }));
-  if (only.includes('speed')) for (const v of VIEWS) await speed(v); // one at a time, so that they don't slow each other
+  if (only.includes('speed')) for (const v of VIEWS.filter(v => !v.steps)) await speed(v); // one at a time, so that they don't slow each other
 } finally { await browser.close(); }
 
 if (args.out) writeFileSync(args.out, JSON.stringify({ faults, speeds }, null, 1));

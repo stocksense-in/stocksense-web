@@ -2,10 +2,12 @@
 // The tip itself: which share, where it came from, what it promised and what it asked for. Nothing here is saved.
 import { useId, type ReactNode } from 'react';
 import { api, type StockOut } from '@/lib/api';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { ASKS, CLAIMS, PERIODS, SOURCES, type Tip } from '@/lib/tipCheck';
 import { Chip } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
+import { Disclosure } from '../../ui/Disclosure';
 import { RupeeInput, Select } from '../../ui/Field';
 import { Price } from '../../ui/Price';
 import { Skeleton } from '../../ui/State';
@@ -15,11 +17,9 @@ import type { LoadedShare } from './useTip';
 const find = (words: string, signal: AbortSignal) => api.search(words, signal).then(l => l && l.slice(0, 6));
 const flip = <T,>(xs: T[], x: T): T[] => (xs.includes(x) ? xs.filter(y => y !== x) : [...xs, x]);
 
-export function TipForm({ symbol, got, tip, onTip, onPick, read }: { /** A pasted message has filled in the answers. */ read: boolean; symbol: string | null; got: LoadedShare; tip: Tip; onTip: (change: (t: Tip) => Tip) => void; onPick: (symbol: string | null) => void }) {
+export function TipForm({ symbol, got, tip, onTip, onPick, read, folded }: { /** The questions wait behind these words: the message has answered them, or hasn't been pasted yet. */ folded?: string } & { /** A pasted message has filled in the answers. */ read: boolean; symbol: string | null; got: LoadedShare; tip: Tip; onTip: (change: (t: Tip) => Tip) => void; onPick: (symbol: string | null) => void }) {
   const set = (part: Partial<Tip>) => onTip(t => ({ ...t, ...part }));
-  return (
-    <Card aria-labelledby="tip-form">
-      <SectionHeader id="tip-form" title={read ? 'What we read in it' : 'Or answer a few questions'} sub={read ? 'Change anything we got wrong, and tick what we missed.' : 'If it was a call or a video, or you only want to check a share.'} />
+  const form = (
       <div className="tp-form">
         {symbol ? <Chosen symbol={symbol} got={got} onChange={() => onPick(null)} /> : (
           <div className="tp-find">
@@ -45,6 +45,11 @@ export function TipForm({ symbol, got, tip, onTip, onPick, read }: { /** A paste
         </Question>
         <p className="nx-note">Your answers stay on this page. We don’t save or send them.</p>
       </div>
+  );
+  return folded ? <Card><Disclosure summary={folded}>{form}</Disclosure></Card> : (
+    <Card aria-labelledby="tip-form">
+      <SectionHeader id="tip-form" title={read ? 'What we read in it' : 'Or answer a few questions'} sub={read ? 'Change anything we got wrong, and tick what we missed.' : 'If it was a call or a video, or you only want to check a share.'} />
+      {form}
     </Card>
   );
 }
@@ -55,12 +60,12 @@ function Question({ label, hint, children }: { label: string; hint?: string; chi
 }
 
 function Chosen({ symbol, got, onChange }: { symbol: string; got: LoadedShare; onChange: () => void }) {
-  const s = typeof got === 'object' ? got.company.detail.stock : null;
+  const s = typeof got === 'object' ? got.company.detail.stock : null, late = useLate();
   return (
     <div className="tp-chosen">
       <div>
         <p className="tp-name">{s?.name ?? symbol}</p>
-        {got === 'loading' ? <Skeleton w={140} h={16} /> : s ? <p className="nx-item-sub">{s.symbol}, {s.price === null ? 'no price today' : <Price value={s.price} />}</p> : null}
+        {got === 'loading' ? <Skeleton w={140} h={16} /> : s ? <p className="nx-item-sub">{s.symbol}, {s.price === null ? late ? 'no price' : 'no price today' : <Price value={s.price} />}</p> : null}
       </div>
       <Button size="sm" onClick={onChange}>Change</Button>
     </div>

@@ -27,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
-from .. import alerts, business, calendar_export, charts, concalls, crash_replay, dividends, eod, events, extra_watch, financials, holders, insolvency, ipo_record, lake_checks, mf, published, share_actions, share_names, sip_history, themes, trading, valuation
+from .. import alerts, business, calendar_export, charts, concalls, crash_replay, delayed, dividends, eod, events, extra_watch, financials, holders, insolvency, ipo_record, lake_checks, mf, published, share_actions, share_names, sip_history, themes, trading, valuation
 from ..config import get_settings
 from ..lake import Lake
 from ..log import get_logger
@@ -125,6 +125,8 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         Step("themes_export", lambda: themes.write(lake, today=today), weekly=True),
         # Reads the same reports and results again (a few minutes), nothing downloaded
         Step("business_export", lambda: business.write(lake, today=today), weekly=True),
+        # Only while the site shows prices at least 30 days old (STOCKSENSE_DELAYED_PRICES). Some are made from files written above
+        *([Step("delayed_export", lambda: delayed.write(lake))] if get_settings().delayed_prices else []),
         # Off until the site is public (STOCKSENSE_PUBLISH_DATA). Last, so the bundle holds everything written above
         *([Step("data_publish", published.publish)] if get_settings().publish_data else []),
     ]

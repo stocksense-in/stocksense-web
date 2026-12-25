@@ -24,7 +24,6 @@ import httpx
 import numpy as np
 import pandas as pd
 
-from ..symbols import _HEADERS as ARCHIVE_HEADERS
 from .nse_ipo import _HEADERS as API_HEADERS
 
 ACTIONS_URL = "https://www.nseindia.com/api/corporates-corporateActions"
@@ -246,6 +245,8 @@ def actions_frame(rows: list[dict]) -> pd.DataFrame:
 
 def fetch_symbol_changes(client: httpx.Client | None = None) -> bytes:
     own = client is None
+    from ..symbols import _HEADERS as ARCHIVE_HEADERS  # needs requests, which the API's container goes without; eod.py reads this module
+
     client = client or httpx.Client(headers=ARCHIVE_HEADERS, timeout=60, follow_redirects=True)
     try:
         resp = client.get(SYMBOL_CHANGES_URL)

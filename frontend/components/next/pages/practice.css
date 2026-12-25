@@ -47,16 +47,11 @@
   }
   .pt-chips { --nx-gap: var(--nx-2); }
 
-  /* The main button, always in reach where the tab bar shows. */
-  .pt-bar { display: none; }
   @media (max-width: 1023px) {
     .pt-first, .pt-top { grid-template-columns: minmax(0, 1fr); }
     .pt-wide { display: none; }
-    .pt { padding-bottom: 72px; }
-    .pt-bar {
-      display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--nx-3); position: fixed; z-index: 30; inset: auto 0 calc(var(--nx-tabbar) + env(safe-area-inset-bottom)); padding: var(--nx-3) var(--nx-gutter);
-      background: var(--nx-surface); border-top: 1px solid var(--nx-line);
-    }
+    .pt-search { display: none; } /* the bar has both */
+    .nx-footbar.pt-bar { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--nx-3); }
   }
   /* Between a phone's cards and the full table, so that Sell stays on screen. */
   @media (min-width: 768px) and (max-width: 1023px) {

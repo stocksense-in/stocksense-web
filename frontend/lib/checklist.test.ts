@@ -210,6 +210,6 @@ test('a link to practise a fund carries its code and nothing else', () => {
 test('a P/E left out because sources disagree isn\'t put down to a loss', () => {
   const stock = { symbol: 'LICI', market_cap: 259641, pe: null, de: null, promoter: 96.5 };
   const score = { breakdown: [] } as unknown as Parameters<typeof priceCheck>[0]['score'];
-  assert.match(priceCheck({ stock: { ...stock, pe_from: 'unclear' }, score } as Parameters<typeof priceCheck>[0]).reason, /very different/);
+  assert.match(priceCheck({ stock: { ...stock, pe_from: 'unclear' }, score } as Parameters<typeof priceCheck>[0]).reason, /don.t agree/);
   assert.match(priceCheck({ stock: { ...stock, pe_from: 'loss' }, score } as Parameters<typeof priceCheck>[0]).reason, /without a profit/);
 });

@@ -459,7 +459,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
     parent's own accounts can be used for a group, Yahoo's group figure stands, for the P/E as well. A margin of exactly 0 is Yahoo's blank: 25 of the 26 we could check weren't 0.
   - **Sales growth:** the last fiscal year against three years before, which is what Yahoo measures too (middle gap 0.04 points). The filed one is used unless it shows a fault: a quarter
     holding several quarters' sales, a business that left, or excise that moved. The trailing figure we had worked out covers other years, so it isn't used.
-- **Debt to equity doesn't switch.** The filed format has no line for lease debt: IndiGo pays ₹5,636 crore on leases in six months, and would show 0.46 instead of 17.4. Our filed figure also
+- **Debt to equity doesn't switch.** *(It does since decision 62: the leases are filed, in lines companies name themselves.)* The filed format has no line for lease debt: IndiGo pays ₹5,636 crore on leases in six months, and would show 0.46 instead of 17.4. Our filed figure also
   sets a group's borrowings against the owners' part of its equity (Godrej Industries 5.0; on all of it, 2.5, as Yahoo says). Yahoo's is right on both counts.
 - **Where nothing recent is filed,** Yahoo's figure is the fallback if it measures the same thing. A lender's margin isn't the same thing, so it is left out (13 NBFCs).
   Banks' return on equity stays Yahoo's, because their results carry no balance sheet. When losses have used up the owners' money there is no return on equity (74 companies).
@@ -532,6 +532,28 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   fund it joined. 22 closed funds whose plans can't be told apart stay out, and so do 101 closed schemes that share a
   name with an open fund: nearly all look like its old share classes, but a merged namesake would be missed. The classic look gets the corrected figures but none of the new parts.
 - **Undo:** `load_closed` in `backend/stocksense/mf.py` and `mf_peers.py` for the figures; `funds/Held.tsx`, `Sides.tsx` and `BeforeYouBuy.tsx` for the page.
+
+### 47. If prices must be 30 days old, one switch makes every figure stand on one evening
+- **Why now:** SEBI's circular of 8 May 2026 lets price data be used for education only 30 days late. A lawyer will say whether it binds this site. `STOCKSENSE_DELAYED_PRICES=on` applies it the same day. It is off, and off changes nothing.
+- **One day for everything:** the last session whose 15:30 close is 30 whole days old, so today minus 31. The engine runs its usual exports on a lake whose prices end there and writes them to `data/delayed/`.
+  Prices, charts, market values, P/E, yields, scores, sector ranges and studies are then all of that evening.
+- **It is done where data leaves, not where it is shown.** With the switch on the API has no way to the newer files, Supabase's prices or Yahoo's charts. If the old prices are missing, undated or too new, it shows none.
+- **P/E is the value then over profit filed by then.** NSE gives no filing time for 1 row in 20. The time of the company's other filing for that quarter stands in, or 75 days after the quarter. Where only Yahoo has a P/E (429 of 2,626 companies, SBI Life
+  and Bajaj Holdings among the largest), we can't tell which profits are in it, so none is shown. P/B is left out for the same reason.
+- **Margin, return on equity, growth, debt and shareholding stay the newest filed.** They aren't prices, and a beginner should see the newest accounts. So a score mixes that day's P/E with today's accounts.
+- **Prices are in today's shares.** A split since then is allowed for, as on any chart. The API says up to which day (`X-Prices-As-Of: 2026-11-23; shares=2026-12-24`), and a practice portfolio gets its split on the real date.
+- **Practice fills at the delayed close and says so** in the form, the review and the receipt. The comparison with NIFTY 50 starts from the day of the price. A price from before a purchase can't set off its safety sale.
+- **The API's header decides the words.** Pages say "on 23 Nov" where they said "today", and the badge says "Delayed prices", never open or closed. Both looks do it.
+- **Answers from two days are never put together.** Seen on the way: after a change of the switch, a price kept by the browser stood under the other day's date. With it on, answers are kept for a minute at most, and one that
+  names another day is asked for again. If the day has changed, the pages are drawn again.
+- **Pages the server keeps hold nothing that moves with prices** (decision 58). They can be shown long after they were drawn, so the switch can't reach them. Their similar companies stood
+  largest first, an order that comes from prices; it is the alphabet now, with the switch off too. A site built with the switch on also doesn't draw from API answers it kept before. A new page of this kind fails a test until it is checked.
+- **Mutual fund NAVs aren't touched,** on the fund pages, their pictures or `/first-sip`. The circular speaks of securities' price data and names neither funds nor NAVs. Index funds follow the index to the day, so it is on the lawyer's list.
+- **A test asks every route** with every newer price changed, and a second one builds two lakes that differ only after the cut-off. A route or file nobody has classified fails.
+- **Other options:** a cut-off in each page or route, which one forgotten place defeats; keeping only a price history and working figures out in the API, which can't redo the studies; a second Supabase table, which leaves the first one readable.
+- **Limits:** the number of shares is today's, so a value then is off for a company that issued many since. SENSEX has no source of ours and shows none. The export adds about 20 minutes to the evening run, half of them for the results pages of 2,600 companies. What it can't reach is in the launch checklist:
+  headlines, NAVs, files already in this public repository, and Supabase's own tables. We don't claim it makes the site compliant.
+- **Undo:** set the switch to `off`. To remove it: `stocksense/delayed.py`, `DelayedMarket` in `market.py` and `lib/pricesAsOf.ts`, and what uses them.
 
 ### 49. Faults in filed figures are left out or told in words, and never adjusted quietly
 - **Another company's results.** For June 2022 NSE's feed answers 86 requests (60 companies) with somebody else's figures. Shree Cement's says ₹11,058 crore of sales and an EPS of ₹3.01, where its profit
@@ -703,6 +725,44 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Evidence:** `ml/reports/bad-case-2026-12.md`, from `python -m stocksense bad-case`.
 - **Undo:** `BAD_POINTS` in `frontend/lib/goals.ts` (all 2s is the old rule), `goals/Spending.tsx` and `goals/BadChanged.tsx`. `toldBad` in saved goals does no harm.
 
+### 64. The first course is also in Hindi, at addresses of its own, and stays out of public builds until somebody who speaks it has read it
+- **Why:** most people in India who have never invested read Hindi more easily than English, and the lessons are the heart of the site.
+- **Chosen:**
+  - **The words:** the nine lessons of "Your first trade", their questions and reasons, and every line around them. Spoken Hindi in Devanagari. What an app shows (SIP, demat account, NAV, limit order) stays in English letters, with a short
+    explanation the first time. `docs/hindi-glossary.md` fixes one word for each thing, and a test reads its "don't write" column.
+  - **Addresses:** `/course/hi` and `/course/hi/buying`. A Hindi lesson can then be shared and found by itself, and a search engine wants a page per language. Under `/course`, whatever covers the course covers them too. They name each other (hreflang) once public.
+  - **The choice** is two links, English and हिन्दी, over the list and over each lesson. It is remembered in the browser, and links from the rest of the site then go on to the Hindi page. Someone who first arrives at a Hindi address is taken to have chosen Hindi.
+    A choice already made isn't changed by opening a link in the other language. It says that only these lessons are in Hindi.
+  - **Progress is one:** it was always kept by lesson, so nothing saved had to change.
+  - **Loaded only when wanted:** the server hands a page the words of its one lesson. No script in the browser holds the Hindi, and a test keeps it so.
+  - **The typeface** is the one each device has for Devanagari (Noto on Android, Kohinoor on Apple, Nirmala on Windows), beside ours for Latin letters and figures. Slightly larger, with more room between lines. Nothing more to download.
+- **It is a draft.** No native speaker has read it. `NEXT_PUBLIC_HINDI=checked` publishes it; without that a public build answers "not found", offers no choice and holds none of the text. In development it shows, marked as a draft. `docs/hindi-review.md` has both languages
+  side by side for whoever checks it.
+- **Tests hold it to the English:** the same parts, the same number of answers, the same right one, and the same figures in every paragraph, whether written "6" or "six". Each lesson keeps a hash of the English it was made from, so a change in English fails a test that says which
+  Hindi to read again. A build with the switch on stops for the same reasons.
+- **Other options:** a query (`?lang=hi`), which search engines fold into one page; the whole site in Hindi, which is far more text than one person can check; a machine translation in the browser, which nobody could correct; downloading Anek Devanagari, the sister of our typeface, which looks
+  better beside it and costs a phone on a slow line another file; a "beta" label in public, when a wrong sentence about money or tax does harm with a label too.
+- **Limits:** the tests can't tell whether a sentence means the same, or sounds right. The pages that "Try it" opens are in English. The picture of a shared Hindi lesson is the English one, because the image maker can't join Devanagari letters. In the classic look a Hindi address shows the English
+  lesson. With Hindi chosen, an English address opened from outside shows English for a moment first.
+- **To revisit:** the second course, once the first has been read and used.
+- **Undo:** leave the switch out. To remove it: `app/course/hi`, `lib/courseHindi.ts`, and `LanguageChoice` in the list and the lesson. `stocksense.course.lang` in a browser does no harm.
+
+### 63. One path with one next step, and a phone shows less at first
+- **The problem:** each new page was good alone, but a student with ₹5,000 went past 377 choices and 77 phone screens from the landing page to the last step (now 226 and 55), met two "Start lesson 1" buttons, and was sent back to the start after the last lesson. Four walks were counted by a script before and after: `docs/ui/beginner-path.md`.
+- **Chosen:**
+  - **One path, asked for in one place.** `usePath()` gives Home, the landing page, the course and the last quiz the same next step. Five steps: learn, make a plan, practise, rehearse, shortlist. The profile is no longer its own step, because the plan asks the same things.
+  - **What people rehearse follows their plan:** a fund, at `/first-sip`, for anyone with a goal or plan; a share order for the others. Either counts, and following a goal does too. The SIP rehearsal now takes money paid once, so a ₹5,000 plan starts with its own numbers.
+  - **The landing page** has one button, to lesson 1, and four questions under it: money to invest, something to save for, a tip, shares already owned.
+  - **Home** starts with the next step (after what changed, for someone who entered holdings), then what is theirs, then the market, folded on phones and not fetched until opened.
+  - **Learn** has three tabs: Course, Exercises, Metrics. The four exercises share one tab, which fits a phone without scrolling sideways. A new exercise goes in that list.
+  - **The tip check answers first** and shows the figures after. When the message asks for money or promises a return, the main button is the lesson on tips and not the company.
+  - **A company's page:** a shorter chart on phones, a button to the seven questions, and the score said twice, not three times.
+- **Folded, not removed.** Everything is where it was in search and by address, and wide screens show nearly all of it open. No figure changed. Saved data loads as before; a rehearsal finished earlier counts. The classic look keeps its steps.
+- **Other options:** a guided mode that hides the rest of the site, which someone has to find and then leave; hiding pages until lessons are done, which locks out the person with a tip in hand; a separate beginner's Home, which makes two of everything.
+- **Limits:** counted by a script, not watched with beginners. The list of hard words is ours. Money to invest and A goal still split the same money by different rules, and making them agree would change figures. What the server writes on a company's page is folded in part, but still in the HTML.
+- **To revisit:** after five beginners have tried it (`docs/ui/ia.md`, the last section).
+- **Undo:** `lib/journey.ts` and `components/next/path/usePath.ts` hold the steps, `lib/nav.ts` the tabs. `Fold` shows its content to everyone if its button is hidden and the rule in `app/next.css` is removed.
+
 ### 61. A first SIP is rehearsed with someone's own numbers, and the wrong choices are open
 - **The problem:** the site took people as far as a kind of fund and a monthly amount, then left them in front of a fund app they had never seen.
 - **Chosen:** `/first-sip`, in the order the real thing happens: KYC, where to buy, which of four look-alike names, date and mandate, which day's NAV, then the years after. Every answer can be picked, and says what follows from it only afterwards.
@@ -751,3 +811,27 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   Opening a company asks our server first, so on a slow line a thin bar shows at the top until it answers.
 - **To revisit:** the words could say what a company does, once we have that; the index rule, after Search Console has a month of figures.
 - **Undo:** remove `app/stocks`, `app/funds/[fund]`, `app/course/[lesson]` and `app/themes/[theme]`, turn `companyHref`, `fundHref`, `lessonHref` and `themeHref` back, and make `proxy.ts` redirect the other way for as long as links are out there.
+
+### 62. Debt and market value come from filings too, and one setting leaves Yahoo out altogether
+- **Why:** Yahoo's terms don't allow republishing, and it refuses requests without warning. A public site can't rest on it. What still did, field by field, is in [yahoo-figures-2026-12.md](yahoo-figures-2026-12.md).
+- **Debt to equity:** loans and what is still owed on leases, over all of the equity, from the raw half-year balance sheets. This corrects decision 43: leases are there, in lines companies name themselves (IndiGo: 17.39, Yahoo 17.4).
+  A sheet that contradicts itself is doubted: interest too high for the debt, rent on leases that aren't named, debt that vanished without being repaid. The filed figure is used when Yahoo's is near or the sheet raises no doubt.
+  Of 2,135 companies with both, 2,055 are within 0.1. Where they are far apart and we use the filing, the raw filings bear it out. Where the shop and restaurant chains don't name their leases, Yahoo's stays.
+- **Market value:** the exchange's close × filed shares, when two filings agree on the number, plus what was allotted since. Within 2% of Yahoo's for 2,026 of 2,129. A share issue without a number, a buyback, warrants or a
+  listing since the quarter make the count open, and it isn't used.
+- **Banks' return on equity:** from the capital and reserves on their own sheet. HDFC Bank is 14.0%, not Yahoo's 11.0%. Banks and insurers still have no debt to equity.
+- **The rules came before the comparison, with exceptions we name:** loans in other lines, when equity counts as used up, how many years of rent a lease may be, and four reasons to call a share count open were settled after it. One rule for shares was dropped, because it was wrong half the time.
+- **What moved:** of 2,510 companies scored before and after, 637 moved, 514 of them by one point; 84 by 3 or more, 21 by 10 or more, 34 to another band. 180 went up and 457 down. Most of the large moves are companies with hardly any debt,
+  for which Yahoo has a blank: the filing's 0 earns the points the blank had cost. Six lose their score because losses have used up the equity, and three gain one. The largest were read by hand in the raw filings; the report lists them.
+- **The switch,** `STOCKSENSE_NO_YAHOO`, off by default. With it on, the API empties every column Yahoo or Screener.in wrote before anything reads it, and fills what filings and the exchange give. It is done there and not at each
+  figure, because one forgotten figure would defeat it. Price to book, dividend yield and the year's range have their own sources too, used only then: they aren't scored, and changing them now would gain nothing.
+- **Per field, with the switch off,** Yahoo's still fills the gaps, and each figure says so. With it on, a gap stays blank and says why.
+- **What it would cost:** 644 of 2,513 companies lose their score, 13 of the 117 worth over ₹1 lakh crore among them (ICICI Bank, LIC, Hindustan Unilever, Bajaj Finserv, Siemens). That is too much to switch on today, and enough to know what to mend first: a sector for every company, because without Yahoo's 1,623 are "Other".
+- **With decision 47's switch** (prices 30 days old) it works together, and a test asks every route with both on: that one decides which day, this one whose figures. Both act where data leaves the API.
+- **Also fixed:** the dividends of the last twelve months are counted in today's shares. Angel One's yield was shown as 7.2% after its 10-for-1 split; it is 1.7%.
+  A company in plain words said "the debt figure is from Yahoo Finance" of every company. It now names the figures that are, and only those.
+- **Other options:** NSE's daily file of market values, which would settle the share counts, but we haven't seen its terms or its content; filling gaps with our own estimates, which a beginner couldn't tell from filed figures; removing Yahoo without a switch, which would cost
+  those scores today for a site that isn't public yet.
+- **Limits:** balance sheets come twice a year, so debt can be eight months old. The bad cases of decision 57 use Yahoo's NIFTY 50 before February 2012, and themes were sorted with its names of industries: neither shows a figure of its own. Supabase's tables
+  and the files already in this repository aren't covered by any switch.
+- **Undo:** set the switch to `off`. For debt and market value, delete `sheets` and `counts` from `backend/data/earnings.json`: Yahoo's figures stand again.

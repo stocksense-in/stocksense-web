@@ -8,6 +8,8 @@ import { findEntry, foundIn, ipoEntries, ipoHref, issueFor, shortDay, whenText, 
 import { latest, underWater } from '@/lib/ipoRecord';
 import { ist } from '@/lib/market';
 import { PATHS } from '@/lib/nav';
+import { dated } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { PageHeader } from '../shell/Shell';
 import { Badge } from '../ui/Badge';
 import { Button, ButtonLink } from '../ui/Button';
@@ -73,7 +75,7 @@ export function IPOPage() {
                 {board === null ? <ErrorState title="We couldn’t load today’s IPOs and bids" onRetry={() => { retryBoard(); if (pipeline === null) retryPipeline(); }}>{pipeline ? 'The prospectus check is still here.' : 'Check your connection and try again.'}</ErrorState> : (
                   <>
                     <Group title="Open now" list={open} {...{ today, check, current: entry?.id }} />
-                    {!open.length ? <EmptyState icon="ticket" title={coming.length ? 'No IPOs are open today' : on === 'sme' ? 'Nothing open or announced on this board' : 'No IPOs are open or have dates yet'}>
+                    {!open.length ? <EmptyState h="h2" icon="ticket" title={coming.length ? 'No IPOs are open today' : on === 'sme' ? 'Nothing open or announced on this board' : 'No IPOs are open or have dates yet'}>
                       {coming.length ? `${coming.length} ${coming.length === 1 ? 'is' : 'are'} coming up.` : 'How recent ones did is further down.'}</EmptyState> : null}
                     <Group title="Coming up" list={coming} {...{ today, check, current: entry?.id }} />
                   </>
@@ -87,7 +89,7 @@ export function IPOPage() {
           <div className="ip-one">
             {entry ? <IpoDetail key={entry.id} entry={entry} check={check} onRetryCheck={retryPipeline} today={today} heading={heading} />
               : id && settled ? (
-                <Card><EmptyState icon="search" title="We don’t have that IPO" actions={<ButtonLink href={PATHS.ipo} size="sm">See all IPOs</ButtonLink>}>{board && pipeline ? 'It may have listed and left this page. Its company page has the rest.' : 'Part of the list didn’t load, so it may be back shortly.'}</EmptyState></Card>
+                <Card><EmptyState h="h2" icon="search" title="We don’t have that IPO" actions={<ButtonLink href={PATHS.ipo} size="sm">See all IPOs</ButtonLink>}>{board && pipeline ? 'It may have listed and left this page. Its company page has the rest.' : 'Part of the list didn’t load, so it may be back shortly.'}</EmptyState></Card>
               ) : loading || id ? <Card><SkeletonRows rows={5} what="this IPO" /></Card> : null}
           </div>
         </div>
@@ -142,6 +144,7 @@ function flagsOf(l: Listing, pipeline: IpoPipeline | null) {
 const STEP = 10;
 
 function Recent({ listings, pipeline, on, retry }: { listings: Listing[] | null | undefined; pipeline: IpoPipeline | null; on: Board; retry: () => void }) {
+  const late = useLate();
   const [count, setCount] = useState(STEP);
   // Those with a price first, as the rest can't say how they did; then the newest.
   const all = (listings ?? []).filter(l => on === 'all' || l.board === on)
@@ -149,7 +152,7 @@ function Recent({ listings, pipeline, on, retry }: { listings: Listing[] | null 
   const { known, below } = underWater(all);
   return (
     <Card className="ip-recent">
-      <SectionHeader title="How recent ones did" sub={known ? `${below} of the ${known} listed since ${shortDay(all.reduce((a, l) => (l.listed < a ? l.listed : a), all[0].listed))} are below their issue price now.` : 'From the issue price to the latest close.'} />
+      <SectionHeader title="How recent ones did" sub={known ? `${below} of the ${known} listed since ${shortDay(all.reduce((a, l) => (l.listed < a ? l.listed : a), all[0].listed))} ${dated(late, 'are below their issue price now', d => `were below their issue price on ${d}`, 'are below their issue price')}.` : `From the issue price to ${dated(late, 'the latest close', d => `the close of ${d}`, 'a later close')}.`} />
       {listings === undefined ? <SkeletonRows rows={6} what="recent listings" />
         : listings === null ? <ErrorState title="We couldn’t load recent listings" onRetry={retry}>Check your connection and try again.</ErrorState>
         : !all.length ? <EmptyState icon="clock" title="No recent listings on this board" />
@@ -164,7 +167,7 @@ function Recent({ listings, pipeline, on, retry }: { listings: Listing[] | null 
                 { key: 'listed', label: 'Listed', num: true, cell: l => shortDay(l.listed) },
                 { key: 'issue', label: 'Issue price', num: true, cell: l => l.issue_price === null ? 'Not known' : <Price value={l.issue_price} /> },
                 { key: 'day', label: 'First day', num: true, cell: l => typeof l.day_one_pct === 'number' ? <Change pct={l.day_one_pct} digits={1} /> : '–' },
-                { key: 'now', label: 'Now', num: true, cell: l => { const now = latest(l); return now ? <Price value={now.price} /> : <span className="ip-none">Price not tracked</span>; } },
+                { key: 'now', label: dated(late, 'Now', d => d, 'Price'), num: true, cell: l => { const now = latest(l); return now ? <Price value={now.price} /> : <span className="ip-none">{late ? 'No price for that day' : 'Price not tracked'}</span>; } },
                 { key: 'change', label: 'Since the issue', num: true, cell: l => { const pct = latest(l)?.pct ?? null; return pct === null ? '–' : <Change pct={pct} digits={1} />; } },
                 { key: 'flags', label: 'Prospectus check', cell: l => {
                   const c = flagsOf(l, pipeline);
