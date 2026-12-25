@@ -7,7 +7,7 @@ import type { UsualMetric } from './api.ts';
 import { METRIC_SLUGS } from './addresses.ts';
 import { LESSON_NAMES } from './lessonNames.ts';
 import { METRIC_KEYS } from './metricContent.ts';
-import { basis, belowZero, between, byMiddle, METRIC_PAGES, metricDescription, movesWithPrices, round, usualWords } from './metricPages.ts';
+import { basis, belowZero, between, byMiddle, exact, METRIC_PAGES, metricDescription, movesWithPrices, round, usualWords } from './metricPages.ts';
 import { ownMeta } from './seo.ts';
 import type { MetricKey } from './types.ts';
 
@@ -33,7 +33,7 @@ test('titles and descriptions fit search results, with the figures or without', 
     assert.ok(METRIC_PAGES[k].title.length <= 60);
     assert.equal(ownMeta({ path: `/learn/${METRIC_SLUGS[k]}`, title: METRIC_PAGES[k].title, description: d }).alternates.canonical, `/learn/${METRIC_SLUGS[k]}`);
   }
-  assert.match(metricDescription('roe', usual('roe')), /^Half of 2,430 NSE companies are between 5% and 17%\./);
+  assert.match(metricDescription('roe', usual('roe')), /^Half of 2,430 NSE companies have a return on equity between 5% and 17%\./);
 });
 
 test('no words that tip, and no price', () => {
@@ -74,6 +74,7 @@ test('figures read as a beginner would say them', () => {
   assert.equal(round('cagr', -3.87), '−4%');
   assert.equal(round('de', 0.66), '0.7');
   assert.equal(round('pe', 1234.4), '1,234');
+  assert.deepEqual([exact('roe', 13.01), exact('de', 0.281), exact('pe', 39), exact('roe', -0.04), exact('margin', -1.26)], ['13.0%', '0.28', '39.0', '0.0%', '−1.3%']);
   assert.equal(between('margin', { p25: -1.68, p75: 13.9 }), '−2% to 14%');
   assert.equal(between('de', { p25: 0.01, p75: 0.38 }), '0 to 0.4');
   assert.equal(usualWords('roe', usual('roe')), 'Of the 2,430 NSE companies with this figure, half are between 5% and 17%, and the middle one is at 11%. One in ten is above 26%.');

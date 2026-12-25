@@ -3,8 +3,7 @@
 // the P/E: it moves with prices, so the browser asks for it, and says which day's prices it is from.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { api, type SectorSpread, type UsualMetric } from '@/lib/api';
-import { metricValue } from '@/lib/metricContent';
-import { basis, belowZero, between, byMiddle, KIND_WORDS, METRIC_PAGES, movesWithPrices, usualWords } from '@/lib/metricPages';
+import { basis, belowZero, between, byMiddle, exact, KIND_WORDS, METRIC_PAGES, movesWithPrices, usualWords } from '@/lib/metricPages';
 import { pageHref } from '@/lib/nav';
 import { dated, longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
@@ -76,7 +75,7 @@ function Kinds({ k, groups }: { k: MetricKey; groups: SectorSpread[] }) {
           <tr key={g.sector}>
             <th scope="row">{g.label}<small>{KIND_WORDS[g.sector] ? `${KIND_WORDS[g.sector]}. ` : ''}<span className="nx-num">{g.companies} companies</span></small></th>
             <td className="mp-bar" aria-hidden="true"><span className="nx-rule-track"><span className="nx-rule-band" style={{ left: `${at(g.p25)}%`, width: `${at(g.p75) - at(g.p25)}%` }} /><span className="nx-rule-mid" style={{ left: `${at(g.median)}%` }} /></span></td>
-            <td className="nx-num"><strong>{metricValue(k, g.median)}</strong></td>
+            <td className="nx-num"><strong>{exact(k, g.median)}</strong></td>
             <td className="nx-num">{between(k, g)}</td>
           </tr>
         ))}

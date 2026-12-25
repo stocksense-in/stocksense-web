@@ -57,9 +57,7 @@ export function MetricView({ k }: { k: MetricKey }) {
           </Card>
           <Card as="div">
             <h2 className="mp-h">The six numbers</h2>
-            <ul className="mp-six">
-              {METRIC_KEYS.map(x => <li key={x}><Link href={metricHref(x)} aria-current={x === k ? 'page' : undefined}>{METRIC_CONTENT[x].question}<small>{METRIC_PAGES[x].name}</small></Link></li>)}
-            </ul>
+            <Six now={k} />
           </Card>
           <p className="nx-note">No figure here is a reason to buy or sell. It is one question answered about a company, out of several.</p>
         </aside>
@@ -67,3 +65,17 @@ export function MetricView({ k }: { k: MetricKey }) {
     </>
   );
 }
+
+const Six = ({ now }: { now?: MetricKey }) => (
+  <ul className="mp-six">
+    {METRIC_KEYS.map(x => <li key={x}><Link href={metricHref(x)} aria-current={x === now ? 'page' : undefined}>{METRIC_CONTENT[x].question}<small>{METRIC_PAGES[x].name}</small></Link></li>)}
+  </ul>
+);
+
+/** The address named a number we don't explain. */
+export const NoSuchMetric = () => (
+  <>
+    <PageHeader title="We don’t have a page on that number" sub="The link may be old or mistyped. These are the six we explain." crumbs={[{ label: 'Metrics', href: PATHS.learn }]} />
+    <Card aria-label="The six numbers"><Six /></Card>
+  </>
+);

@@ -199,6 +199,11 @@ export function round(k: MetricKey, v: number): string {
   const n = Number(v.toFixed(k === 'de' ? 1 : 0)) || 0; // no "-0"
   return `${n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('en-IN')}${percent(k) ? '%' : ''}`;
 }
+/** For a column of figures, all with as many decimals: "13.0%", "0.28". */
+export function exact(k: MetricKey, v: number): string {
+  const s = Math.abs(v).toFixed(k === 'de' ? 2 : 1);
+  return `${v < 0 && Number(s) ? '−' : ''}${s}${percent(k) ? '%' : ''}`;
+}
 /** "5% to 17%", "0 to 0.7" */
 export const between = (k: MetricKey, s: { p25: number; p75: number }): string => `${round(k, s.p25)} to ${round(k, s.p75)}`;
 const count = (n: number): string => n.toLocaleString('en-IN');
@@ -233,8 +238,9 @@ export function basis(k: MetricKey, u: UsualMetric): string {
 /** The kinds of business from the highest middle company to the lowest. Neither end is the better one. */
 export const byMiddle = (groups: SectorSpread[]): SectorSpread[] => [...groups].sort((a, b) => b.median - a.median || a.label.localeCompare(b.label, 'en'));
 
+const HAVE: Record<MetricKey, string> = { pe: 'a P/E', roe: 'a return on equity', de: 'a debt to equity', margin: 'a net profit margin', promoter: 'a promoter holding', cagr: 'yearly sales growth' };
 /** For search results and shared links. */
 export function metricDescription(k: MetricKey, u: UsualMetric | null): string {
   const p = METRIC_PAGES[k], e = movesWithPrices(k) ? null : u?.everyone;
-  return e ? `Half of ${count(e.companies)} NSE companies are between ${round(k, e.p25)} and ${round(k, e.p75)}. What is usual for each kind of business, a worked example, and when the number misleads.` : p.short;
+  return e ? `Half of ${count(e.companies)} NSE companies have ${HAVE[k]} between ${round(k, e.p25)} and ${round(k, e.p75)}. See what is usual by kind of business, a worked sum, and when it misleads.` : p.short;
 }
