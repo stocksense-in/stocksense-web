@@ -102,7 +102,7 @@ def test_a_risk_is_filed_under_what_it_is_about(sentence, topic):
 
 def test_words_broken_by_the_pdf_are_not_shown():
     assert b.broken("The Company provides ser vices to hotels")
-    assert b.broken("The Company is engaged in manufac turing of tyres", b.vocabulary(["manufacturing of tyres", "of tyres"]))
+    assert b.broken("The Company is engaged in manufact uring of tyres", b.vocabulary(["manufacturing of tyres", "of tyres"]))
     assert not b.broken("The Company is engaged in manufacturing of tyres")
 
 
