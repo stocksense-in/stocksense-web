@@ -704,6 +704,16 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   as `backend/_nse_symbols_cache.json` at the last deploy. Exit loads aren't in our data, so we give SEBI's ceiling of 3% and point to the fund's page.
 - **Undo:** remove the "Whole list" tab from `AddSheet.tsx` and `/directory` from the API. Saved holdings have the same shape as before; an older version keeps only the first 50.
 
+### 69. Without Yahoo, a company's sector comes from its own filings, and stays open when they don't settle it
+- **Why:** with decision 62's switch on, 1,623 companies were "Other", and every broker and holding company counted as a lender.
+- **Chosen:** fixed words read in what the lake already holds: the form and business of the results, annual reports, prospectuses, NSE's old labels and the name. Each is worth points, a sector needs enough of them, and every answer keeps its evidence.
+  A company is a lender only if it files as a finance company and loans are at least half of what it owns.
+- **Result:** 1,959 of 2,633 companies have a sector (1,010 before), about 97% of them right by our own reading, even if every arguable one counts as wrong. All 41 banks and every insurer are right. **No score comes back:** the 644 lost ones lack figures, not a sector.
+- **Only with the switch on.** Today's sectors stay as they are, and where Yahoo is shown to be wrong it is listed in [sectors-2026-12.md](sectors-2026-12.md), not changed.
+- **Other options:** NSE's own classification, whose terms we haven't read; a language model, whose answers can't be traced to a rule; giving everyone the likeliest sector, which would mislabel lenders.
+- **Limits:** 674 stay "Other", some large (Reliance, Larsen & Toubro). A company that changes its business is noticed with its next results.
+- **Undo:** delete `backend/data/sectors.json`, take `sectors_export` out of the weekly run and run `financials-export`: the old rule applies again.
+
 ### 68. The same money gets the same split wherever it is asked for, in few funds, and small parts go to bonds
 - **The problem:** Money to invest and A goal each had a rule of their own. ₹5,000 for 7 years was 56/44 in two funds on one and 56/34/10 on the other, with ₹500 for gold that no fund takes. Over 18 amounts, once and monthly, 1 to 30 years and three risk choices
   (3,240 cases) they differed in 1,226. Up to ₹7,500 once and ₹3,000 a month every case with shares in it differed by 5 points or more, 60 at worst. ₹1,000 a month went 100% into shares on one page.
