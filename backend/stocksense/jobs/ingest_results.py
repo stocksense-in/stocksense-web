@@ -283,7 +283,7 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
     """Unit errors put right (filing_units), then statement kinds, net revenue and the suspect flag."""
     df = consistent_kind(filing_units.correct(df))
     odd = suspect(df)
-    real = odd & filing_faults.lockdown(df)
+    real = odd & ~df["unit_doubt"] & filing_faults.lockdown(df)
     df["suspect"] = (odd & ~real) | df["unit_doubt"]
     fixed = df[df["corrections"] != ""]
     log.info(f"{DATASET}: {int(real.sum())} low quarters to June 2020 are borne out by their own filings and stand")
