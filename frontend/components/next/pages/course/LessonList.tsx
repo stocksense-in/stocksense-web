@@ -6,6 +6,7 @@ import { useCourse } from '@/lib/courseStore';
 import { pageHref } from '@/lib/nav';
 import { tradeCount } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
+import { useLessonsKept } from '@/lib/offlineStore';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Card } from '../../ui/Card';
@@ -28,6 +29,7 @@ export function LessonList() {
   const second = useCourse(AFTER.id).progress;
   const { portfolio } = usePaperPortfolio();
   const saving = useSavingWorks();
+  const kept = useLessonsKept();
   const startDone = finished(first, START);
   const afterDone = finished(second, AFTER);
   const order = startDone && !afterDone ? [AFTER, START] : COURSES;
@@ -56,6 +58,7 @@ export function LessonList() {
 
       {order.map((c, i) => <CourseBlock key={c.id} course={c} lead={i === 0} action={action(c)} both={startDone && afterDone} />)}
 
+      {kept ? <p className="nx-note cp-kept">These lessons are kept on this device, so they also open without a connection.</p> : null}
       <div className="cp-bar"><ButtonLink variant="primary" block href={main.href}>{main.text}</ButtonLink></div>
     </>
   );

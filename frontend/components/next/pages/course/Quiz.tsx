@@ -5,6 +5,7 @@ import { pageHref } from '@/lib/nav';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Icon } from '../../ui/Icon';
+import { OnYourPhone } from './OnYourPhone';
 
 /** Three questions, marked together, each with its reason. Two right completes the lesson. */
 export function Quiz({ lesson, progress, onResult }: { lesson: Lesson; progress: Progress; onResult: (correct: number) => void }) {
@@ -72,6 +73,7 @@ export function Quiz({ lesson, progress, onResult }: { lesson: Lesson; progress:
                 : next ? <ButtonLink variant="primary" href={pageHref('course', lessonQuery(next.id))}>Next: {next.title}</ButtonLink>
                 : <ButtonLink variant="primary" href={pageHref('course')}>See what to do next</ButtonLink>}
             </div>
+            {passed(correct) ? <OnYourPhone /> : null}
           </div>
         ) : (
           <div className="cp-bar cp-bar-quiz"><Button variant="primary" type="submit">Check my answers</Button></div>

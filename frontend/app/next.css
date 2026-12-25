@@ -546,6 +546,7 @@
   .nx-subnav .nx-tabs, .nx-sibnav { width: 100%; max-width: calc(var(--nx-page) + 2 * var(--nx-gutter)); margin: 0 auto; padding: 0 var(--nx-gutter); }
   .nx-subnav .nx-tabs { border-bottom: 0; }
   .nx-sibnav { padding-top: var(--nx-5); + .nx-main { padding-top: var(--nx-5); } }
+  .nx-offline { padding: var(--nx-2) var(--nx-gutter); background: var(--nx-alert-tint); color: var(--nx-ink); font-size: var(--nx-t-sm); text-align: center; text-wrap: balance; a { text-decoration: underline; text-underline-offset: 3px; } }
   .nx-tabbar { display: none; }
   .nx-switchback {
     display: flex; gap: var(--nx-3); width: 100%; padding: var(--nx-3); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-r-sm); line-height: 1.35;
