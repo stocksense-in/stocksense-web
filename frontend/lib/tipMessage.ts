@@ -5,7 +5,8 @@ import type { Ask, Claim, Period } from './tipCheck';
 
 export type Found = Claim | Ask;
 /** `from` is where the words begin in the message as it was pasted. */
-export interface Quote { text: string; from: number }
+/** `parts`: the same text as what comes before the telling words, those words, and what comes after. */
+export interface Quote { text: string; from: number; parts: [string, string, string] }
 export interface Gain {
   /** %, the smallest it names. Null when it gives none, as in "multibagger". */ pct: number | null;
   /** Promised again and again, as in "5% daily". */ every: 'day' | 'week' | 'month' | 'year' | null;
@@ -77,8 +78,10 @@ function quote(p: Plain, from: number, to: number): Quote {
     while (b < hi && /\S/.test(p.text[b])) b++;
     if (b - a > 2 * MOST_QUOTED) { a = from; b = Math.min(to, from + MOST_QUOTED); } // one endless word
   }
-  const said = p.original.slice(start(a), start(b)).replace(/\s+/g, ' ').trim();
-  return { text: `${a > lo ? '… ' : ''}${said}${b < hi ? ' …' : ''}`, from: start(from) };
+  const said = (i: number, j: number) => p.original.slice(start(i), start(j)).replace(/\s+/g, ' ');
+  const x = Math.max(a, Math.min(from, b)), y = Math.max(x, Math.min(to, b));
+  const parts: Quote['parts'] = [`${a > lo ? '… ' : ''}${said(a, x).trimStart()}`, said(x, y), `${said(y, b).trimEnd()}${b < hi ? ' …' : ''}`];
+  return { text: parts.join('').trim(), from: start(from), parts };
 }
 
 /** Whether a sentence or a line ends at character i. "Rs. 500" and "No. 5" don't end one, and nor does "1.5". */
