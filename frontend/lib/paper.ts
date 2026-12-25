@@ -34,6 +34,7 @@ export interface Trade {
   reason: 'order' | 'stop';
   pnl: number | null;   // SELL only: what the sale made after all charges on those shares
   priceDay?: string;    // the day (IST) whose price this was: an order at night, or before the open, fills at an earlier day's
+  sharesDay?: string;   // only when the site showed old prices on purpose: the day up to which splits and bonuses were allowed for in this one
   note?: BuyNote;       // SELL only: the note the shares had, kept because the position may be gone
   why?: SaleWhy;        // SELL only: what led to it, when the person said
   stood?: Stood;        // SELL only: how each reason stood that day, so that it can be looked back on
@@ -170,14 +171,16 @@ export function setNote(p: Portfolio, symbol: string, note: BuyNote | null): Por
 
 export type Result = { ok: true; portfolio: Portfolio; trade: Trade } | { ok: false; error: string };
 
-export interface Order {
+/** Which day's price an order used, and in which day's shares (see Trade). */
+export interface Priced { priceDay?: string; sharesDay?: string }
+
+export interface Order extends Priced {
   symbol: string;
   name?: string | null;
   sector?: string | null;
   qty: number;
   price: number;
   stopPct?: number | null;
-  priceDay?: string;
   note?: BuyNote | null; // leaves one already there alone when missing
 }
 
@@ -198,6 +201,8 @@ function log(p: Portfolio, trade: Omit<Trade, 'id'>): { trades: Trade[]; nextId:
 
 const logged = ({ trades, nextId, fundTrades }: ReturnType<typeof log>) => ({ trades, nextId, ...(fundTrades && { fundTrades }) });
 
+const days = ({ priceDay, sharesDay }: Priced): Priced => ({ ...(priceDay && { priceDay }), ...(sharesDay && { sharesDay }) });
+
 export function buy(p: Portfolio, o: Order, now: Date): Result {
   const symbol = o.symbol.trim().toUpperCase();
   if (!symbol) return { ok: false, error: 'Pick a stock first.' };
@@ -217,12 +222,12 @@ export function buy(p: Portfolio, o: Order, now: Date): Result {
         stopPct: o.stopPct ?? null, openedAt: now.toISOString().slice(0, 10) };
   if (o.note) position.note = o.note;
   const positions = held ? p.positions.map(x => (x.symbol === symbol ? position : x)) : [...p.positions, position];
-  const l = log(p, { at: now.toISOString(), symbol, side: 'BUY', qty: o.qty, price: o.price, charges: c.total, reason: 'order', pnl: null, ...(o.priceDay && { priceDay: o.priceDay }) });
+  const l = log(p, { at: now.toISOString(), symbol, side: 'BUY', qty: o.qty, price: o.price, charges: c.total, reason: 'order', pnl: null, ...days(o) });
   return { ok: true, trade: l.trade, portfolio: { ...p, cash: r2(p.cash - value - c.total), positions, ...logged(l) } };
 }
 
 export function sell(p: Portfolio, symbol: string, qty: number, price: number, now: Date,
-                     reason: 'order' | 'stop' = 'order'): Result {
+                     reason: 'order' | 'stop' = 'order', priced: Priced = {}): Result {
   const s = symbol.trim().toUpperCase();
   const held = p.positions.find(x => x.symbol === s);
   if (!held) return { ok: false, error: `You don't hold ${s}.` };
@@ -237,7 +242,7 @@ export function sell(p: Portfolio, symbol: string, qty: number, price: number, n
   const positions = rest === 0
     ? p.positions.filter(x => x.symbol !== s)
     : p.positions.map(x => (x.symbol === s ? { ...x, qty: rest, buyCharges: x.buyCharges - buyShare } : x));
-  const l = log(p, { at: now.toISOString(), symbol: s, side: 'SELL', qty, price, charges: c.total, reason, pnl, ...(held.note && { note: held.note }) });
+  const l = log(p, { at: now.toISOString(), symbol: s, side: 'SELL', qty, price, charges: c.total, reason, pnl, ...days(priced), ...(held.note && { note: held.note }) });
   return { ok: true, trade: l.trade, portfolio: { ...p, cash: r2(p.cash + value - c.total), positions, ...logged(l) } };
 }
 
@@ -346,14 +351,15 @@ export function stopPrice(pos: Position): number | null {
 
 /** Sell every position whose price has fallen to its stop. A stop is checked against the latest
  *  price, so after a gap down the sale happens below the stop: as it can in a real market. */
-export function applyStops(p: Portfolio, prices: Record<string, number | null | undefined>, now: Date, unsure: ReadonlySet<string> = new Set()): { portfolio: Portfolio; hit: Trade[] } {
+export function applyStops(p: Portfolio, prices: Record<string, number | null | undefined>, now: Date, unsure: ReadonlySet<string> = new Set(),
+                           priced: Record<string, Priced | undefined> = {}): { portfolio: Portfolio; hit: Trade[] } {
   let out = p;
   const hit: Trade[] = [];
   for (const pos of p.positions) {
     const price = prices[pos.symbol];
     const stop = stopPrice(pos);
     if (stop == null || price == null || !(price > 0) || price > stop || unsure.has(pos.symbol)) continue;
-    const r = sell(out, pos.symbol, pos.qty, price, now, 'stop');
+    const r = sell(out, pos.symbol, pos.qty, price, now, 'stop', priced[pos.symbol]);
     if (r.ok) { out = r.portfolio; hit.push(r.trade); }
   }
   return { portfolio: out, hit };
@@ -368,7 +374,27 @@ export function dayOf(at: string | null | undefined): string | null {
 }
 
 /** The day whose price a trade used. Older trades didn't keep it: before 15:30 the last close was an earlier day's. */
-const tradeDay = (t: Trade) => t.priceDay ?? new Date(Date.parse(t.at) + (IST - 15.5 * 3600) * 1000).toISOString().slice(0, 10);
+const pricedOn = (t: Trade) => t.priceDay ?? new Date(Date.parse(t.at) + (IST - 15.5 * 3600) * 1000).toISOString().slice(0, 10);
+
+/** Whether any of these shares were bought at a newer price than the one of `day`. It happens when a site starts to show
+ *  old prices: a price from before the purchase says nothing about it, so it must not set off a safety sale. */
+export const boughtAfter = (p: Portfolio, symbol: string, day: string): boolean => p.trades.some(t => t.symbol === symbol && t.side === 'BUY' && pricedOn(t) > day);
+
+/** The same portfolio with every order at old prices moved to the day of its price, so that it can be set beside daily
+ *  closes and NIFTY 50: an order today at November's price has moved with the market since November. Orders keep their
+ *  sequence. Unchanged when no order used old prices. */
+export function inPriceTime(p: Portfolio): Portfolio {
+  if (!p.trades.some(t => t.sharesDay)) return p;
+  let last = 0;
+  const trades = p.trades.map(t => {
+    last = Math.max(last, t.sharesDay ? Date.parse(`${pricedOn(t)}T10:00:00Z`) : Date.parse(t.at));
+    return { ...t, at: new Date(last).toISOString() };
+  });
+  return { ...p, trades, startedAt: trades[0].at < p.startedAt ? trades[0].at : p.startedAt };
+}
+
+/** The day whose shares a trade counts in: a split or bonus after it changes them. */
+const tradeDay = (t: Trade) => t.sharesDay ?? t.priceDay ?? new Date(Date.parse(t.at) + (IST - 15.5 * 3600) * 1000).toISOString().slice(0, 10);
 
 /** How many shares each one became through a bonus, leaving out any split the same day; undefined when the words don't say. */
 export function bonusPart(a: Pick<ShareAction, 'shares' | 'subject'>): number | undefined {
@@ -641,8 +667,9 @@ export function spellOf(p: Portfolio, symbol: string, end: { sale: number } | { 
     return { openedAt, from, to, buys, cost: r2(cost), gainPct: (price * qty / cost - 1) * 100, marketPct: !nifty || units === null || last === null ? null : !later ? 'soon' : (units * last / cost - 1) * 100 };
   };
   let openedAt = '', from = '', buys = 0, qty = 0, cost = 0, units: number | null = 0;
-  for (const { day, added, trade: t } of events) {
+  for (const { added, trade: t } of events) {
     if (!t) { if (qty > 0) qty += added; continue; }
+    const day = pricedOn(t); // NIFTY 50 is read on the day of the price, whichever day's shares it is in
     if (t.side === 'BUY') {
       if (qty <= 0) { openedAt = t.at; from = day; buys = 0; cost = 0; units = 0; }
       const at = level(day), value = t.qty * t.price;
@@ -651,7 +678,7 @@ export function spellOf(p: Portfolio, symbol: string, end: { sale: number } | { 
       continue;
     }
     if (t.qty > qty) return null;
-    if ('sale' in end && end.sale === t.id) return until(openedAt, from, day, buys, qty, cost, units, t.price);
+    if ('sale' in end && end.sale === t.id) return until(openedAt, from, day < from ? from : day, buys, qty, cost, units, t.price);
     const kept = (qty - t.qty) / qty;
     qty -= t.qty; cost *= kept; units = units === null ? null : units * kept;
   }

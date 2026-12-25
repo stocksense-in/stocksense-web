@@ -16,6 +16,8 @@ import { InfoTip } from '../../ui/Tooltip';
 import type { Typical } from './data';
 import { ScoreTip } from './ScoreTip';
 import { noPe } from '@/lib/pe';
+import { dated } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 
 const FIGURES = {
   pe: { label: 'P/E', full: 'P/E', show: (s: StockOut) => (s.pe === null ? null : fmtNum(s.pe)) },
@@ -62,6 +64,7 @@ export function CompanyRows({ rows, screen }: Props) {
 /** Desktop: the same companies as a table whose headings sort the whole list, not just this page. */
 export function CompanyTable({ rows, screen, caption, typical, onSort }: Props) {
   const dir = screen.order ?? firstOrder(screen.sort);
+  const late = useLate();
   const th = (key: Sort | null, label: string, tip?: ReactNode, num = true) => (
     <th scope="col" className={num ? 'nx-td-num' : undefined} aria-sort={key === screen.sort ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}>
       {key ? <button type="button" className="nx-sort" onClick={() => onSort(key)}>{label}<Icon name="arrow-down" size={14} /></button> : label}{tip}
@@ -76,7 +79,7 @@ export function CompanyTable({ rows, screen, caption, typical, onSort }: Props) 
           <tr>
             {th('name', 'Company', undefined, false)}
             {th('score', 'Score', <ScoreTip />)}
-            {th('market_cap', 'Size', <InfoTip term="Company size">What the whole company costs at today’s share price (market value). Large is over ₹1 lakh crore, mid-sized over ₹30,000 crore.</InfoTip>)}
+            {th('market_cap', 'Size', <InfoTip term="Company size">What the whole company {dated(late, 'costs at today’s share price', d => `cost at the share price of ${d}`, 'costs')} (market value). Large is over ₹1 lakh crore, mid-sized over ₹30,000 crore.</InfoTip>)}
             {th(null, 'Price')}
             {th('pe', 'P/E', <InfoTip term="Price to earnings (P/E)">{`What you pay for each ₹1 of yearly profit.${usual(typical?.pe)}`}</InfoTip>)}
             {th('roe', 'ROE', <InfoTip term="Return on equity (ROE)">{`Profit on every ₹100 of the owners’ money.${usual(typical?.roe)}`}</InfoTip>)}

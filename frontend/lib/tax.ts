@@ -193,7 +193,7 @@ export const fundKey = (code: number): string => `fund:${code}`;
 /** One thing owned or sold. `lots` is null when the trades kept don't explain what is held. */
 export interface History { key: string; name: string; kind: TaxKind | null; lots: Lot[] | null; sales: { id: number; day: string; parts: Part[] | null }[] }
 
-const pricedOn = (t: Trade) => t.priceDay ?? new Date(Date.parse(t.at) + IST_MS - 15.5 * 3_600_000).toISOString().slice(0, 10);
+const pricedOn = (t: Trade) => t.sharesDay ?? t.priceDay ?? new Date(Date.parse(t.at) + IST_MS - 15.5 * 3_600_000).toISOString().slice(0, 10);
 
 /** Every purchase still held and every sale by lot, from the trades and the splits and bonuses since. */
 export function practiceHistory(p: Portfolio): History[] {

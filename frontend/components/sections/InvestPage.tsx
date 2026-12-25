@@ -20,6 +20,7 @@ import {
 import { charges } from '@/lib/paper';
 import { practiceHref } from '@/lib/checklist';
 import { companyHref } from '@/lib/company';
+import { useLate } from '@/lib/pricesAsOfStore';
 
 const mono = { fontFamily: 'var(--f-mono)' } as const;
 const rupees = (v: number) => fmtRupees(Math.round(v), 0);
@@ -104,6 +105,7 @@ function FundChoice({ kind, amount, mode }: { kind: string; amount: number; mode
 
 /** Stocks for the direct part, sized to it: all at once, or one every few months. */
 function StockPart({ amount, mode, risk, years, sectors }: { amount: number; mode: Mode; risk: Risk; years: number; sectors: string[] }) {
+  const late = useLate();
   const rhythm = mode === 'monthly' ? stockRhythm(amount) : null;
   const capital = rhythm ? rhythm.perBuy * RULES[risk].holdings : amount;
   const sectorKey = sectors.join(',');
@@ -140,7 +142,7 @@ function StockPart({ amount, mode, risk, years, sectors }: { amount: number; mod
       {matches === null && !rows?.failed && <div style={{ fontSize: 10, color: 'var(--cream-mute)', marginTop: 6 }}>Screening stocks for your profile…</div>}
       {rows?.key === key && rows.failed && <div style={{ fontSize: 10, color: 'var(--red)', marginTop: 6 }}>The screener can&apos;t be reached right now.</div>}
       {matches && matches.length === 0 && !rows?.failed && (
-        <div style={{ fontSize: 10, color: 'var(--cream-mute)', marginTop: 6 }}>Nothing passes every check today; this part can go to the index fund until something does.</div>
+        <div style={{ fontSize: 10, color: 'var(--cream-mute)', marginTop: 6 }}>Nothing passes every check{late ? '' : ' today'}; this part can go to the index fund until something does.</div>
       )}
       {matches && matches.length > 0 && (
         <div style={{ marginTop: 6, display: 'grid', gap: 4 }}>

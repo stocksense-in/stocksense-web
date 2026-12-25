@@ -27,6 +27,7 @@ from .. import extra_watch as watch_mod
 from .. import insolvency as insolvency_mod
 from .. import holders as own
 from .. import mf as mf_mod
+from .. import delayed as late_mod
 from .. import published
 from .. import business as business_mod
 from .. import themes as themes_mod
@@ -35,7 +36,7 @@ from .. import scan_worker
 from .. import valuation as valuation_mod
 from ..config import BACKEND_DIR, DATA_DIR, get_settings
 from ..log import get_logger
-from ..market import INDEX_SYMBOLS, MarketData, Stock, TTLCache
+from ..market import INDEX_SYMBOLS, DelayedMarket, MarketData, Stock, TTLCache
 from ..scoring import GUIDE, WEIGHTS, healthy_range, score_stock
 from ..sectors import SECTOR_LABELS
 from ..sources import chart, news, nse_ipo, sebi_offers
@@ -290,20 +291,28 @@ def load_mf(path: Path = MF_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_delayed(name: str) -> dict | None:
+    """A file of backend/data/delayed/, if its prices are at least 30 days old. None means no prices: never look elsewhere."""
+    doc = _load_json(late_mod.OUTPUT / name)
+    return doc if late_mod.old_enough(doc) else None
+
+
 def load_isins(path: Path = NSE_LIST) -> dict[str, str]:
     """{symbol: ISIN} from NSE's list of companies, which ships with the code: it isn't one of the nightly data files."""
     return {row["symbol"]: row["isin"] for row in _load_json(path) or [] if row.get("isin")}
 
 
-def _file_dates() -> dict[str, str | None]:
+def _file_dates(delayed: bool = False) -> dict[str, str | None]:
     """The day each data file runs to."""
-    return {name: published.date_of(_load_json(DATA_DIR / name)) for name in published.FILES}
+    return {name: published.date_of(_load_json(DATA_DIR / name)) for name in published.FILES
+            if not (delayed and name in late_mod.PRICED)} | (
+        {f"{late_mod.FOLDER}/{late_mod.PRICES}": published.date_of(load_delayed(late_mod.PRICES))} if delayed else {})
 
 
 def _warm(app: FastAPI) -> None:
     state = app.state
     for load in (state.market.stocks, state.insolvency, state.events, state.holders, state.financials, state.dividends,
-                 state.mutual_funds, state.trading, load_charts, state.warm_news):
+                 state.mutual_funds, state.trading, state.charts, state.warm_news):
         try:
             load()
         except Exception as exc:  # noqa: BLE001 — warming is best-effort; requests will retry the load
@@ -340,7 +349,16 @@ def create_app(
     trading: Callable[[], dict | None] | None = None,
     extra_watch: Callable[[], dict | None] | None = None,
     isins: Callable[[], dict[str, str]] | None = None,
+    delayed: bool | None = None,
 ) -> FastAPI:
+    """`delayed`: only prices at least 30 days old (stocksense/delayed.py). By default, what STOCKSENSE_DELAYED_PRICES says."""
+    late = get_settings().delayed_prices if delayed is None else delayed
+
+    def priced(name: str, given: Callable, load: Callable) -> Callable:
+        """The reader of a file with prices in it: the 30-day-old one when that is switched on, and then no other."""
+        assert name in late_mod.PRICED
+        return (lambda: load_delayed(name)) if late else given or load
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         # Load the ~2,600 stocks in the background so the first visitor doesn't wait ~3 s.
@@ -368,37 +386,43 @@ def create_app(
         allow_methods=["GET", "POST"],
         allow_headers=["*"],
     )
-    app.add_middleware(CacheHeaders)
+    app.add_middleware(CacheHeaders, late=late)
+    if late:
+        app.add_middleware(late_mod.PricesAsOf, as_of=lambda: app.state.market.prices_as_of())
     # Lists of companies and dates shrink to about a sixth: seconds saved on a slow phone connection.
     app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)
-    app.state.market = market or MarketData()
+    app.state.market = market or (DelayedMarket(prices=lambda: load_delayed(late_mod.PRICES)) if late else MarketData())
+    if late and not isinstance(app.state.market, DelayedMarket):
+        raise TypeError("With delayed prices on, the market has to be a DelayedMarket.")
     app.state.headlines = headlines or news.fetch_headlines
     app.state.company_headlines = company_headlines or news.fetch_company_headlines
-    app.state.alerts = alerts or load_alerts
+    app.state.alerts = priced("alerts.json", alerts, load_alerts)
+    app.state.charts = priced("charts.json", None, load_charts)
     app.state.calendar = calendar or load_calendar
-    app.state.history = history or eod_history
+    # Yahoo's charts run to this minute, so with delayed prices on they are never asked for
+    app.state.history = (lambda symbol, range_: charts.points(app.state.charts(), symbol, range_) or []) if late else history or eod_history
     app.state.cache = TTLCache()
     app.state.nse = nse
-    app.state.analogues = analogues or load_analogues
-    app.state.valuation = valuation or load_valuation
-    app.state.financials = financials or load_financials
+    app.state.analogues = priced("geo_analogues.json", analogues, load_analogues)
+    app.state.valuation = priced("valuation_context.json", valuation, load_valuation)
+    app.state.financials = priced("financials.json", financials, load_financials)
     app.state.holders = holders or load_holders
-    app.state.dividends = dividends or load_dividends
+    app.state.dividends = priced("dividends.json", dividends, load_dividends)
     app.state.share_actions = share_actions or load_share_actions
     app.state.share_names = share_names or load_share_names
-    app.state.events = events or load_events
+    app.state.events = priced("events.json", events, load_events)
     app.state.economy = economy or load_economy
     app.state.ipo_prospectus = ipo_prospectus or load_ipo_prospectus
-    app.state.ipo_pipeline = ipo_pipeline or load_ipo_pipeline
-    app.state.ipo_record = ipo_record or load_ipo_record
+    app.state.ipo_pipeline = priced("ipo_pipeline.json", ipo_pipeline, load_ipo_pipeline)
+    app.state.ipo_record = priced("ipo_record.json", ipo_record, load_ipo_record)
     app.state.concalls = concalls or load_concalls
     app.state.business = business or load_business
     app.state.mutual_funds = mutual_funds or load_mf
-    app.state.sip_history = sip_history or load_sip_history
-    app.state.crash_replay = crash_replay or load_crash_replay
+    app.state.sip_history = priced("sip_history.json", sip_history, load_sip_history)
+    app.state.crash_replay = priced("crash_replay.json", crash_replay, load_crash_replay)
     app.state.themes = themes or load_themes
     app.state.insolvency = insolvency or load_insolvency
-    app.state.trading = trading or load_trading
+    app.state.trading = priced("trading.json", trading, load_trading)
     app.state.extra_watch = extra_watch or load_extra_watch
     app.state.isins = isins or load_isins
     app.state.scan_slots = threading.BoundedSemaphore(MAX_CONCURRENT_SCANS)
@@ -421,6 +445,10 @@ def create_app(
             raise LookupError("nothing came back")
         return found
 
+    def track_record(rule: str) -> str | None:
+        """How past IPOs with this flag did after listing. A study of prices, so with delayed prices on it must be old enough."""
+        return rhp.track_record(rule, (load_delayed("rhp_evidence.json") or {}) if late else None)
+
     def market_of(request: Request) -> MarketData:
         return request.app.state.market
 
@@ -440,8 +468,8 @@ def create_app(
         m = market_of(request)
         stocks = m.stocks()
         quotes = m.quotes()
-        files = _file_dates()
-        old = published.too_old(files, date.today())
+        files = _file_dates(late)
+        old = published.too_old(files, date.today(), late)
         updated = max((q.updated_at for q in quotes.values() if q.updated_at), default=None)
         return schemas.Health(
             status="ok" if m.healthy and not old else "degraded",
@@ -695,8 +723,9 @@ def create_app(
         if entry is None:
             raise HTTPException(404, f"No corporate actions for {symbol.upper()}")
         stock = market_of(request).stock(symbol)
+        then = (stock.dividend_yield, valuation_mod.day_words(stock.price_at[:10])) if late and stock and stock.price_at else (None, "")
         return {"symbol": symbol.upper(), "source": request.app.state.dividends()["source"], **entry,
-                "note": dividends_mod.note(entry, stock.price if stock else None)}
+                "note": dividends_mod.note(entry, stock.price if stock else None, then if late else None)}
 
     @app.get("/stocks/{symbol}/trading", response_model=schemas.Trading, tags=["stocks"])
     def stock_trading(request: Request, symbol: str):
@@ -936,7 +965,7 @@ def create_app(
         sym = symbol.upper()
         ttl = CHART_TTL_SECONDS.get(range, 3600)
         # Only names we know: anything else would be passed on to Yahoo, and kept in memory, at a stranger's wish.
-        known = sym in INDEX_SYMBOLS or market_of(request).stock(sym) or sym in ((load_charts() or {}).get("symbols") or {})
+        known = sym in INDEX_SYMBOLS or market_of(request).stock(sym) or sym in ((request.app.state.charts() or {}).get("symbols") or {})
         try:
             points = request.app.state.cache.get(f"chart:{sym}:{range}", ttl, from_outside(
                 lambda: some(request.app.state.history(sym, range)))) if known else []
@@ -1068,6 +1097,9 @@ def create_app(
                 tracked = {}
             for i in issues:
                 i["symbol"] = tracked.get(sebi_offers.name_key(i["company"]))
+        if late:
+            for i in issues:
+                i["flags"] = [{**f, "track_record": track_record(f["id"])} for f in i["flags"]]
         return {"updated_at": doc.get("generated"), "window_days": doc.get("window_days", 45), "issues": issues}
 
     @app.get("/ipos/record", response_model=schemas.IpoRecord, tags=["ipos"])
@@ -1086,7 +1118,7 @@ def create_app(
         the exchange's daily file, so they are there for companies StockSense doesn't follow too."""
         past = _nse(request, "ipo-past", LISTINGS_TTL_SECONDS, request.app.state.nse.past_issues)
         prices = {s.symbol: s.price for s in market_of(request).stocks() if s.price is not None}
-        rows = ipo.recent_listings(past, prices, days)
+        rows = ipo.recent_listings(past, prices, days, priced_to=(market_of(request).prices_as_of() or "")[:10] if late else None)
         scanned = (request.app.state.ipo_prospectus() or {}).get("ipos") or {}
         recorded = (request.app.state.ipo_record() or {}).get("recent") or {}
         for r in rows:
@@ -1143,7 +1175,7 @@ def create_app(
     @app.get("/prospectus/rules", tags=["prospectus"])
     def prospectus_rules():
         """What the scanner looks for."""
-        return [{"id": r.id, "title": r.title, "why": r.why, "track_record": rhp.track_record(r.id)} for r in rhp.RULES]
+        return [{"id": r.id, "title": r.title, "why": r.why, "track_record": track_record(r.id)} for r in rhp.RULES]
 
     @app.post("/prospectus/scan", response_model=schemas.ScanResult, tags=["prospectus"])
     def prospectus_scan(request: Request, file: UploadFile = File(..., description="DRHP or RHP as a text PDF")):
@@ -1153,7 +1185,11 @@ def create_app(
         if not slots.acquire(timeout=5):
             raise HTTPException(503, "The scanner is busy with other prospectuses. Try again in a minute.")
         try:
-            return scan_worker.scan(data)
+            result = scan_worker.scan(data)
+            if late:  # the scanner's own process looks the study up by itself
+                for finding in result["findings"]:
+                    finding["track_record"] = track_record(finding["id"])
+            return result
         except rhp.ScanError as exc:
             raise HTTPException(422, str(exc)) from exc
         finally:

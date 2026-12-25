@@ -7,6 +7,7 @@ import { checklist, tally, type Check } from '@/lib/checklist';
 import { fundKind, fundVerdict, type FundKind, type FundQuote, type FundResult, type FundVerdict, type HoldingsState, type StockResult } from '@/lib/checkup';
 import { loadFunds } from '@/lib/fundLoader';
 import { FUND_QUERIES, MIN_PERIODS, pickFunds, SHOW } from '@/lib/funds';
+import { onOtherDay } from '@/lib/pricesAsOfStore';
 import { LENDERS } from '@/lib/profile';
 
 const REFRESH_MS = 60_000;
@@ -21,6 +22,7 @@ function throttled<T>(fn: () => Promise<T>): Promise<T> {
   });
 }
 const cache = new Map<string, Promise<Check[] | null>>();
+onOtherDay(() => cache.clear());
 function loadChecks(symbol: string): Promise<Check[] | null> {
   const had = cache.get(symbol);
   if (had) return had;

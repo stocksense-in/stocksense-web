@@ -37,6 +37,9 @@ from .log import get_logger
 
 log = get_logger(__name__)
 
+# What holds share, index or commodity prices, or deals made at them. Each has a `date` column.
+PRICE_TABLES = ("eod_prices", "eod_adjusted", "index_prices", "macro_prices", "prices", "fno_prices", "fno_summary", "fno_summary_current",
+                "deals", "insider_trades")
 PARTITION = "date"  # hive-style partition key: clean/<dataset>/date=YYYY-MM-DD/
 TABLE_FILE = "data.parquet"  # an unpartitioned table: clean/<dataset>/data.parquet
 CATALOG_FILE = "catalog.duckdb"
@@ -98,6 +101,10 @@ class Lake:
         if lake.root == repo or repo in lake.root.parents:
             raise LakeNotConfigured(f"STOCKSENSE_LAKE_DIR ({lake.root}) must be outside the git repo.")
         return lake
+
+    def up_to(self, day: date) -> Lake:
+        """The same lake with no price after `day`, read only: an export run on it says what it would have said then."""
+        return _LakeUpTo(self.root, day)
 
     # ── layout ──────────────────────────────────────────────────────────────
 
@@ -266,3 +273,31 @@ class Lake:
         self.ensure()
         with self.connect(read_only=False) as con:
             con.execute(sql)
+
+
+class _LakeUpTo(Lake):
+    """See Lake.up_to. Filings, corporate actions and news are all there: only prices end on `day`."""
+
+    def __init__(self, root: Path | str, day: date):
+        super().__init__(root)
+        self.day = day
+
+    def connect(self, read_only: bool = True, wait_seconds: float = 120) -> duckdb.DuckDBPyConnection:
+        if not read_only:
+            raise PermissionError("a lake seen up to a day is read only")
+        con = super().connect(wait_seconds=wait_seconds)
+        here = con.execute("select current_database()").fetchone()[0]
+        views = {name for (name,) in con.execute("select view_name from duckdb_views() where not internal").fetchall()}
+        for name in PRICE_TABLES:
+            if name in views:  # a temporary view of the same name comes before the catalogue's own
+                con.execute(f"create temp view {name} as select * from \"{here}\".main.{name} where date <= date '{self.day.isoformat()}'")
+        return con
+
+    def refresh_catalog(self) -> None:
+        raise PermissionError("a lake seen up to a day is read only")
+
+    def write_parquet(self, *args, **kwargs):
+        raise PermissionError("a lake seen up to a day is read only")
+
+    def write_table(self, *args, **kwargs):
+        raise PermissionError("a lake seen up to a day is read only")
