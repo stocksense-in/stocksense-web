@@ -384,7 +384,7 @@ def create_app(
     app.state.valuation = priced("valuation_context.json", valuation, load_valuation)
     app.state.financials = priced("financials.json", financials, load_financials)
     app.state.holders = holders or load_holders
-    app.state.dividends = dividends or load_dividends
+    app.state.dividends = priced("dividends.json", dividends, load_dividends)
     app.state.share_actions = share_actions or load_share_actions
     app.state.events = priced("events.json", events, load_events)
     app.state.economy = economy or load_economy

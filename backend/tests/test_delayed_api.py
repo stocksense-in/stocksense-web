@@ -128,6 +128,9 @@ def priced_files(until: str, k: float) -> dict[str, dict]:
             "reactions": [{"period_end": "2026-06-30", "filed": f"{NEW} 18:00:00", "revenue_yoy_pct": 1.0, "profit_yoy_pct": 2.0,
                            "move_1d_pct": k, "excess_1d_pct": k, "move_5d_pct": k, "excess_5d_pct": k}] if until > OLD else [],
             "reaction_note": f"After {k} results", "metrics": {"as_of": "2026-06-30", "net_margin": 1.0, "revenue_cagr_3yr": 1.0, "roe": 1.0, "debt_equity": 0.1}}}},
+        "dividends.json": {"generated": NEW, "source": "NSE", "companies": {"TCS": {
+            "years": [], "ttm_per_share": 4.0, "paid_years_in_a_row": 3, "last_dividend": {"ex_date": OLD, "per_share": 4.0}, "capital_actions": [],
+            "large": [{"ex_date": (date.fromisoformat(until) - timedelta(days=4)).isoformat(), "per_share": 4.0, "pct": 3 * k}]}}},
         "valuation_context.json": {"market_index": "NIFTY_50", "sector_index": {"it": "NIFTY_IT"}, "indices": {c: {
             "as_of": until, "since": "2021-04-01", "years": 5.0, "pe": 20 * k, "median_pe": 25.0, "p25_pe": 20.0, "p75_pe": 30.0,
             "higher_than_pct_of_days": 40, "reading": "around its usual level"} for c in ("NIFTY_50", "NIFTY_IT")}},
@@ -150,8 +153,6 @@ def plain_files() -> dict[str, dict]:
     return {
         "calendar.json": {"generated_at": NEW, "start": NEW, "end": NEW, "events": [
             {"date": NEW, "kind": "results", "symbol": "TCS", "company": "TCS", "detail": "Results", "amount": None, "last_day": None, "confirmed": True, "source_url": None}]},
-        "dividends.json": {"generated": NEW, "source": "NSE", "companies": {"TCS": {
-            "years": [], "ttm_per_share": 4.0, "paid_years_in_a_row": 3, "last_dividend": {"ex_date": OLD, "per_share": 4.0}, "capital_actions": []}}},
         "share_actions.json": {"as_of": NEW, "since": "2026-01-01", "symbols": {"TCS": [{"ex_date": NEW, "shares": 2, "dividend": None, "other": None, "subject": "Bonus 1:1"}]}},
         "holders.json": {"generated": NEW, "source": "NSE", "companies": {"TCS": {"quarters": [], "pledge": None}}},
         "concalls.json": {"generated": NEW, "source": "NSE", "companies": {"TCS": {

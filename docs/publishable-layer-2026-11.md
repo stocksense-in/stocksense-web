@@ -63,7 +63,7 @@ asks every route with every newer price changed, and fails if an answer differs 
 |---|---|---|
 | `/market/indices`, `/market/overview` | index levels, day moves, risers and fallers, breadth, sector moves | that day's; SENSEX left out (no end-of-day source of ours) |
 | `/stocks`, `/stocks/search`, `/stocks/{symbol}` | price, day move, market value, P/E, P/B, dividend yield, year's high and low, the score and its peers' P/E range, sorting and filters | that day's; P/B left out, and a P/E only Yahoo has |
-| `/stocks/{symbol}/history` | charts | ends that day; no 1-day chart |
+| `/stocks/{symbol}/history` | charts, and dividends as a share of the price | end that day; no 1-day chart |
 | `/stocks/{symbol}/trading` | past moves, falls, volume, what similar shares did | worked out again as of that day |
 | `/stocks/{symbol}/financials` | how the share moved after results | only moves complete by then; results themselves are current |
 | `/stocks/{symbol}/events`, `/alerts` | bulk and block deals, insider trades with their value, price and volume alerts | later ones left out; filings are current |
@@ -78,7 +78,7 @@ asks every route with every newer price changed, and fails if an answer differs 
 **Not from prices:** `/sectors`, `/stocks/actions`, `/stocks/{symbol}/holders`, `/stocks/{symbol}/concall`, `/economy`, `/calendar`, `/news`, `/stocks/{symbol}/news`, `/geopolitics`, and
 `/ipos` (offer prices and bids). `/mf/*` serves NAVs, which funds publish. The circular doesn't mention them, so they are left alone and are a question for the lawyer.
 
-**Files:** `charts`, `trading`, `alerts`, `events`, `financials`, `valuation_context`, `sip_history`, `crash_replay`, `geo_analogues`, `rhp_evidence` and `ipo_pipeline` get a delayed twin; `snapshot`'s prices are dropped as it is read.
+**Files:** `charts`, `trading`, `alerts`, `events`, `financials`, `dividends`, `valuation_context`, `sip_history`, `crash_replay`, `geo_analogues`, `rhp_evidence` and `ipo_pipeline` get a delayed twin; `snapshot`'s prices are dropped as it is read.
 The reason each other file needs none is in `NOT_PRICED` (`backend/stocksense/delayed.py`).
 
 **Pages** work out more from those answers in the browser: what you own, the practice portfolio with its safety sales and tax sketch, fits my profile, the plan's companies, tip check, compare and what changed. They get no newer price, so they can't show one.

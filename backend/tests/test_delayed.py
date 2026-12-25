@@ -32,7 +32,7 @@ def _lake(root, k: float) -> Lake:
         close = base * wave * np.where(new, k, 1)
         before = np.where(days.date < pd.Timestamp("2026-12-01").date(), 1 / factor, 1.0)
         frames.append(pd.DataFrame({"date": days.date, "symbol": symbol, "traded_symbol": symbol, "series": "EQ", "isin": "INE1", "open": close, "high": close * 1.01,
-                                    "low": close * 0.99, "close": close, "volume": 1000.0 * np.where(new, k, 1), "turnover": 1000 * close, "trades": 10, "close_traded": close * before,
+                                    "low": close * 0.99, "close": close, "volume": 1000.0 * np.where(new, k, 1), "turnover": 1000 * close, "trades": 10, "close_traded": close * before, "prev_close": np.roll(close * before, 1),
                                     "adj_factor": before}))
     prices = pd.concat(frames)
     index = pd.concat([pd.DataFrame({"date": days.date, "index": name, "close": base * wave * np.where(new, k, 1), "pe": 20 * wave * np.where(new, k, 1), "div_yield": 1.2})
@@ -40,7 +40,7 @@ def _lake(root, k: float) -> Lake:
     macro = pd.concat([pd.DataFrame({"date": days.date, "series": s, "close": base * wave[::-1] * np.where(new, k, 1)}) for s, base in (("GOLD", 1500), ("USDINR", 70), ("BRENT", 80), ("CRUDE", 75))])
     late, early = TODAY - timedelta(days=5), LIMIT - timedelta(days=5)
     ends = pd.date_range("2022-06-30", "2026-09-30", freq="QE").date
-    results = pd.DataFrame([{"symbol": s, "period_end": e, "consolidated": True, "kind": "company", "revenue": 100.0, "net_revenue": 100.0, "net_profit": 10.0 + n, "eps": 1.0,
+    results = pd.DataFrame([{"symbol": s, "period_end": e, "consolidated": True, "kind": "company", "source": "nse_results", "revenue": 100.0, "net_revenue": 100.0, "net_profit": 10.0 + n, "eps": 1.0,
                              "profit_before_tax": 13.0 + n, "tax": 3.0, "paid_up_capital": 10.0, "face_value": 1.0, "suspect": False,
                              # BETA files its newest quarter after the cut-off
                              "filed_at": (late if s == "BETA" and e == ends[-1] else e + timedelta(days=20)).strftime("%d-%b-%Y 17:00:00")}
@@ -48,9 +48,9 @@ def _lake(root, k: float) -> Lake:
     tables = {
         "eod_adjusted": prices, "eod_prices": prices, "index_prices": index, "macro_prices": macro, "financial_results": results,
         "corporate_actions": pd.DataFrame([
-            {"symbol": "ACME", "ex_date": pd.Timestamp("2026-08-03").date(), "kind": "dividend", "dividend": 4.0, "multiplier": None, "face_value": None},
-            {"symbol": "ACME", "ex_date": pd.Timestamp("2026-12-10").date(), "kind": "dividend", "dividend": 9.0, "multiplier": None, "face_value": None},
-            {"symbol": "ACME", "ex_date": pd.Timestamp("2026-12-01").date(), "kind": "split", "dividend": None, "multiplier": 2.0, "face_value": None}]),
+            {"symbol": "ACME", "ex_date": pd.Timestamp("2026-08-03").date(), "kind": "dividend", "dividend": 8.0, "multiplier": None, "face_value": None, "series": "EQ", "subject": "Dividend"},
+            {"symbol": "ACME", "ex_date": pd.Timestamp("2026-12-10").date(), "kind": "dividend", "dividend": 9.0, "multiplier": None, "face_value": None, "series": "EQ", "subject": "Dividend"},
+            {"symbol": "ACME", "ex_date": pd.Timestamp("2026-12-01").date(), "kind": "split", "dividend": None, "multiplier": 2.0, "face_value": None, "series": "EQ", "subject": "Split"}]),
         "deals": pd.DataFrame([{"date": d, "kind": "bulk", "symbol": "ACME", "client": "A FUND", "side": "buy", "quantity": 1000.0, "price": 50.0 * m, "value_cr": 20.0 * m}
                                for d, m in ((early, 1), (late, k))]),
         "insider_trades": pd.DataFrame([{"date": d, "symbol": "ACME", "person": "P", "person_category": "Director", "security_type": "Equity", "mode": "Market Purchase",
@@ -114,7 +114,7 @@ def test_a_share_is_quoted_as_it_stood_in_todays_shares(worlds):
     day, before = lake.query("select close from eod_adjusted where symbol = 'ACME' and date <= ? order by date desc limit 2", [LIMIT])["close"]
     assert acme["day"] == doc["as_of"] == LIMIT.isoformat()
     assert acme["price"] == round(day, 2) and acme["change_pct"] == round((day / before - 1) * 100, 2)
-    assert acme["dividends"] == 2.0  # ₹4 before the split is ₹2 a share now; the ₹9 came later
+    assert acme["dividends"] == 4.0  # ₹8 before the split is ₹4 a share now; the ₹9 came later
     assert set(doc["indices"]) == {"NIFTY50", "INDIAVIX"}
     assert doc["shares_as_of"] == TODAY.isoformat()  # the split of 1 December is in these prices
 
@@ -138,6 +138,16 @@ def test_filings_stay_current(worlds):
     assert len(events["deals"]) == 1 and events["insiders"]["buys"] == 1 and events["announcements"][0]["at"] > LIMIT.isoformat()
     assert [a["kind"] for a in docs["alerts.json"]["alerts"]] == ["results_filed", "big_deal"]  # a kind nobody has classified waits
     assert docs["ipo_pipeline.json"]["issues"][0]["flags"][0]["track_record"] is None
+
+
+def test_a_dividends_share_of_the_price_ends_with_the_prices(worlds, tmp_path):
+    from stocksense import dividends
+
+    lake, docs, _ = worlds[0]
+    acme = docs["dividends.json"]["companies"]["ACME"]
+    assert acme["last_dividend"] == {"ex_date": "2026-12-10", "per_share": 9.0}  # rupees, as declared
+    assert [d["ex_date"] for d in acme["large"]] == ["2026-08-03"]
+    assert [d["ex_date"] for d in dividends.write(lake, tmp_path / "x.json")["companies"]["ACME"]["large"]] == ["2026-08-03", "2026-12-10"]
 
 
 def test_a_lake_seen_up_to_a_day_is_read_only(worlds):

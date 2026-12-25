@@ -55,14 +55,13 @@ UNDATED = "undated"  # why a P/E is missing: only Yahoo has one, and it doesn't 
 
 # Published files with something in them that comes from share or index prices. With the switch on, neither the API nor
 # the published bundle uses them; the engine writes a twin of each (but the snapshot, whose prices are dropped as it is read).
-TWINS = ("charts.json", "trading.json", "alerts.json", "events.json", "financials.json", "valuation_context.json",
+TWINS = ("charts.json", "trading.json", "alerts.json", "events.json", "financials.json", "dividends.json", "valuation_context.json",
          "sip_history.json", "crash_replay.json", "geo_analogues.json", "rhp_evidence.json", "ipo_pipeline.json")
 PRICED = (*TWINS, "snapshot.json")
 # The rest, each with the reason it needs no delay. A new data file has to go in one of the two (tests/test_delayed_api.py).
 NOT_PRICED = {
     "calendar.json": "dates, dividends in rupees, and the prices companies set for their own issues",
     "concalls.json": "what companies said",
-    "dividends.json": "rupees a share, as declared",
     "earnings.json": "filed results",
     "economy.json": "official statistics and the 10-year government bond yield",
     "extra_watch.json": "NSE's lists: which shares are on them, not the prices that put them there",
@@ -169,8 +168,12 @@ def _profits(lake, day: date) -> dict[str, dict]:
     # Splits, bonuses and demergers since then stay in: the prices are in today's shares too
     actions = lake.query("select symbol, ex_date, kind, multiplier, face_value from corporate_actions "
                          "where kind in ('split', 'bonus', 'restructuring')")
+    patterns = None  # a second source for how many shares there are, as in financials.write_earnings
+    if {"pledges", "shareholding"} <= set(lake.datasets()):
+        patterns = earnings.patterns(lake.query("select symbol, fetched, shp_quarter_end, promoter_pct, promoter_shares from pledges"),
+                                     lake.query("select symbol, quarter_end from shareholding"))
     keep = ("to", "profit", "shares", "sound", "demerged", "continuing", "own")
-    return {s: {k: e[k] for k in keep if k in e} for s, e in financials.build_earnings(results, actions).items()}
+    return {s: {k: e[k] for k in keep if k in e} for s, e in financials.build_earnings(results, actions, patterns).items()}
 
 
 def without_new_prices(name: str, doc: dict | None, day: date) -> dict | None:
@@ -188,7 +191,7 @@ def without_new_prices(name: str, doc: dict | None, day: date) -> dict | None:
 
 def write(lake, folder: Path = OUTPUT, live: Path = DATA_DIR, now: datetime | None = None) -> dict:
     """Every price-derived file as it stood on the cut-off day. None is replaced until all have been worked out."""
-    from . import charts, crash_replay, events, financials, sip_history, trading, valuation
+    from . import charts, crash_replay, dividends, events, financials, sip_history, trading, valuation
     from .jobs import event_study
 
     limit = last_day(now)
@@ -202,6 +205,7 @@ def write(lake, folder: Path = OUTPUT, live: Path = DATA_DIR, now: datetime | No
         "trading.json": lambda out: trading.write(old, out),
         "events.json": lambda out: events.write(old, out, today=today),
         "financials.json": lambda out: financials.write(old, out),
+        "dividends.json": lambda out: dividends.write(old, out),  # every dividend, but its share of the price only up to that day
         "valuation_context.json": lambda out: valuation.write(old, out),
         "sip_history.json": lambda out: sip_history.write(old, out),
         "crash_replay.json": lambda out: crash_replay.write(old, out),
@@ -266,6 +270,8 @@ def settle(rows: list[dict], doc: dict | None, filed: dict | None, promoters: di
                     "week52_high": q["high"], "week52_low": q["low"], "market_cap": value,
                     "dividend_yield": round(100 * q["dividends"] / q["price"], 2) if q["dividends"] is not None else None,
                     **_pe(row, q["price"], value, profits.get(row["symbol"]), day)}
+        if (profits.get(row.get("symbol")) or {}).get("to") != ((filed or {}).get("companies", {}).get(row.get("symbol")) or {}).get("to"):
+            new["one_off"] = None  # exceptional items in the newest four quarters, not in the four behind this P/E
         out.append(new)
     if doc and whole_market:  # fewer companies can't be scored against their peers, and the saved scores hold today's P/E
         from .blend import rescore_rows
