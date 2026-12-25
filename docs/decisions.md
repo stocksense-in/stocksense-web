@@ -394,6 +394,19 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Why so narrow:** 47 values differ from the filings by more than a third. Most are slips in the filings, and for the rest we can't tell which side is wrong, so they stay as they are.
 - **Undo:** take `true_value` out of `stocksense/earnings.py`.
 
+## 26 December 2026
+
+### 74. Strong, fair and weak go by lines with a meaning, and by a kind of business's own ten years where there is none
+- **What was wrong:** the cut-offs came with the first sample interface, without a source. The range called 81% of companies weak on return on equity, and the word beside it followed another rule, so a card could contradict itself.
+- **Chosen:** the word is always the range read out. Return on equity, growth, debt and promoter holding have one pair of lines with a plain meaning (a bank deposit, rising prices, owing more than the owners have, a blocking share). Margin and P/E have lines for each kind of business, from 2017 to 2026,
+  with limits: under 2% margin, or a P/E over 50, is always weak. NBFCs and utilities have their own debt lines; a bank's debt isn't judged. Each number says what it is compared with, and when it is right beside a line.
+- **What moves:** scores rise by 4 on average (−3 to +12) in nearly the same order. 449 of 2,513 overall words change, almost all upwards: Strong goes from 15% to 26% of companies.
+- **Other options:** every number by its kind's history, which calls loss-makers fair and companies with little debt weak; only today's peers, where a quarter are always strong and a word can change because others did. Tables in `docs/cutoffs-2026-12.md`.
+- **Not better:** words change about as often from quarter to quarter as before.
+- **Limits:** the lines are judgements. No share return was looked at, and nothing says the new score foretells one better than the old, which didn't (decision 31).
+- **Worth the owner's look:** the overall words still begin at 65 and 45. One company in four is now Strong.
+- **To undo:** `CUTOFFS = "curves"` in `backend/stocksense/scoring.py` and a `rescore`. The new sentences then disappear, but `/how-it-works` and `/learn` describe the new lines and would need their old text.
+
 ## 25 December 2026
 
 ### 72. Each of the six numbers has a page of its own, with what is usual from our own data and not from our fixed cut-offs
@@ -412,7 +425,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   | Debt to equity | 88% | 4% | It hardly tells companies apart |
   | Promoter holding | 56% | 9% | |
 
-  They are 30% of a score. **Needs the owner:** changing them moves every company's score, so they are as they were, there and on `/learn`.
+  They are 30% of a score. **Needs the owner:** changing them moves every company's score, so they are as they were, there and on `/learn`. Settled by decision 74.
 - **When the API is down,** the server uses the last answer it had, up to a month old, with its date. If it has none, the page goes out without figures and is kept for a minute, not six hours.
 - **Links lead there** from the score's explanations on a company's page, the notes on what a figure measures, two lessons and the search. `/learn?sector=it#roe` works as before.
 - **Other options:** sections on one long page, which gives a search engine one title for six questions; a "good" range of our own, which would be a tip without a source; the P/E's figures in the page with a date, which would stay in search results and caches after the 30-day rule says they must not be there.
@@ -951,6 +964,21 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** 30 to 50 more requests on the first visit to a lesson, and about 25 after each update, which count towards the host's limit. An iPhone clears what a site keeps if it isn't opened for some weeks. Nobody can be reached by the off switch
   before their next visit with a connection. Not tried on a real phone. `/first-sip` and `/spot-the-trouble` came later and need a connection.
 - **Undo:** set the off switch, leave it for some months, then remove the files.
+
+### 73. Before the launch: what a stranger, a crowd or a source that is down can do to the API
+- **Why:** the API is about to be open to anyone. It was tried with 3,000 odd requests, broken and hostile PDFs, slow sources and damaged saves, on a local copy only. No odd request made it fail, and every answer stayed under a quarter of a second. What did need mending:
+- **Whose upload it is.** One prospectus at a time from each connection. The address is now the one the proxies in front of us saw, read past their known ranges, and never one written into the request. Over IPv6 a whole /64 is one connection.
+- **A slow source.** At most 16 of the 40 threads may wait for the first answer of NSE, Yahoo or Google News. The rest are told within a fifth of a second that it isn't there, so the other pages go on working.
+- **An empty answer because something is down** is marked "don't keep". An answer that is empty for a good reason is kept as before.
+- **The snapshot of 70 companies** stands in when the database hasn't answered since the start. The API then says that it can't tell whether another company exists (503), instead of "not found", which the site and search engines keep. What it does say is kept for a minute at most.
+- **The prospectus reader:** a file waits on the disk until its turn. If memory runs out, Linux ends the reading and not the API. The log gets the kind of a failure and nothing from the file.
+- **Packages:** the web server and the PDF reader have floors without known holes that matter here. `npm audit` finds nothing. pypdf 7, which a new container takes, puts some spaces elsewhere in quotes than the 6 on the college PC: of five prospectuses, the findings were the same
+  in four, and in one the pages that mention legal proceedings were counted as 20 instead of 18.
+- **The site:** a damaged practice portfolio starts fresh, like every other damaged save, where it used to stop the page. A stray `%` in a company's address is "not found".
+- **Other options:** believing the host's own header for the visitor's address (Fly-Client-IP), which names Cloudflare once that is in front; a request limit inside the API, which Cloudflare's rule does before a request costs us anything.
+- **Limits:** the ranges of Cloudflare are written into the `Dockerfile`. If it adds one, visitors through it count as one connection until the list is updated. A host that adds the app's own address needs `APP_ADDRESS` (launch checklist, step 6).
+- **Checked:** 122 answers before and after are the same to the byte, with the same instructions for keeping them.
+- **Undo:** each part is a commit of its own.
 
 ### 67. Three faults in filed data are put right at their source, and what can't be confirmed is marked, not guessed
 - **Insolvency is read from the letter, not from NSE's short line.** Hundreds of these filings say nothing in that line but the category's name. The letters of the last three years (2,651) are now kept as text, and "in insolvency"

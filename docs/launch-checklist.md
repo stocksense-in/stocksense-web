@@ -116,6 +116,9 @@ Suggested: Fly.io in Mumbai, near the visitors.
 - [ ] Settings on the host: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `API_CORS_ORIGINS=https://example.in,https://www.example.in` and
       `STOCKSENSE_DATA_URL=https://github.com/stocksense-in/stocksense-web/releases/download/data`.
       **Never `SUPABASE_SERVICE_KEY`:** it can change the data, and the API only reads.
+- [ ] On Fly.io also `APP_ADDRESS`: the app's own public addresses (`fly ips list`), separated by commas. Fly [writes them at the end](https://docs.fly.io/networking/request-headers)
+      of the header that names the visitor. Without it all visitors count as one, and only one prospectus is read at a time.
+      Check: start a large upload on `/rhp-analyser` from two phones, one of them on mobile data. Both are read.
 - [ ] Check: `/health` says `"status":"ok"`, `"data_source":"supabase"`, about 2,600 stocks, and an empty `old_files`.
       The container was not built here (no Docker on this PC); the API was run with exactly the container's packages and settings.
 - [ ] Upload the largest prospectus you can find on `/rhp-analyser`. A 600-page one took 37 seconds on the college PC; a small

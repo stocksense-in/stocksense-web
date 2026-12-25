@@ -72,6 +72,7 @@ export interface ScorePart {
   measures: string;
   verdict: string | null;
   healthy_range: string | null;
+  yardstick?: string | null; // what that range compares the company with; missing from an older API
   note: string | null;
   peers: PeerStanding | null;
   stage_note: string | null;
@@ -565,7 +566,7 @@ export interface CompanyHeadline { title: string; link: string; source: string; 
 
 export interface LearnMetric {
   metric: string; label: string; measures: string; higher_is_better: boolean; weight: number;
-  healthy_range: string | null; peers: PeerStanding | null; watch_for: string | null;
+  healthy_range: string | null; yardstick?: string | null; peers: PeerStanding | null; watch_for: string | null;
 }
 
 export interface LearnMetrics { sector: string; sector_label: string; market_note: string | null; stages: Record<string, string>; metrics: LearnMetric[] }

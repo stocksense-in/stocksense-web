@@ -1,21 +1,22 @@
 """
 The StockSense score as published: 70% "how the company compares with its sector
-peers" + 30% the fixed curves in scoring.py (decided 25 Nov 2026, PLAN.md).
+peers" + 30% the fixed part in scoring.py (decided 25 Nov 2026, PLAN.md; its lines
+were redrawn on 26 Dec 2026, decision 74).
 
-Fixed curves alone misjudge whole sectors — they inflated NBFCs by ~12 points and
-penalised industrials (ml/reports/score-comparison-2026-11-24.md). A purely relative
+A fixed scale alone can misjudge whole sectors — the first one inflated NBFCs by ~12 points
+and penalised industrials (ml/reports/score-comparison-2026-11-24.md). A purely relative
 score would make every sector average ~50 and hide that some industries are better
 businesses, so 30% of the absolute view stays.
 
 Per metric:
     peer part      share of sector peers this company beats (direction-aware; whole
                    market when the sector has fewer than benchmarks.MIN_PEERS values)
-    absolute part  scoring.metric_score (the fixed curve)
+    absolute part  scoring.metric_score (the fixed lines, the same whatever peers do this quarter)
     sub-score      RELATIVE_WEIGHT × peer + (1 − RELATIVE_WEIGHT) × absolute
 
 Special cases keep their meaning: a loss-making P/E scores 0 in both parts, a P/E
-below 4 (usually one-off gains) stays a neutral 50, and new-age companies' P/E stays
-on its flat value. Weights, re-normalisation and coverage rules are scoring.py's.
+below 4 (usually one-off gains) stays a neutral 50, and what isn't judged (new-age companies'
+P/E, a bank's debt) stays on its flat value. Weights, re-normalisation and coverage rules are scoring.py's.
 
 Because the peer part needs every stock, scores are computed for the whole universe
 at once (`rescore_rows`, used by `python -m stocksense rescore`).
@@ -50,7 +51,9 @@ def metric_parts(stock, benches: bm.Benchmarks) -> dict[str, dict]:
         absolute = metric_score(metric, value, stock.sector)
         peer = None
         if metric == "pe" and stock.sector in NEWAGE_SECTORS:
-            pass  # flat value on the curve; not ranked against peers
+            pass  # flat value; not ranked against peers
+        elif metric == "de" and stock.sector == "bank":
+            pass  # deposits are a bank's business; none of ours shows a figure today
         elif metric == "pe" and value <= 0:
             peer = 0.0  # loss-making: no P/E to compare
         elif metric == "pe" and value < SUSPICIOUS_PE:

@@ -99,14 +99,14 @@ export function metricValue(k: MetricKey, v: number): string {
 /** The API's typical range as shown: "0.0–0.4" reads better as "0–0.4". */
 export const rangeText = (typical: string): string => typical.replace(/\b0\.0(?=–|$|%)/g, '0');
 
-/** The API's fixed scale ("Strong: 35% or more · Fair: 20–35% · Weak: below 20%") in its three parts. */
+/** The API's fixed lines ("Strong: 15% or more · Fair: 7–15% · Weak: below 7%") in their three parts. */
 export function fixedScale(text: string | null): { strong: string; fair: string; weak: string } | null {
   const m = /^Strong: (.+) · Fair: (.+) · Weak: (.+)$/.exec(text ?? '');
   return m ? { strong: m[1], fair: m[2], weak: m[3] } : null;
 }
 
-/** Why our score can be low for a company that is ordinary for its sector, in one sentence. */
-export function fixedScaleSentence(text: string | null, higherIsBetter: boolean): string | null {
+/** What our words mean for a metric: where they begin, and what that compares a company with (`yardstick`, missing from an older API). */
+export function fixedScaleSentence(text: string | null, yardstick?: string | null): string | null {
   const s = fixedScale(text);
-  return s && `Our score also asks: is it ${higherIsBetter ? 'high' : 'low'} on a fixed scale? ${s.strong} is.`;
+  return s && `Our pages call ${s.strong} strong, and ${s.weak} weak.${yardstick ? ` ${yardstick}` : ''}`;
 }
