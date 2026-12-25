@@ -704,6 +704,34 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   as `backend/_nse_symbols_cache.json` at the last deploy. Exit loads aren't in our data, so we give SEBI's ceiling of 3% and point to the fund's page.
 - **Undo:** remove the "Whole list" tab from `AddSheet.tsx` and `/directory` from the API. Saved holdings have the same shape as before; an older version keeps only the first 50.
 
+### 68. The same money gets the same split wherever it is asked for, in few funds, and small parts go to bonds
+- **The problem:** Money to invest and A goal each had a rule of their own. ₹5,000 for 7 years was 56/44 in two funds on one and 56/34/10 on the other, with ₹500 for gold that no fund takes. Over 18 amounts, once and monthly, 1 to 30 years and three risk choices
+  (3,240 cases) they differed in 1,226. Up to ₹7,500 once and ₹3,000 a month every case with shares in it differed by 5 points or more, 60 at worst. ₹1,000 a month went 100% into shares on one page.
+- **Both old rules went over their own limit for shares:** Money to invest in 1,315 cases, by up to 45 points, because it folded a small part into the largest one; A goal in 686, by up to 10, from rounding. A goal also showed a part that no fund would take in 1,160.
+- **Chosen:** one function, `splitMoney` in `frontend/lib/invest.ts`, for both pages, a followed goal and the first SIP.
+  - Shares are never above the rule for those years and that risk, rounded down.
+  - A part under what a fund asks for (₹1,000 once, ₹500 a month) goes to bonds, never into shares. Bonds take whatever is left.
+  - When the aim is 70% or more in shares and the money can't be two funds, it goes into one Aggressive Hybrid fund, which by SEBI's rule keeps 65% to 80% in shares.
+  - One index fund for shares until a second would hold ₹25,000, or ₹2,500 a month.
+- **What it does to the bad case** (decision 57's figures, a bad first year, then a bad to a normal end):
+  - ₹5,000 once, 7 years, balanced: −2.5% before on both pages, −2.1% now; ₹7,369 to ₹8,607 at the end against ₹7,380 to ₹8,636.
+  - ₹1,000 a month, 10 years, balanced: −11.0% before on Money to invest, −5.2% now; ₹1,63,479 to ₹1,81,936 against ₹1,63,344 to ₹1,82,571.
+  - ₹5,000 once, 15 years, aggressive: −7.8% and −11.0% before, −6.8% now; ₹14,183 to ₹19,121 against ₹14,258 to ₹19,468 and ₹14,307 to ₹20,126.
+  - In none of the 3,240 cases is a bad first year worse than under the rule for those years.
+- **What still differs, on purpose, and is said on the page:** Money to invest fills an emergency fund first; an emergency goal holds no shares; a followed goal is split by the years it has left, so it moves out of shares near its date.
+- **Goals saved before** keep the split they were made with. They hear of the newer one only when a part of theirs is too small for a fund or 5% or more of the money would move, and change on a press, with Undo.
+- **Other options:** each page keeps its rule and explains the difference, which leaves someone to choose between two answers; the small part goes to the largest one, which raised the risk of the smallest sums the most; small parts stay, which nobody can buy; small parts to bonds and nothing more, which leaves
+  15-year plans of ₹5,000 with no shares, ending at ₹11,167 to ₹15,519; a Balanced Advantage fund as the one fund, whose part in shares can be anything; every kind of share fund from the first rupee, which is five funds for ₹5,000 a month.
+- **Limits:** a small plan can hold less in shares than the aim (5 points or more in 426 of the 3,240 cases), and the page says so and from what amount it needn't. A goal's monthly amount is still worked out for the aim, so a very small SIP held in bonds can end 1% to 2% short. A fund's own minimum
+  isn't in our data. The classic look keeps its old rules (decision 40).
+- **With it, two mistakes about companies:**
+  - **A symbol that no longer trades says what became of it.** TATAMOTORS showed an empty page. `backend/stocksense/old_symbols.py` works out each night what was renamed (NSE's list of changes), split (a demerger on NSE's list next to a new symbol) or merged (NSE's notice that trading stops). A company that came
+    out of it is named only when a filing by a company in it says so by its full name; otherwise the page says we don't know. The page, search, the tip check and the bring-in of holdings lead there. A new name is followed at once. A split asks and a merger explains, because how many new shares someone got isn't in our data.
+  - **A school isn't FMCG.** Yahoo's broad sectors were used as our labels. JARO and 20 other education companies and two supermarket chains were "FMCG", 19 makers and sellers of televisions, computers and instruments were "IT Services", and 38 packaging companies "Consumer Discretionary". The industry decides for these
+    80 now. A score compares a company with its sector, so on 25 December’s figures 353 scores moved: 12 by 5 to 10 points, all among the 80, and the rest by less.
+- **Evidence:** `docs/ui/one-split.md`, from `node frontend/scripts/split-grid.mjs`; `frontend/lib/split.test.ts` holds the rule over the grid.
+- **Undo:** `splitMoney`; `split` in saved goals does no harm. `old_symbols_export` in the daily job and `became` in the API. The last eight lines of `_INDUSTRY_CODES` in `backend/stocksense/sectors.py`.
+
 ### 57. The bad case comes from past stretches as long as the money is in, and a retirement goal says what it could pay
 - **The problem:** every lower figure was the planning rate less 2 points a year, so 9% for shares over any time. Since October 2007, with dividends where known, 1 in 10 three-year SIPs in the NIFTY 50 returned under 3.7%, and
   the worst lost 15.3% a year. A year into a long goal the past stood under the plan's range 41% of the time, so an ordinary market could read as "Behind the plan".
@@ -774,7 +802,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   - **A company's page:** a shorter chart on phones, a button to the seven questions, and the score said twice, not three times.
 - **Folded, not removed.** Everything is where it was in search and by address, and wide screens show nearly all of it open. No figure changed. Saved data loads as before; a rehearsal finished earlier counts. The classic look keeps its steps.
 - **Other options:** a guided mode that hides the rest of the site, which someone has to find and then leave; hiding pages until lessons are done, which locks out the person with a tip in hand; a separate beginner's Home, which makes two of everything.
-- **Limits:** counted by a script, not watched with beginners. The list of hard words is ours. Money to invest and A goal still split the same money by different rules, and making them agree would change figures. What the server writes on a company's page is folded in part, but still in the HTML.
+- **Limits:** counted by a script, not watched with beginners. The list of hard words is ours. Money to invest and A goal still split the same money by different rules (put right in decision 68). What the server writes on a company's page is folded in part, but still in the HTML.
 - **To revisit:** after five beginners have tried it (`docs/ui/ia.md`, the last section).
 - **Undo:** `lib/journey.ts` and `components/next/path/usePath.ts` hold the steps, `lib/nav.ts` the tabs. `Fold` shows its content to everyone if its button is hidden and the rule in `app/next.css` is removed.
 

@@ -45,6 +45,28 @@ class Watch(BaseModel):
     notice: WatchNotice | None = None
 
 
+class BecameCompany(BaseModel):
+    symbol: str
+    name: str
+    page: bool = Field(description="Whether StockSense covers it: a company that has only just begun trading isn't yet")
+
+
+class Became(BaseModel):
+    """What an earlier symbol turned into, from NSE's symbol changes, corporate actions and the companies' own filings."""
+    symbol: str
+    what: str = Field(description="renamed | split (a demerger) | merged")
+    on: str = Field(description="The day of the new symbol, or for a merger the last day it traded")
+    last: str | None = Field(description="The last day it traded under this symbol")
+    name: str | None
+    isin: str | None
+    into: list[BecameCompany] = Field(description="What it became; the first one after a split is the old company under its new symbol. Empty when a merger's filings don't say which company it went into")
+
+
+class Was(BaseModel):
+    symbol: str
+    what: str = Field(description="renamed | split | merged")
+
+
 class StockOut(BaseModel):
     symbol: str
     name: str
@@ -71,6 +93,7 @@ class StockOut(BaseModel):
     pe_from: str | None = Field(None, description="filings | continuing (from filings, without a gain from outside its continuing business) | yahoo, or why there is no P/E: loss (four quarters add up to one) | unclear (the figures we have are far apart, and none is backed up) | undated (delayed prices are on and only Yahoo has one)")
     pe_to: str | None = Field(None, description="The last of the four quarters behind the P/E, when it comes from filings")
     insolvency: InsolvencyCase | None = Field(None, description="Only for companies with an insolvency case of their own to mention")
+    was: Was | None = Field(None, description="Only in /stocks/search: the earlier symbol searched for, which led here")
     watch: Watch | None = Field(None, description="NSE's extra-watch lists; null when we don't know, which isn't the same as being on none")
 
 
@@ -552,6 +575,7 @@ class ShareNames(BaseModel):
     names: list[tuple[str, str]] = Field(description="[symbol, name] of every covered company, the largest first")
     was: dict[str, str] = Field(description="Earlier symbol: today's symbol, for covered companies")
     sme: list[tuple[str, str | None]] = Field(description="[symbol, name] of shares on NSE's SME board, which aren't covered")
+    old: list[Became] = Field([], description="Earlier symbols of companies that split up or merged into another, which one new symbol can't answer for")
 
 
 class PriceMove(BaseModel):
@@ -616,6 +640,7 @@ class StockDetail(BaseModel):
     peers: list[StockOut]
     available: Available = Field(description="Which company-page panels have data, so the UI can skip the rest")
     themes: list[ThemeRef] = Field(default_factory=list, description="Themes its own filings put it in (GET /themes)")
+    became: Became | None = Field(None, description="Only for a symbol that no longer trades and whose end our data explains")
 
 
 class PricePoint(BaseModel):
@@ -1123,6 +1148,7 @@ class DirectoryFund(BaseModel):
 
 class Directory(BaseModel):
     companies: list[DirectoryCompany]
+    old: list[Became] = Field([], description="Symbols that stopped trading in the last few years, and what they became")
     funds: list[DirectoryFund]
 
 

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, fmtRupees, type StockOut } from '@/lib/api';
 import { addFund, addStock, type HoldingsState, MAX_HOLDINGS, replacedByPaper, setCash } from '@/lib/checkup';
 import type { FundSummary } from '@/lib/mf';
+import { wasText } from '@/lib/oldSymbol';
 import type { Portfolio } from '@/lib/paper';
 import { planChoices, planWords, type PlanChoice } from '@/lib/regular';
 import { Badge } from '../../ui/Badge';
@@ -82,7 +83,7 @@ function SharesForm({ s, save }: { s: HoldingsState; save: (s: HoldingsState, na
   return (
     <form ref={form} className="nx-stack" noValidate onSubmit={e => { e.preventDefault(); submit(); }}>
       <Picker<StockOut> label="Company" placeholder="Name or NSE symbol" min={2} load={findShares} name={x => x.name ?? x.symbol} picked={stock} onPick={setStock} error={errors.pick}
-        row={x => <><span className="nx-clip">{x.name ?? x.symbol}</span><small>{x.symbol}{x.price != null ? `, ${fmtRupees(x.price)}` : ''}</small></>} />
+        row={x => <><span className="nx-clip">{x.name ?? x.symbol}</span><small>{x.symbol}{x.was ? `, ${wasText(x.was)}` : ''}{x.price != null ? `, ${fmtRupees(x.price)}` : ''}</small></>} />
       <Input label="How many shares" inputMode="numeric" value={qty} onChange={e => setQty(e.target.value)} error={errors.qty} />
       <RupeeInput label="Average price you paid for one" value={price} onChange={setPrice} error={errors.price} hint="On your broker’s holdings page, often called average or buy price." />
       <Button type="submit" variant="primary" block>Add shares</Button>

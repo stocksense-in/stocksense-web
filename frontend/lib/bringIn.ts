@@ -5,6 +5,7 @@
 // kept: a name, client number, PAN or folio is dropped with the rest of its row or column.
 // Pure, with type imports only, so `npm test` runs it (lib/bringIn.test.ts). What exports look like, with sources:
 // docs/holdings-files-2026-12.md.
+import type { Became } from './oldSymbol';
 import type { PlanKind } from './regular';
 import type { Table } from './sheetFile';
 
@@ -181,6 +182,8 @@ export interface Directory {
   companies: { symbol: string; name: string | null; isin: string | null }[];
   /** `isin` is the direct plan's; `regular` says whether its regular plan is known. */
   funds: { code: number; name: string; isin: string | null; regular: boolean; regular_isin: string | null }[];
+  /** Symbols that stopped trading in the last few years and what they became. Missing from an older API. */
+  old?: Became[];
 }
 export type Choice = { kind: 'stock'; symbol: string; name: string } | { kind: 'fund'; code: number; name: string; plan: PlanKind };
 export const choiceKey = (c: Choice): string => (c.kind === 'stock' ? c.symbol : `${c.code}-${c.plan}`);
@@ -209,10 +212,10 @@ const push = <K, V>(m: Map<K, V[]>, k: K, v: V) => { const had = m.get(k); if (h
 interface Word { choice: Choice; tokens: string[] }
 
 /** The directory, ready to look things up in. */
-export interface Index { byIsin: Map<string, Choice>; issuer: Map<string, Choice[]>; symbol: Map<string, Choice>; company: Map<string, Choice[]>; fund: Map<string, Choice[]>; entries: Word[]; often: Map<string, number>; count: number; regular: Set<number> }
+export interface Index { byIsin: Map<string, Choice>; issuer: Map<string, Choice[]>; symbol: Map<string, Choice>; company: Map<string, Choice[]>; fund: Map<string, Choice[]>; entries: Word[]; often: Map<string, number>; count: number; /** By old symbol, and by the ISIN and the name it had. */ old: Map<string, Became>; regular: Set<number> }
 
 export function indexOf(d: Directory): Index {
-  const x: Index = { byIsin: new Map(), issuer: new Map(), symbol: new Map(), company: new Map(), fund: new Map(), entries: [], often: new Map(), count: 0, regular: new Set(d.funds.filter(f => f.regular).map(f => f.code)) };
+  const x: Index = { byIsin: new Map(), issuer: new Map(), symbol: new Map(), company: new Map(), fund: new Map(), entries: [], often: new Map(), count: 0, old: new Map(), regular: new Set(d.funds.filter(f => f.regular).map(f => f.code)) };
   const enter = (choice: Choice, text: string) => {
     const tokens = [...new Set(text.split(' ').filter(Boolean))];
     x.entries.push({ choice, tokens });
@@ -224,6 +227,13 @@ export function indexOf(d: Directory): Index {
     push(x.company, text, choice);
     if (c.isin) { x.byIsin.set(c.isin, choice); if (c.isin.startsWith('INE')) push(x.issuer, c.isin.slice(0, 7), choice); }
     enter(choice, text);
+  }
+  for (const o of d.old ?? []) {
+    if (x.symbol.has(o.symbol)) continue;
+    x.old.set(o.symbol, o);
+    if (o.isin && !x.byIsin.has(o.isin)) x.old.set(o.isin, o);
+    const name = o.name ? companyWords(o.name) : '';
+    if (name && !x.company.has(name)) x.old.set(name, o);
   }
   for (const f of d.funds) {
     const direct: Choice = { kind: 'fund', code: f.code, name: f.name, plan: 'direct' }, text = fundWords(f.name);
@@ -266,12 +276,15 @@ function nearest(x: Index, text: string, kind: Choice['kind'] | null, limit: num
 
 const bothPlans = (x: Index, cs: Choice[]): Choice[] => cs.flatMap(c => (c.kind === 'fund' && x.regular.has(c.code) ? [{ ...c, plan: 'direct' as const }, { ...c, plan: 'regular' as const }] : [c]));
 
+/** The companies with a page that an old symbol, ISIN or name became. */
+const now = (x: Index, o: Became | undefined): Choice[] => (o?.into ?? []).flatMap(c => x.symbol.get(c.symbol) ?? []);
+
 /** Someone's own search, in the list the browser holds. */
 export function find(x: Index, text: string, planWords: PlanWords): Choice[] {
   const symbol = x.symbol.get(text.trim().toUpperCase()), { words: said, plan } = planWords(text);
   const near = nearest(x, companyWords(text), 'stock', 5, 0.2), funds = bothPlans(x, nearest(x, fundWords(said), 'fund', 4, 0.2)).filter(c => c.kind !== 'fund' || !plan || c.plan === plan);
   const looksFund = /\bfund\b/i.test(text) || (!near.length && !symbol);
-  const all = [...(symbol ? [symbol] : []), ...(looksFund ? [...funds, ...near] : [...near, ...funds])];
+  const all = [...(symbol ? [symbol] : now(x, x.old.get(text.trim().toUpperCase()) ?? x.old.get(companyWords(text)))), ...(looksFund ? [...funds, ...near] : [...near, ...funds])];
   return all.filter((c, i) => all.findIndex(o => choiceKey(o) === choiceKey(c)) === i).slice(0, 8);
 }
 
@@ -314,8 +327,16 @@ function identify(r: Raw, x: Index, planWords: PlanWords): Found {
   const which = (why: string, choices: Choice[], byValue?: true): Found => ({ status: 'unsure', why, choices, ...(byValue && { byValue }) });
 
   const text = [r.name, r.symbol].filter(Boolean).join(' ');
-  const symbol = r.symbol ? cleanSymbol(r.symbol) : undefined, bySymbol = symbol ? x.symbol.get(symbol) : undefined;
+  const symbol = r.symbol ? cleanSymbol(r.symbol) : undefined, listed = symbol ? x.symbol.get(symbol) : undefined;
   const good = r.isin && realIsin(r.isin) ? r.isin : undefined, byIsin = good ? x.byIsin.get(good) : undefined;
+  const gone = listed ? undefined : (symbol && x.old.get(symbol)) || (good && !byIsin && x.old.get(good)) || (!good && r.name && x.old.get(companyWords(r.name))) || undefined, became = now(x, gone);
+  if (gone && gone.what !== 'renamed') {
+    // The file is from before it happened, and how many of the new shares were given for each old one isn't in our data.
+    const into = gone.into.map(c => `${c.name} (${c.symbol})`).join(' and ');
+    if (gone.what === 'merged') return no(`${gone.name ?? gone.symbol} merged into ${into || 'another company'}, so these shares were exchanged for that company’s. ${into ? 'Add it with the number your demat account shows now' : 'Your demat account shows what you hold now'}, or bring in a newer file.`);
+    if (became.length) return which(`${gone.name ?? gone.symbol} split up after this file’s symbol was last used, and is ${into} now. Your demat account shows what you hold of each, so a newer file is surer. If you choose one here, check the number and the average price.`, became);
+  }
+  const bySymbol = listed ?? became[0];
   if (byIsin) {
     if (byIsin.kind === 'stock' && bySymbol?.kind === 'stock' && bySymbol.symbol !== byIsin.symbol) return which('Its ISIN and its symbol belong to two different companies.', [byIsin, bySymbol]);
     return yes('Matched by its ISIN', byIsin);
@@ -339,7 +360,7 @@ function identify(r: Raw, x: Index, planWords: PlanWords): Found {
   if (/^SGB/i.test(symbol ?? '') || /\bsovereign gold bond/i.test(text)) return no('This is a gold bond. The check-up covers shares and mutual funds only.');
 
   if (!fundLike) {
-    if (bySymbol) return typo ? which(`${typo}Its symbol fits this company.`, [bySymbol]) : yes('Matched by its NSE symbol', bySymbol);
+    if (bySymbol) return typo ? which(`${typo}Its symbol fits this company.`, [bySymbol]) : yes(listed ? 'Matched by its NSE symbol' : `Matched by its old symbol, ${gone!.symbol}`, bySymbol);
     if (symbol && /^\d{6}$/.test(symbol) && !r.name) return no('This is a BSE number. We look companies up by NSE symbol, ISIN or name.');
     const said = companyWords(r.name ?? r.symbol ?? ''), same = said ? x.company.get(said) : undefined;
     if (same?.length === 1 && !typo) return yes('Matched by its full name', same[0]);

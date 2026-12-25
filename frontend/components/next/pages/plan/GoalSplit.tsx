@@ -1,0 +1,49 @@
+'use client';
+// How a goal's money is split, on the goal while it is planned and once it is followed. The rule is splitMoney() in
+// lib/invest.ts, the same as on Money to invest. A goal saved before that rule keeps its own split until someone changes it.
+import { useState } from 'react';
+import { categories, SPLIT_RULES, type Goal, type Risk } from '@/lib/goals';
+import { apportion, effectiveMix, MIN_SLICE, splitBefore, splitMoney, worthChanging, type Asset, type Mode } from '@/lib/invest';
+import { useProfile } from '@/lib/profileStore';
+import { Button } from '../../ui/Button';
+import { Icon } from '../../ui/Icon';
+import { StockSheet } from '../invest/StockSheet';
+import { FundSheet } from './FundSheet';
+import { AimNote, ASSET, kindName, partsOf, rupees, SplitList, type Part } from './parts';
+
+const SAY: Record<Asset, string> = { emergency: 'the emergency fund', equity: 'shares', both: 'one fund that holds shares and bonds', stocks: 'shares you pick yourself', debt: 'bonds', gold: 'gold' };
+const listed = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] ?? '');
+
+export function GoalSplit({ goal: g, amount, mode, years, risk, onUse }: {
+  goal: Pick<Goal, 'kind' | 'split'>; amount: number; mode: Mode; /** Until the money is needed. */ years: number; risk: Risk; /** Takes the newer split. */ onUse: () => void;
+}) {
+  const [sheet, setSheet] = useState<Asset | null>(null);
+  const { profile } = useProfile();
+  const now = splitMoney({ amount, mode, years, risk, kind: g.kind }, SPLIT_RULES);
+  const newer = g.split === 2, per = mode === 'monthly' ? ' a month' : '';
+
+  const cats = categories(SPLIT_RULES.startYears(years, risk, g.kind), risk, g.kind), was = splitBefore(amount, now.target);
+  const old = (['equity', 'debt', 'gold'] as const).filter(a => was[a] > 0), pcts = apportion(old.map(a => now.target[a]), 100);
+  const parts: Part[] = newer ? partsOf(now.slices) : old.map((asset, i) => ({ asset, amount: was[asset], pct: pcts[i], sub: cats[asset].map(c => kindName(c.name)).join(', ') }));
+  const offer = !newer && worthChanging(amount, mode, now.target, now.slices);
+  const small = old.filter(a => was[a] < MIN_SLICE[mode]);
+  const money = parts.find(p => p.asset === sheet)?.amount ?? 0;
+
+  return (
+    <>
+      <SplitList parts={parts} onOpen={setSheet} />
+      {newer ? <AimNote years={years} target={now.target} held={effectiveMix(now.slices)} mode={mode} /> : null}
+      {offer ? (
+        <div className="pl-heed pl-newer"><Icon name="info" size={18} />
+          <div>
+            <p><strong>There is a newer split.</strong> It puts {listed(partsOf(now.slices).map(p => `${rupees(p.amount)}${per} in ${SAY[p.asset]}`))}, in as few funds as do the job.{small.length ? ` In yours, ${small.map(a => `${rupees(was[a])} for ${SAY[a]}`).join(' and ')} is too little for a fund of its own.` : ''} Yours stays as it is until you change it.</p>
+            <p className="nx-row"><Button size="sm" onClick={onUse}>Use the newer split</Button></p>
+          </div>
+        </div>
+      ) : null}
+      {sheet === 'stocks' ? <StockSheet open onClose={() => setSheet(null)} amount={money} mode={mode} risk={risk} years={Math.max(1, Math.floor(years))} sectors={profile?.sectors ?? []} />
+        : newer ? <FundSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet ? ASSET[sheet].name : ''} mode={mode} parts={now.slices.filter(s => s.asset === sheet)} />
+        : <FundSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet ? ASSET[sheet].name : ''} shared={{ amount: money, mode }} parts={sheet && sheet in cats ? cats[sheet as keyof typeof cats].map(c => ({ kind: c.name, why: c.why })) : []} />}
+    </>
+  );
+}
