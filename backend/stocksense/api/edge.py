@@ -70,7 +70,9 @@ class CacheHeaders:
                 return
             headers = MutableHeaders(raw=start["headers"])
             headers["X-Content-Type-Options"] = "nosniff"
-            headers["Cache-Control"] = cache_control(scope["path"], scope.get("query_string", b"").decode("latin-1"), start["status"], self.late)
+            # A route says "no-store" itself when its answer is only empty because something is down.
+            if headers.get("cache-control") != NEVER:
+                headers["Cache-Control"] = cache_control(scope["path"], scope.get("query_string", b"").decode("latin-1"), start["status"], self.late)
             # Anyone may read these answers: there is no sign-in and nothing private in them. One value for every site, because
             # a CDN keeps one copy; kept with a single site's name, it would be refused by the browser everywhere else.
             headers["Access-Control-Allow-Origin"] = "*"

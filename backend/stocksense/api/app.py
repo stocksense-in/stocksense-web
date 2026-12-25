@@ -16,7 +16,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Callable, Literal
 
-from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
@@ -42,7 +42,7 @@ from ..scoring import GUIDE, WEIGHTS, healthy_range, score_stock
 from ..sectors import SECTOR_LABELS
 from ..sources import chart, news, nse_ipo, sebi_offers
 from . import schemas
-from .edge import CacheHeaders, UploadLimits
+from .edge import NEVER, CacheHeaders, UploadLimits
 
 log = get_logger(__name__)
 
@@ -907,7 +907,7 @@ def create_app(
                 "total": len(rows), "events": rows[:limit]}
 
     @app.get("/stocks/{symbol}/news", response_model=list[schemas.CompanyHeadline], tags=["stocks"])
-    def stock_news(request: Request, symbol: str, limit: int = Query(20, ge=1, le=50)):
+    def stock_news(request: Request, response: Response, symbol: str, limit: int = Query(20, ge=1, le=50)):
         """Recent headlines that name the company (by its everyday name or NSE symbol), newest first."""
         stock = market_of(request).stock(symbol)
         if stock is None:
@@ -923,6 +923,7 @@ def create_app(
         except Exception as exc:  # noqa: BLE001 — a news hiccup shouldn't break the company page
             log.warning(f"Company news failed for {stock.symbol}: {type(exc).__name__}: {exc}")
             rows = []
+            response.headers["Cache-Control"] = NEVER
         return rows[:limit]
 
     @app.get("/stocks/{symbol}/financials", response_model=schemas.Financials, tags=["stocks"])
@@ -984,7 +985,7 @@ def create_app(
         )
 
     @app.get("/stocks/{symbol}/history", response_model=schemas.History, tags=["stocks"])
-    def stock_history(request: Request, symbol: str, range: Range = "1y"):  # noqa: A002 — public query name
+    def stock_history(request: Request, response: Response, symbol: str, range: Range = "1y"):  # noqa: A002 — public query name
         """Closing prices. Also works for indices: NIFTY50, SENSEX, BANKNIFTY, INDIAVIX."""
         sym = symbol.upper()
         ttl = CHART_TTL_SECONDS.get(range, 3600)
@@ -995,12 +996,13 @@ def create_app(
                 lambda: some(request.app.state.history(sym, range)))) if known else []
         except (LookupError, TimeoutError):
             points = []
+            response.headers["Cache-Control"] = NEVER
         marks, total = dividends_mod.on_chart(points, _dividends_of(request, sym)) if range != "1d" else ([], None)
         return schemas.History(symbol=sym, range=range, points=[{"t": t, "close": c} for t, c in points], dividends=marks, with_dividends_pct=total)
 
     # ── news & geopolitics ──────────────────────────────────────────────────
 
-    def _news() -> tuple[str, list[geo.Event]]:
+    def _news(response: Response | None = None) -> tuple[str, list[geo.Event]]:
         """When the feeds were last read, and what they said."""
         def load():
             return _now(), geo.relevant_events(some(app.state.headlines()))
@@ -1008,19 +1010,21 @@ def create_app(
         try:
             return kept("news", NEWS_TTL_SECONDS, load)
         except (LookupError, TimeoutError):
+            if response is not None:
+                response.headers["Cache-Control"] = NEVER
             return _now(), []
 
     app.state.warm_news = _news
 
     @app.get("/news", response_model=list[schemas.NewsEvent], tags=["geopolitics"])
     def news_feed(
-        request: Request,
+        response: Response,
         topic: str | None = Query(None, description="e.g. Conflict, Oil, Trade, Interest rates"),
         sector: str | None = Query(None, description="e.g. Oil & Gas, IT Services"),
         limit: int = Query(30, ge=1, le=100),
     ):
         """Market-moving headlines, tagged with topics and the sectors they affect."""
-        events = _news()[1]
+        events = _news(response)[1]
         if topic:
             events = [e for e in events if any(t.lower() == topic.lower() for t in e.topics)]
         if sector:
@@ -1028,9 +1032,9 @@ def create_app(
         return [e.to_dict() for e in events[:limit]]
 
     @app.get("/geopolitics", response_model=schemas.Geopolitics, tags=["geopolitics"])
-    def geopolitics(request: Request, events: int = Query(12, ge=0, le=50)):
+    def geopolitics(response: Response, events: int = Query(12, ge=0, le=50)):
         """Sector exposure computed from recent news, plus the headlines behind it."""
-        read_at, all_events = _news()
+        read_at, all_events = _news(response)
         return schemas.Geopolitics(
             updated_at=read_at,
             exposure=geo.exposure(all_events),

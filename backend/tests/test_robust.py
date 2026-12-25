@@ -5,9 +5,9 @@ import time
 
 import httpx
 import pytest
+from fastapi.testclient import TestClient
 
 from stocksense.api import create_app
-from stocksense.market import MarketData
 from stocksense.sources import nse_ipo
 
 
@@ -58,3 +58,25 @@ def test_a_crowd_at_our_own_charts_is_answered_in_full(market):
             return await asyncio.gather(*[c.get(f"/stocks/{s}/history?range={r}") for s in ("INFY", "TCS", "NIFTY50") for r in ("1y", "5y", "6mo", "1mo") for _ in range(8)])
 
     assert all(r.json()["points"] for r in asyncio.run(run()))
+
+
+# ── an answer that is empty only because something is down ──
+
+def _down(*_):
+    raise TimeoutError
+
+
+@pytest.mark.parametrize("path", ["/stocks/INFY/history", "/stocks/INFY/history?range=1d", "/stocks/INFY/news", "/news", "/geopolitics"])
+def test_an_answer_that_is_empty_because_a_source_is_down_is_not_kept(market, path):
+    """A CDN would hand it out for minutes after the source is back, and for a day if we go down."""
+    broken = TestClient(create_app(market=market, headlines=lambda: [], history=lambda s, r: [], company_headlines=_down))
+    got = broken.get(path)
+    assert got.status_code == 200 and got.headers["cache-control"] == "no-store"
+
+
+def test_an_answer_that_is_empty_for_good_reason_is_kept(market):
+    from stocksense.sources.news import Headline
+    fine = TestClient(create_app(market=market, headlines=lambda: [Headline("Crude oil jumps on war fears", "https://a.example", "A", None)],
+                                 history=lambda s, r: [(1, 1.0)], company_headlines=lambda q: [Headline("Somebody else", "https://a.example", "A", None)]))
+    for path in ("/stocks/NOSUCH/history", "/stocks/INFY/news", "/news?topic=nothing", "/news", "/stocks/INFY/history"):
+        assert "s-maxage" in fine.get(path).headers["cache-control"], path
