@@ -77,7 +77,7 @@ asks every route with every newer price changed, and fails if an answer differs 
 | `/ipos/pipeline`, `/prospectus/rules`, `/prospectus/scan` | how past IPOs with a flag did | left out until the study itself is old enough |
 | `/health` | counts, the dates of files | of the delayed files |
 
-**Not from prices:** `/directory`, `/sectors`, `/stocks/actions`, `/stocks/{symbol}/holders`, `/stocks/{symbol}/concall`, `/economy`, `/calendar`, `/news`, `/stocks/{symbol}/news`, `/geopolitics`, and
+**Not from prices:** `/directory`, `/addresses`, `/stocks/{symbol}/business`, `/sectors`, `/stocks/actions`, `/stocks/{symbol}/holders`, `/stocks/{symbol}/concall`, `/economy`, `/calendar`, `/news`, `/stocks/{symbol}/news`, `/geopolitics`, and
 `/ipos` (offer prices and bids). `/mf/*` serves NAVs, which funds publish. The circular doesn't mention them, so they are left alone and are a question for the lawyer.
 
 **Files:** `charts`, `trading`, `alerts`, `events`, `financials`, `dividends`, `valuation_context`, `sip_history`, `crash_replay`, `geo_analogues`, `rhp_evidence`, `ipo_pipeline` and `ipo_record` get a delayed twin; `snapshot`'s prices are dropped as it is read.

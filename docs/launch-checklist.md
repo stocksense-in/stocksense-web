@@ -185,18 +185,20 @@ About $7 a month plus the domain while the site is free and small; about $50 wit
 ## Turning on delayed prices
 
 One switch, off by default. With it on, no share price, index level or figure worked out from them that is newer than 30 whole days
-leaves the API, on any address. All of them are from one evening. It takes about 20 minutes, most of it waiting.
+leaves the API, on any address. All of them are from one evening. It takes about half an hour, most of it waiting.
 Every page then says which day the prices are from, and practice orders fill at that day's close.
 It applies a lag of thirty days. **Whether that makes the site lawful is the lawyer's to say.**
 
 - [ ] College PC, `backend/.env`: `STOCKSENSE_DELAYED_PRICES=on`. The evening run then makes the delayed files and publishes those in place of the newer ones.
-- [ ] In `backend`: `python -m stocksense delayed-export` (about 12 minutes). It prints the day the prices are from.
+- [ ] In `backend`: `python -m stocksense delayed-export` (about 20 minutes on a busy PC). It prints the day the prices are from.
 - [ ] `python -m stocksense data-publish` lists the files. Every file with prices in it must be under `delayed/`. Then add `--apply`.
       The new zip replaces the old one on the release.
 - [ ] The API's host: the same `STOCKSENSE_DELAYED_PRICES=on`, then restart. Any other word than `off`, `0`, `no`, `false` or nothing counts as on.
+- [ ] Cloudflare → Caching → Purge everything, before the site is built: its server would otherwise draw from answers kept there. A browser may show what it kept once more, for up to
+      5 hours, until the first new answer arrives. The page is then drawn again.
 - [ ] The site: `NEXT_PUBLIC_DELAYED_PRICES=on`, leave out `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and build again.
       The API decides what is shown. This only keeps "today" off the page in the first second, and stops the site from reading prices straight from Supabase when the API is down.
-- [ ] Cloudflare → Caching → Purge everything. A browser may show what it kept once more, for up to 5 hours, until the first new answer arrives. The page is then drawn again.
+      The build also lets go of the company, fund and theme pages the server kept. They never hold a price, but which similar companies they name goes by market value.
 - [ ] Check: `curl -sI https://api.example.in/market/indices` has `x-prices-as-of:` with a day at least 31 days back, and `/health` has
       `delayed/prices.json` under `files` and not under `old_files`. `none` in the header means the files are missing or too new, and no price is shown.
 - [ ] Check: the home page, a company, its chart and Practice all name that day.
@@ -207,6 +209,7 @@ To turn it off: set all three back, publish, restart and build. Nothing people s
 
 - **Words of others.** Headlines, filings and earnings calls can quote a newer price. We show them as published.
 - **Mutual fund NAVs.** Left as they are: the circular doesn't mention them, and guessing would be deciding for the lawyer. Index funds show nearly the level of NIFTY 50 up to yesterday.
+  That goes for the fund pages, their words and pictures, and the rehearsed first SIP (`/first-sip`).
 - **What is public already.** `backend/data/*.json` in this repository and its history hold newer prices up to the day they were committed, and so do copies others made.
   To take them out, stop committing the files in `PRICED` (`backend/stocksense/delayed.py`), and decide with the lawyer about the history.
 - **Supabase.** The tables with live prices can be read by anyone with the public key, which was in earlier builds of the site. For `live_prices`, which the API doesn't read with the switch on:

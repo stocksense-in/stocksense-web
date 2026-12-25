@@ -546,10 +546,12 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **The API's header decides the words.** Pages say "on 23 Nov" where they said "today", and the badge says "Delayed prices", never open or closed. Both looks do it.
 - **Answers from two days are never put together.** Seen on the way: after a change of the switch, a price kept by the browser stood under the other day's date. With it on, answers are kept for a minute at most, and one that
   names another day is asked for again. If the day has changed, the pages are drawn again.
-- **Mutual fund NAVs aren't touched.** The circular speaks of securities' price data and names neither funds nor NAVs. Index funds follow the index to the day, so it is on the lawyer's list.
+- **Pages the server keeps hold nothing that moves with prices** (decision 58). They can be shown long after they were drawn, so the switch can't reach them. Their similar companies stood
+  largest first, an order that comes from prices; it is the alphabet now, with the switch off too. A site built with the switch on also doesn't draw from API answers it kept before. A new page of this kind fails a test until it is checked.
+- **Mutual fund NAVs aren't touched,** on the fund pages, their pictures or `/first-sip`. The circular speaks of securities' price data and names neither funds nor NAVs. Index funds follow the index to the day, so it is on the lawyer's list.
 - **A test asks every route** with every newer price changed, and a second one builds two lakes that differ only after the cut-off. A route or file nobody has classified fails.
 - **Other options:** a cut-off in each page or route, which one forgotten place defeats; keeping only a price history and working figures out in the API, which can't redo the studies; a second Supabase table, which leaves the first one readable.
-- **Limits:** the number of shares is today's, so a value then is off for a company that issued many since. SENSEX has no source of ours and shows none. The export adds 12 minutes to the evening run. What it can't reach is in the launch checklist:
+- **Limits:** the number of shares is today's, so a value then is off for a company that issued many since. SENSEX has no source of ours and shows none. The export adds about 20 minutes to the evening run, half of them for the results pages of 2,600 companies. What it can't reach is in the launch checklist:
   headlines, NAVs, files already in this public repository, and Supabase's own tables. We don't claim it makes the site compliant.
 - **Undo:** set the switch to `off`. To remove it: `stocksense/delayed.py`, `DelayedMarket` in `market.py` and `lib/pricesAsOf.ts`, and what uses them.
 
