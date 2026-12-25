@@ -4,10 +4,11 @@ import { IconButton } from './Button';
 
 /**
  * A native modal dialog: the browser keeps focus inside, closes it on Escape and gives focus back.
- * `kind="sheet"` slides from the right on desktop and from the bottom on phones.
+ * `kind="sheet"` slides from the right on desktop and from the bottom on phones. `words`: there is nothing in it to press, so
+ * the text itself takes the Tab key, and the arrow keys can scroll it.
  */
-export function Dialog({ open, onClose, title, kind = 'dialog', hideTitle, foot, children }: {
-  open: boolean; onClose: () => void; title: string; kind?: 'dialog' | 'sheet' | 'search'; hideTitle?: boolean; foot?: ReactNode; children: ReactNode;
+export function Dialog({ open, onClose, title, kind = 'dialog', hideTitle, words, foot, children }: {
+  open: boolean; onClose: () => void; title: string; kind?: 'dialog' | 'sheet' | 'search'; hideTitle?: boolean; words?: boolean; foot?: ReactNode; children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -27,7 +28,7 @@ export function Dialog({ open, onClose, title, kind = 'dialog', hideTitle, foot,
       {open ? (
         <>
           {hideTitle ? null : <div className="nx-dialog-head"><h2 id={id}>{title}</h2><IconButton icon="close" label="Close" onClick={onClose} /></div>}
-          {hideTitle ? children : <div className="nx-dialog-body">{children}</div>}
+          {hideTitle ? children : <div className="nx-dialog-body" {...(words && { tabIndex: 0, role: 'group', 'aria-labelledby': id })}>{children}</div>}
           {foot ? <div className="nx-dialog-foot">{foot}</div> : null}
         </>
       ) : null}

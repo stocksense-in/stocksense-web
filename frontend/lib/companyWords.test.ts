@@ -67,6 +67,8 @@ test('owners: no promoter, a changed stake, pledged shares', () => {
   assert.match(owned(holding('2026-09-30', 0)), /^Nobody in particular: .* On 30 September 2026, foreign funds held 27\.4%/);
   assert.match(owned(holding('2025-09-30', 60), holding('2026-09-30', 52)), /A year before, the promoters held 60%\./);
   assert.match(owned(holding('2026-09-30', 52, { promoter_pledged_pct: 31.5 })), /pledged 31\.5% of their shares/);
+  const position = { as_of: '2026-11-26', pledged_pct_of_promoter: 12, pledged_pct_of_total: 6, all_pledges_pct_of_total: 6 };
+  assert.match(said({ ...INFY, holders: { quarters: [holding('2026-09-30', 52, { promoter_pledged_pct: 31.5 })], pledge: position } }, 'owners'), /pledged 12% of their shares/);
   assert.match(owned(holding('2026-09-30', 52, { promoter_pledged_pct: 0, promoter_encumbered_pct: 11.8 })), /11\.8% of the promoters’ shares are tied up/);
 });
 

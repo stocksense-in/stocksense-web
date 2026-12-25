@@ -40,6 +40,14 @@ change the IPO lesson, and on the IPO page the two SME notes, the first step of 
 
 **Left out because we couldn't confirm it:** typical exit loads (the 1% is an example), how often AMFI redraws the size lists, and registration number prefixes.
 
+## Opening a demat and trading account
+
+Checked on 26 December 2026.
+
+| What it says | Source | How |
+|---|---|---|
+| A demat account is optional for mutual fund units, except for ETFs | AMFI, *Myths and facts about mutual funds*: https://www.amfiindia.com/investor/knowledge-center-info?zoneName=MythsAndFactsAboutMutualFunds | Read |
+
 ## Questions for looking back (`/course/recall`)
 
 They bring in no facts of their own. Each rests on the paragraph of the lesson that its `from` names in `frontend/lib/recallQuestions.ts`, so the rows for that lesson are its sources. The people, funds and companies are made up, and so are their figures.

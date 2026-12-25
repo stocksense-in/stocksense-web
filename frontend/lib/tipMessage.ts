@@ -15,6 +15,7 @@ export interface Reading {
   found: Partial<Record<Found, Quote[]>>;
   /** Target prices for a share, in the order they come. Empty for an option, whose price is something else. */
   targets: { price: number; from: number }[];
+  /** What it says a share costs now, or to buy it at. */ now: { price: number; from: number }[];
   gain: Gain | null;
   /** The shortest time we count that isn't shorter than the message's. Null when it names none. */ period: Period | null;
   /** It names a time longer than the longest we count, three years. */ longer: boolean;
@@ -167,6 +168,11 @@ const RULES: { id: Exclude<Found, 'target' | 'gain'>; say: string[]; weak?: true
     '(?:my|our|a|his|her) source|source (?:in|from) (?:the )?(?:management|board|company)|source (?:is )?(?:reliable|confirmed?|pakka)|reliable source|(?:something|kuch) (?:very )?(?:big|bada)|(?:big )?news (?:is )?coming|(?:knows|jaanta hai|janta hai) (?:the )?promoters?|promoters? (?:ko|se) (?:jaanta|janta|pata)', '(?:nobody|no ?one)(?: else)? knows?(?: yet| about| this| it)?(?= ?(?:[.,!\\n]|$|yet|about))', 'do ?n[o\']?t tell (?:any\\w*|others|people)|tell no ?one|kisi ko (?:mat|na|nahi) (?:bata\\w*|bol\\w*)|buy quietly|किसी को (?:मत|न|ना|नहीं) (?:बता\\S*|बोल\\S*)',
     'अंदर की (?:खबर|बात|न्यूज)|अंदरूनी (?:खबर|जानकारी)|गुप्त',
   ], unless: (_, s) => /otp|password|m?pin(?![a-z])|cvv|ओटीपी|पासवर्ड/.test(s) },
+  // Ordinary words, unless a share is spoken of.
+  { id: 'inside', weak: true, say: [
+    '(?:friend|brother|sister|cousin|uncle|aunt|husband|wife|relative|neighbou?r|someone i know|son|daughter)s? (?:who )?(?:works?|is working|worked) (?:there|inside|in (?:it|(?:the|that|this|their) (?:company|office|accounts|management|finance)))',
+    '(?:dost|bhai|bhaiya|didi|chacha|mama|jaankar) (?:wahan|vahan|waha|udhar|usi company|company) (?:me |mein |main |pe |par )?(?:kaam|job|naukri)|दोस्त (?:वहां|वहाँ|कंपनी में) (?:काम|नौकरी)',
+  ] },
   { id: 'operator', say: [
     'operators?(?: based| driven| entry)?', 'big (?:players?|hands?|boys|bulls?)|smart money|punters?|whales?', `(?:fiis?|diis?|institutions?|funds?|fund house|promoters?) ${IN_SENTENCE}{0,30}?(?:loading|accumulating|quietly|in bulk|secretly)`, '(?:price|stock|share) (?:will be |is being )?(?:pushed|pumped)', 'ऑपरेटर\\S*|बडे खिलाडी',
   ], unless: (_, s) => /(?:telecom|mobile|tour|port|network|bus|cable|toll|train) operator/.test(s) },
@@ -223,6 +229,25 @@ function targetsIn(t: string): { price: number; from: number; to: number }[] {
       const from = m.index + m[1].length, to = from + m[2].length, price = number(m[3]);
       if (/^ ?(?:%|x|percent|days?|months?|years?|weeks?|din|mahine)/.test(t.slice(to)) || !(price > 0) || A_YEAR.test(t.slice(Math.max(0, from - 12), to)) || LISTING.test(t.slice(Math.max(0, from - 8), from)) || denied(t, from, to)) continue;
       if (!out.some(o => o.from < to && from < o.to)) out.push({ price, from, to });
+    }
+  }
+  return out.sort((a, b) => a.from - b.from).slice(0, 20);
+}
+
+/** "Now at 480", "CMP 480", "buy at 480": a figure to hold against the last price. */
+const NOW = [
+  words(`(?:cmp|ltp|current (?:market )?(?:price|rate)|market price)${LINK}(${N})`),
+  words(`(?:now|currently|today|abhi|still|trading|available|quoting)(?: only| just| trading| available)? ?(?:at|@+|around|near)(?: only| just| about| around)? ?${RS}?(${N})`),
+  words(`(?:buy|entry|enter|accumulate)(?: (?!clos|open|join|call|start)[^ .,\\n\\d@]+){0,4}? ?(?:at|@+|around|near|:)(?: cmp| only| just)? ?${RS}?(${N})`),
+];
+function pricesIn(t: string): { price: number; from: number }[] {
+  const out: { price: number; from: number }[] = [];
+  for (const re of NOW) {
+    re.lastIndex = 0;
+    for (let m = re.exec(t), n = 0; m && n < 40; m = re.exec(t), n++) {
+      const from = m.index + m[1].length, to = from + m[2].length, price = number(m[3]);
+      if (/^ ?(?:%|x|percent|am|pm|baje|o'?clock|:\d|k|lakhs?|crores?|cr|days?|weeks?|months?|years?|din|mahine|discount|off)(?![a-z])/.test(t.slice(to)) || /^[:%]/.test(t.slice(to)) || !(price > 0) || denied(t, from, to)) continue;
+      if (!out.some(o => o.from === from)) out.push({ price, from });
     }
   }
   return out.sort((a, b) => a.from - b.from).slice(0, 20);
@@ -317,9 +342,9 @@ const MOST_QUOTES = 2;
 /** `named`: whether a company was found in it, which makes it about shares. */
 export function readMessage(message: string | Plain, named = false): Reading {
   const p = typeof message === 'string' ? plain(message) : message, t = p.text;
-  const out: Reading = { found: {}, targets: [], gain: null, period: null, longer: false, number: null, cut: p.cut };
+  const out: Reading = { found: {}, targets: [], now: [], gain: null, period: null, longer: false, number: null, cut: p.cut };
   const note = (id: Found, list: [number, number][]) => {
-    const quotes: Quote[] = [];
+    const quotes: Quote[] = [...(out.found[id] ?? [])];
     for (const [from, to] of list.sort((a, b) => a[0] - b[0])) {
       const q = quote(p, from, to);
       if (quotes.length < MOST_QUOTES && !quotes.some(x => x.text === q.text)) quotes.push(q);
@@ -332,7 +357,10 @@ export function readMessage(message: string | Plain, named = false): Reading {
   note('target', targets.map(x => [x.from, x.to]));
   note('gain', gains.map(x => [x.from, x.to]));
   if (named || ABOUT.test(t) || Object.keys(out.found).length) add(true);
-  if (!out.found.option) out.targets = targets.map(x => ({ price: x.price, from: p.at[x.from] }));
+  if (!out.found.option) {
+    out.targets = targets.map(x => ({ price: x.price, from: p.at[x.from] }));
+    out.now = pricesIn(t).map(x => ({ price: x.price, from: p.at[x.from] }));
+  }
   const sized = gains.find(g => g.pct !== null);
   if (gains.length) out.gain = sized ? { pct: Math.round(sized.pct! * 10) / 10, every: sized.every } : { pct: null, every: null };
   const every = sized?.every;
@@ -347,9 +375,10 @@ export function readMessage(message: string | Plain, named = false): Reading {
   return out;
 }
 
-/** The target that goes with a company named at `from`, when the message names several: the first one before the next name. */
-export function targetFor(r: Reading, from: number, others: number[]): number | null {
-  if (!others.length) return r.targets[0]?.price ?? null;
+/** The target (or, with `list`, another price) that goes with a company named at `from`, when the message names several: the first
+ *  one before the next name. */
+export function targetFor(r: Reading, from: number, others: number[], list = r.targets): number | null {
+  if (!others.length) return list[0]?.price ?? null;
   const next = Math.min(...others.filter(o => o > from), Infinity);
-  return r.targets.find(x => x.from > from && x.from < next)?.price ?? null;
+  return list.find(x => x.from > from && x.from < next)?.price ?? null;
 }
