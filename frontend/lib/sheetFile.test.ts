@@ -77,3 +77,17 @@ test('what can’t be read says what to do instead, and never asks for a passwor
   assert.match(why(await openFile(new Uint8Array())), /nothing in this file/);
   assert.match(why(openText(' \n ')), /nothing in this file/);
 });
+
+test('a file made to keep the browser busy is read or refused at once', async () => {
+  const sheet = (xml: string) => zip({
+    'xl/workbook.xml': '<workbook><sheets><sheet name="A" r:id="r1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/worksheets/sheet1.xml': xml,
+  });
+  const began = performance.now();
+  await openFile(sheet(`<${'a'.repeat(5_000_000)}`));
+  await openFile(sheet(`<c ${'r="'.repeat(1_000_000)}>`));
+  await openFile(sheet('<'.repeat(5_000_000)));
+  for (const t of ['"a,'.repeat(600_000), `${'1,111'.repeat(4000)}\n`.repeat(80), `${','.repeat(3000)}\n`.repeat(900), `a${' '.repeat(2_000_000)}b`, '1 '.repeat(1_400_000)]) openText(t);
+  assert.ok(performance.now() - began < 20_000, 'took too long'); // it was minutes to hours before the limits
+});

@@ -83,7 +83,8 @@ function delimiter(text: string): string | null {
   return best;
 }
 
-/** Cells with quotes the way CSV has them. A quote that is never closed is just a character. */
+/** Cells with quotes the way CSV has them. A quote that is never closed is just a character. Only a short cell is looked at
+ *  again for what stands before a quote, or a file full of quotes would take minutes. */
 function split(text: string, by: string): string[][] {
   const read = (quotes: boolean): string[][] | null => {
     const rows: string[][] = [];
@@ -94,7 +95,7 @@ function split(text: string, by: string): string[][] {
         if (c !== '"') cell += c;
         else if (text[i + 1] === '"') { cell += c; i++; }
         else open = false;
-      } else if (quotes && c === '"' && (!cell.trim() || /^\s*=$/.test(cell))) { open = true; cell = ''; }
+      } else if (quotes && c === '"' && cell.length < 40 && /^\s*=?$/.test(cell)) { open = true; cell = ''; }
       else if (c === by) { row.push(cell); cell = ''; }
       else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
       else cell += c;
@@ -110,7 +111,7 @@ function split(text: string, by: string): string[][] {
 /** "Tata Motors Ltd 40 612.30": a name, then the numbers at the end of the line. */
 function byNumbers(line: string): string[] {
   const words = line.trim().split(/\s+/), numbers: string[] = [];
-  while (words.length > 1 && /^[-(]?₹?\d[\d,]*(\.\d+)?\)?%?$/.test(words[words.length - 1])) numbers.unshift(words.pop()!);
+  while (words.length > 1 && numbers.length < LIMITS.columns && /^[-(]?₹?\d[\d,]*(\.\d+)?\)?%?$/.test(words[words.length - 1])) numbers.unshift(words.pop()!);
   return [words.join(' '), ...numbers];
 }
 
@@ -202,9 +203,10 @@ async function unpack(b: Uint8Array, p: Part, left: { bytes: number }): Promise<
 
 interface Tag { name: string; attrs: string; close: boolean; text: string }
 
-/** Every tag with the text after it. Prefixes are dropped; a document type, which could define texts of its own, is ignored. */
+/** Every tag with the text after it. Prefixes are dropped; a document type, which could define texts of its own, is ignored.
+ *  Names have a longest length: without one, a long tag that never ends would keep the browser busy for hours. */
 function* walk(xml: string): Generator<Tag> {
-  for (const m of xml.matchAll(/<(\/?)(?:[\w.-]+:)?([\w.-]+)([^<>]*)>([^<]*)/g)) yield { name: m[2].toLowerCase(), attrs: m[3], close: !!m[1], text: m[4] };
+  for (const m of xml.matchAll(/<(\/?)(?:[\w.-]{1,60}:)?([\w.-]{1,60})([^<>]*)>([^<]*)/g)) yield { name: m[2].toLowerCase(), attrs: m[3], close: !!m[1], text: m[4] };
 }
 const tags = (xml: string) => [...walk(xml)].filter(t => !t.close);
 const attr = (attrs: string, name: string): string | undefined => {
