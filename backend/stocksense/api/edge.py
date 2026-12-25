@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import ipaddress
 import json
 import re
 
@@ -104,7 +105,7 @@ class UploadLimits:
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or scope["method"] != "POST":
             return await self.app(scope, receive, send)
-        who = (scope.get("client") or ("?",))[0]
+        who = _connection((scope.get("client") or ("?",))[0])
         too_big = f"That file is over {self.max_bytes // (1024 * 1024)} MB. Upload the DRHP or RHP PDF only."
         length = Headers(scope=scope).get("content-length", "")
         if length.isdigit() and int(length) > self.max_bytes:
@@ -148,6 +149,17 @@ class UploadLimits:
             self.uploading.remove(who)
         if refused and not started:
             await _refuse(send, *refused)
+
+
+def _connection(address: str) -> str:
+    """One line, however many addresses it has: over IPv6 each is given a /64."""
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    if ip.version == 4:
+        return address
+    return str(ip.ipv4_mapped or ipaddress.ip_network((int(ip), 64), strict=False))
 
 
 class _Refused(Exception):
