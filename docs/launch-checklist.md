@@ -50,7 +50,8 @@ Cost: none. These write to Supabase, so they wait for the owner.
 - [ ] P/E, returns, debt and promoter holding from filings; nothing from Screener.in.
 - [ ] Drop the 1-day chart and SENSEX's chart (Yahoo), or find a licensed source.
 - [ ] IPO page from SEBI's filings only. NSE's own site is asked for the open and upcoming list today, which its terms may not allow
-      and which often refuses cloud servers; the page then says it couldn't load.
+      and which often refuses cloud servers; the page then says it couldn't load. What happened to past IPOs (`ipo_record.json`) and the closes
+      beside recent ones are worked out from NSE's own files, so they need the same permission as other prices.
 
 ## 3. Close what is open
 
