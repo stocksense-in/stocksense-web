@@ -1,9 +1,10 @@
 // node --test lib/ipo.test.ts
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import type { Ipo, Listing, PipelineIssue } from './api.ts';
-import { companyKey, findEntry, foundIn, fullName, ipoEntries, issueFor, timesText, whenText } from './ipo.ts';
+import { answers, chanceText, companyKey, findEntry, foundIn, fullName, ipoEntries, issueFor, lotShares, QUESTIONS, timesText, timetable, whenText } from './ipo.ts';
 
 const flag = { id: 'f', title: 'Depends on a few customers', severity: 'medium', summary: '', track_record: null };
 const issue = (company: string, more: Partial<PipelineIssue> = {}): PipelineIssue =>
@@ -108,4 +109,49 @@ test('dates and bids in words', () => {
   assert.equal(whenText(open, '2026-12-24'), 'Closed 23 Dec');
   assert.equal(whenText(coming, TODAY), 'Opens 28 Dec');
   assert.deepEqual([15.045, 3.24, 1, 0.217, 0].map(timesText), ['15 times', '3.2 times', '1 time', '0.22 times', '0 times']);
+});
+
+test('a lot holds what ₹10,000 to ₹15,000 buys, and never less than a share', () => {
+  assert.deepEqual(lotShares(106), [95, 141]);
+  assert.deepEqual(lotShares(14_000), [1, 1]);
+  assert.equal(lotShares(16_000), null);
+  assert.equal(lotShares(8_000), null); // two shares are over the range and one is under it
+  assert.equal(lotShares(null), null);
+});
+
+test('the days after closing skip weekends and exchange holidays', () => {
+  const none = () => false;
+  assert.deepEqual(timetable('2026-12-30', none), { allotted: '2026-12-31', freed: '2027-01-01', trades: '2027-01-04' });
+  assert.deepEqual(timetable('2026-12-23', d => d === '2026-12-25'), { allotted: '2026-12-24', freed: '2026-12-28', trades: '2026-12-29' });
+});
+
+test('the chance is a floor, and nothing is said without bids', () => {
+  assert.equal(chanceText(null), null);
+  assert.equal(chanceText(0), null);
+  assert.match(chanceText(0.4)!, /would get what they asked for/);
+  assert.match(chanceText(1.2)!, /aren’t enough shares/);
+  assert.match(chanceText(9.4)!, /about 1 in 9 .* better than that/);
+});
+
+test('the five questions cover every check once', () => {
+  const rules = [...readFileSync(new URL('../../backend/stocksense/rhp.py', import.meta.url), 'utf8').matchAll(/Rule\("([a-z-]+)"/g)].map(m => m[1]);
+  assert.ok(rules.length >= 10, 'the rules were found in the backend');
+  assert.deepEqual(QUESTIONS.flatMap(q => q.rules).sort(), rules.sort());
+});
+
+test('findings land under their question, and silence is never called clear', () => {
+  const pledge = { ...flag, id: 'promoter-pledge', severity: 'high' as const };
+  const read = issue('A Limited', { flags: [pledge], minor: [{ id: 'litigation', summary: 'Two cases.' }], clear_ids: ['auditor-remarks', 'related-party', 'offer-for-sale', 'general-corporate-purposes', 'losses'] });
+  const by = (list: ReturnType<typeof answers>) => Object.fromEntries(list.map(a => [a.question.id, a]));
+  const a = by(answers(read, null));
+  assert.deepEqual([a.debt.flags, a.debt.clear], [[pledge], false]);
+  assert.deepEqual([a.law.minor, a.law.clear], [['Two cases.'], false]);
+  assert.equal(a.accounts.clear, true);
+  assert.equal(a.profit.clear, false); // only one of its four checks is known to be clear
+  assert.equal(a.money.clear, true);
+  const owners = by(answers(read, 'owners')); // NSE knows that owners are selling
+  assert.equal(owners.money.clear, false);
+  assert.match(owners.money.seller!, /The company gets none/);
+  assert.ok(answers(issue('A Limited', { pages: 0, clear_ids: ['auditor-remarks', 'related-party'] }), null).every(x => !x.clear && !x.flags.length));
+  assert.ok(answers(issue('Older Limited', { flags: [] }), 'unheard-of').every(x => !x.clear && x.seller === null));
 });
