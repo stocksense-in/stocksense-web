@@ -725,6 +725,28 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Evidence:** `ml/reports/bad-case-2026-12.md`, from `python -m stocksense bad-case`.
 - **Undo:** `BAD_POINTS` in `frontend/lib/goals.ts` (all 2s is the old rule), `goals/Spending.tsx` and `goals/BadChanged.tsx`. `toldBad` in saved goals does no harm.
 
+### 64. The first course is also in Hindi, at addresses of its own, and stays out of public builds until somebody who speaks it has read it
+- **Why:** most people in India who have never invested read Hindi more easily than English, and the lessons are the heart of the site.
+- **Chosen:**
+  - **The words:** the nine lessons of "Your first trade", their questions and reasons, and every line around them. Spoken Hindi in Devanagari. What an app shows (SIP, demat account, NAV, limit order) stays in English letters, with a short
+    explanation the first time. `docs/hindi-glossary.md` fixes one word for each thing, and a test reads its "don't write" column.
+  - **Addresses:** `/course/hi` and `/course/hi/buying`. A Hindi lesson can then be shared and found by itself, and a search engine wants a page per language. Under `/course`, whatever covers the course covers them too. They name each other (hreflang) once public.
+  - **The choice** is two links, English and हिन्दी, over the list and over each lesson. It is remembered in the browser, and links from the rest of the site then go on to the Hindi page. Someone who first arrives at a Hindi address is taken to have chosen Hindi.
+    A choice already made isn't changed by opening a link in the other language. It says that only these lessons are in Hindi.
+  - **Progress is one:** it was always kept by lesson, so nothing saved had to change.
+  - **Loaded only when wanted:** the server hands a page the words of its one lesson. No script in the browser holds the Hindi, and a test keeps it so.
+  - **The typeface** is the one each device has for Devanagari (Noto on Android, Kohinoor on Apple, Nirmala on Windows), beside ours for Latin letters and figures. Slightly larger, with more room between lines. Nothing more to download.
+- **It is a draft.** No native speaker has read it. `NEXT_PUBLIC_HINDI=checked` publishes it; without that a public build answers "not found", offers no choice and holds none of the text. In development it shows, marked as a draft. `docs/hindi-review.md` has both languages
+  side by side for whoever checks it.
+- **Tests hold it to the English:** the same parts, the same number of answers, the same right one, and the same figures in every paragraph, whether written "6" or "six". Each lesson keeps a hash of the English it was made from, so a change in English fails a test that says which
+  Hindi to read again. A build with the switch on stops for the same reasons.
+- **Other options:** a query (`?lang=hi`), which search engines fold into one page; the whole site in Hindi, which is far more text than one person can check; a machine translation in the browser, which nobody could correct; downloading Anek Devanagari, the sister of our typeface, which looks
+  better beside it and costs a phone on a slow line another file; a "beta" label in public, when a wrong sentence about money or tax does harm with a label too.
+- **Limits:** the tests can't tell whether a sentence means the same, or sounds right. The pages that "Try it" opens are in English. The picture of a shared Hindi lesson is the English one, because the image maker can't join Devanagari letters. In the classic look a Hindi address shows the English
+  lesson. With Hindi chosen, an English address opened from outside shows English for a moment first.
+- **To revisit:** the second course, once the first has been read and used.
+- **Undo:** leave the switch out. To remove it: `app/course/hi`, `lib/courseHindi.ts`, and `LanguageChoice` in the list and the lesson. `stocksense.course.lang` in a browser does no harm.
+
 ### 63. One path with one next step, and a phone shows less at first
 - **The problem:** each new page was good alone, but a student with ₹5,000 went past 377 choices and 77 phone screens from the landing page to the last step (now 226 and 55), met two "Start lesson 1" buttons, and was sent back to the start after the last lesson. Four walks were counted by a script before and after: `docs/ui/beginner-path.md`.
 - **Chosen:**

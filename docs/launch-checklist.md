@@ -151,6 +151,9 @@ Free. This is what makes a busy day cheap: the API already tells it how long eac
       `NEXT_PUBLIC_LEGAL=approved` for production and build again. The build stops while a gap is left. Without the setting the three
       addresses say "not found". To read the drafts: `npm run dev`, then `/terms`, `/privacy`, `/disclaimer`.
       Check: all three open, are linked in the footer and are in `/sitemap.xml`.
+- [ ] The Hindi lessons, when somebody who grew up with Hindi has read them: they work through `docs/hindi-review.md` and correct `frontend/lib/courseHindi.ts`. Then set `NEXT_PUBLIC_HINDI=checked` for production and build
+      again. The build stops if a lesson no longer matches its English. Without the setting `/course/hi` says "not found" and the lessons offer no choice of language, so this can wait until after launch.
+      Check: `/course/buying` offers हिन्दी, `/course/hi/buying` opens, and `/sitemap.xml` lists ten addresses under `/course/hi`.
 - [ ] Fill in the two marked gaps on `/about`: how StockSense makes money, and who runs it (`MONEY` and `WHO` in
       `frontend/components/next/pages/AboutPage.tsx`). The page is public, and visitors see the marks until then.
 - [ ] Once the hosts are chosen, read the privacy draft again: which logs they keep and for how long, and which cookies they set.

@@ -7,6 +7,7 @@ import { lessonHref } from '@/lib/addresses';
 import { COURSES, courseOf, lessonById, numberOf, type Lesson } from '@/lib/course';
 import { PATHS } from '@/lib/nav';
 import { ownMeta, trail } from '@/lib/seo';
+import { languages } from '../languages';
 
 export const generateStaticParams = () => COURSES.flatMap(c => c.lessons).map(l => ({ lesson: l.id }));
 
@@ -18,7 +19,8 @@ async function named(params: Props['params']): Promise<Lesson> {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const l = await named(params);
-  return ownMeta({ path: lessonHref(l.id), title: l.title, description: `${l.takeaway} Lesson ${numberOf(l)} of “${courseOf(l).title}”, a free course: ${l.minutes} minutes and three questions.` });
+  const meta = ownMeta({ path: lessonHref(l.id), title: l.title, description: `${l.takeaway} Lesson ${numberOf(l)} of “${courseOf(l).title}”, a free course: ${l.minutes} minutes and three questions.` });
+  return { ...meta, alternates: { ...meta.alternates, ...languages(l) } };
 }
 
 export default async function LessonRoute({ params }: Props) {

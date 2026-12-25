@@ -112,6 +112,17 @@ numbered within their course, and `/course/<id>` works for both. The classic pag
 **What to try** (decision 50). `tryOf()` gives the new look's own line and page where the classic one names a page by its old name or asks for a trade. No lesson needs a trade to be tried: sizing and taxes are read off an
 order that needn't be placed. "Reading a company" ends with two sentences to finish, *I'm buying this because…* and *I'd change my mind if…*, and "Common mistakes" ends with judging a choice by how it turned out.
 
+## In Hindi (added 25 December 2026, decision 64)
+
+The first course is also at `/course/hi` and `/course/hi/<id>`, a draft that public builds leave out until `NEXT_PUBLIC_HINDI=checked`.
+
+- **One set of components.** They say English by themselves. `useCourseText()` (`course/language.tsx`) gives them the page's language: `t('In short')` for a line, `title(l)` and `text(l)` for a lesson, `href(l)` for its address. **A new line in a
+  component is written `t('…')` and gets its Hindi in `WORDS`** (`lib/courseHindi.ts`); a test fails until it has. A line without `t` stays English on the Hindi page. A line meant only for the second course needs none.
+- **The choice** (`LanguageChoice`) sits under the title of the list and at the top of a lesson. It isn't shown for the second course, which is only in English; the Hindi list (`HindiList`) says so and leads there.
+- `lang="hi"` is on the page's content, `lang="en"` on what stays English inside it. The header and tabs around it are English.
+- Type is one step larger, line height 1.7 to 1.8, and headings have no negative letter spacing, which would break the line that joins Devanagari letters.
+- **After changing a lesson's English,** `npm test` names the Hindi to read again. After changing any Hindi: `npm run hindi-review`.
+
 ## Accessibility
 
 - Each question is a `fieldset` with radio inputs, not pressed buttons. Results are words ("Right", "Not quite") with an icon.
