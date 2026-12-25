@@ -5,6 +5,7 @@
   .ip-gap { margin-top: var(--nx-4); }
   .ip-sum { font-size: var(--nx-t-md); font-weight: 600; color: var(--nx-ink); }
   .ip-two { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; white-space: normal; }
+  td .ip-two { -webkit-line-clamp: 3; } /* a tablet's column is narrow, and “Hotel Polo Towers Limited” needs three */
 
   .ip-group + .ip-group, .nx-state + .ip-group, .ip-group + .nx-state { margin-top: var(--nx-6); }
   .ip-group h2 { font-size: var(--nx-t-lg); }
