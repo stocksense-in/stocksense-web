@@ -11,7 +11,7 @@ class InsolvencyCase(BaseModel):
     """Where the company's own insolvency case stands, by what it told the exchange."""
     status: str = Field(description="in_insolvency | in_liquidation | open_case | plan_approved | petition | ended | unclear")
     level: str = Field(description="stop: in insolvency or liquidation; caution: open case or recent rescue plan; note: only worth a line")
-    why: str | None = Field(None, description="For open_case: admitted | stayed | quiet (no recent filing says how it stands)")
+    why: str | None = Field(None, description="For open_case: admitted | stayed | projects (cut down to some of its projects) | quiet (no recent filing says how it stands)")
     since: str | None = Field(None, description="Its first filing about the case")
     date: str = Field(description="When the deciding filing was made")
     quote: str = Field(description="The deciding filing's own words")
@@ -309,6 +309,33 @@ class LearnMetrics(BaseModel):
     market_note: str | None = Field(description="How the sector (or market) is valued today vs its own history")
     stages: dict[str, str] = Field(description="How a company's stage changes the reading")
     metrics: list[MetricGuide]
+
+
+class Spread(BaseModel):
+    companies: int = Field(description="How many companies have the figure")
+    p25: float
+    median: float
+    p75: float
+
+
+class MarketSpread(Spread):
+    p10: float
+    p90: float
+
+
+class SectorSpread(Spread):
+    sector: str
+    label: str
+
+
+class UsualMetric(BaseModel):
+    metric: str
+    period: str | None = Field(description="The day the accounts behind most of the figures run to")
+    read_on: str | None = Field(description="The day the filings were last read")
+    everyone: MarketSpread | None
+    from_filings: int = Field(description="How many of the figures come from the companies' own filings; the rest are Yahoo Finance's")
+    below_zero: int = Field(description="Companies below zero: a loss, or shrinking sales. For P/E, companies without one because of a loss")
+    groups: list[SectorSpread] = Field(description="Kinds of business with at least ten figures, by code: no order of merit")
 
 
 class Available(BaseModel):
@@ -661,6 +688,7 @@ class History(BaseModel):
     points: list[PricePoint]
     dividends: list[ChartDividend] = Field([], description="Days in this period when a dividend of 3% of the price or more was paid, which look like a fall")
     with_dividends_pct: float | None = Field(None, description="The change over the period with those dividends counted, when there are any")
+    starts: str | None = Field(None, description="The chart starts here and not earlier: the price moved further that day than NSE's limit allows, and nothing on record explains it")
 
 
 class SectorEffect(BaseModel):

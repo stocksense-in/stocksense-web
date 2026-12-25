@@ -2,6 +2,7 @@
 import { useMemo } from 'react';
 import type { History } from '@/lib/api';
 import { fmtPct, fmtRupees } from '@/lib/api';
+import { startNote } from '@/lib/chartNotes';
 
 const RANGES: [string, string][] = [['1mo', '1M'], ['6mo', '6M'], ['1y', '1Y'], ['5y', '5Y']];
 
@@ -63,6 +64,7 @@ export function PriceChart({ history, range, onRange }: { history: History | nul
           Price history isn&apos;t available right now.
         </div>
       )}
+      {history?.starts ? <p style={{ fontSize: 11, color: 'var(--cream-mute)', marginTop: 8 }}>{startNote(history.starts)}</p> : null}
     </div>
   );
 }

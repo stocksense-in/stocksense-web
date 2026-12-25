@@ -63,7 +63,7 @@ def test_exit_code_follows_the_report(tmp_path, monkeypatch):
 
 def test_default_steps_cover_every_source(tmp_path):
     names = [(s.name, s.weekly) for s in engine_daily.default_steps(Lake(tmp_path), 10, TODAY)]
-    assert names == [("bhavcopy", False), ("indices", False), ("macro", False), ("gdelt", False), ("fno", False), ("filings", False), ("corporate_actions", False), ("share_actions_export", False), ("share_names_export", False), ("old_symbols_export", False), ("alerts_export", False), ("events_export", False), ("insolvency_export", False), ("extra_watch", False), ("extra_watch_export", False),
+    assert names == [("bhavcopy", False), ("indices", False), ("macro", False), ("gdelt", False), ("fno", False), ("filings", False), ("corporate_actions", False), ("share_actions_export", False), ("share_names_export", False), ("old_symbols_export", False), ("alerts_export", False), ("insolvency_letters", False), ("events_export", False), ("insolvency_export", False), ("extra_watch", False), ("extra_watch_export", False),
                      ("charts_export", False), ("trading_export", False), ("ipo_pipeline", False), ("calendar", False), ("ipo_record", False), ("calendar_export", False), ("mutual_funds", False), ("mf_export", False), ("dividends_export", True), ("india_macro", True), ("event_study", True), ("valuation_context", True),
                      ("sip_history", True), ("crash_replay", True),
                      ("results", True), ("sectors_export", True), ("financials_export", True),

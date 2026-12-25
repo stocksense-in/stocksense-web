@@ -1,3 +1,4 @@
+import { metricHref } from '@/lib/addresses';
 import type { LearnMetric, StockOut } from '@/lib/api';
 import { companyHref } from '@/lib/company';
 import { fixedScaleSentence, METRIC_CONTENT, metricValue, rangeText } from '@/lib/metricContent';
@@ -7,6 +8,7 @@ import { bandOf } from '@/lib/viz';
 import { ButtonLink } from '../../ui/Button';
 import { Chip } from '../../ui/Badge';
 import { Disclosure } from '../../ui/Disclosure';
+import { Link } from '../../ui/Link';
 import { Loading, Skeleton } from '../../ui/State';
 import { RangeRule } from './RangeRule';
 
@@ -72,6 +74,7 @@ export function MetricPanel({ k, metric, label, everyone, lender, loading, busy,
         </div>
       ) : null}
 
+      <p><Link className="nx-text-link" href={metricHref(k)}>{c.name}, with a worked sum and every kind of business</Link></p>
       {scale ? <p className="lm-scale">{scale}</p> : null}
       {note ? <p className="lm-scale">{note}</p> : null}
 

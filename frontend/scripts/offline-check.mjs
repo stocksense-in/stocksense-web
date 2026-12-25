@@ -122,6 +122,12 @@ async function offline() {
   // Used before, so the browser has seen their prices and answers.
   for (const p of ['/dashboard', '/stocks/INFY', '/first-order']) { await visit(tab, p); await tab.settle(); }
   check('with a connection the home page has figures', (await visit(tab, '/dashboard'), await tab.settle(), (await figures(tab)).length > 0));
+  // A finished lesson comes back after two days: finished here, noted by the lesson's page, then moved to long ago.
+  await tab.run(() => { const c = JSON.parse(localStorage.getItem('stocksense.course')) ?? {}; localStorage.setItem('stocksense.course', JSON.stringify({ ...c, done: ['why-invest'], best: { ...c.best, 'why-invest': 3 } })); });
+  await visit(tab, LESSON);
+  check('a lesson’s page notes what is finished', await until(tab, () => !!JSON.parse(localStorage.getItem('stocksense.recall'))?.lessons['why-invest']));
+  await tab.run(() => { const r = JSON.parse(localStorage.getItem('stocksense.recall')); r.lessons['why-invest'].on = '2020-01-01'; localStorage.setItem('stocksense.recall', JSON.stringify(r)); });
+  await sleep(5000); // what a page loads late is kept after four seconds
   await visit(tab, '/course'); await says(tab, 'kept on this device');
   check('the list says the lessons are on the device', (await words(tab)).includes('kept on this device'));
 
@@ -140,6 +146,9 @@ async function offline() {
   check('its quiz can be answered and is marked', quiz === 3 && await says(tab, 'of 3.'));
   await press(tab, 'Lesson'); await sleep(1500);
   check('from lesson to lesson by its links', await readable(tab) && await at(tab) !== OTHER, await at(tab));
+
+  await visit(tab, '/course/recall');
+  check('looking back at a finished lesson asks its question', await until(tab, () => document.querySelectorAll('.rc input[type=radio]').length === 3), await words(tab));
 
   await visit(tab, '/crash');
   check('the crash exercise starts', await says(tab, 'Put your money in') && await press(tab, 'Start with') && await says(tab, 'Hold'), await words(tab));
