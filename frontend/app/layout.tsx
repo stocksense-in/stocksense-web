@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Anek_Latin } from 'next/font/google'
+import localFont from 'next/font/local'
 import './globals.css'
 import './next.css'
 import { DESCRIPTION, pageMeta, route, SITE_NAME, siteUrl } from '@/lib/seo'
@@ -7,8 +8,12 @@ import { bootScript, defaultUi } from '@/lib/uiVersion'
 
 const home = pageMeta('/')
 
-// The new interface's typeface: tabular figures, and the rupee sign (in latin-ext).
-const anek = Anek_Latin({ subsets: ['latin', 'latin-ext'], display: 'swap', variable: '--nx-font-face' })
+// The new interface's typeface, with tabular figures. Letters such as ā are in a second file, fetched when a page has one.
+const anek = Anek_Latin({ subsets: ['latin'], display: 'swap', variable: '--nx-font-face' })
+
+// The rupee sign is in that second file too, and every page has one: 36 kB for one character. This is Anek Latin's own ₹ in a file
+// of 1 kB (`pyftsubset AnekLatin.woff2 --unicodes=U+20B9 --layout-features=*`). SIL Open Font License, © The Anek Project Authors.
+const rupee = localFont({ src: './rupee.woff2', weight: '100 800', display: 'swap', variable: '--nx-font-rupee', adjustFontFallback: false, declarations: [{ prop: 'unicode-range', value: 'U+20B9' }] })
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -27,7 +32,7 @@ export default function RootLayout({
 }) {
   return (
     // The head script sets data-ui and data-theme from this browser's saved choice before anything is painted.
-    <html lang="en" className={anek.variable} data-ui={defaultUi()} data-theme="light" suppressHydrationWarning>
+    <html lang="en" className={`${rupee.variable} ${anek.variable}`} data-ui={defaultUi()} data-theme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootScript(defaultUi()) }} />
       </head>
