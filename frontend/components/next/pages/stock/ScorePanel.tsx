@@ -34,7 +34,6 @@ function Part({ part: p, source }: { part: ScorePart; source?: string | null }) 
       {!missing && better !== null && better !== undefined
         ? <Meter label={`${p.label} among its peers`} value={better} min={0} max={100} low={25} high={75} band="Middle half of peers" ends={['Weakest', 'Strongest']} format={v => `ahead of ${Math.round(v)}%`} /> : null}
       {!missing && p.peers?.text ? <p>{p.peers.text}</p> : null}
-      {source ? <p>{source}</p> : null}
       {p.guardrail ? <p>{p.guardrail}</p> : null}
       <Disclosure summary={<>Healthy range and what to watch<span className="nx-sr"> for {p.label}</span></>}>
         <Facts items={[
@@ -42,6 +41,7 @@ function Part({ part: p, source }: { part: ScorePart; source?: string | null }) 
           ...(p.peers?.typical_range ? [{ label: `Typical in ${p.peers.group}`, value: p.peers.typical_range }] : []),
           { label: 'Points in the score', value: missing && !loss ? '—' : `${fmtNum(p.points, 1)} of ${Math.round(p.weight * 100)}` },
         ]} />
+        {source ? <p>{source}</p> : null}
         {missing && !loss ? <p>There is no figure for this yet, so the score is built from the others.</p> : null}
         {notes.map(n => <p key={n}>{n}</p>)}
         {learn ? <><h4>Why it matters</h4><p>{learn.why}</p><h4>Watch out for</h4><ul>{learn.risks.map(r => <li key={r}>{r}</li>)}</ul></> : null}
