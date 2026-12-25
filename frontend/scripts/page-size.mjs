@@ -3,7 +3,7 @@
 // It counts what the built HTML of each page names: its scripts, styles and fonts, compressed as `next start` does. What a page fetches
 // later (answers from the API, code for sheets and tabs) isn't here; scripts/page-speed.mjs measures that in a browser.
 //
-// Limits are kB, about 6% above what the page weighed when they were set, on 25 December 2026. When one fails, look first for a module the page
+// Limits are kB, set on 25 December 2026 about 6% above what the page weighed then (styles 10%). When one fails, look first for a module the page
 // shouldn't load as it opens: a data file, a long text or another page's rules, brought in for one small function (docs/ui/design-system.md,
 // "Speed"). Raise a limit only for something the page needs at once.
 import { readdirSync, readFileSync } from 'node:fs';
@@ -12,9 +12,40 @@ import { gzipSync } from 'node:zlib';
 
 /** Scripts and styles. */
 const LIMITS = {
+  '/about': [169, 14],
+  '/analysis': [195, 15],
+  '/checkup': [255, 18],
+  '/compare': [200, 17],
+  '/course': [208, 13],
+  '/course/buying': [208, 13],
+  '/crash': [186, 16],
+  '/dashboard': [197, 15],
+  '/disclaimer': [164, 14],
+  '/first-order': [197, 18],
+  '/first-sip': [225, 19],
+  '/funds': [207, 16],
+  '/geopolitics-engine': [175, 13],
+  '/goals': [232, 16],
+  '/how-it-works': [177, 14],
+  '/': [185, 15],
+  '/invest': [201, 15],
+  '/ipo': [184, 14],
+  '/learn': [180, 14],
+  '/login': [165, 13],
+  '/paper-trading': [250, 16],
+  '/premium': [195, 17],
+  '/privacy': [164, 14],
+  '/profile': [176, 14],
+  '/rhp-analyser': [175, 14],
+  '/screener': [191, 15],
+  '/spot-the-trouble': [186, 16],
+  '/terms': [164, 14],
+  '/themes': [178, 15],
+  '/tip-check': [227, 17],
+  '/what-changed': [215, 14],
 };
 /** Every page that isn't named above, such as a new one. */
-const OTHERS = [280, 20];
+const OTHERS = [230, 18];
 const FONTS = 52, HTML = 15;
 
 const dir = process.argv.slice(2).find(a => !a.startsWith('--')) ?? '.next', app = join(dir, 'server/app');
