@@ -58,6 +58,7 @@ Jobs
     concall        a company's latest earnings call: results, guidance and what changed, quoted with pages
     concall-summaries    the latest calls in 3 to 5 sentences, each quoted (needs the local language model)
     concalls-export      every company's latest call, quoted → data/concalls.json  (weekly)
+    business-export  what each company does, where its sales come from, its risks, quoted from filings → data/business.json  (weekly)
     themes-export  companies that work in defence, railways, water…, from their own filings → data/themes.json  (weekly)
     engine-daily   update every lake source for the last N days, check the data, log the run  (daily)
     check-lake     data checks on the index, macro and GDELT datasets
@@ -264,6 +265,7 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("mf-export", help="fund returns, risk and category medians from the NAV history, for the API")
 
     jobs.add_parser("concalls-export", help="every company's latest earnings call, quoted, for the API")
+    jobs.add_parser("business-export", help="what each company does and where its sales come from, quoted from its filings, for the API")
     jobs.add_parser("themes-export", help="companies by theme, each with its own filing as evidence, for the API")
     p = jobs.add_parser("concall-summaries", help="write the latest calls' summaries with the local language model (M3.6)")
     p.add_argument("symbols", nargs="*", help="NSE symbols (default: every company with a call)")
@@ -719,6 +721,16 @@ def main() -> None:
 
         doc = concalls.write(Lake.from_settings())
         print(f"Wrote calls for {len(doc['companies'])} companies to {concalls.OUTPUT}")
+        return
+
+    if args.job == "business-export":
+        from . import business
+        from .lake import Lake
+
+        doc = business.write(Lake.from_settings())
+        found = doc["companies"].values()
+        print(", ".join(f"{sum(k in c for c in found)} with {k}" for k in ("about", "sales", "only", "customers", "exports", "risks")))
+        print(f"Wrote {len(found)} companies to {business.OUTPUT}")
         return
 
     if args.job == "themes-export":

@@ -42,7 +42,7 @@ FILES: dict[str, int | None] = {
     "alerts.json": DAILY, "calendar.json": DAILY, "charts.json": DAILY, "events.json": DAILY,
     "extra_watch.json": DAILY, "insolvency.json": DAILY,
     "ipo_pipeline.json": DAILY, "ipo_record.json": DAILY, "mf.json": DAILY, "share_actions.json": DAILY, "share_names.json": DAILY, "trading.json": DAILY,
-    "concalls.json": WEEKLY, "crash_replay.json": WEEKLY, "dividends.json": WEEKLY, "economy.json": WEEKLY,
+    "business.json": WEEKLY, "concalls.json": WEEKLY, "crash_replay.json": WEEKLY, "dividends.json": WEEKLY, "economy.json": WEEKLY,
     "financials.json": WEEKLY, "geo_analogues.json": WEEKLY, "holders.json": WEEKLY, "promoters.json": WEEKLY,
     "sip_history.json": WEEKLY,
     "themes.json": WEEKLY, "valuation_context.json": WEEKLY,

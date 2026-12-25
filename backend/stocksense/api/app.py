@@ -28,6 +28,7 @@ from .. import insolvency as insolvency_mod
 from .. import holders as own
 from .. import mf as mf_mod
 from .. import published
+from .. import business as business_mod
 from .. import themes as themes_mod
 from .. import trading as trading_mod
 from .. import scan_worker
@@ -61,6 +62,7 @@ DIVIDENDS_PATH = DATA_DIR / "dividends.json"  # written by `python -m stocksense
 SHARE_NAMES_PATH = DATA_DIR / "share_names.json"  # written daily by `python -m stocksense share-names-export`
 SHARE_ACTIONS_PATH = DATA_DIR / "share_actions.json"  # written daily by `python -m stocksense share-actions-export`
 TRADING_PATH = DATA_DIR / "trading.json"  # written daily by `python -m stocksense trading-export`
+BUSINESS_PATH = DATA_DIR / "business.json"  # written weekly by `python -m stocksense business-export`
 CONCALLS_PATH = DATA_DIR / "concalls.json"  # written weekly by `python -m stocksense concalls-export`
 THEMES_PATH = DATA_DIR / "themes.json"  # written weekly by `python -m stocksense themes-export`
 INSOLVENCY_PATH = DATA_DIR / "insolvency.json"  # written daily by `python -m stocksense insolvency-export`
@@ -263,6 +265,11 @@ def load_concalls(path: Path = CONCALLS_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_business(path: Path = BUSINESS_PATH) -> dict | None:
+    """What each company does and where its sales come from, quoted from its filings (backend/data/business.json)."""
+    return _load_json(path)
+
+
 def load_themes(path: Path = THEMES_PATH) -> dict | None:
     """Companies by theme, each with its own filing as evidence (backend/data/themes.json)."""
     return _load_json(path)
@@ -324,6 +331,7 @@ def create_app(
     ipo_pipeline: Callable[[], dict | None] | None = None,
     ipo_record: Callable[[], dict | None] | None = None,
     concalls: Callable[[], dict | None] | None = None,
+    business: Callable[[], dict | None] | None = None,
     mutual_funds: Callable[[], dict | None] | None = None,
     sip_history: Callable[[], dict | None] | None = None,
     crash_replay: Callable[[], dict | None] | None = None,
@@ -384,6 +392,7 @@ def create_app(
     app.state.ipo_pipeline = ipo_pipeline or load_ipo_pipeline
     app.state.ipo_record = ipo_record or load_ipo_record
     app.state.concalls = concalls or load_concalls
+    app.state.business = business or load_business
     app.state.mutual_funds = mutual_funds or load_mf
     app.state.sip_history = sip_history or load_sip_history
     app.state.crash_replay = crash_replay or load_crash_replay
@@ -710,6 +719,18 @@ def create_app(
             raise HTTPException(404, f"No earnings-call transcript for {symbol.upper()} yet")
         return {"symbol": symbol.upper(), "source_note": request.app.state.concalls().get("source", ""), **entry}
 
+    def _business_of(request: Request, symbol: str) -> dict | None:
+        return ((request.app.state.business() or {}).get("companies") or {}).get(symbol.upper())
+
+    @app.get("/stocks/{symbol}/business", response_model=schemas.Business, tags=["stocks"])
+    def stock_business(request: Request, symbol: str):
+        """What the company does, who buys, where its sales come from and what it calls a risk: quotes and figures
+        from its own filings, each with its date and link."""
+        entry = _business_of(request, symbol)
+        if entry is None:
+            raise HTTPException(404, f"Nothing reliable in the filings we read for {symbol.upper()}")
+        return {"symbol": symbol.upper(), "source_note": request.app.state.business().get("source", ""), **business_mod.unpack(entry)}
+
     @app.get("/stocks/{symbol}/events", response_model=schemas.Events, tags=["stocks"])
     def stock_events(request: Request, symbol: str):
         """What the company told the exchange over the past year (results, orders, deals, ratings, management
@@ -888,6 +909,7 @@ def create_app(
                                         dividends=_dividends_of(request, stock.symbol) is not None,
                                         events=_events_of(request, stock.symbol) is not None,
                                         concall=_concall_of(request, stock.symbol) is not None,
+                                        business=_business_of(request, stock.symbol) is not None,
                                         trading=trading_mod.has(request.app.state.trading(), stock.symbol)),
             themes=themes_mod.of_company(request.app.state.themes(), stock.symbol),
         )

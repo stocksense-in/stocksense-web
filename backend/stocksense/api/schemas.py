@@ -294,6 +294,7 @@ class Available(BaseModel):
     dividends: bool = Field(False, description="GET /stocks/{symbol}/dividends has corporate actions for this company")
     events: bool = Field(False, description="GET /stocks/{symbol}/events has announcements or insider trades")
     concall: bool = Field(False, description="GET /stocks/{symbol}/concall has an earnings-call transcript")
+    business: bool = Field(False, description="GET /stocks/{symbol}/business has something its filings say about what it does")
     trading: bool = Field(False, description="GET /stocks/{symbol}/trading has its traded value and past moves")
 
 
@@ -339,6 +340,58 @@ class Concall(BaseModel):
     changes: list[GuidanceChange]
     summary: CallSummary | None = Field(None, description="The call in 3 to 5 sentences, each with its quotes; null when none "
                                                           "was written or too few sentences passed the checks")
+
+
+class FiledSource(BaseModel):
+    source: str = Field(description="Which filing, and the page when there is one")
+    date: str | None = Field(description="When it was filed")
+    link: str | None
+
+
+class FiledQuote(FiledSource):
+    quote: str = Field(description="The filing's own words; … marks where they were cut")
+
+
+class FiledRisk(FiledQuote):
+    topic: str
+
+
+class SalesPart(BaseModel):
+    name: str = Field(description="As the company names it")
+    share: float = Field(description="% of the year's sales")
+
+
+class SalesSplit(FiledSource):
+    by: str = Field(description="business, region or product")
+    group: bool = Field(description="True when the figures cover the company and its subsidiaries")
+    to: str | None = Field(None, description="Last day of the year they cover; null for an annual report's table")
+    parts: list[SalesPart]
+    internal: float | None = Field(description="% of the parts' sales made to each other, counted in every share; null when small")
+
+
+class OneBusiness(FiledSource):
+    name: str
+
+
+class ExportShare(FiledSource):
+    share: float = Field(description="% of turnover")
+
+
+class ReportLink(BaseModel):
+    years: str
+    link: str
+
+
+class Business(BaseModel):
+    symbol: str
+    source_note: str
+    about: FiledQuote | None = Field(None, description="One sentence on what it does; null when none passed the checks")
+    sales: SalesSplit | None = None
+    only: OneBusiness | None = Field(None, description="The one business a company reports, when it doesn't split its sales")
+    exports: ExportShare | None = None
+    customers: FiledQuote | None = None
+    risks: list[FiledRisk] = Field(default_factory=list, description="At most two")
+    report: ReportLink | None = Field(None, description="Its latest annual report, when we have read one")
 
 
 class ThemeRef(BaseModel):
