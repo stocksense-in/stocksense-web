@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { Alert, Economy, EconomySeries, Geopolitics, IndexQuote, NewsEvent, Overview, StockOut } from '@/lib/api';
 import { ALERT_LABEL, api, fmtCrore, fmtNum, timeAgo } from '@/lib/api';
 import { companyHref } from '@/lib/company';
-import { LESSONS } from '@/lib/course';
+import { START_OUTLINE } from '@/lib/courseOutline';
 import { useCourse } from '@/lib/courseStore';
 import { useFirstOrder } from '@/lib/firstOrderStore';
 import { useGoals } from '@/lib/goalsStore';
@@ -105,7 +105,7 @@ function NextStep() {
   const { list } = useWatchlist();
   const [order] = useFirstOrder();
   const all = steps({
-    lessonsDone: progress.done.length, lessonsTotal: LESSONS.length, goals: goals?.goals.length ?? 0,
+    lessonsDone: progress.done.length, lessonsTotal: START_OUTLINE.lessons.length, goals: goals?.goals.length ?? 0,
     profile: profile !== null && amountGiven(profile), paperTrades: tradeCount(portfolio), watched: list.length, rehearsals: order?.tries ?? 0,
   });
   const now = next(all);

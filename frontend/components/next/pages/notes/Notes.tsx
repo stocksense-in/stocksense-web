@@ -5,7 +5,7 @@ import { Link } from '../../ui/Link';
 import { useId, useState, type ReactNode } from 'react';
 import { companyHref, type CompanyTab } from '@/lib/company';
 import { lessonHref } from '@/lib/addresses';
-import { lessonById } from '@/lib/course';
+import { LESSON_NAMES } from '@/lib/lessonNames';
 import { fmtDate } from '@/lib/mf';
 import { pageHref } from '@/lib/nav';
 import {
@@ -36,7 +36,7 @@ export function NoteEditor({ draft, onChange, reading, onRetry, asked = true }: 
 }) {
   const late = useLate();
   const id = useId();
-  const tips = lessonById('tips');
+  const { tips } = LESSON_NAMES;
   const chosen = offered(reading ?? null).filter(r => draft.reasons.includes(r.id));
   const started = draft.reasons.length > 0;
   return (

@@ -4,7 +4,7 @@
 // the first keeps the key and shape it always had, so progress saved before the second course still counts, and a
 // tab still running older code can't drop the second course's progress when it saves.
 import { useSyncExternalStore } from 'react';
-import { COURSES, emptyProgress, parseProgress, record, START, visit, type Course, type CourseId, type Progress } from './course';
+import { emptyProgress, OUTLINES, parseProgress, record, visit, type CourseId, type Outline, type Progress } from './courseOutline';
 
 const KEYS: Record<CourseId, string> = { start: 'stocksense.course', after: 'stocksense.course.after' };
 const EVENT = 'stocksense:course';
@@ -12,7 +12,7 @@ const EVENT = 'stocksense:course';
 // The server render (and the first client render) shows a course not yet started.
 const EMPTY = emptyProgress();
 
-function makeStore(course: Course) {
+function makeStore(course: Outline) {
   const key = KEYS[course.id];
   let lastRaw: string | null | undefined;
   let last: Progress = EMPTY;
@@ -50,7 +50,7 @@ function makeStore(course: Course) {
   };
 }
 
-const STORES = Object.fromEntries(COURSES.map(c => [c.id, makeStore(c)])) as Record<CourseId, ReturnType<typeof makeStore>>;
+const STORES = Object.fromEntries(OUTLINES.map(c => [c.id, makeStore(c)])) as Record<CourseId, ReturnType<typeof makeStore>>;
 
 function subscribe(onChange: () => void) {
   window.addEventListener('storage', onChange);
@@ -62,7 +62,7 @@ function subscribe(onChange: () => void) {
 }
 
 /** Progress through a course (the first unless told otherwise), and ways to open a lesson, record a quiz result and start over. */
-export function useCourse(id: CourseId = START.id) {
+export function useCourse(id: CourseId = 'start') {
   const { snapshot, open, result, reset } = STORES[id];
   const progress = useSyncExternalStore(subscribe, snapshot, () => EMPTY);
   return { progress, open, result, reset };

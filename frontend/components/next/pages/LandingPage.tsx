@@ -3,7 +3,7 @@
 // script has run: everything but the live example is in the server's HTML.
 import Link from 'next/link';
 import { useState } from 'react';
-import { LESSONS, totalMinutes } from '@/lib/course';
+import { START_OUTLINE } from '@/lib/courseOutline';
 import { useCourse } from '@/lib/courseStore';
 import { INFLATION, plan, RATES, type Goal } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
@@ -30,6 +30,7 @@ import { Facts } from '../ui/Stat';
 import { LiveExample } from './landing/LiveExample';
 import './landing.css';
 
+const { lessons: LESSONS, minutes: totalMinutes } = START_OUTLINE;
 const PLACES = DESTINATIONS.filter(d => d.id !== 'home');
 
 /** What this browser has saved, as the next step on the beginner's path; null for someone new. */

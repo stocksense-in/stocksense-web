@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, fmtRupees, type StockOut } from '@/lib/api';
 import { MAX_PRACTICE_QTY, sharesFor } from '@/lib/checklist';
-import { goOn } from '@/lib/course';
+import { goOn } from '@/lib/courseOutline';
 import { useCourse } from '@/lib/courseStore';
 import { holiday, inSession } from '@/lib/market';
 import { LAG_DAYS, longDay } from '@/lib/pricesAsOf';
