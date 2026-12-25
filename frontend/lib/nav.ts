@@ -6,7 +6,7 @@ import type { Page } from './types';
 export const PATHS: Record<Page, string> = {
   dashboard: '/dashboard', analysis: '/analysis', ipo: '/ipo', paper: '/paper-trading', rhp: '/rhp-analyser',
   geo: '/geopolitics-engine', screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals',
-  funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', spot: '/spot-the-trouble', order: '/first-order', changes: '/what-changed', themes: '/themes', tip: '/tip-check',
+  funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', spot: '/spot-the-trouble', order: '/first-order', sip: '/first-sip', changes: '/what-changed', themes: '/themes', tip: '/tip-check',
   how: '/how-it-works', about: '/about',
 };
 
@@ -33,6 +33,7 @@ export const NAV_BLURBS: Record<Page, string> = {
   crash: 'A real market fall, one decision at a time',
   spot: 'Read a real company’s figures before you’re told its name',
   order: 'A broker’s order screen, rehearsed before it’s real',
+  sip: 'A first fund purchase, rehearsed from KYC to selling',
   changes: 'What happened to what you own, practise with or watch',
   themes: 'Defence, water, railways: who really works in them',
   tip: 'Someone told you to buy a share? Look at this first',
@@ -52,8 +53,8 @@ export const DESTINATIONS: Destination[] = [
   { id: 'home', label: 'Home', question: 'What should I do next?', opens: 'dashboard', tabs: [one('Home', 'dashboard')] },
   { id: 'learn', label: 'Learn', question: 'How does this work?', opens: 'course', tabs: [
     one('Course', 'course'),
-    // The next exercise (a first SIP) goes in this list, after the order.
-    { label: 'Exercises', pages: [{ page: 'order', label: 'A first order' }, { page: 'crash', label: 'A crash' }, { page: 'spot', label: 'Spot the trouble' }] },
+    // A new exercise goes in this list. The four names together fit a phone without scrolling.
+    { label: 'Exercises', pages: [{ page: 'sip', label: 'A SIP' }, { page: 'order', label: 'An order' }, { page: 'crash', label: 'A crash' }, { page: 'spot', label: 'A company' }] },
     one('Metrics', 'learn'),
   ] },
   { id: 'plan', label: 'Plan', question: 'What do I do with my money?', opens: 'invest', tabs: [one('My money', 'invest'), one('A goal', 'goals'), one('My profile', 'profile')] },

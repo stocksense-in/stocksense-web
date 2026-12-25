@@ -12,6 +12,8 @@ export interface JourneyFacts {
   watched: number;
   /** Rehearsals of a real order taken to the end (/first-order). Left out by the classic look, which has no such step. */
   rehearsals?: number;
+  /** Someone with a plan buys a fund first, so that is what they rehearse: where, and whether they have. */
+  fund?: { href: string; been: boolean };
   /** The lesson to go on with, so that the step opens it and not the list. */
   lesson?: { n: number; title: string; minutes: number; href: string };
 }
@@ -54,8 +56,12 @@ export function steps(f: JourneyFacts): Step[] {
       why: 'Buy and sell at real prices with real charges before any real rupee is at stake.',
       done: f.paperTrades > 0, progress: f.paperTrades ? `${f.paperTrades} trade${f.paperTrades === 1 ? '' : 's'}` : 'no trades yet',
     },
-    // Where the screen of a real broker comes in: after practice, before looking for companies.
-    ...(f.rehearsals === undefined ? [] : [{
+    // Where the real thing comes in: after practice, before looking for companies. Either rehearsal counts.
+    ...(f.rehearsals === undefined ? [] : f.fund && !f.rehearsals ? [{
+      id: 'order' as const, title: 'Rehearse your first fund purchase', page: 'sip' as const, href: f.fund.href, action: 'Start the rehearsal',
+      why: 'Your plan starts with a fund. Go through what a fund app asks, from KYC to selling, with your own numbers and nothing at stake.',
+      done: f.fund.been, progress: f.fund.been ? 'rehearsed' : 'not yet',
+    }] : [{
       id: 'order' as const, title: 'Rehearse a real order', page: 'order' as const, action: 'See the order screen',
       why: 'A broker’s screen asks more than Practice does. Make the usual mistakes here, where they cost nothing.',
       done: f.rehearsals > 0, progress: f.rehearsals ? `${f.rehearsals} rehearsed` : 'not yet',

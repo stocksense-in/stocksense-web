@@ -16,6 +16,17 @@ RELIANCE\t8\t1290
 SUZLON\t200\t58
 IRCTC\t10\t790`;
 
+/** The rehearsal of a first purchase of a fund, from its first question to the end. */
+const sip = async p => {
+  await p.see('First SIP, KYC'); await p.press('I’ve never done it'); await p.press('Next');
+  await p.see('First SIP, where'); await p.press('The fund house itself'); await p.press('Next');
+  await p.see('First SIP, the name'); await p.tab.run(() => [...document.querySelectorAll('main .fs-ask label')].at(-1).click()); await p.press('Next');
+  await p.see('First SIP, the payment'); await p.tab.run(() => { const l = [...document.querySelectorAll('main .fs-ask label')].find(x => x.innerText.startsWith('Twice')); l?.click(); }); await p.press('Next');
+  await p.see('First SIP, the first month'); await p.tab.run(() => document.querySelector('main .fs-ask label').click()); await p.press('Next');
+  await p.see('First SIP, the years after'); await p.press('Carry on'); await p.press('After 8 months'); await p.press('Have the money there', { quiet: true });
+  await p.press('Next'); await p.see('First SIP, the end');
+};
+
 export const WALKS = [
   { id: 'student', who: 'A student with ₹5,000', async walk(p) {
     await p.go('/'); await p.see('Landing');
@@ -43,10 +54,8 @@ export const WALKS = [
     await p.press('Practise this plan'); await p.see('Practise the plan');
     await p.press('Cancel');
     await p.press('Home', { sel: '.nx-tabbar a' }); await p.see('Home, plan saved');
-    await p.press('See the order screen'); await p.see('First order, set up');
-    await p.press('Open the order screen'); await p.see('First order, the screen');
-    await p.press('Buy '); await p.see('First order, the day');
-    await p.press('Let the '); await p.press('Go to the next'); await p.see('First order, after');
+    await p.press('Start the rehearsal'); await p.see('First SIP, set up');
+    await p.press('Start the rehearsal'); await sip(p);
     await p.go('/dashboard'); await p.see('Home, last step');
   } },
   { id: 'saver', who: 'Salaried, ₹20 lakh for a house in 7 years', async walk(p) {
@@ -57,6 +66,8 @@ export const WALKS = [
     await p.press('Close');
     await p.press('Shares', { sel: 'main .gl-split button, main .gl-split a' }); await p.see('Funds for the shares part');
     await p.press('Close');
+    await p.press('Rehearse your first SIP'); await p.see('First SIP, set up');
+    await p.go('/goals?goal=1');
     await p.press('Follow this goal'); await p.see('Follow'); await p.press('Start following'); await p.see('Goal, followed');
   } },
   { id: 'tip', who: 'Sent a WhatsApp tip', async walk(p) {
@@ -73,5 +84,11 @@ export const WALKS = [
     await p.type('dialog textarea', EIGHT); await p.press('Read what I pasted'); await p.see('Look it over');
     await p.press('Bring in '); await p.see('What I own, eight shares');
     await p.press('Infosys', { sel: 'main button, main a' }); await p.see('One holding');
+  } },
+  { id: 'order', who: 'Later: rehearsing an order for a share', async walk(p) {
+    await p.go('/first-order'); await p.see('First order, set up');
+    await p.press('Open the order screen'); await p.see('First order, the screen');
+    await p.press('Buy '); await p.see('First order, the day');
+    await p.press('Let the '); await p.press('Go to the next'); await p.see('First order, after');
   } },
 ];

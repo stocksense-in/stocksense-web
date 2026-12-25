@@ -44,6 +44,7 @@ No other address changes, and every other query string keeps working (`/funds?�
 | `/crash` | none (new look only) | Live through a crash | Learn › Exercises |
 | `/spot-the-trouble` | none (new look only) | Could you have seen it coming? | Learn › Exercises |
 | `/first-order` | none (new look only) | Your first real order | Learn › Exercises |
+| `/first-sip` | none (new look only) | Your first SIP, rehearsed | Learn › Exercises |
 | `/invest` | Invest an Amount | Money to invest (tab: My money) | Plan |
 | `/goals` | Goals & Mutual Funds | A goal | Plan |
 | `/profile` | Investment Profile | My profile | Plan |
@@ -65,7 +66,7 @@ No other address changes, and every other query string keeps working (`/funds?�
 | `/terms`, `/privacy`, `/disclaimer` | the same text, plainly set | Terms, Privacy, Disclaimer | the footer, once approved (decision 52) |
 | `/login` | Sign in | Sign in | Settings menu, once accounts exist |
 
-Stocks holds four pages, Exercises three (a new exercise goes there) and IPOs two: a `Segmented control` under the tabs switches between them. It is a link to the other
+Stocks holds four pages, Exercises four (a new exercise goes there) and IPOs two: a `Segmented control` under the tabs switches between them. It is a link to the other
 address, not a state change, so back and sharing work.
 
 **Drop:** the PRO tag (nothing is paid), the words Engine, Analyser and Scanner, and the section names Core and Intelligence.
@@ -124,7 +125,7 @@ the plan's mix (`/invest` or `/goals`). *Drop-off risk:* typing in holdings. Sho
 
 `lib/journey.ts` holds the beginner's five steps: learn, make a plan, practise, rehearse a real order, shortlist companies. `usePath()` (`components/next/path/usePath.ts`) reads them from what the
 browser has saved. Home, `/`, the course and the last lesson all ask it, so they name the same next step. A page that ends something should ask it too, and not send people back to a list.
-The rehearsal of a first SIP belongs beside the rehearsal of an order. The classic look keeps its own steps.
+Someone with a plan rehearses buying a fund (`/first-sip`), because that is what the plan starts with; without one it is an order for a share. Either counts. The classic look keeps its own steps.
 
 ## Links between pages
 

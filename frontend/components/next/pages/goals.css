@@ -46,6 +46,7 @@
 
   .gl-else { margin-top: var(--nx-4); }
   .gl-another { display: none; }
+  .gl-follow-do { display: flex; flex-wrap: wrap; gap: var(--nx-3); }
   .gl-follow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--nx-3) var(--nx-5); padding-top: var(--nx-5); border-top: 1px solid var(--nx-line); > div { flex: 1 1 260px; } h3 { font-size: var(--nx-t-md); } p { color: var(--nx-ink-2); } }
 
   /* A goal being followed. */

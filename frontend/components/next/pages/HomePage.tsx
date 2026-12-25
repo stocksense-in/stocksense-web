@@ -107,7 +107,7 @@ function NextStep({ path: { all, now } }: { path: ReturnType<typeof usePath> }) 
           <p className="hp-next-count">{now ? `Your next step, ${doneCount(all)} of ${all.length} done` : `All ${all.length} steps done`}</p>
           <h2 id="next-step">{now ? now.title : 'You’re set up'}</h2>
           <p>{now ? now.why : 'Keep practising, look at your goals once a month, and ask the seven questions about a company before every real purchase. When you’re ready for one, there’s a short list to go through first.'}</p>
-          {now ? <ButtonLink href={stepHref(now)} variant="primary" iconEnd="arrow-right">{now.action}</ButtonLink> : <ButtonLink href={pageHref('order', '#before-real')} iconEnd="arrow-right">Before you use real money</ButtonLink>}
+          {now ? <ButtonLink href={stepHref(now)} variant="primary" iconEnd="arrow-right">{now.action}</ButtonLink> : <ButtonLink href={pageHref(all.find(s => s.id === 'order')?.page ?? 'order', '#before-real')} iconEnd="arrow-right">Before you use real money</ButtonLink>}
         </div>
         <Fold label={`See all ${all.length} steps`} less="Hide the steps">
           <ol className="hp-steps">

@@ -40,7 +40,7 @@ const USED = {
 };
 const seed = Object.fromEntries(Object.entries(USED).map(([k, v]) => [k, JSON.stringify(v)]));
 const VIEWS = [...PAGES, ...STATES].map(url => ({ url, id: url }))
-  .concat(['/dashboard', '/paper-trading', '/checkup', '/goals', '/goals?goal=1', '/what-changed', '/invest', '/premium', '/screener', '/profile', '/first-order', '/spot-the-trouble'].map(url => ({ url, id: `${url} (used)`, seed })))
+  .concat(['/dashboard', '/paper-trading', '/checkup', '/goals', '/goals?goal=1', '/what-changed', '/invest', '/premium', '/screener', '/profile', '/first-order', '/first-sip', '/first-sip?goal=1', '/spot-the-trouble'].map(url => ({ url, id: `${url} (used)`, seed })))
   .filter(v => !args.page || v.url === args.page || v.id === args.page);
 
 const faults = [], add = (view, width, theme, list) => { for (const f of list) faults.push({ page: view.id, width, theme, ...f }); };

@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { addGoal, badMeans, categories, directShare, fundInOrder, INFLATION, KINDS, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, withLess, type Goal, type GoalKind, type Risk } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
+import { useFirstSip } from '@/lib/firstSipStore';
 import { inShort, monthsBetween, setAside, today } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
 import { apportion, horizonFor, type Asset } from '@/lib/invest';
@@ -13,7 +14,7 @@ import { PATHS } from '@/lib/nav';
 import { RULES } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { PageHeader } from '../shell/Shell';
-import { Button } from '../ui/Button';
+import { Button, ButtonLink } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
 import { Disclosure } from '../ui/Disclosure';
@@ -130,7 +131,7 @@ export function GoalsPage() {
         </>
       )}
       <Card className="gl-more">
-        {goals.some(g => g.track) ? <Disclosure summary="How to start: what to do outside StockSense"><DoItSteps mode="monthly"><Link className="nx-text-link" href={PATHS.paper}>Practise buying a fund</Link> with virtual money first.</DoItSteps></Disclosure> : null}
+        {goals.some(g => g.track) ? <Disclosure summary="How to start: what to do outside StockSense"><DoItSteps mode="monthly"><Link className="nx-text-link" href={PATHS.sip}>Rehearse your first SIP</Link>, from KYC to selling, or <Link className="nx-text-link" href={PATHS.paper}>practise buying a fund</Link> with virtual money.</DoItSteps></Disclosure> : null}
         <SipOutcomes />
         <Disclosure summary="How this works">
           <p><strong>Where the numbers come from.</strong> Prices are taken to rise {percent(INFLATION)} a year, shares {percent(RATES.equity)}, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. These are rough long-run figures, not forecasts. A bad stretch takes off what at most 1 in 10 past stretches of the same length and mix fell below since 2007; for goals over nine years away it is a careful guess, because our records are too short to count. The move from shares to bonds as the date nears is counted. SIPs are taken as paid at the start of each month and rounded up to ₹100.</p>
@@ -204,6 +205,7 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
   const [bad, setBad] = useState(g.target <= 0);
   const [sheet, setSheet] = useState<Asset | null>(null);
   const [starting, setStarting] = useState(false);
+  const [sipDone] = useFirstSip();
   const p = plan(g, risk);
   const sip = monthlySip(p.sip);
   const from = startYears(g.years, risk, g.kind), split = mix(from, risk, g.kind);
@@ -219,6 +221,7 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
   const shares = amounts[assets.indexOf('equity')] ?? 0;
   const name = <Input label="Name" value={g.name} maxLength={60} onChange={e => onChange({ name: e.target.value })} />;
 
+  const rehearse = sip > 0 && sipDone !== null && !sipDone.been; // a first SIP is gone through once before it is set up
   return (
     <div className="gl-edit">
       <h2 className={wide ? undefined : 'nx-sr'}>{nameOf(g)}</h2>
@@ -251,9 +254,13 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
       {bad || g.kind !== 'retirement' ? null : <Spending sum={g.target} risk={risk} />}
       {bad ? null : (
         <div className="gl-follow">
-          <div><h3>What to do next</h3><p>Set it up outside StockSense, then follow this goal here to see each month whether you’re on course.</p>
+          <div><h3>What to do next</h3><p>{rehearse ? 'Go through your first SIP once with these numbers, from KYC to selling. Then set it up for real, and follow this goal here.' : 'Set it up outside StockSense, then follow this goal here to see each month whether you’re on course.'}</p>
             <Disclosure summary="How to set it up"><DoItSteps mode={sip > 0 ? 'monthly' : 'once'}><Link className="nx-text-link" href={PATHS.paper}>Practise buying a fund</Link> with virtual money first.</DoItSteps></Disclosure></div>
-          <Button variant="primary" icon="target" aria-haspopup="dialog" onClick={() => setStarting(true)}>Follow this goal</Button>
+          <div className="gl-follow-do">
+            {rehearse ? <ButtonLink variant="primary" href={`${PATHS.sip}?goal=${g.id}`}>Rehearse your first SIP</ButtonLink> : null}
+            <Button variant={rehearse ? undefined : 'primary'} icon="target" aria-haspopup="dialog" onClick={() => setStarting(true)}>Follow this goal</Button>
+          </div>
+          {sip > 0 && !rehearse ? <p className="nx-note">You can <Link className="nx-text-link" href={`${PATHS.sip}?goal=${g.id}`}>rehearse a first SIP</Link> with these numbers again.</p> : null}
         </div>
       )}
       {g.kind === 'other' ? null : name}

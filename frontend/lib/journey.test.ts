@@ -52,3 +52,11 @@ test('the first step opens the lesson to go on with', () => {
   assert.deepEqual([s.action, s.href, s.why], ['Go on with lesson 3', '/course/demat', 'Next: Opening an account, 4 minutes.']);
   assert.equal(steps({ ...blank, rehearsals: 0, lesson: { ...lesson, n: 1 } })[0].action, 'Start lesson 1');
 });
+
+test('someone with a plan rehearses buying a fund; an order rehearsed already counts too', () => {
+  const fund = { href: '/first-sip?goal=1', been: false }, at = (f: object) => steps({ ...blank, rehearsals: 0, ...f })[3];
+  assert.deepEqual([at({ fund }).page, at({ fund }).href, at({ fund }).done], ['sip', '/first-sip?goal=1', false]);
+  assert.equal(at({ fund: { ...fund, been: true } }).done, true);
+  assert.deepEqual([at({ fund, rehearsals: 1 }).page, at({ fund, rehearsals: 1 }).done], ['order', true]);
+  assert.equal(at({}).page, 'order');
+});
