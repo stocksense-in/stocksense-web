@@ -813,9 +813,9 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   - **The API is asked before the scripts have run,** by a small script in the page's head that knows the first questions of five pages. The HTML stays the same for everyone and holds no price.
   - **A page left open in the background** no longer asks Home's and What I own's prices again and again. Practice still does, because its orders fill at the prices it sees.
   - **Limits** on scripts, styles, fonts and HTML for every page, about 6% above today (styles 20%). CI fails with the page, the figure and where to look. It needs no browser or API.
-- **Left as it is:** links on screen are still fetched ahead, 29 to 58 kB a page. It comes last and makes the next page open at once, which is worth more on a slow line than the data. Links with a question in their address, and those in the footer, wait for a press.
+- **Left as it is:** links on screen are still fetched ahead, 31 to 61 kB a page. It comes last and makes the next page open at once, which is worth more on a slow line than the data. Links with a question in their address, and those in the footer, wait for a press.
 - **Other options:** pages drawn by the server without React, which is a rewrite; Turbopack's own splitting of modules (`turbopackModuleFragments`), which broke the build; another typeface or the system's, which changes the look; limits on times, which fail at random on a busy computer.
-- **Limits:** measured in Chrome made slow on a shared computer, not on a real ₹8,000 phone. About 140 kB of each page is React and Next. Practice (235 kB of scripts) and What I own (240 kB) are the heaviest now, and their order sheets and notes could load late too.
+- **Limits:** measured in Chrome made slow on a shared computer, not on a real ₹8,000 phone. About 140 kB of each page is React and Next. Practice (239 kB of scripts) and What I own (244 kB) are the heaviest now, and their order sheets and notes could load late too.
 - **Undo:** remove `aheadScript` from `app/layout.tsx`, and `npm run sizes` from the CI file. The split files can stay.
 
 ### 64. The first course is also in Hindi, at addresses of its own, and stays out of public builds until somebody who speaks it has read it

@@ -57,19 +57,19 @@ const kB = n => Math.round(n / 100) / 10;
 
 const pages = readdirSync(app, { recursive: true, encoding: 'utf8' }).map(f => f.replaceAll('\\', '/'))
   .filter(f => f.endsWith('.html') && !f.startsWith('_') && f !== 'ui-gallery.html').sort();
-const rows = {}, over = [], unknown = new Set(Object.keys(LIMITS));
+const rows = {}, over = [], unknown = new Set(Object.keys(LIMITS)), told = new Set();
 for (const file of pages) {
   // The scripts marked noModule are for browsers from before 2018; the others never fetch them.
   const html = readFileSync(join(app, file), 'utf8').replace(/<script[^>]* noModule[^>]*>/gi, ''), path = `/${file.replace(/\.html$/, '')}`.replace(/^\/index$/, '/');
   const named = end => [...new Set([...html.matchAll(new RegExp(`/_next/static/((?:chunks|media)/[^"\\\\?]+\\.${end})`, 'g'))].map(m => m[1]))];
   const sum = (files, of) => kB(files.reduce((n, f) => n + of(f), 0));
   const got = { scripts: sum(named('js'), zipped), styles: sum(named('css'), zipped), fonts: sum(named('woff2'), raw), html: kB(gzipSync(html).length) };
-  // Every lesson is the same page with other words.
+  // Every lesson is the same page with other words, so all of them are one line when it is too heavy.
   const key = /^\/course\/./.test(path) ? '/course/buying' : path;
   unknown.delete(key);
   const [scripts, styles] = LIMITS[key] ?? OTHERS, most = { scripts, styles, fonts: FONTS, html: HTML };
   if (path === key) rows[path] = Object.fromEntries(Object.entries(got).map(([k, v]) => [k, `${v} of ${most[k]}`]));
-  for (const k of Object.keys(most)) if (got[k] > most[k]) over.push(`${path}: ${k} are ${got[k]} kB, and the limit is ${most[k]}`);
+  for (const k of Object.keys(most)) if (got[k] > most[k] && !told.has(key + k)) { told.add(key + k); over.push(`${path}: ${k} ${k === 'html' ? 'is' : 'are'} ${got[k]} kB, and the limit is ${most[k]}`); }
 }
 if (process.argv.includes('--table') || over.length) console.table(rows);
 if (!pages.length) over.push(`No built pages in ${app}. Run npm run build first`);
