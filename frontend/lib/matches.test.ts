@@ -30,6 +30,8 @@ test('what the money buys, or that one share is too much', () => {
   assert.equal(buysLine(1, 9_000, 10_000).main, '₹10,000 buys 1 share');
   assert.deepEqual(buysLine(0, 12_400, 10_000), { main: 'One share costs ₹12,400', sub: 'More than your ₹10,000' });
   assert.equal(buysLine(0, null, 10_000).main, 'No price today');
+  assert.equal(buysLine(8, 1115, 10_000, '23 Nov').sub, '₹8,920 at the price of 23 Nov');
+  assert.equal(buysLine(0, null, 10_000, '23 Nov').main, 'No price');
 });
 
 test('what would remove a company starts with its nearest limit and always ends with the filings', () => {

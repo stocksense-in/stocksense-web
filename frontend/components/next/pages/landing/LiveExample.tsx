@@ -6,6 +6,8 @@ import { api } from '@/lib/api';
 import { companyHref } from '@/lib/company';
 import { costOfProfit, EXAMPLES, MARKS, marksWords, readExample, ruleTicks, SAMPLE, whereItSits, type Example, type ExampleSymbol } from '@/lib/landing';
 import { position } from '@/lib/viz';
+import { lateNotice } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { ButtonLink } from '../../ui/Button';
 import { Loading, Skeleton } from '../../ui/State';
 import { Segmented } from '../../ui/Tabs';
@@ -14,6 +16,7 @@ import { Segmented } from '../../ui/Tabs';
 const PATIENCE = 6000;
 
 export function LiveExample() {
+  const prices = useLate();
   const [symbol, setSymbol] = useState<ExampleSymbol>(EXAMPLES[0].symbol);
   const [read, setRead] = useState<Partial<Record<ExampleSymbol, Example | null>>>({});
   const [slow, setSlow] = useState(false);
@@ -45,9 +48,10 @@ export function LiveExample() {
       <div className="lp-in">
         <div className="lp-example-head">
           <h2 id="lp-example">See one number explained</h2>
-          {made && !anyLive ? <p className="lp-made">Example figures. Live ones aren’t loading right now.</p>
+          {made && !anyLive ? <p className="lp-made">Example figures. {prices ? 'The real' : 'Live'} ones aren’t loading right now.</p>
             : <Segmented label="Company" value={symbol} onChange={setSymbol} options={EXAMPLES.map(x => ({ id: x.symbol, label: x.short }))} />}
         </div>
+        {prices && !made ? <p className="lp-made lp-late">{lateNotice(prices)}</p> : null}
         {e ? <Reading e={e} made={made} symbol={symbol} /> : (
           <Loading what="an example">
             <div className="lp-wait"><Skeleton w="min(100%, 560px)" h={36} /><Skeleton w="min(80%, 420px)" h={20} /><Skeleton h={148} /></div>

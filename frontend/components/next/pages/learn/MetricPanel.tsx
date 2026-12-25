@@ -1,6 +1,7 @@
 import type { LearnMetric, StockOut } from '@/lib/api';
 import { companyHref } from '@/lib/company';
 import { fixedScaleSentence, METRIC_CONTENT, metricValue, rangeText } from '@/lib/metricContent';
+import { useLate } from '@/lib/pricesAsOfStore';
 import type { MetricKey } from '@/lib/types';
 import { bandOf } from '@/lib/viz';
 import { ButtonLink } from '../../ui/Button';
@@ -27,6 +28,7 @@ export function MetricPanel({ k, metric, label, everyone, lender, loading, busy,
   const group = `${tooFew ? '' : label}companies`;
   const scale = metric && !lender ? fixedScaleSentence(metric.healthy_range, metric.higher_is_better) : null;
   const tries = lender ? [] : companies.filter(s => s[k] != null).slice(0, 3);
+  const late = useLate();
   const stock = tries.find(s => s.symbol === picked);
   const value = stock?.[k];
   const has = typeof p25 === 'number' && typeof p75 === 'number' && typeof median === 'number';
@@ -37,7 +39,7 @@ export function MetricPanel({ k, metric, label, everyone, lender, loading, busy,
       <p className="lm-meaning"><strong>{c.name}.</strong> {c.meaning}</p>
 
       {lender ? <p className="lm-aside">Borrowing is a lender’s business, so this number isn’t compared the usual way.</p>
-        : loading ? <Loading what="today’s range"><Skeleton w={180} h={28} /><Skeleton h={12} /></Loading>
+        : loading ? <Loading what={late ? 'the range' : 'today’s range'}><Skeleton w={180} h={28} /><Skeleton h={12} /></Loading>
         : has && peers?.typical_range ? (
           <div className="lm-range" data-dim={busy || undefined}>
             {tooFew ? <p className="lm-aside">Too few companies to say what’s normal. Showing all companies.</p> : null}
@@ -45,7 +47,7 @@ export function MetricPanel({ k, metric, label, everyone, lender, loading, busy,
             <p className="lm-figures"><strong className="nx-num">{rangeText(peers.typical_range)}</strong> The middle one: {metricValue(k, median)}</p>
             <RangeRule k={k} low={p25} high={p75} mid={median} value={value ?? undefined} name={stock ? shortName(stock) : undefined} />
           </div>
-        ) : <p className="lm-aside">Today’s range didn’t load. What the number means doesn’t change.</p>}
+        ) : <p className="lm-aside">{late ? 'The range' : 'Today’s range'} didn’t load. What the number means doesn’t change.</p>}
 
       {tries.length ? (
         <div className="lm-try">

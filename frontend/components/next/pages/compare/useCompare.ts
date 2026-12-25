@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type CompanyEvents, type Financials, type History, type Holders, type StockDetail } from '@/lib/api';
 import { checklist, type Check } from '@/lib/checklist';
 import { sideOf, type Side } from '@/lib/compare';
+import { onOtherDay } from '@/lib/pricesAsOfStore';
 import { LENDERS, ODD } from '@/lib/profile';
 
 export type Part = 'results' | 'shareholding' | 'filings';
@@ -36,6 +37,7 @@ async function load(symbol: string): Promise<Loaded> {
 // Adding a third company shouldn't fetch the first two again. Prices move, so nothing is kept for long.
 const KEEP_MS = 5 * 60_000;
 const cache = new Map<string, { at: number; got: Promise<Loaded> }>();
+onOtherDay(() => cache.clear());
 export function loadOnce(symbol: string): Promise<Loaded> {
   const had = cache.get(symbol);
   if (had && Date.now() - had.at < KEEP_MS) return had.got;

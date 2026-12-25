@@ -5,6 +5,8 @@ import { useSavingWorks } from '@/lib/browserStorage';
 import { BAND, BOOKS, GAP, inr, MAX_AMOUNT, MIN_AMOUNT, PATH, SCENES, SHOWN, type Game, type Scene } from '@/lib/firstOrder';
 import { FIRST_ORDER, STARTERS } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
+import { longDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { amountGiven } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { useWatchlist } from '@/lib/watchlist';
@@ -25,6 +27,7 @@ const percent = (x: number) => `${+(x * 100).toFixed(2)}%`;
 
 /** A company, an amount, and what the market is like. */
 export function Setup({ onStart }: { onStart: (g: Pick<Game, 'symbol' | 'name' | 'base' | 'amount' | 'scene'>) => void }) {
+  const late = useLate();
   const saving = useSavingWorks();
   const { list } = useWatchlist();
   const { portfolio } = usePaperPortfolio();
@@ -96,7 +99,7 @@ export function Setup({ onStart }: { onStart: (g: Pick<Game, 'symbol' | 'name' |
           </ol>
         </section>
         <Disclosure summary="What’s real and what’s made up">
-          <p><strong>Real:</strong> the company, its last price, the steps its price moves in, and the taxes and charges.</p>
+          <p><strong>Real:</strong> the company, {late?.day ? `its closing price of ${longDay(late.day)}` : 'its last price'}, the steps its price moves in, and the taxes and charges.</p>
           <p><strong>Made up:</strong> everyone else’s orders, and the rest of the day. They follow the same rules every time, whatever the company, and say nothing about how its shares really trade.</p>
           <ul className="fo-rules">
             <li>In a busy share, prices are {percent(BOOKS.busy.gap)} of the last price apart, with about {inr(BOOKS.busy.worth)} of shares at the nearest. In a quiet one they are {percent(BOOKS.quiet.gap)} apart with about {inr(BOOKS.quiet.worth)}. Never less than one step of the price, or one share, and each price further away has a little more.</li>

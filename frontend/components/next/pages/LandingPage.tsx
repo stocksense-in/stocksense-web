@@ -9,6 +9,8 @@ import { DESTINATIONS, pageHref, PATHS } from '@/lib/nav';
 import type { Page } from '@/lib/types';
 import { useUiVersion } from '@/lib/uiStore';
 import { stepHref, usePath } from '../path/usePath';
+import { LAG_DAYS } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { DisplaySettings } from '../shell/Display';
 import { Logo } from '../shell/Header';
 import { SiteLinks } from '../shell/SiteLinks';
@@ -94,6 +96,7 @@ function Top() {
 }
 
 function Ways() {
+  const late = useLate();
   return (
     <section className="lp-in lp-ways" aria-labelledby="lp-ways">
       <h2 id="lp-ways">Learn it, plan it, practise it</h2>
@@ -111,7 +114,7 @@ function Ways() {
         </div>
         <div>
           <h3><Link href={PATHS.paper}>Practise with virtual money</Link></h3>
-          <p>Buy and sell real companies at real prices, with real charges, before you risk a rupee.</p>
+          <p>Buy and sell real companies at real prices{late ? `, ${LAG_DAYS} days old or more,` : ','} with real charges, before you risk a rupee.</p>
         </div>
       </div>
     </section>

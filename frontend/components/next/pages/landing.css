@@ -40,6 +40,7 @@
   .lp-example { background: var(--nx-surface); border-block: 1px solid var(--nx-line); .lp-in { min-height: 498px; padding-block: var(--nx-10); } }
   .lp-example-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--nx-3) var(--nx-6); margin-bottom: var(--nx-6); min-height: 44px; }
   .lp-made { font-weight: 500; color: var(--nx-ink-2); }
+  .lp-late { margin-bottom: var(--nx-6); font-size: var(--nx-t-sm); }
   .lp-wait { display: grid; gap: var(--nx-4); .nx-skel:last-child { margin-top: var(--nx-14); } }
   .lp-reading { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--nx-4) var(--nx-14); align-items: start; }
   .lp-says { max-width: 22em; font-size: var(--nx-t-2xl); font-weight: 500; line-height: 1.25; letter-spacing: -.01em; text-wrap: balance; strong { font-weight: 700; } }

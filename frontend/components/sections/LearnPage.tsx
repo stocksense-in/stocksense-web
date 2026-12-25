@@ -5,10 +5,12 @@ import type { LearnMetrics, SectorOption, StockOut } from '@/lib/api';
 import { api, fmtCrore, stockScoreColor } from '@/lib/api';
 import { METRIC_CONTENT, type MetricExplainer } from '@/lib/metricContent';
 import { companyHref } from '@/lib/company';
+import { useLate } from '@/lib/pricesAsOfStore';
 
 const STAGE_ORDER = ['steady', 'high growth', 'loss-making'];
 
 export function LearnPage() {
+  const late = useLate();
   const router = useRouter();
   const [sectors, setSectors] = useState<SectorOption[]>([]);
   const [sector, setSector] = useState('general');
@@ -60,7 +62,7 @@ export function LearnPage() {
       {data?.market_note && (
         <div className="geo-alert" style={{ marginBottom: 14, padding: '12px 16px' }}>
           <div style={{ fontSize: 11, color: 'var(--cream-dim)', lineHeight: 1.7 }}>
-            <strong style={{ color: 'var(--gold)' }}>Valuation today · </strong>{data.market_note}
+            <strong style={{ color: 'var(--gold)' }}>{late ? 'Valuation' : 'Valuation today'} · </strong>{data.market_note}
           </div>
         </div>
       )}

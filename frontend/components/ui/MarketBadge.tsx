@@ -4,6 +4,8 @@ import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { api } from '@/lib/api';
 import { loadHolidays } from '@/lib/holidays';
 import { marketStatus, parseTime } from '@/lib/market';
+import { lateStatus } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 
 const REFRESH_MS = 5 * 60_000;
 
@@ -17,6 +19,7 @@ function subscribe(onTick: () => void) {
 export function MarketBadge() {
   const now = useSyncExternalStore(subscribe, minute, () => 0);
   const [asOf, setAsOf] = useState<string | null>(null);
+  const late = useLate();
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -32,7 +35,7 @@ export function MarketBadge() {
   }, []);
 
   if (!now) return null;
-  const s = marketStatus(new Date(now * 60_000), asOf);
+  const s = late ? lateStatus(late) : marketStatus(new Date(now * 60_000), asOf);
   return (
     <>
       <div className={`live-badge${s.open ? '' : ' closed'}`} title={s.title}><div className="live-dot" />{s.label}</div>

@@ -561,12 +561,12 @@ export function overlaps(s: HoldingsState, funds: Record<number, FundQuote | nul
 }
 
 /** What taking money out of a holding would cost, in words. `range` is lib/tax.ts taxRange() on its gain, and `kind` how
- *  that file says it is taxed. */
-export function leavingCost(o: { holding: 'stock' | 'fund'; gain: number | null; kind: 'equity' | 'debt' | 'other' | null; range: { long: number; short: number } | null; elss?: boolean }): string | null {
+ *  that file says it is taxed. `day` ("23 Nov") when the price is an older one, shown late on purpose. */
+export function leavingCost(o: { holding: 'stock' | 'fund'; gain: number | null; kind: 'equity' | 'debt' | 'other' | null; range: { long: number; short: number } | null; elss?: boolean; day?: string | null }): string | null {
   if (o.gain == null) return null;
   const parts: string[] = [];
-  if (o.gain <= 0) parts.push('It is worth no more than was paid for it, so there is no gain to tax.');
-  else if (o.range) parts.push(`Tax falls due only on a sale. If all of it were sold today, the gain of ${money(o.gain)} would bring ${o.range.long < 1 ? 'no tax' : `about ${money(o.range.long)} of tax`} if it was held over a year, or ${money(o.range.short)} if not, with no other sales this year.`);
+  if (o.gain <= 0) parts.push(o.day ? `On ${o.day} it was worth no more than was paid for it, so there was no gain to tax.` : 'It is worth no more than was paid for it, so there is no gain to tax.');
+  else if (o.range) parts.push(`Tax falls due only on a sale. If all of it were sold ${o.day ? `at the price of ${o.day}` : 'today'}, the gain of ${money(o.gain)} would bring ${o.range.long < 1 ? 'no tax' : `about ${money(o.range.long)} of tax`} if it was held over a year, or ${money(o.range.short)} if not, with no other sales this year.`);
   else parts.push(o.kind === 'debt' ? `Tax falls due only on a sale. The gain of ${money(o.gain)} would then be taxed at the rate of your income-tax slab, if you bought it since April 2023.` : `Tax falls due only on a sale. How the gain of ${money(o.gain)} is taxed depends on what the fund holds and for how long you held it.`);
   if (o.holding === 'fund') parts.push(o.elss ? 'ELSS units can’t be taken out until three years after each was bought.' : 'Some funds also keep an exit load, up to 3%, from money taken out early. The fund’s own page has its rule.');
   return parts.join(' ');

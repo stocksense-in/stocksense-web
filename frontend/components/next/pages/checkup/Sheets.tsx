@@ -9,6 +9,8 @@ import { type Finding, fundSplit, type Holding, type Row, type StockHolding } fr
 import { companyHref } from '@/lib/company';
 import { fmtDate } from '@/lib/mf';
 import { readNote, type BuyNote, type Reading } from '@/lib/notes';
+import { dated, onDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import type { PlanKind } from '@/lib/regular';
 import { fits, LENDERS, type Profile, reasons, RULES } from '@/lib/profile';
 import { Badge } from '../../ui/Badge';
@@ -72,6 +74,7 @@ export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onRead
   /** For the note on why it was bought. */ reading: Reading | null | undefined; onReadAgain: () => void; onNote: (n: BuyNote | null, said: string) => void;
   /** Puts right which plan of its fund this is; missing when the other plan is in the list too. */ onPlan?: (plan: PlanKind) => void;
 }) {
+  const late = useLate();
   const [asking, setAsking] = useState(false);
   if (asking) {
     return (
@@ -90,13 +93,13 @@ export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onRead
       {isVirtual(h) ? <p><Virtual /> Brought in from Practice.</p> : null}
       <Facts items={[
         ...(h.kind === 'stock'
-          ? [{ label: 'Shares', value: h.qty.toLocaleString('en-IN') }, { label: 'Average price paid', value: fmtRupees(h.avg) }, { label: 'Price now', value: quote?.price != null ? fmtRupees(quote.price) : 'No price yet' }]
+          ? [{ label: 'Shares', value: h.qty.toLocaleString('en-IN') }, { label: 'Average price paid', value: fmtRupees(h.avg) }, { label: h.kind === 'stock' && late ? `Price${onDay(late)}` : 'Price now', value: quote?.price != null ? fmtRupees(quote.price) : 'No price yet' }]
           : h.units != null
             ? [{ label: 'Units', value: h.units.toLocaleString('en-IN') }, { label: `Value of one unit${nav ? `, ${fmtDate(nav.nav_date)}` : ''}`, value: nav ? fmtRupees(nav.nav) : 'No value yet' }]
             : []),
         ...(h.kind === 'fund' ? [{ label: 'Plan', value: regular ? 'Regular, sold with a commission' : 'Direct' }] : []),
         { label: 'Put in', value: rupees(r.invested) },
-        { label: h.kind === 'fund' && !r.fromNav ? 'Worth, as you entered it' : 'Worth now', value: r.value == null ? '–' : rupees(r.value) },
+        { label: h.kind === 'fund' && !r.fromNav ? 'Worth, as you entered it' : h.kind === 'stock' ? dated(late, 'Worth now', d => `Worth on ${d}`, 'Worth') : 'Worth now', value: r.value == null ? '–' : rupees(r.value) },
         { label: 'Gain in total', value: <Gain value={r.gain} pct={r.gainPct} /> },
         { label: 'Share of everything', value: share(r.weight) },
       ]} />

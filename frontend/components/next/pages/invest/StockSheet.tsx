@@ -6,6 +6,8 @@ import { practiceHref } from '@/lib/checklist';
 import { apportion, basket } from '@/lib/invest';
 import { charges } from '@/lib/paper';
 import { lookCloser } from '@/lib/matches';
+import { asShown, dated } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { LENDERS, RULES } from '@/lib/profile';
 import { Dialog } from '../../ui/Dialog';
 import { Disclosure } from '../../ui/Disclosure';
@@ -23,6 +25,7 @@ export function StockSheet({ open, onClose, ...rest }: { open: boolean; onClose:
 const fee = (value: number) => charges('BUY', value).total;
 
 function Body({ amount, mode, risk, years, sectors }: PlanStocks) {
+  const late = useLate(), today = dated(late, 'today', d => `at the prices of ${d}`, 'now');
   const { rhythm, holdings, perStock, matches, leftOut, loading, failed, partial, retry } = usePlanStocks({ amount, mode, risk, years, sectors });
   const buys = matches.map(m => ({ price: m.stock.price ?? 0, shares: m.shares }));
   // Once: everything is bought together. Monthly: one company at a time, each with its own budget.
@@ -40,7 +43,7 @@ function Body({ amount, mode, risk, years, sectors }: PlanStocks) {
       </p>
       {loading ? <SkeletonRows rows={Math.min(5, holdings)} what="companies that pass the checks" />
         : failed ? <ErrorState title="We couldn’t load the companies" onRetry={retry}>Your plan doesn’t depend on them. Check your connection and try again.</ErrorState>
-        : !matches.length ? <EmptyState icon="funnel" title="Nothing passes every check today">Leave this part in the index fund.</EmptyState>
+        : !matches.length ? <EmptyState icon="funnel" title={`Nothing passes every check ${today}`}>Leave this part in the index fund.</EmptyState>
         : (
           <>
             <section>
@@ -54,7 +57,7 @@ function Body({ amount, mode, risk, years, sectors }: PlanStocks) {
                       note={<>
                         Passes with a score of {s.score} of 100{reasons.length ? `. ${reasons.join(', ')}` : ''}.
                         {lookCloser(s, !!s.sector && LENDERS.has(s.sector)).map(t => <strong key={t}> Look closer: {t[0].toLowerCase() + t.slice(1)}.</strong>)}
-                        {removal[0] ? ` It would leave if ${removal[0].rule}.` : ''}{' '}
+                        {removal[0] ? ` It would leave if ${asShown(late, removal[0].rule)}.` : ''}{' '}
                         <Link className="nx-text-link" href={practiceHref(s.symbol, shares[i] > 0 ? shares[i] : null)}>Practise this buy<span className="nx-sr"> of {s.name ?? s.symbol}</span></Link>
                       </>} />
                   ))}
@@ -69,7 +72,7 @@ function Body({ amount, mode, risk, years, sectors }: PlanStocks) {
                 <Facts items={[
                   { label: 'Shares', value: rupees(cost) },
                   { label: 'Tax and exchange charges, with a broker that charges nothing itself', value: rupees(fees) },
-                  { label: matches.length < holdings ? `Left over: only ${matches.length} of ${holdings} companies pass today` : 'Left over, as only whole shares can be bought', value: rupees(left) },
+                  { label: matches.length < holdings ? `Left over: only ${matches.length} of ${holdings} companies pass ${today}` : 'Left over, as only whole shares can be bought', value: rupees(left) },
                   { label: <strong>In all</strong>, value: rupees(cost + fees + left) },
                 ]} />
                 <p className="nx-note">Add what is left over to the index fund.</p>

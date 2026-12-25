@@ -181,8 +181,8 @@ def notable_share(rows: list[dict]) -> dict[str, float]:
     return out
 
 
-def run(lake: Lake | None = None, output: Path = OUTPUT, recent: int = 5) -> dict:
-    lake = lake or Lake.from_settings()
+def build(lake: Lake, recent: int = 5) -> tuple[dict, list[dict], list[dict]]:
+    """The document the API serves, its cells as rows, and every counted occurrence."""
     closes, bench, sources = load_closes(lake)
     inputs = load_inputs(lake)
     results = event_study.run(closes, bench, inputs)
@@ -199,11 +199,6 @@ def run(lake: Lake | None = None, output: Path = OUTPUT, recent: int = 5) -> dic
             for d in r["dates"][-recent:][::-1]
         ]
         del r["dates"]
-    if rows:
-        lake.write_table(pd.DataFrame(rows), "geo_analogues", refresh=False)
-        lake.write_table(pd.DataFrame(dates).assign(base_date=lambda d: pd.to_datetime(d["base_date"]).dt.date),
-                         "geo_event_dates", refresh=False)
-        lake.refresh_catalog()
 
     doc = {
         "generated_at": now,
@@ -223,7 +218,27 @@ def run(lake: Lake | None = None, output: Path = OUTPUT, recent: int = 5) -> dic
         "sector_sources": sources,
         "events": results,
     }
+    return doc, rows, dates
+
+
+def _save(doc: dict, output: Path) -> dict:
     output.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(output, json.dumps(doc, indent=1, ensure_ascii=False))
-    log.info(f"Event study: {len(results)} event types, {len(rows)} sector/horizon rows → {output}")
+    log.info(f"Event study: {len(doc['events'])} event types → {output}")
     return doc
+
+
+def publish(lake: Lake, output: Path) -> dict:
+    """The document alone, leaving the lake's own tables as they are."""
+    return _save(build(lake)[0], output)
+
+
+def run(lake: Lake | None = None, output: Path = OUTPUT, recent: int = 5) -> dict:
+    lake = lake or Lake.from_settings()
+    doc, rows, dates = build(lake, recent)
+    if rows:
+        lake.write_table(pd.DataFrame(rows), "geo_analogues", refresh=False)
+        lake.write_table(pd.DataFrame(dates).assign(base_date=lambda d: pd.to_datetime(d["base_date"]).dt.date),
+                         "geo_event_dates", refresh=False)
+        lake.refresh_catalog()
+    return _save(doc, output)

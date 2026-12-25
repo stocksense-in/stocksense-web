@@ -34,6 +34,17 @@ def test_how_long_each_answer_may_be_kept(path, query, status, expected):
     assert cache_control(path, query, status).startswith(expected)
 
 
+@pytest.mark.parametrize("path, query, expected", [
+    ("/stocks/INFY", "", "public, max-age=30, s-maxage=60"),
+    ("/stocks/INFY/trading", "", "public, max-age=30, s-maxage=60"),
+    ("/stocks/INFY/history", "range=1y", "public, max-age=30, s-maxage=60"),
+    ("/alerts", "symbols=INFY", "private, max-age=30"),
+    ("/health", "", "no-store"),
+])
+def test_with_delayed_prices_no_answer_outlives_the_others(path, query, expected):
+    assert cache_control(path, query, 200, late=True) == expected
+
+
 def test_every_public_route_has_a_rule(client):
     paths = [p.replace("{symbol}", "INFY").replace("{theme_id}", "x").replace("{code}", "1")
              for p, ops in client.app.openapi()["paths"].items() if "get" in ops]
