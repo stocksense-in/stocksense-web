@@ -109,7 +109,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
             <span key={k}>{i ? ', ' : ''}<Link className="cp-link" href={metricHref(k) + fromLessonQuery(lesson.id)}>{METRIC_CONTENT[k].name}</Link></span>
           ))}.</p>
         ) : null}
-        {lesson.id === 'results' ? (
+        {lesson.id === 'results' && !hindi ? (
           <p className="cp-links">Is 9% a good margin? <Link className="cp-link" href={metricHref('margin') + fromLessonQuery(lesson.id)}>See what other companies keep</Link>, by kind of business.</p>
         ) : null}
         {lesson.id === 'tips' ? (
