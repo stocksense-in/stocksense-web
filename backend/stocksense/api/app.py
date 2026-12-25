@@ -427,6 +427,10 @@ def create_app(
     def out(request: Request, s: Stock) -> schemas.StockOut:
         return _stock_out(s, request.app.state.insolvency(), watch_mod.current(request.app.state.extra_watch()))
 
+    def with_known(request: Request, rows: list[dict]) -> list[dict]:
+        """Says which companies have a page here, so that nothing links to one that doesn't."""
+        return [{**r, "known": bool(r.get("symbol")) and market_of(request).stock(r["symbol"]) is not None} for r in rows]
+
     def scored(request: Request, stocks: list[Stock]) -> list[Stock]:
         """The same companies with the scores of those in insolvency withheld, so none ranks or passes on one."""
         cases = request.app.state.insolvency()
@@ -829,7 +833,7 @@ def create_app(
         rows = [a for a in doc.get("alerts") or []
                 if a.get("date") in keep_days and (wanted is None or a.get("symbol") in wanted) and (kind is None or a.get("kind") == kind)]
         rows.sort(key=lambda a: a.get("date") or "", reverse=True)  # newest day first; rule order kept within a day
-        return {"generated_at": doc.get("generated_at"), "days": sorted(keep_days, reverse=True), "alerts": rows[:limit]}
+        return {"generated_at": doc.get("generated_at"), "days": sorted(keep_days, reverse=True), "alerts": with_known(request, rows[:limit])}
 
     @app.get("/calendar", response_model=schemas.Calendar, tags=["stocks"])
     def calendar_events(
@@ -851,7 +855,7 @@ def create_app(
                 and (start is None or e["date"] >= start.isoformat()) and (end is None or e["date"] <= end.isoformat())]
         rows.sort(key=lambda e: e["date"])  # the export's order is kept within a day
         return {"generated_at": doc.get("generated_at"), "start": doc.get("start"), "end": doc.get("end"),
-                "total": len(rows), "events": rows[:limit]}
+                "total": len(rows), "events": with_known(request, rows[:limit])}
 
     @app.get("/stocks/{symbol}/news", response_model=list[schemas.CompanyHeadline], tags=["stocks"])
     def stock_news(request: Request, symbol: str, limit: int = Query(20, ge=1, le=50)):

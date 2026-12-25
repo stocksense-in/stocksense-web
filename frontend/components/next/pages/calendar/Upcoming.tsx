@@ -49,7 +49,7 @@ function Days({ events, today, one }: { events: CalendarEvent[]; today: string; 
                       {e.confirmed ? null : <p className="nx-note">This date is worked out from a filing or the usual timetable, so it may change.</p>}
                       <div className="nx-row cal-actions">
                         <Button size="sm" onClick={() => saveFile(e)}>Add to my calendar</Button>
-                        {!one && e.symbol && !e.kind.startsWith('ipo') ? <Link href={companyHref(e.symbol)}>About the company</Link> : null}
+                        {!one && e.symbol && e.known !== false && !e.kind.startsWith('ipo') ? <Link href={companyHref(e.symbol)}>About the company</Link> : null}
                         {e.source_url ? <a href={e.source_url} target="_blank" rel="noopener noreferrer">Source<span className="nx-sr"> (opens in a new tab)</span></a> : null}
                       </div>
                     </Disclosure>

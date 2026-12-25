@@ -297,14 +297,15 @@ function Deals() {
     <Card>
       <SectionHeader title="Large investors’ trades" sub={`The biggest on ${day(top.date)}, each ₹10 crore or more.`} />
       <List>
-        {top.deals.map((d, i) => (
-          <li key={d.symbol + i}>
-            <Link href={companyHref(d.symbol, 'events')} className="nx-item" title={d.text}>
+        {top.deals.map((d, i) => {
+          const row = (
+            <>
               <div style={{ minWidth: 0 }}><div className="nx-item-name">{d.symbol}</div><div className="nx-item-sub nx-clip">{d.investor}, {d.block ? 'block deal' : 'bulk deal'}</div></div>
               <div className="nx-item-end"><div className="nx-num">{fmtCrore(d.crore)}</div><div><Badge tone={d.bought ? 'gain' : 'loss'} icon={d.bought ? 'arrow-up' : 'arrow-down'}>{d.bought ? 'Bought' : 'Sold'}</Badge></div></div>
-            </Link>
-          </li>
-        ))}
+            </>
+          );
+          return <li key={d.symbol + i}>{d.known ? <Link href={companyHref(d.symbol, 'events')} className="nx-item" title={d.text}>{row}</Link> : <div className="nx-item" title={d.text}>{row}</div>}</li>;
+        })}
       </List>
       <p className="nx-note">A fund building or cutting a stake is worth a look, not a reason on its own.</p>
     </Card>

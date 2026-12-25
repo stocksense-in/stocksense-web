@@ -651,6 +651,7 @@ class Alert(BaseModel):
     kind: str = Field(description="price_move | unusual_volume | results_filed | large_order | promoter_stake | pledge_change")
     value: float | None
     text: str = Field(description="What happened, written for a beginner")
+    known: bool = Field(True, description="Whether we have a page about it. Not yet for a company listed in the last days, and never for an ETF")
 
 
 class Alerts(BaseModel):
@@ -669,6 +670,7 @@ class CalendarEvent(BaseModel):
     last_day: str | None = Field(description="Dividends, splits, bonuses, rights: the last trading day before the ex-date")
     confirmed: bool = Field(description="False when the date is worked out from a filing or a usual timetable, not published")
     source_url: str | None = Field(description="The filing or official page behind it")
+    known: bool = Field(True, description="Whether we have a page about the company; false when there is no symbol")
 
 
 class Calendar(BaseModel):
