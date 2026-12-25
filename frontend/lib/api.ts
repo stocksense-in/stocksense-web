@@ -6,6 +6,7 @@
 import { sharing } from './flights';
 import type { FundCategories, FundDetail, FundList } from './mf';
 import { parseTime } from './market';
+import type { Directory } from './bringIn';
 import type { Watch } from './extraWatch';
 import type { InsolvencyCase } from './insolvency';
 import type { ShareAction } from './paper';
@@ -381,6 +382,8 @@ export interface Dividends {
 }
 
 /** Splits, bonuses and dividends by ex-date, for each company asked for. */
+/** GET /stocks/names: every covered company as [symbol, name], the largest first; earlier symbols; and [symbol, name] on the SME board. */
+export interface ShareNames { names: [string, string][]; was: Record<string, string>; sme: [string, string | null][] }
 export interface ShareActions { as_of: string; since: string; symbols: Record<string, ShareAction[]> }
 
 export interface History {
@@ -602,6 +605,8 @@ export const api = {
   listings: (signal?: AbortSignal) => get<Listing[]>('/ipos/listings', signal),
   ipoRecord: (signal?: AbortSignal) => get<IpoRecord>('/ipos/record', signal),
   pipeline: (signal?: AbortSignal) => get<IpoPipeline>('/ipos/pipeline', signal),
+  /** Every company and fund, the same for everybody: a file is looked up in it here, and never sent. */
+  directory: (signal?: AbortSignal) => get<Directory>('/directory', signal),
   mfCategories: (signal?: AbortSignal) => get<FundCategories>('/mf/categories', signal),
   mfFunds: (q: { category?: string; group?: string; q?: string; tracks?: string; sort?: string; order?: 'asc' | 'desc'; limit?: number; offset?: number; regular?: boolean }, signal?: AbortSignal) =>
     get<FundList>(`/mf/funds${qs(q)}`, signal),
@@ -624,6 +629,7 @@ export const api = {
   alerts: (q: { symbols?: string; kind?: string; days?: number; limit?: number } = {}, signal?: AbortSignal) => get<Alerts>(`/alerts${qs(q)}`, signal),
   calendar: (q: { symbols?: string; kinds?: string; from?: string; to?: string; limit?: number } = {}, signal?: AbortSignal) => get<Calendar>(`/calendar${qs(q)}`, signal),
   companyNews: (s: string, limit = 20, signal?: AbortSignal) => get<CompanyHeadline[]>(`/stocks/${sym(s)}/news?limit=${limit}`, signal),
+  shareNames: (signal?: AbortSignal) => get<ShareNames>('/stocks/names', signal),
   shareActions: (symbols: string[], since: string, signal?: AbortSignal) => get<ShareActions>(`/stocks/actions?symbols=${encodeURIComponent(symbols.join(','))}&since=${since}`, signal),
   history: (s: string, range = '1y', signal?: AbortSignal) => get<History>(`/stocks/${sym(s)}/history?range=${range}`, signal),
 };

@@ -26,14 +26,25 @@ import type { Checks } from './useChecks';
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
-export function FindingBody({ f, onHolding }: { f: Finding; onHolding: (id: number) => void }) {
+export function FindingBody({ f, rows, onHolding }: { f: Finding; rows: Row[]; onHolding: (id: number) => void }) {
+  const about = (f.holdings ?? []).flatMap(id => rows.find(r => r.id === id) ?? []);
   return (
     <div className="nx-stack cu-sheet">
       <p>{f.level === 'ok' ? <Badge icon="check">Within range</Badge> : <Badge tone="alert" icon="alert">{f.level === 'high' ? 'Look at this first' : 'Worth a look'}</Badge>}</p>
       <p>{f.reason}</p>
-      {f.scale ? <Meter label={f.title} value={f.scale.value} min={0} max={f.scale.max} low={f.scale.low} high={f.scale.high} format={pct} band="Comfortable" /> : null}
-      <section><h3>The range, and why</h3><p>{f.range}</p></section>
+      {f.scale ? <Meter label={f.scale.label ?? f.title} value={f.scale.value} min={0} max={f.scale.max} low={f.scale.low} high={f.scale.high} format={pct} band="Comfortable" /> : null}
+      {f.points?.length ? <ul className="cu-points">{f.points.map(p => <li key={p}>{p}</li>)}</ul> : null}
+      <section><h3>Why it matters</h3><p>{f.range}</p></section>
       <section><h3>What people usually do</h3><p>{f.usually}</p></section>
+      {f.costs ? <section><h3>What a change would cost</h3><p>{f.costs}</p></section> : null}
+      {about.length ? (
+        <section>
+          <h3>{f.id === 'stocks' ? 'Which ones' : 'What it is about'}</h3>
+          <ul className="nx-list cu-about">{about.map(r => (
+            <li key={r.id}><button type="button" onClick={() => onHolding(r.id)}><span>{r.label}</span><span className="nx-num">{r.value == null ? '' : `${rupees(r.value)}, ${share(r.weight)}`}</span><Icon name="chevron-right" size={18} /></button></li>
+          ))}</ul>
+        </section>
+      ) : null}
       {f.holding != null ? <Button onClick={() => onHolding(f.holding!)}>See this holding</Button>
         : f.id === 'mix' ? <ButtonLink href="/invest">Plan where new money goes</ButtonLink> : null}
     </div>
@@ -44,12 +55,13 @@ export function AllBody({ checks, onOpen }: { checks: Finding[]; onOpen: (id: st
   return <ul className="nx-list cu-findings">{checks.map(f => <FindingRow key={f.id} f={f} onOpen={onOpen} />)}</ul>;
 }
 
-export function FindingRow({ f, onOpen }: { f: Finding; onOpen: (id: string) => void }) {
+/** `lead`: the most important one also says what people do about it, without opening it. */
+export function FindingRow({ f, onOpen, lead }: { f: Finding; onOpen: (id: string) => void; lead?: boolean }) {
   return (
     <li>
       <button type="button" className="cu-finding" onClick={() => onOpen(f.id)}>
         <LevelMark level={f.level} />
-        <span><strong>{f.title}</strong><small>{f.reason}</small></span>
+        <span><strong>{f.title}</strong><small>{f.reason}</small>{lead ? <small className="cu-lead">{f.usually}</small> : null}</span>
         <Icon name="chevron-right" size={18} />
       </button>
     </li>

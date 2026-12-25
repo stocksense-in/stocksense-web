@@ -3,9 +3,9 @@
 // moves as the date nears. Every figure and sentence comes from lib/goalTrack.ts.
 import { useMemo, useState, type CSSProperties } from 'react';
 import { moveOut, putRight, saleCost } from '@/lib/goalMix';
-import { categories, INFLATION, LOWER_BY, PLANNER, updateGoal, type GoalsState, type Mix, type Risk } from '@/lib/goals';
+import { badMeans, BAD_LONGEST, categories, INFLATION, PLANNER, updateGoal, type GoalsState, type Mix, type Risk } from '@/lib/goals';
 import {
-  addMonths, changedElsewhere, course, daysBetween, EARLY_DAYS, enough, fall, glide, headline, held, lastStep, latest, leads, lookDue, monthsBetween, nextLook, options, path, plannedPut, reasons, RECENT_DAYS,
+  addMonths, changedElsewhere, course, daysBetween, EARLY_DAYS, enough, fall, glide, headline, held, inTodaysMoney, lastStep, latest, leads, lookDue, monthsBetween, nextLook, options, path, plannedPut, reasons, RECENT_DAYS,
   STALE_DAYS, staleFor, sureness, timeLeft, today, verdict, type Glide,
 } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
@@ -24,6 +24,7 @@ import { FundSheet } from '../plan/FundSheet';
 import { ASSET, focusOn, kindName, percent, rupees, SmallParts, SplitList, yearsText, type Part } from '../plan/parts';
 import { AfterFall, LastYear, MovingOut, PuttingRight, type Moving, type SharesNow } from './Care';
 import { about, ChangeSheet, monthOf, nice, range, UpdateSheet, withUpdate, type Change, type Followed } from './FollowSheets';
+import { Spending } from './Spending';
 import { useOwned } from './useOwned';
 import { YearlyLook } from './YearlyLook';
 
@@ -108,8 +109,8 @@ export function Following({ goal: g, risk, spare, state, current, update }: { go
           <p>{c.state === 'past' ? `That was on ${nice(c.on)}, your last update.` : <>On {nice(c.on)} you had {rupees(c.value)}{c.state === 'early' ? ` and had put in ${rupees(c.put)}. In the first ${EARLY_DAYS} days, the day a payment goes in matters more than anything else.` : `. The plan expects ${range(c.low, c.normal)} by then.`}</>}</p>
         ) : over ? null : <p>Add your first update once a payment has gone in: what you’ve put in and what it is worth.{stale !== null ? ` Going by the plan, you’d have put in ${rupees(plannedPut(t, now))} by now.` : ''}</p>}
         {to ? (
-          <p>{t.sip > 0 ? `With ${rupees(t.sip)} a month from here` : 'With nothing more put in'}, it’s heading for <strong className="nx-num gf-to">{range(to.low, to.normal)}</strong> in {monthOf(t.by)}, and will cost about {about(t.cost)}. {verdict(to, t.cost, percent(LOWER_BY), about)}
-            <InfoTip term="Where the range comes from">The higher figure takes returns as planned, the lower one {percent(LOWER_BY)} a year less. It isn’t a promise: a bad stretch in shares can do worse, and a good one better.</InfoTip></p>
+          <p>{t.sip > 0 ? `With ${rupees(t.sip)} a month from here` : 'With nothing more put in'}, it’s heading for <strong className="nx-num gf-to">{range(to.low, to.normal)}</strong> in {monthOf(t.by)}, and will cost about {about(t.cost)}. {verdict(to, t.cost, about)}
+            <InfoTip term="Where the range comes from">The higher figure takes returns as planned. It isn’t a promise, and good years can do better. {badMeans(left / 12)}</InfoTip></p>
         ) : null}
         {why && !look.move && !fell ? <p>{sureness(c!)}</p> : null}
         {due ? (
@@ -124,7 +125,7 @@ export function Following({ goal: g, risk, spare, state, current, update }: { go
       </div>
 
       {fell ? <AfterFall g={g} f={fell} mix={mix} now={now} left={left} later={ways?.later} held={look.move ? null : look.held} about={about} /> : null}
-      {look.move && look.held ? <MovingOut m={look.move} held={look.held} sip={t.sip} now={now} about={about} /> : null}
+      {look.move && look.held ? <MovingOut m={look.move} spent={g.kind === 'retirement'} held={look.held} sip={t.sip} now={now} about={about} /> : null}
       {look.right && look.held ? <PuttingRight r={look.right} held={look.held} equity={mix.now.equity} value={t.updates.at(-1)!.value} sip={t.sip} left={left} cost={look.cost} about={about} /> : null}
       {c ? <LastYear g={g} c={c} about={about} /> : null}
 
@@ -140,6 +141,7 @@ export function Following({ goal: g, risk, spare, state, current, update }: { go
 
       <Chart g={g} now={now} />
       <MixAhead g={g} now={now} m={mix} value={c?.value ?? t.lump} actual={actual} fixing={look.move !== null || look.right !== null} unpriced={t.holds.length > 0 && own.failed} onOpen={setAsset} />
+      {g.kind === 'retirement' ? <Spending sum={Math.round(inTodaysMoney(t.cost, t.by, now, PLANNER) / 1000) * 1000} risk={t.risk} /> : null}
 
       {t.updates.length ? (
         <Disclosure summary={`Your updates (${t.updates.length})`}>
@@ -153,7 +155,7 @@ export function Following({ goal: g, risk, spare, state, current, update }: { go
         </Disclosure>
       ) : null}
       <Disclosure summary="How we work this out">
-        <p>The plan’s range runs from returns {percent(LOWER_BY)} a year below our planning rates up to those rates. Inside it, or within one monthly payment of it, counts as on course. The mix, and so the rate, changes at each step towards bonds. Prices are taken to rise {percent(INFLATION)} a year.</p>
+        <p>At each point the plan’s range runs from a bad stretch of just that length up to our planning rates. A bad stretch is one that at most 1 in 10 past ones of its length fell below, in the same mix. In the first year it has been about 1 in 5, because so short a time can bring anything. Our records begin in 2007, so past {BAD_LONGEST} years it is a careful guess. Inside the range, or within one monthly payment of it, counts as on course, unless payments were missed. The mix, and so the rate, changes at each step towards bonds. Prices are taken to rise {percent(INFLATION)} a year.</p>
         <p>We don’t know on which days money went in between two updates, so we spread it evenly. Tax and fund costs aren’t counted. Everything stays in this browser.</p>
       </Disclosure>
       {!over && !due ? <p className="nx-note">Your next yearly look: {monthOf(nextLook(t))}.{c ? <> <button type="button" className="nx-text-link" onClick={openLook}>Take it now</button></> : null}</p> : null}

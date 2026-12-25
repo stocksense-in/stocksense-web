@@ -33,7 +33,7 @@ from .. import themes as themes_mod
 from .. import trading as trading_mod
 from .. import scan_worker
 from .. import valuation as valuation_mod
-from ..config import DATA_DIR, get_settings
+from ..config import BACKEND_DIR, DATA_DIR, get_settings
 from ..log import get_logger
 from ..market import INDEX_SYMBOLS, DelayedMarket, MarketData, Stock, TTLCache
 from ..scoring import GUIDE, WEIGHTS, healthy_range, score_stock
@@ -59,6 +59,7 @@ ALERTS_PATH = DATA_DIR / "alerts.json"  # written daily by `python -m stocksense
 CALENDAR_PATH = DATA_DIR / "calendar.json"  # written daily by `python -m stocksense calendar-export`
 HOLDERS_PATH = DATA_DIR / "holders.json"  # written by `python -m stocksense holders-export`
 DIVIDENDS_PATH = DATA_DIR / "dividends.json"  # written by `python -m stocksense dividends-export`
+SHARE_NAMES_PATH = DATA_DIR / "share_names.json"  # written daily by `python -m stocksense share-names-export`
 SHARE_ACTIONS_PATH = DATA_DIR / "share_actions.json"  # written daily by `python -m stocksense share-actions-export`
 TRADING_PATH = DATA_DIR / "trading.json"  # written daily by `python -m stocksense trading-export`
 CONCALLS_PATH = DATA_DIR / "concalls.json"  # written weekly by `python -m stocksense concalls-export`
@@ -73,6 +74,8 @@ MF_PATH = DATA_DIR / "mf.json"  # written daily by `python -m stocksense mf-expo
 SIP_HISTORY_PATH = DATA_DIR / "sip_history.json"  # written weekly by `python -m stocksense sip-history`
 IPO_RECORD_PATH = DATA_DIR / "ipo_record.json"  # written daily by `python -m stocksense ipo-record`
 CRASH_REPLAY_PATH = DATA_DIR / "crash_replay.json"  # written weekly by `python -m stocksense crash-replay`
+# NSE's own list with ISINs (symbols.CACHE_FILE). It ships in the image, so it isn't a _PATH: those are published every night.
+NSE_LIST = BACKEND_DIR / "_nse_symbols_cache.json"
 SMALLER_CR = analytics.CAP_BANDS["small"][1]  # ₹ crore
 BENCHMARKS_TTL_SECONDS = 5 * 60  # peer quartiles change only when fundamentals do
 
@@ -206,6 +209,11 @@ def load_share_actions(path: Path = SHARE_ACTIONS_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_share_names(path: Path = SHARE_NAMES_PATH) -> dict | None:
+    """Earlier symbols, and the shares on the SME board (backend/data/share_names.json)."""
+    return _load_json(path)
+
+
 def load_trading(path: Path = TRADING_PATH) -> dict | None:
     """Traded value, past moves, and how often shares rose by how much (backend/data/trading.json)."""
     return _load_json(path)
@@ -282,6 +290,11 @@ def load_delayed(name: str) -> dict | None:
     return doc if late_mod.old_enough(doc) else None
 
 
+def load_isins(path: Path = NSE_LIST) -> dict[str, str]:
+    """{symbol: ISIN} from NSE's list of companies, which ships with the code: it isn't one of the nightly data files."""
+    return {row["symbol"]: row["isin"] for row in _load_json(path) or [] if row.get("isin")}
+
+
 def _file_dates(delayed: bool = False) -> dict[str, str | None]:
     """The day each data file runs to."""
     return {name: published.date_of(_load_json(DATA_DIR / name)) for name in published.FILES
@@ -310,6 +323,7 @@ def create_app(
     holders: Callable[[], dict | None] | None = None,
     dividends: Callable[[], dict | None] | None = None,
     share_actions: Callable[[], dict | None] | None = None,
+    share_names: Callable[[], dict | None] | None = None,
     company_headlines: Callable[[str], list[news.Headline]] | None = None,
     alerts: Callable[[], dict | None] | None = None,
     events: Callable[[], dict | None] | None = None,
@@ -326,6 +340,7 @@ def create_app(
     insolvency: Callable[[], dict | None] | None = None,
     trading: Callable[[], dict | None] | None = None,
     extra_watch: Callable[[], dict | None] | None = None,
+    isins: Callable[[], dict[str, str]] | None = None,
     delayed: bool | None = None,
 ) -> FastAPI:
     """`delayed`: only prices at least 30 days old (stocksense/delayed.py). By default, what STOCKSENSE_DELAYED_PRICES says."""
@@ -386,6 +401,7 @@ def create_app(
     app.state.holders = holders or load_holders
     app.state.dividends = priced("dividends.json", dividends, load_dividends)
     app.state.share_actions = share_actions or load_share_actions
+    app.state.share_names = share_names or load_share_names
     app.state.events = priced("events.json", events, load_events)
     app.state.economy = economy or load_economy
     app.state.ipo_prospectus = ipo_prospectus or load_ipo_prospectus
@@ -399,6 +415,7 @@ def create_app(
     app.state.insolvency = insolvency or load_insolvency
     app.state.trading = priced("trading.json", trading, load_trading)
     app.state.extra_watch = extra_watch or load_extra_watch
+    app.state.isins = isins or load_isins
     app.state.scan_slots = threading.BoundedSemaphore(MAX_CONCURRENT_SCANS)
     app.state.outside = threading.BoundedSemaphore(MAX_OUTSIDE_REQUESTS)
 
@@ -563,6 +580,32 @@ def create_app(
     @app.get("/stocks/search", response_model=list[schemas.StockOut], tags=["stocks"])
     def search(request: Request, q: str = Query(..., min_length=1, max_length=40), limit: int = Query(8, ge=1, le=25)):
         return [out(request, s) for s in analytics.search(market_of(request).stocks(), q, limit)]
+
+    @app.get("/directory", response_model=schemas.Directory, tags=["stocks"])
+    def directory(request: Request):
+        """
+        Every company and fund StockSense covers, by name, symbol or code, and ISIN. A page that reads someone's own file
+        looks things up in this whole list in the browser, so it never has to send what the file holds.
+        """
+        isins = request.app.state.isins()
+        funds = (request.app.state.mutual_funds() or {}).get("funds", [])
+        return {
+            "companies": [{"symbol": s.symbol, "name": s.name, "isin": isins.get(s.symbol)} for s in market_of(request).stocks()],
+            "funds": [{"code": f["code"], "name": f["name"], "isin": f.get("isin"), "regular": bool(f.get("regular")),
+                       "regular_isin": (f.get("regular") or {}).get("isin")} for f in funds],
+        }
+
+    @app.get("/stocks/names", response_model=schemas.ShareNames, tags=["stocks"])
+    def share_names(request: Request):
+        """
+        Every covered company's symbol and name, the largest first, with earlier symbols and the shares on NSE's SME board.
+        The same answer for everybody: "Check a tip" searches it in the browser, so a pasted message is never sent.
+        """
+        doc = request.app.state.share_names() or {"was": {}, "sme": []}
+        stocks = {st.symbol: st for st in market_of(request).stocks()}
+        was = {old: new for old, new in doc["was"].items() if new in stocks}
+        rows = sorted((st for st in stocks.values() if st.symbol not in was), key=lambda st: -(st.market_cap or 0))
+        return {"names": [(st.symbol, st.name) for st in rows], "was": was, "sme": [(s, n) for s, n in doc["sme"] if s not in stocks]}
 
     @app.get("/stocks/actions", response_model=schemas.ShareActions, tags=["stocks"])
     def share_actions_since(request: Request, symbols: str = Query(..., min_length=1, max_length=2000, description="Comma separated"),

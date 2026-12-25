@@ -6,7 +6,10 @@ import { practiceHref } from '@/lib/checklist';
 import { companyHref } from '@/lib/company';
 import { lessonQuery } from '@/lib/course';
 import { pageHref } from '@/lib/nav';
-import { day, inHundred, PERIODS, placesFor, PLACES, stops, TOPICS, type Ending, type Fact, type Period, type Sign, type Target, type Tip } from '@/lib/tipCheck';
+import { dated } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
+import { ALSO, day, FIRST_COUNT, inHundred, PERIODS, placesFor, PLACES, PLACES_CHECKED, stops, TOPICS, type Claim, type Ending, type Fact, type Period, type PlaceId, type Sign, type Target, type Tip } from '@/lib/tipCheck';
+import type { Found, Quote, Reading } from '@/lib/tipMessage';
 import { Badge } from '../../ui/Badge';
 import { ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
@@ -17,20 +20,43 @@ const Out = ({ href, children }: { href: string; children: ReactNode }) => (
   <a href={href} target="_blank" rel="noreferrer" className="nx-text-link">{children}<span className="nx-sr"> (opens in a new tab)</span></a>
 );
 
+/** The message's own words. React shows them as text, so a link or code in them does nothing. */
+const Quotes = ({ list }: { list?: Quote[] }) => (list?.length ? <div className="tp-quotes" translate="no">{list.map(q => <blockquote key={`${q.from}-${q.text}`}>{q.parts[0]}<mark>{q.parts[1]}</mark>{q.parts[2]}</blockquote>)}</div> : null);
+
+const CHECKS: PlaceId[] = ['registered', 'check', 'apps'];
+const REPORTS: PlaceId[] = ['cyber', 'chakshu', 'mi', 'scores'];
+const Places = ({ list }: { list: PlaceId[] }) => <ul>{list.map(p => <li key={p}><Out href={PLACES[p].href}>{PLACES[p].label}</Out><span>{PLACES[p].what}</span></li>)}</ul>;
+
 /** What the message shows by itself. The alert tone is kept for what can cost money whatever the share is. */
-export function Message({ tip, list }: { tip: Tip; list: Sign[] }) {
-  if (!list.length) return null;
-  const loud = stops(tip), places = placesFor(list);
+export function Message({ tip, list, read }: { tip: Tip; list: Sign[]; read: Reading | null }) {
+  const also = read ? (Object.keys(ALSO) as Claim[]).filter(c => tip.claims.includes(c)) : [];
+  if (!list.length && !read) return null;
+  const loud = stops(tip), places = placesFor(list).filter(p => CHECKS.includes(p)), said = (id: string) => read?.found[id as Found];
   return (
     <Card tone={loud ? 'alert' : 'default'} aria-labelledby="tip-message">
-      <SectionHeader id="tip-message" title={loud ? 'Stop at the message first' : 'What the message tells you'} sub={loud ? 'This is true whatever the share turns out to be.' : 'Before you look at the share at all.'} />
-      <ul className="nx-list tp-signs">{list.map(s => <li key={s.id}><h3>{s.title}</h3><p>{s.text}</p></li>)}</ul>
-      {places.length ? (
-        <div className="tp-places">
-          <h3>Where to check or report it</h3>
-          <ul>{places.map(p => <li key={p}><Out href={PLACES[p].href}>{PLACES[p].label}</Out><span>{PLACES[p].what}</span></li>)}</ul>
-        </div>
-      ) : null}
+      <SectionHeader id="tip-message" title={loud ? 'Stop at the message first' : list.length ? 'What the message tells you' : 'We didn’t spot a usual warning sign'}
+        sub={loud ? 'This is true whatever the share turns out to be.' : list.length ? 'Before you look at the share at all.' : 'That doesn’t make it safe. A calm message can be wrong, or be the first of many.'} />
+      {list.length ? <ul className="nx-list tp-signs">{list.map(s => <li key={s.id}><h3>{s.title}</h3><Quotes list={said(s.id)} /><p>{s.text}</p></li>)}</ul> : null}
+      {also.length ? <><h3 className="tp-also">{list.length ? 'It also gives' : 'It gives'}</h3><ul className="nx-list tp-signs">{also.map(c => <li key={c}><h4>{ALSO[c]!.title}</h4><Quotes list={said(c)} /><p>{ALSO[c]!.text}</p></li>)}</ul></> : null}
+      {read ? <p className="nx-note tp-gap">We look for common wordings, in English, Hinglish and Hindi, and we miss many. On {FIRST_COUNT.messages} test messages the rules hadn’t seen before, they found {FIRST_COUNT.found} of {FIRST_COUNT.signs} signs. So read it again yourself, and tick anything we missed in the questions below.</p> : null}
+      {places.length ? <div className="tp-places"><h3>Where to check</h3><Places list={places} /></div> : null}
+    </Card>
+  );
+}
+
+/** Where to report, for a message that asks for something or promises what nobody may promise. */
+export function Report({ list, always }: { list: Sign[]; always: boolean }) {
+  const places = placesFor(list).filter(p => REPORTS.includes(p));
+  if (!places.length && !always) return null;
+  const urgent = places.includes('cyber');
+  return (
+    <Card aria-labelledby="tip-report">
+      <SectionHeader id="tip-report" title="If you suspect a fraud" sub="We can’t tell you whether this is one. These are the official places to report it." />
+      <div className="tp-places tp-report">
+        <p>{urgent ? <><strong>If money has gone, or you shared a password or an OTP, call 1930 now</strong> and tell your bank and your broker. The first hours matter most.</> : 'If money has gone, or you shared a password or an OTP, call 1930 at once and tell your bank and your broker.'} Keep the message, the numbers, the payment receipts and screenshots. You can also report and block the sender inside WhatsApp or Telegram.</p>
+        <Places list={REPORTS} />
+        <p className="nx-note">Addresses opened by us on {day(PLACES_CHECKED)}. Type them in yourself if you are unsure of a link.</p>
+      </div>
     </Card>
   );
 }
@@ -79,22 +105,26 @@ export function Facts({ name, symbol, list, asOf }: { name: string; symbol: stri
   );
 }
 
-export function TargetCard({ t, period, tooNew }: { t: Target; period: Period; tooNew: boolean }) {
-  const time = PERIODS.find(p => p.id === period)!.words, o = t.odds;
+/** `kind`: a target price the tip gave, or a promise such as "double in a month" turned into one. */
+export function TargetCard({ t, period, tooNew, kind = 'target', words, longer, undated }: { t: Target; period: Period; tooNew: boolean; kind?: 'target' | 'promise'; words?: string; longer?: boolean; /** The message gave no time. */ undated?: boolean }) {
+  const time = PERIODS.find(p => p.id === period)!.words, o = t.odds, id = `tip-${kind}`, late = useLate();
   return (
-    <Card aria-labelledby="tip-target">
-      <SectionHeader id="tip-target" title="What the target asks for" />
-      <p className="tp-say">{t.words}</p>
+    <Card aria-labelledby={id}>
+      <SectionHeader id={id} title={kind === 'target' ? 'What the target asks for' : 'The promise beside what shares have done'} />
+      {words ? <p className="tp-say">{words}</p> : null}
+      <p className={words ? 'nx-prose tp-gap' : 'tp-say'}>{t.words}</p>
+      {undated ? <p className="nx-note tp-gap">The message gives no time, so we took {time}. You can change that above.</p> : null}
+      {longer ? <p className="nx-note tp-gap">The message gives it longer than three years, which is the longest we count. So this asks for more than the message does.</p> : null}
       {o ? (
         <>
-          <p className="nx-prose tp-gap">This share is among {o.group} now. For every month since {day(o.since).replace(/^\d+ /, '')} we took the shares in that place at the time. How many of them rose {o.gain}% or more in {time}?</p>
+          <p className="nx-prose tp-gap">This share {dated(late, `is among ${o.group} now`, d => `was among ${o.group} on ${d}`, `was among ${o.group}`)}. For every month since {day(o.since).replace(/^\d+ /, '')} we took the shares in that place at the time. How many of them rose {o.gain}% or more in {time}?</p>
           <StatGrid>
             <Stat label="Were that high at the end" value={inHundred(o.closed)} />
             <Stat label="Got there on some day" value={inHundred(o.touched)} note="and may have fallen back" />
             <Stat label="Ended lower than they started" value={inHundred(o.lower)} />
             <Stat label="Lost half or more" value={inHundred(o.halved)} />
           </StatGrid>
-          <p className="nx-note tp-gap">From {o.cases.toLocaleString('en-IN')} cases, with companies that stopped trading counted at their last price. {t.rise > o.gain + 0.5 ? `Your target is above ${o.gain}%, so it was reached less often than this. ` : ''}These are counts of the past, not chances for this share.</p>
+          <p className="nx-note tp-gap">From {o.cases.toLocaleString('en-IN')} cases, with companies that stopped trading counted at their last price. {t.rise > o.gain + 0.5 ? `${kind === 'target' ? 'Your target' : 'The promise'} is above ${o.gain}%, so it was reached less often than this. ` : ''}These are counts of the past, not chances for this share.</p>
         </>
       ) : t.rise > 0 ? <p className="nx-note tp-gap">{t.rise < 5 ? 'Shares move that much in ordinary weeks, up and down.' : tooNew ? 'It has traded for too short a time to say which shares it is like, so we don’t count how often such a rise happened.' : 'We have no count of how often shares like it rose that much.'}</p> : null}
     </Card>

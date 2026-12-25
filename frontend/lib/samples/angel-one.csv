@@ -1,0 +1,8 @@
+Client ID,T000000
+Client Name,TEST PERSON
+Your Holding Details
+
+Company Name,ISIN,MarketCap,Sector,Total Quantity,Free Quantity,Margin Pledged Quantity,Avg Trading Price,LTP,Invested Value,Market Value,Overall Gain/Loss,LTCG Quantity,LTCG Value,STCG Quantity,STCG Value
+INFOSYS LTD,INE009A01021,Large Cap,IT,25,25,0,1410.2,1083.5,35255,27087.5,-8167.5,25,-8167.5,0,0
+ASIAN PAINTS LTD,INE021A01026,Large Cap,Consumer,6,2,4,2890,2470,17340,14820,-2520,0,0,6,-2520
+Total,,,,31,27,4,,,52595,41907.5,-10687.5,25,-8167.5,6,-2520

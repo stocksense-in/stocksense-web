@@ -9,6 +9,8 @@ COPY requirements-api.txt .
 RUN pip install --no-cache-dir -r requirements-api.txt && useradd --system --uid 10001 app
 
 COPY stocksense ./stocksense
+# NSE's list of companies with their ISINs.
+COPY _nse_symbols_cache.json ./
 # Its own user may write only here: STOCKSENSE_DATA_URL brings newer files.
 COPY --chown=app data ./data
 USER app

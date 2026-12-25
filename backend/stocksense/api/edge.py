@@ -26,7 +26,7 @@ LATE = "public, max-age=30, s-maxage=60"
 RULES: list[tuple[re.Pattern, tuple[int, int]]] = [(re.compile(p), kept) for p, kept in (
     (r"^/(news|geopolitics|ipos|ipos/listings|stocks/[^/]+/news)$", NEWS),
     (r"^/(learn|mf|themes|prospectus|geopolitics/analogues)(/|$)", DAILY),
-    (r"^/(alerts|calendar|economy|ipos/pipeline|ipos/record|sectors|stocks/actions)$", DAILY),
+    (r"^/(alerts|calendar|directory|economy|ipos/pipeline|ipos/record|sectors|stocks/actions|stocks/names)$", DAILY),
     (r"^/stocks/[^/]+/(events|holders|financials|dividends|concall|trading)$", DAILY),
     (r"^/(market/|stocks)", PRICES),
 )]

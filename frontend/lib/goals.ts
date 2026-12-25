@@ -1,6 +1,6 @@
 // Goal-based investing: what a goal will cost, the monthly SIP that reaches it, how to split the
 // money by horizon and risk, and which kinds of fund fit. Pure, tested in lib/goals.test.ts.
-// Planning rates are assumptions, not forecasts; the page shows what happens if returns are lower.
+// Planning rates are assumptions, not forecasts; beside them the pages show what a bad stretch of the past would leave.
 
 export type GoalKind = 'emergency' | 'house' | 'education' | 'car' | 'retirement' | 'wealth' | 'other';
 export type Risk = 'conservative' | 'moderate' | 'aggressive';
@@ -36,7 +36,12 @@ export interface Track {
 }
 export const MAX_UPDATES = 240;
 
-export interface GoalsState { version: 1; goals: Goal[]; nextId: number; monthlyBudget: number | null }
+export interface GoalsState {
+  version: 1; goals: Goal[]; nextId: number; monthlyBudget: number | null;
+  /** They know the bad case comes from past stretches: their goals began with it, or they closed the note about the change.
+   *  Absent in goals saved while it was 2 points a year for everything. */
+  toldBad?: boolean;
+}
 
 export const KINDS: { id: GoalKind; label: string; years: number; target: number }[] = [
   { id: 'emergency', label: 'Emergency fund', years: 1, target: 300_000 },
@@ -50,7 +55,26 @@ export const KINDS: { id: GoalKind; label: string; years: number; target: number
 
 export const INFLATION = 0.06;            // long-run consumer inflation in India, roughly
 export const RATES = { equity: 0.11, debt: 0.07, gold: 0.08 }; // planning rates a year
-export const LOWER_BY = 0.02;             // the "if returns are lower" case
+
+/** The bad case: points a year under the planning rate that at most 1 in 10 past stretches fell below, by the years the money
+ *  is in shares (down, from 1) and the part of it in shares (across). Past the last line it stays as it is there. From
+ *  `python -m stocksense bad-case`; the rule and its limits are in ml/reports/bad-case-2026-12.md. */
+export const BAD_PARTS = [0, 0.2, 0.4, 0.55, 0.7, 0.85, 1];
+export const BAD_POINTS = [
+  [2.5, 4.5, 8.5, 11.5, 15, 18, 22],
+  [2, 2.5, 4.5, 6, 8, 10, 13],
+  [2, 2, 3, 4, 5.5, 7, 8.5],
+  [2, 2, 2.5, 3, 4, 5, 6.5],
+  [2, 2, 2, 2.5, 3.5, 4, 5.5],
+  [2, 2, 2, 2, 3, 3.5, 4.5],
+  [2, 2, 2, 2, 2.5, 3, 4],
+  [2, 2, 2, 2, 2, 2.5, 3.5],
+  [2, 2, 2, 2, 2, 2.5, 3],
+];
+/** The records behind it: whole years since October 2007, and the longest stretch they hold twice without overlap. */
+export const BAD_YEARS = 19, BAD_LONGEST = 9;
+/** The one figure used for everything before that, kept to show people what changed. */
+export const FLAT = 0.02;
 export const MAX_GOALS = 10;
 const RISK_IDS: readonly string[] = ['conservative', 'moderate', 'aggressive'] satisfies Risk[];
 
@@ -81,6 +105,19 @@ export function mixRate(m: Mix, lowerBy = 0): number {
   return m.equity * (RATES.equity - lowerBy) + m.debt * (RATES.debt - lowerBy) + m.gold * (RATES.gold - lowerBy);
 }
 
+/** How far under its planning rate a mix is in the bad case, as a fraction a year, between the lines of BAD_POINTS. */
+export type Off = (years: number, equity: number) => number;
+export const badOff: Off = (years, equity) => {
+  const e = Math.min(1, Math.max(0, equity)), y = Math.min(BAD_POINTS.length, Math.max(1, years)) - 1;
+  const i = Math.max(0, BAD_PARTS.findIndex(p => p >= e) - 1), across = (e - BAD_PARTS[i]) / (BAD_PARTS[i + 1] - BAD_PARTS[i]);
+  const row = (r: number) => BAD_POINTS[r][i] + (BAD_POINTS[r][i + 1] - BAD_POINTS[r][i]) * across;
+  const r = Math.floor(y), down = y - r;
+  return (row(r) + (down > 0 ? (row(r + 1) - row(r)) * down : 0)) / 100;
+};
+
+/** A bad stretch, from one month of a plan to another: all of it unless said. */
+export interface Bad { off: Off; from?: number; to?: number }
+
 /** What `today` rupees will cost in `years`. */
 export function futureCost(today: number, years: number, inflation = INFLATION): number {
   return today * (1 + inflation) ** years;
@@ -88,10 +125,21 @@ export function futureCost(today: number, years: number, inflation = INFLATION):
 
 /** What ₹1 becomes after each month of `months`, as the mix moves from shares to bonds near the date.
  *  Money for a goal seven years away holds shares now and none in its last three years, so it can't
- *  earn today's rate all the way. `mixAt` is the mix with that many years left. */
-export function growthPath(months: number, mixAt: (yearsLeft: number) => Mix, lowerBy = 0): number[] {
+ *  earn today's rate all the way. `mixAt` is the mix with that many years left. With `bad`, the stretch it names goes
+ *  badly, and the path ends there: how badly depends on how long that stretch holds shares, not on the whole plan. */
+export function growthPath(months: number, mixAt: (yearsLeft: number) => Mix, bad?: Bad): number[] {
+  const from = bad?.from ?? 0, to = bad?.to ?? months, end = Math.min(months, Math.ceil(to));
+  const mixes = Array.from({ length: end }, (_, k) => mixAt((months - k) / 12));
+  const held = mixes.reduce((n, m, k) => (m.equity > 0 && k >= Math.floor(from) ? n + 1 : n), 0) / 12;
   const g = [1];
-  for (let k = 0; k < months; k++) g.push(g[k] * (1 + mixRate(mixAt((months - k) / 12), lowerBy)) ** (1 / 12));
+  let was: Mix | null = null, each = 1;
+  for (const [k, m] of mixes.entries()) {
+    if (!was || m.equity !== was.equity || m.gold !== was.gold || m.debt !== was.debt) {
+      each = (1 + mixRate(m, bad?.off(m.equity > 0 ? held : (to - from) / 12, m.equity))) ** (1 / 12);
+      was = m;
+    }
+    g.push(g[k] * each);
+  }
   return g;
 }
 
@@ -120,8 +168,16 @@ export function heldMix(held: Mix, aside: number, years: number, risk: Risk): (y
 }
 
 /** The planner's rules, for modules that follow a plan without repeating them. */
-export const PLANNER = { mix, growthPath, lowerBy: LOWER_BY, inflation: INFLATION };
+export const PLANNER = { mix, growthPath, off: badOff, inflation: INFLATION };
 export type Planner = typeof PLANNER;
+
+/** What the bad case is, in words, for a stretch of so many years. */
+export function badMeans(years: number): string {
+  const less = 'at most 1 in 10 past stretches of this length did worse in the same mix';
+  if (years > BAD_LONGEST) return `For a time this long, our figure for a bad stretch is a careful guess. Our records begin in 2007 and don’t hold two separate stretches of over ${BAD_LONGEST} years, so we take off as much a year as for ${BAD_LONGEST}. The worst can be worse.`;
+  const n = Math.floor(BAD_YEARS / Math.max(1, years));
+  return `Our figure for a bad stretch comes from what happened since 2007: ${less}.${n <= 6 ? ` Those years hold only ${n} separate stretches this long, so it is thin evidence.` : ''} The worst can be worse.`;
+}
 
 export interface Category { name: string; why: string }
 
@@ -157,7 +213,7 @@ export interface Plan {
   cost: number;          // in future rupees
   mix: Mix;              // today's; it moves to bonds as the date nears, and the SIP counts that
   sip: number;
-  sipIfLower: number;    // if every asset returns LOWER_BY less a year
+  sipIfBad: number;      // if it goes as badly as BAD_POINTS says
   invested: number;      // what you put in, SIPs plus what's saved
   directStocks: number;  // fraction of the equity part that could go into direct stocks
 }
@@ -177,22 +233,22 @@ export function inCompanies(amount: number, years: number, risk: Risk, monthly =
   return { rupees: Math.round(equity * share), why: share > 0 ? null : equity === 0 ? 'soon' : from < 5 ? 'time' : risk === 'conservative' ? 'risk' : 'size' };
 }
 
-export function plan(goal: Goal, risk: Risk): Plan {
+export function plan(goal: Goal, risk: Risk, off: Off = badOff): Plan {
   const m = mix(goal.years, risk, goal.kind);
   const cost = futureCost(goal.target, goal.years);
   const months = Math.round(goal.years * 12), mixAt = (left: number) => mix(left, risk, goal.kind);
   const g = growthPath(months, mixAt);
   const sip = sipFor(cost, goal.saved, g);
-  const sipIfLower = sipFor(cost, goal.saved, growthPath(months, mixAt, LOWER_BY));
+  const sipIfBad = sipFor(cost, goal.saved, growthPath(months, mixAt, { off }));
   return {
-    cost, mix: m, sip, sipIfLower,
+    cost, mix: m, sip, sipIfBad,
     invested: goal.saved + sip * months,
     directStocks: directShare(goal.years, risk, goal.saved * m.equity, sip * m.equity),
   };
 }
 
 export function emptyState(): GoalsState {
-  return { version: 1, goals: [], nextId: 1, monthlyBudget: null };
+  return { version: 1, goals: [], nextId: 1, monthlyBudget: null, toldBad: true };
 }
 
 export function addGoal(s: GoalsState, kind: GoalKind): GoalsState {
@@ -236,7 +292,7 @@ export function parse(raw: string | null): GoalsState | null {
     }
     const nextId = Math.max(Number.isInteger(v.nextId) ? v.nextId : 1, ...goals.map(g => g.id + 1));
     const budget = Number.isFinite(v.monthlyBudget) && v.monthlyBudget > 0 ? v.monthlyBudget : null;
-    return { version: 1, goals, nextId, monthlyBudget: budget };
+    return { version: 1, goals, nextId, monthlyBudget: budget, ...(v.toldBad === true && { toldBad: true }) };
   } catch {
     return null;
   }

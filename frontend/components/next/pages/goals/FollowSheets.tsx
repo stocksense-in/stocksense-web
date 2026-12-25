@@ -1,7 +1,7 @@
 'use client';
 // The three forms of a goal being followed: starting, a new line of figures, and changing the plan.
 import { useState, type ReactNode } from 'react';
-import { futureCost, LOWER_BY, PLANNER, updateGoal, type Goal, type GoalsState, type Risk, type Track, type TrackUpdate } from '@/lib/goals';
+import { badMeans, futureCost, PLANNER, updateGoal, type Goal, type GoalsState, type Risk, type Track, type TrackUpdate } from '@/lib/goals';
 import { addMonths, changedElsewhere, claim, held, currentKeys, holdingKey, inTodaysMoney, latest, leads, monthsBetween, ownerOf, plannedPut, replan, start, today, verdict } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
 import { PATHS } from '@/lib/nav';
@@ -12,7 +12,7 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Input, RupeeInput, Switch } from '../../ui/Field';
 import { ErrorState, SkeletonRows } from '../../ui/State';
-import { percent, rupees, YearsField } from '../plan/parts';
+import { rupees, YearsField } from '../plan/parts';
 import type { Owned } from './useOwned';
 
 export type Followed = Goal & { track: Track };
@@ -176,7 +176,7 @@ export function ChangeSheet({ goal: g, risk: answered, change, onClose, onSave }
         hint={!needs ? undefined : sip === undefined ? `What this needs. The plan until now had ${rupees(t.sip)}.` : <>This needs {rupees(needs.track.sip)}. <button type="button" className="nx-text-link" onClick={() => setSip(undefined)}>Use that</button></>} />
       {answered !== t.risk ? <Switch label={`Use the mix for “${RULES[answered].label}”, your answer now. This plan was made for “${RULES[t.risk].label}”.`} checked={newRisk} onChange={setNewRisk} /> : null}
       {next && to ? <div className="gf-plan" aria-live="polite"><p>Heading for <strong className="nx-num">{range(to.low, to.normal)}</strong> in {monthOf(by)}</p>
-        <p>It will cost about {about(next.track.cost)}. {verdict(to, next.track.cost, percent(LOWER_BY), about)}</p></div> : null}
+        <p>It will cost about {about(next.track.cost)}. {verdict(to, next.track.cost, about)}</p><p className="nx-note">{badMeans(monthsBetween(now, by) / 12)}</p></div> : null}
     </Sheet>
   );
 }

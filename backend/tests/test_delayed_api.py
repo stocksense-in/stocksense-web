@@ -42,6 +42,8 @@ ROUTES = {
     "/stocks": (PRICED, ["/stocks", "/stocks?sort=market_cap&cap=large", "/stocks?sort=change_pct", "/stocks?sort=pe&max_pe=20",
                          "/stocks?insiders=buying", "/stocks?symbols=TCS,FRESH", "/stocks?ideas=true"]),
     "/stocks/search": (PRICED, ["/stocks/search?q=limited"]),
+    "/stocks/names": (PRICED, ["/stocks/names"]),  # the largest first, by market value
+    "/directory": (PLAIN, ["/directory"]),
     "/stocks/actions": (PLAIN, ["/stocks/actions?symbols=TCS"]),
     "/learn/metrics": (PRICED, ["/learn/metrics?sector=it"]),
     "/learn/sip-history": (PRICED, ["/learn/sip-history"]),
@@ -159,6 +161,7 @@ def plain_files() -> dict[str, dict]:
         "calendar.json": {"generated_at": NEW, "start": NEW, "end": NEW, "events": [
             {"date": NEW, "kind": "results", "symbol": "TCS", "company": "TCS", "detail": "Results", "amount": None, "last_day": None, "confirmed": True, "source_url": None}]},
         "share_actions.json": {"as_of": NEW, "since": "2026-01-01", "symbols": {"TCS": [{"ex_date": NEW, "shares": 2, "dividend": None, "other": None, "subject": "Bonus 1:1"}]}},
+        "share_names.json": {"as_of": NEW, "was": {"OLDTCS": "TCS"}, "sme": [["TINY", "Tiny Limited"]]},
         "holders.json": {"generated": NEW, "source": "NSE", "companies": {"TCS": {"quarters": [], "pledge": None}}},
         "concalls.json": {"generated": NEW, "source": "NSE", "companies": {"TCS": {
             "filed": "2026-10-20", "source": "https://nse", "previous_filed": None, "highlights": [], "guidance": [], "changes": []}}},
@@ -177,7 +180,7 @@ FUND = {
     "history_from": "2016-01-01", "age_years": 10.0, "min_investment": 500.0, "expense_ratio": None, "return_1y": 1.0, "return_3y": 1.0, "return_5y": 1.0,
     "rolling_3y_beat_pct": 50.0, "rolling_3y_periods": 9, "volatility": 1.0, "max_drawdown": -1.0, "drawdown_peak": None, "drawdown_trough": None, "w0": 0, "w": [10.0],
 }
-SYMBOLS = {"TCS": ("it", 800_000), "INFY": ("it", 420_000), "WIPRO": ("it", 250_000), "SBIN": ("bank", 900_000), "ICICIBANK": ("bank", 950_000), "FRESH": ("fmcg", 9_000)}
+SYMBOLS = {"TCS": ("it", 800_000), "INFY": ("it", 420_000), "WIPRO": ("it", 250_000), "SBIN": ("bank", 790_000), "ICICIBANK": ("bank", 950_000), "FRESH": ("fmcg", 9_000)}
 
 
 def rows(k: float) -> list[dict]:
@@ -243,7 +246,7 @@ def client(monkeypatch, k: float, late: dict[str, dict] | None = None) -> TestCl
             "charts": files["charts.json"]}
     market = MarketData(**live) if late is None else DelayedMarket(**live, prices=lambda: api.load_delayed(delayed.PRICES))
     news = [Headline("Oil jumps as war spreads", "https://x", "Paper", NOW)]
-    app = create_app(market=market, nse=Nse, headlines=lambda: news, company_headlines=lambda name: news, delayed=late is not None)
+    app = create_app(market=market, nse=Nse, headlines=lambda: news, company_headlines=lambda name: news, isins=dict, delayed=late is not None)
     out = TestClient(app)
     out.files_read = seen
     return out

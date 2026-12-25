@@ -71,6 +71,7 @@ NOT_PRICED = {
     "mf.json": "mutual fund NAVs, which the funds publish: left alone, and a question for the lawyer",
     "promoters.json": "shareholding filings",
     "share_actions.json": "corporate actions",
+    "share_names.json": "symbols and names",
     "themes.json": "filings",
 }
 # Alerts that say nothing about a price. Any other kind, a new one included, has to be old enough.

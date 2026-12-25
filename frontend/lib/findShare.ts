@@ -1,0 +1,253 @@
+// Which companies a pasted tip names (/tip-check). It searches a list the browser already has, so the message goes nowhere.
+// It never settles a doubt by itself: an exact symbol or name is "sure", anything else is a question with choices.
+// Pure functions with only type imports, tested in lib/findShare.test.ts. The message comes in as lib/tipMessage.ts's plain().
+import type { ShareNames } from './api';
+import type { Plain } from './tipMessage';
+
+export interface Listed { symbol: string; name: string }
+/** `words` are the message's own, `from` is where they begin in it. */
+export interface Named { share: Listed; words: string; from: number; /** The symbol it had before, when that is what was written. */ was: string | null }
+export interface Unclear { words: string; from: number; choices: Listed[]; /** More fit than are shown. */ more: boolean }
+export interface Shares {
+  sure: Named[]; ask: Unclear[];
+  /** On NSE's board for small firms, which we don't cover. */ sme: { symbol: string; name: string | null; words: string }[];
+  /** Written like a company's name, but on none of our lists. */ missing: string[];
+}
+
+// ── words that are also names ───────────────────────────────────────────────
+
+/** Ordinary English and Hindi words, first names and market words that are also a symbol or how a company's name begins.
+ *  They count as a company only where a company has to be: "buy TITAN", "OIL target 500". */
+const COMMON = new Set(`
+premium member members career one krishna sun sigma arrow om central the gandhi global bank oracle indian sharda swan eco radhika advit tips multi expert glass housing pace travel euro steel deepa modi hind genus india union
+bright garden latent orbit summit swaraj force quality wealth asian hero jyoti life long care coal dynamic prudent bharat robust premier venus aastha action ashoka crown fusion ganesh gayatri just shah sai thomas
+master power advance black lincoln silver solar shankar asset can dollar flair jai man lords galaxy deep mangal network orient supreme time triveni vision home every evergreen clean modern info pioneer plaza pyramid happy
+new general gateway page par prakash pearl star regal royal united natural crystal diamond fine century beta credo sky city globe laser campus data capital park share spr va universal updater tiger win now next only focus
+total take best music country valor foods value media trident state scan control medico magnum popular legacy link zodiac hotel air future heads emerald maan smart lotus speed fast last trust target safe money health
+golden gold grand essential energy generic quick fresh green white blue red orange real deal rich fortune wonder ion eye wheel wheels apex alpha alpa omega delta nova prime metro pacific eastern western north south east west
+national international classic standard perfect excel ideal unity oriental ace aki avg bang bi bil crest cub cupid den emil gna growth ice iris lal linc max mic mol nh oil omni paras pnc primo priti race rain rana rsl sab
+sakar sail sci sis sil smt sona sonal sumit til usk uno veto vital wel gopal ganga annapurna reliable retail priority signature mittal dolphin empower monarch elevate hexagon lovable marathon harsha safari spectrum
+stallion rainbow corona fractal prestige signpost accuracy celebrity bse nse mcx cdsl nsdl cams sebi ina inh groww idea yes no not and for with this that you your our we us are was will all any amal anand anant andhra anjani
+anup arvind birla kapoor patel rama raj ravi rajesh dilip vijay vijaya sanjay sunil suraj surya sri shri shree lakshmi laxmi mahesh mukesh nandan navin nila priya rishabh shanti shiva sudarshan sunita uma usha varun vikas vikram vishal vishnu
+bombay madras mysore gujarat punjab delhi mumbai kolkata chennai goa kerala assam bengal cochin insurance corporation company limited finance financial trading services service industries products technologies infra
+free team tech plastic paper sugar cement foundation family friends group member members view views note today tomorrow morning evening good great love super ultra mega mini big small high low top up down on off in out
+dam dish easy even first five food fund funds gem get give go going got green has have help here hold how if into is it its join keep know let level like list live look lot make many market may me mean media month more most
+much must my name near need news number of off ok old open or order other over own paid pay plan please point price profit put read results return right risk run sale same save say sell send set shop show since site so some
+soon source start still stock stop such sure than thank them then there these they thing think till title together touch trade try turn two under use very wait want watch way week well went what when where which who why wish
+work world year aap aaj abhi acha agar aur bahut bhai bhi bolo dil din do ek gaya ghar hai hain ho hoga hum isme jo kaam kab kal kar karo ke khud ki kiya ko koi kya le lekin lelo liya lo log mat me mein mera mil mujhe na
+nahi ne ok pakka pakki worth hi te pe phir raha rakho sab sahi se sir tak toh tum wala wale wo yaar yeh zyada subah shaam jaldi paisa rupee rupees
+`.trim().split(/\s+/));
+
+/** Symbols that are ordinary words, but far more often the company once written in capitals or named with a price. */
+const STRONG = new Set(['sail', 'oil', 'titan', 'trent', 'idea', 'hal', 'bel']);
+
+/** Short forms people use, and names the list has in another way. More than one symbol is a question. */
+const SHORT: Record<string, string[]> = {
+  sbi: ['SBIN'], 'state bank': ['SBIN'], ril: ['RELIANCE'], reliance: ['RELIANCE'], hul: ['HINDUNILVR'], bob: ['BANKBARODA'], boi: ['BANKINDIA'], lic: ['LICI'], hpcl: ['HINDPETRO'], iocl: ['IOC'], 'indian oil': ['IOC'], airtel: ['BHARTIARTL'],
+  'm and m': ['M&M'], 'l and t': ['LT'], 'l t': ['LT'], 'tata motors': ['TMCV', 'TMPV'], 'tata motor': ['TMCV', 'TMPV'], vedanta: ['VEDL', 'VAML'], jio: ['JIOFIN', 'JPL'], 'jio finance': ['JIOFIN'], hdfc: ['HDFCBANK', 'HDFCLIFE', 'HDFCAMC'],
+  icici: ['ICICIBANK', 'ICICIGI', 'ICICIAMC'], axis: ['AXISBANK'], kotak: ['KOTAKBANK'], ltimindtree: ['LTM'], ltimindree: ['LTM'], policybazaar: ['POLICYBZR'], 'policy bazaar': ['POLICYBZR'], 'd mart': ['DMART'], vodafone: ['IDEA'], 'vodafone idea': ['IDEA'], vi: ['IDEA'],
+  mahindra: ['M&M', 'TECHM', 'M&MFIN'], 'adani ent': ['ADANIENT'], 'adani port': ['ADANIPORTS'], rec: ['RECLTD'], 'dr reddy': ['DRREDDY'], 'dr reddys': ['DRREDDY'], nykaa: ['NYKAA'], paytm: ['PAYTM'], 'indian railway finance': ['IRFC'], 'rail vikas': ['RVNL'],
+  'रिलायंस': ['RELIANCE'], 'टाटा मोटर्स': ['TMCV', 'TMPV'], 'टाटा मोटर': ['TMCV', 'TMPV'], 'टाटा स्टील': ['TATASTEEL'], 'टाटा पावर': ['TATAPOWER'], 'टीसीएस': ['TCS'], 'इन्फोसिस': ['INFY'], 'इंफोसिस': ['INFY'], 'एसबीआई': ['SBIN'], 'स्टेट बैंक': ['SBIN'],
+  'एचडीएफसी बैंक': ['HDFCBANK'], 'एचडीएफसी': ['HDFCBANK', 'HDFCLIFE', 'HDFCAMC'], 'आईसीआईसीआई बैंक': ['ICICIBANK'], 'आईसीआईसीआई': ['ICICIBANK', 'ICICIGI', 'ICICIAMC'], 'आईटीसी': ['ITC'], 'सुजलॉन': ['SUZLON'], 'सुजलोन': ['SUZLON'], 'यस बैंक': ['YESBANK'],
+  'अडानी पावर': ['ADANIPOWER'], 'अडानी पोर्ट': ['ADANIPORTS'], 'अडानी पोर्ट्स': ['ADANIPORTS'], 'अडानी ग्रीन': ['ADANIGREEN'], 'अडानी': ['ADANIPORTS', 'ADANIPOWER', 'ADANIENT', 'ADANIGREEN', 'ADANIENSOL'], 'विप्रो': ['WIPRO'], 'पीएनबी': ['PNB'], 'एचएएल': ['HAL'], 'बीईएल': ['BEL'],
+  'भेल': ['BHEL'], 'आईआरएफसी': ['IRFC'], 'आरवीएनएल': ['RVNL'], 'एनटीपीसी': ['NTPC'], 'ओएनजीसी': ['ONGC'], 'कोल इंडिया': ['COALINDIA'], 'मारुति': ['MARUTI'], 'महिंद्रा': ['M&M', 'TECHM', 'M&MFIN'], 'एयरटेल': ['BHARTIARTL'], 'बजाज फाइनेंस': ['BAJFINANCE'],
+  'बजाज': ['BAJFINANCE', 'BAJAJFINSV', 'BAJAJ-AUTO', 'BAJAJHLDNG', 'BAJAJHFL'], 'जियो': ['JIOFIN', 'JPL'], 'वोडाफोन': ['IDEA'], 'जोमैटो': ['ETERNAL'], 'एक्सिस बैंक': ['AXISBANK'], 'कोटक': ['KOTAKBANK'], 'टाइटन': ['TITAN'], 'एलआईसी': ['LICI'], 'वेदांता': ['VEDL', 'VAML'], 'पेटीएम': ['PAYTM'],
+};
+
+// ── the list, ready to search ───────────────────────────────────────────────
+
+const flat = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f\u093c]/g, '').toLowerCase().replace(/[’']/g, '');
+const TOKEN = /[a-z0-9&\u0900-\u097f]+/g;
+const tokens = (s: string) => (flat(s).match(TOKEN) ?? []).filter(w => w !== '&' && w !== 'and');
+const ENDINGS = new Set(['limited', 'ltd', 'corporation', 'corp', 'company', 'co', 'india']);
+
+type Hit = { sure: boolean; symbols: string[]; was?: string };
+export interface Index { by: Map<string, Listed>; rank: Map<string, number>; symbols: Map<string, string>; was: Map<string, string>; full: Map<string, string[]>; starts: Map<string, string[]>; near: Map<string, string[]>; sme: Map<string, { symbol: string; name: string | null }> }
+
+const BIG = 300;      // the largest companies: their names are taken at their word
+const NEARBY = 1200;  // how many companies a misspelling is compared with
+
+export function buildIndex(list: ShareNames): Index {
+  const x: Index = { by: new Map(), rank: new Map(), symbols: new Map(), was: new Map(), full: new Map(), starts: new Map(), near: new Map(), sme: new Map() };
+  const push = (m: Map<string, string[]>, k: string, s: string) => { const had = m.get(k); if (!had) m.set(k, [s]); else if (!had.includes(s)) had.push(s); };
+  list.names.forEach(([symbol, name], i) => {
+    x.by.set(symbol, { symbol, name });
+    x.rank.set(symbol, i);
+    const low = flat(symbol), joined = low.replace(/[^a-z0-9&]/g, '');
+    x.symbols.set(low.replace(/-/g, ' '), symbol);
+    x.symbols.set(joined, symbol);
+    const parts = tokens(name);
+    if (parts[0] === 'the') parts.shift();
+    while (parts.length > 1 && /^(?:limited|ltd)$/.test(parts[parts.length - 1])) parts.pop();
+    push(x.full, parts.join(' '), symbol);
+    for (let n = 1; n <= Math.min(5, parts.length); n++) push(x.starts, parts.slice(0, n).join(' '), symbol);
+    const core = [...parts];
+    while (core.length > 1 && ENDINGS.has(core[core.length - 1])) core.pop();
+    if (core.length < parts.length) push(x.full, core.join(' '), symbol);
+    if (i < NEARBY) for (const w of new Set([joined, parts[0]])) if (w.length >= 5 && /^[a-z]+$/.test(w) && !COMMON.has(w)) push(x.near, w, symbol);
+  });
+  for (const [old, now] of Object.entries(list.was)) x.was.set(flat(old), now);
+  for (const [symbol, name] of list.sme) {
+    const one = { symbol, name };
+    x.sme.set(flat(symbol), one);
+    if (name) { const core = tokens(name).filter(w => w !== 'limited' && w !== 'ltd'); if (core.length > 1) x.sme.set(core.join(' '), one); }
+  }
+  return x;
+}
+
+/** Whether two words are a slip apart: a letter wrong, missing, extra or swapped with its neighbour. Two slips from eight letters on. */
+export function close(a: string, b: string): boolean {
+  const most = Math.min(a.length, b.length) >= 8 ? 2 : 1;
+  if (a === b) return true;
+  if (a[0] !== b[0] || Math.abs(a.length - b.length) > most) return false;
+  let before: number[] = [], last = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
+    }
+    before = last; last = row;
+  }
+  return last[b.length] <= most;
+}
+
+// ── reading the message ─────────────────────────────────────────────────────
+
+interface Word { w: string; from: number; to: number; /** As typed: all capitals, or a capital first. */ caps: boolean; capital: boolean; /** Joined to the word before by nothing but a space or a hyphen. */ tied: boolean }
+const BUY = new Set('buy buying sell selling add accumulate hold entry kharido kharidna kharidlo invest in on share shares stock stocks scrip name symbol nse खरीदें खरीदो शेयर'.split(' '));
+const VERB = new Set('buy buying sell accumulate kharido kharidna kharidlo invest name symbol scrip nse bse खरीदें खरीदो'.split(' '));
+const TELLS = new Set('share shares target targets tgt tgts sl cmp ltd limited शेयर टारगेट लक्ष्य'.split(' '));
+const LINKS = new Set('share shares stock stocks of the some more name is in company our'.split(' '));
+const AFTER = new Set('share shares stock stocks target targets tgt tgts tp sl cmp above below at ltd limited results result buy le lelo kharido kharid lena ka ke ko me mein ki order bonus शेयर खरीदें खरीदो लेना लक्ष्य टारगेट का के में'.split(' '));
+/** Written after a verb like "buy", these aren't a name. */
+const NOT_A_NAME = new Set('it this these them now today tomorrow above below before after near around with from for only more some any all call calls put option options future futures nifty banknifty sensex finnifty gold silver ce pe cmp tgt target sl karo kar lo ipo etf sip mutual fund crypto bitcoin forex signal signals advice advisor analyst research premium vip demat account app telegram whatsapp platform website screenshot trading intraday jackpot sure shot fees plan upi gpay unlisted listed sme penny strong hot breakout multibagger smallcap midcap largecap bonus dividend block bulk equity monday tuesday wednesday thursday friday saturday sunday next first second third final revised price stop loss entry exit positional btst weekly monthly daily'.split(' '));
+const ASKED = new Set('your ur the this it my our any otp pin password details with'.split(' '));
+const MOST_WORDS = 5, MOST_CHOICES = 6, MOST_MISSING = 3;
+
+const TYPED = /[a-z0-9&\u0900-\u097f]+(?:'[a-z]+)?/g;
+
+/** A broker that writes about a share isn't the share. */
+const HOUSE = /(?:groww|paytm money|icici|hdfc|kotak|axis|sbi|jm|iifl|motilal(?: oswal)?|angel(?: one)?|nuvama|emkay|geojit|prabhudas(?: lilladher)?|anand rathi|sharekhan|nomura|jefferies) (?:securities|sec|direct|institutional equities|broking|research|sky|neo|type|app|client|login|account|demat|customer|says|maintains|recommends|upgrades|downgrades|initiates|has an?|sees)(?![a-z])/g;
+
+function split(p: Plain, x: Index): Word[] {
+  // Addresses, links and UPI IDs aren't names.
+  const t = p.text.replace(HOUSE, x => ' '.repeat(x.length)).replace(/https?:\/\/\S+|www\.\S+|(?:t|telegram)\.me\/\S+|[a-z0-9.-]{1,60}\.(?:com|in|org|net|test|example|io)(?:\/\S*)?(?![a-z0-9])|[a-z0-9._-]{1,60}@[a-z]\S*/g, x => ' '.repeat(x.length));
+  const out: Word[] = [];
+  TYPED.lastIndex = 0;
+  let end = 0;
+  for (let m = TYPED.exec(t); m; m = TYPED.exec(t)) {
+    const from = m.index, to = from + m[0].length, typed = p.original.slice(p.at[from], (p.at[to - 1] ?? 0) + 1).normalize('NFKD');
+    if (m[0] === '&' && out.length) { end = to; continue; }
+    if (m[0] === 'and' && out.length) { out.push({ w: 'and', from, to, caps: false, capital: false, tied: true }); end = to; continue; }
+    // "Divi's" is how the name is written; "Wipro's" is the name and an s.
+    const joined = m[0].replace("'", ''), w = m[0].endsWith("'s") && !x.starts.has(joined) ? m[0].slice(0, -2) : joined;
+    out.push({ w, from, to, caps: /[A-Z]/.test(typed) && !/[a-z]/.test(typed), capital: /^[A-Z]/.test(typed), tied: out.length > 0 && /^[ .&-]{0,3}$/.test(t.slice(end, from)) });
+    end = to;
+  }
+  return out;
+}
+
+export function findShares(p: Plain, x: Index): Shares {
+  const ws = split(p, x), n = ws.length;
+  const latin = p.original.normalize('NFKD').match(/[A-Za-z]/g) ?? [];
+  const shouting = latin.length > 12 && latin.filter(c => c <= 'Z').length > 0.6 * latin.length;
+  const typed = (i: number, j: number) => p.original.slice(p.at[ws[i].from], (p.at[ws[j - 1].to - 1] ?? 0) + 1).replace(/\s+/g, ' ');
+  /** Whether a company has to stand here: after "buy" or "shares of", or before "share", "target" or an @ price. */
+  const placed = (i: number, j: number): boolean => {
+    if (/[#$]$/.test(p.text.slice(Math.max(0, ws[i].from - 1), ws[i].from))) return true;
+    let k = i - 1;
+    while (k > 0 && k > i - 4 && LINKS.has(ws[k].w) && ws[k].tied) k--;
+    if (k >= 0 && BUY.has(ws[k].w) && /^[ :\-]*$/.test(p.text.slice(ws[i - 1].to, ws[i].from))) return !(ws[k].w === 'in' || ws[k].w === 'on' || ws[k].w === 'hold') || ws[i].caps || ws[i].capital;
+    return (j < n && AFTER.has(ws[j].w) && /^[ :(\-]*$/.test(p.text.slice(ws[j - 1].to, ws[j].from))) || /^ ?@+ ?\d/.test(p.text.slice(ws[j - 1].to));
+  };
+  /** Stricter, for a name we don't know: "buy XYZ", "NSE: XYZ", "XYZ target 450". */
+  const named = (i: number): boolean => {
+    if (/[#$]$/.test(p.text.slice(Math.max(0, ws[i].from - 1), ws[i].from))) return true;
+    let k = i - 1;
+    while (k > 0 && k > i - 4 && LINKS.has(ws[k].w) && ws[k].tied) k--;
+    if (k >= 0 && VERB.has(ws[k].w) && /^[ :\-]*$/.test(p.text.slice(ws[i - 1].to, ws[i].from))) return true;
+    return (i + 1 < n && TELLS.has(ws[i + 1].w) && /^[ :(\-]*$/.test(p.text.slice(ws[i].to, ws[i + 1].from))) || /^ ?@+ ?\d/.test(p.text.slice(ws[i].to)) || (i > 0 && /^(?:stock|share|company|scrip|name)$/.test(ws[i - 1].w) && /^ ?[:-]+ ?$/.test(p.text.slice(ws[i - 1].to, ws[i].from)));
+  };
+  /** "Pay on Paytm" is a way to pay. */
+  const payment = (i: number) => ws[i].w === 'paytm' && i > 0 && /^(?:on|via|by|through|gpay|phonepe|or|se)$/.test(ws[i - 1].w);
+
+  const lookup = (i: number, j: number): Hit | null => {
+    const phrase = ws.slice(i, j).map(w => w.w).filter(w => w !== 'and').join(' '), many = j - i > 1, ctx = placed(i, j);
+    if (!phrase || payment(i)) return null;
+    const plainWords = ws.slice(i, j).every(w => COMMON.has(w.w)) && !(STRONG.has(phrase) && (ctx || (ws[i].caps && !shouting)));
+    const short = SHORT[phrase];
+    if (short && (many || phrase.length > 3 || ctx || ws[i].caps) && (!plainWords || ctx)) { const has = short.filter(s => x.by.has(s)); if (has.length) return { sure: has.length === 1, symbols: has }; }
+    const symbol = x.symbols.get(phrase) ?? (many ? x.symbols.get(phrase.replace(/ /g, '')) : undefined);
+    if (symbol && (!many || phrase.length > 5 || phrase.includes('&'))) {
+      const big = x.rank.get(symbol)! < BIG, brief = phrase.length <= 4;
+      if (plainWords ? ctx : ctx || (ws[i].caps && !shouting) || (big && (!brief || ws[i].caps || !/^[a-z]{1,2}$/.test(phrase))) || (!brief && !shouting)) return { sure: true, symbols: [symbol] };
+    }
+    const was = x.was.get(phrase);
+    if (was && !plainWords && (phrase.length > 4 || ctx || ws[i].caps) && x.by.has(was)) return { sure: true, symbols: [was], was: phrase.toUpperCase() };
+    const full = x.full.get(phrase);
+    if (full && (!plainWords || ctx || (many && (ws.slice(i, j).every(w => w.capital || w.w === 'of') || full.some(s => x.rank.get(s)! < BIG))))) return { sure: full.length === 1, symbols: full };
+    const starts = x.starts.get(phrase);
+    if (starts?.length === 1 && !plainWords && phrase.length >= 5 && x.rank.get(starts[0])! < BIG) return { sure: true, symbols: starts };
+    if (starts && !/ (?:of|the|and)$/.test(phrase) && !plainWords && !/^(?:\d+|..?)$/.test(phrase)) {
+      if (many && starts.length === 1) return { sure: true, symbols: starts };
+      if (many || ctx || (x.rank.get(starts[0])! < BIG && phrase.length > 3)) return { sure: false, symbols: starts };
+    }
+    return null;
+  };
+
+  const out: Shares = { sure: [], ask: [], sme: [], missing: [] };
+  const taken = new Set<number>();
+  const listed = (s: string) => x.by.get(s)!;
+  const add = (h: Hit, i: number, j: number) => {
+    for (let k = i; k < j; k++) taken.add(k);
+    const words = typed(i, j), from = p.at[ws[i].from];
+    if (h.sure) { if (!out.sure.some(s => s.share.symbol === h.symbols[0])) out.sure.push({ share: listed(h.symbols[0]), words, from, was: h.was ?? null }); }
+    else if (!out.ask.some(a => a.choices.map(c => c.symbol).join() === h.symbols.slice(0, MOST_CHOICES).join())) out.ask.push({ words, from, choices: h.symbols.slice(0, MOST_CHOICES).map(listed), more: h.symbols.length > MOST_CHOICES });
+  };
+
+  for (let i = 0; i < n; i++) {
+    let hit: Hit | null = null, j = Math.min(n, i + MOST_WORDS);
+    for (; j > i && !hit; j--) {
+      if (ws.slice(i + 1, j).some(w => !w.tied) || ws[i].w === 'and' || ws[j - 1].w === 'and') continue;
+      hit = lookup(i, j);
+      if (hit) break;
+    }
+    if (!hit) continue;
+    // "Tata Moters": several begin like this, and the next word is a slip away from one of them.
+    const next = ws[j];
+    if (!hit.sure && hit.symbols.length > 1 && next?.tied && next.w.length >= 4 && !AFTER.has(next.w)) {
+      const done = tokens(ws.slice(i, j).map(w => w.w).join(' ')).length;
+      const all = x.starts.get(ws.slice(i, j).map(w => w.w).join(' ')) ?? hit.symbols;
+      const fits = all.filter(s => { const w = tokens(listed(s).name)[done]; return !!w && (w.startsWith(next.w) || (next.w.length >= 5 && close(next.w, w))); });
+      if (fits.length) { hit = { sure: false, symbols: fits }; j++; }
+    }
+    add(hit, i, j);
+    i = j - 1;
+  }
+
+  for (let i = 0; i < n; i++) {
+    const { w, caps, capital } = ws[i];
+    if (taken.has(i) || /\d/.test(w) || w.length < 3) continue;
+    const ctx = placed(i, i + 1);
+    const two = i + 1 < n && ws[i + 1].tied ? x.sme.get(`${w} ${ws[i + 1].w}`) : undefined, sme = two ?? (COMMON.has(w) || !(ctx || (caps && !shouting)) ? undefined : x.sme.get(w));
+    if (sme) { if (!out.sme.some(s => s.symbol === sme.symbol)) out.sme.push({ ...sme, words: typed(i, two ? i + 2 : i + 1) }); taken.add(i); if (two) taken.add(i + 1); continue; }
+    if (i + 1 < n && ws[i + 1].w === 'share' && i + 2 < n && ASKED.has(ws[i + 2].w)) continue; // "Never share your OTP"
+    if (!named(i) || COMMON.has(w) || NOT_A_NAME.has(w) || BUY.has(w) || AFTER.has(w)) continue;
+    if (w.length >= 5 && /^[a-z]+$/.test(w)) {
+      const fits = [...x.near].filter(([k]) => close(w, k)).flatMap(([, s]) => s);
+      if (fits.length) { add({ sure: false, symbols: [...new Set(fits)].sort((a, b) => x.rank.get(a)! - x.rank.get(b)!) }, i, i + 1); continue; }
+    }
+    if ((caps || capital) && /^[a-z&]+$/.test(w) && out.missing.length < MOST_MISSING) {
+      // The rest of a name typed with capitals belongs to it.
+      let j = i + 1;
+      while (j < n && j < i + 4 && ws[j].tied && ws[j].capital && !taken.has(j) && !AFTER.has(ws[j].w) && !NOT_A_NAME.has(ws[j].w) && !shouting) j++;
+      const words = typed(i, j);
+      if (!out.missing.includes(words)) out.missing.push(words);
+      i = j - 1;
+    }
+  }
+  const known = new Set(out.sure.map(s => s.share.symbol));
+  out.ask = out.ask.filter(a => !a.choices.some(c => known.has(c.symbol)));
+  return out;
+}

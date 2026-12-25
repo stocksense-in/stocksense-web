@@ -7,7 +7,7 @@
 ## Content order
 
 1. **Worth now**, gain, and what was put in.
-2. **Worth a look:** up to three findings, most serious first, one line each.
+2. **Worth a look:** up to six findings, most serious first. The first also says what people usually do about it. With more than six, five show and the rest are under "All checks".
 3. **Holdings.**
 4. **How it's spread:** one company, one sector, shares against bonds.
 5. **How this works** (closed).
@@ -85,7 +85,7 @@ A holding's failed checks become one finding per company, never one per check.
 
 **Finding Sheet:** what we found → the range and why it is the range → what people usually do about it, in general terms ("Point new money at the part that is short; selling can mean tax and exit fees") → a link to the holding or `/invest`. Never "sell" or "reduce" as an instruction.
 
-**Adding** is one Sheet: *Shares · Mutual fund · Cash*. After saving, it stays open with "Added Infosys. Add another?" and **Done**. **Bring in my practice portfolio** sits at the end, with "This is virtual money: use it only to try the check-up."
+**Adding** is one Sheet: *Shares · Mutual fund · Cash*. After saving, it stays open with "Added Infosys. Add another?" and **Close**. **Bring in my practice portfolio** sits at the end, with "This is virtual money: use it only to try the check-up."
 Those rows carry a "Virtual" Badge while they came from practice. **Decided:** holdings don't record where they came from today, so add an optional `from: 'paper'`; old saves without it still load and show no Badge.
 
 **One reminder about funds:** units are valued at the direct plan's price. It shows only once "units" is chosen.
@@ -103,7 +103,7 @@ holding; bringing in the practice portfolio brings its notes, and a note about r
 - **Error on checks:** the row says "Checks not available" with **Try again**.
 - **Nothing outside its range:** "Nothing stands out. Your biggest company is 7% of everything, and your mix is close to your plan." **Come back in a few months.**
 - **No profile:** the mix finding is replaced by "Tell us your time and risk to compare your mix." → profile Sheet.
-- **Long:** 50 holdings: show 10, then **Show all 50**; findings stay at three.
+- **Long:** 100 holdings: show 10, then **Show all 100**; findings stay at five.
 
 ## Copy
 
@@ -155,3 +155,21 @@ The fund search offers both plans of each fund, with a badge, and understands a 
 A regular plan is a holding of its own, named "(Regular)" and valued at its own NAV, never the direct one. Its sheet leads with what the
 commission costs a year on that amount, then 10 and 20 years as estimates, then what moving involves. One finding adds up every regular
 plan held. "Is yours the regular plan?" puts right a holding saved before. The arithmetic is in `lib/regular.ts`.
+
+## Added after this spec: bringing in a whole list
+
+A fourth part of the add sheet, **Whole list**, and a second button when the page is empty. Choose a CSV or Excel file, or paste a table.
+
+1. **Privacy first:** "The file never leaves this browser", above the button, and what is asked of the server afterwards.
+2. **Which column is which?** Only when no headings are recognised. Each column has a menu, filled in with what it looks like, and its first cells below.
+3. **What we read:** for you to settle, not found, then matched. Each line says how it was matched, or why it wasn't. Nothing unsure is brought in unless someone chooses. "Find it myself" searches the list already in the browser.
+4. **Add or replace?** Only when a list exists, with nothing chosen beforehand. Replacing says what it takes away. Adding asks what to do with holdings that are in both: the file's figures, or the two added together.
+5. **Afterwards** a card says how many came in and what didn't, with **Undo**, and stays until the list changes.
+
+The layouts are in `docs/holdings-files-2026-12.md`; the reading in `lib/sheetFile.ts` and `lib/bringIn.ts`; the saving in `bringInto` in `lib/checkup.ts`.
+
+## Changed after this spec: what is worth a look
+
+- **Order:** a share that can't be sold now; too much in one, two or three companies; a share under extra watch; the mix; regular plans; funds that do the same job; funds behind their kind; companies that miss checks.
+- **One cause is said once.** "One sector" and "three companies" that only repeat the finding above them stay under "All checks". When three or more companies miss checks they become one finding, with a list.
+- **Every finding says what a change would cost:** the tax if all of it were sold today, held over a year and not, and the exit load where there is one. The first suggestion is always the one without tax: new money.

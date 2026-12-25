@@ -41,12 +41,14 @@ Jobs
     ingest-india-macro RBI repo rate, CPI, IIP, forex reserves, 10y yield (with release dates) → lake  (weekly)
     dividends-export   dividends by year + splits/bonuses → data/dividends.json  (weekly)
     share-actions-export  what a holder got on each ex-date, two years back → data/share_actions.json  (daily)
+    share-names-export  earlier symbols, and the shares on the SME board → data/share_names.json  (daily)
     trading-export     how much of each share is traded, its moves, and how often shares like it rose → data/trading.json  (daily)
     ingest-mf          mutual-fund NAVs from AMFI (daily; --backfill-years N: one day a week, N years back) → lake
     mf-export          direct-plan growth funds: returns, risk, category medians, weekly NAVs → data/mf.json  (daily)
     sip-history        what monthly SIPs into NIFTY 50 returned from every start month → data/sip_history.json  (weekly)
     ipo-record         how past IPOs did on the first day and after → data/ipo_record.json  (daily)
     crash-replay       past market falls, step by step, to live through → data/crash_replay.json  (weekly)
+    bad-case           how badly can a plan go? prints the study's tables, from past SIPs in mixes (by hand)
     track-record       would the score have helped? rebuilds it on past dates, prints the study's tables (by hand; ~5 min)
     insider-record     did shares do better after promoters and directors bought? prints the study's tables (by hand; ~1 min)
     alerts         what happened to companies on a day: big moves, volume, results, orders, stakes, pledges
@@ -195,10 +197,12 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("ingest-india-macro", help="RBI repo rate, CPI, IIP, forex reserves, 10y yield, with release dates")
     jobs.add_parser("dividends-export", help="dividends and capital actions, for the API")
     jobs.add_parser("share-actions-export", help="splits, bonuses and dividends by ex-date, for practice portfolios")
+    jobs.add_parser("share-names-export", help="earlier symbols and SME shares, for reading a pasted tip")
     jobs.add_parser("trading-export", help="traded value, past moves and how often shares rose, for checking a tip")
     jobs.add_parser("sip-history", help="what monthly SIPs into NIFTY 50 returned, for the API")
     jobs.add_parser("ipo-record", help="how past IPOs did on the first day and after, for the API")
     jobs.add_parser("crash-replay", help="past market falls, step by step, for the API")
+    jobs.add_parser("bad-case", help="how badly can a plan go? prints the tables of the study (reads the lake only)")
     p = jobs.add_parser("track-record", help="would the score have helped? prints the tables of the study (reads the lake only)")
     p.add_argument("--departed", metavar="DIR", help="also results fetched for companies that have left the exchange")
     jobs.add_parser("insider-record", help="did shares do better after insiders bought? prints the tables of the study (reads the lake only)")
@@ -465,6 +469,14 @@ def main() -> None:
         print(f"Wrote ex-dates for {len(doc['symbols'])} companies to {share_actions.OUTPUT}")
         return
 
+    if args.job == "share-names-export":
+        from . import share_names
+        from .lake import Lake
+
+        doc = share_names.write(Lake.from_settings())
+        print(f"Wrote {len(doc['was'])} earlier symbols and {len(doc['sme'])} SME shares to {share_names.OUTPUT}")
+        return
+
     if args.job == "trading-export":
         from . import trading
         from .lake import Lake
@@ -590,6 +602,13 @@ def main() -> None:
         doc = crash_replay.write(Lake.from_settings())
         falls = ", ".join(f"{e['index']} {e['start'][:4]}-{e['end'][:4]}: {len(e['steps'])} steps, {e['fall']['pct']:.0%}" for e in doc["episodes"])
         print(f"{falls} -> {crash_replay.OUTPUT}")
+        return
+
+    if args.job == "bad-case":
+        from . import bad_case
+        from .lake import Lake
+
+        print(bad_case.run(Lake.from_settings()))
         return
 
     if args.job == "track-record":

@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { Page } from '@/lib/types';
 import { api, fmtRupees, type StockOut } from '@/lib/api';
-import { categories, directShare, growthPath, heldMix, LOWER_BY, mix, RATES, reaches, type Risk } from '@/lib/goals';
+import { badOff, categories, directShare, growthPath, heldMix, mix, RATES, reaches, type Risk } from '@/lib/goals';
 import { FUND_QUERIES, pickFunds, rule, type Pick } from '@/lib/funds';
 import { loadFunds } from '@/lib/fundLoader';
 import { defaultProfile, pick, queries, RISKS, RULES, sizing, type Profile } from '@/lib/profile';
@@ -229,8 +229,8 @@ export function InvestPage({ onNav }: { onNav: (p: Page) => void }) {
   const shifted = invested > 0 && Math.abs(held.equity - m.equity) >= 0.05;
   const per = mode === 'monthly' ? ' a month' : '';
   const aside = amount > 0 ? slices.filter(s => s.asset === 'emergency').reduce((a, s) => a + s.amount, 0) / amount : 0;
-  const grow = (lowerBy: number) => reaches(mode === 'monthly' ? amount : 0, mode === 'once' ? amount : 0, growthPath(Math.round(years * 12), heldMix(all, aside, years, risk), lowerBy));
-  const value = grow(0), valueLow = grow(LOWER_BY);
+  const grow = (badly: boolean) => reaches(mode === 'monthly' ? amount : 0, mode === 'once' ? amount : 0, growthPath(Math.round(years * 12), heldMix(all, aside, years, risk), badly ? { off: badOff } : undefined));
+  const value = grow(false), valueLow = grow(true);
   const putIn = mode === 'monthly' ? amount * 12 * years : amount;
   const parts = (['emergency', 'equity', 'stocks', 'debt', 'gold'] as const)
     .map(a => [a, slices.filter(s => s.asset === a).reduce((x, s) => x + s.amount, 0)] as const)
@@ -353,7 +353,7 @@ export function InvestPage({ onNav }: { onNav: (p: Page) => void }) {
               <div style={{ fontSize: 10, color: 'var(--cream-mute)' }}>In {years} year{years === 1 ? '' : 's'}, at planning rates</div>
               <div className="bn bn-gold">{rupees(value)}</div>
               <div style={{ fontSize: 10.5, color: 'var(--cream-dim)', lineHeight: 1.7 }}>
-                {rupees(valueLow)} if every part returns {pct(LOWER_BY)} a year less. You would have put in{' '}
+                {rupees(valueLow)} in a bad stretch. You would have put in{' '}
                 <span style={mono}>{rupees(putIn)}</span>. Planning rates are {pct(RATES.equity)} a year for shares,{' '}
                 {pct(RATES.debt)} for bonds and {pct(RATES.gold)} for gold: rough long-run figures, not forecasts, before tax. The move from shares to bonds as the date nears is counted.
               </div>

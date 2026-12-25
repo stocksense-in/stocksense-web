@@ -626,6 +626,23 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   and still says "every company listed on NSE" in places. The server's request log is switched off, because a request for prices names the shares someone owns.
 - **Undo:** remove `SITE_PAGES` from `frontend/lib/nav.ts` and the two routes. The drafts vanish from public builds by leaving the setting out.
 
+### 54. A pasted tip is read by rules in the browser, never sent, and never called safe
+- **Chosen:** "Check a tip" takes the whole message. It shows each claim and each push in the message's own words, with why it matters, and fills in the questions, which stay as the second way in.
+- **The share is always confirmed by a tap,** even when only one fits. So pasting sends nothing, and choosing sends the symbol alone. Unclear and misspelt names give choices. It says so when a message names several companies,
+  one on NSE's small-firm board, or one we can't find.
+- **The text can't leave the page.** The list of names (`/stocks/names`, 2,633 companies, 611 earlier symbols, 592 small-firm shares) comes to the browser, the same for everybody. A test reads the source of the files that
+  hold the text, and runs all samples with network, storage and console trapped.
+- **Rules, not a language model:** they can be read and tested, cost nothing, and need no server.
+- **They miss more than half of the signs in new wording,** and the page says so. Four sets of new messages, 90 in all, were counted before the rules were worked on with them: 13 of 28, 17 of 37, 14 of 34 and 11 of 26 signs, 55 of 125,
+  with 4 wrong ones. Today 164 of the 167 samples are read wholly right, which only shows that the rules fit them. The samples are made up by us; real messages will differ.
+- **A promise gets the same count as a target:** "double in a month" beside how often shares traded about as much did that. "5% daily" is worked out for a month. Without a figure or our counts there is none.
+- **A registration number is never judged.** The page tells how to look it up. An option or a future gets SEBI's count of who lost money, because our figures are about shares.
+- **Reporting:** 1930 and cybercrime.gov.in first, then Chakshu, SEBI's market intelligence site and SCORES, each opened on 25 December 2026.
+- **Other options:** a model on our server, which would read more and see private messages; a small model in the browser, a download of hundreds of megabytes on a phone; choosing the share by ourselves when sure, which would send a
+  symbol nobody asked us to send.
+- **Limits:** pictures aren't read. Hindi and Hinglish are covered by common wordings only. A browser extension or a phone's keyboard can still see what is pasted. A test can't prove that no future browser feature sends it.
+- **Undo:** remove `Paste`, `WhichShare` and `read` from `TipPage.tsx`; the form works without them. `share_names_export` in the daily job and `/stocks/names` can go too.
+
 ### 55. The IPO page counts what happened to every past IPO, losers first, and never says whether to apply
 - **For whom:** someone with ₹15,000 and a message saying "40% listing gain, sure". The page had no answer to that message. Its advice before applying was four closed lines, and the first IPO it opened was often an SME one, which ₹15,000 can't buy.
 - **The count comes first.** Of 582 main board IPOs on NSE since February 2016, 161 (28%) ended the first day below the issue price and 113 (19%) ended it 40% or more above. A card at the top says so. Below, each result is shown
@@ -642,3 +659,39 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** prices only, without dividends, costs or tax. IPOs only on BSE are missing, and 32 on NSE's list are left out as not new or traded elsewhere first. We hold no record of how many applicants got shares, so nobody's true average can be
   worked out. The chance beside the bids is the least it can be, not a forecast. NSE's splits feed misses SME companies, so the step finds those splits itself from the prices.
 - **Undo:** remove `PastIpos`, `SureGain` and `Apply` from the IPO page and the `ipo_record` step from `jobs/engine_daily.py`.
+
+### 56. A whole list comes in from a broker's file, read only in the browser; the check-up says each problem once, with what it costs
+- **Bringing it in:** a CSV or Excel file from any broker, or a pasted table, on What I own. Columns are recognised by what they mean. ISIN first, then the NSE symbol, then the full name.
+- **Nothing is guessed.** A name that is only close, an old ISIN, a fund without its plan, pledged shares and a missing price are asked about. What isn't found says why. All of it is shown before anything is saved.
+- **Add or replace** is asked with nothing chosen beforehand, and so is what to do with holdings that are in both. Undo stays on the page until the list changes. Notes, cash and purchase dates survive where they still hold true.
+- **Privacy:** the file is never sent. To match it, the browser fetches `/directory`, one list of every company and fund that is the same for everybody (95 KB compressed). Sending the file's symbols to be looked up would have been
+  smaller, but would tell the server what someone owns before they decided to save it. Afterwards the page asks for prices by name, as it always has, and says so.
+- **Excel without a package:** an .xlsx is a zip of XML, and browsers can unpack it. Our reader has limits on size, unpacked size, rows and columns, and takes a formula's saved result as text.
+- **The check-up:** the most serious thing first, with what people usually do about it on the page itself. A sector that only repeats "two companies are 58%" is left to "All checks". New: shares under NSE's extra watch, funds that do the same
+  job, and what leaving would cost in tax and exit load. It never says to buy or sell.
+- **The limit is 100 holdings,** up from 50, because a broker's file can easily hold more than fifty.
+- **Other options:** a reader for each broker, which breaks when one renames a column; reading the file on the server, which is easier to fix and worse for the person; the CAS statement, which has everything but is locked with a password that is often the PAN.
+- **Limits:** brokers don't publish their columns, so the layouts come from public code that reads them and no real export has been tried. ETFs, bonds, gold bonds and shares only on BSE aren't covered, and are named as left out. The ISINs are as old
+  as `backend/_nse_symbols_cache.json` at the last deploy. Exit loads aren't in our data, so we give SEBI's ceiling of 3% and point to the fund's page.
+- **Undo:** remove the "Whole list" tab from `AddSheet.tsx` and `/directory` from the API. Saved holdings have the same shape as before; an older version keeps only the first 50.
+
+### 57. The bad case comes from past stretches as long as the money is in, and a retirement goal says what it could pay
+- **The problem:** every lower figure was the planning rate less 2 points a year, so 9% for shares over any time. Since October 2007, with dividends where known, 1 in 10 three-year SIPs in the NIFTY 50 returned under 3.7%, and
+  the worst lost 15.3% a year. A year into a long goal the past stood under the plan's range 41% of the time, so an ordinary market could read as "Behind the plan".
+- **Chosen:** a small table of points under the planning rate, by years in shares and the part in shares, from past SIPs in the planner's own mixes: what 1 in 10 did worse than. For shares alone it is 22 points for one year, 8.5 for three, 5.5
+  for five and 3 from nine on. A plan that holds shares for two years and bonds for three is a two-year risk. One figure is used on goals, An amount, the yearly look, following, the front page and the classic look.
+- **Fixed first, with one exception:** the rule was committed before any goal was looked at. Afterwards one point was added, that a longer stretch never loses less in all than a shorter one, because a plan that went as planned saw its bad case sink. It only makes the bad case worse.
+- **Never milder than before,** and level past nine years, the longest time our 19 years hold twice. The page says how many separate stretches there are, and calls it a careful guess past nine years.
+- **What moved:** little on the date, because plans leave shares before it (a seven-year balanced goal: ₹26,400 to ₹26,700 a month). Much on the way: a year in, the range is 8% wide, not 1%.
+- **On course** is still inside the range, but payments that leave it over 5% under the path are behind however wide it is. A wider range would have hidden them.
+- **Saved goals** load unchanged. A note, shown once, says what changed and gives the old and new figure of each goal it touches.
+- **The planning rates stay:** the middle SIP made 13% in shares and 7.1% in bonds, and gold between 8.7% and 10.8%. Nothing is clearly against 11, 7 and 8.
+- **Retirement:** each month's money is treated as a goal of its own, as far away as that month, with the rules we already have. ₹1.5 crore in today's money pays about ₹56,100 a month for 25 years, or ₹44,300 in a bad stretch, all in bonds; part in shares,
+  ₹68,300 or ₹55,000. By the same rules about 55% could still be in shares on the date.
+- **The plan still leaves shares before that date.** The page says so, and where someone could stop instead. Changing it would lower the monthly amount of every saved retirement goal and make the sum on the date less sure, on 15 years of evidence that hold barely one separate stretch.
+- **Other options:** each plan replayed through every past month in the browser, which jumps about from one year to the next and has nothing for 20 years; made-up histories from shuffled months, which can't be called what happened; the worst case instead of 1 in 10, which is one date; a rule
+  such as "4% a year", which comes from another country.
+- **Limits:** one index stands for all share funds, and mid and small caps fall further. Before July 2018 the repo rate stands in for bond funds. In the first months the past went under the figure about 1 time in 5. Fund costs, tax and a pension aren't counted. The page of
+  past SIPs starts in 2012 without dividends, so its figures differ.
+- **Evidence:** `ml/reports/bad-case-2026-12.md`, from `python -m stocksense bad-case`.
+- **Undo:** `BAD_POINTS` in `frontend/lib/goals.ts` (all 2s is the old rule), `goals/Spending.tsx` and `goals/BadChanged.tsx`. `toldBad` in saved goals does no harm.

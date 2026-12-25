@@ -35,15 +35,15 @@ test('what a message asks for comes first, then what it promises, then where it 
 });
 
 test('only money, a login, an app or a promise stop the page at the message', () => {
-  for (const ask of ASKS) assert.equal(stops(tip({ asks: [ask.id] })), ask.id !== 'fee', ask.id);
+  for (const ask of ASKS) assert.equal(stops(tip({ asks: [ask.id] })), ask.id !== 'fee' && ask.id !== 'join', ask.id);
   for (const c of CLAIMS) assert.equal(stops(tip({ claims: [c.id] })), c.id === 'sure', c.id);
 });
 
 test('places are official addresses, each once', () => {
-  assert.deepEqual(placesFor(signs(tip({ claims: ['sure', 'inside'], asks: ['money', 'login'] }))), ['check', 'cyber', 'registered', 'mi']);
+  assert.deepEqual(placesFor(signs(tip({ claims: ['sure', 'inside'], asks: ['money', 'login'] }))), ['check', 'cyber', 'chakshu', 'registered', 'mi']);
   const all = signs(tip({ claims: CLAIMS.map(c => c.id), asks: ASKS.map(a => a.id) }));
   assert.deepEqual(placesFor(all).sort(), Object.keys(PLACES).sort(), 'every place is reached from some answer');
-  for (const p of Object.values(PLACES)) assert.match(p.href, /^https:\/\/([a-z]+\.)?(sebi|cybercrime)\.gov\.in\//);
+  for (const p of Object.values(PLACES)) assert.match(p.href, /^https:\/\/([a-z]+\.)?(sebi|cybercrime|sancharsaathi)\.gov\.in\//);
 });
 
 test('selling: easy, thin, slow and impossible', () => {

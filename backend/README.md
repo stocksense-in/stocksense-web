@@ -50,6 +50,7 @@ python -m stocksense api --reload        # http://localhost:8000/docs — intera
 | Endpoint | Returns |
 |---|---|
 | `GET /health` | Data source (supabase / snapshot), stock counts, last price update |
+| `GET /directory` | Every company (symbol, name, ISIN) and fund (code, name, ISINs), the same for everybody, so a browser can match a holdings file without sending it |
 | `GET /market/indices` | NIFTY 50, SENSEX, BANK NIFTY, India VIX |
 | `GET /market/overview` | Indices, breadth, cap-weighted sector moves, gainers/losers, top-scored stocks |
 | `GET /themes`, `GET /themes/{id}` | Niche areas of the market explained, and the companies whose own filings show they work in them: quote, date, link, stated share of sales, today's figures and typical P/E (`data/themes.json`, from `themes-export`) |
@@ -61,6 +62,7 @@ python -m stocksense api --reload        # http://localhost:8000/docs — intera
 | `GET /stocks/{symbol}/dividends` | Dividend per share for five fiscal years, the last 12 months (with yield at today's price), the paying streak, and recent splits/bonuses/rights/demergers — every listed company (`data/dividends.json`, from `dividends-export`) |
 | `GET /stocks/{symbol}/holders` | Promoter holding by quarter (12 quarters) and the promoters' pledges, with a plain-language trend note and pledge warning. 404 until a company's filings are in (`data/holders.json`) |
 | `GET /stocks/{symbol}/financials` | Last 12 quarters and 6 fiscal years of revenue and profit from the company's own filings, one basis (consolidated or standalone), plus filing-based margin, growth, ROE, D/E, and `notes`: which periods are missing and why, and which hold a large exceptional item. 404 until a company's results are in (`data/financials.json`, from `financials-export`) |
+| `GET /stocks/names` | Every covered symbol and name, the largest first, with earlier symbols and the shares on the SME board. The browser searches it to read a pasted tip, so the message is never sent (`data/share_names.json`) |
 | `GET /stocks/{symbol}/trading` | Rupees traded on a typical day, moves against NIFTY 500, the worst fall in five years, and how often shares traded about as much rose by 5% to 900% within a week to three years, delisted ones included (`data/trading.json`, from `trading-export`) |
 | `GET /stocks/{symbol}/history?range=` | Closing prices: `1d` (5-min), `5d`, `1mo`, `6mo`, `1y`, `5y`. Works for indices too (`NIFTY50`). `dividends` marks the days that look like a fall because 3% of the price or more was paid out, and `with_dividends_pct` is the change with them counted |
 | `GET /news` | Market-moving headlines tagged with topics and affected sectors (`topic=`, `sector=` filters) |
@@ -138,6 +140,7 @@ Without Docker: `pip install -r requirements.txt` then
 | `python -m stocksense calendar-export` | What is coming up for companies, a week back to 60 days ahead → `data/calendar.json` (`/calendar`) | Daily, after `ingest-calendar` |
 | `python -m stocksense ingest-watch` | NSE's extra-watch lists (ASM, GSM, ESM and others), price limits and suspension notices, into the lake (`--start` for older days) | Daily, after ~20:00 IST |
 | `python -m stocksense extra-watch-export` | The newest of those with the day each share came on → `data/extra_watch.json` (`watch` on every company, `/stocks?watch=none`); rules in `extra_watch.py` | Daily, after `ingest-watch` |
+| `python -m stocksense share-names-export` | Earlier symbols and the shares on the SME board → `data/share_names.json` (`/stocks/names`) | Daily, after `ingest-bhavcopy` |
 | `python -m stocksense trading-export` | Traded value, past moves and worst fall of every main-board share, and how often shares rose by how much since 2011 → `data/trading.json` (`/stocks/{symbol}/trading`); rules in `trading.py` | Daily, after `ingest-corporate-actions` |
 | `python -m stocksense themes-export` | Companies by theme, each with the filing that puts it there → `data/themes.json` (`/themes`); rules and checks in `docs/themes-2026-12.md` | Weekly |
 | `python -m stocksense check-eod` | Data checks on the price history: gaps, thin days, duplicates, impossible prices, unexplained jumps | After each ingest |

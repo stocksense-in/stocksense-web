@@ -2,7 +2,17 @@
 [data-ui="next"] {
   .tp { --nx-gap: var(--nx-5); max-width: 860px; }
   .tp-gap { margin-top: var(--nx-3); }
-  .tp-form { display: grid; gap: var(--nx-5); }
+  .tp-paste { display: grid; gap: var(--nx-3); margin-top: var(--nx-4); textarea { min-height: 112px; font-family: inherit; resize: vertical; overflow-wrap: anywhere; } }
+  .tp-which { display: grid; gap: var(--nx-4); margin-top: var(--nx-4); overflow-wrap: anywhere; }
+  .tp-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--nx-2); p + & { margin-top: var(--nx-2); } }
+  .tp-choice { display: grid; gap: 2px; width: 100%; min-height: 56px; padding: var(--nx-2) var(--nx-4); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-r-sm); background: var(--nx-surface); color: var(--nx-ink); text-align: left; cursor: pointer;
+    span { font-weight: 600; overflow-wrap: anywhere; } small { font-size: var(--nx-t-sm); color: var(--nx-ink-2); } &:hover { border-color: var(--nx-ink-3); } &[aria-pressed="true"] { border-color: var(--nx-brass); background: var(--nx-brass-tint); } }
+  .tp-said { font-weight: 600; }
+  .tp-quotes mark { background: var(--nx-brass-tint); color: var(--nx-ink); font-weight: 600; border-radius: 3px; }
+  .tp-quotes { display: grid; gap: var(--nx-1); margin: var(--nx-1) 0; blockquote { max-width: 68ch; margin: 0; padding-left: var(--nx-3); border-left: 3px solid var(--nx-line-strong); color: var(--nx-ink); font-size: var(--nx-t-md); overflow-wrap: anywhere; } }
+  .tp .tp-also { margin-top: var(--nx-5); font-size: var(--nx-t-sm); font-weight: 500; color: var(--nx-ink-2); }
+  .tp .tp-report { margin-top: 0; padding-top: var(--nx-3); border-top: 0; > p { max-width: 68ch; } > ul { margin: var(--nx-4) 0; } }
+  .tp-form { display: grid; gap: var(--nx-5); margin-top: var(--nx-4); }
   .tp-find { display: grid; grid-template-columns: minmax(0, 480px) auto; gap: var(--nx-3); align-items: start; .nx-chip { margin-top: 32px; justify-self: start; } }
   .tp-hint { margin-left: var(--nx-2); font-weight: 400; color: var(--nx-ink-3); }
   .tp-chips { display: flex; flex-wrap: wrap; gap: var(--nx-2); margin-top: var(--nx-2); .nx-chip { max-width: 100%; white-space: normal; text-align: left; } }

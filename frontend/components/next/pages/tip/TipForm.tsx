@@ -6,7 +6,7 @@ import { useLate } from '@/lib/pricesAsOfStore';
 import { ASKS, CLAIMS, PERIODS, SOURCES, type Tip } from '@/lib/tipCheck';
 import { Chip } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
-import { Card } from '../../ui/Card';
+import { Card, SectionHeader } from '../../ui/Card';
 import { RupeeInput, Select } from '../../ui/Field';
 import { Price } from '../../ui/Price';
 import { Skeleton } from '../../ui/State';
@@ -16,11 +16,11 @@ import type { LoadedShare } from './useTip';
 const find = (words: string, signal: AbortSignal) => api.search(words, signal).then(l => l && l.slice(0, 6));
 const flip = <T,>(xs: T[], x: T): T[] => (xs.includes(x) ? xs.filter(y => y !== x) : [...xs, x]);
 
-export function TipForm({ symbol, got, tip, onTip, onPick }: { symbol: string | null; got: LoadedShare; tip: Tip; onTip: (change: (t: Tip) => Tip) => void; onPick: (symbol: string | null) => void }) {
+export function TipForm({ symbol, got, tip, onTip, onPick, read }: { /** A pasted message has filled in the answers. */ read: boolean; symbol: string | null; got: LoadedShare; tip: Tip; onTip: (change: (t: Tip) => Tip) => void; onPick: (symbol: string | null) => void }) {
   const set = (part: Partial<Tip>) => onTip(t => ({ ...t, ...part }));
   return (
     <Card aria-labelledby="tip-form">
-      <h2 id="tip-form" className="nx-sr">The tip</h2>
+      <SectionHeader id="tip-form" title={read ? 'What we read in it' : 'Or answer a few questions'} sub={read ? 'Change anything we got wrong, and tick what we missed.' : 'If it was a call or a video, or you only want to check a share.'} />
       <div className="tp-form">
         {symbol ? <Chosen symbol={symbol} got={got} onChange={() => onPick(null)} /> : (
           <div className="tp-find">

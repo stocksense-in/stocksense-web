@@ -3,6 +3,7 @@
 // only type imports, so `npm test` runs them (lib/checkup.test.ts). The page passes in what the
 // other modules decide (lib/goals.ts mix(), lib/funds.ts pickFunds()) rather than this file
 // repeating their rules. Everything here describes; nothing says to buy or sell.
+import type { Item } from './bringIn';
 import type { Fund, FundQuery, Pick as FundPick } from './funds';
 import type { Mix } from './goals';
 import type { BuyNote } from './notes';
@@ -25,7 +26,8 @@ export type Holding = StockHolding | FundHolding;
 /** `cashFrom` marks virtual cash the same way; `complete` is set when someone says the list is everything they own. */
 export interface HoldingsState { version: 1; holdings: Holding[]; cash: number; nextId: number; cashFrom?: 'paper'; complete?: true }
 
-export const MAX_HOLDINGS = 50;
+/** As many as the API gives prices for at once. It was 50 until whole lists could be brought in. */
+export const MAX_HOLDINGS = 100;
 const MAX_RUPEES = 1e11;
 const SYMBOL_RE = /^[A-Z0-9&_-]{1,20}$/;
 
@@ -147,6 +149,55 @@ export function importPaper(s: HoldingsState, p: Portfolio): HoldingsState {
   }
   out = setCash(out, p.cash);
   return out.cash > 0 ? { ...out, cashFrom: 'paper' } : out;
+}
+
+// ── bringing in a whole list ────────────────────────────────────────────────
+
+const sameHolding = (h: Holding, i: Item | Holding): boolean =>
+  (h.kind === 'stock' ? i.kind === 'stock' && h.symbol === i.symbol : i.kind === 'fund' && h.code === i.code && h.plan === i.plan);
+
+/** Holdings already in the list that a file has too, by name. Practice shares don't count: real ones take their place. */
+export const alreadyIn = (s: HoldingsState, items: Item[]): Item[] =>
+  items.filter((i, n) => s.holdings.some(h => sameHolding(h, i) && !(h.kind === 'stock' && h.from === 'paper')) && items.findIndex(o => o.kind === i.kind && (o.kind === 'stock' ? o.symbol === (i as typeof o).symbol : o.code === (i as typeof o).code && o.plan === (i as typeof o).plan)) === n);
+
+/** `replace`: the list becomes what is in the file. `add`: the rest of the list stays, and what is in both takes the
+ *  file's figures (`file`) or gets them added (`sum`). */
+export type Bringing = { mode: 'replace' } | { mode: 'add'; both: 'file' | 'sum' };
+
+/** Puts what a file held into the list. Cash stays, except practice cash when the practice shares go. A note on why a
+ *  share was bought stays with it, and so does the day it was bought while the number held is the same. `left` names
+ *  what couldn't go in: no room, or a fund that one side has in units and the other as a value. */
+export function bringInto(s: HoldingsState, items: Item[], how: Bringing): { state: HoldingsState; left: string[] } {
+  const left: string[] = [];
+  const put = (to: HoldingsState, i: Item): HoldingsState => {
+    const held = to.holdings.find(h => sameHolding(h, i));
+    // addFund() lets the newer entry win when the two are measured differently, which here would lose money silently.
+    const unlike = i.kind === 'fund' && held?.kind === 'fund' && (i.units === null) !== (held.units === null);
+    const next = unlike ? to : i.kind === 'stock' ? addStock(to, { symbol: i.symbol, qty: i.qty, avg: i.avg }) : addFund(to, i);
+    if (next === to) left.push(i.name);
+    return next;
+  };
+  const fresh = items.reduce(put, emptyHoldings()); // the same share in two accounts is one holding
+  const keep = (h: Holding, old: Holding): Holding => {
+    if (h.kind === 'fund') return { ...h, id: old.id, ...(old.bought && old.kind === 'fund' && old.units === h.units && { bought: old.bought }) };
+    if (old.kind !== 'stock' || old.from === 'paper') return { ...h, id: old.id };
+    return { ...h, id: old.id, ...(old.note && { note: old.note }), ...(old.bought && old.qty === h.qty && { bought: old.bought }) };
+  };
+  if (how.mode === 'replace') {
+    let nextId = s.nextId;
+    const holdings = fresh.holdings.map(h => { const old = s.holdings.find(x => sameHolding(x, h)); return old ? keep(h, old) : { ...h, id: nextId++ }; });
+    const out: HoldingsState = { ...s, holdings, nextId };
+    delete out.complete; // said of the old list
+    if (out.cashFrom === 'paper') { out.cash = 0; delete out.cashFrom; }
+    return { state: out, left };
+  }
+  let out = s;
+  for (const h of fresh.holdings) {
+    const old = out.holdings.find(x => sameHolding(x, h));
+    if (old && how.both === 'file') out = { ...out, holdings: out.holdings.map(x => (x.id === old.id ? keep(h, old) : x)) };
+    else out = put(out, h.kind === 'stock' ? { kind: 'stock', symbol: h.symbol, name: items.find(i => sameHolding(h, i))!.name, qty: h.qty, avg: h.avg } : { ...h, plan: h.plan });
+  }
+  return { state: out, left };
 }
 
 export function parse(raw: string | null): HoldingsState | null {
@@ -488,17 +539,54 @@ function costDetail(held: Fund, ranked: FundPick[]): string {
 export interface StockResult { id: number; judged: number; failed: { question: string; reason: string }[] }
 /** One fund's verdict, by the holding's id. */
 export interface FundResult { id: number; miss?: FundVerdict['miss']; passes: boolean; beat: number | null }
+/** A share under extra watch at NSE, in the words of lib/extraWatch.ts. `stop`: it can't be sold now, or only once a week. */
+export interface WatchResult { id: number; stop: boolean; head: string; means: string[]; why: string[] }
+
+/** Funds that do the same job: two plans of one fund, or two of one kind. `job` is null for the first. */
+export interface Overlap { ids: number[]; job: string | null; copies: boolean }
+
+/** Sector funds bet on different things, and the other groups mix kinds, so those are never said to overlap. */
+export function overlaps(s: HoldingsState, funds: Record<number, FundQuote | null | undefined>): Overlap[] {
+  const by = new Map<string, { ids: number[]; codes: Set<number>; copies: boolean; job: string }>();
+  for (const h of s.holdings) {
+    if (h.kind !== 'fund') continue;
+    const f = funds[h.code], alike = f && (f.tracks || (['Equity', 'Debt', 'Hybrid'].includes(f.group) && f.category !== 'Sectoral/Thematic'));
+    const key = alike ? f.tracks ?? f.category : `one fund ${h.code}`;
+    const g = by.get(key) ?? { ids: [], codes: new Set<number>(), copies: !!f?.tracks, job: key };
+    g.ids.push(h.id);
+    g.codes.add(h.code);
+    by.set(key, g);
+  }
+  return [...by.values()].filter(g => g.ids.length > 1).map(g => ({ ids: g.ids, job: g.codes.size === 1 ? null : g.job, copies: g.copies }));
+}
+
+/** What taking money out of a holding would cost, in words. `range` is lib/tax.ts taxRange() on its gain, and `kind` how
+ *  that file says it is taxed. `day` ("23 Nov") when the price is an older one, shown late on purpose. */
+export function leavingCost(o: { holding: 'stock' | 'fund'; gain: number | null; kind: 'equity' | 'debt' | 'other' | null; range: { long: number; short: number } | null; elss?: boolean; day?: string | null }): string | null {
+  if (o.gain == null) return null;
+  const parts: string[] = [];
+  if (o.gain <= 0) parts.push(o.day ? `On ${o.day} it was worth no more than was paid for it, so there was no gain to tax.` : 'It is worth no more than was paid for it, so there is no gain to tax.');
+  else if (o.range) parts.push(`Tax falls due only on a sale. If all of it were sold ${o.day ? `at the price of ${o.day}` : 'today'}, the gain of ${money(o.gain)} would bring ${o.range.long < 1 ? 'no tax' : `about ${money(o.range.long)} of tax`} if it was held over a year, or ${money(o.range.short)} if not, with no other sales this year.`);
+  else parts.push(o.kind === 'debt' ? `Tax falls due only on a sale. The gain of ${money(o.gain)} would then be taxed at the rate of your income-tax slab, if you bought it since April 2023.` : `Tax falls due only on a sale. How the gain of ${money(o.gain)} is taxed depends on what the fund holds and for how long you held it.`);
+  if (o.holding === 'fund') parts.push(o.elss ? 'ELSS units can’t be taken out until three years after each was bought.' : 'Some funds also keep an exit load, up to 3%, from money taken out early. The fund’s own page has its rule.');
+  return parts.join(' ');
+}
 
 export interface Finding {
   id: string;
   level: Level;
   title: string;    // what we found, with its figure
   reason: string;   // one line: the detail and the range
-  range: string;    // where the range is and why
+  range: string;    // why it matters, and where the range is
   usually: string;  // what people usually do about it; never an instruction to sell
-  /** For the scale: shares of everything, 0-1, with the comfortable stretch. */
-  scale?: { value: number; low: number; high: number; max: number };
-  holding?: number; // the holding it is about
+  costs?: string;   // what doing something would cost: tax, exit load
+  points?: string[]; // more on what it means
+  /** For the scale: shares of everything, 0-1, with the comfortable stretch. `label` when it isn't the title's figure. */
+  scale?: { value: number; low: number; high: number; max: number; label?: string };
+  holding?: number;    // the holding it is about
+  holdings?: number[]; // or the several it is about
+  /** The finding this one says again in another way: it is then left out of the short list. */
+  part?: string;
 }
 
 /** Spread says little about a list that has only begun. */
@@ -509,51 +597,90 @@ const whole = (v: number) => `${Math.round(v * 100)}%`;
 /** A share as a whole percent, with one decimal when rounding would put it on the line it is past. */
 const near = (v: number, line: number) => (whole(v) === whole(line) && Math.abs(v - line) > 1e-9 ? `${(v * 100).toFixed(1)}%` : whole(v));
 const scale = (value: number, high: number, low = 0) => ({ value, low, high, max: Math.min(1, Math.max(value, high) * 1.25) });
+const money = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`;
+/** About how much, for a sum that is only a guide: two figures are enough. */
+const about = (v: number) => { const step = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return money(Math.round(v / step) * step); };
+const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+const names = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const PART: Record<Part, string> = { equity: 'shares', debt: 'bonds and cash', gold: 'gold' };
-const SPREAD_OUT = 'People usually point new money at other companies or a broad fund, so the share shrinks by itself. Selling can mean tax and charges.';
+const SPREAD_OUT = 'People usually point new money at other companies or a broad fund, so the share shrinks by itself with no tax to pay.';
+/** From this many, companies that miss a check are one finding, not a list that hides everything else. */
+const MANY = 3;
 
-/** Every check on the list in reading order, those within their range included: one company, three
- *  companies, one sector, the mix, then each holding (most failed checks first). */
+/** Every check on the list in reading order, those within their range included: a share that can't be sold, one company,
+ *  three companies, one sector, extra watch, the mix, regular plans, funds that overlap, then each holding. */
 export function allChecks(o: {
   rows: Row[]; whole: number; gaps: Gap[]; complete?: boolean; stocks: StockResult[]; funds: FundResult[];
   /** Rupees a year each regular plan costs (lib/regular.ts commissions()). */
   regular?: { id: number; label: string; cost: number }[];
+  watched?: WatchResult[]; overlaps?: Overlap[];
+  /** What leaving a holding would cost: leavingCost(). */
+  cost?: (id: number) => string | null;
 }): Finding[] {
   const out: Finding[] = [];
+  const label = (id: number) => o.rows.find(r => r.id === id)?.label ?? 'This holding';
+  const costs = (id: number | undefined, before = '') => { const c = id === undefined ? null : o.cost?.(id); return c ? { costs: before + c } : {}; };
+  const watching = (stop: boolean) => {
+    for (const w of o.watched ?? []) {
+      if (w.stop !== stop) continue;
+      const weight = o.rows.find(r => r.id === w.id)?.weight;
+      out.push({
+        id: `watch-${w.id}`, level: stop ? 'high' : 'watch', holding: w.id,
+        title: `${label(w.id)}: ${w.head}`,
+        reason: `${w.means[0]}${weight != null ? ` It is ${weight < 0.005 ? 'under 1%' : whole(weight)} of everything.` : ''}`,
+        points: w.means.slice(1),
+        range: `${w.why.join(' ')} Ideally none of your shares is on one of these lists, because they can be slow to sell. Being on one doesn’t mean the company did something wrong.`,
+        usually: 'People usually read the company’s latest filings and hold off adding more while it is on the list. Some decide how long they are ready to wait if they need the money.',
+        ...costs(w.id),
+      });
+    }
+  };
+  watching(true);
   if (judgesSpread(o.rows.length, o.complete)) {
     const c = concentration(o.rows);
     const big = c.biggestStock;
+    const heavy = o.rows.filter(r => r.kind === 'stock' && level(r.weight ?? 0, LIMITS.stock) !== 'ok').sort(byValue), together = sumWeight(heavy);
     if (big) {
-      const v = big.weight ?? 0, l = level(v, LIMITS.stock);
+      const v = big.weight ?? 0, one = level(v, LIMITS.stock), several = heavy.length > 1;
+      const l: Level = several && together > LIMITS.top3Stocks.high ? 'high' : one, line = v > LIMITS.stock.high ? LIMITS.stock.high : LIMITS.stock.ok;
       out.push({
-        id: 'company', level: l, holding: big.id, scale: scale(v, LIMITS.stock.ok),
-        title: l === 'ok' ? `Your biggest company is ${near(v, LIMITS.stock.ok)} of everything` : `One company is ${near(v, LIMITS.stock.ok)} of everything`,
-        reason: `${big.label}. Under ${whole(LIMITS.stock.ok)} is usually comfortable.`,
-        range: `Under ${whole(LIMITS.stock.ok)} is usually comfortable: then even if it halves, you lose less than ${whole(LIMITS.stock.ok / 2)}. Over ${whole(LIMITS.stock.high)}, one bad year in that company can set everything back.`,
-        usually: SPREAD_OUT,
+        id: 'company', level: l, scale: { ...scale(v, LIMITS.stock.ok), ...(several && { label: big.label }) }, ...(several ? { holdings: heavy.map(r => r.id) } : { holding: big.id }),
+        title: several ? `${COUNT[heavy.length] ?? heavy.length} companies are ${whole(together)} of everything` : `${l === 'ok' ? 'Your biggest company' : 'One company'} is ${near(v, LIMITS.stock.ok)} of everything`,
+        reason: several ? `${names(heavy.slice(0, 3).map(r => `${r.label} ${near(r.weight ?? 0, LIMITS.stock.ok)}`))}${heavy.length > 3 ? `, and ${heavy.length - 3} more` : ''}. Under ${whole(LIMITS.stock.ok)} each is usually comfortable.`
+          : `${big.label}. Under ${whole(LIMITS.stock.ok)} is usually comfortable.`,
+        range: `${l === 'ok' ? '' : `If ${big.label} halved, you would lose about ${near(v / 2, 0)} of everything. `}Under ${whole(LIMITS.stock.ok)} is usually comfortable: then even if it halves, you lose less than ${whole(LIMITS.stock.ok / 2)}. Over ${whole(LIMITS.stock.high)}, one bad year in that company can set everything back.`,
+        usually: l === 'ok' ? SPREAD_OUT : `${SPREAD_OUT} It takes about ${about((big.value as number) / line - o.whole)} of new money elsewhere to bring ${big.label} under ${whole(line)} that way, so for most people it is a matter of time.`,
+        ...(l !== 'ok' && costs(big.id, several ? `${big.label}: ` : '')),
       });
     }
+    const spread = { usually: `${SPREAD_OUT} Selling can mean tax and charges.` };
     if (c.stocks >= 3) {
       const v = c.top3Stocks;
       out.push({
-        id: 'three', level: level(v, LIMITS.top3Stocks), scale: scale(v, LIMITS.top3Stocks.ok),
+        id: 'three', level: level(v, LIMITS.top3Stocks), scale: scale(v, LIMITS.top3Stocks.ok), ...(heavy.length && { part: 'company' }),
         title: `Your three biggest companies are ${near(v, LIMITS.top3Stocks.ok)} of everything`,
         reason: `Under ${whole(LIMITS.top3Stocks.ok)} is usually comfortable.`,
         range: `Under ${whole(LIMITS.top3Stocks.ok)} is usually comfortable. Over ${whole(LIMITS.top3Stocks.high)}, three companies decide most of the result.`,
-        usually: SPREAD_OUT,
+        ...spread,
       });
     }
     // One company in a sector is the first check again, so this one waits for two.
     const sector = sectorShares(o.rows, o.whole).find(s => s.sector !== 'Not classified' && s.symbols.length > 1);
     if (sector) {
+      const rest = sector.share - sumWeight(heavy.filter(r => sector.symbols.includes(r.key)));
       out.push({
         id: 'sector', level: level(sector.share, LIMITS.sector), scale: scale(sector.share, LIMITS.sector.ok),
+        // Over its line only because of the companies named above: nothing new to look at.
+        ...(heavy.length && level(rest, LIMITS.sector) === 'ok' && { part: 'company' }),
         title: `${near(sector.share, LIMITS.sector.ok)} is in one sector, ${sector.sector}`,
         reason: `${sector.symbols.join(', ')}. Under ${whole(LIMITS.sector.ok)} is usually comfortable.`,
         range: `Companies in a sector tend to fall together. Under ${whole(LIMITS.sector.ok)} is usually comfortable. This counts the shares you hold directly, not what your funds hold.`,
         usually: 'People usually point new money at companies in other sectors, or a broad fund. Selling can mean tax and charges.',
       });
     }
+  }
+  watching(false);
+  if (judgesSpread(o.rows.length, o.complete)) {
     // The part furthest from the plan; when two are level, the one that is short, since new money can go there.
     const gap = [...o.gaps].sort((a, b) => Math.abs(b.pts) - Math.abs(a.pts) || a.pts - b.pts)[0];
     if (gap) {
@@ -570,24 +697,27 @@ export function allChecks(o: {
   }
   if (o.regular?.length) {
     const one = o.regular.length === 1, cost = o.regular.reduce((a, r) => a + r.cost, 0);
+    const tax = o.cost?.(o.regular[0].id)?.split(' Some funds also')[0];
     out.push({
-      id: 'regular', level: 'watch', ...(one && { holding: o.regular[0].id }),
+      id: 'regular', level: 'watch', ...(one ? { holding: o.regular[0].id } : { holdings: o.regular.map(r => r.id) }),
       title: `Your regular ${one ? 'plan costs' : 'plans cost'} about ₹${Math.round(cost).toLocaleString('en-IN')} a year extra`,
       reason: `${o.regular[0].label}${one ? '' : ` and ${o.regular.length - 1} more`}. The direct plan of the same fund has no commission in it.`,
       range: 'This is what you hold, times how much less a year each regular plan has earned than the direct plan of the same fund. The difference pays whoever sold it to you, every year. It can be worth paying when they plan with you and answer when markets fall.',
       usually: 'People who get no such help usually start new SIPs in the direct plan, and leave the old units until they have looked at the tax on moving them.',
+      ...(tax && { costs: `Starting new SIPs in the direct plan costs nothing. Moving the old units counts as a sale. ${one ? '' : `${o.regular[0].label}: `}${tax} Funds stopped charging an exit load for this move in April 2025.` }),
     });
   }
-  const label = (id: number) => o.rows.find(r => r.id === id)?.label ?? 'This holding';
-  for (const s of [...o.stocks].sort((a, b) => b.failed.length - a.failed.length)) {
-    if (!s.judged) continue;
-    const n = s.failed.length;
+  for (const g of o.overlaps ?? []) {
+    const n = g.ids.length, held = g.ids.map(label), both = n === 2 ? 'Both' : 'All';
     out.push({
-      id: `stock-${s.id}`, level: n ? 'watch' : 'ok', holding: s.id,
-      title: n ? `${label(s.id)} misses ${n} of ${s.judged} checks` : `${label(s.id)} misses none of its ${s.judged} checks`,
-      reason: n ? `${s.failed[0].question.replace(/[^?.]$/, '$&.')}${n > 1 ? ` And ${n - 1} more.` : ''} Ideally none.` : 'None is what to look for.',
-      range: 'These are the seven questions StockSense asks before anyone buys a share. Ideally none are missed. A miss is a question to look into, not a verdict on the company.',
-      usually: 'People usually read up on the missed check first, and hold off adding more until they understand it.',
+      id: `overlap-${g.ids[0]}`, level: 'watch', holdings: g.ids,
+      title: g.job === null ? 'You hold one fund in both its plans' : `${COUNT[n] ?? n} of your funds do the same job`,
+      reason: `${names(held)}. ${g.job === null ? 'They own the same things.' : g.copies ? `${both} copy ${g.job}.` : `${both} are ${g.job} funds.`} Ideally one for each job.`,
+      range: g.job === null ? 'The regular and the direct plan of a fund own exactly the same things, so the second spreads nothing. The regular one earns less, by its commission.'
+        : g.copies ? `Funds that copy ${g.job} own the same things in the same amounts, so a second one spreads nothing.`
+        : `Funds of one kind choose from the same part of the market, so their biggest holdings often repeat and they tend to fall together. A second one spreads less than it seems. It does lower the risk that one manager has a bad few years.`,
+      usually: 'People usually keep what they have and point new money at one of them. Holding both does no harm by itself: a fund charges a part of what is in it, so two cost no more than one.',
+      ...costs(g.ids[1], `Putting them together means taking money out of one. ${held[1]}: `),
     });
   }
   for (const f of [...o.funds].sort((a, b) => (a.beat ?? 101) - (b.beat ?? 101))) {
@@ -600,15 +730,40 @@ export function allChecks(o: {
         : (f.beat ?? 0) < 50 ? `${label(f.id)} has been behind similar funds more often than not` : `${label(f.id)} has been ahead of similar funds only half of the time`,
       reason: line,
       range: 'We look at every 3-year stretch in the fund’s history and count how often it did better than the middle fund of its kind. Over half is the usual line; over 60% is a strong record.',
-      usually: 'People usually compare it with similar funds before putting in more. Moving money between funds can mean tax and exit fees.',
+      usually: 'People usually compare it with similar funds before putting in more.',
+      ...(!f.passes && costs(f.id)),
+    });
+  }
+  const missing = o.stocks.filter(s => s.judged && s.failed.length).sort((a, b) => b.failed.length - a.failed.length), many = missing.length >= MANY;
+  const seven = 'These are the seven questions StockSense asks before anyone buys a share. Ideally none are missed. A miss is a question to look into, not a verdict on the company.';
+  if (many) {
+    const worst = missing[0], judged = o.stocks.filter(s => s.judged).length;
+    out.push({
+      id: 'stocks', level: 'watch', holdings: missing.map(s => s.id),
+      title: `${missing.length} of your ${judged} companies miss at least one check`,
+      reason: `Most: ${label(worst.id)}, ${worst.failed.length} of ${worst.judged}. Ideally none.`,
+      range: `${seven} Most lists have a few.`,
+      usually: 'People usually start with the company that misses most, or the one with most of their money in it, and hold off adding more until they understand the miss.',
+    });
+  }
+  for (const s of [...missing, ...o.stocks.filter(s => s.judged && !s.failed.length)]) {
+    const n = s.failed.length;
+    out.push({
+      id: `stock-${s.id}`, level: n ? 'watch' : 'ok', holding: s.id, ...(n && many && { part: 'stocks' }),
+      title: n ? `${label(s.id)} misses ${n} of ${s.judged} checks` : `${label(s.id)} misses none of its ${s.judged} checks`,
+      reason: n ? `${s.failed[0].question.replace(/[^?.]$/, '$&.')}${n > 1 ? ` And ${n - 1} more.` : ''} Ideally none.` : 'None is what to look for.',
+      range: seven,
+      usually: 'People usually read up on the missed check first, and hold off adding more until they understand it.',
     });
   }
   return out;
 }
 
-/** What is outside its range, most serious first; within a level, in the order of allChecks. */
+/** What is outside its range, most serious first; within a level, in the order of allChecks. A check that only repeats
+ *  another finding is left to the full list, so that one cause doesn't crowd out the rest. */
 export function findings(checks: Finding[]): Finding[] {
-  return [...checks.filter(c => c.level === 'high'), ...checks.filter(c => c.level === 'watch')];
+  const said = (c: Finding) => !(c.part && checks.some(x => x.id === c.part && x.level !== 'ok'));
+  return [...checks.filter(c => c.level === 'high' && said(c)), ...checks.filter(c => c.level === 'watch' && said(c))];
 }
 
 // ── small helpers ───────────────────────────────────────────────────────────
