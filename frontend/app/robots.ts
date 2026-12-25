@@ -4,6 +4,6 @@ import { siteUrl } from '@/lib/seo'
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: { userAgent: '*', allow: '/', disallow: '/login' },
-    sitemap: `${siteUrl()}/sitemap.xml`,
+    sitemap: ['', '/stocks', '/funds', '/themes'].map(at => `${siteUrl()}${at}/sitemap.xml`),
   }
 }
