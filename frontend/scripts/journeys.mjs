@@ -66,6 +66,8 @@ const clock = args.now ? `{const by=${Date.parse(args.now)}-Date.now(),Real=Date
 if (args.now && !Date.parse(args.now)) { console.error('--now takes a moment, such as 2027-03-31T10:00+05:30'); process.exit(1); }
 
 const results = [], links = new Map();
+/** A page that has frozen answers nothing, not even what is on it: then say so, and go on to the next journey. */
+const within = (ms, it, otherwise) => { let t; return Promise.race([it, new Promise(yes => { t = setTimeout(() => yes(otherwise), ms); })]).finally(() => clearTimeout(t)); };
 /** One person walks one journey in a browser of their own (a context: nothing saved is shared). */
 async function walk(browser, journey, phase) {
   const from = Date.now(), tab = await browser.open({ width: 375, height: 812, fresh: true, before: clock });
@@ -78,11 +80,11 @@ async function walk(browser, journey, phase) {
     faults.push(`stuck ${e.message}`);
     mkdirSync(shots, { recursive: true });
     const picture = path.join(shots, `${journey.id}-${phase}.png`);
-    const { data } = await tab.cdp('Page.captureScreenshot', { format: 'png' }).catch(() => ({}));
+    const { data } = await within(10_000, tab.cdp('Page.captureScreenshot', { format: 'png' }).catch(() => ({})), {});
     if (data) writeFileSync(picture, Buffer.from(data, 'base64'));
-    faults.push(`it was ${await me.looksLike()}\n      picture: ${picture}`);
+    faults.push(`it was ${await within(10_000, me.looksLike(), 'on a page that has frozen: it answers nothing')}${data ? `\n      picture: ${picture}` : ''}`);
   } finally { clearTimeout(timer); }
-  faults.push(...await me.leaves({ apiDown: phase === 'down' }).catch(e => [`the tab closed: ${e.message}`]));
+  faults.push(...await within(10_000, me.leaves({ apiDown: phase === 'down' }).catch(e => [`the tab closed: ${e.message}`]), []));
   if (phase === 'up') for (const [to, at] of me.links) if (!links.has(to)) links.set(to, at);
   await tab.close();
   results.push({ id: journey.id, phase, faults, ms: Date.now() - from });
