@@ -263,10 +263,22 @@ class Lake:
         """
         if not self.catalog_path.exists():
             self.refresh_catalog()
-        with self.connect() as con:
+        with self._connect_for(sql) as con:
             for name, frame in (frames or {}).items():
                 con.register(name, frame)
             return con.execute(sql, params or []).df()
+
+    def query_each(self, sql: str, params: list[list]) -> list[pd.DataFrame]:
+        """The same SQL once for each of `params`. The footers of a dataset's thousands of files are read once, not every time."""
+        if not self.catalog_path.exists():
+            self.refresh_catalog()
+        with self._connect_for(sql) as con:
+            con.execute("set parquet_metadata_cache = true")
+            return [con.execute(sql, p).df() for p in params]
+
+    def _connect_for(self, sql: str) -> duckdb.DuckDBPyConnection:
+        """A connection for one statement; see _LakeUpTo, which has to know what it reads."""
+        return self.connect()
 
     def execute(self, sql: str) -> None:
         """Run a statement that changes the catalogue (e.g. create a derived view)."""
@@ -283,13 +295,32 @@ class _LakeUpTo(Lake):
         self.day = day
 
     def connect(self, read_only: bool = True, wait_seconds: float = 120) -> duckdb.DuckDBPyConnection:
+        return self._open(None, read_only, wait_seconds)
+
+    def _connect_for(self, sql: str) -> duckdb.DuckDBPyConnection:
+        return self._open(sql)
+
+    @staticmethod
+    def _read_by(sql: str, views: dict[str, str]) -> set[str]:
+        """The catalogue's views that `sql` could read: every one it names, and those they are made of. A name in a
+        comment or a string counts too: one too many costs time, one too few would let a new price through."""
+        found, text = set(), sql
+        while new := {name for name in views if name not in found and re.search(rf"\b{re.escape(name)}\b", text, re.I)}:
+            found |= new
+            text = " ".join(views[name] for name in new)
+        return found
+
+    def _open(self, sql: str | None, read_only: bool = True, wait_seconds: float = 120) -> duckdb.DuckDBPyConnection:
+        """With `sql`, only the price tables it reads are cut off at the day: each one opens every file of its dataset, half a
+        second a time, and most statements read one or two of the ten."""
         if not read_only:
             raise PermissionError("a lake seen up to a day is read only")
         con = super().connect(wait_seconds=wait_seconds)
         here = con.execute("select current_database()").fetchone()[0]
-        views = {name for (name,) in con.execute("select view_name from duckdb_views() where not internal").fetchall()}
+        views = dict(con.execute("select view_name, sql from duckdb_views() where not internal").fetchall())
+        needed = set(views) if sql is None else self._read_by(sql, views)
         for name in PRICE_TABLES:
-            if name in views:  # a temporary view of the same name comes before the catalogue's own
+            if name in needed:  # a temporary view of the same name comes before the catalogue's own
                 con.execute(f"create temp view {name} as select * from \"{here}\".main.{name} where date <= date '{self.day.isoformat()}'")
         return con
 
