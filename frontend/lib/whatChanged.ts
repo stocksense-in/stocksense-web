@@ -210,16 +210,16 @@ export interface Item {
 }
 
 const LESSON = {
-  results: { label: 'How to read a result', href: '/course?lesson=results' },
-  checking: { label: 'Checking on what you own', href: '/course?lesson=checking' },
-  small: { label: 'Smaller companies', href: '/course?lesson=small-companies' },
-  funds: { label: 'Choosing a fund', href: '/course?lesson=choosing-fund' },
+  results: { label: 'How to read a result', href: '/course/results' },
+  checking: { label: 'Checking on what you own', href: '/course/checking' },
+  small: { label: 'Smaller companies', href: '/course/small-companies' },
+  funds: { label: 'Choosing a fund', href: '/course/choosing-fund' },
 };
 const METRIC = {
   pe: { label: 'What P/E means', href: '/learn#pe' }, de: { label: 'What debt to equity means', href: '/learn#de' },
   promoter: { label: 'What promoter holding means', href: '/learn#promoter' }, margin: { label: 'What net margin means', href: '/learn#margin' },
 };
-const page = (symbol: string, tab = ''): string => `/analysis?s=${encodeURIComponent(symbol)}${tab ? `&tab=${tab}` : ''}`;
+const page = (symbol: string, tab = ''): string => `/stocks/${encodeURIComponent(symbol)}${tab ? `?tab=${tab}` : ''}`;
 const NOTHING = 'Nothing to do.';
 
 type Company = Held & { label: string };
@@ -552,7 +552,7 @@ export function whatChanged({ mine, now, base: look, alerts, calendar, companies
         what: rule.passes ? `${f.name} didn’t pass the check for its kind of fund on ${from} and passes now. ${rule.why}` : `${f.name} passed the check for its kind of fund on ${from} and doesn’t now. ${rule.why.replace(/^Doesn't pass yet\. /, '')}`,
         means: 'The check asks how often a fund beat similar funds over three years, so it changes slowly. One change can still be close to the line.',
         todo: rule.passes ? NOTHING : 'Nothing to do today. Look again in a few months before drawing a conclusion.', nothing: true,
-        href: `/funds?code=${f.code}`, learn: LESSON.funds,
+        href: `/funds/${f.code}`, learn: LESSON.funds,
       });
     }
     snaps[key] = { at, quarter: null, checks: { rule: is } };

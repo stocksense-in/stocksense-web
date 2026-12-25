@@ -9,6 +9,7 @@ import { checklist, tally, type Check } from '@/lib/checklist';
 import { fundKind, fundVerdict, type FundQuote, type FundVerdict } from '@/lib/checkup';
 import { FUND_QUERIES, MIN_PERIODS, pickFunds, rule, SHOW, type Fund, type FundQuery } from '@/lib/funds';
 import { fits, LENDERS, reasons, RULES, type Profile } from '@/lib/profile';
+import { companyHref } from '@/lib/company';
 
 const mono = { fontFamily: 'var(--f-mono)' } as const;
 const small = { fontSize: 10.5, color: 'var(--cream-dim)', lineHeight: 1.6 } as const;
@@ -93,7 +94,7 @@ export function StockCheck({ symbol, quote, profile }: { symbol: string; quote: 
         </div>
       ))}
       {list && (
-        <Link href={`/analysis?s=${encodeURIComponent(symbol)}&tab=checklist`} style={{ fontSize: 10, color: 'var(--gold)' }}>All seven checks →</Link>
+        <Link href={companyHref(symbol, 'checklist')} style={{ fontSize: 10, color: 'var(--gold)' }}>All seven checks →</Link>
       )}
     </div>
   );

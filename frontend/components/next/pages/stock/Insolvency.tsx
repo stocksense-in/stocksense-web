@@ -1,6 +1,6 @@
 // The insolvency warning, in its three sizes: the banner on the company's page, a short notice for pages about your own
 // companies, and a tag for lists. All words come from lib/insolvency.
-import Link from 'next/link';
+import { Link } from '../../ui/Link';
 import type { StockOut } from '@/lib/api';
 import { companyHref } from '@/lib/company';
 import { caseDay, caseWords, warns, type InsolvencyCase } from '@/lib/insolvency';

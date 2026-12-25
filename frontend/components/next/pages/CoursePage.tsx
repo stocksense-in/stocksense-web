@@ -2,15 +2,16 @@
 // The two courses: short lessons, each with a takeaway, something to try and three questions. The lessons and
 // the progress rules are in lib/course.ts; progress is saved in this browser by lib/courseStore.ts, which the
 // classic page uses too, for the first course only.
-import { useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { lessonFromParams } from '@/lib/course';
+import { lessonFromPath } from '@/lib/addresses';
+import { lessonById } from '@/lib/course';
 import { LessonList } from './course/LessonList';
 import { LessonView } from './course/LessonView';
 import './course.css';
 
 export function CoursePage() {
-  const lesson = lessonFromParams(useSearchParams());
+  const lesson = lessonById(lessonFromPath(usePathname()) ?? '') ?? null;
   const root = useRef<HTMLDivElement>(null);
   const shown = useRef<string | null>(null);
   const id = lesson?.id ?? null;
