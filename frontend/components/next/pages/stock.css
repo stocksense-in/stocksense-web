@@ -41,6 +41,7 @@
   .sp-lead { max-width: 76ch; blockquote { font-size: var(--nx-t-lg); line-height: 1.45; text-wrap: pretty; } figcaption { margin-top: var(--nx-1); } a { text-decoration: underline; text-underline-offset: 3px; } }
   .sp-business {
     margin-top: var(--nx-4);
+    > :only-child { max-width: 640px; } h3 + .sp-quote { padding-top: 0; }
     h3 { margin-bottom: var(--nx-1); font-size: var(--nx-t-md); } * + h3 { margin-top: var(--nx-5); }
     .nx-bars { margin: var(--nx-3) 0; span { overflow-wrap: anywhere; } }
     .nx-note { margin-top: var(--nx-1); }

@@ -16,8 +16,10 @@ export function mainPart(s: SalesSplit): string {
   const top = named[0];
   if (!top) return '';
   const share = shareShown(top.share);
+  // Some names are a whole clause from the industry codes. The list below the line shows them once already.
+  if (top.name.length > 60) return top.share >= 50 ? `One part brings ${share} of it.` : `No single part brings half. The largest brings ${share}.`;
   if (top.share >= 90) return `Nearly all of it comes from one place: ${top.name}, ${share}.`;
-  if (top.share >= 50) return `Over half comes from ${top.name}: ${share}.`.replace('Over half comes from', top.share < 51 ? 'About half comes from' : 'Over half comes from');
+  if (top.share >= 50) return `${top.share < 51 ? 'About half' : 'Over half'} comes from ${top.name}: ${share}.`;
   return `No single part brings half. The largest is ${top.name}, ${share}.`;
 }
 
@@ -42,7 +44,7 @@ export function exportsWords(pct: number): string {
 export function gaps(b: Business | null): string[] {
   if (!b) return ['what it does', 'where its sales come from', 'who buys', 'what could hurt it'];
   return [
-    b.about ? null : 'what it does, in one plain sentence',
+    b.about ? null : 'what it does in one plain sentence',
     b.sales || b.only ? null : 'where its sales come from',
     b.customers ? null : 'who buys',
     b.risks.length ? null : 'what could hurt it',
