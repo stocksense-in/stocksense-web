@@ -7,12 +7,13 @@ import { shortName } from '@/lib/compare';
 import { watchLine } from '@/lib/extraWatch';
 import { findShares } from '@/lib/findShare';
 import { caseWords, warns } from '@/lib/insolvency';
-import { ending, facts, fromMessage, NO_TIP, promised, promiseTarget, signs, target, tipHref, tipSymbol, type Tip } from '@/lib/tipCheck';
+import { ending, facts, FIRST_COUNT, fromMessage, NO_TIP, promised, promiseTarget, signs, stops, target, tipHref, tipSymbol, type Tip } from '@/lib/tipCheck';
 import { plain, readMessage, targetFor } from '@/lib/tipMessage';
 import { PageHeader } from '../shell/Shell';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Disclosure } from '../ui/Disclosure';
+import { Fold } from '../ui/Fold';
 import { ErrorState, SkeletonRows } from '../ui/State';
 import { toast } from '../ui/Toast';
 import { WatchBanner } from './stock/ExtraWatch';
@@ -85,26 +86,30 @@ export function TipPage() {
         <Paste message={message} status={heard} onMessage={paste} onNeed={loadNames} />
         {read ? <WhichShare shares={read.shares} names={names} chosen={symbol} onPick={pick} onRetry={loadNames} /> : null}
         {read ? <Message tip={tip} list={said} read={read.reading} /> : null}
-        <TipForm key={symbol ?? 'none'} read={!!read} symbol={symbol} got={got} tip={tip} onTip={setTip} onPick={pick} />
+        <TipForm key={symbol ?? 'none'} read={!!read} symbol={symbol} got={got} tip={tip} onTip={setTip} onPick={pick}
+          folded={read ? 'Change what we read, or add what we missed' : symbol ? undefined : 'No message? Answer a few questions instead'} />
         <p className="nx-sr" role="status">{found && stock ? `${stock.name ?? symbol}: ${list.filter(f => f.tone === 'look').length} of ${list.length} answers need a closer look.` : ''}</p>
         {read ? null : <Message tip={tip} list={said} read={null} />}
         {unlisted ? <NotOnNse symbol={symbol ?? undefined} /> : null}
         {symbol && got === 'loading' ? <Card><SkeletonRows rows={6} what="its figures" /></Card> : null}
         {got === 'failed' || partly ? <Card><ErrorState title={partly ? 'Some figures didn’t load' : 'The share’s figures didn’t load'} onRetry={retry}>The StockSense server isn’t answering{partly ? ' for everything here' : ''}. What this page says about the message doesn’t need it.</ErrorState></Card> : null}
+        {found && stock ? <><InsolvencyBanner stock={stock} /><WatchBanner stock={stock} /></> : null}
+        {/* The answer first, then the figures behind it. */}
+        {begun && got !== 'loading' ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : [], stock ? watchLine(stock.watch) : undefined)} symbol={found && stock ? stock.symbol : null} loud={stops(tip)} /> : null}
         {found && stock ? (
-          <>
-            <InsolvencyBanner stock={stock} />
-            <WatchBanner stock={stock} />
+          <Fold label={`The figures behind this: ${list.length} questions about ${shortName(stock.name, stock.symbol)}`} less="Hide the figures">
+            <div className="nx-stack tp">
             <Facts name={shortName(stock.name, stock.symbol)} symbol={stock.symbol} list={list} asOf={found.trading?.as_of ?? null} />
             {goal ? <TargetCard t={goal} period={tip.period} tooNew={!!found.trading && !found.trading.alike} longer={tip.longer} undated={undated} /> : null}
             {promise && kept ? <TargetCard kind="promise" t={promise} period={kept.period} words={kept.words} tooNew={!!found.trading && !found.trading.alike} longer={tip.longer && !kept.words} undated={undated && !kept.words} /> : null}
-          </>
+            </div>
+          </Fold>
         ) : null}
-        {begun ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : [], stock ? watchLine(stock.watch) : undefined)} symbol={found && stock ? stock.symbol : null} /> : null}
         {begun ? <Report list={said} always={!!read} /> : null}
         <Card>
           <Disclosure summary="How this works, and what it can’t know">
             <p>A pasted message is read by a list of rules in your browser. No language model is used. Our server sends one list of company names, the same for everybody, and never gets the message. Closing or reloading the page forgets it.</p>
+            <p>The rules look for common wordings, in English, Hinglish and Hindi, and miss many. On {FIRST_COUNT.messages} test messages they hadn’t seen before, they found {FIRST_COUNT.found} of {FIRST_COUNT.signs} signs.</p>
             <p>We can’t see who sent a tip, what they own, or whether anyone is pushing a price. No figure here proves that a tip is honest or that it isn’t. “Look closer” means a figure is unusual or weak, not that something is wrong.</p>
             <p>A typical day’s trading is the middle one of the last 60 trading days, in rupees, with days without a trade counted as nothing. Selling a tenth of a day’s trading is our rule of thumb for not moving the price yourself. We call under ₹1 crore a day little traded.</p>
             <p>Price moves are adjusted for splits, bonuses, rights and demergers, and leave out dividends. The market is the NIFTY 500.</p>
