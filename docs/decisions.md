@@ -18,6 +18,12 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** return on equity and debt weren't on file before March 2025, so past scores use the other four figures. Where both exist they agree well.
 - **To undo:** collect results for the companies that left (379), run `python -m stocksense track-record` again with the same rules, and
   build the page if the answer keeps its sign.
+- **Done on 25 December, and the answer stands.** With 260 departed companies added, Strong minus Weak is +1.0 points over one year (−2.7 to +4.8) and −1.6 over three (−14.4 to +11.1). About one tradable share in twenty
+  still can't be scored, and still turns the sign: −7.0 to +4.7 and −29.1 to +11.6. So by the rule there is no page.
+- **Left off the site on purpose:** fewer Strong companies than Weak ones lost half their value (4.7% against 7.0% after a year, 10.1% against 15.2% after three). Among the companies we could score that is clear, but the missing ones could turn it
+  round (+2.8 and +6.4 points if all were Strong), Fair did as well as Strong, and there is no such gap among the 100 largest. People would read it as "Strong is safe", when one in ten lost half in three years.
+- **Also not quoted:** that Strong beat the NIFTY 500. So did Fair and Weak.
+- **To revisit now:** when the gaps in the departed companies' filings are filled, from annual reports or BSE.
 
 ## 22 December 2026
 
@@ -360,6 +366,9 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   it still sums up a company's figures fairly for someone learning to read them; or tune it until past results look good, which proves nothing.
 - **Why:** people will act on this number with their own money. On companies still listed, Strong and Weak did about the same.
 - **To revisit:** when results for the companies that left the exchange are in the lake and the same test has been run again.
+- **Revisited on 25 December:** the test was run again with 260 of them (decision 31), by the same rules. It still couldn't show it, so the sentence stays word for word. "How it works" now has the new figures, and tests tie them to the
+  report. A check added after the rules were fixed, without the 2,639 filings that decision 49 leaves out, changes nothing that matters.
+- **Why the score isn't changed either:** higher scores went with slightly better returns (rank correlation 0.07 to 0.08). In a pair of companies the higher score did better 52 or 53 times in 100, which is no use to someone choosing ten.
 
 ### 36. The P/E comes from the company's own filings, and Yahoo's is the fallback
 - **Chosen:** market value divided by the owners' profit over the last four quarters filed, when all four are there, in a row and under 200 days old.
