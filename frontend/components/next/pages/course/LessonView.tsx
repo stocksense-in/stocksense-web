@@ -10,6 +10,7 @@ import { ButtonLink } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Icon } from '../../ui/Icon';
 import { ProgressBar } from '../../ui/Meter';
+import { loadLessonBar } from './BackToLesson';
 import { ChargesTable } from './ChargesTable';
 import { LanguageChoice } from './LanguageChoice';
 import { useCourseText } from './language';
@@ -29,6 +30,11 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
 
   // Remembered as the lesson to continue with.
   useEffect(() => { open(lesson.id); }, [open, lesson.id]);
+  // The bar that leads back here from “Try it”. Fetched now, so that it is there if the connection goes in between.
+  useEffect(() => {
+    const t = setTimeout(() => { loadLessonBar().catch(() => {}); }, 2500);
+    return () => clearTimeout(t);
+  }, []);
 
   return (
     <div className="cp-lesson">
