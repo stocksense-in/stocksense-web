@@ -1,6 +1,6 @@
 'use client';
 import { cell, ended, ENDING, fullDate, luck, marked, moneyLines, monthYear, rupees, usual, type Round, type Sign, type SpotDoc } from '@/lib/spot';
-import { pageHref } from '@/lib/nav';
+import { companyHref } from '@/lib/company';
 import { Badge } from '../../ui/Badge';
 import { BarList } from '../../ui/BarList';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -64,7 +64,7 @@ export function RevealView({ doc, round, picks, next, onNext, onHome }: { doc: S
           </Card>
           <div className="nx-row st-more">
             {next ? <Button variant="quiet" onClick={onHome}>That’s enough for now</Button> : null}
-            {r.symbol ? <ButtonLink variant="quiet" href={pageHref('analysis', `?s=${encodeURIComponent(r.symbol)}`)}>See its figures today</ButtonLink> : null}
+            {r.symbol ? <ButtonLink variant="quiet" href={companyHref(r.symbol)}>See its figures today</ButtonLink> : null}
           </div>
         </div>
       </div>

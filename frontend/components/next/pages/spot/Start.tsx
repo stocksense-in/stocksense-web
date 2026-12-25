@@ -1,6 +1,6 @@
 'use client';
 import { ended, ENDING, marked, readRounds, SIGN, worth, worthText, type Round, type Saved, type SpotDoc } from '@/lib/spot';
-import { lessonQuery } from '@/lib/course';
+import { lessonHref } from '@/lib/addresses';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { pageHref } from '@/lib/nav';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -65,7 +65,7 @@ export function Start({ doc, saved, next, onOpen }: { doc: SpotDoc; saved: Saved
         <ol className="st-questions">{QUESTIONS.map(q => <li key={q}>{q}</li>)}</ol>
         <div className="nx-row st-more">
           <ButtonLink href={pageHref('screener')} iconEnd="arrow-right">Find a company</ButtonLink>
-          <ButtonLink variant="quiet" href={pageHref('course', lessonQuery('reading'))}>The lesson on reading a company</ButtonLink>
+          <ButtonLink variant="quiet" href={lessonHref('reading')}>The lesson on reading a company</ButtonLink>
         </div>
       </Card>
     </div>
