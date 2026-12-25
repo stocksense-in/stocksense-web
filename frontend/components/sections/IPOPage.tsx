@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Ipo, IpoBoard, Listing } from '@/lib/api';
 import { api, fmtNum, fmtPct, fmtRupees } from '@/lib/api';
+import { dated } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { IpoPipeline } from './IpoPipeline';
 import { companyHref } from '@/lib/company';
 
@@ -97,6 +99,7 @@ function IpoDetail({ ipo }: { ipo: Ipo }) {
 }
 
 export function IPOPage() {
+  const late = useLate();
   const router = useRouter();
   const [board, setBoard] = useState<IpoBoard | null | undefined>(undefined);
   const [listings, setListings] = useState<Listing[] | null>(null);
@@ -169,7 +172,7 @@ export function IPOPage() {
               <div className="ct">Recent listings · how they have done</div>
               <div style={{ overflowX: 'auto' }}>
                 <table className="tbl">
-                  <thead><tr><th>Company</th><th>Listed</th><th style={{ textAlign: 'right' }}>Issue price</th><th style={{ textAlign: 'right' }}>Now</th><th style={{ textAlign: 'right' }}>Return</th></tr></thead>
+                  <thead><tr><th>Company</th><th>Listed</th><th style={{ textAlign: 'right' }}>Issue price</th><th style={{ textAlign: 'right' }}>{dated(late, 'Now', d => d, 'Price')}</th><th style={{ textAlign: 'right' }}>Return</th></tr></thead>
                   <tbody>
                     {recent.map(l => (
                       <tr key={l.symbol + l.listed} onClick={() => l.price !== null && router.push(companyHref(l.symbol))} style={{ cursor: l.price !== null ? 'pointer' : 'default' }}>
@@ -197,7 +200,7 @@ export function IPOPage() {
                   </tbody>
                 </table>
               </div>
-              <p style={{ fontSize: 9, color: 'var(--cream-mute)', marginTop: 10 }}>Returns are from the issue price to the latest close, where StockSense tracks the stock (most SME listings aren&apos;t tracked yet).</p>
+              <p style={{ fontSize: 9, color: 'var(--cream-mute)', marginTop: 10 }}>Returns are from the issue price to {dated(late, 'the latest close', d => `the close of ${d}`, 'a later close')}, where StockSense tracks the stock (most SME listings aren&apos;t tracked yet).</p>
             </div>
           )}
         </div>

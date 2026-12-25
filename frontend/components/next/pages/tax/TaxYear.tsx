@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { setBought, type HoldingsState } from '@/lib/checkup';
 import { fmtDate } from '@/lib/mf';
 import type { Portfolio } from '@/lib/paper';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { dayInIndia, fundKey, fundKind, heldNow, practiceHistory, RULES, soldIn, yearOf, yearTax, type History, type Holding } from '@/lib/tax';
 import { useSlab } from '@/lib/taxStore';
 import { Button } from '../../ui/Button';
@@ -24,6 +25,7 @@ const names = (list: string[]) => list.length > 3 ? `${list.slice(0, 3).join(', 
 /** A financial year's gains and tax in one card: a sketch to learn from, never something to file. */
 function Sketch({ title, sold, now, waiting, children }: { title: string; sold?: Sold; now: Now; waiting?: boolean; children?: ReactNode }) {
   const [slab, setSlab] = useSlab();
+  const late = useLate();
   const year = yearOf(dayInIndia(new Date()));
   const done = (sold?.sales ?? []).flatMap(s => s.parts), held = now.holdings.flatMap(h => h.parts);
   const soFar = yearTax(done, slab), all = yearTax([...done, ...held], slab);
@@ -42,7 +44,7 @@ function Sketch({ title, sold, now, waiting, children }: { title: string; sold?:
         <>
           <StatGrid>
             {sold ? <Stat label="Tax on sales so far" value={rs(soFar.tax)} note={done.length ? <>Short-term <Gain value={soFar.short} />, long-term <Gain value={soFar.long} /></> : 'Nothing sold this year'} /> : null}
-            <Stat label={sold ? 'Tax if you also sold everything today' : 'Tax if you sold everything today'} value={rs(all.tax)} note={held.length ? <>Short-term <Gain value={unrealised.short} />, long-term <Gain value={unrealised.long} />, on paper</> : 'Nothing held'} />
+            <Stat label={`Tax if you ${sold ? 'also ' : ''}sold everything ${late ? 'at these prices' : 'today'}`} value={rs(all.tax)} note={held.length ? <>Short-term <Gain value={unrealised.short} />, long-term <Gain value={unrealised.long} />, on paper</> : 'Nothing held'} />
           </StatGrid>
           <div className="tx-free">
             {sold ? <p>Free long-term gains this year: <strong className="nx-num">{rs(soFar.exemptUsed)}</strong> used, <strong className="nx-num">{rs(soFar.exemptLeft)}</strong> left.</p>

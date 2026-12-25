@@ -4,6 +4,8 @@ import { fmtRupees } from '@/lib/api';
 import { practiceHref, sharesFor } from '@/lib/checklist';
 import { difference, sameDates } from '@/lib/compare';
 import { buysLine, lookCloser } from '@/lib/matches';
+import { lateDay, onDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { eachStock, RULES } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { ButtonLink } from '../../ui/Button';
@@ -71,6 +73,7 @@ export function PriceTogether({ companies }: { companies: Company[] }) {
 export function WithYourMoney({ companies }: { companies: Company[] }) {
   const { profile } = useProfile();
   const each = eachStock(profile);
+  const late = useLate();
   const [asking, setAsking] = useState(false);
   const ask = (words: string) => <button type="button" className="nx-text-link" aria-haspopup="dialog" onClick={() => setAsking(true)}>{words}</button>;
   return (
@@ -82,7 +85,7 @@ export function WithYourMoney({ companies }: { companies: Company[] }) {
         {companies.map((c, i) => {
           const { symbol, price } = c.detail.stock;
           const shares = each !== null ? sharesFor(each, price) : 0;
-          const buys = each !== null ? buysLine(shares, price, each) : price === null ? { main: 'No price today', sub: '' } : { main: `One share costs ${fmtRupees(price)}`, sub: '' };
+          const buys = each !== null ? buysLine(shares, price, each, late?.day && lateDay(late.day)) : price === null ? { main: late ? 'No price' : 'No price today', sub: '' } : { main: `One share ${late ? 'cost' : 'costs'} ${fmtRupees(price)}${late ? onDay(late) : ''}`, sub: '' };
           return (
             <li key={symbol} data-n={i + 1}>
               <p className="cmp-tag">{c.side.name}</p>
@@ -92,7 +95,7 @@ export function WithYourMoney({ companies }: { companies: Company[] }) {
           );
         })}
       </ul>
-      <p className="nx-note">Virtual money, real prices and charges. A lower share price doesn’t make a company cheaper.</p>
+      <p className="nx-note">Virtual money, real prices{late ? onDay(late).replace(' on', ' from') : ''} and charges. A lower share price doesn’t make a company cheaper.</p>
       <ProfileSheet open={asking} onClose={() => setAsking(false)} />
     </Card>
   );

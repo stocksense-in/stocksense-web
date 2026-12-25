@@ -96,3 +96,10 @@ def test_history_carries_them(market):
     body = client.get(f"/stocks/{symbol}/history?range=1y").json()
     assert body["with_dividends_pct"] == 0.0 and body["dividends"][0]["per_share"] == 60.0
     assert client.get(f"/stocks/{symbol}/history?range=1d").json()["dividends"] == []
+
+
+def test_a_split_since_then_shrinks_what_was_paid_before_it():
+    a = actions().assign(multiplier=None)
+    split = {"symbol": "TCS", "ex_date": date(2026, 2, 26), "kind": "split", "dividend": None, "subject": "Rs 10 to Re 1", "multiplier": 10.0}
+    tcs = dividends.build(pd.concat([a, pd.DataFrame([split])], ignore_index=True), today=TODAY)["companies"]["TCS"]
+    assert tcs["ttm_per_share"] == 17.7  # ₹57 before it is ₹5.70 a share now, and ₹12 after it (ANGELONE, 2026)

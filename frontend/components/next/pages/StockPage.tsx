@@ -20,6 +20,7 @@ import { PageHeader } from '../shell/Shell';
 import { Badge, LevelBadge, type BadgeTone } from '../ui/Badge';
 import { Button, ButtonLink } from '../ui/Button';
 import { Card, SectionHeader } from '../ui/Card';
+import { Fold } from '../ui/Fold';
 import { LineChart } from '../ui/LineChart';
 import { Meter } from '../ui/Meter';
 import { Change, Price } from '../ui/Price';
@@ -28,6 +29,7 @@ import { Facts } from '../ui/Stat';
 import { Segmented, TabPanel, Tabs } from '../ui/Tabs';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
+import { useWide } from '../ui/useWide';
 import { CompanyDates } from './calendar/Upcoming';
 import { BusinessCard, BusinessLead } from './stock/BusinessPanel';
 import { ChecklistPanel } from './stock/ChecklistPanel';
@@ -38,6 +40,8 @@ import { WatchBanner } from './stock/ExtraWatch';
 import { InsolvencyBanner } from './stock/Insolvency';
 import { ScorePanel } from './stock/ScorePanel';
 import { noPe } from '@/lib/pe';
+import { dated, onDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import './stock.css';
 
 /** undefined while loading, null when it couldn't be loaded. */
@@ -64,6 +68,7 @@ const crumbs = (name: string) => [{ label: 'Stocks', href: pageHref('screener') 
 function Company({ symbol, tab, setTab, example }: { symbol: string; tab: CompanyTab; setTab: (t: CompanyTab) => void; example: boolean }) {
   const known = useKnown();
   const each = eachStock(useProfile().profile);
+  const late = useLate();
   const [detail, setDetail] = useState<StockDetail | 'loading' | 'notfound' | 'offline'>('loading');
   const [data, setData] = useState(NOTHING);
   const [first, setFirst] = useState<Promise<History | null> | null>(null);
@@ -157,17 +162,17 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
                 <p className="sp-score"><strong className="nx-num">{score.value}</strong><span>of 100</span><LevelBadge verdict={score.verdict} suffix=" fundamentals" /></p>
                 <Meter label="Score" value={score.value} min={0} max={100} low={65} high={100} band="Strong, 65 and up" />
                 <p className="nx-note">{score.stage_text ? `${score.stage_text} ` : ''}Built from {score.coverage} of {6 - (score.not_applicable?.length ?? 0)} measures.</p>
-                <p className="nx-note">It describes the company’s figures today. When we tested past scores, we couldn’t show that they tell you how a share will do.</p>
+                <p className="nx-note">It describes the company’s figures{late ? ', at the price shown here' : ' today'}. When we tested past scores, we couldn’t show that they tell you how a share will do.</p>
               </>
             )}
             <Facts items={[
-              { label: <>Market value<InfoTip term="Market value">The price of one share times the number of shares: what the whole company costs today.</InfoTip></>, value: fmtCrore(s.market_cap) },
+              { label: <>Market value<InfoTip term="Market value">The price of one share times the number of shares: what the whole company {late ? 'cost' : 'costs'}{onDay(late)}.</InfoTip></>, value: fmtCrore(s.market_cap) },
               { label: <>P/E<InfoTip term="P/E">What investors pay for each rupee of a year’s profit.{detail.pe_note ? ` ${detail.pe_note}` : ''}</InfoTip></>, value: s.pe === null ? noPe(s) : `${fmtNum(s.pe)}×` },
-              { label: <>Dividend yield<InfoTip term="Dividend yield">A year’s dividends as a share of today’s price.</InfoTip></>, value: s.dividend_yield === null ? '—' : fmtPct(s.dividend_yield) },
+              { label: <>Dividend yield<InfoTip term="Dividend yield">A year’s dividends as a share of {dated(late, 'today’s price', d => `the price on ${d}`, 'the price')}.</InfoTip></>, value: s.dividend_yield === null ? '—' : fmtPct(s.dividend_yield) },
             ]} />
             {s.price !== null && s.week52_low !== null && s.week52_high !== null && s.week52_high > s.week52_low ? (
               <div className="sp-range">
-                <p>Between its lowest and highest price of the past year</p>
+                <p>Between its lowest and highest price of the {dated(late, 'past year', d => `year to ${d}`, 'past year')}</p>
                 <Meter label="Price in its 52-week range" value={s.price} min={s.week52_low} max={s.week52_high} format={wholeRupees} />
               </div>
             ) : null}
@@ -175,11 +180,15 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
         </div>
         {available.business && business === undefined ? <Card><SkeletonRows rows={5} what="what the company does" /></Card>
           : available.business && business === null ? <Card><ErrorState title="What the company does didn’t load" onRetry={retry} /></Card>
-          : available.business === undefined ? null : <BusinessCard b={business ?? null} />}
+          : available.business === undefined ? null : <Fold label="How it earns its money"><BusinessCard b={business ?? null} /></Fold>}
         {alerts.length ? <Recent alerts={alerts} /> : null}
         <CompanyDates symbol={symbol} />
-        <p className="nx-note">Did someone tell you to buy it? <Link href={tipHref(symbol)} className="nx-text-link">Check the tip</Link> first.</p>
-        <Tabs name="company" label={`More about ${name}`} tabs={COMPANY_TABS.filter(t => has[t.id])} value={shown} onChange={setTab} />
+        <div className="sp-next">
+          <Button block onClick={() => { setTab('checklist'); document.getElementById('sp-more')?.scrollIntoView(); }}>Before you buy: seven questions</Button>
+          {known ? <p>New to this company? <a href="#words" className="nx-text-link">Read about it in plain words</a>.</p> : null}
+          <p className="nx-note">Did someone tell you to buy it? <Link href={tipHref(symbol)} className="nx-text-link">Check the tip</Link> first.</p>
+        </div>
+        <div id="sp-more"><Tabs name="company" label={`More about ${name}`} tabs={COMPANY_TABS.filter(t => has[t.id])} value={shown} onChange={setTab} /></div>
         <TabPanel name="company" value={shown}>
           {shown === 'score' ? <ScorePanel score={score} peNote={detail.pe_note} /> : null}
           {shown === 'checklist' ? <ChecklistPanel stock={s} score={score} data={data} available={available} /> : null}
@@ -235,7 +244,9 @@ const chartDayShort = (t: string | number, place: 'axis' | 'tip') => new Date(Nu
 
 function PriceCard({ symbol, detail, year }: { symbol: string; detail: StockDetail; /** The first year of prices, already on its way. */ year: Promise<History | null> | null }) {
   const s = detail.stock;
+  const late = useLate();
   const [range, setRange] = useState<Range>('1y');
+  const tall = useWide() ? 344 : 220; // on a phone the price shouldn't push everything else a screen down
   const [got, setGot] = useState<{ range: Range; history: History | null } | null>(null);
   useEffect(() => {
     const ctl = new AbortController();
@@ -245,7 +256,8 @@ function PriceCard({ symbol, detail, year }: { symbol: string; detail: StockDeta
   }, [symbol, range, year]);
 
   const points = got?.history?.points ?? [], paid = got?.history?.dividends ?? [];
-  const words = RANGES.find(r => r.id === (got?.range ?? range))!.words;
+  const past = RANGES.find(r => r.id === (got?.range ?? range))!.words;
+  const words = dated(late, past, d => past.replace('past ', '') + ` to ${d}`, past);
   const change = points.length > 1 ? (points[points.length - 1].close / points[0].close - 1) * 100 : null;
   const about = dividendNote(paid, words, change, got?.history?.with_dividends_pct ?? null);
   return (
@@ -253,15 +265,15 @@ function PriceCard({ symbol, detail, year }: { symbol: string; detail: StockDeta
       <div className="sp-price">
         <div>
           <p className="sp-price-now"><Price value={s.price} /></p>
-          <p className="sp-price-move"><Change pct={s.change_pct} period="on the day" />{change === null ? null : <Change pct={change} digits={1} period={`over the ${words}`} />}</p>
+          <p className="sp-price-move"><Change pct={s.change_pct} period={dated(late, 'on the day', d => `on ${d}`, '')} />{change === null ? null : <Change pct={change} digits={1} period={`over the ${words}`} />}</p>
           {s.stale ? <p className="nx-note">Not refreshed recently{s.updated_at ? `, last on ${new Date(s.updated_at.slice(0, 10) + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}.</p> : null}
         </div>
         <Segmented label="Period" value={range} onChange={setRange} options={RANGES.map(({ id, label, name }) => ({ id, label, name }))} />
       </div>
       <div aria-busy={got?.range !== range} className="sp-chart">
-        {!got ? <Loading what="the price chart"><Skeleton h={344} /></Loading>
-          : got.history === null ? <div style={{ minHeight: 344 }}><ErrorState title="The price history didn’t load">Try another period, or come back in a minute.</ErrorState></div>
-          : <LineChart height={344} x={points.map(p => p.t)} series={[{ label: 'Closing price', values: points.map(p => p.close) }]} format={rupees} formatAxis={wholeRupees} marks={dividendMarks(points, paid)}
+        {!got ? <Loading what="the price chart"><Skeleton h={tall} /></Loading>
+          : got.history === null ? <div style={{ minHeight: tall }}><ErrorState title="The price history didn’t load">Try another period, or come back in a minute.</ErrorState></div>
+          : <LineChart height={tall} x={points.map(p => p.t)} series={[{ label: 'Closing price', values: points.map(p => p.close) }]} format={rupees} formatAxis={wholeRupees} marks={dividendMarks(points, paid)}
               formatX={got.range === '1y' || got.range === '5y' ? chartDay : chartDayShort} summary={`Closing price over the ${words}${change === null ? '' : `: ${change < 0 ? 'down' : 'up'} ${Math.abs(change).toFixed(1)}%`}`} />}
       </div>
       {about ? <p className="nx-note">{about}</p> : null}

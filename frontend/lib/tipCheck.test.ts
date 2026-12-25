@@ -131,6 +131,8 @@ test('a target: the rise, the yearly pace and how often it happened', () => {
   assert.equal(target(100, 103, '1y', ALIKE)!.odds, null);
   assert.equal(target(100, 150, '3m', ALIKE)!.odds, null, 'no count for that time');
   assert.match(target(100, 90, '1y', ALIKE)!.words, /below today’s price/);
+  assert.match(target(100, 90, '1y', ALIKE, '23 Nov')!.words, /^That is below the price of 23 Nov, .* The price now may be quite different\.$/);
+  assert.equal(target(100, 121, '2y', null, '23 Nov')!.words, 'From the price of 23 Nov: it would have to rise 21% in two years, which is 10% a year.');
   assert.equal(target(null, 100, '1y', ALIKE), null);
   assert.equal(target(100, 0, '1y', ALIKE), null);
 });

@@ -36,6 +36,11 @@ def _switch(name: str, default: bool) -> bool:
     return value in ("1", "true", "yes", "on") if value else default
 
 
+def _strict_switch(name: str) -> bool:
+    """A switch that a typo must not leave off: anything but an empty value or a plain no turns it on."""
+    return os.getenv(name, "").strip().lower() not in ("", "0", "false", "no", "off")
+
+
 def _first_env(*names: str) -> str:
     for name in names:
         value = os.getenv(name)
@@ -66,6 +71,10 @@ class Settings:
     # Where a deployed API fetches the engine's data files (stocksense/published.py). Unset: the files beside it.
     data_url: str = ""
     publish_data: bool = False  # engine: upload them after the daily run
+    # Nothing from Yahoo Finance or Screener.in, anywhere (stocksense/own_data.py)
+    no_yahoo: bool = False
+    # Only prices at least 30 days old, everywhere (stocksense/delayed.py). On the engine, it also makes the files that needs.
+    delayed_prices: bool = False
     call_summaries: bool = False   # written call summaries in the export the API serves
 
     @property
@@ -99,5 +108,7 @@ def get_settings() -> Settings:
         filings_answers=_switch("STOCKSENSE_FILINGS_ANSWERS", Settings.filings_answers),
         data_url=_first_env("STOCKSENSE_DATA_URL"),
         publish_data=_switch("STOCKSENSE_PUBLISH_DATA", Settings.publish_data),
+        no_yahoo=_strict_switch("STOCKSENSE_NO_YAHOO"),
+        delayed_prices=_strict_switch("STOCKSENSE_DELAYED_PRICES"),
         call_summaries=_switch("STOCKSENSE_CALL_SUMMARIES", Settings.call_summaries),
     )

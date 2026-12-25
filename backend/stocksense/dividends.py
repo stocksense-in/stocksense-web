@@ -72,6 +72,13 @@ def on_chart(points: list[tuple[int, float]], entry: dict | None) -> tuple[list[
     return [{"t": points[i][0], **d} for d, i, _ in held], round(total, 1)
 
 
+def _since(g: pd.DataFrame, day: date) -> float:
+    """How many shares one share of `day` has become: ₹23 before a 10-for-1 split is ₹2.30 a share now (ANGELONE, 2026)."""
+    if "multiplier" not in g:
+        return 1.0
+    return float(g.loc[(g["ex_date"] > day) & g["kind"].isin(("split", "bonus")), "multiplier"].dropna().prod())
+
+
 def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame | None = None) -> dict:
     today = today or date.today()
     a = actions.dropna(subset=["ex_date"]).copy()
@@ -95,7 +102,7 @@ def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame
                 streak += 1
             else:
                 break
-        ttm = div[div["ex_date"] > today - timedelta(days=365)]["dividend"].sum()
+        ttm = sum(r.dividend / _since(g, r.ex_date) for r in div[div["ex_date"] > today - timedelta(days=365)].itertuples())
         companies[symbol] = {
             "years": years,
             "ttm_per_share": round(float(ttm), 2),
@@ -113,8 +120,9 @@ def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame
     return {"generated": today.isoformat(), "source": "NSE corporate actions", "companies": companies}
 
 
-def note(entry: dict | None, price: float | None = None) -> str | None:
-    """One line a beginner can read: the habit, and the yield at today's price."""
+def note(entry: dict | None, price: float | None = None, late: tuple[float | None, str] | None = None) -> str | None:
+    """One line a beginner can read: the habit, and the yield at today's price. With delayed prices on, `late` is the yield
+    on a past day and that day in words: what was paid since then can't be set against the price of then."""
     if not entry:
         return None
     streak, ttm = entry.get("paid_years_in_a_row", 0), entry.get("ttm_per_share") or 0
@@ -128,14 +136,16 @@ def note(entry: dict | None, price: float | None = None) -> str | None:
              "Paid a dividend last year." if streak == 1 else "No dividend in the last full year."]
     if ttm > 0:
         line = f"₹{ttm:g} per share over the past 12 months"
-        if price and price > 0:
+        if late is not None:
+            line += f". At the price of {late[1]}, the dividends of the year before it were a {late[0]:.1f}% yield" if late[0] else ""
+        elif price and price > 0:
             line += f", a {100 * ttm / price:.1f}% yield at ₹{price:,.0f}"
         parts.append(line + ".")
     return " ".join(parts)
 
 
 def write(lake, output: Path = OUTPUT) -> dict:
-    actions = lake.query("select symbol, series, ex_date, kind, dividend, subject from corporate_actions")
+    actions = lake.query("select symbol, series, ex_date, kind, dividend, multiplier, subject from corporate_actions")
     prices = None
     if "eod_prices" in set(lake.datasets()):
         prices = lake.query(f"""select symbol, date, prev_close from eod_prices

@@ -62,6 +62,7 @@ Import each from its own file; there is no index file.
 | `BarChart` | own file | A `part` is drawn inside its bar (profit inside revenue); `values` prints the figure on each bar |
 | `BarList`, `MoveBars` | `BarList` | Shares of a whole; gains and losses either side of zero |
 | `Disclosure` | own file | Detail most people can skip, as a native `<details>` |
+| `Fold` | own file | What a wide screen has room for and a phone doesn't: folded under 1024px, open above. `lazy` when what is inside fetches |
 | `Icon` | `Icon` | add new icons to its `PATHS`: 24px grid, 1.75 stroke |
 
 Layout helpers: `.nx-stack` and `.nx-row` (set `--nx-gap`), `.nx-cols` (two columns that fold), `.nx-prose`,

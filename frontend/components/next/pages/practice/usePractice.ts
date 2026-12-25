@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
 import type { FundDetail } from '@/lib/mf';
-import { benchmarkSince, compareSameDay, historyRange, markFunds, valueHistory, type Applied, type Close, type Portfolio, type Trade } from '@/lib/paper';
+import { benchmarkSince, compareSameDay, historyRange, inPriceTime, markFunds, valueHistory, type Applied, type Close, type Portfolio, type Trade } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { settle, type Settled } from '@/lib/practiceActions';
 
@@ -91,7 +91,8 @@ export function useSafetySales() {
 }
 
 /** NIFTY 50 over the same days, and the portfolio's value at each close. `nifty` is null when it didn't load. */
-export function useHistory(p: Portfolio | null, attempt: number, funds: FundQuotes) {
+export function useHistory(saved: Portfolio | null, attempt: number, funds: FundQuotes) {
+  const p = useMemo(() => saved && inPriceTime(saved), [saved]);
   const [data, setData] = useState<{ of: string; nifty: Close[] | null; closes: Record<string, Close[] | null> } | null>(null);
   const startedAt = p?.startedAt;
   // Sold companies too: they were held on some of those days.

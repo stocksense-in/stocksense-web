@@ -6,9 +6,12 @@ import { useEffect, useRef, useState } from 'react';
 import { apportion, basket, choose, STOCKS, type Mode, type Slice } from '@/lib/invest';
 import { type FundSummary, fmtDate } from '@/lib/mf';
 import { PATHS } from '@/lib/nav';
-import { charges, dayOf, fundStamp, MIN_FUND_ORDER, newPortfolio, placeAll, pricedTotal, START_CASH, tradeCount, type Portfolio } from '@/lib/paper';
+import { charges, fundStamp, MIN_FUND_ORDER, newPortfolio, placeAll, pricedTotal, START_CASH, tradeCount, type Portfolio } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { fits, reviewPlan, scaled, totalOf, type Found, type Kept, type PlanLine, type Tools } from '@/lib/practicePlan';
+import { longDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
+import { pricedBy } from '@/lib/practiceActions';
 import { Badge } from '../../ui/Badge';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
@@ -62,7 +65,7 @@ function Sheet({ onClose, slices, mode, answers }: { onClose: () => void } & Pro
   for (const s of slices) {
     if (s.asset === 'stocks') {
       found[STOCKS] = stocks.loading ? undefined : stocks.failed ? 'failed' : {
-        companies: stocks.matches.map(({ stock: c }) => ({ symbol: c.symbol, name: c.name, sector: c.sector_label ?? c.sector, price: c.price, priceDay: dayOf(c.price_at ?? c.updated_at) ?? undefined })),
+        companies: stocks.matches.map(({ stock: c }) => ({ symbol: c.symbol, name: c.name, sector: c.sector_label ?? c.sector, price: c.price, ...pricedBy(c) })),
         holdings: stocks.holdings, partial: stocks.partial, every: stocks.rhythm?.every,
       };
     } else {
@@ -87,6 +90,7 @@ function Sheet({ onClose, slices, mode, answers }: { onClose: () => void } & Pro
   };
   const wipes = where === 'fresh' && portfolio !== null;
 
+  const late = useLate();
   const title = step === 'done' ? 'Done' : step === 'clear' ? 'Clear your practice portfolio?' : month ? 'Practise one month of this plan' : 'Practise this plan';
   const foot = step === 'done' ? <><Button onClick={onClose}>Back to my plan</Button><ButtonLink variant="primary" href={PATHS.paper}>See it in Practice</ButtonLink></>
     : step === 'clear' ? <><Button onClick={() => setStep('review')}>Keep my portfolio</Button><Button variant="primary" onClick={place}>Clear it and place {count(orders, 'order')}</Button></>
@@ -98,7 +102,7 @@ function Sheet({ onClose, slices, mode, answers }: { onClose: () => void } & Pro
         {step === 'done' && placed ? <Done {...placed} month={month} /> : step === 'clear' && portfolio ? <Clear portfolio={portfolio} amount={fresh} /> : (
           <>
             <div><Virtual /></div>
-            <p className="nx-prose">{month ? 'The first month’s orders, placed today' : 'Every part of the plan, placed today'} at real prices. Nothing is bought for real.</p>
+            <p className="nx-prose">{month ? 'The first month’s orders' : 'Every part of the plan'}{late ? `, with shares at their closing prices${late.day ? ` of ${longDay(late.day)}` : ''} and funds at their newest value` : ', placed today at real prices'}. Nothing is bought for real.</p>
             {short ? <Size fresh={fresh} month={month} room={room} cash={cash} portfolio={portfolio} where={where} onPick={w => { setPicked(w); setFailed(null); }} /> : null}
             {nothing ? <ErrorState title="The funds and prices didn’t load" onRetry={retry}>Practice orders need them. Your plan and your practice portfolio are safe.</ErrorState>
               : r.failed ? <ErrorState title="Part of this didn’t load" onRetry={retry}>You can try again, or practise the rest: the money for the missing part stays in cash.</ErrorState> : null}
@@ -166,6 +170,7 @@ const WHY: Record<Kept, (every: number) => string> = {
 };
 
 function Lines({ lines, month, every }: { lines: PlanLine[]; month: boolean; every: number }) {
+  const late = useLate();
   if (!lines.length) return null;
   return (
     <ul className="nx-list iv-orders" aria-label={month ? 'This month’s orders' : 'Orders'}>
@@ -175,7 +180,7 @@ function Lines({ lines, month, every }: { lines: PlanLine[]; month: boolean; eve
           <li key={`${l.is}-${l.kind}-${l.is === 'shares' ? l.order.symbol : ''}`}>
             <span className="pl-part-name">{name}
               <small>{l.is === 'fund' ? `${kindName(l.kind)}: ${units(l.units)} at ${navText(l.order.nav)}, its value on ${fmtDate(l.order.navDate)}`
-                : l.is === 'shares' ? `${count(l.order.qty, 'share')} at ${paise(l.order.price)}` : l.passed ? `Stays in cash: only ${l.passed.n} of ${l.passed.of} companies pass today, and only whole shares can be bought` : WHY[l.why](every)}</small>
+                : l.is === 'shares' ? `${count(l.order.qty, 'share')} at ${paise(l.order.price)}` : l.passed ? `Stays in cash: only ${l.passed.n} of ${l.passed.of} companies pass ${late ? 'at these prices' : 'today'}, and only whole shares can be bought` : WHY[l.why](every).replace(' today', late ? '' : ' today')}</small>
               {l.is === 'cash' && l.dear ? <small>One share of {l.dear.names.join(', ')} costs more than its part of {rupees(l.dear.each)}.</small> : null}
               {l.is === 'fund' && l.belowMin ? <small>{month ? `A one-time first purchase needs ${rupees(l.belowMin)} or more; a SIP can often start lower.` : `A real first purchase needs ${rupees(l.belowMin)} or more.`}</small> : null}
             </span>

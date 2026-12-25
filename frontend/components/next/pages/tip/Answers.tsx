@@ -6,11 +6,14 @@ import { practiceHref } from '@/lib/checklist';
 import { companyHref } from '@/lib/company';
 import { lessonHref } from '@/lib/addresses';
 import { pageHref } from '@/lib/nav';
-import { ALSO, day, FIRST_COUNT, inHundred, PERIODS, placesFor, PLACES, PLACES_CHECKED, stops, TOPICS, type Claim, type Ending, type Fact, type Period, type PlaceId, type Sign, type Target, type Tip } from '@/lib/tipCheck';
+import { ALSO, day, inHundred, PERIODS, placesFor, PLACES, PLACES_CHECKED, stops, TOPICS, type Claim, type Ending, type Fact, type Period, type PlaceId, type Sign, type Target, type Tip } from '@/lib/tipCheck';
+import { dated } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import type { Found, Quote, Reading } from '@/lib/tipMessage';
 import { Badge } from '../../ui/Badge';
 import { ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
+import { Disclosure } from '../../ui/Disclosure';
 import { Icon } from '../../ui/Icon';
 import { Stat, StatGrid } from '../../ui/Stat';
 
@@ -36,7 +39,7 @@ export function Message({ tip, list, read }: { tip: Tip; list: Sign[]; read: Rea
         sub={loud ? 'This is true whatever the share turns out to be.' : list.length ? 'Before you look at the share at all.' : 'That doesn’t make it safe. A calm message can be wrong, or be the first of many.'} />
       {list.length ? <ul className="nx-list tp-signs">{list.map(s => <li key={s.id}><h3>{s.title}</h3><Quotes list={said(s.id)} /><p>{s.text}</p></li>)}</ul> : null}
       {also.length ? <><h3 className="tp-also">{list.length ? 'It also gives' : 'It gives'}</h3><ul className="nx-list tp-signs">{also.map(c => <li key={c}><h4>{ALSO[c]!.title}</h4><Quotes list={said(c)} /><p>{ALSO[c]!.text}</p></li>)}</ul></> : null}
-      {read ? <p className="nx-note tp-gap">We look for common wordings, in English, Hinglish and Hindi, and we miss many. On {FIRST_COUNT.messages} test messages the rules hadn’t seen before, they found {FIRST_COUNT.found} of {FIRST_COUNT.signs} signs. So read it again yourself, and tick anything we missed in the questions below.</p> : null}
+      {read ? <p className="nx-note tp-gap">We miss many signs. Read it again yourself, and tick anything we missed under “Change what we read”.</p> : null}
       {places.length ? <div className="tp-places"><h3>Where to check</h3><Places list={places} /></div> : null}
     </Card>
   );
@@ -52,7 +55,7 @@ export function Report({ list, always }: { list: Sign[]; always: boolean }) {
       <SectionHeader id="tip-report" title="If you suspect a fraud" sub="We can’t tell you whether this is one. These are the official places to report it." />
       <div className="tp-places tp-report">
         <p>{urgent ? <><strong>If money has gone, or you shared a password or an OTP, call 1930 now</strong> and tell your bank and your broker. The first hours matter most.</> : 'If money has gone, or you shared a password or an OTP, call 1930 at once and tell your bank and your broker.'} Keep the message, the numbers, the payment receipts and screenshots. You can also report and block the sender inside WhatsApp or Telegram.</p>
-        <Places list={REPORTS} />
+        {urgent ? <Places list={REPORTS} /> : <Disclosure summary="Where to report it"><Places list={REPORTS} /></Disclosure>}
         <p className="nx-note">Addresses opened by us on {day(PLACES_CHECKED)}. Type them in yourself if you are unsure of a link.</p>
       </div>
     </Card>
@@ -105,7 +108,7 @@ export function Facts({ name, symbol, list, asOf }: { name: string; symbol: stri
 
 /** `kind`: a target price the tip gave, or a promise such as "double in a month" turned into one. */
 export function TargetCard({ t, period, tooNew, kind = 'target', words, longer, undated }: { t: Target; period: Period; tooNew: boolean; kind?: 'target' | 'promise'; words?: string; longer?: boolean; /** The message gave no time. */ undated?: boolean }) {
-  const time = PERIODS.find(p => p.id === period)!.words, o = t.odds, id = `tip-${kind}`;
+  const time = PERIODS.find(p => p.id === period)!.words, o = t.odds, id = `tip-${kind}`, late = useLate();
   return (
     <Card aria-labelledby={id}>
       <SectionHeader id={id} title={kind === 'target' ? 'What the target asks for' : 'The promise beside what shares have done'} />
@@ -115,7 +118,7 @@ export function TargetCard({ t, period, tooNew, kind = 'target', words, longer, 
       {longer ? <p className="nx-note tp-gap">The message gives it longer than three years, which is the longest we count. So this asks for more than the message does.</p> : null}
       {o ? (
         <>
-          <p className="nx-prose tp-gap">This share is among {o.group} now. For every month since {day(o.since).replace(/^\d+ /, '')} we took the shares in that place at the time. How many of them rose {o.gain}% or more in {time}?</p>
+          <p className="nx-prose tp-gap">This share {dated(late, `is among ${o.group} now`, d => `was among ${o.group} on ${d}`, `was among ${o.group}`)}. For every month since {day(o.since).replace(/^\d+ /, '')} we took the shares in that place at the time. How many of them rose {o.gain}% or more in {time}?</p>
           <StatGrid>
             <Stat label="Were that high at the end" value={inHundred(o.closed)} />
             <Stat label="Got there on some day" value={inHundred(o.touched)} note="and may have fallen back" />
@@ -129,7 +132,8 @@ export function TargetCard({ t, period, tooNew, kind = 'target', words, longer, 
   );
 }
 
-export function TheEnd({ end, symbol }: { end: Ending; symbol: string | null }) {
+/** `loud`: the message itself is reason to stop, so what comes next is the lesson and not the share. */
+export function TheEnd({ end, symbol, loud }: { end: Ending; symbol: string | null; loud: boolean }) {
   return (
     <Card tone="brass" aria-labelledby="tip-end">
       <SectionHeader id="tip-end" title="Where that leaves you" sub="Knowing what you don’t know is most of it. This page doesn’t say whether to buy." />
@@ -140,14 +144,13 @@ export function TheEnd({ end, symbol }: { end: Ending; symbol: string | null }) 
       <h3>What you can do next</h3>
       <ul className="tp-next">
         <li><strong>Leave it.</strong> Doing nothing is a full answer, and another share will come along.</li>
-        {symbol ? <li><strong>Read about the company.</strong> If you can’t say in two sentences how it earns money, you have a tip and not a reason.</li> : null}
-        {symbol ? <li><strong>Practise it with virtual money.</strong> The order asks why you are buying, and shows your answer to you again later.</li> : null}
+        {symbol && !loud ? <li><strong>Read about the company.</strong> If you can’t say in two sentences how it earns money, you have a tip and not a reason.</li> : null}
         <li><strong>Already bought it?</strong> <Link href={pageHref('checkup')} className="nx-text-link">Add it to What I own</Link> and write down what would make you sell.</li>
       </ul>
       <div className="nx-row tp-actions">
-        {symbol ? <ButtonLink href={companyHref(symbol)} variant="primary">Open the company’s page</ButtonLink> : null}
-        {symbol ? <ButtonLink href={practiceHref(symbol, null)}>Practise it</ButtonLink> : null}
-        <ButtonLink href={lessonHref('tips')} variant="quiet">Lesson: is it research, or a tip?</ButtonLink>
+        {symbol && !loud ? <><ButtonLink href={companyHref(symbol)} variant="primary">Open the company’s page</ButtonLink><ButtonLink href={practiceHref(symbol, null)}>Practise it</ButtonLink></>
+          : <ButtonLink href={lessonHref('tips')} variant="primary">Lesson: is it research, or a tip?</ButtonLink>}
+        {symbol && loud ? <ButtonLink href={companyHref(symbol)} variant="quiet">Open the company’s page</ButtonLink> : null}
       </div>
     </Card>
   );

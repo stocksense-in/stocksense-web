@@ -5,11 +5,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, fmtPct, fmtRupees, type StockOut } from '@/lib/api';
 import {
-  benchmarkSince, buy, charges, dayOf, MAX_TRADES, missions, newPortfolio, sell, stopPrice, tradesCsv, valuation,
+  benchmarkSince, buy, charges, inPriceTime, MAX_TRADES, missions, newPortfolio, sell, stopPrice, tradesCsv, valuation,
   valueHistory, type Close, type Portfolio,
 } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
-import { settle } from '@/lib/practiceActions';
+import { pricedBy, settle, soldBy } from '@/lib/practiceActions';
+import { LAG_DAYS, longDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { practiceParams } from '@/lib/checklist';
 import { PaperValueChart } from '@/components/charts/PaperValueChart';
 
@@ -25,6 +27,7 @@ function rangeFor(startedAt: string): string {
 
 export function PaperTradingPage() {
   const { portfolio, update, reset, current } = usePaperPortfolio();
+  const late = useLate();
   const [quotes, setQuotes] = useState<Record<string, StockOut>>({});
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<StockOut[]>([]);
@@ -85,7 +88,8 @@ export function PaperTradingPage() {
 
   // Daily closes since the start, for NIFTY 50 and every stock traded (sold ones too: they were
   // held on some of those days), to compare with the index and draw the value by day.
-  const startedAt = portfolio?.startedAt;
+  const timed = useMemo(() => portfolio && inPriceTime(portfolio), [portfolio]);
+  const startedAt = timed?.startedAt;
   const traded = useMemo(() => [...new Set((portfolio?.trades ?? []).map(t => t.symbol))].sort().join(','), [portfolio]);
   useEffect(() => {
     if (!startedAt) return;
@@ -100,7 +104,7 @@ export function PaperTradingPage() {
     return () => ctl.abort();
   }, [startedAt, traded]);
   const nifty = useMemo(() => (startedAt && niftyCloses ? benchmarkSince(niftyCloses, startedAt) : null), [startedAt, niftyCloses]);
-  const byDay = useMemo(() => (portfolio ? valueHistory(portfolio, closes, niftyCloses, new Date()) : []), [portfolio, closes, niftyCloses]);
+  const byDay = useMemo(() => (timed ? valueHistory(timed, closes, niftyCloses, new Date()) : []), [timed, closes, niftyCloses]);
 
   // Stock search
   useEffect(() => {
@@ -152,13 +156,14 @@ export function PaperTradingPage() {
     const now = new Date();
     const base: Portfolio = current();
     const r = side === 'BUY'
-      ? buy(base, { symbol: picked.symbol, name: picked.name, sector: picked.sector_label ?? picked.sector, qty: n, price, stopPct, priceDay: dayOf(picked.price_at ?? picked.updated_at) ?? undefined }, now)
-      : sell(base, picked.symbol, n, price, now);
+      ? buy(base, { symbol: picked.symbol, name: picked.name, sector: picked.sector_label ?? picked.sector, qty: n, price, stopPct, ...pricedBy(live ?? picked) }, now)
+      : sell(base, picked.symbol, n, price, now, 'order', soldBy(live ?? picked));
     if (!r.ok) { say(r.error, 'var(--red)'); return; }
     update(r.portfolio);
+    const at = late?.day ? `${fmtRupees(price)}, the close of ${longDay(late.day)}` : fmtRupees(price);
     say(side === 'BUY'
-      ? `Bought ${n} ${picked.symbol} at ${fmtRupees(price)} · charges ${fmtRupees(r.trade.charges)}`
-      : `Sold ${n} ${picked.symbol} at ${fmtRupees(price)} · ${signed(r.trade.pnl)} after charges`,
+      ? `Bought ${n} ${picked.symbol} at ${at} · charges ${fmtRupees(r.trade.charges)}`
+      : `Sold ${n} ${picked.symbol} at ${at} · ${signed(r.trade.pnl)} after charges`,
       side === 'BUY' ? 'var(--green)' : tone(r.trade.pnl));
   };
 
@@ -166,7 +171,7 @@ export function PaperTradingPage() {
     const p = positions.find(x => x.symbol === symbol);
     const px = prices[symbol];
     if (!p || px == null) { say(`No price for ${symbol} yet.`, 'var(--red)'); return; }
-    const r = sell(current(), symbol, p.qty, px, new Date());
+    const r = sell(current(), symbol, p.qty, px, new Date(), 'order', soldBy(quotes[symbol]));
     if (!r.ok) { say(r.error, 'var(--red)'); return; }
     update(r.portfolio);
     say(`Sold ${p.qty} ${symbol} at ${fmtRupees(px)} · ${signed(r.trade.pnl)} after charges`, tone(r.trade.pnl));
@@ -219,14 +224,14 @@ export function PaperTradingPage() {
           <div style={{ fontSize: 9, color: tone(v?.returnPct), marginTop: 3, ...mono }}>
             {v?.returnPct != null && p
               ? `${fmtPct(v.returnPct, 2, true)} since ${new Date(p.startedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
-              : 'Cash + holdings at the latest prices'}
+              : late ? 'Cash + holdings at the prices shown' : 'Cash + holdings at the latest prices'}
           </div>
         </div>
         <div className="card">
           <div className="ct">Against NIFTY 50</div>
           <div className="bn" style={{ color: tone(ahead) }}>{ahead == null ? '—' : `${ahead >= 0 ? '+' : ''}${ahead.toFixed(2)} pts`}</div>
           <div style={{ fontSize: 9, color: 'var(--cream-mute)', marginTop: 3 }}>
-            {benchmark == null ? 'From your first trade, once a day has closed' : `NIFTY 50 ${fmtPct(benchmark, 2, true)} over the same days`}
+            {benchmark == null ? (late ? 'Once prices from after your first trade are shown' : 'From your first trade, once a day has closed') : `NIFTY 50 ${fmtPct(benchmark, 2, true)} over the same days`}
           </div>
         </div>
         <div className="card">
@@ -393,8 +398,8 @@ export function PaperTradingPage() {
       </div>
 
       <div style={{ fontSize: 10, color: 'var(--cream-mute)', lineHeight: 1.6 }}>
-        Orders fill at the latest price shown, which on the public site is the last closing price; a real order fills at
-        whatever the market price is when it executes. Stop losses are checked when prices update, so after a sharp fall a
+        {late ? `Orders fill at the closing price shown${late.day ? `, now that of ${longDay(late.day)}` : ''}: this site shows prices at least ${LAG_DAYS} days late.` : 'Orders fill at the latest price shown, which on the public site is the last closing price;'}{' '}
+        {late ? 'A' : 'a'} real order fills at whatever the market price is when it executes. Stop losses are checked when prices update, so after a sharp fall a
         stock can be sold below its stop, as it can in a real market. Charges are an estimate for equity delivery with a
         zero-brokerage broker. This is practice with virtual money, not advice to buy or sell anything.
       </div>
