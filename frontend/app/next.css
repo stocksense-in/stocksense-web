@@ -282,7 +282,7 @@
     textarea { flex: 1; width: 100%; min-width: 0; min-height: 66px; padding: 10px 0; border: 0; background: transparent; outline: none; color: var(--nx-ink); font: inherit; line-height: 1.5; resize: vertical; }
     select { appearance: none; background: var(--nx-surface); cursor: pointer; text-overflow: ellipsis; }
     option { background: var(--nx-surface); color: var(--nx-ink); }
-    input::placeholder { color: var(--nx-ink-3); opacity: 1; }
+    :is(input, textarea)::placeholder { color: var(--nx-ink-3); opacity: 1; }
     input[type="search"]::-webkit-search-cancel-button { display: none; }
   }
   .nx-input-prefix { color: var(--nx-ink-2); font-weight: 500; }
