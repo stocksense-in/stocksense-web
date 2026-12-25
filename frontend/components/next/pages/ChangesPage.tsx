@@ -184,9 +184,9 @@ function Entry({ item: i }: { item: Item }) {
   return (
     <li>
       <div className="chg-top">
-        <h3><Link href={fund ? i.href : companyHref(i.key)}>{i.name}</Link></h3>
+        <h3><Link href={fund ? i.href : companyHref(i.key)}>{i.name}</Link><span className="nx-sr">, {i.when}</span></h3>
         {i.who.map(w => <Badge key={w}>{WHO_LABEL[w]}</Badge>)}
-        <span className="chg-when">{i.when}</span>
+        <span className="chg-when" aria-hidden="true">{i.when}</span>
       </div>
       <p className="chg-what">{i.what}</p>
       <p>{i.means}</p>
