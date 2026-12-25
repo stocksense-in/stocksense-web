@@ -3,19 +3,18 @@
 // (app/course/hi/hindi.ts), and the same components say that instead. A line without Hindi stays English.
 import { createContext, useContext, type ReactNode } from 'react';
 import { hindiHref, lessonHref } from '@/lib/addresses';
-import { chargesExplained, START, tryOf, type Lesson } from '@/lib/course';
-import { englishText, fill, hindiOn, type CourseText, type LessonText } from '@/lib/courseLang';
-import { useCourseLang } from '@/lib/courseLangStore';
+import { chargesExplained, tryOf, type Lesson } from '@/lib/course';
+import { englishText, fill, type CourseText, type LessonText } from '@/lib/courseLang';
 import { pageHref } from '@/lib/nav';
 import { CHARGES } from '@/lib/paperBook';
+import { inHindi } from './lessonHref';
 
 const Hindi = createContext<CourseText | null>(null);
 
 /** Around a page of the course that is to be read in Hindi. */
 export const CourseLanguage = ({ text, children }: { text: CourseText; children: ReactNode }) => <Hindi.Provider value={text}>{children}</Hindi.Provider>;
 
-/** Whether a lesson can be read in Hindi, or without one the list. */
-export const inHindi = (l?: Lesson): boolean => hindiOn() && (!l || START.lessons.includes(l));
+export { inHindi } from './lessonHref';
 
 /** What the course's components say, in the language of the page. */
 export function useCourseText() {
@@ -31,10 +30,4 @@ export function useCourseText() {
     href: (l: Lesson): string => (hi && inHindi(l) ? hindiHref(l.id) : lessonHref(l.id)),
     list: hi ? hindiHref() : pageHref('course'),
   };
-}
-
-/** For a link to a lesson from another page: to the language chosen in this browser. */
-export function useLessonHref(): (l: Lesson) => string {
-  const lang = useCourseLang();
-  return l => (lang === 'hi' && inHindi(l) ? hindiHref(l.id) : lessonHref(l.id));
 }

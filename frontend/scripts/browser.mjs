@@ -40,14 +40,26 @@ export async function launch() {
   });
 
   /** A tab with storage of its own. `seed` is put in localStorage before the page's scripts run. `slow` divides the
-   *  processor's speed; `net` is a slower connection, in the words of Network.emulateNetworkConditions. */
-  async function open({ width, height = 900, theme = 'light', seed = {}, reduced = false, slow = 1, net = null, before = '' }) {
+   *  processor's speed; `net` is a slower connection, in the words of Network.emulateNetworkConditions. What a service worker
+   *  of the page fetches by itself is listed in `background`, with `workers`. */
+  async function open({ width, height = 900, theme = 'light', seed = {}, reduced = false, slow = 1, net = null, before = '', workers = false }) {
     const { browserContextId } = await send('Target.createBrowserContext');
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, width, height });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const cdp = (m, p) => send(m, p, sessionId);
-    const tab = { cdp, console: [], failed: [], scripts: 0, requests: 0, api: [], loads: [], busy: new Map(), quietSince: Date.now() };
+    const tab = { cdp, console: [], failed: [], scripts: 0, requests: 0, api: [], loads: [], background: [], busy: new Map(), quietSince: Date.now() };
+    /** The page's service worker is a target of its own. It waits for us, so nothing it asks for is missed. */
+    const listen = async worker => {
+      const asked = new Map();
+      listeners.set(worker, (method, p) => {
+        if (method === 'Network.requestWillBeSent') { asked.set(p.requestId, p.request.url); tab.quietSince = Date.now(); }
+        if ((method === 'Network.loadingFinished' || method === 'Network.loadingFailed') && asked.has(p.requestId)) { tab.background.push({ url: asked.get(p.requestId), bytes: p.encodedDataLength ?? 0 }); asked.delete(p.requestId); tab.quietSince = Date.now(); }
+      });
+      // Sent together: it answers none of them before it has been let go.
+      await Promise.all([send('Network.enable', {}, worker), ...(net ? [send('Network.emulateNetworkConditions', { offline: false, ...net }, worker)] : []), send('Runtime.runIfWaitingForDebugger', {}, worker)]);
+    };
     listeners.set(sessionId, (method, p) => {
+      if (method === 'Target.attachedToTarget') listen(p.sessionId).catch(() => {});
       if (method === 'Runtime.consoleAPICalled' && (p.type === 'error' || p.type === 'warning')) tab.console.push(p.args.map(a => a.value ?? a.description ?? '').join(' ').slice(0, 300));
       if (method === 'Runtime.exceptionThrown') tab.console.push(`exception: ${p.exceptionDetails.exception?.description ?? p.exceptionDetails.text}`.slice(0, 300));
       if (method === 'Log.entryAdded' && p.entry.level !== 'verbose' && p.entry.level !== 'info') tab.console.push(`${p.entry.source}: ${p.entry.text} ${p.entry.url ?? ''}`.slice(0, 300));
@@ -92,6 +104,7 @@ export async function launch() {
     await cdp('Emulation.setFocusEmulationEnabled', { enabled: true });
     if (width < 768) await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
     if (reduced) await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    if (workers) await cdp('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
     if (net) await cdp('Network.emulateNetworkConditions', { offline: false, ...net });
     if (slow > 1) await cdp('Emulation.setCPUThrottlingRate', { rate: slow });
     const store = { 'stocksense.theme': theme, 'stocksense.ui': 'next', ...seed };

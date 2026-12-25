@@ -18,7 +18,7 @@ const SLOW_4G = { latency: 562.5, downloadThroughput: 1.6e6 / 8 * 0.9, uploadThr
 
 const PAGES = {
   landing: '/', home: '/dashboard', lesson: '/course/buying', stock: '/stocks/INFY', fund: '/funds/122639', plan: '/invest',
-  themes: '/themes', theme: '/themes/defence', screener: '/screener', spot: '/spot-the-trouble',
+  themes: '/themes', theme: '/themes/defence', screener: '/screener', spot: '/spot-the-trouble', metric: '/learn/return-on-equity', practice: '/paper-trading',
 };
 const pages = Object.entries(PAGES).filter(([, url]) => !args.page || url === args.page);
 
@@ -37,7 +37,7 @@ const kindOf = l => (l.url.includes('_rsc=') ? 'ahead' : KINDS[l.type] ?? (/Fetc
 const twice = loads => [...new Set(loads.filter((l, i) => l.kind === 'data' && l.bytes && loads.findIndex(o => o.url === l.url && o.bytes) < i).map(l => l.url))];
 
 async function visit(url) {
-  const tab = await browser.open({ width: 375, height: 812, slow: quick ? 1 : CPU, net: quick ? null : SLOW_4G, before: WATCH });
+  const tab = await browser.open({ width: 375, height: 812, slow: quick ? 1 : CPU, net: quick ? null : SLOW_4G, before: WATCH, workers: true });
   try {
     const settled = await tab.goto(site + url, 60_000);
     await sleep(quick ? 2600 : 4000); // what is fetched once the page has settled counts too: it is on the same bill
@@ -45,6 +45,8 @@ async function visit(url) {
     const m = await tab.run(() => ({ ...window.__m, fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0, nodes: document.querySelectorAll('*').length,
       unused: [...document.querySelectorAll('link[rel=preload][as=fetch]')].map(l => l.href).filter(u => !window.__asked.has(u)) }));
     const out = { requests: tab.loads.length, bytes: 0, size: 0, fcp: Math.round(m.fcp), lcp: Math.round(m.lcp), full: Math.round(m.full), cls: +m.cls.toFixed(3), blocked: Math.round(m.long), longest: Math.round(m.longest), nodes: m.nodes, what: m.what, unused: m.unused, settled };
+    // The offline lessons' worker fetches by itself, after the page has loaded: on the bill, but not in the page's way.
+    out.worker = tab.background.reduce((n, l) => n + l.bytes, 0); out.workerRequests = tab.background.length;
     for (const k of ['html', 'js', 'css', 'font', 'img', 'data', 'ahead', 'other']) out[k] = out[`${k}Size`] = 0;
     for (const l of tab.loads) { const k = kindOf(l); out[k] += l.bytes; out[`${k}Size`] += l.size; out.bytes += l.bytes; out.size += l.size; }
     out.loads = tab.loads.map(l => ({ ...l, kind: kindOf(l), url: l.url.replace(site, ''), from: +(l.from - tab.loads[0].from).toFixed(2), to: +(l.to - tab.loads[0].from).toFixed(2) }));
@@ -75,7 +77,7 @@ if (args.list) for (const [name, r] of Object.entries(results)) {
 }
 console.log('kB over the line (unpacked)');
 console.table(Object.fromEntries(Object.entries(results).map(([name, r]) => [name, {
-  ...Object.fromEntries(['html', 'js', 'css', 'font', 'img', 'data', 'ahead'].map(k => [k, `${kB(r[k])} (${Math.round(kB(r[`${k}Size`]))})`])), all: kB(r.bytes), requests: r.requests,
+  ...Object.fromEntries(['html', 'js', 'css', 'font', 'img', 'data', 'ahead'].map(k => [k, `${kB(r[k])} (${Math.round(kB(r[`${k}Size`]))})`])), all: kB(r.bytes), requests: r.requests, worker: r.workerRequests ? `${kB(r.worker)} in ${r.workerRequests}` : '',
   ...(quick ? {} : { 'first paint': r.fcp, 'largest paint': r.lcp, full: r.full, shift: r.cls, blocked: r.blocked, longest: r.longest }), nodes: r.nodes, ...(r.settled ? {} : { settled: 'no' }),
 }])));
 const wasted = Object.entries(results).flatMap(([name, r]) => r.unused.map(url => `${name}: ${url}`));
