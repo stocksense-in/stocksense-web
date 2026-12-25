@@ -48,7 +48,7 @@ export function LearnPage() {
         <p className="mc-plain" style={{ marginTop: 10 }}>
           None of them means much alone. A number is only high or low <strong style={{ color: 'var(--gold)' }}>compared with similar companies</strong>,
           so pick a sector to see what is typical there. The StockSense score blends both views: 70% from where a company sits among its sector peers,
-          30% from a fixed scale for all companies.
+          30% from fixed lines, which give the words strong, fair and weak.
         </p>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 14, flexWrap: 'wrap' }}>
           <span className="field-label" style={{ margin: 0 }}>Sector</span>
@@ -95,6 +95,7 @@ export function LearnPage() {
                 <span className="sl">{m.higher_is_better ? 'Higher is better' : 'Lower is better'}</span>
                 <span className="sv" style={{ fontFamily: 'var(--f-mono)', fontSize: 9.5, textAlign: 'right' }}>{m.healthy_range}</span>
               </div>
+              {m.yardstick && <p className="mc-plain" style={{ marginTop: 10 }}>{m.yardstick}</p>}
               {m.watch_for && <p className="mc-plain" style={{ marginTop: 10 }}><strong style={{ color: 'var(--gold)' }}>Watch for: </strong>{m.watch_for}</p>}
               {isOpen && deep && (
                 <div className="mc-expand" onClick={e => e.stopPropagation()}>

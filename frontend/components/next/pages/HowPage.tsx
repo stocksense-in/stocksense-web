@@ -67,8 +67,8 @@ function Score({ health }: { health: Health | null | undefined }) {
         <BarList max={20} items={MEASURES.map(m => ({ label: m.name, note: `${m.asks}.`, value: m.weight, shown: `${m.weight}%` }))} />
         <div className="nx-stack nx-prose">
           <h3>How a figure becomes points</h3>
-          <p>{PEER_SHARE}% of its points come from comparing it with other companies in the same sector. The other {100 - PEER_SHARE}% come from a fixed scale, so that a weak sector doesn’t look strong.</p>
-          <h3>What the words mean</h3>
+          <p>{PEER_SHARE}% of its points come from comparing it with other companies in the same sector. The other {100 - PEER_SHARE}% come from fixed lines, so that the least bad company of a poor sector doesn’t look strong. The word beside each figure goes by the lines alone: it changes when the company does, not when the others do.</p>
+          <h3>What the words mean for the score</h3>
           <ul className="st-bands">
             <li><LevelBadge verdict="strong" /> {BANDS.strong} or more</li>
             <li><LevelBadge verdict="fair" /> {BANDS.fair} to {BANDS.strong - 1}</li>
@@ -81,14 +81,15 @@ function Score({ health }: { health: Health | null | undefined }) {
       </div>
       <Disclosure summary="The exact rules">
         <div className="nx-stack">
-          <Table caption="Each figure, where it comes from and its fixed scale" rows={MEASURES} rowKey={m => m.key} columns={[
+          <Table caption="Each figure, where it comes from and where its words begin" rows={MEASURES} rowKey={m => m.key} columns={[
             { key: 'name', label: 'Figure', cell: m => <strong>{m.name}</strong> },
             { key: 'from', label: 'Comes from', cell: m => m.from },
-            { key: 'low', label: 'No points at', cell: m => m.low },
-            { key: 'high', label: 'Full points at', cell: m => m.high },
-            { key: 'lenders', label: 'For banks and lenders', cell: m => m.lenders ?? 'The same' },
+            { key: 'weak', label: 'Weak', cell: m => m.weak },
+            { key: 'strong', label: 'Strong', cell: m => m.strong },
+            { key: 'lines', label: 'Why there', cell: m => m.lines },
           ]} />
           <ul className="st-list">
+            <li>For the part from the lines, a figure gets 40 points of 100 where weak ends and 70 where strong begins, and more or fewer in step with it.</li>
             <li>A missing figure is left out, and the others count for more. With fewer than {LEAST_MEASURES} of the six, or with neither return on equity nor debt, there is no score.</li>
             <li>{health?.no_yahoo ? 'When filings can’t be used for a figure, it is left out. ' : 'When filings can’t be used for a figure, Yahoo Finance’s stands in if it measures the same thing. '}The Score tab of each company says {health?.no_yahoo ? 'why' : 'which was used'}.</li>
             <li>In a sector where fewer than {LEAST_PEERS} companies have a figure, the comparison is with the whole market.</li>

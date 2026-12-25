@@ -163,15 +163,15 @@ function SixQuestions() {
         ) : null}
         <Disclosure summary="How the score is made">
           <p className="nx-prose">
-            Each number is scored out of 100, then combined. 70% is how it compares with similar companies; 30% is a fixed scale.
+            Each number is scored out of 100, then combined. 70% is how it compares with similar companies today; 30% comes from fixed lines.
             A high score describes healthy figures, not a rising price.
           </p>
           {data ? (
             <>
               <p className="nx-prose lm-why-scale">
-                This is the fixed scale. It asks for more than most companies manage, so an ordinary company for its sector can still be weak on it.
+                These are the lines{data.sector === ALL ? '' : ' for the sector you picked'}, and the word beside a figure on a company’s page goes by them. For P/E and margin each kind of business has its own, from ten years of its companies’ filings. The rest mean the same everywhere, so half a sector can be weak on one of them when times are hard for it.
               </p>
-              <Table caption="The fixed scale and each number’s share of the score" phone="cards" rows={data.metrics} rowKey={m => m.metric}
+              <Table caption="Where the words begin, and each number’s share of the score" phone="cards" rows={data.metrics} rowKey={m => m.metric}
                 columns={[
                   { key: 'name', label: 'Number', cell: m => <strong>{METRIC_CONTENT[m.metric as MetricKey]?.name ?? m.label}</strong> },
                   { key: 'weight', label: 'Share of score', num: true, cell: m => `${Math.round(m.weight * 100)}%` },

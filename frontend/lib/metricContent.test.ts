@@ -29,11 +29,11 @@ test('figures and ranges carry the right unit', () => {
   assert.equal(rangeText('5–20%'), '5–20%');
 });
 
-test('the fixed scale is read from the API’s text, or left out', () => {
-  const roe = 'Strong: 35% or more · Fair: 20–35% · Weak: below 20%';
-  assert.deepEqual(fixedScale(roe), { strong: '35% or more', fair: '20–35%', weak: 'below 20%' });
-  assert.equal(fixedScaleSentence(roe, true), 'Our score also asks: is it high on a fixed scale? 35% or more is.');
-  assert.equal(fixedScaleSentence('Strong: 21 or less · Fair: 21–33 · Weak: above 33', false), 'Our score also asks: is it low on a fixed scale? 21 or less is.');
-  assert.equal(fixedScaleSentence(null, true), null);
+test('the fixed lines are read from the API’s text, or left out', () => {
+  const roe = 'Strong: 15% or more · Fair: 7–15% · Weak: below 7%';
+  assert.deepEqual(fixedScale(roe), { strong: '15% or more', fair: '7–15%', weak: 'below 7%' });
+  assert.equal(fixedScaleSentence(roe, 'The same for every kind of business.'), 'Our pages call 15% or more strong, and below 7% weak. The same for every kind of business.');
+  assert.equal(fixedScaleSentence('Strong: 14 or less · Fair: 14–38 · Weak: above 38'), 'Our pages call 14 or less strong, and above 38 weak.');
+  assert.equal(fixedScaleSentence(null), null);
   assert.equal(fixedScale('10 or more'), null);
 });
