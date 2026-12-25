@@ -129,16 +129,15 @@ def analogues(doc: dict | None) -> dict | None:
 
 # ── export, on the engine ───────────────────────────────────────────────────
 
-def listed(lake, results) -> dict[str, list]:
-    """earnings.json's `listed`: {symbol: [name, sector code or None]}, from the exchange and the kind of results filed."""
-    kinds = results.sort_values("period_end").groupby("symbol")["kind"].last().to_dict()
+def said_by_exchange(lake) -> tuple[dict[str, str], dict[str, str]]:
+    """Each symbol's name, and the last industry NSE gave it on an announcement."""
     names, labels = {}, {}
     for path in sorted((lake.raw / "nse_announcements").glob("*/announcements.json")):
         for a in json.loads(path.read_text(encoding="utf-8")):
             if a.get("symbol") and a.get("sm_name"):
                 names[a["symbol"]] = a["sm_name"].strip()
-            if a.get("smIndustry") in SECTOR_OF:
-                labels[a["symbol"]] = a["smIndustry"]
+            if a.get("symbol") and (a.get("smIndustry") or "-").strip() not in ("", "-"):
+                labels[a["symbol"]] = a["smIndustry"].strip()
     if "announcements" in lake.datasets():
         got = lake.query("select symbol, arg_max(company, date) as name from announcements where company is not null group by symbol")
         names.update({s: n for s, n in zip(got["symbol"], got["name"]) if n})
@@ -146,4 +145,11 @@ def listed(lake, results) -> dict[str, list]:
 
     if CACHE_FILE.exists():  # NSE's list of shares comes last, so its names win
         names.update({s["symbol"]: s["name"] for s in json.loads(CACHE_FILE.read_text(encoding="utf-8")) if s["name"]})
+    return names, labels
+
+
+def listed(lake, results) -> dict[str, list]:
+    """earnings.json's `listed`: {symbol: [name, sector code or None]}, from the exchange and the kind of results filed."""
+    kinds = results.sort_values("period_end").groupby("symbol")["kind"].last().to_dict()
+    names, labels = said_by_exchange(lake)
     return {s: [names.get(s), sector(labels.get(s), kinds.get(s))] for s in sorted(names.keys() | labels.keys() | kinds.keys())}
