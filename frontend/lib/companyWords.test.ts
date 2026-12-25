@@ -33,6 +33,10 @@ test('a company in plain words, each figure with its date', () => {
   assert.equal(companyDescription(INFY), 'Infosys made a profit of ₹29,440 crore in 2025-26, has borrowed ₹8.6 for every ₹100 of its own and is 13.9% owned by its promoters. What each figure means, for people new to shares.');
 });
 
+test('a profit too small to print isn’t printed as ₹0', () => {
+  assert.match(said(with_({ quarters: [quarter('2026-09-30', 0.1, 0.0001)] }), 'profit'), /September 2026: no profit or loss to speak of\./);
+});
+
 test('a loss is called a loss, and a year carried by one quarter is told', () => {
   const lost = with_({ years: [{ fiscal_year: 2026, revenue: 100, net_profit: -20, margin_pct: -20 }] });
   assert.match(said(lost, 'profit'), /^Not in its last full year\..* and lost ₹20 crore\./);

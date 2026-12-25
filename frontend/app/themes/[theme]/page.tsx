@@ -1,6 +1,6 @@
 // A theme at an address of its own, like app/stocks/[symbol]. The explanation is part of the page itself (ThemeView).
 import type { Metadata } from 'next';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import StockSensePage from '@/app/page';
 import { JsonLd } from '@/components/JsonLd';
 import type { ThemeDetail } from '@/lib/api';
@@ -15,12 +15,9 @@ export const generateStaticParams = () => [];
 type Props = { params: Promise<{ theme: string }> };
 
 async function named(params: Props['params']): Promise<ThemeDetail> {
-  const raw = (await params).theme, id = themeId(`/themes/${raw.toLowerCase()}`);
+  const id = themeId(`/themes/${(await params).theme}`);
   if (!id) notFound();
-  const t = await theme(id);
-  if (!t) notFound();
-  if (id !== raw) permanentRedirect(themeHref(id));
-  return t;
+  return await theme(id) ?? notFound();
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

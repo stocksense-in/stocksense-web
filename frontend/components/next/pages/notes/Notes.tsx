@@ -1,7 +1,7 @@
 'use client';
 // "Why I bought it": writing the note, reading it beside today, and seeing it again when selling. Shared by Practice
 // and What I own. The rules and the wording of every comparison are in lib/notes.ts.
-import Link from 'next/link';
+import { Link } from '../../ui/Link';
 import { useId, useState, type ReactNode } from 'react';
 import { companyHref, type CompanyTab } from '@/lib/company';
 import { lessonHref } from '@/lib/addresses';
