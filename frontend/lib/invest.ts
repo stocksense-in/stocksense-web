@@ -110,7 +110,7 @@ export function splitMoney(m: Money, r: SplitRules): Divided {
   const invested = amount - emergency, wanted = Math.min(target.equity * invested, invested - least);
   const [bonds, other] = kinds.debt, metals = kinds.gold[0];
   if (target.equity >= BOTH_SHARES && wanted < BOTH_SHARES * invested - 1e-6) {
-    add('both', BOTH_KIND, invested, 'One fund that holds about 70% in shares and the rest in bonds, and keeps it near that. It does the job of two funds while the amount is small.');
+    add('both', BOTH_KIND, invested, 'One fund that holds shares and bonds together: 65% to 80% in shares under SEBI’s rules, and we count 70%. It does the job of two funds while the amount is small.');
   } else {
     const equity = down(wanted) >= least ? down(wanted) : 0;
     const gold = down(target.gold * invested) >= least ? down(target.gold * invested) : 0;
