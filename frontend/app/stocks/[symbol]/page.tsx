@@ -35,7 +35,7 @@ function factsOf({ detail, fin, holders, divs }: Company): CompanyFacts {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = await named(params), facts = factsOf(c);
-  return ownMeta({ path: companyHref(facts.symbol), title: companyTitle(facts), description: companyDescription(facts), index: enough(facts) && !c.detail.stock.stale });
+  return ownMeta({ path: companyHref(facts.symbol), title: companyTitle(facts), description: companyDescription(facts), index: enough(facts) && !c.detail.stock.stale && !c.detail.became });
 }
 
 export default async function CompanyRoute({ params }: Props) {
@@ -44,7 +44,8 @@ export default async function CompanyRoute({ params }: Props) {
   return (
     <StockSensePage initialPage="analysis" known={{ name, sub: [`${s.symbol} on NSE`, s.sector_label].filter(Boolean).join(', ') }}>
       <JsonLd data={trail([{ name: 'Stocks', path: PATHS.screener }, { name, path: companyHref(s.symbol) }])} />
-      <CompanyWords facts={facts} insolvency={s.insolvency ?? null} similar={byName(peers.filter(p => p.symbol !== s.symbol).map(p => ({ symbol: p.symbol, name: p.name })))} />
+      {/* Of a symbol that no longer trades, the page says what became of it and nothing else. */}
+      {c.detail.became ? null : <CompanyWords facts={facts} insolvency={s.insolvency ?? null} similar={byName(peers.filter(p => p.symbol !== s.symbol).map(p => ({ symbol: p.symbol, name: p.name })))} />}
     </StockSensePage>
   );
 }

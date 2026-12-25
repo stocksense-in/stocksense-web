@@ -69,7 +69,7 @@ export function WhichShare({ shares, names, chosen, onPick, onRetry }: { shares:
         {sure.filter(s => s.was).map(s => <p key={s.share.symbol} className="nx-note"><Said>{s.words}</Said> {s.merged ? `merged into ${s.share.name}. Its own shares no longer trade.` : `is the share’s old symbol. It is now ${s.share.symbol}.`}</p>)}
         {ask.map(a => (
           <div key={a.from}>
-            <p><Said>{a.words}</Said> {a.split ? 'split up, and is these companies now. Which one does the message mean?' : a.choices.length > 1 ? `could be ${a.more ? 'many companies. These are the largest' : 'any of these'}:` : 'is close to this name. Is this the one?'}</p>
+            <p><Said>{a.words}</Said> {a.split ? 'split up. Which of today’s companies does the message mean?' : a.choices.length > 1 ? `could be ${a.more ? 'many companies. These are the largest' : 'any of these'}:` : 'is close to this name. Is this the one?'}</p>
             <Choices list={a.choices} chosen={chosen} onPick={onPick} />
           </div>
         ))}
