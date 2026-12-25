@@ -9,6 +9,7 @@ import { Card } from '../../ui/Card';
 import { toast } from '../../ui/Toast';
 import '../recall.css';
 
+const COUNT = ['', 'One question', 'Two questions', 'Three questions', 'Four questions', 'Five questions']; // ROUND is five
 const SPAN: Record<number, string> = { 7: 'a week', 21: 'three weeks', 60: 'two months' };
 
 export function RecallCard() {
@@ -24,7 +25,7 @@ export function RecallCard() {
     <Card className="rc-card" aria-labelledby="rc-title">
       <div>
         <h2 id="rc-title">A quick look back</h2>
-        <p>{n === 1 ? 'One question from a lesson you’ve finished. It takes half a minute.' : `${n} questions from lessons you’ve finished, in about ${n > 2 ? 'two minutes' : 'a minute'}.`}</p>
+        <p>{n === 1 ? 'One question from a lesson you’ve finished. It takes half a minute.' : `${COUNT[n]} from lessons you’ve finished, in about ${n > 2 ? 'two minutes' : 'a minute'}.`}</p>
       </div>
       <div className="rc-do">
         <ButtonLink href={RECALL_HREF} size="sm">Look back</ButtonLink>

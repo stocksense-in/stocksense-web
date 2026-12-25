@@ -25,6 +25,7 @@
   .cp-body p:focus { outline: none; border-radius: var(--nx-r-xs); background: var(--nx-brass-tint); box-shadow: 0 0 0 var(--nx-2) var(--nx-brass-tint); }
 
   @media (max-width: 767px) {
+    .rc-card .nx-btn { min-height: 44px; }
     .rc-from a { display: inline-block; padding: var(--nx-2) 0; }
     .rc-parts a { display: inline-block; padding: var(--nx-2) 0; }
     .rc-ask .rc-do .nx-btn, .rc-result .nx-btn, .rc-end .nx-btn { width: 100%; }

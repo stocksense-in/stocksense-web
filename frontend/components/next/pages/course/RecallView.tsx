@@ -7,37 +7,46 @@ import { lessonPartHref } from '@/lib/addresses';
 import { lessonById, type Lesson } from '@/lib/course';
 import { pageHref } from '@/lib/nav';
 import { pick, type Recall } from '@/lib/recall';
-import { partOf, RECALL, type RecallQuestion } from '@/lib/recallQuestions';
+import type { RecallQuestion } from '@/lib/recallQuestions';
 import { saveAnswer, useRecall } from '@/lib/recallStore';
 import { stepHref, usePath } from '../../path/usePath';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Icon } from '../../ui/Icon';
+import { ErrorState, SkeletonRows } from '../../ui/State';
 import { Options } from './Quiz';
 import '../recall.css';
 
-interface Ask { lesson: Lesson; q: RecallQuestion }
+// The questions are only loaded by whoever looks back, and not with every lesson.
+const load = () => import('@/lib/recallQuestions');
+type Bank = Awaited<ReturnType<typeof load>>;
 
-const asksFor = (saved: Recall, lessons: string[]): Ask[] => lessons.flatMap(id => {
+interface Ask { lesson: Lesson; q: RecallQuestion; /** The part of the lesson that explains it. */ href: string }
+
+const asksFor = ({ RECALL, partOf }: Bank, saved: Recall, lessons: string[]): Ask[] => lessons.flatMap(id => {
   const lesson = lessonById(id), mine = RECALL[id] ?? [];
   const q = mine.find(x => x.id === pick(saved.lessons[id], mine.map(m => m.id)));
-  return lesson && q ? [{ lesson, q }] : [];
+  return lesson && q ? [{ lesson, q, href: lessonPartHref(id, partOf(lesson, q)) }] : [];
 });
 
 export function RecallView() {
   const recall = useRecall();
+  const [bank, setBank] = useState<Bank | null>();
+  useEffect(() => { if (bank === undefined) load().then(setBank, () => setBank(null)); }, [bank]);
   return (
     <div className="rc">
       <Link href={pageHref('course')} className="cp-back"><Icon name="chevron-right" size={18} />All lessons</Link>
       <h1 tabIndex={-1}>A quick look back</h1>
-      {recall ? <Round saved={recall.saved} lessons={recall.lessons} /> : null}
+      {bank === null ? <ErrorState title="The questions didn’t load" onRetry={() => setBank(undefined)}>What you have finished is safe in this browser.</ErrorState>
+        : recall && bank ? <Round bank={bank} saved={recall.saved} lessons={recall.lessons} />
+        : <Card as="div"><SkeletonRows rows={4} what="the questions" /></Card>}
     </div>
   );
 }
 
 /** The questions are drawn once, when it opens: an answer is saved at once and changes what is due. */
-function Round({ saved, lessons }: { saved: Recall; lessons: string[] }) {
-  const [asks] = useState(() => asksFor(saved, lessons));
+function Round({ bank, saved, lessons }: { bank: Bank; saved: Recall; lessons: string[] }) {
+  const [asks] = useState(() => asksFor(bank, saved, lessons));
   const [at, setAt] = useState(0);
   const [missed, setMissed] = useState<Ask[]>([]);
   if (!asks.length) return <Nothing />;
@@ -49,7 +58,7 @@ function Round({ saved, lessons }: { saved: Recall; lessons: string[] }) {
   );
 }
 
-function Question({ ask: { lesson, q }, at, of, onAnswer, onNext }: { ask: Ask; at: number; of: number; onAnswer: (right: boolean) => void; onNext: () => void }) {
+function Question({ ask: { lesson, q, href }, at, of, onAnswer, onNext }: { ask: Ask; at: number; of: number; onAnswer: (right: boolean) => void; onNext: () => void }) {
   const [chosen, setChosen] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
   const [gap, setGap] = useState(false);
@@ -85,7 +94,7 @@ function Question({ ask: { lesson, q }, at, of, onAnswer, onNext }: { ask: Ask; 
         {checked ? (
           <div className="rc-result" ref={result} tabIndex={-1}>
             <p><strong>{right ? 'Right.' : chosen === null ? 'Here is the answer.' : 'Not quite.'}</strong> {q.why}</p>
-            <p className="rc-from">Read it again: <Link className="cp-link" href={lessonPartHref(lesson.id, partOf(lesson, q))}>{lesson.title}</Link></p>
+            <p className="rc-from">Read it again: <Link className="cp-link" href={href}>{lesson.title}</Link></p>
             {right ? null : <p className="nx-note">This question comes back in a few days.</p>}
             <Button variant="primary" onClick={onNext}>{at < of ? 'Next question' : 'Finish'}</Button>
           </div>
@@ -109,7 +118,7 @@ function Finished({ missed }: { missed: Ask[] }) {
       {missed.length ? (
         <>
           <p>If you have a few minutes, {missed.length === 1 ? 'this part is' : 'these parts are'} worth reading again:</p>
-          <ul className="rc-parts">{missed.map(({ lesson, q }) => <li key={q.id}><Link className="cp-link" href={lessonPartHref(lesson.id, partOf(lesson, q))}>{lesson.title}</Link></li>)}</ul>
+          <ul className="rc-parts">{missed.map(({ lesson, q, href }) => <li key={q.id}><Link className="cp-link" href={href}>{lesson.title}</Link></li>)}</ul>
         </>
       ) : <p>They come back after longer and longer gaps, and then stop.</p>}
       <Onward />

@@ -2,7 +2,6 @@
 // The two courses: short lessons, each with a takeaway, something to try and three questions. The lessons and
 // the progress rules are in lib/course.ts; progress is saved in this browser by lib/courseStore.ts, which the
 // classic page uses too, for the first course only. The first course is also in Hindi, at /course/hi (./course/language.tsx).
-import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { hindiHref, lessonFromPath, RECALL_HREF } from '@/lib/addresses';
@@ -13,10 +12,8 @@ import { HindiList } from './course/HindiList';
 import { inHindi, useCourseText } from './course/language';
 import { LessonList } from './course/LessonList';
 import { LessonView } from './course/LessonView';
+import { RecallView } from './course/RecallView';
 import './course.css';
-
-// Its questions are only loaded by whoever opens it.
-const RecallView = dynamic(() => import('./course/RecallView').then(m => m.RecallView));
 
 export function CoursePage() {
   const path = usePathname();
