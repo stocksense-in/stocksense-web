@@ -1,5 +1,5 @@
 'use client';
-import { IosSteps } from './IosSteps';
+import { IosSteps } from '../pages/course/IosSteps';
 import { Icon } from '../ui/Icon';
 import { Segmented } from '../ui/Tabs';
 import { install, useInstallWay } from '@/lib/installStore';

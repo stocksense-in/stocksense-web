@@ -11,7 +11,7 @@ export interface CompanyFacts {
   results: Pick<Financials, 'kind' | 'basis' | 'quarters' | 'years' | 'metrics'> | null;
   holders: Pick<Holders, 'quarters'> | null;
   dividends: Pick<Dividends, 'ttm_per_share' | 'paid_years_in_a_row' | 'streak_since_data_start' | 'data_from_fiscal_year' | 'last_dividend'> | null;
-  measures: Pick<ScorePart, 'metric' | 'value' | 'peers'>[];
+  measures: Pick<ScorePart, 'metric' | 'value' | 'peers' | 'source_note'>[];
 }
 
 export interface Part { id: 'profit' | 'debt' | 'owners' | 'dividends'; title: string; text: string[] }
@@ -146,6 +146,14 @@ export function measures(c: CompanyFacts): Measure[] {
     const p = m.peers;
     return [{ label: w.label, means: w.means, value: w.show(m.value), place: p && p.better_than_pct !== null && p.peers >= 5 ? `Better than ${p.better_than_pct}% of ${n(p.peers)} ${p.group}` : null }];
   });
+}
+
+/** Names the figures that aren't from the company's filings, by what the API says of each. Empty when all of them are. */
+export function notFiled(c: CompanyFacts): string {
+  const from = c.measures.filter(m => m.value !== null && MEASURES[m.metric] && m.source_note?.startsWith('From Yahoo Finance'));
+  if (!from.length) return '';
+  const names = list(from.map(m => MEASURES[m.metric].label.toLowerCase()));
+  return `Not from filings, but from Yahoo Finance${from.some(m => m.source_note!.includes('Screener.in')) ? ' or Screener.in' : ''}: ${names}.`;
 }
 
 /** Whether a page about it has something to say to somebody who searched. The API's /addresses gives the sitemap the same answer. */

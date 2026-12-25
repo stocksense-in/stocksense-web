@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
+import { chargesExplained, LESSONS, tryOf } from "./lib/course";
+import { chargesInHindi, HINDI } from "./lib/courseHindi";
+import { hindiChecked, hindiNotReady, pairUp } from "./lib/courseLang";
 import { apiOrigin, securityHeaders } from "./lib/headers";
 import { notReady } from "./lib/legal";
+import { CHARGES } from "./lib/paper";
 import { legalApproved } from "./lib/seo";
 
 const production = process.env.NODE_ENV === "production";
@@ -20,6 +24,10 @@ if (process.env.VERCEL_ENV === "production") {
 // The terms, privacy policy and disclaimer can't go out as approved with holes in them.
 const missing = legalApproved() ? notReady() : null;
 if (missing) throw new Error(missing);
+
+// Nor can the Hindi lessons as checked, while one of them says something else than its English.
+const untrue = hindiChecked() ? hindiNotReady(pairUp(LESSONS, HINDI, tryOf, { en: chargesExplained(CHARGES), hi: chargesInHindi(CHARGES) })) : null;
+if (untrue) throw new Error(untrue);
 
 const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD: process.env.NEXT_PUBLIC_BUILD },

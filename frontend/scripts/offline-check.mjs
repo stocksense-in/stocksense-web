@@ -3,6 +3,7 @@
 // build behind the address. No packages. One production build is enough for the speeds and the offline part:
 //   NEXT_PUBLIC_API_URL=http://127.0.0.1:8014 npx next build && npx next start --port 3021 --hostname 127.0.0.1
 //   node scripts/offline-check.mjs --site=http://127.0.0.1:3021 --api=http://127.0.0.1:8000 [--only=speed,offline,updates]
+// Built with NEXT_PUBLIC_HINDI=checked, add --hindi.
 // The updates part needs two more: --next=<the same site built again> --off=<built with NEXT_PUBLIC_OFFLINE=off>.
 // The builds must ask for their data at --apidoor (8014), and the browser sees the site at --door (3012).
 import http from 'node:http';
@@ -162,6 +163,16 @@ async function offline() {
   check('with a way to what works', await says(tab, 'Your first trade'), await words(tab));
   await tab.run(() => [...document.querySelectorAll('nav a')].find(a => a.innerText.trim() === 'Home').click());
   check('a link in the app to the home page ends there too', await says(tab, 'needs a connection'), await words(tab));
+
+  // The Hindi lessons are kept when they are public (NEXT_PUBLIC_HINDI=checked), and aren't there at all otherwise.
+  const hindi = await tab.run(async () => (await Promise.all((await caches.keys()).map(async k => (await (await caches.open(k)).keys()).map(r => new URL(r.url).pathname)))).flat().filter(p => p.startsWith('/course/hi')).length);
+  check(args.hindi ? 'the Hindi list and its nine lessons are kept' : 'no Hindi page is kept', hindi === (args.hindi ? 10 : 0), hindi);
+  await visit(tab, '/course/hi/buying');
+  if (args.hindi) {
+    check('a Hindi lesson opens, in Hindi', await until(tab, () => /[\u0900-\u097F]{3}/.test(document.querySelector('.cp-body p')?.innerText ?? '')), await words(tab));
+    await visit(tab, '/course/hi');
+    check('and the Hindi list, which says it is on the device', await says(tab, 'बिना इंटरनेट के भी खुलते हैं'), await words(tab));
+  } else check('and its address says it needs a connection', await says(tab, 'needs a connection'), await words(tab));
 
   const stored = await tab.run(async () => (await Promise.all((await caches.keys()).map(async k => (await (await caches.open(k)).keys()).map(r => r.url)))).flat());
   const apiKept = stored.filter(u => !u.startsWith(SITE));

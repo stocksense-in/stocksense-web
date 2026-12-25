@@ -95,7 +95,7 @@ My profile
 | Lead | We use this to size your plan and choose which companies to show. Saved in this browser only. |
 | Amount hint | Leave out your emergency fund. |
 | Size InfoTip | At least ₹10,000 in each company, so charges stay small. Spreading out matters more than any single choice. |
-| Used in | A goal · An amount · Fits my profile · What I own |
+| Used in | A goal · Money to invest · Fits my profile · What I own |
 | Reset | Go back to the starting answers? **Reset** / **Keep mine** |
 
 ## Accessibility

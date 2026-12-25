@@ -34,6 +34,7 @@ test('placeOf finds the tab and the pages that share it', () => {
   assert.equal(placeOf('analysis')?.tab.label, 'Stocks');
   assert.deepEqual(placeOf('analysis')?.siblings, []); // a company page is not one of the two ways to find one
   assert.deepEqual(placeOf('funds')?.siblings, []);
+  assert.deepEqual([placeOf('crash')?.tab.label, placeOf('spot')?.tab.label], ['Exercises', 'Exercises']);
   assert.equal(placeOf(undefined), null);
 });
 

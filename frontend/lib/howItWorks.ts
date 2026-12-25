@@ -5,10 +5,10 @@ import type { MetricKey } from './types';
 
 /** The six figures behind the score. `weight` is out of 100; `low` and `high` are where its fixed scale starts and ends. */
 export const MEASURES: { key: MetricKey; name: string; weight: number; asks: string; from: string; low: string; high: string; lenders?: string }[] = [
-  { key: 'pe', name: 'P/E ratio', weight: 20, asks: 'How many rupees people pay for one rupee of its yearly profit', from: 'Its own results, with the market value from Yahoo Finance', low: '50 or more', high: '8 or less', lenders: '38 or more to 8 or less' },
+  { key: 'pe', name: 'P/E ratio', weight: 20, asks: 'How many rupees people pay for one rupee of its yearly profit', from: 'Its own results and number of shares, at the exchange’s price', low: '50 or more', high: '8 or less', lenders: '38 or more to 8 or less' },
   { key: 'roe', name: 'Return on equity', weight: 20, asks: 'What it earns in a year on every ₹100 the owners have in it', from: 'Its own results', low: '0%', high: '50%' },
   { key: 'margin', name: 'Net profit margin', weight: 20, asks: 'What it keeps from every ₹100 of sales', from: 'Its own results', low: '0%', high: '38%' },
-  { key: 'de', name: 'Debt to equity', weight: 15, asks: 'What it owes for every rupee the owners have in it', from: 'Yahoo Finance', low: '3.5 or more', high: '0', lenders: '15 or more to 3 or less' },
+  { key: 'de', name: 'Debt to equity', weight: 15, asks: 'What it owes for every rupee the owners have in it', from: 'Its own balance sheet, twice a year', low: '3.5 or more', high: '0', lenders: '15 or more to 3 or less' },
   { key: 'cagr', name: 'Sales growth', weight: 15, asks: 'How fast sales grew each year over three years', from: 'Its own results', low: '0%', high: '55%' },
   { key: 'promoter', name: 'Promoter holding', weight: 10, asks: 'How much of it the founders or controlling group own', from: 'Its own shareholding filing', low: '0%', high: '80%' },
 ];
@@ -28,8 +28,8 @@ export const SOURCES: Source[] = [
     age: 'Never live. Mostly the last day’s close; during trading hours, a price that can be minutes or hours old. Pages say which day a price is from.', files: ['charts.json'] },
   { what: 'Profit, sales, margins, P/E, return on equity', from: 'Results each company filed with NSE. Yahoo Finance where a filing is missing or can’t be used; Screener.in for some sales growth.',
     age: `Read once a week. A company has 45 days to file a quarter, and 60 for the last one of the year. Profit from filings over ${OLDEST_FILING_DAYS} days old isn’t used for these figures.`, files: ['earnings.json', 'financials.json'] },
-  { what: 'Debt, market value, price to book, dividend yield', from: 'Yahoo Finance. We correct the market value when it has missed a split or bonus and the company’s filing proves it.',
-    age: 'Read about once a day. The debt itself is from the company’s last balance sheet, so it can be many months old.' },
+  { what: 'Debt, market value, price to book, dividend yield', from: 'Debt from the balance sheet each company files, and market value from NSE’s price and the shares it has filed. Yahoo Finance where those can’t be used, and for price to book and dividend yield.',
+    age: 'Read about once a day. Balance sheets come out twice a year, so the debt can be up to eight months old.' },
   { what: 'Who owns a company, and pledged shares', from: 'Shareholding patterns and pledges filed with NSE.',
     age: 'Read once a week. Companies file it every quarter.', files: ['holders.json', 'promoters.json'] },
   { what: 'Company news from filings, insider trades, big deals', from: 'NSE’s announcements and deal files, and disclosures under SEBI’s insider-trading rules.',
@@ -46,13 +46,22 @@ export const SOURCES: Source[] = [
     age: 'Read once a week. Most are published monthly, for a month that is already over.', files: ['economy.json'] },
 ];
 
-/** The same table when the site shows old prices on purpose (lib/pricesAsOf.ts): what they are, and what is worked out from them. */
-export function sourcesFor(late: boolean, lagDays: number): Source[] {
-  if (!late) return SOURCES;
-  return SOURCES.map(s => s.what.startsWith('Share prices') ? { ...s, from: 'NSE’s end-of-day files.', age: `At least ${lagDays} days old, on purpose. Every price, chart, market value, P/E and score uses the same day.` }
+/** What a row says instead when the API serves nothing from Yahoo Finance or Screener.in (`Health.no_yahoo`). */
+const OWN: Record<string, Partial<Source>> = {
+  'Share prices and price charts': { from: 'NSE’s end-of-day files.', age: 'Never live: the last day’s close. Pages say which day a price is from.' },
+  'Profit, sales, margins, P/E, return on equity': { from: 'Results each company filed with NSE. Where a filing is missing or can’t be used, there is no figure.' },
+  'Debt, market value, price to book, dividend yield': { from: 'The balance sheet, number of shares and dividends each company filed, at NSE’s price. Where those can’t be used, there is no figure.' },
+};
+
+/** The table for the settings the API runs with: old prices on purpose (lib/pricesAsOf.ts), nothing from Yahoo, both or neither. */
+export function sourcesFor(late: boolean, lagDays: number, noYahoo?: boolean): Source[] {
+  const rows = noYahoo ? SOURCES.map(s => ({ ...s, ...OWN[s.what] })) : SOURCES;
+  if (!late) return rows;
+  return rows.map(s => s.what.startsWith('Share prices') ? { ...s, from: 'NSE’s end-of-day files.', age: `At least ${lagDays} days old, on purpose. Every price, chart, market value, P/E and score uses the same day.` }
     : s.what.startsWith('Profit') ? { ...s, age: `${s.age} The P/E sets the profit already filed on the day of the prices beside the price of that day.` }
-    : s.what.startsWith('Debt') ? { ...s, what: 'Debt, market value, dividend yield', from: 'Debt is from Yahoo Finance. Market value is the number of shares times the price shown; dividend yield, the dividends of the year before that day.',
-      age: 'Market value and dividend yield are of the same day as the prices. The debt is from the company’s last balance sheet, so it can be many months old.' } : s);
+    : s.what.startsWith('Debt') ? { ...s, what: 'Debt, market value, dividend yield',
+      from: `Debt is from the balance sheet each company files${noYahoo ? '' : ', or from Yahoo Finance where that can’t be used'}. Market value is the number of shares times the price shown; dividend yield, the dividends of the year before that day.`,
+      age: 'Market value and dividend yield are of the same day as the prices. The debt is from the company’s last balance sheet, so it can be up to eight months old.' } : s);
 }
 
 /** The day the oldest file behind a row runs to, or null when the API doesn't say. */
@@ -114,7 +123,7 @@ export const GAPS: { what: string; why: string }[] = [
 /** Mistakes that get through, by our own counts. */
 export const MISTAKES: string[] = [
   'Companies make slips in their filings, such as a profit in lakh typed as crore. We correct one only when other filed figures prove it, and leave the figure out when we can’t tell.',
-  'Where a company’s filings and Yahoo Finance are far apart and we can’t tell which is right, we show no figure.',
+  'Where the figures we have for a company are far apart and we can’t tell which is right, we show none.',
   'Theme lists are built by rules from filings. Reading 80 entries by hand, we found 77 right, so expect about one in twenty-five to be wrong.',
   'Insolvency warnings come from the short text of filings, not the documents attached. We found no false one among 39, but one can come late.',
 ];

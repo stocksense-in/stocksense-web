@@ -417,7 +417,7 @@ export interface History {
 }
 
 /** What /health says of the data being served: counts of companies, and the day each data file runs to. */
-export interface Health { stocks: number; stale: number; scored: number; files: Record<string, string | null> }
+export interface Health { stocks: number; stale: number; scored: number; files: Record<string, string | null>; no_yahoo?: boolean }
 
 export interface IndexQuote { symbol: string; label: string; price: number; change_pct: number | null; updated_at: string | null }
 

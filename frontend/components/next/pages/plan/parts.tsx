@@ -1,6 +1,6 @@
 'use client';
 // What the two Plan pages share: choosing by behaviour, a year field, the split of an amount, and small hooks.
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { fmtRupees } from '@/lib/api';
 import { MIN_SLICE, type Asset, type Mode } from '@/lib/invest';
 import type { Risk } from '@/lib/profile';
@@ -143,7 +143,4 @@ export function useSettled(text: string, wait = 500): string {
   return said;
 }
 
-const WIDE = '(min-width: 1024px)';
-const onWide = (f: () => void) => { const m = window.matchMedia(WIDE); m.addEventListener('change', f); return () => m.removeEventListener('change', f); };
-/** Whether there is room for two columns. */
-export const useWide = () => useSyncExternalStore(onWide, () => window.matchMedia(WIDE).matches, () => false);
+export { useWide } from '../../ui/useWide';

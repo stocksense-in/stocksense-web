@@ -7,6 +7,9 @@ New look only: the classic look shows `NewLookOnly`. Lives under Explore. Shared
 
 ## Layout
 
+**Order since decision 63:** the message, which share, its warnings, the form (folded until there is no message and a share is chosen), **where that leaves you**, then the share's figures and the target (folded on
+phones), then fraud and how it works. When the message itself is reason to stop, the main button is the lesson on tips. The parts are:
+
 1. **The message, pasted.** A box, a line that says where the text goes (nowhere), and a made-up message to try. Once something is in it:
    - **Which share.** Companies it surely names, choices where it isn't clear, an earlier symbol, a small-firm share, or a name we can't find. Nothing is chosen until it is tapped.
    - **What the message tells you.** Each sign with the message's own words, the telling ones in bold, and why they matter. A target, news and results are listed apart, because they aren't warnings.

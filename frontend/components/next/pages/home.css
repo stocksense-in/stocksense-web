@@ -1,6 +1,8 @@
 /* The home page. Scoped like app/next.css; its tokens and parts come from there. */
 [data-ui="next"] {
   .hp { --nx-gap: var(--nx-5); }
+  .hp-mine { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: var(--nx-5); align-items: start; > :empty { display: none; } &:not(:has(> :nth-child(2))), &:has(> :empty) { grid-template-columns: minmax(0, 1fr); } &:has(> :only-child:empty) { display: none; } }
+  .hp-market { margin-top: var(--nx-3); h2 { font-size: var(--nx-t-xl); } p { color: var(--nx-ink-2); } }
   .hp-split { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: var(--nx-5); align-items: start; }
 
   .hp-next {
@@ -49,12 +51,12 @@
   }
 
   @media (max-width: 1023px) {
-    .hp-split { grid-template-columns: minmax(0, 1fr); }
+    .hp-split, .hp-mine { grid-template-columns: minmax(0, 1fr); }
     .hp-next { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 767px) {
     .hp-steps a { min-height: 44px; }
-    .hp, .hp-split { --nx-gap: var(--nx-4); gap: var(--nx-4); }
+    .hp, .hp-split, .hp-mine { --nx-gap: var(--nx-4); gap: var(--nx-4); }
     .hp-indices {
       grid-template-columns: 1fr 1fr; row-gap: var(--nx-4);
       > div { padding: 0 var(--nx-4); }
