@@ -59,8 +59,8 @@ export interface Run extends Chosen {
   raise: number;               // % more each year: 0, 5 or 10
 }
 
-export interface Saved { v: 1; now: Run | null; checks: string[] }
-export const emptySaved = (): Saved => ({ v: 1, now: null, checks: [] });
+export interface Saved { v: 1; now: Run | null; /** Whether one was ever taken to the end. */ been: boolean; checks: string[] }
+export const emptySaved = (): Saved => ({ v: 1, now: null, been: false, checks: [] });
 
 export const CHECKS: { id: string; title: string; how: string }[] = [
   { id: 'cushion', title: 'I have money put by for a bad month', how: 'Without it, the first emergency is paid for by selling the fund, perhaps in a fall.' },
@@ -109,8 +109,9 @@ export function parseSaved(raw: string | null): Saved {
   try {
     const s = JSON.parse(raw ?? 'null') as Record<string, unknown> | null;
     if (!s || typeof s !== 'object') return emptySaved();
+    const now = runOf(s.now);
     return {
-      v: 1, now: runOf(s.now),
+      v: 1, now, been: s.been === true || now?.stage === 'done',
       checks: Array.isArray(s.checks) ? CHECKS.map(c => c.id).filter(id => (s.checks as unknown[]).includes(id)) : [],
     };
   } catch {
@@ -130,7 +131,7 @@ export function answered(r: Run, stage: Stage): boolean {
 /** The furthest step up to `stage` whose earlier ones are all answered. */
 const reach = (r: Run, stage: Stage): Stage => STAGES.slice(0, STAGES.indexOf(stage)).find(s => !answered(r, s)) ?? stage;
 
-export const start = (s: Saved, r: Pick<Run, 'purpose' | 'goal' | 'fund' | 'amount' | 'years'>): Saved => ({ ...s, now: { ...r, stage: 'kyc', day: 5, payday: 1, raise: 10 } });
+export const start = (s: Saved, r: Pick<Run, 'purpose' | 'goal' | 'fund' | 'amount' | 'years' | 'mode'>): Saved => ({ ...s, now: { ...r, stage: 'kyc', day: 5, payday: 1, raise: 10 } });
 
 /** Forward or back. Back from the first step ends the rehearsal. */
 export function move(s: Saved, by: 1 | -1): Saved {
@@ -138,7 +139,7 @@ export function move(s: Saved, by: 1 | -1): Saved {
   const at = STAGES.indexOf(s.now.stage), to = STAGES[at + by];
   if (!to) return by < 0 ? { ...s, now: null } : s;
   if (by > 0 && !answered(s.now, s.now.stage)) return s;
-  return { ...s, now: { ...s.now, stage: to } };
+  return { ...s, been: s.been || to === 'done', now: { ...s.now, stage: to } };
 }
 
 /** The part of a plan a first SIP goes into: one fund, of the largest kind in whatever most of the money goes into. */

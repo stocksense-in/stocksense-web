@@ -3,21 +3,12 @@
 // script has run: everything but the live example is in the server's HTML.
 import Link from 'next/link';
 import { useState } from 'react';
+import { lessonHref } from '@/lib/addresses';
 import { LESSONS, totalMinutes } from '@/lib/course';
-import { useCourse } from '@/lib/courseStore';
-import { INFLATION, plan, RATES, type Goal } from '@/lib/goals';
-import { useGoals } from '@/lib/goalsStore';
-import { useFirstOrder } from '@/lib/firstOrderStore';
-import { useHoldings } from '@/lib/holdingsStore';
-import { inWords } from '@/lib/inr';
-import { next, steps } from '@/lib/journey';
 import { DESTINATIONS, PATHS } from '@/lib/nav';
-import { charges, FIRST_ORDER, START_CASH, tradeCount } from '@/lib/paper';
-import { amountGiven } from '@/lib/profile';
-import { usePaperPortfolio } from '@/lib/paperStore';
-import { useProfile } from '@/lib/profileStore';
+import type { Page } from '@/lib/types';
 import { useUiVersion } from '@/lib/uiStore';
-import { useWatchlist } from '@/lib/watchlist';
+import { stepHref, usePath } from '../path/usePath';
 import { LAG_DAYS } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { DisplaySettings } from '../shell/Display';
@@ -25,33 +16,23 @@ import { Logo } from '../shell/Header';
 import { SiteLinks } from '../shell/SiteLinks';
 import { Button, ButtonLink } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
-import { Price } from '../ui/Price';
-import { Facts } from '../ui/Stat';
+import { Icon } from '../ui/Icon';
 import { LiveExample } from './landing/LiveExample';
 import './landing.css';
 
 const PLACES = DESTINATIONS.filter(d => d.id !== 'home');
 
-/** What this browser has saved, as the next step on the beginner's path; null for someone new. */
-function useReturning(): { step: ReturnType<typeof next> } | null {
-  const { progress } = useCourse();
-  const { state: goals } = useGoals();
-  const { profile } = useProfile();
-  const { portfolio } = usePaperPortfolio();
-  const { state: holdings } = useHoldings();
-  const { list } = useWatchlist();
-  const [order] = useFirstOrder();
-  const all = steps({
-    lessonsDone: progress.done.length, lessonsTotal: LESSONS.length, goals: goals?.goals.length ?? 0,
-    profile: profile !== null && amountGiven(profile), paperTrades: tradeCount(portfolio), watched: list.length, rehearsals: order?.tries ?? 0,
-  });
-  const saved = progress.done.length > 0 || goals !== null || profile !== null || portfolio !== null || holdings !== null || list.length > 0;
-  return saved ? { step: next(all) } : null;
-}
+/** The questions people arrive with, each opening the one page that answers it. */
+const DOORS: { page: Page; label: string }[] = [
+  { page: 'invest', label: 'I have some money to invest' },
+  { page: 'goals', label: 'I’m saving for something' },
+  { page: 'tip', label: 'Someone sent me a tip' },
+  { page: 'checkup', label: 'I already own shares or funds' },
+];
 
 export function LandingPage() {
-  const back = useReturning();
-  const main = back ? { href: PATHS.dashboard, label: 'Open StockSense' } : { href: PATHS.course, label: 'Start learning' };
+  const { known, now } = usePath();
+  const main = known ? { href: PATHS.dashboard, label: 'Open StockSense' } : { href: lessonHref(LESSONS[0].id), label: 'Start learning' };
   return (
     <div className="nx lp" data-shell="next">
       <a href="#content" className="nx-skip">Skip to content</a>
@@ -63,12 +44,14 @@ export function LandingPage() {
             <p className="lp-lead">Shares and mutual funds for people in India who are just starting.</p>
             <div className="lp-actions">
               <ButtonLink href={main.href} variant="primary">{main.label}</ButtonLink>
-              <ButtonLink href={PATHS.invest}>I have money to invest</ButtonLink>
             </div>
             <p className="lp-promise">
-              {back ? <>Welcome back. {back.step ? <>Next: <Link href={PATHS[back.step.page]}>{back.step.title.toLowerCase()}</Link></> : 'You’ve done every step.'}</> : 'Free. No account. No tips.'}
+              {known ? <>Welcome back. {now ? <>Next: <Link href={stepHref(now)}>{now.title.toLowerCase()}</Link></> : 'You’ve done every step.'}</> : `The first lesson takes ${LESSONS[0].minutes} minutes. Free, no account.`}
             </p>
-            <p className="lp-promise">Someone sent you a tip? <Link href={PATHS.tip}>Check it before you act</Link></p>
+            <nav aria-labelledby="lp-doors" className="lp-doors">
+              <h2 id="lp-doors">Or start from where you are</h2>
+              <ul>{DOORS.map(d => <li key={d.page}><Link href={PATHS[d.page]}>{d.label}<Icon name="chevron-right" size={18} /></Link></li>)}</ul>
+            </nav>
           </div>
         </section>
         <LiveExample />
@@ -82,7 +65,7 @@ export function LandingPage() {
           </ul>
         </section>
         <section className="lp-in lp-end" aria-label="Start">
-          <p>The first lesson takes {LESSONS[0].minutes} minutes.</p>
+          <p>Ready when you are.</p>
           <ButtonLink href={main.href} variant="primary">{main.label}</ButtonLink>
         </section>
       </main>
@@ -112,16 +95,8 @@ function Top() {
   );
 }
 
-/** Lessons named on a phone, where the list would push everything else down. */
-const SHOWN = 4;
-
-const DEPOSIT: Goal = { id: 0, kind: 'house', name: 'Home down payment', target: 1_000_000, years: 10, saved: 0 };
-
 function Ways() {
   const late = useLate();
-  const p = plan(DEPOSIT, 'moderate');
-  const rupees = (v: number) => `₹${inWords(Math.round(v / 1000) * 1000)}`;
-  const nearest = (v: number) => <Price value={Math.round(v / 100) * 100} digits={0} />;
   return (
     <section className="lp-in lp-ways" aria-labelledby="lp-ways">
       <h2 id="lp-ways">Learn it, plan it, practise it</h2>
@@ -130,29 +105,16 @@ function Ways() {
           <h3><Link href={PATHS.course}>Learn the basics in {totalMinutes} minutes</Link></h3>
           <p>{LESSONS.length} short lessons, each with a quiz. Stop anywhere and carry on later.</p>
         </div>
-        <ol>{LESSONS.map((l, i) => <li key={l.id} data-more={i >= SHOWN || undefined} style={{ flexGrow: l.minutes }}><span>{l.title}</span> <small>{l.minutes} min</small></li>)}<li className="lp-rest">and {LESSONS.length - SHOWN} more</li></ol>
+        <ol>{LESSONS.map(l => <li key={l.id} style={{ flexGrow: l.minutes }}><span>{l.title}</span> <small>{l.minutes} min</small></li>)}</ol>
       </div>
       <div className="lp-pair">
         <div>
           <h3><Link href={PATHS.goals}>Plan a goal</Link></h3>
-          <p>See what it will cost by then, and what to put aside each month.</p>
-          <Facts items={[
-            { label: 'Home down payment today', value: rupees(DEPOSIT.target) },
-            { label: `The same in ${DEPOSIT.years} years`, value: rupees(p.cost) },
-            { label: 'To put aside each month', value: nearest(p.sip) },
-            { label: 'To get there even in a bad stretch', value: nearest(p.sipIfBad) },
-          ]} />
-          <p className="nx-note">Worked example: prices rising {Math.round(INFLATION * 100)}% a year, shares returning {Math.round(RATES.equity * 100)}% and bonds {Math.round(RATES.debt * 100)}%.</p>
+          <p>See what it will cost by then, and what to put aside each month, even if markets do badly.</p>
         </div>
         <div>
           <h3><Link href={PATHS.paper}>Practise with virtual money</Link></h3>
-          <p>Buy and sell real companies at real prices{late ? `, ${LAG_DAYS} days old or more,` : ''} before you risk a rupee.</p>
-          <Facts items={[
-            { label: 'Virtual money to start with', value: <Price value={START_CASH} /> },
-            { label: 'Charges to buy ₹10,000 of shares', value: <Price value={charges('BUY', FIRST_ORDER).total} /> },
-            { label: 'Charges to sell them', value: <Price value={charges('SELL', FIRST_ORDER).total} /> },
-          ]} />
-          <p className="nx-note">The taxes and fees of a real trade. Your broker’s own fee, if any, is extra.</p>
+          <p>Buy and sell real companies at real prices{late ? `, ${LAG_DAYS} days old or more,` : ','} with real charges, before you risk a rupee.</p>
         </div>
       </div>
     </section>
