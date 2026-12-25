@@ -411,6 +411,8 @@ export interface History {
   /** Dividends of 3% of the price or more, which look like a fall, and the change over the period with them counted. */
   dividends?: { t: number; ex_date: string; per_share: number; pct: number }[];
   with_dividends_pct?: number | null;
+  /** The chart starts here, not earlier: a move that day beyond NSE's limit, which nothing on record explains. */
+  starts?: string | null;
 }
 
 /** What /health says of the data being served: counts of companies, and the day each data file runs to. */
