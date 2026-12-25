@@ -42,7 +42,7 @@ const VIEWS = [...PAGES, ...STATES].map(url => ({ url, id: url }))
   .concat(['/dashboard', '/paper-trading', '/checkup', '/goals', '/goals?goal=1', '/what-changed', '/invest', '/premium', '/screener', '/profile', '/first-order'].map(url => ({ url, id: `${url} (used)`, seed })))
   .concat([ // what shows only after something is pressed or typed: a button's words, or [a field, what to put in it]
     { url: '/tip-check', id: '/tip-check (message)', steps: ['Try it with a made-up message'] },
-    { url: '/checkup', id: '/checkup (table read)', seed, steps: ['Add a holding', 'Whole list', ['dialog textarea', 'Infosys Ltd\t10\t1450.50\nITC\t90\t388.15\nTata\t5\t300'], 'Read what I pasted'] },
+    { url: '/checkup', id: '/checkup (table read)', seed, steps: ['Add a holding', 'Whole list', ['dialog textarea', 'Infosys Ltd\t10\t1450.50\nITC\t90\t388.15\nTata\t5\t300'], 'Read what I pasted', 'Use these columns'] },
   ])
   .filter(v => !args.page || v.url === args.page || v.id === args.page);
 
