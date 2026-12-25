@@ -50,7 +50,7 @@ BALANCE_SHEET = {"roe", "de"}
 SUSPICIOUS_PE = 4
 STRONG_SCORE = 70
 FAIR_SCORE = 40
-NEAR = 0.1  # of the way between the two lines: close enough to say so
+NEAR = 0.1  # of a line, and of the way to the other one: close enough to say so
 
 BANK_SECTORS = {"bank", "nbfc"}
 NEWAGE_SECTORS = {"newage"}
@@ -67,8 +67,8 @@ DEBT_LINES: dict[str, tuple[float, float]] = {"nbfc": (6, 3), "utilities": (2, 1
 HISTORY = (2017, 2026)
 MARGIN_LINES: dict[str, tuple[float, float]] = {
     "general": (2, 13), "auto": (2, 8), "bank": (6, 25), "consumer": (2, 9), "electronics": (2, 6), "energy": (2, 16),
-    "finance": (6, 55), "fmcg": (2, 11), "industrial": (2, 10), "it": (4, 15), "materials": (2, 10), "nbfc": (17, 50),
-    "pharma": (4, 16), "realestate": (2, 21), "telecom": (2, 14), "utilities": (3, 18),
+    "finance": (6, 55), "fmcg": (2, 10), "industrial": (2, 10), "it": (4, 15), "materials": (2, 10), "nbfc": (17, 50),
+    "pharma": (4, 16), "realestate": (2, 21), "telecom": (2, 13), "utilities": (3, 18),
 }
 PE_LINES: dict[str, tuple[float, float]] = {
     "general": (43, 13), "auto": (43, 18), "bank": (28, 10), "consumer": (50, 13), "electronics": (50, 20), "energy": (28, 8),
@@ -249,13 +249,13 @@ def word_for(metric: str, value: float, sector: str) -> str:
 
 
 def near_line(metric: str, value: float, sector: str) -> str | None:
-    """Says so when a small change in the figure would change its word: within a tenth of the way from one line to the other."""
+    """Says so when a small change in the figure would change its word: within a tenth of the line, and of the way to the other one."""
     found = None if CUTOFFS == "curves" else lines(metric, sector)
     if found is None:
         return None
     line = min((abs(value - x), x) for x in found)[1]
     words = "weak and fair" if line == found[0] else "fair and strong"
-    if abs(value - line) > NEAR * abs(found[1] - found[0]):
+    if abs(value - line) > NEAR * min(line, abs(found[1] - found[0])):
         return None
     return f"It is right beside the line between {words} ({_fmt(metric, line)}), so a small change can change the word."
 
