@@ -891,7 +891,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   needs one that names this company as the one in the process, or that its manager signs. 15 marks change on the site: ABAN, AGSTRA and ANKITMETAL are now "in insolvency", ANSALAPI no longer is (only some of its projects are),
   and GAYAPROJ's case has ended. "Stop" goes from 24 companies to 26. All were read, and all are on NSE's own list, which the rule doesn't use. The table is in [insolvency-2026-12.md](insolvency-2026-12.md).
 - **Someone else's case is no red flag:** a filing about a subsidiary's or a customer's insolvency is filed under legal matters.
-- **Splits and bonuses of the SME board** come from NSE's own list for that board, which we had never asked for. It adds 159 of them and some 30 rights issues. Falls that no price band allows drop from 142 to 1 in SME shares.
+- **Splits and bonuses of the SME board** come from NSE's own list for that board, which we had never asked for. 195 adjustments are new, nearly all of them there: 161 splits and bonuses, 30 rights issues and 4 demergers. Falls that no price band allows drop from 142 to 1 in SME shares.
   The IPO record had guessed these bonuses from the size of the fall; NSE's list gives almost the same figures, so the guess is gone.
 - **Rights issues at a premium** are worked out from the full price, face value included: VHL's earlier prices had been divided by 1.62 instead of 1.095.
 - **A move nothing explains is marked.** Nine days are left on which a price moved further than NSE lets it, with no action, filing or price of the exchange's to explain it (Mask Investments, 28 October 2024; DTIL, 5 August 2021).
