@@ -18,6 +18,7 @@ keeps the prices people paid; `on_chart` marks these days and works out the chan
 from __future__ import annotations
 
 import json
+import math
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
@@ -72,11 +73,9 @@ def on_chart(points: list[tuple[int, float]], entry: dict | None) -> tuple[list[
     return [{"t": points[i][0], **d} for d, i, _ in held], round(total, 1)
 
 
-def _since(g: pd.DataFrame, day: date) -> float:
+def _since(rows: list, day: date) -> float:
     """How many shares one share of `day` has become: ₹23 before a 10-for-1 split is ₹2.30 a share now (ANGELONE, 2026)."""
-    if "multiplier" not in g:
-        return 1.0
-    return float(g.loc[(g["ex_date"] > day) & g["kind"].isin(("split", "bonus")), "multiplier"].dropna().prod())
+    return math.prod((float(r.multiplier) for r in rows if r.ex_date > day and r.kind in ("split", "bonus") and pd.notna(r.multiplier)), start=1.0)
 
 
 def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame | None = None) -> dict:
@@ -87,13 +86,23 @@ def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame
     current_fy = _fy(today)
     first_fy = _fy(a["ex_date"].min()) + 1 if len(a) else current_fy  # first fiscal year the data fully covers
     big = large(actions, prices, today) if prices is not None else {}
+    paid = a[(a["kind"] == "dividend") & a["dividend"].notna()]
+    by_years: dict[str, dict[int, float]] = {}
+    for (symbol, fy), total in paid.assign(fy=paid["ex_date"].map(_fy)).groupby(["symbol", "fy"])["dividend"].sum().items():
+        by_years.setdefault(symbol, {})[fy] = total
+    by_symbol: dict[str, list] = {}
+    if "multiplier" not in a:
+        a["multiplier"] = None
+    for r in a[["symbol", "ex_date", "kind", "dividend", "multiplier", "subject"]].itertuples(index=False):
+        if pd.notna(r.symbol):
+            by_symbol.setdefault(r.symbol, []).append(r)
     companies = {}
-    for symbol, g in a.groupby("symbol"):
-        div = g[(g["kind"] == "dividend") & g["dividend"].notna()]
-        caps = g[g["kind"].isin(CAPITAL_KINDS)].sort_values("ex_date").tail(ACTIONS)
-        if div.empty and caps.empty:
+    for symbol, rows in sorted(by_symbol.items()):
+        div = [r for r in rows if r.kind == "dividend" and pd.notna(r.dividend)]
+        caps = sorted((r for r in rows if r.kind in CAPITAL_KINDS), key=lambda r: r.ex_date)[-ACTIONS:]
+        if not div and not caps:
             continue
-        by_year = div.assign(fy=div["ex_date"].map(_fy)).groupby("fy")["dividend"].sum()
+        by_year, last = by_years.get(symbol, {}), max(div, key=lambda r: r.ex_date, default=None)
         years = [{"fiscal_year": int(fy), "per_share": round(float(by_year.get(fy, 0.0)), 2)}
                  for fy in range(current_fy - YEARS, current_fy)]
         streak = 0
@@ -102,7 +111,7 @@ def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame
                 streak += 1
             else:
                 break
-        ttm = sum(r.dividend / _since(g, r.ex_date) for r in div[div["ex_date"] > today - timedelta(days=365)].itertuples())
+        ttm = sum(r.dividend / _since(rows, r.ex_date) for r in div if r.ex_date > today - timedelta(days=365))
         companies[symbol] = {
             "years": years,
             "ttm_per_share": round(float(ttm), 2),
@@ -110,11 +119,8 @@ def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame
             # The streak runs back to where the data starts, so the real one may be longer.
             "streak_since_data_start": streak > 0 and streak == current_fy - first_fy,
             "data_from_fiscal_year": first_fy,
-            "last_dividend": (None if div.empty else
-                              {"ex_date": div["ex_date"].max().isoformat(),
-                               "per_share": round(float(div.loc[div["ex_date"].idxmax(), "dividend"]), 2)}),
-            "capital_actions": [{"ex_date": r.ex_date.isoformat(), "kind": r.kind, "subject": r.subject}
-                                for r in caps.itertuples()],
+            "last_dividend": None if last is None else {"ex_date": last.ex_date.isoformat(), "per_share": round(float(last.dividend), 2)},
+            "capital_actions": [{"ex_date": r.ex_date.isoformat(), "kind": r.kind, "subject": r.subject} for r in caps],
             **({"large": big[symbol]} if symbol in big else {}),
         }
     return {"generated": today.isoformat(), "source": "NSE corporate actions", "companies": companies}
