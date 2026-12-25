@@ -3,6 +3,8 @@ import { Anek_Latin } from 'next/font/google'
 import localFont from 'next/font/local'
 import './globals.css'
 import './next.css'
+import { aheadScript } from '@/lib/ahead'
+import { API_URL } from '@/lib/api'
 import { DESCRIPTION, pageMeta, route, SITE_NAME, siteUrl } from '@/lib/seo'
 import { bootScript, defaultUi } from '@/lib/uiVersion'
 
@@ -35,6 +37,9 @@ export default function RootLayout({
     <html lang="en" className={`${rupee.variable} ${anek.variable}`} data-ui={defaultUi()} data-theme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootScript(defaultUi()) }} />
+        {/* The prices come from another server: greeting it now saves every page's first question the wait. */}
+        <link rel="preconnect" href={API_URL} crossOrigin="anonymous" />
+        <script dangerouslySetInnerHTML={{ __html: aheadScript(API_URL) }} />
       </head>
       <body>
         {children}
