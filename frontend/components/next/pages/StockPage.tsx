@@ -20,6 +20,7 @@ import { PageHeader } from '../shell/Shell';
 import { Badge, LevelBadge, type BadgeTone } from '../ui/Badge';
 import { Button, ButtonLink } from '../ui/Button';
 import { Card, SectionHeader } from '../ui/Card';
+import { Fold } from '../ui/Fold';
 import { LineChart } from '../ui/LineChart';
 import { Meter } from '../ui/Meter';
 import { Change, Price } from '../ui/Price';
@@ -28,6 +29,7 @@ import { Facts } from '../ui/Stat';
 import { Segmented, TabPanel, Tabs } from '../ui/Tabs';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
+import { useWide } from '../ui/useWide';
 import { CompanyDates } from './calendar/Upcoming';
 import { BusinessCard, BusinessLead } from './stock/BusinessPanel';
 import { ChecklistPanel } from './stock/ChecklistPanel';
@@ -178,11 +180,15 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
         </div>
         {available.business && business === undefined ? <Card><SkeletonRows rows={5} what="what the company does" /></Card>
           : available.business && business === null ? <Card><ErrorState title="What the company does didn’t load" onRetry={retry} /></Card>
-          : available.business === undefined ? null : <BusinessCard b={business ?? null} />}
+          : available.business === undefined ? null : <Fold label="How it earns its money"><BusinessCard b={business ?? null} /></Fold>}
         {alerts.length ? <Recent alerts={alerts} /> : null}
         <CompanyDates symbol={symbol} />
-        <p className="nx-note">Did someone tell you to buy it? <Link href={tipHref(symbol)} className="nx-text-link">Check the tip</Link> first.</p>
-        <Tabs name="company" label={`More about ${name}`} tabs={COMPANY_TABS.filter(t => has[t.id])} value={shown} onChange={setTab} />
+        <div className="sp-next">
+          <Button block onClick={() => { setTab('checklist'); document.getElementById('sp-more')?.scrollIntoView(); }}>Before you buy: seven questions</Button>
+          {known ? <p>New to this company? <a href="#words" className="nx-text-link">Read about it in plain words</a>.</p> : null}
+          <p className="nx-note">Did someone tell you to buy it? <Link href={tipHref(symbol)} className="nx-text-link">Check the tip</Link> first.</p>
+        </div>
+        <div id="sp-more"><Tabs name="company" label={`More about ${name}`} tabs={COMPANY_TABS.filter(t => has[t.id])} value={shown} onChange={setTab} /></div>
         <TabPanel name="company" value={shown}>
           {shown === 'score' ? <ScorePanel score={score} peNote={detail.pe_note} /> : null}
           {shown === 'checklist' ? <ChecklistPanel stock={s} score={score} data={data} available={available} /> : null}
@@ -240,6 +246,7 @@ function PriceCard({ symbol, detail, year }: { symbol: string; detail: StockDeta
   const s = detail.stock;
   const late = useLate();
   const [range, setRange] = useState<Range>('1y');
+  const tall = useWide() ? 344 : 220; // on a phone the price shouldn't push everything else a screen down
   const [got, setGot] = useState<{ range: Range; history: History | null } | null>(null);
   useEffect(() => {
     const ctl = new AbortController();
@@ -264,9 +271,9 @@ function PriceCard({ symbol, detail, year }: { symbol: string; detail: StockDeta
         <Segmented label="Period" value={range} onChange={setRange} options={RANGES.map(({ id, label, name }) => ({ id, label, name }))} />
       </div>
       <div aria-busy={got?.range !== range} className="sp-chart">
-        {!got ? <Loading what="the price chart"><Skeleton h={344} /></Loading>
-          : got.history === null ? <div style={{ minHeight: 344 }}><ErrorState title="The price history didn’t load">Try another period, or come back in a minute.</ErrorState></div>
-          : <LineChart height={344} x={points.map(p => p.t)} series={[{ label: 'Closing price', values: points.map(p => p.close) }]} format={rupees} formatAxis={wholeRupees} marks={dividendMarks(points, paid)}
+        {!got ? <Loading what="the price chart"><Skeleton h={tall} /></Loading>
+          : got.history === null ? <div style={{ minHeight: tall }}><ErrorState title="The price history didn’t load">Try another period, or come back in a minute.</ErrorState></div>
+          : <LineChart height={tall} x={points.map(p => p.t)} series={[{ label: 'Closing price', values: points.map(p => p.close) }]} format={rupees} formatAxis={wholeRupees} marks={dividendMarks(points, paid)}
               formatX={got.range === '1y' || got.range === '5y' ? chartDay : chartDayShort} summary={`Closing price over the ${words}${change === null ? '' : `: ${change < 0 ? 'down' : 'up'} ${Math.abs(change).toFixed(1)}%`}`} />}
       </div>
       {about ? <p className="nx-note">{about}</p> : null}

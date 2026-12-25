@@ -6,6 +6,7 @@ import { move, start, type Game, type Saved } from '@/lib/firstOrder';
 import { useFirstOrder } from '@/lib/firstOrderStore';
 import { PageHeader } from '../shell/Shell';
 import { Card } from '../ui/Card';
+import { Disclosure } from '../ui/Disclosure';
 import { Loading, Skeleton } from '../ui/State';
 import { After } from './order/After';
 import { Checks } from './order/Checks';
@@ -31,6 +32,8 @@ export function FirstOrderPage() {
   const go = (change: (s: Saved) => Saved) => { update(change); window.scrollTo({ top: 0 }); focusOn('order-at'); };
   const again = () => go(s => ({ ...s, now: null }));
   const checks = saved ? <Checks saved={saved} update={update} /> : null;
+  // The list for real money comes after a rehearsal, or when a link or a tick asks for it.
+  const soon = saved && !saved.tries && !saved.checks.length && window.location.hash !== '#before-real';
 
   return (
     <div className="fo" data-doing={game && game.stage !== 'after' ? true : undefined}>
@@ -40,7 +43,7 @@ export function FirstOrderPage() {
           <ol className="fo-steps" aria-label="Steps">
             {STEPS.map((s, i) => <li key={s} aria-current={i === at ? 'step' : undefined} data-past={i < at || undefined}><span className="nx-num">{i + 1}</span>{s}</li>)}
           </ol>
-          {!game ? <><Setup onStart={g => go(s => start(s, g))} />{checks}</>
+          {!game ? <><Setup onStart={g => go(s => start(s, g))} />{soon ? <Disclosure summary="For later: the list before real money">{checks}</Disclosure> : checks}</>
             : game.stage === 'ticket' || !game.ticket
               ? <TicketForm game={game} onLeave={again} onBuy={ticket => go(s => (s.now ? move({ ...s, now: { ...s.now, ticket } }, 'placed') : s))} />
             : game.stage !== 'after'

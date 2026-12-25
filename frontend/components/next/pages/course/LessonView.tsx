@@ -75,6 +75,8 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
         </div>
         {lesson.charges ? <ChargesTable /> : null}
 
+        <Quiz lesson={lesson} progress={progress} onResult={c => result(lesson.id, c)} />
+
         <Card as="section" aria-labelledby="cp-try" className="cp-try">
           <div>
             <h2 id="cp-try">Try it</h2>
@@ -101,8 +103,6 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
         {lesson.id === 'tips' ? (
           <p className="cp-links">Got a tip right now? <Link className="cp-link" href={pageHref('tip', fromLessonQuery(lesson.id))}>Check it step by step</Link>.</p>
         ) : null}
-
-        <Quiz lesson={lesson} progress={progress} onResult={c => result(lesson.id, c)} />
 
         {lesson.links ? (
           <p className="cp-links">Read more: {lesson.links.map((l, i) => (

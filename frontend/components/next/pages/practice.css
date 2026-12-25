@@ -50,6 +50,7 @@
   @media (max-width: 1023px) {
     .pt-first, .pt-top { grid-template-columns: minmax(0, 1fr); }
     .pt-wide { display: none; }
+    .pt-search { display: none; } /* the bar has both */
     .nx-footbar.pt-bar { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--nx-3); }
   }
   /* Between a phone's cards and the full table, so that Sell stays on screen. */

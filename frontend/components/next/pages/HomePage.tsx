@@ -4,21 +4,14 @@ import { useEffect, useState } from 'react';
 import type { Alert, Economy, EconomySeries, Geopolitics, IndexQuote, NewsEvent, Overview, StockOut } from '@/lib/api';
 import { ALERT_LABEL, api, fmtCrore, fmtNum, timeAgo } from '@/lib/api';
 import { companyHref } from '@/lib/company';
-import { LESSONS } from '@/lib/course';
-import { useCourse } from '@/lib/courseStore';
-import { useFirstOrder } from '@/lib/firstOrderStore';
-import { useGoals } from '@/lib/goalsStore';
 import { INDICES, loadIndices, pricesTaken } from '@/lib/indices';
-import { doneCount, next, steps } from '@/lib/journey';
+import { doneCount } from '@/lib/journey';
 import { dated, onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
-import { amountGiven } from '@/lib/profile';
 import { pageHref, PATHS } from '@/lib/nav';
-import { tradeCount } from '@/lib/paper';
-import { usePaperPortfolio } from '@/lib/paperStore';
-import { useProfile } from '@/lib/profileStore';
 import { daySentence, endsOf, largestDeals, newestAlerts, scoreVerdict } from '@/lib/today';
 import { useWatchlist } from '@/lib/watchlist';
+import { stepHref, usePath } from '../path/usePath';
 import { openSearch } from '../shell/Search';
 import { PageHeader } from '../shell/Shell';
 import { Badge, LevelBadge } from '../ui/Badge';
@@ -26,6 +19,7 @@ import { MoveBars } from '../ui/BarList';
 import { Button, ButtonLink, IconButton } from '../ui/Button';
 import { Card, SectionHeader } from '../ui/Card';
 import { Disclosure } from '../ui/Disclosure';
+import { Fold } from '../ui/Fold';
 import { Icon } from '../ui/Icon';
 import { Change, Price } from '../ui/Price';
 import { List, StockRow } from '../ui/Rows';
@@ -69,46 +63,46 @@ export function HomePage() {
   const [quotes] = usePolled(loadIndices, 15_000);
   const [overview, retry] = usePolled(api.overview, 60_000);
   const taken = pricesTaken(overview?.indices);
+  const path = usePath();
+  const { list } = useWatchlist();
   const late = useLate();
   return (
     <>
-      <PageHeader title={dated(late, 'Today’s market', d => `The market on ${d}`, 'The market')} sub={daySentence(quotes ?? null, overview?.breadth) ?? 'Indices, your watchlist and what moved.'} />
+      <PageHeader title="What to do next" />
       <div className="nx-stack hp">
-        <NextStep />
-        <Indices quotes={quotes} taken={taken} />
-        <div className="hp-split">
-          <div className="nx-stack hp">
-            <Watchlist />
-            <Movers overview={overview} retry={retry} />
-            <Sectors overview={overview} retry={retry} />
-            <News />
-          </div>
-          <div className="nx-stack hp">
-            <GoalsCard />
-            <ChangesCard />
-            <Breadth overview={overview} />
-            <ComingUp />
-            <EconomyCard />
-            <Deals />
-          </div>
+        {/* What someone really owns comes before a lesson. */}
+        {path.owns ? <ChangesCard /> : null}
+        <NextStep path={path} />
+        <div className="hp-mine">
+          <div className="nx-stack hp"><GoalsCard />{path.owns ? null : <ChangesCard />}</div>
+          {/* An empty list says nothing to someone on lesson 2, so it waits for the step that is about it. */}
+          {list.length || !path.now || path.now.id === 'shortlist' ? <Watchlist /> : null}
         </div>
+        <section className="nx-stack hp" aria-labelledby="hp-market">
+          <div className="hp-market"><h2 id="hp-market">{dated(late, 'Today’s market', d => `The market on ${d}`, 'The market')}</h2><p>{daySentence(quotes ?? null, overview?.breadth) ?? 'How shares moved. Nothing here needs you to act.'}</p></div>
+          <Indices quotes={quotes} taken={taken} />
+          <Fold label="More: biggest moves, sectors, news and the economy" lazy>
+            <div className="hp-split">
+              <div className="nx-stack hp">
+                <Movers overview={overview} retry={retry} />
+                <Sectors overview={overview} retry={retry} />
+                <News />
+              </div>
+              <div className="nx-stack hp">
+                <Breadth overview={overview} />
+                <ComingUp />
+                <EconomyCard />
+                <Deals />
+              </div>
+            </div>
+          </Fold>
+        </section>
       </div>
     </>
   );
 }
 
-function NextStep() {
-  const { progress } = useCourse();
-  const { state: goals } = useGoals();
-  const { profile } = useProfile();
-  const { portfolio } = usePaperPortfolio();
-  const { list } = useWatchlist();
-  const [order] = useFirstOrder();
-  const all = steps({
-    lessonsDone: progress.done.length, lessonsTotal: LESSONS.length, goals: goals?.goals.length ?? 0,
-    profile: profile !== null && amountGiven(profile), paperTrades: tradeCount(portfolio), watched: list.length, rehearsals: order?.tries ?? 0,
-  });
-  const now = next(all);
+function NextStep({ path: { all, now } }: { path: ReturnType<typeof usePath> }) {
   return (
     <Card tone="brass" aria-labelledby="next-step">
       <div className="hp-next">
@@ -116,12 +110,13 @@ function NextStep() {
           <p className="hp-next-count">{now ? `Your next step, ${doneCount(all)} of ${all.length} done` : `All ${all.length} steps done`}</p>
           <h2 id="next-step">{now ? now.title : 'You’re set up'}</h2>
           <p>{now ? now.why : 'Keep practising, look at your goals once a month, and ask the seven questions about a company before every real purchase. When you’re ready for one, there’s a short list to go through first.'}</p>
-          {now ? <ButtonLink href={PATHS[now.page]} variant="primary" iconEnd="arrow-right">{now.action}</ButtonLink> : <ButtonLink href={pageHref('order', '#before-real')} iconEnd="arrow-right">Before you use real money</ButtonLink>}
+          {now ? <ButtonLink href={stepHref(now)} variant="primary" iconEnd="arrow-right">{now.action}</ButtonLink> : <ButtonLink href={pageHref(all.find(s => s.id === 'order')?.page ?? 'order', '#before-real')} iconEnd="arrow-right">Before you use real money</ButtonLink>}
         </div>
-        <ol className="hp-steps">
+        <Fold label={`See all ${all.length} steps`} less="Hide the steps">
+          <ol className="hp-steps">
           {all.map((s, i) => (
             <li key={s.id} data-state={s.done ? 'done' : s === now ? 'now' : undefined}>
-              <Link href={PATHS[s.page]}>
+              <Link href={stepHref(s)}>
                 <span className="hp-step-mark" aria-hidden="true">{s.done ? <Icon name="check" size={16} /> : i + 1}</span>
                 <span className="hp-step-name">{s.title}{s.done ? <span className="nx-sr"> (done)</span> : null}</span>
                 <span className="hp-step-at">{s.progress}</span>
@@ -129,6 +124,7 @@ function NextStep() {
             </li>
           ))}
         </ol>
+        </Fold>
       </div>
     </Card>
   );

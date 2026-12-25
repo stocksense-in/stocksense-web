@@ -339,7 +339,12 @@ See decision 36.
 It also carries the revenue, equity and three-year growth behind each company's margin, ROE and sales
 growth, and `holders-export` writes `data/promoters.json` with the latest filed promoter holding.
 `filed.py` chooses between these and Yahoo's when the API reads the stocks, and says which in each score
-part's `source_note` and in `missing_notes`. Debt to equity stays Yahoo's. See decision 43.
+part's `source_note` and in `missing_notes`. See decision 43.
+
+Debt to equity and market value need more than the lake's columns: `balance.py` reads loans, leases and equity from the raw
+half-year balance sheets, `share_count.py` the number of shares two filings agree on, and `earnings.json` carries both
+(`sheets`, `counts`). With `STOCKSENSE_NO_YAHOO=on`, `own_data.py` empties what Yahoo and Screener.in wrote before anything
+reads it. See decision 62.
 
 `--metrics promoter` (or any of net_margin, cagr, roe, de) switches only those metrics;
 on `--apply`, companies whose figures are over 200 days old keep their current values.
@@ -533,6 +538,9 @@ stocksense/
   blend.py           the published score: 70% versus sector peers + 30% fixed curves
   filing_metrics.py  margin, growth, ROE, D/E from quarterly filings (M1.2), promoter from patterns
   earnings.py        the P/E from filings: export, choice against Yahoo, note
+  balance.py         loans, leases and equity from the raw half-year balance sheets, and when to doubt them
+  share_count.py     how many shares a company has, from two filings that agree
+  own_data.py        STOCKSENSE_NO_YAHOO: the stocks without anything from Yahoo or Screener.in
   financials.py      company financials export for the API (data/financials.json)
   holders.py         promoter holding + pledges export, trend note, pledge warning (M1.3)
   results_reaction.py  the market's move after each quarterly result, vs NIFTY 50

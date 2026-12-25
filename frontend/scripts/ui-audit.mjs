@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { launch, sleep } from './browser.mjs';
 import { face, focusNow, look, tabStops } from './ui-checks.mjs';
 
-const args = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')).map(([k, v]) => [k, v ?? true]));
+const args = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => /^--([^=]+)(?:=(.*))?$/s.exec(a)).map(([, k, v]) => [k, v ?? true]));
 const site = process.argv.slice(2).find(a => a.startsWith('http')) ?? 'http://127.0.0.1:3000';
 const only = args.only?.split(',') ?? ['look', 'keys', 'dialogs', 'motion'];
 const WIDTHS = [375, 768, 1440], AT_ONCE = Number(args.jobs ?? 4);
