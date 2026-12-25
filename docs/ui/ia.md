@@ -10,7 +10,7 @@ Is this company or fund any good? How am I doing?** Navigation should read like 
 | Destination | Question | Opens | Second row (tabs under the title) |
 |---|---|---|---|
 | **Home** | What should I do next? | `/dashboard` | none |
-| **Learn** | How does this work? | `/course` | Course · Metrics · A crash · An order |
+| **Learn** | How does this work? | `/course` | Course · Metrics · A crash · A company · An order |
 | **Plan** | What do I do with my money? | `/invest` | An amount · A goal · My profile |
 | **Explore** | Is this any good? | `/screener` | Stocks · Funds · IPOs · World news |
 | **Portfolio** | How am I doing? | `/paper-trading` | Practice · What I own · Changes |
@@ -39,6 +39,7 @@ No address changes, and every query string in use today keeps working (`/analysi
 | `/course` | Start Here | Course | Learn |
 | `/learn` | Learn the Metrics | Metrics | Learn |
 | `/crash` | none (new look only) | Live through a crash | Learn |
+| `/spot-the-trouble` | none (new look only) | Could you have seen it coming? | Learn |
 | `/first-order` | none (new look only) | Your first real order | Learn |
 | `/invest` | Invest an Amount | An amount | Plan |
 | `/goals` | Goals & Mutual Funds | A goal | Plan |

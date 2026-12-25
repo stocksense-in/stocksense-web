@@ -86,7 +86,7 @@ export default function ClassicApp({
     const routeMap: Record<Page, string> = {
       dashboard: '/dashboard', analysis: '/analysis', ipo: '/ipo',
       paper: '/paper-trading', rhp: '/rhp-analyser', geo: '/geopolitics-engine',
-      screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals', funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', order: '/first-order', changes: '/what-changed', themes: '/themes', tip: '/tip-check', how: '/how-it-works', about: '/about',
+      screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals', funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', spot: '/spot-the-trouble', order: '/first-order', changes: '/what-changed', themes: '/themes', tip: '/tip-check', how: '/how-it-works', about: '/about',
     };
     router.push(routeMap[page] + query);
   };
@@ -309,6 +309,7 @@ export default function ClassicApp({
               {activePage === 'themes'     && <NewLookOnly what="The list of themes, such as defence and water," />}
               {activePage === 'tip'        && <NewLookOnly what="Checking a tip before you act on it" />}
               {activePage === 'crash'      && <NewLookOnly what="Living through a market crash" />}
+              {activePage === 'spot'       && <NewLookOnly what="Reading a company before you’re told its name" />}
               {activePage === 'order'      && <NewLookOnly what="Rehearsing your first real order" />}
               {activePage === 'how'        && <NewLookOnly what="The page on how the score, the data and our tests work" />}
               {activePage === 'about'      && <NewLookOnly what="The page about StockSense" />}
