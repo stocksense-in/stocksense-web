@@ -19,7 +19,7 @@ const Out = ({ href, children }: { href: string; children: ReactNode }) => (
 );
 
 /** The message's own words. React shows them as text, so a link or code in them does nothing. */
-const Quotes = ({ list }: { list?: Quote[] }) => (list?.length ? <div className="tp-quotes" translate="no">{list.map(q => <blockquote key={`${q.from}-${q.text}`}>{q.text}</blockquote>)}</div> : null);
+const Quotes = ({ list }: { list?: Quote[] }) => (list?.length ? <div className="tp-quotes" translate="no">{list.map(q => <blockquote key={`${q.from}-${q.text}`}>{q.parts[0]}<mark>{q.parts[1]}</mark>{q.parts[2]}</blockquote>)}</div> : null);
 
 const CHECKS: PlaceId[] = ['registered', 'check', 'apps'];
 const REPORTS: PlaceId[] = ['cyber', 'chakshu', 'mi', 'scores'];
@@ -35,7 +35,7 @@ export function Message({ tip, list, read }: { tip: Tip; list: Sign[]; read: Rea
       <SectionHeader id="tip-message" title={loud ? 'Stop at the message first' : list.length ? 'What the message tells you' : 'We didn’t spot a usual warning sign'}
         sub={loud ? 'This is true whatever the share turns out to be.' : list.length ? 'Before you look at the share at all.' : 'That doesn’t make it safe. A calm message can be wrong, or be the first of many.'} />
       {list.length ? <ul className="nx-list tp-signs">{list.map(s => <li key={s.id}><h3>{s.title}</h3><Quotes list={said(s.id)} /><p>{s.text}</p></li>)}</ul> : null}
-      {also.length ? <><h3 className="tp-also">It also gives</h3><ul className="nx-list tp-signs">{also.map(c => <li key={c}><h4>{ALSO[c]!.title}</h4><Quotes list={said(c)} /><p>{ALSO[c]!.text}</p></li>)}</ul></> : null}
+      {also.length ? <><h3 className="tp-also">{list.length ? 'It also gives' : 'It gives'}</h3><ul className="nx-list tp-signs">{also.map(c => <li key={c}><h4>{ALSO[c]!.title}</h4><Quotes list={said(c)} /><p>{ALSO[c]!.text}</p></li>)}</ul></> : null}
       {read ? <p className="nx-note tp-gap">We look for common wordings, in English, Hinglish and Hindi, and we miss many. On {FIRST_COUNT.messages} test messages the rules hadn’t seen before, they found {FIRST_COUNT.found} of {FIRST_COUNT.signs} signs. So read it again yourself, and tick anything we missed in the questions below.</p> : null}
       {places.length ? <div className="tp-places"><h3>Where to check</h3><Places list={places} /></div> : null}
     </Card>
@@ -49,7 +49,7 @@ export function Report({ list, always }: { list: Sign[]; always: boolean }) {
   const urgent = places.includes('cyber');
   return (
     <Card aria-labelledby="tip-report">
-      <SectionHeader id="tip-report" title="If you suspect a fraud" sub="We can’t tell you whether this is one. These are the government’s own places to report it." />
+      <SectionHeader id="tip-report" title="If you suspect a fraud" sub="We can’t tell you whether this is one. These are the official places to report it." />
       <div className="tp-places tp-report">
         <p>{urgent ? <><strong>If money has gone, or you shared a password or an OTP, call 1930 now</strong> and tell your bank and your broker. The first hours matter most.</> : 'If money has gone, or you shared a password or an OTP, call 1930 at once and tell your bank and your broker.'} Keep the message, the numbers, the payment receipts and screenshots. You can also report and block the sender inside WhatsApp or Telegram.</p>
         <Places list={REPORTS} />

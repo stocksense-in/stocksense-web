@@ -22,7 +22,7 @@ test('the files that see the message have no way to send, keep or log it', () =>
 
 test('the page hands the text only to the rules and to the box it is typed in', () => {
   const lines = source(PAGE).split('\n').filter(l => /\bmessage\b|\btext\b/.test(l.replace(/"[^"]*"|'[^']*'|\b(?:the|pasted) message\b/g, ''))).map(l => l.trim());
-  const known = [/^import /, /^const \[message, setMessage\] = useState\(''\);$/, /^const text = useDeferredValue\(message\);/, /^if \(!text\.trim\(\)\) return null;$/, /^const p = plain\(text\), shares = /, /^\}, \[text, names\]\);$/, /^const paste = \(text: string\) => \{ setMessage\(text\); setEdits\(/, /^<Paste message=\{message\} onMessage=\{paste\} onNeed=\{loadNames\} \/>$/];
+  const known = [/^import /, /^const \[message, setMessage\] = useState\(''\);$/, /^const text = useDeferredValue\(message\);/, /^if \(!text\.trim\(\)\) return null;$/, /^const p = plain\(text\), shares = /, /^\}, \[text, names\]\);$/, /^const paste = \(text: string\) => \{ setMessage\(text\); setEdits\(/, /^<Paste message=\{message\} status=\{heard\} onMessage=\{paste\} onNeed=\{loadNames\} \/>$/];
   for (const l of lines) assert.ok(known.some(k => k.test(l)), `a new use of the message: ${l}`);
   // The one request made because of a message takes nothing from it, and the address is built from a symbol alone.
   assert.match(source(NAMES), /api\.shareNames\(\)/);

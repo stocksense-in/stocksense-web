@@ -54,7 +54,7 @@ export const PLACES: Record<PlaceId, { label: string; what: string; href: string
   cyber: { label: 'Report online fraud', what: 'Call 1930, or use the government’s cybercrime site. The sooner the better if money has gone.', href: 'https://cybercrime.gov.in/' },
   chakshu: { label: 'Report the message or the number', what: 'The telecom department’s Chakshu page takes WhatsApp messages, SMS and calls that look like fraud, within 30 days of getting them. It doesn’t get money back: for that, call 1930.', href: 'https://sancharsaathi.gov.in/sfc/' },
   scores: { label: 'SCORES', what: 'Complain about a registered firm or a listed company that hasn’t put something right.', href: 'https://scores.sebi.gov.in/' },
-  mi: { label: 'Tell SEBI about a suspicious tip', what: 'SEBI’s market intelligence site takes information about broken market rules. It doesn’t reply.', href: 'https://mi.sebi.gov.in/' },
+  mi: { label: 'Tell SEBI about a suspicious tip', what: 'SEBI’s market intelligence site takes information about broken market rules. It promises no reply.', href: 'https://mi.sebi.gov.in/' },
 };
 
 export interface Sign { id: Ask | Claim | Source; title: string; text: string; places?: PlaceId[] }

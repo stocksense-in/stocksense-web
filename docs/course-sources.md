@@ -138,6 +138,18 @@ Checked on **23 December 2026**. Every address the page links to was opened that
 | Apps of registered brokers | https://investor.sebi.gov.in/Investor-support.html | Opens; described in both press releases |
 | SCORES, for complaints about a registered firm or a listed company | https://scores.sebi.gov.in/ | Opens; its FAQs read |
 | Telling SEBI about suspected price pushing or leaks | https://mi.sebi.gov.in/ | Read. SCORES' FAQs still print miportal.sebi.gov.in, which no longer opens |
+| Report a WhatsApp message, SMS or call that looks like fraud (Chakshu) | https://sancharsaathi.gov.in/sfc/ | Read: within 30 days; reports are looked at together; for money already lost it sends you to 1930 and cybercrime.gov.in |
+| Report online fraud | https://cybercrime.gov.in/ | Opens, but our reader couldn't read its text. **Not confirmed** on the site itself: 1930 is confirmed on Sanchar Saathi's page |
+
+**Pasting a message** (checked on **25 December 2026**, when every address above was opened again):
+
+| What the page says | Source | How |
+|---|---|---|
+| How to look a registration number up: choose Research Analyst or Investment Adviser, search by number, compare the name, phone and email | SEBI's list, https://www.sebi.gov.in/sebiweb/other/OtherAction.do?doRecognised=yes, and its two pages for those kinds | Read. Some entries have no phone or email |
+| Fraudsters pose as registered firms | SEBI press release 76/2026 | Read |
+| Advisers may not promise a return | SEBI, *FAQs on Investment Advisers*, Aug 2025, https://www.sebi.gov.in/sebi_data/faqfiles/aug-2025/1755174193178.pdf | Read |
+| About 88 in 100 people who traded options and futures lost money in the year to March 2026 | SEBI's study of August 2026 (87.7% of individuals), https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf | Read |
+| SEBI's market intelligence site promises no reply | https://mi.sebi.gov.in/ | Read: it mentions no complaint number or answer |
 | Online fraud | https://cybercrime.gov.in/ and 1930 | Opens |
 
 ## The IPO page (`/ipo`)

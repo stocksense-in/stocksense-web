@@ -71,6 +71,7 @@ export function TipPage() {
   }) : [];
   const goal = stock && tip.claims.includes('target') ? target(stock.price, tip.target, tip.period, found?.trading?.alike) : null;
   const undated = !!read && !read.reading.period && !edits.period;
+  const heard = !read ? '' : [`Warning signs found: ${said.length}.`, read.shares ? `Company names found: ${read.shares.sure.length + read.shares.ask.length}.` : ''].join(' ').trim();
   const promise = stock ? promiseTarget(stock.price, tip, found?.trading?.alike, goal) : null, kept = promised(tip);
   const elsewhere = !!read?.shares && !read.shares.sure.length && !read.shares.ask.length && read.shares.sme.length + read.shares.missing.length > 0;
   const unlisted = (!symbol && (tip.unlisted || elsewhere)) || got === 'unknown';
@@ -81,7 +82,7 @@ export function TipPage() {
     <>
       <PageHeader title="Check a tip" sub="Someone told you to buy a share. See what the message and the figures say before you act on it." action={found ? <Button icon="share" onClick={share}>Share</Button> : undefined} />
       <div className="nx-stack tp">
-        <Paste message={message} onMessage={paste} onNeed={loadNames} />
+        <Paste message={message} status={heard} onMessage={paste} onNeed={loadNames} />
         {read ? <WhichShare shares={read.shares} names={names} chosen={symbol} onPick={pick} onRetry={loadNames} /> : null}
         {read ? <Message tip={tip} list={said} read={read.reading} /> : null}
         <TipForm key={symbol ?? 'none'} read={!!read} symbol={symbol} got={got} tip={tip} onTip={setTip} onPick={pick} />
