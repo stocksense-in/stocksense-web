@@ -126,9 +126,12 @@ const MOST_WORDS = 5, MOST_CHOICES = 6, MOST_MISSING = 3;
 
 const TYPED = /[a-z0-9&\u0900-\u097f]+(?:'[a-z]+)?/g;
 
+/** A broker that writes about a share isn't the share. */
+const HOUSE = /(?:icici|hdfc|kotak|axis|sbi|jm|iifl|motilal(?: oswal)?|angel(?: one)?|nuvama|emkay|geojit|prabhudas(?: lilladher)?|anand rathi|sharekhan|nomura|jefferies) (?:securities|sec|direct|institutional equities|financial|broking|research|sky|neo|type|says|maintains|recommends|upgrades|downgrades|initiates|has an?|sees)(?![a-z])/g;
+
 function split(p: Plain, x: Index): Word[] {
   // Addresses, links and UPI IDs aren't names.
-  const t = p.text.replace(/https?:\/\/\S+|www\.\S+|(?:t|telegram)\.me\/\S+|[a-z0-9.-]+\.(?:com|in|org|net|test|example|io)(?:\/\S*)?(?![a-z0-9])|[a-z0-9._-]+@[a-z]\S*/g, x => ' '.repeat(x.length));
+  const t = p.text.replace(HOUSE, x => ' '.repeat(x.length)).replace(/https?:\/\/\S+|www\.\S+|(?:t|telegram)\.me\/\S+|[a-z0-9.-]+\.(?:com|in|org|net|test|example|io)(?:\/\S*)?(?![a-z0-9])|[a-z0-9._-]+@[a-z]\S*/g, x => ' '.repeat(x.length));
   const out: Word[] = [];
   TYPED.lastIndex = 0;
   let end = 0;
@@ -163,7 +166,7 @@ export function findShares(p: Plain, x: Index): Shares {
     let k = i - 1;
     while (k > 0 && k > i - 4 && LINKS.has(ws[k].w) && ws[k].tied) k--;
     if (k >= 0 && VERB.has(ws[k].w) && /^[ :\-]*$/.test(p.text.slice(ws[i - 1].to, ws[i].from))) return true;
-    return (i + 1 < n && TELLS.has(ws[i + 1].w) && /^[ :(\-]*$/.test(p.text.slice(ws[i].to, ws[i + 1].from))) || /^ ?@+ ?\d/.test(p.text.slice(ws[i].to));
+    return (i + 1 < n && TELLS.has(ws[i + 1].w) && /^[ :(\-]*$/.test(p.text.slice(ws[i].to, ws[i + 1].from))) || /^ ?@+ ?\d/.test(p.text.slice(ws[i].to)) || (i > 0 && /^(?:stock|share|company|scrip|name)$/.test(ws[i - 1].w) && /^ ?[:-]+ ?$/.test(p.text.slice(ws[i - 1].to, ws[i].from)));
   };
   /** "Pay on Paytm" is a way to pay. */
   const payment = (i: number) => ws[i].w === 'paytm' && i > 0 && /^(?:on|via|by|through|gpay|phonepe|or|se)$/.test(ws[i - 1].w);
@@ -182,7 +185,7 @@ export function findShares(p: Plain, x: Index): Shares {
     const was = x.was.get(phrase);
     if (was && !plainWords && (phrase.length > 4 || ctx || ws[i].caps) && x.by.has(was)) return { sure: true, symbols: [was], was: phrase.toUpperCase() };
     const full = x.full.get(phrase);
-    if (full && (!plainWords || ctx || (many && (ws[i].capital || full.some(s => x.rank.get(s)! < BIG))))) return { sure: full.length === 1, symbols: full };
+    if (full && (!plainWords || ctx || (many && (ws.slice(i, j).every(w => w.capital || w.w === 'of') || full.some(s => x.rank.get(s)! < BIG))))) return { sure: full.length === 1, symbols: full };
     const starts = x.starts.get(phrase);
     if (starts && !/ (?:of|the|and)$/.test(phrase) && !plainWords && !/^(?:\d+|..?)$/.test(phrase)) {
       if (many && starts.length === 1) return { sure: true, symbols: starts };
