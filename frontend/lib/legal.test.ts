@@ -38,13 +38,17 @@ test('the list of what the browser keeps is exactly what the code saves', () => 
   assert.deepEqual([...found].sort(), STORED.map(s => s.key).sort());
   for (const s of STORED) assert.ok(read(s.file).includes(`'${s.key}'`), s.key);
   const savers = using(/localStorage\.setItem/);
-  for (const p of savers) assert.ok(STORED.some(s => s.file === p) || p === 'frontend/lib/uiStore.ts', `${p} saves something the policy doesn't list`);
-  assert.deepEqual(using(/sessionStorage|indexedDB|document\.cookie|cookies\(\)|serviceWorker/), []);
+  for (const p of savers) assert.ok(STORED.some(s => s.file === p) || ['frontend/lib/uiStore.ts', 'frontend/lib/installStore.ts'].includes(p), `${p} saves something the policy doesn't list`);
+  assert.deepEqual(using(/sessionStorage|indexedDB|document\.cookie|cookies\(\)/), []);
+  // The copy of the lessons kept for use offline, which the policy describes. lib/offline.test.ts tests what goes into it.
+  assert.deepEqual(using(/serviceWorker|\bcaches\./).sort(), ['frontend/components/OfflineWorker.tsx', 'frontend/lib/offlineStore.ts']);
 });
 
 test('the browser talks to no one the policy leaves out', () => {
   // Each new caller has to be read: does it send something the policy doesn't mention?
   assert.deepEqual(using(/\bfetch\(|sendBeacon|XMLHttpRequest|new (WebSocket|EventSource)\(/).sort(), ['frontend/lib/api.ts', 'frontend/lib/server.ts']); // the second runs on the server, and asks our API about a company or fund by its address
+  const worker = read('frontend/offline/worker.js'); // asks only for what the page asked, its own pages and files, and CONFIG.data
+  assert.deepEqual([...worker.matchAll(/fetch\(([^)]*)\)/g)].map(m => m[1]).sort(), ['event.request', 'name', "path, { cache: 'no-cache' }", 'request', 'request', 'request', 'request', 'url']);
   assert.deepEqual(using(/fonts\.(googleapis|gstatic)\.com/).sort(), ['frontend/components/classic/ClassicFonts.tsx', 'frontend/components/classic/ClassicLogin.tsx', 'frontend/lib/headers.ts']);
   assert.deepEqual(using(/supabase\.from\(/).sort(), ['frontend/components/sections/DashboardPage.tsx', 'frontend/lib/indices.ts']);
   assert.deepEqual(using(/<Script\b|<iframe\b|<script [^>]*src=/), []);

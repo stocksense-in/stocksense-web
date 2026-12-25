@@ -11,6 +11,7 @@ import type { Watch } from './extraWatch';
 import type { InsolvencyCase } from './insolvency';
 import type { Became, Was } from './oldSymbol';
 import type { ShareAction } from './paper';
+import { KEPT_DATA } from './offline';
 import { HEADER as PRICES_AS_OF } from './pricesAsOf';
 import { heard, howToAsk, otherDay } from './pricesAsOfStore';
 
@@ -600,9 +601,11 @@ const get = sharing(async (path, signal) => {
   signal.addEventListener('abort', stop, { once: true });
   try {
     const ask = (cache: RequestCache) => fetch(`${API_URL}${path}`, { cache, signal: ctl.signal, headers: { Accept: 'application/json' } });
-    // An error page from something in between says nothing about prices.
-    const says = (r: Response) => r.ok || r.headers.has(PRICES_AS_OF);
-    let res = await ask(howToAsk());
+    // An error page from something in between says nothing about prices. Nor does an answer kept for use without a
+    // connection (lib/offline.ts): it holds no current price, and would put the day it was kept on newer ones.
+    const says = (r: Response) => !KEPT_DATA.includes(path) && (r.ok || r.headers.has(PRICES_AS_OF));
+    // Answers may be reused for a while (the API says how long), but not to hide that there is no connection now.
+    let res = await ask(navigator.onLine === false ? 'no-cache' : howToAsk());
     if (says(res) && otherDay(res.headers.get(PRICES_AS_OF))) res = await ask('reload'); // the browser's copy may be from another day
     if (says(res)) heard(res.headers.get(PRICES_AS_OF)); // before the figures themselves are shown
     return res.ok ? await res.json() : null;

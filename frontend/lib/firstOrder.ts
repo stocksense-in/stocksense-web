@@ -33,6 +33,8 @@ export const OPENED = '9:15 am';
 export const SOLD_AT = '3:15 pm';
 export const MIN_AMOUNT = 500;
 export const MAX_AMOUNT = 100_000;
+/** For rehearsing without a connection, when no real price can be had. No symbol on NSE has a space. */
+export const MADE_UP = { symbol: 'MADE UP', name: 'A made-up company', price: 500 };
 
 /* ── Prices ── */
 
