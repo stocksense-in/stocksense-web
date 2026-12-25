@@ -6,7 +6,7 @@ import { ALERT_LABEL, api, fmtCrore, fmtNum, timeAgo } from '@/lib/api';
 import { companyHref } from '@/lib/company';
 import { START_OUTLINE } from '@/lib/courseOutline';
 import { useCourse } from '@/lib/courseStore';
-import { useFirstOrder } from '@/lib/firstOrderStore';
+import { useRehearsals } from '@/lib/firstOrderTries';
 import { useGoals } from '@/lib/goalsStore';
 import { INDICES, loadIndices, pricesTaken } from '@/lib/indices';
 import { doneCount, next, steps } from '@/lib/journey';
@@ -14,7 +14,7 @@ import { dated, onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { amountGiven } from '@/lib/profile';
 import { pageHref, PATHS } from '@/lib/nav';
-import { tradeCount } from '@/lib/paper';
+import { tradeCount } from '@/lib/paperBook';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { useProfile } from '@/lib/profileStore';
 import { daySentence, endsOf, largestDeals, newestAlerts, scoreVerdict } from '@/lib/today';
@@ -36,8 +36,7 @@ import { Segmented } from '../ui/Tabs';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
 import { ComingUp } from './calendar/Upcoming';
-import { ChangesCard } from './changes/ChangesCard';
-import { GoalsCard } from './goals/GoalsCard';
+import { ChangesCard, GoalsCard } from './home/Yours';
 import { WatchTag } from './stock/ExtraWatch';
 import { InsolvencyTag } from './stock/Insolvency';
 import './home.css';
@@ -103,10 +102,10 @@ function NextStep() {
   const { profile } = useProfile();
   const { portfolio } = usePaperPortfolio();
   const { list } = useWatchlist();
-  const [order] = useFirstOrder();
+  const rehearsals = useRehearsals();
   const all = steps({
     lessonsDone: progress.done.length, lessonsTotal: START_OUTLINE.lessons.length, goals: goals?.goals.length ?? 0,
-    profile: profile !== null && amountGiven(profile), paperTrades: tradeCount(portfolio), watched: list.length, rehearsals: order?.tries ?? 0,
+    profile: profile !== null && amountGiven(profile), paperTrades: tradeCount(portfolio), watched: list.length, rehearsals,
   });
   const now = next(all);
   return (

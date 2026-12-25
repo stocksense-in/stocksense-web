@@ -5,14 +5,11 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import type { Alert, Business, CompanyEvents, CompanyHeadline, Concall, Dividends, Financials, History, Holders, StockDetail } from '@/lib/api';
 import { ALERT_LABEL, api, fmtCrore, fmtNum, fmtPct, fmtRupees } from '@/lib/api';
 import { dividendMarks, dividendNote } from '@/lib/chartNotes';
-import { practiceHref, sharesFor } from '@/lib/checklist';
-import { compareHref } from '@/lib/compare';
+import { compareHref, practiceHref, sharesFor, themeHref, tipHref } from '@/lib/links';
 import { COMPANY_TABS, companyFromAddress, companyHref, type CompanyTab } from '@/lib/company';
 import { pageHref } from '@/lib/nav';
 import { eachStock } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
-import { themeHref } from '@/lib/themes';
-import { tipHref } from '@/lib/tipCheck';
 import { useWatchlist } from '@/lib/watchlist';
 import { useKnown } from '../known';
 import { openSearch } from '../shell/Search';
@@ -28,14 +25,12 @@ import { Facts } from '../ui/Stat';
 import { Segmented, TabPanel, Tabs } from '../ui/Tabs';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
+import { useLater } from '../ui/later';
 import { CompanyDates } from './calendar/Upcoming';
 import { BusinessCard, BusinessLead } from './stock/BusinessPanel';
-import { ChecklistPanel } from './stock/ChecklistPanel';
-import { CallPanel, FilingsPanel, NewsPanel, PeersPanel } from './stock/EventPanels';
-import { DividendsPanel, FinancialsPanel } from './stock/MoneyPanels';
-import { HoldersPanel } from './stock/HoldersPanel';
 import { WatchBanner } from './stock/ExtraWatch';
 import { InsolvencyBanner } from './stock/Insolvency';
+import { CallPanel, ChecklistPanel, DividendsPanel, FilingsPanel, FinancialsPanel, HoldersPanel, loadPanels, NewsPanel, PeersPanel } from './stock/Panels';
 import { ScorePanel } from './stock/ScorePanel';
 import { noPe } from '@/lib/pe';
 import { dated, onDay } from '@/lib/pricesAsOf';
@@ -100,6 +95,8 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
     })();
     return () => ctl.abort();
   }, [symbol, attempt]);
+
+  useLater(loadPanels);
 
   // Headlines are fetched the first time their tab is opened.
   const ready = typeof detail === 'object';
