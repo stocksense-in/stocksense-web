@@ -729,3 +729,23 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   Opening a company asks our server first, so on a slow line a thin bar shows at the top until it answers.
 - **To revisit:** the words could say what a company does, once we have that; the index rule, after Search Console has a month of figures.
 - **Undo:** remove `app/stocks`, `app/funds/[fund]`, `app/course/[lesson]` and `app/themes/[theme]`, turn `companyHref`, `fundHref`, `lessonHref` and `themeHref` back, and make `proxy.ts` redirect the other way for as long as links are out there.
+
+### 59. The lessons work without a connection, no price is ever kept, and one setting switches it all off
+- **Why:** most learners will be on a cheap Android phone with a patchy line. Without a connection the site showed the browser's own error page.
+- **Chosen:**
+  - **A service worker written by hand** (`frontend/offline/worker.js`, about 130 lines, no package). It keeps every lesson with its quiz, `/crash` and `/first-order`, reading from each page which files it needs, so there is
+    no list to keep up. The first visit to one of those pages starts it; someone who only looks up a company isn't sent the lessons.
+  - **The network first, and what is kept after 2 seconds or a failure.** Showing the kept copy first would be quicker, but would show an old version once after every update.
+  - **No answer of the API is kept, but one:** the falls that `/crash` plays, which ended years ago and carry their dates. Every other page gives way to one that says it needs a connection, with ways to what works.
+    When the phone knows it is offline, the site also stops reusing answers the browser holds by itself.
+  - **The order rehearsal can start with a made-up company at ₹500,** named as such, because a real last price can't be had offline. A saved rehearsal now calls its price the "last price when you began".
+  - **Each build is a new version** that throws the old copy away whole, so no old script outlives the switch for delayed prices (decision 47). A page left open loads itself again once nobody has used it for 10 minutes.
+  - **The off switch** is `NEXT_PUBLIC_OFFLINE=off` and a new build (`docs/launch-checklist.md`, step 8).
+  - **The home screen is offered under a finished lesson,** once the lessons really are on the device, and never again after a no. An iPhone gets the steps in words, and is told that the app there starts with its own progress.
+    The icon opens the course, because that opens with or without a connection.
+- **Checked** with a real Chrome, both servers gone (`frontend/scripts/offline-check.mjs`): offline, on a line that answers nothing, across an update, and with the off switch. Until a lesson can be read, on slow 4G with a slow
+  processor: FIRST; SECOND; without a connection never before, now about 1 second; on a dead line about 3.
+- **Other options:** Serwist or Workbox, a package for what a page of code does; keeping prices with their date, which people would still read as today's; the browser's own install pop-up on arrival.
+- **Limits:** about 30 more requests on the first visit to a lesson and after each update, which count towards the host's limit. An iPhone clears what a site keeps if it isn't opened for some weeks. Nobody can be reached by the off switch
+  before their next visit with a connection. Not tried on a real phone.
+- **Undo:** set the off switch, leave it for some months, then remove the files.

@@ -31,9 +31,9 @@ export function NeedsConnection() {
           <div className="nx-stack">
             <h2 id="works">These work without one</h2>
             <ul className="nx-list">
-              <li><a className="nx-item" href={PATHS.course}><span>The lessons of both courses, with their quizzes</span></a></li>
-              <li><a className="nx-item" href={PATHS.crash}><span>Live through a crash, one decision at a time</span></a></li>
-              <li><a className="nx-item" href={PATHS.order}><span>Rehearse your first real order</span></a></li>
+              <li><a className="nx-item" href={PATHS.course}><span className="nx-text-link">The lessons of both courses, with their quizzes</span></a></li>
+              <li><a className="nx-item" href={PATHS.crash}><span className="nx-text-link">Live through a crash, one decision at a time</span></a></li>
+              <li><a className="nx-item" href={PATHS.order}><span className="nx-text-link">Rehearse your first real order</span></a></li>
             </ul>
           </div>
         </section>

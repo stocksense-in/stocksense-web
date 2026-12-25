@@ -95,6 +95,13 @@ test('a page is kept whole, with the files it names', async () => {
   for (const k of ['/course', '/crash', '/first-order', OFFLINE_FALLBACK, '/_next/static/chunks/a.js', '/_next/static/f.woff2?dpl=9']) assert.ok(keys.includes(k), k);
   const broken = browser(code(), url => (url.endsWith('a.js') ? new Response('', { status: 404 }) : up()(url)));
   await assert.rejects(broken.start()); // the version before stays in charge
+  // Cut off half way, the next try goes on from there.
+  let line = 5;
+  const store = new Map<string, Map<string, Response>>();
+  await assert.rejects(browser(code(), url => (line-- > 0 ? up()(url) : 'gone'), store).start());
+  const again = browser(code(), up(), store);
+  await again.start();
+  assert.ok(!again.asked.includes(`${SITE}/course`) && again.asked.includes(`${SITE}/course/tips`));
 });
 
 test('the network is asked first, and what is kept is shown when it fails, breaks or takes too long', async () => {

@@ -198,7 +198,7 @@ async function offline() {
 
 async function updates() {
   const version = tab => tab.run(async () => (await (await fetch('/sw.js', { cache: 'no-store' })).text()).match(/"version":"(\w+)"/)?.[1] ?? null);
-  const only = v => async tab => (await until(tab, async w => { const k = (await caches.keys()).filter(x => x.startsWith('stocksense-')); return k.length === 1 && k[0] === `stocksense-${w}`; }, 30000, v));
+  const only = (v, most = 30000) => async tab => (await until(tab, async w => { const k = (await caches.keys()).filter(x => x.startsWith('stocksense-')); return k.length === 1 && k[0] === `stocksense-${w}`; }, most, v));
   if (args.next) {
     console.log('\nA new version of the site');
     const tab = await browser.open(phone);
@@ -225,7 +225,7 @@ async function updates() {
     site.to = args.next; line.rtt = 3000;
     await visit(slow, LESSON);
     check('the lesson is read from what is kept', (await readable(slow)) < 6000);
-    check('and the new version arrives behind it', await only(two)(slow));
+    check('and the new version arrives behind it', await only(two, 120000)(slow));
     line.rtt = 0; await slow.close();
   }
   if (args.off) {

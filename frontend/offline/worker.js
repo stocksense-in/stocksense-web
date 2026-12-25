@@ -39,6 +39,7 @@ async function keepFiles(names) {
 }
 
 async function keepPage(path) {
+  if (await kept(path)) return; // from an earlier try of this same version, cut off half way
   const res = await fetch(path, { cache: 'no-cache' });
   if (!res.ok || res.redirected) throw new Error(`${path}: ${res.status}`);
   await keep(path, res);
