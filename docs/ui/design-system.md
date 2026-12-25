@@ -87,7 +87,7 @@ It needs no packages: how to run it is at the top of the file. Run it against a 
 
 ## Speed
 
-The measure is a cheap phone on a weak connection. Every page starts with about 130 kB of React and Next, so what a page adds is what we can keep small.
+The measure is a cheap phone on a weak connection. Every page starts with about 140 kB of React and Next, so what a page adds is what we can keep small.
 
 - **Limits:** `npm run sizes` after a build fails when a page's scripts, styles, fonts or HTML pass the limits in `frontend/scripts/page-size.mjs`. CI runs it.
 - **Measuring:** `frontend/scripts/page-speed.mjs` opens the main pages in a hidden Chrome made slow. `--quick` gives sizes and requests in under a minute; without it, times too. How to run it is at the top of the file.
