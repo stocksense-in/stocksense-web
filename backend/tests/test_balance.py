@@ -83,3 +83,15 @@ def test_export_takes_the_groups_latest_sheet(tmp_path):
     assert out["GROUP"]["debt"] == 70 and "own" not in out["GROUP"] and "own" not in out["ALONE"]
     assert out["PARENT"]["own"] is True  # the group reports too, but its sheet isn't there
     assert out["BANK"] == {"to": "2026-09-30", "kind": "bank", "owners": 200.0}
+
+
+def test_a_banks_equity_is_its_capital_and_reserves(tmp_path):
+    folder = tmp_path / "nse_integrated" / "2026-09-30"
+    folder.mkdir(parents=True)
+    (folder / "BANK_1.json").write_text(json.dumps({"xml": xml({"Capital": 100, "ReservesAndSurplus": 900, "Deposits": 9000})}), encoding="utf-8")
+    df = pd.DataFrame([{"symbol": "BANK", "period_end": END, "kind": "bank", "seq": 1, "source": "nse_integrated", "equity": None, "paid_up_capital": 100.0},
+                       {"symbol": "ACME", "period_end": END, "kind": "company", "seq": 1, "source": "nse_integrated", "equity": 50.0, "paid_up_capital": 10.0}])
+    lake = SimpleNamespace(raw=tmp_path)
+    assert balance.with_bank_equity(df, lake)["equity"].tolist() == [1000.0, 50.0]
+    other = balance.with_bank_equity(df.assign(paid_up_capital=[1.0, 10.0]), lake)["equity"]
+    assert pd.isna(other[0])  # another unit, or another bank's sheet

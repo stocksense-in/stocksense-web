@@ -168,6 +168,29 @@ def _read_row(lake, r) -> dict | None:
     return _scaled(found, getattr(r, "corrections", "")) if found else None
 
 
+def with_bank_equity(results: pd.DataFrame, lake) -> pd.DataFrame:
+    """The results with each bank's equity, for its return on equity: capital + reserves on its half-year sheet. The bank's format
+    has no line called equity, so the lake leaves it blank. Used only if its capital is the paid-up capital of the results,
+    which also shows that the sheet is in the same unit."""
+    ends = pd.to_datetime(results["period_end"])
+    rows = results[(results["kind"] == "bank") & (results["source"] == "nse_integrated") & results["equity"].isna() & ends.dt.month.isin((3, 9))]
+    found = {}
+    for r in rows.itertuples():
+        end = pd.Timestamp(r.period_end).date()
+        try:
+            text = json.loads((lake.raw / "nse_integrated" / end.isoformat() / f"{r.symbol}_{r.seq}.json").read_text(encoding="utf-8"))["xml"]
+            root = ET.fromstring(text)
+        except (OSError, ValueError, KeyError, ET.ParseError):
+            continue
+        sheet, _, _ = _contexts(root, end)
+        at = {el.tag.split("}")[-1]: float(el.text) / RUPEES_PER_CRORE for el in root
+              if el.get("contextRef") in sheet and _NUMBER.match((el.text or "").strip())}
+        capital, reserves = at.get("Capital"), at.get("ReservesAndSurplus")
+        if capital and reserves is not None and r.paid_up_capital and abs(capital / r.paid_up_capital - 1) <= ADDS_UP:
+            found[r.Index] = capital + reserves
+    return results.assign(equity=results["equity"].fillna(pd.Series(found, dtype="float64")))
+
+
 def newest(results: pd.DataFrame, group: set[str]) -> pd.DataFrame:
     """Each company's latest balance sheet and the one before it (`rank` 0 and 1), the group's if it files one. `own` marks
     the parent's alone where the group files results too: its debt isn't the group's."""

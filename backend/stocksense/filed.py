@@ -8,6 +8,7 @@ The rules were fixed before any score was looked at (docs/decisions.md 43):
                  for ROE if Yahoo's own margin does, and no business was split off meanwhile.
                  If the group's quarters can't be used and only the parent's own accounts are left, Yahoo's
                  group figure stands (TEGA). Otherwise there is no figure: a guess is worse than a gap.
+  • a bank's ROE the equity is the capital and reserves on its half-year sheet (balance.with_bank_equity).
   • growth       the last fiscal year's sales against three years before, as Yahoo measures it. Far apart,
                  the filing's is used unless it shows a fault: a quarter that isn't the company's own
                  (Shree Cement, June 2022: see filing_faults.py), a business that left (Aster DM), or excise that moved.
@@ -229,6 +230,8 @@ def note(metric: str, stock, alone: bool = False) -> str | None:
     source, to = (stock.sources or {}).get(metric) or (None, None)
     when = f"{date.fromisoformat(to):%B %Y}" if to else None
     if metric == "de":
+        if alone and source is None and stock.sources and stock.sector != "bank":
+            return "Not shown: we don’t have a balance sheet from the last few months that we can use."
         return _debt_note(source, when)
     if metric == "promoter":
         if source == FILINGS:

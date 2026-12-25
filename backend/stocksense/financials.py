@@ -230,6 +230,7 @@ def write_earnings(lake, results: pd.DataFrame, output: Path = earnings.OUTPUT) 
         notices = lake.query(share_count.NOTICES)
     if "eod_adjusted" in present:
         listed = {r.symbol: pd.Timestamp(r.day).date() for r in lake.query("select symbol, min(date) as day from eod_adjusted group by symbol").itertuples()}
+    results = balance.with_bank_equity(results, lake)
     moves = actions[actions["kind"] != "rights"] if actions is not None else None
     return earnings.write(build_earnings(results, moves, patterns), date.today(), output, {
         "counts": share_count.export(results, patterns or {}, actions, notices, listed),
