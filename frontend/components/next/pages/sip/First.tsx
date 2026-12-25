@@ -2,6 +2,7 @@
 import { dayLabel } from '@/lib/calendar';
 import { buys, firstDate, isLiquid, paysCommission, planName, pricing, statementBy, workingAfter, workingFrom, type When } from '@/lib/firstSip';
 import { today } from '@/lib/goalTrack';
+import { fundKind } from '@/lib/tax';
 import { Disclosure } from '../../ui/Disclosure';
 import { Facts } from '../../ui/Stat';
 import { navText, paise } from '../practice/money';
@@ -12,6 +13,8 @@ export function FirstStep({ run, set, onNext, onBack }: StepProps) {
   const shut = useShut(), now = today(), liquid = isLiquid(run.fund.category), cut = liquid ? '1:30 pm' : '3 pm';
   const p = run.when && pricing(run.when, now, liquid, shut);
   const commission = !!run.pick && paysCommission(run.pick), nav = commission ? run.fund.regularNav ?? run.fund.nav : run.fund.nav, b = buys(run.amount, nav);
+  // Funds of funds, and those mostly abroad, have until 10 am the next working day.
+  const late = /^FoF/.test(run.fund.category) || fundKind(run.fund.category, run.fund.name) === 'other';
   const day = (d: string) => dayLabel(d, now), order = workingFrom(now, shut);
   const whens: { id: When; label: string; about: string }[] = [
     { id: 'morning', label: `${day(order)}, 11 am`, about: 'The payment goes through at once' },
@@ -29,9 +32,9 @@ export function FirstStep({ run, set, onNext, onBack }: StepProps) {
             ? 'Liquid funds are priced at the day before the money counts, and their cut-off is earlier.' : 'You don’t know the price when you pay. Nobody does: it’s worked out after the market closes.'}</p>
           <ol className="fo-times">
             <li><span className="nx-num">{day(p.sent)}</span><p>You pay {rupees(run.amount)}. A message says the order was received. That isn’t the purchase yet.</p></li>
-            <li><span className="nx-num">{day(p.navDay)}</span><p>The day your price is from. The fund publishes it by 11 pm{liquid ? '' : ' that night'}. It’s called the net asset value, or NAV.</p></li>
+            <li><span className="nx-num">{day(p.navDay)}</span><p>The day your price is from. The fund publishes it by {late ? '10 am the next working day, because it’s priced from other funds or markets abroad' : liquid ? '11 pm' : '11 pm that night'}. It’s called the net asset value, or NAV.</p></li>
             <li><span className="nx-num">By {day(by)}</span><p>Your units are in your name, and an email or SMS says how many. Five working days is the limit; it’s usually sooner.</p></li>
-            <li><span className="nx-num">By {day(statementBy(p.navDay))}</span><p>The monthly statement of everything you hold under your PAN arrives by email.</p></li>
+            <li><span className="nx-num">By {day(statementBy(p.navDay))}</span><p>The monthly statement of everything you hold under your PAN has to be sent.</p></li>
           </ol>
         </> : null}
       </Ask>
@@ -56,7 +59,7 @@ export function FirstStep({ run, set, onNext, onBack }: StepProps) {
       ) : null}
       {run.mode === 'sip' ? <p>From then on it happens without you: the {nth(run.day)} of each month, or the next working day, at that day’s price. If you set the mandate up at the same time, the first could be {day(firstDate(run.day, now, shut).taken)}.</p> : null}
       <Disclosure summary="The consolidated account statement (CAS)">
-        <p>One statement for all your funds and your demat account, found by your PAN. In a month with a purchase it comes by the 15th of the next. There’s one every half-year too, by the 21st of April and October.</p>
+        <p>One statement for all your funds and your demat account, found by your PAN. In a month with a purchase it’s sent by the 15th of the next, or by the 12th if you get it by email. There’s one every half-year too, in April and October.</p>
         <p>The half-yearly one shows, in rupees, what was paid to a distributor out of your funds. If you hold a regular plan, that’s where to see it.</p>
       </Disclosure>
     </Step>

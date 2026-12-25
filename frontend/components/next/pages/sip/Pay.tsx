@@ -45,7 +45,7 @@ export function PayStep({ run, set, onNext, onBack }: StepProps) {
           <div className="fs-follows" aria-live="polite">
             <h4>{wait === 0 ? 'The same day as your pay: a day late, and it fails' : wait <= 7 ? `${wait} ${wait === 1 ? 'day' : 'days'} after payday: the money is still there` : wait <= 15 ? `${wait} days after payday: rent and bills come first` : `${wait} days after payday: most of the month’s spending comes first`}</h4>
             <p>{wait === 0 ? 'Pay can arrive late in the day, or a day late. A few days after it is safer.' : wait <= 7 ? 'Choose the date for the money being there, not for the market. Nobody knows which day of the month will be cheap.' : 'A failed payment buys nothing, and your bank may charge for it. An earlier date takes the money before it’s spent.'}</p>
-            <p>If you set it up today, the first one could be {dayLabel(first.taken, now)}.{first.taken === first.asked ? '' : ` The ${nth(day)} isn’t a working day, so it moves to the next one.`} The fund house needs some days to register the mandate: often about 3 working days online, and up to 21 on paper.</p>
+            <p>If you set it up today, the first one could be {dayLabel(first.taken, now)}.{first.taken === first.asked ? '' : ` The ${nth(day)} isn’t a working day, so it moves to the next one.`} The mandate has to be registered first. One fund house allows 3 working days for that online, and 21 days on paper.</p>
           </div>
         </section>
         <Ask title="The bank mandate’s upper limit" sub="A mandate is your permission for the bank to pay. The form asks for the most it may take each time." value={limit} onChange={l => set({ limit: l })}

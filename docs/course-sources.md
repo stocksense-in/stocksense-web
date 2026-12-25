@@ -70,6 +70,52 @@ credit, so the list says to log in and look.
 **Watch these.** From 8 February 2027 hidden-quantity orders carry into the closing auction too; nothing on the page changes. When the auction
 reaches shares without derivatives, change "When the market is open".
 
+## Your first SIP, rehearsed (`/first-sip`)
+
+Checked on 25 December 2026. MC is SEBI, *Master Circular for Mutual Funds*, 20 Mar 2026: https://www.sebi.gov.in/sebi_data/attachdocs/mar-2026/1774024028162.pdf. Letters is SEBI, *Policy related letters and emails as on 20 March 2026*:
+https://www.sebi.gov.in/sebi_data/commondocs/mar-2026/Policy%20related%20Letters%20and%20Emails%20issued%20by%20SEBI%20as%20on%20March%2020%202026_p.pdf. "Read, summarised" means a tool read the page and gave its text in short.
+
+| Where | What it says | Source | How |
+|---|---|---|---|
+| KYC | Validated: any fund house. Registered: only where you already invest, until KYC is done again with Aadhaar. On hold or Rejected: nothing goes through, and the usual reasons | Karvy KRA, *Q & A*: https://www.karvykra.com/KARVYKRA_Q_&_A.html | Read, summarised |
+| KYC | On hold or Rejected holds up every transaction | Letters 145.3 | Read |
+| KYC | Done once, for every fund house; a new fund house needs Validated | Statements of additional information (SAI): TRUST, 10 Dec 2026, https://portal.amfiindia.com/spages/sai72.pdf, and HDFC, 30 June 2026, https://portal.amfiindia.com/spages/sai9.pdf | Read |
+| KYC, list | A nominee or a signed opt-out | MC 15.14.1 | Read |
+| Where | No entry load; direct plans aren't sold through a distributor and cost less | MC 11.7.1 and 3.4 | Read |
+| Where | Execution-only platforms offer direct plans. A stockbroker's may charge a flat fee, never a percentage | MC ch. 19, 19.5 | Read |
+| Where | A platform may not pool investors' money | MC 17.3 | Read |
+| Where | MF Central is run by the record keepers CAMS and KFintech for all fund houses; folios can be locked there | The two SAIs; MC 15.20 | Read |
+| Where | MF Central charges nothing | We found no fee stated, and no statement that there is none. The page says "nothing that we could find" | **Not confirmed** |
+| Fund | One regular plan in five has no "Regular" in its name (315 of 1,713) | Our own count from AMFI's list, 21 Dec 2026, as in the course | Worked out |
+| Fund | IDCW can pay out your own capital, and the NAV falls by what is paid | MC 12.1, 12.2 and 12.4 | Read |
+| Fund | IDCW is taxed at the slab rate | TRUST SAI, on section 92 of the Income-tax Act 2025 | Read |
+| Fund | No exit load on moving from regular to direct in one fund | MC 11.7.3 | Read |
+| Payment | A SIP date on a holiday moves to the next working day | The two SAIs | Read |
+| Payment | One fund house: 3 working days to register a mandate online, 21 on paper | UTI Long Term Fund, scheme information document, Nov 2026, on sebi.gov.in | Read |
+| Payment | A raise above the mandate's limit is turned down and the SIP goes on at the old amount; changing a raise can mean starting again | TRUST SAI | Read |
+| Payment | UPI: up to ₹1,00,000 for mutual funds without asking again, 24 hours' notice, cancel any time | RBI, *Digital Payments: E-mandate Framework, 2026*, 21 Apr 2026: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13374 | Read, summarised |
+| Payment | UPI: set up with the PIN; notice, pause and cancel | NPCI, *UPI Consolidated Circular*, Sept 2026, s. 14: https://www.npci.org.in/uploads/UPI_Consolidated_Circular_f9c023a0ef.pdf | Read |
+| Payment | A SIP can be as low as ₹250 to ₹500 a month | AMFI, *Understanding Mutual Funds*: https://www.amfiindia.com/uploads/AMFI_Understanding_Mutual_Funds_IAP_Booklet_Final_Website_version_860a5b77aa.pdf | Read |
+| First month | The NAV of the day both the order and the money are in by 3 pm, whatever the amount. Liquid and overnight funds: by 1:30 pm, the NAV of the day before | MC 9.4.2(e) and 9.4.3(a) | Read |
+| First month | The NAV is published by 11 pm, or by 10 am the next working day for funds of funds and funds mostly overseas | MC 9.3.4 | Read |
+| First month | Units and a message about them within 5 working days | MC 15.7.1 | Read |
+| First month | Stamp duty is 0.005% of a purchase, SIPs included (₹5 on ₹1,00,000) | HDFC SAI | Read |
+| First month | Consolidated statement by the 15th of the next month, by email by the 12th; half-yearly ones in April and October show the commission paid | MC 15.7.4 and its table of reporting dates | Read |
+| Later | Three failed monthly payments in a row cancel the SIP; the fund house writes after the first | Letters 132.1a; both SAIs | Read |
+| Later | A SIP ends within 2 working days of asking | Both SAIs | Read |
+| Later | Pausing: up to 3 instalments at one fund house, 1 to 6 months with 15 days' notice at another | HDFC and TRUST SAIs | Read |
+| Later | 1 in 10 one-year SIPs in the NIFTY 50 since October 2007 did worse than −10.9% a year, the worst −65.5% (219 start months) | `ml/reports/bad-case-2026-12.md` | Worked out |
+| Later | Selling by 3 pm gets that day's NAV; the money within 3 working days, 5 for funds with 80% or more overseas; 15% a year if late | MC 9.4.3(b), 15.3.1 and 15.4.1 | Read |
+| Later | An exit load is 3% at most | As under "After your first buy" | Search text |
+| Later | Oldest units are sold first | HDFC SAI | Read |
+| Later | Tax | As under "What you'd keep after tax" | |
+| List | Payments from someone else's bank account are refused | Both SAIs | Read |
+
+**Couldn't be confirmed, and said so on the page or left out:** the highest amount a bank mandate (NACH) allows, where sources give both ₹10 lakh and ₹1 crore; what a bank charges for a failed payment; whether any one app is free; exit loads,
+dates and the smallest SIP of each fund.
+
+**Watch these.** SEBI's cut-off times, the three failed payments, and the ₹1,00,000 limit for UPI. Change `lib/firstSip.ts` or the step in `components/next/pages/sip/`, and this table.
+
 ## Your first trade
 
 Only the tax lesson was checked again. Its rates, the 12-month line, the ₹1.25 lakh exemption and the eight-year carry-forward (s. 111)

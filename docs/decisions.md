@@ -675,3 +675,16 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   past SIPs starts in 2012 without dividends, so its figures differ.
 - **Evidence:** `ml/reports/bad-case-2026-12.md`, from `python -m stocksense bad-case`.
 - **Undo:** `BAD_POINTS` in `frontend/lib/goals.ts` (all 2s is the old rule), `goals/Spending.tsx` and `goals/BadChanged.tsx`. `toldBad` in saved goals does no harm.
+
+### 61. A first SIP is rehearsed with someone's own numbers, and the wrong choices are open
+- **The problem:** the site took people as far as a kind of fund and a monthly amount, then left them in front of a fund app they had never seen.
+- **Chosen:** `/first-sip`, in the order the real thing happens: KYC, where to buy, which of four look-alike names, date and mandate, which day's NAV, then the years after. Every answer can be picked, and says what follows from it only afterwards.
+- **One fund, not the whole plan.** A goal's plan has several parts. The rehearsal takes the largest kind of fund in whatever most of the money goes into, because a first SIP is one fund.
+- **A real fund's name and unit value,** the first that passes the checks everyone's plan uses, called an example. A made-up fund would hide the thing the step teaches: which words to look for in the name.
+- **The cost of a regular plan is the fund's own,** measured from unit values. For funds without a measured pair it is the middle one of similar funds, and says so.
+- **Kinds of places, no apps.** MF Central is the one name, as an example of a site for all fund houses.
+- **An example exit load,** 1% within 12 months, because we hold none. It is labelled each time.
+- **The bad first year** uses the figure from decision 57 for one year. Nothing new was counted.
+- **Other options:** a longer lesson, which explains and doesn't ask; one more scene in `/first-order`, which would mix two different ways of buying; a checklist only, which nobody needs until they know why.
+- **Limits:** rules differ between fund houses in pausing, dates and raising, so those are examples from two of them. Holidays are the share market's, and a bank holiday can move a date by a day. What couldn't be confirmed is listed in `docs/course-sources.md`.
+- **Undo:** remove `sip` from `PATHS`, the tab in `lib/nav.ts`, and the four links to it. The saved rehearsal does no harm.

@@ -99,7 +99,7 @@ function Selling({ run, set, sip }: Part & { sip: boolean }) {
         <Facts items={[
           { label: 'You put in', value: rupees(x.put) }, { label: 'It’s worth', value: rupees(x.value) },
           { label: `Exit load, if it’s ${EXAMPLE_LOAD.pct}% within ${EXAMPLE_LOAD.months} months`, value: x.load ? less(x.load) : '₹0' },
-          { label: kind === 'equity' ? 'Tax on the gain' : `Tax on the gain, at the ${DEFAULT_SLAB}% slab`, value: tax ? (tax.tax ? less(tax.tax) : '₹0') : 'Depends on the fund' },
+          { label: kind === 'equity' || x.short === 0 ? 'Tax on the gain' : `Tax on the gain, at the ${DEFAULT_SLAB}% slab`, value: tax ? (tax.tax ? less(tax.tax) : '₹0') : 'Depends on the fund' },
           ...(tax ? [{ label: 'You keep', value: <strong>{rupees(x.value - x.load - tax.tax)}</strong> }] : []),
         ]} />
         <p>{!sip ? (x.load ? 'It hasn’t been there for a year, so the whole amount pays the load.' : 'It has been there for over a year, so there’s no load.')

@@ -40,6 +40,7 @@ No address changes, and every query string in use today keeps working (`/analysi
 | `/learn` | Learn the Metrics | Metrics | Learn |
 | `/crash` | none (new look only) | Live through a crash | Learn |
 | `/first-order` | none (new look only) | Your first real order | Learn |
+| `/first-sip` | none (new look only) | Your first SIP, rehearsed | Learn |
 | `/invest` | Invest an Amount | An amount | Plan |
 | `/goals` | Goals & Mutual Funds | A goal | Plan |
 | `/profile` | Investment Profile | My profile | Plan |

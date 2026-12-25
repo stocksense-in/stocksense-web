@@ -4,7 +4,7 @@
   .fs-title { display: grid; gap: var(--nx-1); p { color: var(--nx-ink-2); overflow-wrap: anywhere; } }
   .fs .fs-title h2 { font-size: var(--nx-t-xl); }
   .fs-step > .nx-badge { width: fit-content; }
-  .fs-step > .nx-more + .nx-more { margin-top: var(--nx-2); }
+  .fs-step > .nx-more + .nx-more { margin-top: calc(-1 * var(--nx-4)); }
   .fs-ask { display: grid; gap: var(--nx-3); min-width: 0; + .fs-ask { padding-top: var(--nx-6); border-top: 1px solid var(--nx-line); } }
   .fs-name { overflow-wrap: anywhere; min-width: 0; }
 
@@ -36,7 +36,8 @@
 
   @media (max-width: 1023px) {
     .fs-bar { position: sticky; z-index: 30; bottom: calc(var(--nx-tabbar) + env(safe-area-inset-bottom)); margin: 0 calc(-1 * var(--nx-3)); padding: var(--nx-3); background: var(--nx-surface); }
-    .fs-step { .nx-more > summary { min-height: 44px; } .nx-text-link { display: inline-block; padding: 12px 0; margin: -12px 0; } }
+    .fs-step { .nx-more > summary { min-height: 44px; } }
+    .fs :is(p, .nx-state) .nx-text-link { display: inline-block; padding: 12px 0; margin: -12px 0; }
     .fs .nx-btn-sm { min-height: 44px; }
   }
   @media (max-width: 767px) {
