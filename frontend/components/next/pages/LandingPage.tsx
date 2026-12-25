@@ -137,7 +137,7 @@ function Ways() {
             { label: 'Home down payment today', value: rupees(DEPOSIT.target) },
             { label: `The same in ${DEPOSIT.years} years`, value: rupees(p.cost) },
             { label: 'To put aside each month', value: nearest(p.sip) },
-            { label: 'If returns are 2 points lower', value: nearest(p.sipIfLower) },
+            { label: 'To get there even in a bad stretch', value: nearest(p.sipIfBad) },
           ]} />
           <p className="nx-note">Worked example: prices rising {Math.round(INFLATION * 100)}% a year, shares returning {Math.round(RATES.equity * 100)}% and bonds {Math.round(RATES.debt * 100)}%.</p>
         </div>
