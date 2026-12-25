@@ -7,16 +7,14 @@ import { inCompanies } from './goals.ts';
 import { defaultProfile, MIN_POSITION, RULES, sizing, type Risk } from './profile.ts';
 import { byPart, countWords, fallWords, filedOn, moneyAnswer, oddsWords, oldNews, orderWords, partCounts, partOf, priceWords, shareWords, sizeGroups, themeHref, themeId } from './themes.ts';
 
-const at = (q: string) => themeId(new URLSearchParams(q));
 const ev = (kind: string, source: string) => ({ kind, source, date: '2026-05-01', quote: 'q', link: null });
 const pe = (median: number | null, counted = 20, without = 0) => ({ median, counted, without });
 
 test('an address names a theme, or shows the list', () => {
-  assert.equal(at('t=power-grid'), 'power-grid');
-  assert.equal(at('t=Railways'), 'railways');
-  assert.equal(at(''), null);
-  assert.equal(at('t=../../x'), null);
-  assert.equal(at(themeHref('water').split('?')[1]), 'water');
+  assert.equal(themeId('/themes/power-grid'), 'power-grid');
+  assert.equal(themeId('/themes'), null);
+  assert.equal(themeId('/themes/../../x'), null);
+  assert.equal(themeId(themeHref('water')), 'water');
 });
 
 test('smaller companies come first, in the screener’s sizes', () => {

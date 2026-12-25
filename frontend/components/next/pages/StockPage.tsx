@@ -1,18 +1,20 @@
 'use client';
-import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { Link } from '../ui/Link';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import type { Alert, Business, CompanyEvents, CompanyHeadline, Concall, Dividends, Financials, History, Holders, StockDetail } from '@/lib/api';
 import { ALERT_LABEL, api, fmtCrore, fmtNum, fmtPct, fmtRupees } from '@/lib/api';
 import { dividendMarks, dividendNote } from '@/lib/chartNotes';
 import { practiceHref, sharesFor } from '@/lib/checklist';
 import { compareHref } from '@/lib/compare';
-import { COMPANY_TABS, companyFromParams, companyHref, type CompanyTab } from '@/lib/company';
+import { COMPANY_TABS, companyFromAddress, companyHref, type CompanyTab } from '@/lib/company';
+import { pageHref } from '@/lib/nav';
 import { eachStock } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { themeHref } from '@/lib/themes';
 import { tipHref } from '@/lib/tipCheck';
 import { useWatchlist } from '@/lib/watchlist';
+import { useKnown } from '../known';
 import { openSearch } from '../shell/Search';
 import { PageHeader } from '../shell/Shell';
 import { Badge, LevelBadge, type BadgeTone } from '../ui/Badge';
@@ -45,14 +47,22 @@ export interface CompanyData { fin: Loaded<Financials>; holders: Loaded<Holders>
 const NOTHING: CompanyData = { fin: undefined, holders: undefined, divs: undefined, events: undefined, call: undefined, news: undefined };
 
 export function StockPage() {
-  const params = useSearchParams();
-  const { symbol, tab } = companyFromParams(params);
-  const setTab = useCallback((t: CompanyTab) => window.history.replaceState(null, '', companyHref(symbol, t)), [symbol]);
-  // Everything below belongs to one company: a new symbol starts afresh.
-  return <Company key={symbol} symbol={symbol} tab={tab} setTab={setTab} example={!params?.get('s')} />;
+  const { symbol, example } = companyFromAddress(usePathname(), null);
+  // The server doesn't know the tab, so this is what its HTML holds: the name, and room for what is on its way.
+  return example ? <Opened /> : <Suspense fallback={<LoadingPage symbol={symbol} />}><Opened /></Suspense>;
 }
 
+function Opened() {
+  const { symbol, tab, example } = companyFromAddress(usePathname(), useSearchParams());
+  const setTab = useCallback((t: CompanyTab) => window.history.replaceState(null, '', companyHref(symbol, t)), [symbol]);
+  // Everything below belongs to one company: a new symbol starts afresh.
+  return <Company key={symbol} symbol={symbol} tab={tab} setTab={setTab} example={example} />;
+}
+
+const crumbs = (name: string) => [{ label: 'Stocks', href: pageHref('screener') }, { label: name }];
+
 function Company({ symbol, tab, setTab, example }: { symbol: string; tab: CompanyTab; setTab: (t: CompanyTab) => void; example: boolean }) {
+  const known = useKnown();
   const each = eachStock(useProfile().profile);
   const [detail, setDetail] = useState<StockDetail | 'loading' | 'notfound' | 'offline'>('loading');
   const [data, setData] = useState(NOTHING);
@@ -102,7 +112,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
 
   if (detail === 'loading') return <LoadingPage symbol={symbol} />;
   if (detail === 'offline') {
-    return <><PageHeader title={symbol} /><Card><ErrorState title="Company data didn’t load" onRetry={retry}>The StockSense server isn’t answering. Your watchlist, goals and lessons still work.</ErrorState></Card></>;
+    return <><PageHeader title={known?.name ?? symbol} crumbs={crumbs(known?.name ?? symbol)} /><Card><ErrorState title="Company data didn’t load" onRetry={retry}>The StockSense server isn’t answering. Your watchlist, goals and lessons still work.</ErrorState></Card></>;
   }
   if (detail === 'notfound') {
     return (
@@ -130,7 +140,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
 
   return (
     <>
-      <PageHeader title={name} sub={[`${s.symbol} on NSE`, s.sector_label].filter(Boolean).join(', ')}
+      <PageHeader title={name} crumbs={crumbs(name)} sub={[`${s.symbol} on NSE`, s.sector_label].filter(Boolean).join(', ')}
         action={<div className="nx-row sp-actions"><WatchButton symbol={s.symbol} /><ButtonLink href={compareHref([s.symbol])} icon="swap">Compare</ButtonLink><ButtonLink href={practiceHref(s.symbol, each !== null ? sharesFor(each, s.price) : null)} variant="primary">Practise buying</ButtonLink></div>} />
       <div className="nx-stack sp">
         <InsolvencyBanner stock={s} />
@@ -187,15 +197,16 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
 }
 
 function LoadingPage({ symbol }: { symbol: string }) {
+  const known = useKnown();
   return (
     <>
-      <PageHeader title={symbol} sub="Loading…" />
-      <Loading what={symbol}>
+      <PageHeader title={known?.name ?? symbol} crumbs={crumbs(known?.name ?? symbol)} sub={known?.sub ?? 'Loading…'} />
+      <div className="nx-room"><Loading what={symbol}>
         <div className="sp-top">
           <Card><Skeleton w={180} h={42} /><div style={{ height: 24 }} /><Skeleton h={344} /></Card>
           <Card><Skeleton w="60%" h={20} /><div style={{ height: 20 }} /><Skeleton w={120} h={42} /><div style={{ height: 20 }} /><Skeleton h={150} /></Card>
         </div>
-      </Loading>
+      </Loading></div>
     </>
   );
 }

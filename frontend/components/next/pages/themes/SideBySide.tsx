@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { Link } from '../../ui/Link';
 import { useState } from 'react';
 import { fmtCrore, type ThemeCompany } from '@/lib/api';
 import { companyHref } from '@/lib/company';

@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { Link } from '../ui/Link';
 import { useEffect, useState } from 'react';
 import type { Alert, Economy, EconomySeries, Geopolitics, IndexQuote, NewsEvent, Overview, StockOut } from '@/lib/api';
 import { ALERT_LABEL, api, fmtCrore, fmtNum, timeAgo } from '@/lib/api';

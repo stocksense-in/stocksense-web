@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Page } from '@/lib/types';
 import type { StockOut } from '@/lib/api';
 import { api } from '@/lib/api';
-import type { CompanyTab } from '@/components/sections/AnalysisPage';
+import type { CompanyTab } from '@/lib/company';
 
 // Terminal-style commands. Company functions follow a symbol: "INFY FA".
 const PAGE_COMMANDS: { codes: string[]; page: Page; label: string }[] = [

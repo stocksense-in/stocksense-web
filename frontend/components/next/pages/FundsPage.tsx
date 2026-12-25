@@ -2,13 +2,16 @@
 // Mutual funds, in three steps: what the money is for, the funds of one kind, one fund. The address holds
 // the view (openView in lib/mf.ts), so links, back and forward work, and links to the classic page still open.
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useKept, useKeptRef } from '@/components/kept';
+import { fundFromPath, fundsAddress } from '@/lib/addresses';
 import { api } from '@/lib/api';
 import {
   categoryNote, EMPTY_VIEW, fmtDate, type FundCategories, type FundDetail, type FundList as Funds, type FundSummary, isList, kindOf, listQuery, MAX_Q, MAX_SIDES,
   openQuery, openView, type OpenView,
 } from '@/lib/mf';
+import { useKnown } from '../known';
 import { PageHeader } from '../shell/Shell';
 import { Button, ButtonLink, IconButton } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -24,7 +27,7 @@ import { KindView, Start } from './funds/Start';
 import './funds.css';
 
 const norm = (s: string) => s.trim().replace(/\s+/g, ' ').slice(0, MAX_Q);
-const at = (v: OpenView) => { const q = openQuery(v); return q ? `/funds?${q}` : '/funds'; };
+const at = (v: OpenView) => fundsAddress(openQuery(v));
 
 function share(title: string) {
   const url = window.location.href;
@@ -40,30 +43,40 @@ async function loadFund(code: number, signal: AbortSignal): Promise<FundDetail |
   return (await api.mfFunds({ q: String(code), limit: 1 }, signal)) ? 'unknown' : null;
 }
 
+/** A fund has an address of its own. The list it was opened from stays in the query, for the way back. */
 export function FundsPage() {
+  const code = fundFromPath(usePathname());
+  const known = useKnown();
+  if (!code) return <Funds />;
+  const opening = <><Back href="/funds" label="Funds" /><PageHeader title={<span className="fp-title">{known?.name ?? <Skeleton w={280} h={30} />}</span>} sub={known?.sub} /><FundSkeleton /></>;
+  return <Suspense fallback={opening}><Funds code={code} /></Suspense>;
+}
+
+function Funds({ code }: { code?: number }) {
   const router = useRouter();
   const params = useSearchParams();
-  const view = openView(params);
+  const view: OpenView = { ...openView(params), code };
+  const server = useKnown();
   const key = openQuery(view);
 
   const [attempt, setAttempt] = useState(0);
   const retry = () => setAttempt(a => a + 1);
 
-  const [cats, setCats] = useState<Loaded<FundCategories>>(undefined);
+  const [cats, setCats] = useKept<Loaded<FundCategories>>('cats', undefined);
   useEffect(() => {
     const ctl = new AbortController();
     api.mfCategories(ctl.signal).then(c => { if (!ctl.signal.aborted) setCats(old => c ?? old ?? null); });
     return () => ctl.abort();
-  }, [attempt]);
+  }, [attempt, setCats]);
 
   const lkey = isList(view) ? JSON.stringify({ ...listQuery(view), tracks: view.tracks }) : '';
-  const [result, setResult] = useState<{ key: string; data: Funds | null } | null>(null);
+  const [result, setResult] = useKept<{ key: string; data: Funds | null } | null>('list', null);
   useEffect(() => {
     if (!lkey) return;
     const ctl = new AbortController();
     api.mfFunds(JSON.parse(lkey), ctl.signal).then(data => { if (!ctl.signal.aborted) setResult({ key: lkey, data }); });
     return () => ctl.abort();
-  }, [lkey, attempt]);
+  }, [lkey, attempt, setResult]);
   const listing = !!lkey && result?.key !== lkey;
   // Old rows stay, dimmed, while the same list is sorted or paged.
   const rows = result && (!listing || (result.data && sameList(result.key, lkey))) ? result.data : undefined;
@@ -71,13 +84,13 @@ export function FundsPage() {
   // The open fund, or the one pinned on top of the list it is compared in. Kept, so going back finds the pinned one in place.
   const wanted = view.code ?? view.with;
   const wants = (view.compare ?? (wanted ? [wanted] : [])).join(',');
-  const [loaded, setLoaded] = useState<Record<number, Exclude<Got, undefined>>>({});
+  const [loaded, setLoaded] = useKept<Record<number, Exclude<Got, undefined>>>('funds', {});
   useEffect(() => {
     if (!wants) return;
     const ctl = new AbortController();
     for (const code of wants.split(',').map(Number)) loadFund(code, ctl.signal).then(data => { if (!ctl.signal.aborted) setLoaded(all => ({ ...all, [code]: data })); });
     return () => ctl.abort();
-  }, [wants, attempt]);
+  }, [wants, attempt, setLoaded]);
   const got = wanted ? loaded[wanted] : undefined;
   const fund = got && got !== 'unknown' ? got : null;
 
@@ -103,22 +116,22 @@ export function FundsPage() {
   }, [draft, key, search]);
 
   // Opening a fund starts at its top; going back returns to the row it was opened from.
-  const left = useRef<{ key: string; y: number; code?: number } | null>(null);
+  const leftRef = useKeptRef<{ key: string; y: number; code?: number } | null>('left', null);
   const countRef = useRef<HTMLParagraphElement>(null);
-  const shown = useRef(view.code);
+  const shownRef = useKeptRef('shown', view.code);
   useLayoutEffect(() => {
-    if (shown.current === view.code) return;
-    const from = shown.current;
-    shown.current = view.code;
+    if (shownRef.current === view.code) return;
+    const from = shownRef.current;
+    shownRef.current = view.code;
     if (view.code) {
       window.scrollTo(0, 0);
       document.getElementById('content')?.focus({ preventScroll: true });
-    } else if (left.current?.key === lkey) {
-      window.scrollTo(0, left.current.y);
+    } else if (leftRef.current?.key === lkey) {
+      window.scrollTo(0, leftRef.current.y);
       const links = [...document.querySelectorAll<HTMLElement>(`a[data-code="${from}"]`)];
       links.find(a => a.offsetParent)?.focus({ preventScroll: true });
     } else window.scrollTo(0, 0);
-  }, [view.code, lkey]);
+  }, [view.code, lkey, leftRef, shownRef]);
   const listed = useRef(lkey);
   useEffect(() => {
     if (listed.current === lkey) return;
@@ -129,7 +142,7 @@ export function FundsPage() {
   }, [lkey]);
 
   // Funds ticked in the lists, to see side by side. Kept while moving between lists; the pinned one is ticked already.
-  const [ticked, setTicked] = useState<number[]>([]);
+  const [ticked, setTicked] = useKept<number[]>('ticked', []);
   const chosen = view.with && !ticked.includes(view.with) ? [view.with, ...ticked].slice(0, MAX_SIDES) : ticked;
   const choose = (f: FundSummary) => setTicked(chosen.includes(f.code) ? chosen.filter(c => c !== f.code) : [...chosen, f.code]);
 
@@ -159,8 +172,8 @@ export function FundsPage() {
           </>
         ) : (
           <>
-            <PageHeader title={<span className="fp-title">{known?.name ?? (got === null ? 'Fund' : <Skeleton w={280} h={30} />)}</span>}
-              sub={known ? `${known.category}, direct plan, growth option` : undefined}
+            <PageHeader title={<span className="fp-title">{known?.name ?? server?.name ?? (got === null ? 'Fund' : <Skeleton w={280} h={30} />)}</span>}
+              sub={known ? `${known.category}, direct plan, growth option` : server?.sub}
               action={known ? <IconButton icon="share" label="Share this fund" onClick={() => share(known.name)} /> : undefined} />
             {fund ? <FundView key={fund.code} fund={fund} compareHref={at(compare)} />
               : got === null ? <Card><ErrorState title="We couldn’t load this fund" onRetry={() => { setLoaded({}); retry(); }}>Your saved data is safe. Check your connection and try again.</ErrorState></Card>
@@ -196,7 +209,7 @@ export function FundsPage() {
           <FundList view={view} result={rows} loading={listing} cats={cats}
             pinned={view.with ? fund : null} countRef={countRef} go={go} retry={() => { setResult(null); retry(); }} clear={() => { setDraft(''); go(EMPTY_VIEW, 'push'); }}
             chosen={chosen} onChoose={choose}
-            onOpen={() => { left.current = { key: lkey, y: window.scrollY }; }} />
+            onOpen={() => { leftRef.current = { key: lkey, y: window.scrollY }; }} />
         ) : view.kind ? <KindView kind={view.kind} cats={cats} retry={() => { setCats(undefined); retry(); }} />
           : <Start cats={cats} retry={() => { setCats(undefined); retry(); }} />}
         {list && ticked.length ? (
@@ -227,7 +240,7 @@ function Back({ href, label }: { href: string; label: string }) {
 function FundSkeleton() {
   const slow = useSlow(true);
   return (
-    <Loading what="the fund">
+    <div className="nx-room"><Loading what="the fund">
       <Skeleton w="60%" h={22} />
       <div className="fd-grid">
         <Card className="fd-chart"><Skeleton w={160} h={34} /><div className="fd-gap"><Skeleton h={300} /></div></Card>
@@ -235,6 +248,6 @@ function FundSkeleton() {
         <div className="fd-side"><Card><Skeleton w="60%" h={20} /><div className="fd-gap"><Skeleton h={120} /></div></Card></div>
       </div>
       {slow ? <p className="nx-note">Still loading…</p> : null}
-    </Loading>
+    </Loading></div>
   );
 }

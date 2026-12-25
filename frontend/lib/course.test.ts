@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import {
   AFTER, AFTER_LESSONS, cameFromLesson, chargesExplained, compound, courseOf, COURSES, emptyProgress, finished, fromLessonQuery, GROUPS, LESSONS, lessonById,
-  lessonFromParams, lessonQuery, nextLesson, numberOf, parseProgress, passed, percentDone, record, rupees, score, sipValue,
+  lessonFromParams, nextLesson, numberOf, parseProgress, passed, percentDone, record, rupees, score, sipValue,
   goOn, splitLead, START, tryOf, started, totalMinutes, TRY_LABEL, visit,
 } from './course.ts';
 import { LIMITS } from './checkup.ts';
@@ -135,8 +135,8 @@ test('every page a lesson sends people to has a button label', () => {
   for (const l of ALL) for (const t of [l.tryIt, tryOf(l)]) assert.ok(TRY_LABEL[t.page], `${l.id}: ${t.page}`);
 });
 
-test('a lesson has an address; an unknown one is the list', () => {
-  assert.equal(lessonFromParams(new URLSearchParams(lessonQuery('buying')))?.id, 'buying');
+test('a query names a lesson only when there is one', () => {
+  assert.equal(lessonFromParams(new URLSearchParams('?lesson=buying'))?.id, 'buying');
   assert.equal(lessonFromParams(new URLSearchParams('?lesson=ghost')), null);
   assert.equal(lessonFromParams(new URLSearchParams()), null);
   assert.equal(lessonFromParams(null), null);
@@ -144,7 +144,7 @@ test('a lesson has an address; an unknown one is the list', () => {
 
 test('only a page opened from a lesson offers the way back', () => {
   assert.equal(cameFromLesson(new URLSearchParams(fromLessonQuery('sips')))?.id, 'sips');
-  assert.equal(cameFromLesson(new URLSearchParams(lessonQuery('sips'))), null);
+  assert.equal(cameFromLesson(new URLSearchParams('?lesson=sips')), null);
   assert.equal(cameFromLesson(new URLSearchParams('?from=course&lesson=ghost')), null);
 });
 
@@ -181,7 +181,7 @@ test('the second course keeps its own progress, and the first is complete at its
 });
 
 test('the second course’s lessons have addresses, and “Try it” can open a tab', () => {
-  assert.equal(lessonFromParams(new URLSearchParams(lessonQuery('ipos')))?.id, 'ipos');
+  assert.equal(lessonFromParams(new URLSearchParams('?lesson=ipos'))?.id, 'ipos');
   const q = new URLSearchParams(fromLessonQuery('results', lessonById('results')!.tryIt.query));
   assert.equal(cameFromLesson(q)?.id, 'results');
   assert.equal(q.get('tab'), 'financials');
@@ -223,10 +223,10 @@ test('the regular and direct lesson’s sum is the one the fund page works out',
 });
 
 test('after a practice order: the lesson left open, then the next, and nothing once all are done', () => {
-  assert.deepEqual(goOn(emptyProgress()), { label: 'Start the course', query: '' });
+  assert.deepEqual(goOn(emptyProgress()), { label: 'Start the course', href: '/course' });
   const open = visit(emptyProgress(), 'buying');
-  assert.deepEqual(goOn(open), { label: 'Back to lesson 4', query: '?lesson=buying' });
-  assert.deepEqual(goOn(record(open, 'buying', 3)), { label: 'Next lesson', query: '?lesson=reading' });
+  assert.deepEqual(goOn(open), { label: 'Back to lesson 4', href: '/course/buying' });
+  assert.deepEqual(goOn(record(open, 'buying', 3)), { label: 'Next lesson', href: '/course/reading' });
   assert.equal(goOn({ ...open, done: LESSONS.map(l => l.id) }), null);
 });
 

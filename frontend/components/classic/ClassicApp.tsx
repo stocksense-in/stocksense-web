@@ -4,7 +4,7 @@ import { Page } from '@/lib/types';
 import { PAGE_TITLES, NAV_ITEMS, NAV_SECTIONS } from '@/lib/constants';
 import { DashboardPage } from '@/components/sections/DashboardPage';
 import { AnalysisPage } from '@/components/sections/AnalysisPage';
-import type { CompanyTab } from '@/components/sections/AnalysisPage';
+import { companyHref, type CompanyTab } from '@/lib/company';
 import { CommandBar } from '@/components/ui/CommandBar';
 import { MarketBadge } from '@/components/ui/MarketBadge';
 import { SidebarFooter } from '@/components/ui/SidebarFooter';
@@ -92,8 +92,7 @@ export default function ClassicApp({
   };
 
   // Command bar: open a company on a given tab, from any page. The address carries it.
-  const openCompany = (symbol: string, tab: CompanyTab) =>
-    navTo('analysis', `?s=${encodeURIComponent(symbol)}${tab === 'score' ? '' : `&tab=${tab}`}`);
+  const openCompany = (symbol: string, tab: CompanyTab) => { setActivePage('analysis'); setNavOpen(false); router.push(companyHref(symbol, tab)); };
 
   const enter = (page: Page) => {
     setInApp(true);

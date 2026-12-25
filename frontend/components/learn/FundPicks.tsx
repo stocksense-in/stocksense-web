@@ -2,6 +2,7 @@
 // Real funds under one of the planner's kinds of fund, picked by the rules in lib/funds.ts.
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { fundHref } from '@/lib/addresses';
 import { api, fmtRupees } from '@/lib/api';
 import { dropOut, FUND_QUERIES, nextInLine, pickFunds, rule, type Fund, type FundQuery, type Pick } from '@/lib/funds';
 
@@ -46,7 +47,7 @@ export function FundPicks({ kind }: { kind: string }) {
           {picks?.map(({ fund: f, reason }, i) => (
             <div key={f.code} style={{ background: 'var(--s2)', borderRadius: 5, padding: '7px 10px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', fontSize: 11 }}>
-                <Link href={`/funds?code=${f.code}`} title="Open this fund: NAV chart and every figure explained" style={{ color: 'var(--cream)', fontWeight: 700, textDecoration: 'none' }}>{f.name}</Link>
+                <Link href={fundHref(f)} title="Open this fund: NAV chart and every figure explained" style={{ color: 'var(--cream)', fontWeight: 700, textDecoration: 'none' }}>{f.name}</Link>
                 <span style={{ fontFamily: 'var(--f-mono)', color: 'var(--cream-dim)', fontSize: 10 }}>
                   1y {pct(f.return_1y)} · 3y {pct(f.return_3y)} · 5y {pct(f.return_5y)}
                 </span>

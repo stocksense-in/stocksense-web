@@ -3,6 +3,8 @@
 // three-question quiz and one thing to try on the site. The lessons and the progress rules are in
 // lib/course.ts; progress is saved in this browser by lib/courseStore.ts.
 import React, { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { lessonFromPath } from '@/lib/addresses';
 import type { Page } from '@/lib/types';
 import {
   chargesExplained, finished, LESSONS, lessonById, nextLesson, PASS, passed, percentDone, score, type Lesson, type Progress,
@@ -16,7 +18,9 @@ const para: React.CSSProperties = { fontSize: 12.5, color: 'var(--cream-dim)', l
 
 export function CoursePage({ onNav }: { onNav: (p: Page) => void }) {
   const { progress, open, result, reset } = useCourse();
-  const [openId, setOpenId] = useState<string | null>(null);
+  // A lesson's own address opens it. This page shows the first course only.
+  const named = lessonFromPath(usePathname());
+  const [openId, setOpenId] = useState<string | null>(LESSONS.some(l => l.id === named) ? named : null);
   const root = useRef<HTMLDivElement>(null);
   const lesson = openId ? lessonById(openId) ?? null : null;
 

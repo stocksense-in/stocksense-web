@@ -7,6 +7,8 @@ import { amountGiven, type Profile } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { sizeOf } from '@/lib/screens';
 import { byPart, countWords, filedOn, GROUP_WORDS, PART_WORDS, partCounts, priceWords, sizeGroups, themeHref } from '@/lib/themes';
+import { companyHref } from '@/lib/company';
+import { useKnown } from '../../known';
 import { PageHeader } from '../../shell/Shell';
 import { ButtonLink } from '../../ui/Button';
 import { BarList } from '../../ui/BarList';
@@ -16,6 +18,7 @@ import { EmptyState, ErrorState, SkeletonRows } from '../../ui/State';
 import { Stat, StatGrid } from '../../ui/Stat';
 import { Segmented } from '../../ui/Tabs';
 import { InfoTip } from '../../ui/Tooltip';
+import { Link } from '../../ui/Link';
 import { LessonLink } from '../course/LessonLink';
 import { useSlow } from '../screener/data';
 import { Companies } from './Companies';
@@ -27,11 +30,31 @@ type View = 'filings' | 'side';
 /** Their own answers when they gave them; otherwise five years and the middle answer, with no amount. */
 const start = (p: Profile | null): Asked => ({ amount: p && amountGiven(p) ? p.capital : null, horizon: p?.horizon ?? '5y', risk: p?.risk ?? 'moderate' });
 
+function About({ t }: { t: Pick<ThemeDetail, 'what' | 'why' | 'wrong'> }) {
+  return (
+    <>
+      <Card aria-label="About this theme">
+        <div className="nx-cols th-about">
+          <div><h2 className="th-h">What it is</h2><p className="th-text">{t.what}</p></div>
+          <div><h2 className="th-h">Why money goes there</h2><p className="th-text">{t.why}</p></div>
+        </div>
+      </Card>
+
+      <Card tone="alert" aria-labelledby="th-wrong">
+        <h2 id="th-wrong" className="th-h">What usually goes wrong here</h2>
+        <dl className="th-wrong">{t.wrong.map(w => <div key={w.title}><dt>{w.title}</dt><dd>{w.text}</dd></div>)}</dl>
+      </Card>
+    </>
+  );
+}
+
 /** One theme: what it is, what goes wrong in it, what it costs and how much of it these companies really are; then their own
  *  money, and the companies by their filings or side by side. */
 export function ThemeView({ id }: { id: string }) {
   const [data, setData] = useState<ThemeDetail | 'missing' | null | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
+  const retry = () => { setData(undefined); setAttempt(a => a + 1); };
+  const known = useKnown();
   const slow = useSlow(data === undefined);
   const { profile } = useProfile();
   const [typed, setTyped] = useState<Asked | null>(null);
@@ -46,13 +69,31 @@ export function ThemeView({ id }: { id: string }) {
     return () => ctl.abort();
   }, [id, attempt]);
 
+  if (!data && known?.theme) {
+    return (
+      <>
+        <PageHeader title={known.name} sub={known.sub} crumbs={[{ label: 'Themes', href: themeHref() }, { label: known.name }]} />
+        <div className="nx-stack th">
+          <About t={known.theme} />
+          {data === null ? <Card><ErrorState title="Today’s figures for this theme didn’t load" onRetry={retry}>Check your connection and try again.</ErrorState></Card>
+            : <Card><SkeletonRows rows={4} what="today’s figures" /></Card>}
+          {known.theme.companies.length ? (
+            <Card aria-labelledby="th-names">
+              <SectionHeader id="th-names" title="Companies whose own filings show work in it" sub="In alphabetical order. Being here says nothing about whether a share is worth buying." />
+              <ul className="nx-list">{known.theme.companies.map(c => <li key={c.symbol} className="nx-item"><Link href={companyHref(c.symbol)}>{c.name ?? c.symbol}</Link></li>)}</ul>
+            </Card>
+          ) : null}
+        </div>
+      </>
+    );
+  }
   if (data === undefined || data === null || data === 'missing') {
     return (
       <>
         <PageHeader title={data === 'missing' ? 'No such theme' : 'Theme'} crumbs={[{ label: 'Themes', href: themeHref() }]} />
         <Card>
           {data === undefined ? <><SkeletonRows rows={8} what="this theme" />{slow ? <p className="nx-note" role="status">Still loading…</p> : null}</>
-            : data === null ? <ErrorState title="We couldn’t load this theme" onRetry={() => { setData(undefined); setAttempt(a => a + 1); }}>Your saved data is safe. Check your connection and try again.</ErrorState>
+            : data === null ? <ErrorState title="We couldn’t load this theme" onRetry={retry}>Your saved data is safe. Check your connection and try again.</ErrorState>
             : <EmptyState icon="funnel" title="We don’t have that theme" actions={<ButtonLink size="sm" href={themeHref()}>See all themes</ButtonLink>}>It may have been renamed or left out because too few companies could be proved.</EmptyState>}
         </Card>
       </>
@@ -69,17 +110,7 @@ export function ThemeView({ id }: { id: string }) {
     <>
       <PageHeader title={data.name} sub={data.line} crumbs={[{ label: 'Themes', href: themeHref() }, { label: data.name }]} />
       <div className="nx-stack th">
-        <Card aria-label="About this theme">
-          <div className="nx-cols th-about">
-            <div><h2 className="th-h">What it is</h2><p className="th-text">{data.what}</p></div>
-            <div><h2 className="th-h">Why money goes there</h2><p className="th-text">{data.why}</p></div>
-          </div>
-        </Card>
-
-        <Card tone="alert" aria-labelledby="th-wrong">
-          <h2 id="th-wrong" className="th-h">What usually goes wrong here</h2>
-          <dl className="th-wrong">{data.wrong.map(w => <div key={w.title}><dt>{w.title}</dt><dd>{w.text}</dd></div>)}</dl>
-        </Card>
+        <About t={data} />
 
         <Card aria-labelledby="th-price">
           <SectionHeader id="th-price" title={price ? price.head : 'Too few profits to compare prices'}

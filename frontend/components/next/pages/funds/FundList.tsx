@@ -1,7 +1,8 @@
 'use client';
 // The funds of one kind, or a search: rows on phones and tablets, a table with sortable headers on desktop.
-import Link from 'next/link';
+import { Link } from '../../ui/Link';
 import type { ReactNode, RefObject } from 'react';
+import { fundsAddress } from '@/lib/addresses';
 import {
   fmtAge, type FundCategories, type FundList as Funds, type FundSummary, isTracker, MAX_SIDES, medianOf, openQuery, type OpenView, orderOf, PAGE_SIZE, pages, pct,
   type Sort, sortBy,
@@ -42,7 +43,7 @@ export function FundList({ view, result, loading, cats, pinned, countRef, go, re
   const total = result?.total ?? 0, last = pages(total);
   const funds = result?.funds.filter(f => f.code !== view.with) ?? [];
   const from = (view.page - 1) * PAGE_SIZE;
-  const link = (f: FundSummary) => `/funds?${openQuery({ ...view, code: f.code })}`;
+  const link = (f: FundSummary) => fundsAddress(openQuery({ ...view, code: f.code }), f.name);
 
   const category = cats?.categories.find(c => c.category === view.category);
   // Trackers of one index are compared with each other; they fit on one page, so the middle comes from it.
