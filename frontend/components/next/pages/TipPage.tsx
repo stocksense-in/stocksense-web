@@ -1,12 +1,14 @@
 'use client';
 // Check a tip: what the message says about itself, what the figures say about the share, and what stays unanswered.
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { todayIST } from '@/lib/calendar';
 import { shortName } from '@/lib/compare';
 import { watchLine } from '@/lib/extraWatch';
+import { findShares } from '@/lib/findShare';
 import { caseWords, warns } from '@/lib/insolvency';
-import { ending, facts, NO_TIP, signs, target, tipHref, tipSymbol, type Tip } from '@/lib/tipCheck';
+import { ending, facts, fromMessage, NO_TIP, promised, promiseTarget, signs, target, tipHref, tipSymbol, type Tip } from '@/lib/tipCheck';
+import { plain, readMessage, targetFor } from '@/lib/tipMessage';
 import { PageHeader } from '../shell/Shell';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -15,8 +17,10 @@ import { ErrorState, SkeletonRows } from '../ui/State';
 import { toast } from '../ui/Toast';
 import { WatchBanner } from './stock/ExtraWatch';
 import { InsolvencyBanner } from './stock/Insolvency';
-import { Facts, Message, NotOnNse, TargetCard, TheEnd } from './tip/Answers';
+import { Facts, Message, NotOnNse, Report, TargetCard, TheEnd } from './tip/Answers';
+import { Paste, WhichShare } from './tip/Paste';
 import { TipForm } from './tip/TipForm';
+import { useShareNames } from './tip/useShareNames';
 import { useTip } from './tip/useTip';
 import './checkup.css'; // the search box's list
 import './tip.css';
@@ -24,9 +28,34 @@ import './tip.css';
 export function TipPage() {
   const symbol = tipSymbol(useSearchParams());
   const { got, retry } = useTip(symbol);
-  const [tip, setTip] = useState<Tip>(NO_TIP);
+  // The pasted text is held here and handed only to the rules in lib/. Nothing that talks to the network may take it: see lib/tipPrivacy.test.ts.
+  const [message, setMessage] = useState('');
+  const { names, load: loadNames } = useShareNames();
+  const text = useDeferredValue(message); // a very long one takes a moment to read, and typing shouldn't wait for it
+  const read = useMemo(() => {
+    if (!text.trim()) return null;
+    const p = plain(text), shares = typeof names === 'object' ? findShares(p, names) : null;
+    return { shares, reading: readMessage(p, !!shares && shares.sure.length + shares.ask.length > 0) };
+  }, [text, names]);
+  // The message fills in the answers, and the person's own changes go on top of them.
+  const [edits, setEdits] = useState<Partial<Tip>>({});
+  const tip = useMemo(() => {
+    if (!read) return { ...NO_TIP, ...edits };
+    const named = [...(read.shares?.sure ?? []).map(s => ({ from: s.from, symbols: [s.share.symbol] })), ...(read.shares?.ask ?? []).map(a => ({ from: a.from, symbols: a.choices.map(c => c.symbol) }))];
+    const me = named.find(n => symbol && n.symbols.includes(symbol)), others = named.filter(n => n !== me).map(n => n.from);
+    return { ...fromMessage(read.reading, me || !named.length ? targetFor(read.reading, me?.from ?? -1, others) : null), ...edits };
+  }, [read, edits, symbol]);
+  const setTip = (change: (t: Tip) => Tip) => {
+    const next = change(tip);
+    setEdits(e => ({ ...e, ...Object.fromEntries((Object.keys(next) as (keyof Tip)[]).filter(k => next[k] !== tip[k]).map(k => [k, next[k]])) }));
+  };
+  const paste = (text: string) => { setMessage(text); setEdits(e => (e.source ? { source: e.source } : {})); };
   // A target belongs to one share, so it goes when the share changes, but not when the first one is chosen after it.
-  const pick = (s: string | null) => { setTip(t => ({ ...t, target: symbol ? null : t.target, unlisted: false })); window.history.pushState(null, '', tipHref(s ?? undefined)); };
+  const pick = (s: string | null) => {
+    if (s && s === symbol) return;
+    setEdits(e => { const kept = { ...e }; delete kept.unlisted; if (symbol) delete kept.target; return kept; });
+    window.history.pushState(null, '', tipHref(s ?? undefined));
+  };
   const share = () => {
     const manual = () => toast('Copy the address bar to share this page');
     if (!navigator.clipboard) return manual();
@@ -41,17 +70,23 @@ export function TipPage() {
     fin: found.company.failed.includes('results') ? undefined : found.company.fin, events: found.company.failed.includes('filings') ? undefined : found.company.events,
   }) : [];
   const goal = stock && tip.claims.includes('target') ? target(stock.price, tip.target, tip.period, found?.trading?.alike) : null;
-  const unlisted = (!symbol && tip.unlisted) || got === 'unknown';
+  const undated = !!read && !read.reading.period && !edits.period;
+  const promise = stock ? promiseTarget(stock.price, tip, found?.trading?.alike, goal) : null, kept = promised(tip);
+  const elsewhere = !!read?.shares && !read.shares.sure.length && !read.shares.ask.length && read.shares.sme.length + read.shares.missing.length > 0;
+  const unlisted = (!symbol && (tip.unlisted || elsewhere)) || got === 'unknown';
   const partly = !!found && (found.company.failed.length > 0 || found.trading === undefined);
-  const begun = said.length > 0 || unlisted || !!found;
+  const begun = said.length > 0 || unlisted || !!found || !!read;
 
   return (
     <>
       <PageHeader title="Check a tip" sub="Someone told you to buy a share. See what the message and the figures say before you act on it." action={found ? <Button icon="share" onClick={share}>Share</Button> : undefined} />
       <div className="nx-stack tp">
-        <TipForm key={symbol ?? 'none'} symbol={symbol} got={got} tip={tip} onTip={setTip} onPick={pick} />
+        <Paste message={message} onMessage={paste} onNeed={loadNames} />
+        {read ? <WhichShare shares={read.shares} names={names} chosen={symbol} onPick={pick} onRetry={loadNames} /> : null}
+        {read ? <Message tip={tip} list={said} read={read.reading} /> : null}
+        <TipForm key={symbol ?? 'none'} read={!!read} symbol={symbol} got={got} tip={tip} onTip={setTip} onPick={pick} />
         <p className="nx-sr" role="status">{found && stock ? `${stock.name ?? symbol}: ${list.filter(f => f.tone === 'look').length} of ${list.length} answers need a closer look.` : ''}</p>
-        <Message tip={tip} list={said} />
+        {read ? null : <Message tip={tip} list={said} read={null} />}
         {unlisted ? <NotOnNse symbol={symbol ?? undefined} /> : null}
         {symbol && got === 'loading' ? <Card><SkeletonRows rows={6} what="its figures" /></Card> : null}
         {got === 'failed' || partly ? <Card><ErrorState title={partly ? 'Some figures didn’t load' : 'The share’s figures didn’t load'} onRetry={retry}>The StockSense server isn’t answering{partly ? ' for everything here' : ''}. What this page says about the message doesn’t need it.</ErrorState></Card> : null}
@@ -60,12 +95,15 @@ export function TipPage() {
             <InsolvencyBanner stock={stock} />
             <WatchBanner stock={stock} />
             <Facts name={shortName(stock.name, stock.symbol)} symbol={stock.symbol} list={list} asOf={found.trading?.as_of ?? null} />
-            {goal ? <TargetCard t={goal} period={tip.period} tooNew={!!found.trading && !found.trading.alike} /> : null}
+            {goal ? <TargetCard t={goal} period={tip.period} tooNew={!!found.trading && !found.trading.alike} longer={tip.longer} undated={undated} /> : null}
+            {promise && kept ? <TargetCard kind="promise" t={promise} period={kept.period} words={kept.words} tooNew={!!found.trading && !found.trading.alike} longer={tip.longer && !kept.words} undated={undated && !kept.words} /> : null}
           </>
         ) : null}
         {begun ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : [], stock ? watchLine(stock.watch) : undefined)} symbol={found && stock ? stock.symbol : null} /> : null}
+        {begun ? <Report list={said} always={!!read} /> : null}
         <Card>
           <Disclosure summary="How this works, and what it can’t know">
+            <p>A pasted message is read by a list of rules in your browser. No language model is used. Our server sends one list of company names, the same for everybody, and never gets the message. Closing or reloading the page forgets it.</p>
             <p>We can’t see who sent a tip, what they own, or whether anyone is pushing a price. No figure here proves that a tip is honest or that it isn’t. “Look closer” means a figure is unusual or weak, not that something is wrong.</p>
             <p>A typical day’s trading is the middle one of the last 60 trading days, in rupees, with days without a trade counted as nothing. Selling a tenth of a day’s trading is our rule of thumb for not moving the price yourself. We call under ₹1 crore a day little traded.</p>
             <p>Price moves are adjusted for splits, bonuses, rights and demergers, and leave out dividends. The market is the NIFTY 500.</p>
