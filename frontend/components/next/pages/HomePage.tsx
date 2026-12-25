@@ -19,6 +19,7 @@ import { usePaperPortfolio } from '@/lib/paperStore';
 import { useProfile } from '@/lib/profileStore';
 import { daySentence, endsOf, largestDeals, newestAlerts, scoreVerdict } from '@/lib/today';
 import { useWatchlist } from '@/lib/watchlist';
+import { whileSeen } from '@/lib/whileSeen';
 import { openSearch } from '../shell/Search';
 import { PageHeader } from '../shell/Shell';
 import { Badge, LevelBadge } from '../ui/Badge';
@@ -54,8 +55,8 @@ function usePolled<T>(load: () => Promise<T | null>, every?: number): [Loaded<T>
     let alive = true;
     const tick = () => load().then(r => { if (alive) setData(old => r ?? old ?? null); });
     tick();
-    const t = every ? setInterval(tick, every) : undefined;
-    return () => { alive = false; clearInterval(t); };
+    const stop = every ? whileSeen(tick, every) : undefined;
+    return () => { alive = false; stop?.(); };
   }, [load, every, attempt]);
   return [data, () => { setData(undefined); setAttempt(a => a + 1); }];
 }

@@ -4,7 +4,7 @@
 // Pure, tested in lib/ahead.test.ts.
 //
 // Only what the page asks for as it opens, whatever is saved in the browser, and spelled exactly as lib/api.ts spells it: an answer
-// nobody collects is wasted. scripts/page-speed.mjs --check fails on a page that asks for something twice.
+// nobody collects is wasted. scripts/page-speed.mjs says so, and fails, when a page asks for one it already had.
 
 /** Page addresses, and what each asks for. $1 is the part of the address in brackets. */
 const PAGES: [address: string, asks: string[]][] = [
