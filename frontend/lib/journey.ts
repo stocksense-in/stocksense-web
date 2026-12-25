@@ -1,5 +1,5 @@
-// The beginner's path through StockSense, worked out from what this browser has saved: learn,
-// set goals, describe yourself as an investor, practise, then shortlist real stocks.
+// The beginner's path through StockSense, worked out from what this browser has saved: learn, make a plan,
+// practise, rehearse a real order, then shortlist real stocks. The classic look keeps the path it had.
 // Pure, tested in lib/journey.test.ts.
 import type { Page } from './types';
 
@@ -12,6 +12,8 @@ export interface JourneyFacts {
   watched: number;
   /** Rehearsals of a real order taken to the end (/first-order). Left out by the classic look, which has no such step. */
   rehearsals?: number;
+  /** The lesson to go on with, so that the step opens it and not the list. */
+  lesson?: { n: number; title: string; minutes: number; query: string };
 }
 
 export interface Step {
@@ -19,6 +21,8 @@ export interface Step {
   title: string;
   why: string;
   page: Page;
+  /** Goes after the page's address. */
+  query?: string;
   action: string;
   done: boolean;
   progress: string;
@@ -28,21 +32,23 @@ export function steps(f: JourneyFacts): Step[] {
   const classic = f.rehearsals === undefined; // its pages keep their own names
   return [
     {
-      id: 'learn', title: 'Learn the basics', page: 'course', action: f.lessonsDone ? 'Continue the course' : 'Start the course',
-      why: 'Nine short lessons: how buying a share works, what it costs, and the habits that keep mistakes small.',
+      id: 'learn', title: 'Learn the basics', page: 'course', query: f.lesson?.query,
+      action: f.lesson ? `${f.lesson.n === 1 ? 'Start' : 'Go on with'} lesson ${f.lesson.n}` : f.lessonsDone ? 'Continue the course' : 'Start the course',
+      why: f.lesson ? `Next: ${f.lesson.title}, ${f.lesson.minutes} minutes.` : 'Nine short lessons: how buying a share works, what it costs, and the habits that keep mistakes small.',
       done: f.lessonsTotal > 0 && f.lessonsDone >= f.lessonsTotal, progress: `${f.lessonsDone} of ${f.lessonsTotal} lessons`,
     },
+    // An amount asks for the time, the risk and the money itself, so the new look has no separate step for the profile.
     {
-      id: 'goals', title: 'Set your goals', page: 'goals', action: 'Plan a goal',
-      why: 'What you are investing for decides how much goes into shares and how much a month you need.',
-      done: f.goals > 0, progress: f.goals ? `${f.goals} goal${f.goals === 1 ? '' : 's'}` : 'none yet',
+      id: 'goals', ...(classic
+        ? { title: 'Set your goals', page: 'goals' as const, action: 'Plan a goal', why: 'What you are investing for decides how much goes into shares and how much a month you need.' }
+        : { title: 'Make a plan for your money', page: 'invest' as const, action: 'Make a plan', why: 'Five questions. When you need the money decides how much goes into shares and how much into steadier funds.' }),
+      done: f.goals > 0, progress: f.goals ? `${f.goals} goal${f.goals === 1 ? '' : 's'}` : classic ? 'none yet' : 'no plan yet',
     },
-    {
-      id: 'profile', title: 'Describe yourself as an investor', page: 'profile', action: 'Set your profile',
-      why: classic ? 'Your amount, horizon and risk set which stocks pass the checks and how much goes into each.'
-        : 'How much you have, how long you can leave it and how you’d take a fall decide which companies we show and how much goes into each.',
+    ...(classic ? [{
+      id: 'profile' as const, title: 'Describe yourself as an investor', page: 'profile' as const, action: 'Set your profile',
+      why: 'Your amount, horizon and risk set which stocks pass the checks and how much goes into each.',
       done: f.profile, progress: f.profile ? 'saved' : 'not set',
-    },
+    }] : []),
     {
       id: 'practise', title: 'Practise with virtual money', page: 'paper', action: classic ? 'Make a paper trade' : 'Practise buying a share',
       why: 'Buy and sell at real prices with real charges before any real rupee is at stake.',

@@ -34,8 +34,21 @@ test('a course with no lessons is never counted as finished', () => {
 test('the rehearsal of a real order comes after practice, and only where it is counted', () => {
   assert.ok(!steps(blank).some(x => x.id === 'order')); // the classic look, which has no such page
   const s = steps({ ...blank, rehearsals: 0 });
-  assert.deepEqual(s.map(x => x.id), ['learn', 'goals', 'profile', 'practise', 'order', 'shortlist']);
-  assert.equal(s[4].done, false);
-  assert.deepEqual([steps(blank)[3].action, s[3].action], ['Make a paper trade', 'Practise buying a share']); // each look's own name
-  assert.deepEqual([steps({ ...blank, rehearsals: 2 })[4].done, steps({ ...blank, rehearsals: 2 })[4].progress], [true, '2 rehearsed']);
+  assert.deepEqual(s.map(x => x.id), ['learn', 'goals', 'practise', 'order', 'shortlist']);
+  assert.equal(s[3].done, false);
+  assert.deepEqual([steps(blank)[3].action, s[2].action], ['Make a paper trade', 'Practise buying a share']); // each look's own name
+  assert.deepEqual([steps({ ...blank, rehearsals: 2 })[3].done, steps({ ...blank, rehearsals: 2 })[3].progress], [true, '2 rehearsed']);
+});
+
+test('the new look plans on one page and asks for no profile by itself; the classic look keeps both steps', () => {
+  const s = steps({ ...blank, rehearsals: 0 });
+  assert.deepEqual([s[1].page, s[1].action], ['invest', 'Make a plan']);
+  assert.deepEqual(steps(blank).slice(1, 3).map(x => x.page), ['goals', 'profile']);
+});
+
+test('the first step opens the lesson to go on with', () => {
+  const lesson = { n: 3, title: 'Opening an account', minutes: 4, query: '?lesson=demat' };
+  const [s] = steps({ ...blank, lessonsDone: 2, rehearsals: 0, lesson });
+  assert.deepEqual([s.action, s.query, s.why], ['Go on with lesson 3', '?lesson=demat', 'Next: Opening an account, 4 minutes.']);
+  assert.equal(steps({ ...blank, rehearsals: 0, lesson: { ...lesson, n: 1 } })[0].action, 'Start lesson 1');
 });
