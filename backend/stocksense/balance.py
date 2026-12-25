@@ -19,7 +19,8 @@ equity here: other people's money is what they work with.
 A sheet is `sound` when nothing in the same filing speaks against it. The rules were fixed before any figure was set
 beside Yahoo's (docs/decisions.md 62). Each one asks whether the slip would matter: MATERIAL of the equity.
 
-The one change made after the comparison is the lines that name a loan: the rule had missed them.
+Changed after the comparison: the lines that name a loan, which the rule had missed; equity of HARDLY_ANY counts as used up;
+and LEASE_YEARS, from 3 to where the filed leases themselves put it.
 
   • it adds up     equity + liabilities = assets, and the debt isn't more than all liabilities
   • the interest   isn't more than debt of that size, then or half a year before, could cost
@@ -171,7 +172,8 @@ def _read_row(lake, r) -> dict | None:
 def with_bank_equity(results: pd.DataFrame, lake) -> pd.DataFrame:
     """The results with each bank's equity, for its return on equity: capital + reserves on its half-year sheet. The bank's format
     has no line called equity, so the lake leaves it blank. Used only if its capital is the paid-up capital of the results,
-    which also shows that the sheet is in the same unit."""
+    which also shows that the sheet is in the same unit. ICICI Bank's holds its staff's share options too: up to five times
+    as much is let through (a slip of unit is a hundred) if the rest is next to nothing beside the equity."""
     ends = pd.to_datetime(results["period_end"])
     rows = results[(results["kind"] == "bank") & (results["source"] == "nse_integrated") & results["equity"].isna() & ends.dt.month.isin((3, 9))]
     found = {}
@@ -186,7 +188,10 @@ def with_bank_equity(results: pd.DataFrame, lake) -> pd.DataFrame:
         at = {el.tag.split("}")[-1]: float(el.text) / RUPEES_PER_CRORE for el in root
               if el.get("contextRef") in sheet and _NUMBER.match((el.text or "").strip())}
         capital, reserves = at.get("Capital"), at.get("ReservesAndSurplus")
-        if capital and reserves is not None and r.paid_up_capital and abs(capital / r.paid_up_capital - 1) <= ADDS_UP:
+        if not capital or reserves is None or not r.paid_up_capital:
+            continue
+        more = capital / r.paid_up_capital
+        if abs(more - 1) <= ADDS_UP or (1 < more <= 5 and capital - r.paid_up_capital <= ADDS_UP * (capital + reserves)):
             found[r.Index] = capital + reserves
     return results.assign(equity=results["equity"].fillna(pd.Series(found, dtype="float64")))
 

@@ -95,3 +95,5 @@ def test_a_banks_equity_is_its_capital_and_reserves(tmp_path):
     assert balance.with_bank_equity(df, lake)["equity"].tolist() == [1000.0, 50.0]
     other = balance.with_bank_equity(df.assign(paid_up_capital=[1.0, 10.0]), lake)["equity"]
     assert pd.isna(other[0])  # another unit, or another bank's sheet
+    assert pd.isna(balance.with_bank_equity(df.assign(paid_up_capital=[80.0, 10.0]), lake)["equity"][0])  # ₹20 crore of 1,000 is too much to pass over
+    assert balance.with_bank_equity(df.assign(paid_up_capital=[92.0, 10.0]), lake)["equity"][0] == 1000.0  # staff options in the capital (ICICI Bank)
