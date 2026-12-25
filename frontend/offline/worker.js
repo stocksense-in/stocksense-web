@@ -52,6 +52,8 @@ const keepData = () => Promise.all(CONFIG.data.map(async url => {
 })).catch(() => {});
 
 self.addEventListener('install', event => event.waitUntil((async () => {
+  // Newer Chromes can look in the cache for a file without waking this worker, which saves a cheap phone some time.
+  await event.addRoutes?.({ condition: { urlPattern: { pathname: '/_next/static/*' } }, source: { cacheName: CACHE } }).catch(() => {});
   await caches.open(CACHE);
   // One page at a time: the first brings the files that all of them share, and a slow line isn't filled by us.
   for (const path of [...CONFIG.keep, CONFIG.fallback]) await keepPage(path);

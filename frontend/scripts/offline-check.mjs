@@ -19,15 +19,17 @@ const line = { rtt: 0, kbps: 0, freeAt: 0 };
 const share = async bytes => {
   if (!line.kbps) return;
   line.freeAt = Math.max(Date.now(), line.freeAt) + bytes * 8 / line.kbps;
-  await sleep(line.freeAt - Date.now());
+  await sleep(Math.max(0, line.freeAt - Date.now()));
 };
 
-/** A server that passes everything on to `to`, until told to go quiet (`hang`) or to close. */
+/** A server that passes everything on to `to`, until told to go quiet (`hang`), to hang up at once (`cut`) or to
+ *  close, which Windows takes two seconds to notice. */
 function door(port, to) {
-  const d = { to, hang: false, asked: [] };
+  const d = { to, hang: false, cut: false, asked: [] };
   const server = http.createServer(async (req, res) => {
     d.asked.push(req.url);
     if (d.hang) return;
+    if (d.cut) { req.socket.destroy(); return; }
     await sleep(line.rtt);
     const on = new URL(d.to);
     const up = http.request({ host: on.hostname, port: on.port, path: req.url, method: req.method, headers: { ...req.headers, host: on.host } }, async back => {
@@ -39,6 +41,7 @@ function door(port, to) {
     req.pipe(up);
   });
   d.open = () => new Promise(r => server.listen(port, '127.0.0.1', r));
+  d.drop = () => server.closeAllConnections();
   d.shut = () => new Promise(r => { server.close(r); server.closeAllConnections(); });
   return d;
 }
@@ -85,11 +88,11 @@ async function speed() {
     await visit(tab, 'about:blank');
     site.hang = true;
     await visit(tab, LESSON); row.hanging = keeps ? await readable(tab) : null;
-    site.hang = false; await site.shut();
+    site.hang = false; site.cut = true; site.drop();
     await visit(tab, 'about:blank');
     await visit(tab, LESSON); row.offline = keeps ? await readable(tab) : null;
-    Object.assign(line, { rtt: 0, kbps: 0 });
-    await site.open(); await tab.close();
+    Object.assign(line, { rtt: 0, kbps: 0 }); site.cut = false;
+    await tab.close();
     rows.push(row);
   }
   console.log('Milliseconds until a lesson can be read; slow 4G (560 ms, 1.4 Mbit/s), processor 6 times slower. `asked` is requests on the first visit.');
