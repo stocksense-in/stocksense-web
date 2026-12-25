@@ -165,7 +165,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
         </div>
         {available.business && business === undefined ? <Card><SkeletonRows rows={5} what="what the company does" /></Card>
           : available.business && business === null ? <Card><ErrorState title="What the company does didn’t load" onRetry={retry} /></Card>
-          : available.business === undefined ? null : <BusinessCard b={business ?? null} name={name} />}
+          : available.business === undefined ? null : <BusinessCard b={business ?? null} />}
         {alerts.length ? <Recent alerts={alerts} /> : null}
         <CompanyDates symbol={symbol} />
         <p className="nx-note">Did someone tell you to buy it? <Link href={tipHref(symbol)} className="nx-text-link">Check the tip</Link> first.</p>

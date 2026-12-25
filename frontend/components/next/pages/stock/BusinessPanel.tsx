@@ -5,7 +5,7 @@ import { BarList } from '../../ui/BarList';
 import { Card, SectionHeader } from '../../ui/Card';
 import { InfoTip } from '../../ui/Tooltip';
 
-const Out = ({ href, children }: { href: string; children: ReactNode }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}<span className="nx-sr"> (opens in a new tab)</span></a>;
+const Out = ({ href, link, children }: { href: string; link?: string; children: ReactNode }) => <a href={href} target="_blank" rel="noopener noreferrer" className={link}>{children}<span className="nx-sr"> (opens in a new tab)</span></a>;
 
 /** Which filing, when, and the way to it. A page number opens the PDF there. */
 function Source({ from }: { from: FiledSource }) {
@@ -25,22 +25,22 @@ export function BusinessLead({ about }: { about: NonNullable<Business['about']> 
 }
 
 /** Where the money comes from, who buys and what could hurt it. `b` is null when the filings gave nothing reliable. */
-export function BusinessCard({ b, name }: { b: Business | null; name: string }) {
+export function BusinessCard({ b }: { b: Business | null }) {
   const missing = gaps(b);
-  const report = b?.report ? <Out href={b.report.link}>annual report for {b.report.years}</Out> : <Out href={NSE_REPORTS}>annual report on NSE’s site</Out>;
+  const report = b?.report ? <Out href={b.report.link} link="nx-text-link">annual report for {b.report.years}</Out> : <Out href={NSE_REPORTS} link="nx-text-link">annual report on NSE’s site</Out>;
   if (!b || missing.length === 4) {
     return (
       <Card aria-labelledby="business-title">
         <SectionHeader id="business-title" title="How it earns its money" />
-        <p>We found nothing reliable about this in the filings we read, so we don’t guess. Its {report} says what {name} does, usually in the first pages.</p>
-        <p className="nx-note">If you can’t say in one sentence what a company sells and to whom, it’s too early to buy its shares.</p>
+        <p>We found nothing reliable about this in the filings we read, so we don’t guess. Its {report} says what it does, usually in the first pages.</p>
+        <p className="nx-note">Before you buy a share, try to say in one sentence what the company sells, and to whom.</p>
       </Card>
     );
   }
   const { sales, only, exports: abroad, customers, risks } = b;
   return (
     <Card aria-labelledby="business-title">
-      <SectionHeader id="business-title" title="How it earns its money" sub="Its own filings, quoted. Figures and names are the company’s; nothing is written for it." />
+      <SectionHeader id="business-title" title="How it earns its money" sub="From its own filings: their words and figures, not ours. Each has its date and a link." />
       <div className="nx-cols sp-business">
         <div>
           <h3>Where its sales come from{sales?.by === 'region' ? ', by region' : ''}</h3>

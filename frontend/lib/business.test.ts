@@ -12,6 +12,7 @@ test('the biggest part is named, and never the leftovers', () => {
   assert.equal(mainPart(split([['Wires', 62], ['EPC', 38]])), 'Over half comes from Wires: 62%.');
   assert.equal(mainPart(split([['Oil', 50.4], ['Retail', 49.6]])), 'About half comes from Oil: 50%.');
   assert.equal(mainPart(split([['Others', 100]])), '');
+  assert.equal(mainPart(split([['Manufacture of '.repeat(5), 65.7], ['Projects', 34.3]])), 'One part brings 66% of it.');
 });
 
 test('small shares aren’t rounded to nothing', () => {
@@ -35,6 +36,6 @@ test('exports', () => {
 test('what is missing is said', () => {
   assert.equal(gaps(null).length, 4);
   const b = { about: null, sales: null, only: { name: 'Steel' }, customers: null, exports: null, risks: [] } as never;
-  assert.equal(listed(gaps(b)), 'what it does, in one plain sentence, who buys or what could hurt it');
+  assert.equal(listed(gaps(b)), 'what it does in one plain sentence, who buys or what could hurt it');
   assert.equal(listed(['who buys']), 'who buys');
 });
