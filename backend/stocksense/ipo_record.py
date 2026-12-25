@@ -14,9 +14,8 @@ the figures come out wrong:
   • A few rows carry the symbol of a later partly paid or rights line ("OLAPP"). The share itself is then the only
     new symbol on that board that began trading in the days after the issue closed and starts with the same letters.
   • Follow-on offers and withdrawn issues are in the list. They are not new listings, and are left out.
-  • NSE's feed of splits and bonuses leaves out the SME board, so about a hundred of them look like crashes of 50% to
-    95%. A share there can't close more than 20% below its last close, so a bigger drop is one, and is undone by the
-    nearest usual ratio. That can be out by some per cent, never by half.
+  • Where a price moved further than NSE lets it and nothing on record explains it (eod.py, price_breaks), what the
+    share returned past that day can't be told, and that issue is left out of the periods that reach it.
 
 Two people are followed. `allotted` paid the issue price; the index is taken from the day the issue closed.
 `bought` paid the first day's close, as most people who get no shares would; the index is taken from that day.
@@ -37,6 +36,7 @@ import numpy as np
 import pandas as pd
 
 from .config import DATA_DIR
+from .eod import breaks_by_share
 from .lake import Lake, write_atomic
 
 OUTPUT = DATA_DIR / "ipo_record.json"
@@ -52,9 +52,6 @@ FEWEST = 10          # fewer issues than this say nothing about a year
 _NOT_NEW = re.compile(r"\bFPO\b|follow.?on|withdraw|postponed|rights", re.I)
 _OTHER_LINE = re.compile(r"(?:PP\d?|-RE\d?)$")
 SME_SERIES = ("SM", "ST", "SZ")
-LIMIT = 0.79         # an SME share can't close below 80% of its last close (and a paisa of rounding)
-RATIOS = np.array([1.2, 1.25, 4 / 3, 1.5, 5 / 3, 1.75, 2, 2.5, 3, 4, 5, 6, 7.5, 8, 10, 11, 12, 15, 16, 20, 25, 30, 40, 50, 100])
-
 
 # ── finding each issue's share ───────────────────────────────────────────────
 
@@ -115,8 +112,7 @@ def lines_of(symbol: str, day: pd.Timestamp, spans: pd.DataFrame) -> pd.DataFram
 
 def joined(prices: pd.DataFrame) -> pd.Series:
     """One adjusted price series from rows that may change symbol on the way. Each symbol's prices are adjusted for its
-    own later splits only, so the part before a change is put on the scale of the part after it. Splits and bonuses on
-    the SME board aren't adjusted for at all in the lake, and are found by the drop."""
+    own later splits only, so the part before a change is put on the scale of the part after it."""
     p = prices.sort_values(["date", "turnover"]).drop_duplicates("date", keep="last").set_index("date")
     close = p["close"].astype(float).copy()
     changes = np.flatnonzero((p["symbol"] != p["symbol"].shift()).to_numpy())[1:]
@@ -124,29 +120,19 @@ def joined(prices: pd.DataFrame) -> pd.Series:
         old, new = p.iloc[at - 1], p.iloc[at]
         scale = (old["close_traded"] / close.iloc[at - 1]) * (close.iloc[at] / new["close_traded"])
         close.iloc[:at] *= scale
-    sme = p["series"].isin(SME_SERIES).to_numpy()
-    value = close.to_numpy().copy()
-    for at in np.flatnonzero(value[1:] < LIMIT * value[:-1]) + 1:
-        if sme[at] and sme[at - 1]:
-            value[:at] /= split_ratio(value[at] / value[at - 1])
-    return pd.Series(value, index=close.index)
-
-
-def split_ratio(drop: float) -> float:
-    """How many shares one became, from the close after over the close before: the usual ratio that leaves the smallest move."""
-    return float(RATIOS[np.abs(np.log(RATIOS * drop)).argmin()])
+    return close
 
 
 # ── what each one returned ───────────────────────────────────────────────────
 
 
-def outcome(issue, close: pd.Series, traded_first: float, index: pd.Series, until: pd.Timestamp) -> dict:
+def outcome(issue, close: pd.Series, traded_first: float, index: pd.Series, until: pd.Timestamp, breaks: list[pd.Timestamp] = ()) -> dict:
     """The first day, then each horizon that has passed: what both buyers made, and the index over the same dates."""
     day_one = traded_first / issue.price - 1
     out = {"day_one": day_one, "gone": bool(close.index[-1] < until - pd.Timedelta(days=STOPPED_DAYS)), "last_close": float(close.iloc[-1]), "last_day": close.index[-1]}
     for name, offset in HORIZONS.items():
         end = issue.listed + offset
-        if end > until:
+        if end > until or any(issue.listed < day <= end for day in breaks):
             continue
         since = float(close[:end].iloc[-1] / close.iloc[0] - 1)
         out[name] = {"bought": since, "allotted": (1 + since) * (1 + day_one) - 1,
@@ -210,13 +196,14 @@ def rows_from(lake: Lake) -> tuple[list[dict], dict[str, int], pd.Timestamp]:
                         f"on e.traded_symbol = w.traded_symbol and e.isin = w.isin and e.date >= w.listed "
                         f"where e.series in ({kinds})", frames={"wanted": wanted})
     prices["date"] = pd.to_datetime(prices["date"])
+    breaks = breaks_by_share(lake)
     by_ipo = dict(list(prices.groupby("ipo")))
     rows = []
     for r in found.itertuples():
         mine = by_ipo[r.symbol]
         close = joined(mine)
         first = float(mine.loc[mine["date"] == close.index[0], "close_traded"].iloc[0])
-        rows.append({**r._asdict(), **outcome(r, close, first, index, until), "current": mine.sort_values("date")["symbol"].iloc[-1]})
+        rows.append({**r._asdict(), **outcome(r, close, first, index, until, [d for s in mine["symbol"].unique() for d in breaks.get(s, [])]), "current": mine.sort_values("date")["symbol"].iloc[-1]})
     return rows, left, until
 
 

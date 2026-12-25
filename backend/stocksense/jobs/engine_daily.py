@@ -63,7 +63,7 @@ SHAREHOLDING_RESTS = 6  # NSE throttles long runs; rest and resume up to this ma
 
 
 def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
-    from . import (event_study, ingest_bhavcopy, ingest_calendar, ingest_mf, ipo_pipeline, ingest_corporate_actions, ingest_filings, ingest_fno, ingest_india_macro,
+    from . import (event_study, ingest_bhavcopy, ingest_calendar, ingest_mf, ipo_pipeline, ingest_corporate_actions, ingest_filings, ingest_fno, ingest_india_macro, ingest_insolvency_letters,
                    ingest_gdelt, ingest_market, ingest_results, ingest_shareholding, ingest_transcripts, ingest_watch)
 
     start = today - timedelta(days=days)
@@ -82,6 +82,8 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         # What renamed, split and merged companies became, from the day's filings and symbol changes above
         Step("old_symbols_export", lambda: old_symbols.write(lake)),
         Step("alerts_export", lambda: alerts.write(lake)),
+        # The letters behind new insolvency filings (about five a day), which the two exports below read
+        Step("insolvency_letters", lambda: ingest_insolvency_letters.run(lake=lake, today=today)),
         Step("events_export", lambda: events.write(lake, today=today)),
         Step("insolvency_export", lambda: insolvency.write(lake, today=today)),
         # NSE's extra-watch lists for the next trading day: a few requests a day, plus the open suspension notices.

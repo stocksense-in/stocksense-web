@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import type { StockOut } from './api';
-import { COMPANY_COMMANDS, matchLessons, matchPages, PAGE_COMMANDS, parseCommand, rankCompanies } from './commands.ts';
+import { COMPANY_COMMANDS, matchLessons, matchMetrics, matchPages, PAGE_COMMANDS, parseCommand, rankCompanies } from './commands.ts';
 import { COMPANY_TABS, companyFromAddress, companyHref, symbolIn } from './company.ts';
 import { COURSES } from './course.ts';
 import { PATHS } from './nav.ts';
@@ -73,4 +73,9 @@ test('search finds lessons of both courses by title or by what they cover', () =
   assert.deepEqual(ids(''), []);
   assert.deepEqual(ids('to'), [], 'too short to mean anything');
   assert.deepEqual(ids('reliance'), []);
+});
+
+test('a metric is found by what people call it', () => {
+  for (const [typed, k] of [['pe', 'pe'], ['P/E', 'pe'], ['what is a good pe ratio', 'pe'], ['ROE', 'roe'], ['return on eq', 'roe'], ['debt', 'de'], ['pledged', 'promoter'], ['cagr', 'cagr'], ['net profit', 'margin']] as const) assert.deepEqual(matchMetrics(typed), [k], typed);
+  for (const typed of ['', 'p', 'infosys', 'what is a good', 'tcs fa', 'persistent']) assert.deepEqual(matchMetrics(typed), [], typed);
 });

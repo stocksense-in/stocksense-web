@@ -126,6 +126,17 @@ The first course is also at `/course/hi` and `/course/hi/<id>`, a draft that pub
 - Type is one step larger, line height 1.7 to 1.8, and headings have no negative letter spacing, which would break the line that joins Devanagari letters.
 - **After changing a lesson's English,** `npm test` names the Hindi to read again. After changing any Hindi: `npm run hindi-review`.
 
+## Looking back (added 26 December 2026, decision 71)
+
+A finished lesson comes back as one question. The rules are in `lib/recall.ts`, the questions in `lib/recallQuestions.ts`, what is saved in `lib/recallStore.ts`.
+
+- **The card** (`RecallCard`) is on Home under the next step and in the list under the lead course. It shows only when something is due and hasn't been put off. Its button is a secondary one.
+- **`/course/recall`** (`RecallView`) shows one question at a time: check, the reason, a link to the paragraph, next. Focus goes to the result after a check, to the first answer of the next question, and to "That's all for now" at the end.
+- **Each paragraph of a lesson has an address,** `/course/buying#part-2`. Opening one goes to it, tints it and puts the focus there.
+- **When a lesson's text changes,** `npm test` names the questions whose phrase (`from`) is gone. Read all three again, not only that one. The worked figures are repeated in `lib/recallQuestions.test.ts`.
+- **A new lesson** needs three questions; a test says so. Give new questions new ids, because the old ones are saved in browsers.
+- Left out for Hindi readers: no card, and the address leads to the Hindi list.
+
 ## Accessibility
 
 - Each question is a `fieldset` with radio inputs, not pressed buttons. Results are words ("Right", "Not quite") with an icon.

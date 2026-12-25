@@ -5,6 +5,7 @@ from datetime import date
 import pandas as pd
 
 from stocksense import filing_faults, financials
+from stocksense.jobs import ingest_results
 
 ENDS = [date(y, m, d) for y in range(2021, 2025) for m, d in ((3, 31), (6, 30), (9, 30), (12, 31))]
 
@@ -111,3 +112,59 @@ def test_no_year_is_added_up_with_one_and_the_page_says_why():
 def test_a_year_with_a_quarter_never_filed_says_so():
     entry = financials.build(filings().query("period_end != @JUNE"))["companies"]["ABC"]
     assert entry["notes"]["years"] == ["The year to March 2023 isn’t shown: we don’t have the results of all four quarters."]
+
+
+FIELDS = ["revenue", "other_income", "total_expenses", "depreciation", "profit_before_tax", "net_profit", "eps"]
+# Standalone, ₹ crore, as filed: June 2019 to June 2021, and December 2024 to September 2026 without March 2025, which isn't in the feed
+MARUTI = [("2019-06-30", 19719.8, 836.4, 18645.3, 918.6, 1910.9, 1435.5, 47.52), ("2019-09-30", 16985.3, 920.0, 16333.3, 926.1, 1572.0, 1358.6, 44.97),
+          ("2019-12-31", 20706.8, 784.0, 19484.4, 858.0, 2006.4, 1564.8, 51.80), ("2020-03-31", 18198.7, 880.4, 17503.6, 823.0, 1575.5, 1291.7, 42.76),
+          ("2020-06-30", 4106.5, 1318.3, 5770.5, 783.3, -345.7, -249.4, -8.26), ("2020-09-30", 18744.5, 602.5, 17599.2, 765.9, 1747.8, 1371.6, 45.41),
+          ("2020-12-31", 23457.8, 993.7, 22001.7, 741.3, 2449.8, 1941.4, 64.27), ("2021-03-31", 24023.7, 89.8, 22806.0, 741.0, 1307.5, 1166.1, 38.60),
+          ("2021-06-30", 17770.7, 507.8, 17715.0, 743.2, 563.5, 440.8, 14.59)]
+SEJAL = [("2024-12-31", 15.1449, 0.8705, 15.9658, 0.2600, 0.0496, 0.0496, 0.05), ("2025-06-30", 21.8101, 2.4490, 24.1281, 0.9134, 0.1310, 0.1310, 0.13),
+         ("2025-09-30", 29.7964, 4.0085, 34.4597, 2.0815, -0.6548, -0.6548, -0.65), ("2025-12-31", 79.4800, 9.6064, 91.3515, 5.0431, -2.2651, -2.2651, -2.23),
+         ("2026-03-31", 31.1533, 5.0261, 35.8473, 2.0382, 0.3321, 0.3321, 0.29), ("2026-06-30", 36.4308, 4.7257, 40.7517, 2.0562, 0.4048, 0.4048, 0.36)]
+
+
+def as_filed(symbol, rows, capital, face, **columns):
+    return pd.DataFrame([{"symbol": symbol, "period_end": date.fromisoformat(end), "consolidated": False, "kind": "company", "bank": False, "source": "nse_results",
+                          "paid_up_capital": capital, "face_value": face, "corrections": "", "doubtful": "", "unit_doubt": False, "finance_cost": 1.0, "tax": 0.0, "total_income": values[0] + values[1], **dict(zip(FIELDS, values))}
+                         for end, *values in rows]).assign(**columns)
+
+
+LOCKED = date(2020, 6, 30)
+
+
+def test_marutis_lockdown_quarter_stands_and_its_year_is_added_up():
+    df = as_filed("MARUTI", MARUTI, 151.0, 5.0)
+    assert ingest_results.suspect(df).tolist() == [False] * 4 + [True] + [False] * 4  # a quarter of its usual sales
+    assert filing_faults.lockdown(df).tolist() == [False] * 4 + [True] + [False] * 4
+    done = ingest_results.clean(df)
+    assert not done["suspect"].any()
+    year = next(y for y in financials.build(done)["companies"]["MARUTI"]["years"] if y["fiscal_year"] == 2021)
+    assert round(year["revenue"]) == 70332  # 4,106.5 + 18,744.5 + 23,457.8 + 24,023.7
+
+
+def test_a_lockdown_quarter_its_own_filing_doesnt_bear_out_stays_out():
+    def stands(**values):
+        return bool(filing_faults.lockdown(put(as_filed("MARUTI", MARUTI, 151.0, 5.0), LOCKED, **values)).any())
+
+    assert stands()
+    assert not stands(depreciation=7.8)       # an amount in the wrong unit takes the depreciation with it
+    assert not stands(eps=-3.01)              # another company's: the EPS isn't its profit over its shares
+    assert not stands(revenue=1106.5)         # a digit wrong in the sales alone: the lines don't add up
+    assert not stands(depreciation=None) and not stands(eps=None)
+    assert stands(eps=8.26)                   # a loss per share without its minus sign, as PVR's
+
+
+def test_the_same_fall_in_any_other_quarter_is_still_out_of_line():
+    df = as_filed("MARUTI", MARUTI, 151.0, 5.0)
+    df["period_end"] = [date(d.year + 2, d.month, d.day) for d in df["period_end"]]
+    assert ingest_results.clean(df)["suspect"].sum() == 1
+
+
+def test_nine_months_are_found_with_a_quarter_missing_from_the_year_before():
+    # Sejal Glass, December 2025: four rows back is no longer the same quarter a year before
+    df = as_filed("SEJALLTD", SEJAL, 11.4, 10.0, source="nse_integrated")
+    assert filing_faults.readable(df)[1][["why", "period_end"]].values.tolist() == [["year_so_far", date(2025, 12, 31)]]
+    assert not filing_faults.year_so_far(df[df["period_end"] != date(2024, 12, 31)]).any()  # nothing a year away: it could be the season
