@@ -7,7 +7,6 @@ import { companyHref, type CompanyTab } from '@/lib/company';
 import { lessonHref, metricHref } from '@/lib/addresses';
 import { lessonById } from '@/lib/course';
 import { fmtDate } from '@/lib/mf';
-import { pageHref } from '@/lib/nav';
 import {
   addSellIf, due, DUE_TEXT, EMPTY_NOTE, honestLine, lookedAgain, makeNote, MAX_WORDS, notSo, offered, reasonWords, review, saleOptions, SELL_IF, writtenWhen,
   type BuyNote, type LineState, type NoteDraft, type Reading, type ReasonId, type SaleWhy, type SellId,
