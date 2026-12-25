@@ -147,7 +147,7 @@ What StockSense keeps, what it sends, and to whom.
 | Statement | Rests on |
 |---|---|
 | These are saved on your device, in the browser you used. There is no copy on our server, so we can’t see them, move them to another device or bring them back. | `frontend/lib/holdingsStore.ts`<br>`backend/stocksense/api/app.py` |
-| They stay until you delete them on their page or clear this site’s data in your browser. | `frontend/lib/browserStorage.ts`<br>`frontend/lib/holdingsStore.ts` |
+| They stay until you delete them. “Delete everything saved here”, in Settings, deletes all of it at once, and so does clearing this site’s data in your browser. | `frontend/components/next/shell/DeleteSaved.tsx`<br>`frontend/lib/savedHere.ts` |
 | Anyone who uses the same browser can see them. On a shared computer, clear the site’s data when you finish. Some browsers clear saved data by themselves after a time, and a private window forgets it when it closes. | A term we suggest, not a fact about the site |
 
 | Saved in the browser | Name | File |
