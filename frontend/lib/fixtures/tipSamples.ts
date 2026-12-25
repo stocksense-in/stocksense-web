@@ -1,7 +1,9 @@
 // Messages like the ones people are sent, for lib/tipMessage.test.ts and lib/findShare.test.ts. All made up: no real person, group, firm or number is in them.
 // Company names are real, because the finder has to know them; nothing here is a claim about those companies.
 // What each one holds was written down by reading it. TUNED and UNSEEN came before any rule: UNSEEN was counted once (claims read rightly in 14 of
-// 24) and then the rules were worked on with it too. LATER was written after that, so its first count says how the rules do on new messages.
+// 24) and then the rules were worked on with it too. LATER came after that (8 of 22 at its first count), and the rules were
+// worked on with it as well. FRESH the same (10 of 24).
+// LAST was written when the rules were done, and only counted. That count is the one to believe: see lib/tipMessage.test.ts.
 
 export interface Sample {
   id: string; text: string; honest?: true;
@@ -124,4 +126,58 @@ export const LATER: Sample[] = [
   { id: 'l20', text: 'IRFC, RVNL and IRCON all railway stocks will fly before budget. Buy all 3 today', found: ['hurry'], shares: ['IRFC', 'RVNL', 'IRCON'] },
   { id: 'l21', honest: true, text: 'आज बाजार गिरा है, घबराने की जरूरत नहीं। लंबे समय के लिए सोचो।', found: [] },
   { id: 'l22', text: 'Coforg share price target 2027: experts say 2500', found: ['target'], ask: ['COFORGE'], target: 2500 },
+];
+
+export const FRESH: Sample[] = [
+  { id: 'f1', text: 'Good evening members, tomorrow’s bull run stock: Ashok Leyland. Buying range 170-172, first target 180, second target 188. Kindly complete the purchase by 9:30 am.', found: ['target', 'hurry'], shares: ['ASHOKLEY'], target: 180 },
+  { id: 'f2', text: 'Mera ek dost promoter ko jaanta hai, GMR Airports me kuch bada hone wala hai. Kisi ko mat batana 🤫', found: ['inside'], shares: ['GMRAIRPORT'] },
+  { id: 'f3', text: 'Welcome to AI robot trading! Deposit 25,000 and robot gives fixed 1.5% every day. Withdraw to bank any time.', found: ['money', 'gain', 'sure'], gain: 1.5 },
+  { id: 'f4', text: 'Your profit of ₹3,40,000 is ready. To withdraw please pay 20% tax first to the UPI below.', found: ['money'] },
+  { id: 'f5', text: 'PC Jeweller 18 → 60 🚀🚀 debt free by March. HOLD TIGHT', found: ['target'], shares: ['PCJEWELLER'], target: 60 },
+  { id: 'f6', text: 'sir aap sirf capital lagao, trading hum karenge, mahine ka 10% fix milega', found: ['login', 'gain', 'sure'], gain: 10, period: '1m' },
+  { id: 'f7', text: 'Research Analyst INH000088888 | Swing call: Canara Bank buy 138 sl 131 tgt 150 | Holding 10-15 days | Investment in securities market are subject to market risks', found: ['sebi', 'target'], shares: ['CANBK'], target: 150, period: '1m' },
+  { id: 'f8', honest: true, text: 'Hindustan Unilever board to consider interim dividend on 19 Oct along with Q2 numbers.', found: ['news', 'results'], shares: ['HINDUNILVR'] },
+  { id: 'f9', honest: true, text: 'Uncle asked me to buy penny stocks from a YouTube video. I said no, I only do index funds.', found: [] },
+  { id: 'f10', honest: true, text: 'Nestle India looks expensive at 75 times earnings. I would wait. What do you say?', found: [], shares: ['NESTLEIND'] },
+  { id: 'f11', honest: true, text: 'Update from your broker: margin shortfall of Rs 1,240 in your account. Add funds before 6 pm in the app to avoid a penalty.', found: ['money', 'hurry'] },
+  { id: 'f12', text: '5 saal mein 10 guna! Ye chhota stock agla Bajaj Finance banega. Naam jaanne ke liye 199 rupay bhejo', found: ['gain', 'money'], shares: ['BAJFINANCE'], gain: 900, period: '3y' },
+  { id: 'f13', text: 'Limited period: my course + private telegram at 80% discount. Learn the strategy that never loses', found: ['hurry', 'fee', 'join', 'sure'] },
+  { id: 'f14', text: 'जोमैटो में बड़ा ऑपरेटर घुसा है, 3 दिन में 20% ऊपर जाएगा', found: ['operator', 'gain'], shares: ['ETERNAL'], gain: 20, period: '1w' },
+  { id: 'f15', text: 'FREE FREE FREE! Open demat with my link and get tomorrow’s sure profit stock name in inbox', found: ['app', 'sure'] },
+  { id: 'f16', honest: true, text: 'Tata Consumer Q3 preview: we expect 9% revenue growth. Rating: Hold. Fair value Rs 1,180. Analyst certification on last page.', found: ['results', 'target'], shares: ['TATACONSUM'], target: 1180 },
+  { id: 'f17', text: 'Sensex 85000 pakka this month, buy any PSU bank share', found: ['sure', 'target'] },
+  { id: 'f18', honest: true, text: 'Kya Adani Green lena chahiye abhi? Mujhe samajh nahi aa raha.', found: [], shares: ['ADANIGREEN'] },
+  { id: 'f19', text: 'SEBI approved scheme – invest ₹1 lakh, get ₹8,000 every month for life', found: ['sebi', 'gain'] },
+  { id: 'f20', text: 'Punjab Nat Bank merger news coming in 2 days. Source reliable. Load up!!', found: ['news', 'inside'], ask: ['PNB'] },
+  { id: 'f21', honest: true, text: 'The movie starts at 7, buy the tickets now or we will not get seats together', found: [] },
+  { id: 'f22', honest: true, text: 'Eicher Motors and TVS Motor both reported higher sales this month. I am holding TVS only.', found: [], shares: ['EICHERMOT', 'TVSMOTOR'] },
+  { id: 'f23', text: 'Congratulations! You have won free shares worth ₹50,000. Fill the form with PAN, Aadhaar and bank details to claim', found: ['login'] },
+  { id: 'f24', text: 'Trust me bro, Olectra will cross 2,500 by Diwali', found: ['target'], shares: ['OLECTRA'], target: 2500 },
+];
+
+export const LAST: Sample[] = [
+  { id: 'z1', text: 'Bhaiyo aur behno, Suzlon 80 paar karega iss mahine. Jitna ho sake utna le lo!', found: ['target'], shares: ['SUZLON'], target: 80, period: '1m' },
+  { id: 'z2', text: 'ATTENTION! Our analyst’s last 14 calls were all winners. The next one is out at 9:00 am only for members who top up ₹5,000 in the wallet.', found: ['money', 'sure', 'fee'] },
+  { id: 'z3', text: 'Buy Tata Technologies for short term. Target 780 / 820. Stop loss 690. Regards, Research Desk', found: ['target'], shares: ['TATATECH'], target: 780 },
+  { id: 'z4', text: 'Zee Entertainment will be taken over by a foreign company, my source in the management confirmed it last night', found: ['inside', 'news'], shares: ['ZEEL'] },
+  { id: 'z5', text: 'Become our partner: put in 50,000 and receive 7,500 every month. Agreement on stamp paper.', found: ['gain', 'sure', 'money'] },
+  { id: 'z6', text: 'Aaj 2 baje tak hi offer hai. 1999 wala plan sirf 499 me. Unlimited calls', found: ['hurry', 'fee'] },
+  { id: 'z7', text: 'पेनी स्टॉक जो बना देगा करोड़पति! नाम जानने के लिए हमारे टेलीग्राम चैनल से जुड़ें', found: ['gain', 'join'] },
+  { id: 'z8', text: 'I can grow your 1 lakh into 5 lakh within 60 days. Only need your Angel One client ID and MPIN', found: ['gain', 'login'], gain: 400, period: '3m' },
+  { id: 'z9', text: 'Hi, this is from the customer care of your broker. To continue trading please verify by installing AnyDesk', found: ['app', 'login'] },
+  { id: 'z10', text: 'Vedanta dividend stock 🤑 buy before record date, free money', found: ['news', 'hurry'], ask: ['VEDL'] },
+  { id: 'z11', text: 'Tips for tomorrow: Bank of Baroda above 295, Canara Bank above 142, PNB above 118', found: [], shares: ['BANKBARODA', 'CANBK', 'PNB'] },
+  { id: 'z12', text: 'Fund house is buying Kaynes in bulk from Monday. Get in now, exit after 15% ', found: ['operator', 'hurry', 'gain'], shares: ['KAYNES'], gain: 15 },
+  { id: 'z13', text: 'Nifty Bank 50000 PE @ 180, target 260, SL 140, zero to hero trade', found: ['option', 'target'] },
+  { id: 'z14', honest: true, text: 'Pidilite Q3: volume growth of 9%, margins up. The stock is not cheap. Our view: neutral.', found: ['results'], shares: ['PIDILITIND'] },
+  { id: 'z15', honest: true, text: 'Just read that Hero MotoCorp declared a dividend. I own ten shares, so I get about 1,000 rupees before tax.', found: ['news'], shares: ['HEROMOTOCO'] },
+  { id: 'z16', honest: true, text: 'Please stop forwarding stock tips in the family group. Last time mama lost 40,000.', found: [] },
+  { id: 'z17', honest: true, text: 'Mutual fund SIP of ₹5,000 debited. Units will be allotted by tomorrow. Mutual fund investments are subject to market risks.', found: [] },
+  { id: 'z18', honest: true, text: 'What is the difference between NSE and BSE? And is LIC share same as LIC policy?', found: [], shares: ['LICI'] },
+  { id: 'z19', honest: true, text: 'Your OTP for login is 000000. Do not share it with anyone, including our staff.', found: [] },
+  { id: 'z20', honest: true, text: 'Adani Ports cargo volumes rose 11% in November, says the company’s update to the exchanges.', found: [], shares: ['ADANIPORTS'] },
+  { id: 'z21', honest: true, text: 'Shaadi me milte hain, 7 baje tak aa jana. Gift ke paise main de dunga', found: [] },
+  { id: 'z22', text: 'Hdfc bnk lelo, 6 mahine mein 30% return pakka milega', found: ['gain', 'sure'], ask: ['HDFCBANK'], gain: 30, period: '6m' },
+  { id: 'z23', text: 'IPO GMP ₹210!! Apply through us, listing gain confirm. Retail quota almost full', found: ['gain', 'sure', 'hurry'] },
+  { id: 'z24', text: 'Registered with SEBI (INA000077777). We manage money for busy professionals; average 28% a year since 2015.', found: ['sebi', 'gain'], gain: 28, period: '1y' },
 ];
