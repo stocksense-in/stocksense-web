@@ -40,6 +40,9 @@ export function dated(late: Late | null, live: string, old: (day: string) => str
 /** For the end of a sentence about a price: " today", " on 23 Nov", or nothing. */
 export const onDay = (late: Late | null): string => dated(late, ' today', d => ` on ${d}`, '');
 
+/** A rule in words with "(now 83)" in it (lib/profile.ts): the figure is the one shown here, which isn't today's. */
+export const asShown = (late: Late | null, rule: string): string => (late ? rule.replace(/\(now ([^)]+)\)/g, '($1 here)') : rule);
+
 /** The line on every page. */
 export function lateNotice(l: Late): string {
   if (l.day) return `Share and index prices here are the closing prices of ${longDay(l.day)}. This site shows them at least ${LAG_DAYS} days late, and market values, P/Es, scores and charts use the same day. Company filings, news and mutual fund values are newer.`;

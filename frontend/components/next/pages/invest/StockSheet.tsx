@@ -6,7 +6,7 @@ import { practiceHref } from '@/lib/checklist';
 import { apportion, basket } from '@/lib/invest';
 import { charges } from '@/lib/paper';
 import { lookCloser } from '@/lib/matches';
-import { dated } from '@/lib/pricesAsOf';
+import { asShown, dated } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { LENDERS, RULES } from '@/lib/profile';
 import { Dialog } from '../../ui/Dialog';
@@ -25,7 +25,7 @@ export function StockSheet({ open, onClose, ...rest }: { open: boolean; onClose:
 const fee = (value: number) => charges('BUY', value).total;
 
 function Body({ amount, mode, risk, years, sectors }: PlanStocks) {
-  const today = dated(useLate(), 'today', d => `at the prices of ${d}`, 'now');
+  const late = useLate(), today = dated(late, 'today', d => `at the prices of ${d}`, 'now');
   const { rhythm, holdings, perStock, matches, leftOut, loading, failed, partial, retry } = usePlanStocks({ amount, mode, risk, years, sectors });
   const buys = matches.map(m => ({ price: m.stock.price ?? 0, shares: m.shares }));
   // Once: everything is bought together. Monthly: one company at a time, each with its own budget.
@@ -57,7 +57,7 @@ function Body({ amount, mode, risk, years, sectors }: PlanStocks) {
                       note={<>
                         Passes with a score of {s.score} of 100{reasons.length ? `. ${reasons.join(', ')}` : ''}.
                         {lookCloser(s, !!s.sector && LENDERS.has(s.sector)).map(t => <strong key={t}> Look closer: {t[0].toLowerCase() + t.slice(1)}.</strong>)}
-                        {removal[0] ? ` It would leave if ${removal[0].rule}.` : ''}{' '}
+                        {removal[0] ? ` It would leave if ${asShown(late, removal[0].rule)}.` : ''}{' '}
                         <Link className="nx-text-link" href={practiceHref(s.symbol, shares[i] > 0 ? shares[i] : null)}>Practise this buy<span className="nx-sr"> of {s.name ?? s.symbol}</span></Link>
                       </>} />
                   ))}

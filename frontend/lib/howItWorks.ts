@@ -46,6 +46,15 @@ export const SOURCES: Source[] = [
     age: 'Read once a week. Most are published monthly, for a month that is already over.', files: ['economy.json'] },
 ];
 
+/** The same table when the site shows old prices on purpose (lib/pricesAsOf.ts): what they are, and what is worked out from them. */
+export function sourcesFor(late: boolean, lagDays: number): Source[] {
+  if (!late) return SOURCES;
+  return SOURCES.map(s => s.what.startsWith('Share prices') ? { ...s, from: 'NSE’s end-of-day files.', age: `At least ${lagDays} days old, on purpose. Every price, chart, market value, P/E and score uses the same day.` }
+    : s.what.startsWith('Profit') ? { ...s, age: `${s.age} The P/E sets the profit already filed on the day of the prices beside the price of that day.` }
+    : s.what.startsWith('Debt') ? { ...s, what: 'Debt, market value, dividend yield', from: 'Debt is from Yahoo Finance. Market value is the number of shares times the price shown; dividend yield, the dividends of the year before that day.',
+      age: 'Market value and dividend yield are of the same day as the prices. The debt is from the company’s last balance sheet, so it can be many months old.' } : s);
+}
+
 /** The day the oldest file behind a row runs to, or null when the API doesn't say. */
 export function runsTo(files: string[] | undefined, health: Pick<Health, 'files'> | null | undefined): string | null {
   const days = (files ?? []).map(f => health?.files?.[f]);

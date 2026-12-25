@@ -101,7 +101,7 @@ export function CheckupPage() {
       <div className="g2" style={{ alignItems: 'start', marginBottom: 12 }}>
         <AddHoldings s={s} update={update} />
         <div className="card">
-          <div className="ct">Worth now</div>
+          <div className="ct">{dated(late, 'Worth now', d => `Worth, share prices of ${d}`, 'Worth')}</div>
           {empty ? (
             <div style={{ fontSize: 11, color: 'var(--cream-mute)', lineHeight: 1.7 }}>
               Nothing listed yet. Your broker&apos;s holdings page has each stock&apos;s quantity and average price; a fund&apos;s
@@ -130,7 +130,7 @@ export function CheckupPage() {
         <div className="card" style={{ marginBottom: 12, overflowX: 'auto' }}>
           <div className="ct">Each holding</div>
           <table className="tbl">
-            <thead><tr><th>Holding</th><th>Put in</th><th>Worth now</th><th>Gain</th><th>Weight</th><th /></tr></thead>
+            <thead><tr><th>Holding</th><th>Put in</th><th>{late ? 'Worth' : 'Worth now'}</th><th>Gain</th><th>Weight</th><th /></tr></thead>
             <tbody>
               {rs.map(r => (
                 <tr key={r.id}>

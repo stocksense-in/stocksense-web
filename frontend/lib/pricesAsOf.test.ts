@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { dated, lateNotice, lateStatus, onDay, readLate } from './pricesAsOf.ts';
+import { asShown, dated, lateNotice, lateStatus, onDay, readLate } from './pricesAsOf.ts';
 
 const LATE = readLate('2026-11-23; shares=2026-12-24')!;
 
@@ -18,6 +18,9 @@ test('words stay as they are when prices are current', () => {
   assert.equal(dated(null, 'on the day', d => `on ${d}`, ''), 'on the day');
   assert.equal(onDay(LATE), ' on 23 Nov');
   assert.equal(onDay(readLate('none')), '');
+  const rule = 'its score falls below 55 (now 83)';
+  assert.equal(asShown(null, rule), rule);
+  assert.equal(asShown(LATE, rule), 'its score falls below 55 (83 here)');
 });
 
 test('old prices are never called open, live or today’s', () => {

@@ -7,6 +7,7 @@ import { Page } from '@/lib/types';
 import { api, fmtNum, fmtRupees, type SectorOption, type StockOut } from '@/lib/api';
 import { defaultProfile, HORIZONS, notes, pick, queries, RULES, sizing } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
+import { asShown } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { Pill } from '@/components/ui/Pill';
 
@@ -104,7 +105,7 @@ export function PremiumPage({ onNav }: { onNav: (p: Page) => void }) {
             </ul>
             {removal.length > 0 && (
               <div style={{ fontSize: 10, color: 'var(--cream-mute)', lineHeight: 1.6, marginTop: -8, marginBottom: 12 }}>
-                Would drop out if {removal.slice(0, 2).map(x => x.rule).join(', or if ')}.
+                Would drop out if {removal.slice(0, 2).map(x => asShown(late, x.rule)).join(', or if ')}.
               </div>
             )}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', paddingTop: 12, borderTop: '1px solid rgba(201,168,76,0.06)' }}>
