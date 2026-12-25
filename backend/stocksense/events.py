@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -156,7 +157,8 @@ def announcements(df: pd.DataFrame, today: date) -> dict[str, dict]:
     if not len(df):
         return {}
     df = df.copy()
-    df["group"] = [group_of(c, s) for c, s in zip(df["category"], df["summary"])]
+    known = {c: group_of(c) for c in df["category"].unique()}  # some hundred categories, 180,000 announcements
+    df["group"] = [group_of(c, s) if c == "Suspension of Trading" else known[c] for c, s in zip(df["category"], df["summary"])]
     df = df[df["group"].notna() & df["symbol"].notna()]
     df["at"] = pd.to_datetime(df["broadcast_at"])
     df = df[df["at"] >= pd.Timestamp(today - timedelta(days=WINDOW_DAYS))]
@@ -165,15 +167,18 @@ def announcements(df: pd.DataFrame, today: date) -> dict[str, dict]:
     df["has_link"] = df["attachment"].map(lambda u: isinstance(u, str) and bool(u))
     df = (df.sort_values(["has_link", "at"], ascending=False).drop_duplicates(["symbol", "title"])
           .sort_values("at", ascending=False))
+    by_symbol: dict[str, list] = {}
+    for r in df[["symbol", "at", "group", "category", "title", "attachment"]].itertuples(index=False):
+        by_symbol.setdefault(r.symbol, []).append(r)
     out = {}
-    for symbol, g in df.groupby("symbol", sort=False):
-        warnings = g[g["group"] == "warning"].head(PER_COMPANY // 2)
-        rest = g[g["group"] != "warning"].head(PER_COMPANY - len(warnings))
-        keep = pd.concat([warnings, rest]).sort_values("at", ascending=False)
+    for symbol, rows in by_symbol.items():
+        warnings = [r for r in rows if r.group == "warning"][:PER_COMPANY // 2]
+        keep = warnings + [r for r in rows if r.group != "warning"][:PER_COMPANY - len(warnings)]
+        newest = pd.Series([r.at for r in keep]).sort_values(ascending=False).index
         out[symbol] = {
             "items": [{"at": r.at.isoformat(timespec="minutes"), "group": r.group, "category": r.category,
-                       "title": r.title, "link": short_link(r.attachment)} for r in keep.itertuples()],
-            "counts": {k: int(v) for k, v in g["group"].value_counts().items()},
+                       "title": r.title, "link": short_link(r.attachment)} for r in (keep[i] for i in newest)],
+            "counts": dict(Counter(r.group for r in rows).most_common()),
         }
     return out
 
