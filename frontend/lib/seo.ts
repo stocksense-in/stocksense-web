@@ -64,6 +64,8 @@ export const ROUTES: Route[] = [
     description: 'What P/E, return on equity, debt to equity, margins, promoter holding and growth mean, and what is healthy for each kind of business.', priority: 0.6 },
   { path: '/crash', title: 'Live through a stock market crash',
     description: 'Put an amount into a real fall in Indian shares and decide at each step whether to hold, sell or add, without knowing what comes next. Then see what your choices cost or made.', priority: 0.8 },
+  { path: '/spot-the-trouble', title: 'Read a company’s results: could you have seen it coming?',
+    description: 'Real Indian companies’ filed figures on a past day, without the name. Mark what worries you in sales, interest, cash and pledged shares, then see who it was and what happened.', priority: 0.8 },
   { path: '/first-order', title: 'Your first real share order, rehearsed',
     description: 'Practise on a broker’s order screen: market or limit, delivery or intraday. See what each choice costs in rupees, when the shares arrive and what the contract note says.', priority: 0.8 },
   { path: '/first-sip', title: 'Your first SIP, rehearsed: from KYC to selling',
@@ -107,6 +109,30 @@ export function pageMeta(path: string) {
     ...(!indexed(r) ? { robots: { index: false, follow: true } } : {}),
   };
 }
+
+/** Metadata for a page of its own: a company, a fund, a lesson, a theme. Its picture is the opengraph-image.tsx beside it, which
+ *  Next adds because none is named here. `index: false` for a page with too little to say. */
+export function ownMeta({ path, title, description, index = true }: { path: string; title: string; description: string; index?: boolean }) {
+  return {
+    // With the site's name after it a long title would be cut in search results.
+    title: title.length > 55 ? { absolute: title } : title,
+    description,
+    alternates: { canonical: path },
+    openGraph: { title, description, url: path, siteName: SITE_NAME, type: 'website' as const, locale: 'en_IN' },
+    twitter: { card: 'summary_large_image' as const, title, description },
+    ...(index ? {} : { robots: { index: false, follow: true } }),
+  };
+}
+
+/** The trail shown on the page, for search results. The only structured data we use: Google's course list wants three courses led by
+ *  teachers, and we have two that nobody leads. Never ratings or reviews. */
+export const trail = (items: { name: string; path: string }[], base = siteUrl()) => ({
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: items.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.name, item: base + x.path })),
+});
+
+/** JSON for a script tag. Names come from data, and one holding "</script>" must not end the tag. */
+export const jsonForHtml = (x: unknown): string => JSON.stringify(x).replace(/[<>&\u2028\u2029]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
 export function sitemapEntries(base = siteUrl(), now = new Date(), approved = legalApproved()) {
   return ROUTES.filter(r => indexed(r, approved)).map(r => ({

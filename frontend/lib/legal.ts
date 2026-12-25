@@ -30,6 +30,7 @@ export const STORED: { key: string; what: string; file: string }[] = [
   { key: 'stocksense.changes', what: 'When “What changed” was last opened, and how each company’s checks stood then', file: 'frontend/lib/changesStore.ts' },
   { key: 'stocksense.tax.slab', what: 'The income tax slab chosen for the tax estimate', file: 'frontend/lib/taxStore.ts' },
   { key: 'stocksense.crash', what: 'Games played on “Live through a crash”', file: 'frontend/lib/crashStore.ts' },
+  { key: 'stocksense.spot', what: 'Companies read on “Could you have seen it coming?”, and the lines marked in each', file: 'frontend/lib/spotStore.ts' },
   { key: 'stocksense.firstOrder', what: 'Order rehearsals, and the ticks on the list for real money', file: 'frontend/lib/firstOrderStore.ts' },
   { key: 'stocksense.firstSip', what: 'The SIP rehearsal, and the ticks on the list for real money', file: 'frontend/lib/firstSipStore.ts' },
   { key: 'stocksense.ui', what: 'The chosen look: new or classic', file: 'frontend/lib/uiVersion.ts' },

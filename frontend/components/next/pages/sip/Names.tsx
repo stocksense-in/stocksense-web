@@ -1,8 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { lessonQuery } from '@/lib/course';
+import { lessonHref } from '@/lib/addresses';
 import { NAMES, paysCommission, planName, type PlanPick, type Run } from '@/lib/firstSip';
-import { pageHref } from '@/lib/nav';
 import { gapPct, SAME } from '@/lib/regular';
 import { BarList } from '../../ui/BarList';
 import { Disclosure } from '../../ui/Disclosure';
@@ -51,7 +50,7 @@ export function NamesStep({ run, set, onNext, onBack }: StepProps) {
         <p>The four names are written the way lists write them. The real list for this fund may have more, or fewer.</p>
       </Disclosure>
       <Disclosure summary="If you already hold a regular plan">
-        <p>Put new money into the direct plan. Moving the old units counts as a sale, so there can be tax, though no exit load within the same fund. <Link className="nx-text-link" href={pageHref('course', lessonQuery('regular-direct'))}>Regular or direct</Link> goes through it.</p>
+        <p>Put new money into the direct plan. Moving the old units counts as a sale, so there can be tax, though no exit load within the same fund. <Link className="nx-text-link" href={lessonHref('regular-direct')}>Regular or direct</Link> goes through it.</p>
       </Disclosure>
     </Step>
   );

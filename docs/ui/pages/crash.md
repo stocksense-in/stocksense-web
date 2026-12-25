@@ -2,7 +2,7 @@
 
 **Question:** "What would I do if my money fell by a third?"
 **Primary action:** **Start with ₹1,00,000**, then the decisions, then one next step.
-**Lives in:** Learn › A crash. The "mistakes" lesson links to it. New look only: classic shows a note and a switch.
+**Lives in:** Learn › A crash. The "mistakes" lesson links to it. Its reading counterpart is [Could you have seen it coming?](spot-the-trouble.md). New look only: classic shows a note and a switch.
 
 Beginners lose most by selling at the bottom. Reading that doesn't teach it; seeing ₹1,00,000 become ₹62,095 and having to press
 something does.

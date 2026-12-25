@@ -44,7 +44,7 @@ test('the list of what the browser keeps is exactly what the code saves', () => 
 
 test('the browser talks to no one the policy leaves out', () => {
   // Each new caller has to be read: does it send something the policy doesn't mention?
-  assert.deepEqual(using(/\bfetch\(|sendBeacon|XMLHttpRequest|new (WebSocket|EventSource)\(/), ['frontend/lib/api.ts']);
+  assert.deepEqual(using(/\bfetch\(|sendBeacon|XMLHttpRequest|new (WebSocket|EventSource)\(/).sort(), ['frontend/lib/api.ts', 'frontend/lib/server.ts']); // the second runs on the server, and asks our API about a company or fund by its address
   assert.deepEqual(using(/fonts\.(googleapis|gstatic)\.com/).sort(), ['frontend/components/classic/ClassicFonts.tsx', 'frontend/components/classic/ClassicLogin.tsx', 'frontend/lib/headers.ts']);
   assert.deepEqual(using(/supabase\.from\(/).sort(), ['frontend/components/sections/DashboardPage.tsx', 'frontend/lib/indices.ts']);
   assert.deepEqual(using(/<Script\b|<iframe\b|<script [^>]*src=/), []);

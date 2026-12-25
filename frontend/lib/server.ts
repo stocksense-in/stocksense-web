@@ -1,0 +1,59 @@
+// What the server asks the API for the pages it draws itself (app/stocks, app/funds, app/themes, their pictures and sitemaps).
+// The browser's own client, lib/api.ts, answers null both for "there is no such thing" and for "it isn't working". Here the two
+// must never be mixed up: a page saying that Infosys doesn't exist would be kept for hours, and Google would drop the address.
+import { cache } from 'react';
+import { API_URL, type Dividends, type Financials, type Holders, type StockDetail, type ThemeDetail } from './api';
+import type { FundDetail } from './mf';
+
+/** Kept this long, then drawn again behind the next visit. The data is written once an evening. A page's own `revalidate`
+ *  has to be this number, written out: Next reads it without running the file. */
+export const KEEP = 21_600;
+const GIVE_UP_MS = 10_000;
+
+/** null only when the API says there is no such thing. Anything else that goes wrong is thrown, so that nothing is kept. */
+async function ask<T>(path: string): Promise<T | null> {
+  const res = await fetch(`${API_URL}${path}`, { headers: { Accept: 'application/json' }, next: { revalidate: KEEP }, signal: AbortSignal.timeout(GIVE_UP_MS) });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`The API answered ${res.status} for ${path}`);
+  return await res.json() as T;
+}
+
+export interface Addresses {
+  companies: { symbol: string; enough: boolean }[];
+  funds: { code: number; name: string; enough: boolean }[];
+  themes: string[];
+}
+
+/** Everything with a page of its own. Throws when a list is empty: then the API is up but has lost its data. */
+export const addresses = cache(async (kind: keyof Addresses): Promise<Addresses> => {
+  const all = await ask<Addresses>('/addresses');
+  if (!all?.[kind]?.length) throw new Error(`The API lists no ${kind}`);
+  return all;
+});
+
+/** The API says "not found" for everything while its data is missing, so that answer only counts when it can still list the rest. */
+async function trulyGone(kind: keyof Addresses, listed: (a: Addresses) => boolean): Promise<null> {
+  if (listed(await addresses(kind))) throw new Error('Listed by the API, and not found by it');
+  return null;
+}
+
+export interface Company { detail: StockDetail; fin: Financials | null; holders: Holders | null; divs: Dividends | null }
+
+export const company = cache(async (symbol: string): Promise<Company | null> => {
+  const at = `/stocks/${encodeURIComponent(symbol)}`;
+  const detail = await ask<StockDetail>(at);
+  if (!detail) return trulyGone('companies', a => a.companies.some(c => c.symbol === symbol));
+  const { available } = detail;
+  const [fin, holders, divs] = await Promise.all([
+    available.financials ? ask<Financials>(`${at}/financials`) : null,
+    available.holders ? ask<Holders>(`${at}/holders`) : null,
+    available.dividends ? ask<Dividends>(`${at}/dividends`) : null,
+  ]);
+  return { detail, fin, holders, divs };
+});
+
+export const fund = cache(async (code: number): Promise<FundDetail | null> =>
+  (await ask<FundDetail>(`/mf/funds/${code}`)) ?? trulyGone('funds', a => a.funds.some(f => f.code === code)));
+
+export const theme = cache(async (id: string): Promise<ThemeDetail | null> =>
+  (await ask<ThemeDetail>(`/themes/${id}`)) ?? trulyGone('themes', a => a.themes.includes(id)));

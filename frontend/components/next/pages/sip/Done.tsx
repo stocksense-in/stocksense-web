@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useId } from 'react';
+import { fundHref } from '@/lib/addresses';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { practiceFundHref } from '@/lib/checklist';
 import { CHECKS, limitOf, outgrows, paysCommission, planName, sincePay, type Run, type Saved } from '@/lib/firstSip';
@@ -47,7 +48,7 @@ export function Done({ run, onBack, onAgain }: { run: Run; onBack: () => void; o
           <SectionHeader title="Give the SIP something to aim at" sub="A goal says how much a month, for how long and in what kind of fund. Then you can follow it here." />
           <div className="fo-next"><ButtonLink variant="primary" href={pageHref('goals')}>Plan for a goal</ButtonLink>{run.fund.code ? <ButtonLink href={practiceFundHref(run.fund.code)}>Practise with this fund</ButtonLink> : null}</div>
         </>}
-        <p className="nx-note">Practice uses virtual money and the fund’s real unit values. To compare funds first, see <Link className="nx-text-link" href={run.fund.code ? pageHref('funds', `?code=${run.fund.code}`) : pageHref('funds')}>{run.fund.code ? 'this fund’s page' : 'all funds'}</Link>.</p>
+        <p className="nx-note">Practice uses virtual money and the fund’s real unit values. To compare funds first, see <Link className="nx-text-link" href={run.fund.code ? fundHref({ code: run.fund.code, name: run.fund.name }) : pageHref('funds')}>{run.fund.code ? 'this fund’s page' : 'all funds'}</Link>.</p>
       </Card>
     </>
   );

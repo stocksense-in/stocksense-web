@@ -42,6 +42,7 @@ export function ChecklistPanel({ stock, score, data, available }: { stock: Stock
             </li>
           ))}
         </ul>
+        <p className="nx-note">New to reading figures? <Link className="nx-text-link" href={pageHref('spot')}>Practise on real companies from the past</Link>.</p>
       </Card>
       <HowMuch stock={stock} />
     </div>

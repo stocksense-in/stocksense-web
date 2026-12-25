@@ -1,4 +1,4 @@
-# Themes (`/themes`, `/themes?t=railways`)
+# Themes (`/themes`, `/themes/railways`)
 
 **For:** someone curious about smaller companies who doesn't know where to begin, or who has heard that a theme is "hot". **Question:** who really works in this, what could go
 wrong, and how much of my money, if any, belongs in one?

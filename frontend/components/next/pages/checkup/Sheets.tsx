@@ -1,6 +1,7 @@
 'use client';
 // What opens from the check-up: one finding, every check, and one holding with its own checks.
-import Link from 'next/link';
+import { Link } from '../../ui/Link';
+import { fundHref } from '@/lib/addresses';
 import { useState } from 'react';
 import { fmtCrore, fmtRupees } from '@/lib/api';
 import type { Check } from '@/lib/checklist';
@@ -186,7 +187,7 @@ function FundChecks({ code, c, retry, regular }: { code: number; c: Checks; retr
           : <><p>{k.verdict.why}</p><p className="nx-note">{ruleWords(k.kind.query, k.byCost)}{regular ? ' These are the direct plan’s figures. The regular plan holds the same things and earns less, by the commission.' : ''}</p></>}
       </section>
       <section><h3>How it counts in your mix</h3><p>{f.category}.{note ? ` ${note}` : ''}</p></section>
-      <p><Link href={`/funds?code=${code}`} className="nx-text-link">Open its page</Link></p>
+      <p><Link href={fundHref({ code, name: f.name })} className="nx-text-link">Open its page</Link></p>
     </>
   );
 }

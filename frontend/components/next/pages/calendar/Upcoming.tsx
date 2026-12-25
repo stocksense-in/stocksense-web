@@ -1,6 +1,6 @@
 'use client';
 // What is coming up: results, dividends, splits, IPOs and RBI decisions, day by day. Dates and wording come from lib/calendar.ts.
-import Link from 'next/link';
+import { Link } from '../../ui/Link';
 import { useEffect, useMemo, useState } from 'react';
 import { api, type Calendar, type CalendarEvent } from '@/lib/api';
 import { byDay, CALENDAR_LABEL, dayLabel, forWatchlist, icsFileName, icsFor, nextHoliday, todayIST } from '@/lib/calendar';

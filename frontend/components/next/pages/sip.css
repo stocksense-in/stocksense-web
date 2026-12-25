@@ -6,6 +6,7 @@
   .fs-step > .nx-badge { width: fit-content; }
   .fs-step > .nx-more + .nx-more { margin-top: calc(-1 * var(--nx-4)); }
   .fs-ask { display: grid; gap: var(--nx-3); min-width: 0; + .fs-ask { padding-top: var(--nx-6); border-top: 1px solid var(--nx-line); } }
+  .fs :is(.nx-sechead, .nx-field) { min-width: 0; overflow-wrap: anywhere; }
   .fs-name { overflow-wrap: anywhere; min-width: 0; }
 
   /* what follows from an answer */

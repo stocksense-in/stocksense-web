@@ -1,6 +1,6 @@
 // NSE's extra-watch lists in their sizes: the notice on the company's page, a tag for lists, a warning before an order,
 // and the note on lists that leave such shares out. All words come from lib/extraWatch.
-import Link from 'next/link';
+import { Link } from '../../ui/Link';
 import type { StockOut } from '@/lib/api';
 import { companyHref } from '@/lib/company';
 import { leftOutLine, listHref, watchDay, watched, watchWords } from '@/lib/extraWatch';
