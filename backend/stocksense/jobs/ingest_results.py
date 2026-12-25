@@ -34,7 +34,7 @@ from pathlib import Path
 import httpx
 import pandas as pd
 
-from .. import filing_units
+from .. import filing_faults, filing_units
 from ..lake import Lake, write_atomic
 from ..log import get_logger
 from ..sources import nse_integrated, nse_results
@@ -282,8 +282,11 @@ def suspect(df: pd.DataFrame) -> pd.Series:
 def clean(df: pd.DataFrame) -> pd.DataFrame:
     """Unit errors put right (filing_units), then statement kinds, net revenue and the suspect flag."""
     df = consistent_kind(filing_units.correct(df))
-    df["suspect"] = suspect(df) | df["unit_doubt"]
+    odd = suspect(df)
+    real = odd & filing_faults.lockdown(df)
+    df["suspect"] = (odd & ~real) | df["unit_doubt"]
     fixed = df[df["corrections"] != ""]
+    log.info(f"{DATASET}: {int(real.sum())} low quarters to June 2020 are borne out by their own filings and stand")
     log.info(f"{DATASET}: unit errors put right in {len(fixed)} filings of {fixed['symbol'].nunique()} companies; "
              f"{int(df['unit_doubt'].sum())} more don't add up and are marked suspect; "
              f"{int(df['doubtful'].str.contains('net_profit').sum())} have a profit left blank for readers")
