@@ -33,6 +33,10 @@ async function noConnection(me) {
   me.expects(/ERR_FAILED .*[?&]_rsc=/); // links that the page would have asked for early
   await me.go(`/course/${two.id}`);
   await me.heading(two.title);
+  me.expects(/ERR_FAILED .*\/_next\/static\/chunks\//); // a part of the page nobody has used before, and so isn't kept
+  await me.press('Search', button);
+  await me.sees("Search didn't load");
+  await me.press('Close', button);
   await answer(me, two.quiz);
   await saves(me, 'course', 'the finished lesson', `v => v.done.includes(${JSON.stringify(two.id)})`);
   await me.go('/dashboard');
