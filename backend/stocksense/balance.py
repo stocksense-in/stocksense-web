@@ -1,0 +1,193 @@
+"""
+What a company owes and what its owners have in it, from the half-year balance sheets it files (March 2025 on).
+
+Debt to equity = (borrowings + what is owed on leases) ÷ all of the equity, the minority's part included.
+
+The results format has lines for borrowings, current and non-current, and none for leases. Companies with a balance
+sheet that shows them name them in the lines for "other financial liabilities", in their own words:
+
+    INDIGO, September 2026     borrowings ₹2,281 crore · "Lease Liabilities" ₹72,519 crore, current ₹12,503 crore
+                               equity ₹5,021 crore, ₹26 crore of it the minority's            → 17.4
+
+A lender's debt is its borrowings, debt securities, subordinated debt and deposits. Banks and insurers have no debt to
+equity here: other people's money is what they work with.
+
+A sheet is `sound` when nothing in the same filing speaks against it. The rules were fixed before any figure was set
+beside Yahoo's (docs/decisions.md 62). Each one asks whether the slip would matter: MATERIAL of the equity.
+
+  • it adds up     equity + liabilities = assets, and the debt isn't more than all liabilities
+  • the interest   isn't more than debt of that size, then or half a year before, could cost
+  • the leases     rent paid on leases in the cash flow, but no lease debt named anywhere; or named in one amount
+                   together with other things ("lease liabilities and others")
+  • no vanishing   debt that fell without having been paid back in the cash flow
+
+`export` reads the raw filings the lake holds, because the lease lines aren't in clean/financial_results.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import xml.etree.ElementTree as ET
+from datetime import date, timedelta
+
+import pandas as pd
+
+from .sources.nse_integrated import RUPEES_PER_CRORE
+
+MATERIAL = 0.15        # of the equity: what a slip must come to before the sheet isn't used
+ADDS_UP = 0.01
+DEAREST = 0.25         # a year's finance cost ÷ debt: hardly any listed company pays more
+LEASE_YEARS = 3        # a lease costs at least this many years of what is paid on it now
+MAX_AGE_DAYS = 245     # sheets come twice a year and a yearly one is due after 60 days
+
+_NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
+# "Lease liablities", "Lesase liabilities", "ROU lease liability"; not the rent a landlord is owed or has taken early
+_LEASE = re.compile(r"\b(l[aes]*se[sd]?|leaseliab\w*)\b|ind[ -]?as[ -]?116", re.I)
+_NOT_LEASE = re.compile(r"\b(deferred|advance|unearned|income|rentals? received|security deposits?|transfer\w*|sale)\b", re.I)
+_MIXED = re.compile(r"includ|\band\b|&|,(?!\s*(?:non|current|long|short))|\bothers\b", re.I)
+_LINES = re.compile(r"^DescriptionOf(Other\w*Liabilit\w*)$")
+
+COMPANY = ("BorrowingsNoncurrent", "BorrowingsCurrent", "LongTermBorrowings", "ShortTermBorrowings")
+LENDER = ("Borrowings", "DebtSecurities", "SubordinatedLiabilities", "Deposits")
+PAID_BACK, TAKEN = "RepaymentsOfBorrowingsClassifiedAsFinancingActivities", "ProceedsFromBorrowingsClassifiedAsFinancingActivities"
+LEASES_PAID = "PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities"
+
+
+def _contexts(root: ET.Element, end: date) -> tuple[set, dict, set]:
+    """(contexts of the sheet itself, of the year so far with its days, of the sheet's detail lines)"""
+    sheet, year, detail = set(), {}, set()
+    for ctx in root.iter():
+        if not ctx.tag.endswith("}context"):
+            continue
+        inside = [e.tag.split("}")[-1] for e in ctx.iter()]
+        period = {e.tag.split("}")[-1]: (e.text or "").strip() for e in ctx.iter()}
+        split = "explicitMember" in inside or "typedMember" in inside
+        if period.get("instant") == end.isoformat():
+            (detail if split else sheet).add(ctx.get("id"))
+        elif not split and period.get("endDate") == end.isoformat():
+            try:
+                year[ctx.get("id")] = (end - date.fromisoformat(period["startDate"])).days
+            except (KeyError, ValueError):
+                continue
+    return sheet, year, detail
+
+
+def read(xml: str, end: date, kind: str = "company") -> dict | None:
+    """₹ crore as filed: debt without leases, the lease lines, equity and what the checks need. None without a balance sheet."""
+    root = ET.fromstring(xml)
+    sheet, year, detail = _contexts(root, end)
+    at, flow, named, amounts = {}, {}, {}, {}
+    for el in root:
+        ref, text, name = el.get("contextRef"), (el.text or "").strip(), el.tag.split("}")[-1]
+        if ref in detail and (line := _LINES.match(name)):
+            named[(ref, line[1])] = text
+        elif not _NUMBER.match(text):
+            continue
+        elif ref in sheet:
+            at.setdefault(name, float(text) / RUPEES_PER_CRORE)
+        elif ref in detail:
+            amounts[(ref, name)] = float(text) / RUPEES_PER_CRORE
+        elif ref in year and year[ref] >= flow.get(name, (0, 0))[0]:  # the longest: the year so far
+            flow[name] = (year[ref], float(text) / RUPEES_PER_CRORE)
+    equity = at.get("Equity")
+    if equity is None and "ReservesAndSurplus" in at:
+        equity = at["ReservesAndSurplus"] + at.get("ShareCapital", 0.0) + at.get("MinorityInterest", 0.0)
+    parts = [at[n] for n in (LENDER if kind == "finance" else COMPANY) if n in at]
+    if equity is None or not parts:
+        return None
+    lease = mixed = 0.0
+    for key, words in named.items():
+        if key in amounts and _LEASE.search(words) and not _NOT_LEASE.search(words):
+            if _MIXED.search(words):
+                mixed += amounts[key]
+            else:
+                lease += amounts[key]
+
+    def yearly(name: str) -> float:
+        days, value = flow.get(name, (0, 0.0))
+        return abs(value) * 365 / days if days >= 80 else 0.0
+
+    minority = at.get("NonControllingInterest", at.get("MinorityInterest", 0.0))
+    return {"debt": sum(parts), "lease": lease, "mixed": mixed, "equity": equity, "owners": at.get("EquityAttributableToOwnersOfParent") or equity - minority,
+            "assets": at.get("Assets"), "liabilities": at.get("Liabilities"), "interest": yearly("FinanceCosts"), "rent": yearly(LEASES_PAID),
+            "net_repaid": abs(flow.get(PAID_BACK, (0, 0.0))[1]) - abs(flow.get(TAKEN, (0, 0.0))[1])}
+
+
+def doubts(now: dict, before: dict | None = None) -> list[str]:
+    """What in the filing speaks against its own debt to equity; empty when it is sound. `before`: the sheet half a year earlier."""
+    equity, owed, out = now["equity"], now["debt"] + now["lease"], []
+    if equity <= 0:
+        return []
+    matters = MATERIAL * equity
+    assets, liabilities = now["assets"], now["liabilities"]
+    if assets and liabilities is not None and abs(equity + liabilities - assets) > max(ADDS_UP * abs(assets), 0.05):
+        out.append("sum")
+    if liabilities is not None and owed > liabilities + matters:
+        out.append("sum")
+    if now["interest"] / DEAREST - max(owed + now["mixed"], (before["debt"] + before["lease"] + before["mixed"]) if before else 0.0) > matters:
+        out.append("interest")
+    if now["mixed"] > matters or (not now["lease"] and not now["mixed"] and LEASE_YEARS * now["rent"] > matters):
+        out.append("leases")
+    if before and before["debt"] - now["debt"] > matters and now["net_repaid"] < (before["debt"] - now["debt"]) / 2:
+        out.append("vanished")
+    return list(dict.fromkeys(out))
+
+
+def _scaled(sheet: dict, corrections) -> dict:
+    """A sheet filed in the wrong unit, put right by the power of ten filing_units found for its equity."""
+    for part in str(corrections or "").split(";"):
+        if part.startswith("equity:"):
+            by = 10.0 ** int(part.split(":")[1])
+            return {k: v if v is None else v / by for k, v in sheet.items()}
+    return sheet
+
+
+def _read_row(lake, r) -> dict | None:
+    path = lake.raw / "nse_integrated" / r.period_end.isoformat() / f"{r.symbol}_{r.seq}.json"
+    try:
+        found = read(json.loads(path.read_text(encoding="utf-8"))["xml"], r.period_end, r.kind)
+    except (OSError, ValueError, KeyError, ET.ParseError):
+        return None
+    return _scaled(found, getattr(r, "corrections", "")) if found else None
+
+
+def newest(results: pd.DataFrame, group: set[str]) -> pd.DataFrame:
+    """Each company's latest balance sheet and the one before it (`rank` 0 and 1), the group's if it files one. `own` marks
+    the parent's alone where the group files results too: its debt isn't the group's."""
+    r = results[(results["source"] == "nse_integrated") & results["equity"].notna() & results["kind"].isin(["company", "finance"])]
+    r = r.assign(period_end=pd.to_datetime(r["period_end"]).dt.date, consolidated=r["consolidated"].astype(bool))
+    if "suspect" in r:
+        r = r[~r["suspect"].fillna(False).astype(bool)]
+    latest = r.groupby("symbol")["period_end"].transform("max")
+    grouped = r.loc[(r["period_end"] == latest) & r["consolidated"], "symbol"].unique()
+    r = r[r["consolidated"] == r["symbol"].isin(grouped)]
+    r = r.sort_values(["symbol", "period_end"], ascending=[True, False]).drop_duplicates(["symbol", "period_end"])
+    r = r.assign(rank=r.groupby("symbol").cumcount(), own=~r["consolidated"] & r["symbol"].isin(group))
+    return r[r["rank"] < 2]
+
+
+def export(lake, results: pd.DataFrame, group: set[str]) -> dict[str, dict]:
+    """What earnings.json carries for each company: its latest sheet, ₹ crore, and whether it can stand on its own."""
+    sheets: dict[str, list] = {}
+    for r in newest(results, group).itertuples():
+        sheets.setdefault(r.symbol, [None, None])[r.rank] = (r, _read_row(lake, r))
+    out = {}
+    for symbol, (now, before) in sheets.items():
+        if now is None or now[1] is None:
+            continue
+        r, s = now
+        earlier = before[1] if before and (r.period_end - before[0].period_end) < timedelta(days=200) else None
+        why = doubts(s, earlier)
+        out[symbol] = {"to": r.period_end.isoformat(), "debt": round(s["debt"], 2), "lease": round(s["lease"], 2), "equity": round(s["equity"], 2),
+                       "owners": round(s["owners"], 2), **({"doubts": why} if why else {}), **({"own": True} if r.own else {})}
+    return out
+
+
+def ratio(sheet: dict) -> float | None:
+    """Debt to equity; None when losses have used up the equity."""
+    return round((sheet["debt"] + sheet["lease"]) / sheet["equity"], 3) if sheet["equity"] > 0 else None
+
+
+def fresh(sheet: dict | None, today: date) -> dict | None:
+    return sheet if sheet and (today - date.fromisoformat(sheet["to"])).days <= MAX_AGE_DAYS else None
