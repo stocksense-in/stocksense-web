@@ -13,9 +13,9 @@ company's standing among its sector peers (stocksense/blend.py).
     Revenue CAGR (3y)   15%     0% → 0, 55%+ → 100
 
 Missing metrics are skipped and the remaining weights are re-normalised, so a
-stock is not punished for data Yahoo doesn't publish. A composite is only
+stock is not punished for a figure nobody has. A composite is only
 produced when at least MIN_METRICS metrics are known AND at least one
-balance-sheet metric (ROE or D/E) is among them — Yahoo omits both when a
+balance-sheet metric (ROE or D/E) is among them — both are missing when a
 company's equity is negative, and scoring on profit metrics alone would then
 rate a distressed company highly.
 

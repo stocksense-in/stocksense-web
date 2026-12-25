@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { companyDescription, companyTitle, crore, enough, facts, measures, parts, shortName, type CompanyFacts } from './companyWords.ts';
+import { companyDescription, companyTitle, crore, enough, facts, measures, notFiled, parts, shortName, type CompanyFacts } from './companyWords.ts';
 
 const quarter = (period_end: string, revenue: number, net_profit: number) => ({ period_end, revenue, net_profit, eps: null, margin_pct: null });
 const holding = (quarter_end: string, promoter_pct: number, more = {}) => ({ quarter_end, promoter_pct, public_pct: null, employee_trusts_pct: null, fii_pct: 27.4, dii_pct: 42.9, mutual_funds_pct: null, insurance_pct: null, small_retail_pct: null, government_pct: null, ...more });
@@ -95,4 +95,12 @@ test('names and money as people say them', () => {
   assert.equal(shortName('Limited', 'X'), 'Limited');
   assert.equal(shortName(null, 'X'), 'X');
   assert.deepEqual([0.034, 3.4, 230.4, -20, 253856].map(crore), ['₹3.4 lakh', '₹3.4 crore', '₹230 crore', '₹20 crore', '₹2.54 lakh crore']);
+});
+
+test('figures that aren’t from filings are named, and only those', () => {
+  const noted = (notes: Record<string, string>): CompanyFacts => ({ ...INFY, measures: INFY.measures.map(m => ({ ...m, source_note: notes[m.metric] ?? 'Worked out from the company’s own filings: …' })) });
+  assert.equal(notFiled(INFY), '');
+  assert.equal(notFiled(noted({ pe: 'From Yahoo Finance: …' })), ''); // the P/E isn't among these words
+  assert.equal(notFiled(noted({ de: 'From Yahoo Finance, which counts …' })), 'Not from filings, but from Yahoo Finance: debt to equity.');
+  assert.equal(notFiled(noted({ de: 'From Yahoo Finance, which counts …', cagr: 'From Yahoo Finance or Screener.in: …' })), 'Not from filings, but from Yahoo Finance or Screener.in: debt to equity and growth in sales.');
 });

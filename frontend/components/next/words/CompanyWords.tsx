@@ -2,7 +2,7 @@
 // phone is slow and for search engines, and it stays under the page once that has loaded.
 import { Fragment } from 'react';
 import { companyHref } from '@/lib/company';
-import { day, measures, parts, shortName, lastHolders, type CompanyFacts } from '@/lib/companyWords';
+import { day, measures, notFiled, parts, shortName, lastHolders, type CompanyFacts } from '@/lib/companyWords';
 import { caseWords, type InsolvencyCase } from '@/lib/insolvency';
 import { PATHS } from '@/lib/nav';
 import { Card, SectionHeader } from '../ui/Card';
@@ -35,7 +35,7 @@ export function CompanyWords({ facts: c, insolvency, similar }: { facts: Company
       </Disclosure>
       {similar.length ? <p>Similar companies: {similar.map((s, i) => <Fragment key={s.symbol}>{i ? ', ' : ''}<Link href={companyHref(s.symbol)} className="nx-text-link">{shortName(s.name, s.symbol)}</Link></Fragment>)}.</p> : null}
       <LessonLink id="reading" ask="New to this? Start with" />
-      <p className="nx-note">From filings with NSE{to ? `: ${c.results!.basis === 'consolidated' ? 'results of the whole group' : 'the company’s own results'} to ${day(to)}` : ''}{held ? `${to ? ', ' : ': '}shareholding on ${day(held)}` : ''}.{c.results?.metrics.debt_equity != null ? ' The debt figure is from Yahoo Finance.' : ''} Put into words by
+      <p className="nx-note">From filings with NSE{to ? `: ${c.results!.basis === 'consolidated' ? 'results of the whole group' : 'the company’s own results'} to ${day(to)}` : ''}{held ? `${to ? ', ' : ': '}shareholding on ${day(held)}` : ''}. {notFiled(c)} Put into words by
         fixed rules, not by a person. It is for learning, not a reason to buy or sell.</p>
     </Card>
   );

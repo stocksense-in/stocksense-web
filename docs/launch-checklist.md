@@ -53,8 +53,8 @@ it is enough is for the lawyer to say; "What the switch can't cover" there is th
 Cost: none. These write to Supabase, so they wait for the owner.
 
 - [ ] Prices in Supabase from the exchange's end-of-day file, never from Upstox.
-- [ ] P/E, returns, debt and promoter holding from filings; nothing from Screener.in.
-- [ ] Drop the 1-day chart and SENSEX's chart (Yahoo), or find a licensed source.
+- [ ] Leave out Yahoo Finance and Screener.in, the one-day chart and SENSEX included. Built and switched off: see "Leaving out Yahoo" at the end.
+      It doesn't write to Supabase. Read what it costs there first.
 - [ ] IPO page from SEBI's filings only. NSE's own site is asked for the open and upcoming list today, which its terms may not allow
       and which often refuses cloud servers; the page then says it couldn't load. What happened to past IPOs (`ipo_record.json`) and the closes
       beside recent ones are worked out from NSE's own files, so they need the same permission as other prices.
@@ -98,7 +98,7 @@ when it changes. Tried here with a local server: 2 seconds, every file up to dat
 - [ ] In the PC's `backend/.env`: `STOCKSENSE_PUBLISH_DATA=on`. Check the next evening: the last step of the daily run is `data_publish`.
 
 The prices themselves are in Supabase, not in the zip. `.github/workflows/pipeline.yml` writes them on weekdays without the PC, once
-the `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` secrets are added to the repository, but from Yahoo: see step 2.
+the `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` secrets are added to the repository, but from Yahoo. With "Leaving out Yahoo" on, the API doesn't use them.
 
 ## 6. The API
 
@@ -184,6 +184,29 @@ For 3,000 visits a day, assuming 3 pages a visit. Estimates from our own measure
 | API host | See step 6 | 170 answers a second from one process here, before any CDN | A free, sleeping server no; about $7 yes |
 
 About $7 a month plus the domain while the site is free and small; about $50 with Vercel Pro and Supabase Pro.
+
+## Leaving out Yahoo
+
+One setting, off by default. With it on, no figure from Yahoo Finance or Screener.in leaves the API on any address, and nothing is asked from Yahoo while a visitor waits.
+P/E, returns, margins, growth, debt and market value then come from the companies' filings and NSE's closes, or are blank and say why. The reasons are in [decision 62](decisions.md), the counts in [yahoo-figures-2026-12.md](yahoo-figures-2026-12.md).
+
+**What it costs, counted on 25 December 2026:** 644 of 2,513 companies lose their score, 13 of the 117 worth over ₹1 lakh crore among them (ICICI Bank, LIC, Hindustan Unilever, Bajaj Finserv, Siemens).
+Sales growth stays for 904 of 2,609 companies, P/E for 1,607 of 2,237. Nobody has an industry, and 1,623 companies are in the sector "Other". SENSEX and the one-day chart are gone.
+
+- [ ] College PC, `backend/.env`: `STOCKSENSE_NO_YAHOO=on`. The evening run then leaves Yahoo's part of the geopolitics study out of the published files. `python -m stocksense data-publish --apply` puts them up at once.
+- [ ] The API's host: the same `STOCKSENSE_NO_YAHOO=on`, then restart. Any other word than `off`, `0`, `no`, `false` or nothing counts as on.
+- [ ] Build the site again, and Cloudflare → Caching → Purge everything. Pages the server draws are otherwise kept for up to 6 hours with the older figures.
+- [ ] Check: `/health` says `"no_yahoo":true`. "How it works" doesn't name Yahoo. `/stocks/TCS/history?range=1d` has no points, and `/market/indices` no SENSEX.
+- [ ] Change three fixed sentences that name Yahoo: the one under the figures on the home page (`LandingPage.tsx`), and in `frontend/lib/legal.ts` what our server asks others for and where figures come from.
+- [ ] Together with delayed prices, set both the same way on both machines. That switch decides which day's prices are used, this one whose figures.
+
+What it can't cover:
+
+- **Supabase.** `stocks` and `live_prices` still hold Yahoo's figures and can be read by anyone with the public key. Leave `NEXT_PUBLIC_SUPABASE_URL` out of the site's build, or it reads index prices from there when the API is down.
+- **What is public already:** `geo_analogues.json` in this repository and its history.
+- **Two things worked out with Yahoo's help,** for the lawyer: the bad cases for goals use its NIFTY 50 from before February 2012, and the companies in themes were sorted with its names of industries. No figure of Yahoo's is shown.
+
+To turn it off: set both back, publish and restart.
 
 ## Turning on delayed prices
 
