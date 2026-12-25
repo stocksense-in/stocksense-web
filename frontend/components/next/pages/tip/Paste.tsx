@@ -1,0 +1,74 @@
+'use client';
+// The message someone was sent, and which company it means. The text lives in this page's memory and nowhere else: it isn't in a form,
+// the address, storage or any request. Spell checking and translation are off here because some browsers do them on their own servers.
+import type { Listed, Shares } from '@/lib/findShare';
+import { MOST } from '@/lib/tipMessage';
+import { Button } from '../../ui/Button';
+import { Card, SectionHeader } from '../../ui/Card';
+import { TextArea } from '../../ui/Field';
+import { Skeleton } from '../../ui/State';
+import type { Names } from './useShareNames';
+
+const EXAMPLE = '🚀 SURE SHOT CALL 🚀\nBuy Suzlon now, target double in 1 month, 100% guaranteed!\nOperator entry confirmed. Only 5 seats left in our VIP group.\nPay Rs 1,999 on UPI to join.';
+
+export function Paste({ message, onMessage, onNeed }: { message: string; onMessage: (text: string) => void; onNeed: () => void }) {
+  return (
+    <Card aria-labelledby="tip-paste">
+      <SectionHeader id="tip-paste" title="Paste the message you were sent" sub="We take it apart with you: which share it means, what it claims, and what it leaves out." />
+      <div className="tp-paste">
+        <TextArea label="The message" hideLabel rows={message ? 6 : 4} value={message} onFocus={onNeed} onChange={e => { onNeed(); onMessage(e.target.value); }} className="tp-message"
+          placeholder="Press and hold here, then Paste" spellCheck={false} autoComplete="off" autoCorrect="off" autoCapitalize="off" translate="no" data-gramm="false"
+          hint="It is read here in your browser. We never send, save or log it, and it isn’t in this page’s address. If you choose a share below, only its symbol is sent, to load its figures." />
+        <div className="nx-row">
+          {message ? <Button size="sm" onClick={() => onMessage('')}>Clear the message</Button> : <Button size="sm" variant="quiet" onClick={() => { onNeed(); onMessage(EXAMPLE); }}>Try it with a made-up message</Button>}
+        </div>
+        {message.length > MOST ? <p className="nx-note">It is very long. We read the first {MOST.toLocaleString('en-IN')} characters.</p> : null}
+      </div>
+    </Card>
+  );
+}
+
+function Choices({ list, chosen, onPick }: { list: Listed[]; chosen: string | null; onPick: (symbol: string) => void }) {
+  return (
+    <ul className="tp-choices">
+      {list.map(c => (
+        <li key={c.symbol}><button type="button" className="tp-choice" aria-pressed={c.symbol === chosen} onClick={() => onPick(c.symbol)}><span>{c.name}</span><small>{c.symbol}{c.symbol === chosen ? ', shown below' : ''}</small></button></li>
+      ))}
+    </ul>
+  );
+}
+
+const Said = ({ children }: { children: string }) => <q translate="no" className="tp-said">{children}</q>;
+
+/** Which share it means. Nothing is chosen until the person taps it, however sure we are. */
+export function WhichShare({ shares, names, chosen, onPick, onRetry }: { shares: Shares | null; names: Names; chosen: string | null; onPick: (symbol: string) => void; onRetry: () => void }) {
+  if (!shares) {
+    return (
+      <Card aria-labelledby="tip-which">
+        <SectionHeader id="tip-which" title="Which share does it mean?" />
+        {names === 'failed' ? <div className="tp-gap" role="alert"><p>The list of companies didn’t load, so we can’t look for a name in it. What the message claims is still read below.</p><div className="nx-row tp-gap"><Button size="sm" onClick={onRetry}>Try again</Button></div></div>
+          : <div aria-busy="true" className="tp-gap"><span className="nx-sr">Loading the list of companies</span><Skeleton w={220} h={18} /></div>}
+      </Card>
+    );
+  }
+  const { sure, ask, sme, missing } = shares, many = sure.length + ask.length;
+  const title = many > 1 ? `It names ${sure.length > 1 && !ask.length ? `${sure.length} companies` : 'more than one company'}` : sure.length ? 'It names one company' : ask.length ? 'Which one does it mean?' : sme.length || missing.length ? 'We can’t check the share it names' : 'We found no company’s name in it';
+  return (
+    <Card aria-labelledby="tip-which">
+      <SectionHeader id="tip-which" title={title} sub={many > 1 ? 'Take them one at a time. A list of names is easy to send: a few of them rise in any week, and those are the ones you hear about again.' : many ? 'Tap it to see its figures.' : undefined} />
+      <div className="tp-which">
+        {sure.length ? <Choices list={sure.map(s => s.share)} chosen={chosen} onPick={onPick} /> : null}
+        {sure.filter(s => s.was).map(s => <p key={s.share.symbol} className="nx-note"><Said>{s.words}</Said> is the share’s old symbol. It is now {s.share.symbol}.</p>)}
+        {ask.map(a => (
+          <div key={a.from}>
+            <p><Said>{a.words}</Said> {a.choices.length > 1 ? `could be ${a.more ? 'many companies. These are the largest' : 'any of these'}:` : 'is close to this name. Is this the one?'}</p>
+            <Choices list={a.choices} chosen={chosen} onPick={onPick} />
+          </div>
+        ))}
+        {sme.map(s => <p key={s.symbol}><Said>{s.words}</Said> {s.name ? `(${s.name}) ` : ''}is on NSE’s board for small firms (SME), which we don’t cover. Shares there are sold in large lots and traded little, so getting out can be hard.</p>)}
+        {missing.map(m => <p key={m}>We couldn’t find <Said>{m}</Said> on NSE’s main board.</p>)}
+        {many ? <p className="nx-note">Not the right one? Search for it below.</p> : <p className="nx-note">{sme.length || missing.length ? 'If we misread the name, search for the share below.' : 'It may be in a picture, or written in a way we don’t know. If you know the share, search for it below.'}</p>}
+      </div>
+    </Card>
+  );
+}
