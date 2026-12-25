@@ -427,6 +427,8 @@ export interface Ipo {
   shares_offered: number | null; size_crore: number | null;
   subscription: { qib: number | null; nii: number | null; retail: number | null; employees: number | null; total: number | null; updated_at: string | null };
   demand: { level: 'strong' | 'moderate' | 'weak' | 'early' | string; summary: string };
+  /** Who gets the money: 'company' (new shares), 'owners' (an offer for sale) or 'both'. */
+  seller?: string | null;
 }
 
 export interface IpoBoard { updated_at: string; open: Ipo[]; upcoming: Ipo[] }
@@ -436,7 +438,19 @@ export interface ProspectusFlag { id: string; title: string; severity: 'high' | 
 export interface Listing {
   symbol: string; name: string; board: string; listed: string; issue_price: number | null; price: number | null; return_pct: number | null;
   prospectus?: { url: string; flags: ProspectusFlag[] } | null;
+  /** From the exchange's daily file, so companies we don't follow have them too. */
+  day_one_pct?: number | null; close?: number | null; close_date?: string | null;
 }
+
+/** GET /ipos/record: what happened to every IPO on NSE since 2016. Returns are fractions; `bands` counts them between the document's edges. */
+export interface IpoSpread { n: number; p10: number; p25: number; p50: number; p75: number; p90: number; mean: number; below: number; bands: number[] }
+export interface IpoAgainst extends IpoSpread { index_p50: number; behind: number }
+export interface IpoAfter { stopped: number; allotted: IpoAgainst; bought: IpoAgainst }
+export interface IpoBoardRecord {
+  issues: number; first: string; last: string; gone: number; day_one: IpoSpread; after: Record<string, IpoAfter>;
+  years: { year: number; n: number; p50: number; below: number; over40: number }[];
+}
+export interface IpoRecord { as_of: string | null; index: string; bands: number[]; left_out: Record<string, number>; boards: Record<string, IpoBoardRecord> }
 
 /** RHPs filed with SEBI in recent weeks (newest first), each read by the prospectus checker. */
 export interface PipelineFlag extends ProspectusFlag { track_record: string | null }
@@ -445,6 +459,8 @@ export interface PipelineIssue {
   /** First and last day to apply, as printed in the prospectus */
   opens?: string | null; closes?: string | null;
   pages: number; flags: PipelineFlag[]; clear: number; low: number;
+  /** Which checks those were. Missing from files written before 25 Dec 2026. */
+  minor?: { id: string; summary: string }[]; clear_ids?: string[];
   /** NSE symbol once it has listed and StockSense tracks it */
   symbol?: string | null;
 }
@@ -569,6 +585,7 @@ export const api = {
   prospectusRules: (signal?: AbortSignal) => get<ScanRule[]>('/prospectus/rules', signal),
   ipos: (signal?: AbortSignal) => get<IpoBoard>('/ipos', signal),
   listings: (signal?: AbortSignal) => get<Listing[]>('/ipos/listings', signal),
+  ipoRecord: (signal?: AbortSignal) => get<IpoRecord>('/ipos/record', signal),
   pipeline: (signal?: AbortSignal) => get<IpoPipeline>('/ipos/pipeline', signal),
   mfCategories: (signal?: AbortSignal) => get<FundCategories>('/mf/categories', signal),
   mfFunds: (q: { category?: string; group?: string; q?: string; tracks?: string; sort?: string; order?: 'asc' | 'desc'; limit?: number; offset?: number; regular?: boolean }, signal?: AbortSignal) =>

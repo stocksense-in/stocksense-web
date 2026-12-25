@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, type IpoPipeline, type Listing } from '@/lib/api';
 import { companyHref } from '@/lib/company';
 import { findEntry, foundIn, ipoEntries, ipoHref, issueFor, shortDay, whenText, type IpoEntry } from '@/lib/ipo';
+import { latest, underWater } from '@/lib/ipoRecord';
 import { ist } from '@/lib/market';
 import { PATHS } from '@/lib/nav';
 import { PageHeader } from '../shell/Shell';
@@ -17,6 +18,7 @@ import { Change, Price } from '../ui/Price';
 import { EmptyState, ErrorState, Skeleton, SkeletonRows } from '../ui/State';
 import { Table } from '../ui/Table';
 import { Segmented } from '../ui/Tabs';
+import { PastIpos, SureGain } from './ipo/Record';
 import { IpoDetail, priceText, type CheckState } from './ipo/IpoDetail';
 import { useLoaded } from './ipo/useLoaded';
 import { LessonLink } from './course/LessonLink';
@@ -30,6 +32,7 @@ export function IPOPage() {
   const [board, retryBoard] = useLoaded(api.ipos);
   const [pipeline, retryPipeline] = useLoaded(api.pipeline);
   const [listings, retryListings] = useLoaded(api.listings);
+  const [record, retryRecord] = useLoaded(api.ipoRecord);
   const [on, setOn] = useState<Board>('all');
   const today = ist(new Date()).date;
 
@@ -43,7 +46,9 @@ export function IPOPage() {
   const asked = findEntry(entries, id);
   const settled = !loading && pipeline !== undefined && listings !== undefined;
   // On wide screens the first one is open beside the list; on phones the list stands alone until one is chosen.
-  const entry = asked ?? (id ? null : open[0] ?? coming[0] ?? filed[0] ?? null);
+  // A main board one if there is any: most people can't meet an SME issue's minimum.
+  const first = (list: IpoEntry[]) => list.find(e => !e.sme) ?? list[0];
+  const entry = asked ?? (id ? null : first(open) ?? first(coming) ?? filed[0] ?? null);
 
   const heading = useRef<HTMLHeadingElement>(null);
   const before = useRef(id);
@@ -60,6 +65,7 @@ export function IPOPage() {
       <PageHeader title="IPOs" sub="Companies selling shares to the public for the first time." action={<Segmented label="Which board" value={on} onChange={setOn} options={BOARDS} />} />
       <div className="nx-stack ip-all">
         <LessonLink id="ipos" ask="Thinking of applying?" />
+        <SureGain record={record} />
         <div className="ip-split">
           <Card className="ip-list">
             {loading ? <SkeletonRows rows={6} what="IPOs" /> : (
@@ -85,6 +91,7 @@ export function IPOPage() {
               ) : loading || id ? <Card><SkeletonRows rows={5} what="this IPO" /></Card> : null}
           </div>
         </div>
+        <PastIpos record={record} retry={retryRecord} />
         <Recent listings={listings} pipeline={pipeline ?? null} on={on} retry={retryListings} />
         <HowItWorks pipeline={pipeline ?? null} />
       </div>
@@ -138,10 +145,11 @@ function Recent({ listings, pipeline, on, retry }: { listings: Listing[] | null 
   const [count, setCount] = useState(STEP);
   // Those with a price first, as the rest can't say how they did; then the newest.
   const all = (listings ?? []).filter(l => on === 'all' || l.board === on)
-    .sort((a, b) => Number(a.price === null) - Number(b.price === null) || b.listed.localeCompare(a.listed));
+    .sort((a, b) => Number(latest(a) === null) - Number(latest(b) === null) || b.listed.localeCompare(a.listed));
+  const { known, below } = underWater(all);
   return (
     <Card className="ip-recent">
-      <SectionHeader title="How recent ones did" sub="From the issue price to the latest close, in total. Companies whose price we follow come first." />
+      <SectionHeader title="How recent ones did" sub={known ? `${below} of the ${known} listed since ${shortDay(all.reduce((a, l) => (l.listed < a ? l.listed : a), all[0].listed))} are below their issue price now.` : 'From the issue price to the latest close.'} />
       {listings === undefined ? <SkeletonRows rows={6} what="recent listings" />
         : listings === null ? <ErrorState title="We couldn’t load recent listings" onRetry={retry}>Check your connection and try again.</ErrorState>
         : !all.length ? <EmptyState icon="clock" title="No recent listings on this board" />
@@ -155,8 +163,9 @@ function Recent({ listings, pipeline, on, retry }: { listings: Listing[] | null 
                 } },
                 { key: 'listed', label: 'Listed', num: true, cell: l => shortDay(l.listed) },
                 { key: 'issue', label: 'Issue price', num: true, cell: l => l.issue_price === null ? 'Not known' : <Price value={l.issue_price} /> },
-                { key: 'now', label: 'Now', num: true, cell: l => l.price === null ? <span className="ip-none">Price not tracked</span> : <Price value={l.price} /> },
-                { key: 'change', label: 'Change', num: true, cell: l => l.return_pct === null ? '–' : <Change pct={l.return_pct} digits={1} /> },
+                { key: 'day', label: 'First day', num: true, cell: l => typeof l.day_one_pct === 'number' ? <Change pct={l.day_one_pct} digits={1} /> : '–' },
+                { key: 'now', label: 'Now', num: true, cell: l => { const now = latest(l); return now ? <Price value={now.price} /> : <span className="ip-none">Price not tracked</span>; } },
+                { key: 'change', label: 'Since the issue', num: true, cell: l => { const pct = latest(l)?.pct ?? null; return pct === null ? '–' : <Change pct={pct} digits={1} />; } },
                 { key: 'flags', label: 'Prospectus check', cell: l => {
                   const c = flagsOf(l, pipeline);
                   if (!c) return <span className="ip-none">Not checked</span>;
@@ -184,7 +193,7 @@ function HowItWorks({ pipeline }: { pipeline: IpoPipeline | null }) {
           <p><strong>What an IPO is.</strong> A company, or its owners, sells shares to the public for the first time. Afterwards the shares trade on the exchange.</p>
           <p><strong>The prospectus check.</strong> Each main board prospectus filed with SEBI{pipeline ? ` in the last ${pipeline.window_days} days` : ''} is read by a program that looks for a fixed list of warning signs. It can miss things, and a warning sign isn’t a verdict.</p>
           <p><strong>Matching.</strong> Dates and bids come from NSE, prospectuses from SEBI. They are joined only when the company’s name is the same in both. Otherwise the row says “Prospectus not checked”.</p>
-          <p><strong>SME board.</strong> Smaller companies with lighter rules. You need over ₹2 lakh to apply, and prices can swing hard after listing.</p>
+          <p><strong>SME board.</strong> Smaller companies with lighter rules. You need over ₹2 lakh to apply today. SEBI agreed in December 2026 to lower that to ₹1 lakh, but the change isn’t in force yet. Prices can swing hard after listing.</p>
         </div>
       </Disclosure>
     </div>
