@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import type { StockOut } from './api';
 import { COMPANY_COMMANDS, matchLessons, matchPages, PAGE_COMMANDS, parseCommand, rankCompanies } from './commands.ts';
-import { COMPANY_TABS, companyFromAddress, companyHref } from './company.ts';
+import { COMPANY_TABS, companyFromAddress, companyHref, symbolIn } from './company.ts';
 import { COURSES } from './course.ts';
 import { PATHS } from './nav.ts';
 
@@ -55,6 +55,9 @@ test('the stock address is read strictly and written back the same', () => {
   assert.deepEqual(companyFromAddress('/stocks/m%26m', new URLSearchParams('tab=holders')), { symbol: 'M&M', tab: 'holders', example: false });
   assert.deepEqual(companyFromAddress('/stocks/%3Cb%3E', new URLSearchParams('tab=x')), { symbol: 'INFY', tab: 'score', example: true });
   for (const path of ['/analysis', '/stocks/%', null]) assert.deepEqual(companyFromAddress(path, null), { symbol: 'INFY', tab: 'score', example: true });
+  // The server reads the same part of the address, where a stray % must be "not found" and not a fault.
+  assert.equal(symbolIn('m%26m'), 'M&M');
+  for (const part of ['%', '%E0%A4%A', '%00', '', 'A'.repeat(21)]) assert.equal(symbolIn(part), null);
   assert.equal(companyHref('m&m', 'holders'), '/stocks/M%26M?tab=holders');
   assert.equal(companyHref('ITC'), '/stocks/ITC');
 });
