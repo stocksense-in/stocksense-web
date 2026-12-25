@@ -210,3 +210,37 @@ test('someone’s own search runs on the list in the browser', () => {
   assert.deepEqual(names('sbi small cap fund regular')[0], '125497 regular');
   assert.deepEqual(names('qqqq'), []);
 });
+
+test('a symbol from before a new name, a split or a merger leads to what it became', () => {
+  const co = (symbol: string, name: string, isin: string | null = null) => ({ symbol, name, isin });
+  const to = (symbol: string, name: string) => ({ symbol, name, page: true });
+  const x = indexOf({
+    companies: [co('ETERNAL', 'Eternal Limited', 'INE758T01015'), co('TMPV', 'Tata Motors Passenger Vehicles Limited', 'INE155A01022'), co('TMCV', 'Tata Motors Limited'), co('COFORGE', 'Coforge Limited')], funds: [],
+    old: [
+      { symbol: 'ZOMATO', what: 'renamed', name: 'Zomato Ltd', isin: 'INE758T01015', on: '2025-04-09', last: '2025-04-08', into: [to('ETERNAL', 'Eternal Limited')] },
+      { symbol: 'TATAMOTORS', what: 'split', name: 'Tata Motors Ltd', isin: 'INE155A01022', on: '2025-10-24', last: '2025-10-23', into: [to('TMPV', 'Tata Motors Passenger Vehicles Limited'), to('TMCV', 'Tata Motors Limited')] },
+      { symbol: 'CIGNITITEC', what: 'merged', name: 'Cigniti Technologies Limited', isin: 'INE675C01017', on: '2026-05-14', last: '2026-05-14', into: [to('COFORGE', 'Coforge Limited')] },
+      { symbol: 'GSPL', what: 'merged', name: 'Gujarat State Petronet Limited', isin: 'INE246F01010', on: '2026-05-11', last: '2026-05-11', into: [] },
+    ],
+  });
+  const one = (text: string) => matchLines(read(readTables(tables(text))).lines, x, planWords)[0];
+  const got = (l: Line) => [l.status, l.choices.map(c => c.kind === 'stock' && c.symbol)];
+  // A new symbol for the same shares: nothing to ask.
+  const zomato = one('Symbol,Qty,Avg price\nZOMATO,10,180');
+  assert.deepEqual([got(zomato), zomato.why], [['matched', ['ETERNAL']], 'Matched by its old symbol, ZOMATO']);
+  assert.deepEqual(got(one('Name,Qty,Avg price\nZomato Ltd,10,180')), ['matched', ['ETERNAL']]);
+  // A split changes what a share is and what it cost, so nothing is picked, not even by an ISIN one of the two still has.
+  for (const text of ['Symbol,Qty,Avg price\nTATAMOTORS,10,700', 'Symbol,ISIN,Qty,Avg price\nTATAMOTORS,INE155A01022,10,700']) assert.deepEqual(got(one(text)), ['unsure', ['TMPV', 'TMCV']]);
+  // A merger changes how many there are.
+  for (const text of ['Symbol,Qty,Avg price\nCIGNITITEC,10,1500', 'ISIN,Qty,Avg price\nINE675C01017,10,1500', 'Name,Qty,Avg price\nCigniti Technologies Ltd,10,1500']) {
+    const l = one(text);
+    assert.equal(l.status, 'missing');
+    assert.match(l.why, /merged into Coforge Limited \(COFORGE\)/);
+  }
+  assert.match(one('Symbol,Qty,Avg price\nGSPL,10,300').why, /merged into another company/);
+  // Today's symbols and names are untouched, and the person's own search knows the old ones.
+  assert.deepEqual(got(one('Name,Qty,Avg price\nTata Motors Limited,10,400')), ['matched', ['TMCV']]);
+  const found = (t: string) => find(x, t, planWords).flatMap(c => (c.kind === 'stock' ? c.symbol : []));
+  assert.deepEqual(found('tatamotors').slice(0, 2), ['TMPV', 'TMCV']);
+  assert.equal(found('cigniti technologies')[0], 'COFORGE');
+});
