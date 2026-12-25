@@ -15,13 +15,19 @@ test('insolvency says who runs it, since when, and where shareholders stand', ()
 });
 
 test('only a running case or liquidation is stated as a fact', () => {
-  for (const o of [{ status: 'open_case', why: 'admitted' }, { status: 'open_case', why: 'stayed' }, { status: 'open_case', why: 'quiet' }, { status: 'petition' }, { status: 'ended' }, { status: 'unclear' }, { status: 'plan_approved' }] as Partial<InsolvencyCase>[]) {
+  for (const o of [{ status: 'open_case', why: 'admitted' }, { status: 'open_case', why: 'stayed' }, { status: 'open_case', why: 'quiet' }, { status: 'open_case', why: 'projects' }, { status: 'petition' }, { status: 'ended' }, { status: 'unclear' }, { status: 'plan_approved' }] as Partial<InsolvencyCase>[]) {
     const w = caseWords(c({ level: 'note', ...o }))!;
-    assert.doesNotMatch(w.head, /is in insolvency/);
+    assert.doesNotMatch(w.head, /This company is in insolvency/);
     assert.match(w.text, /23 July 2025/);
   }
   assert.equal(caseWords(null), null);
   assert.equal(caseWords(undefined), null);
+});
+
+test('a case cut down to some projects is not called the company’s', () => {
+  const w = caseWords(c({ status: 'open_case', level: 'caution', why: 'projects' }))!;
+  assert.equal(w.head, 'Part of this company is in insolvency');
+  assert.match(w.text, /some of its projects/);
 });
 
 test('lists warn for a case that is open, not for a request or one that ended', () => {
