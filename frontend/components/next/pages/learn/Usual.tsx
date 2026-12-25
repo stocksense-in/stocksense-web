@@ -34,7 +34,7 @@ export function Usual({ k }: { k: MetricKey }) {
   }, [k, known, attempt]);
 
   const words = usualWords(k, u), zero = u ? belowZero(k, u.below_zero) : null, e = u?.everyone;
-  const prices = !priced ? '' : late?.day ? `The share prices in it are the closing prices of ${longDay(late.day)}. ` : late ? '' : 'The share prices in it are the latest we have. ';
+  const prices = !priced ? '' : late?.day ? `The share prices in it are the closing prices of ${longDay(late.day)}, and the profits are those filed by then. ` : late ? '' : 'The share prices in it are the latest we have. ';
   return (
     <Card aria-labelledby="mp-usual">
       <SectionHeader id="mp-usual" title="What is usual" sub="Usual isn’t the same as good. It says what other companies manage." />
@@ -45,7 +45,7 @@ export function Usual({ k }: { k: MetricKey }) {
           <h3 className="mp-h">By kind of business</h3>
           <Kinds k={k} groups={u.groups} />
           {METRIC_PAGES[k].counted ? <p className="nx-note">{METRIC_PAGES[k].counted}</p> : null}
-          <p className="nx-note">{prices}{basis(k, u)} Kinds of business with fewer than ten companies are left out.</p>
+          <p className="nx-note">{prices}{basis(k, u, priced && !!late)} Kinds of business with fewer than ten companies are left out.</p>
           <p><Link className="nx-text-link" href={pageHref('learn', `#${k}`)}>Try it on three companies of one kind</Link></p>
         </div>
       ) : (

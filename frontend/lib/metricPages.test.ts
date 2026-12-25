@@ -86,6 +86,7 @@ test('figures read as a beginner would say them', () => {
 
 test('it says where the figures are from, and as of when', () => {
   assert.equal(basis('roe', usual('roe')), 'Each company’s newest accounts, for most of them to 30 September 2026, as read on 25 December 2026. 2,033 of the 2,430 figures come from the companies’ own filings, the rest from Yahoo Finance.');
+  assert.match(basis('pe', usual('pe'), true), /^Each company’s newest accounts, for most of them to 30 September 2026\. /);
   assert.match(basis('promoter', usual('promoter', { from_filings: 2430 })), /All of it comes from the companies’ own filings\.$/);
   assert.equal(basis('roe', usual('roe', { period: null, read_on: null, from_filings: 0 })), 'The newest figure for each company.');
 });

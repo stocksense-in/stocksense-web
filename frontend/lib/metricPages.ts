@@ -188,7 +188,7 @@ export const METRIC_PAGES: Record<MetricKey, MetricPage> = {
 
 /** What a kind of business holds, where its name doesn't say. */
 export const KIND_WORDS: Record<string, string> = {
-  consumer: 'Textiles, clothes, hotels, home goods', fmcg: 'Food, drink and everyday goods', nbfc: 'Lenders that aren’t banks',
+  consumer: 'Clothes, hotels, home goods, schools', fmcg: 'Food, drink and everyday goods', nbfc: 'Lenders that aren’t banks',
   finance: 'Brokers, fund houses, insurers', industrial: 'Engineering, machines, building work', newage: 'Internet companies',
   utilities: 'Power and gas supply', energy: 'Oil, gas, coal, solar', telecom: 'Phone networks, TV, film, print', materials: 'Chemicals, steel, cement, paper',
 };
@@ -225,11 +225,11 @@ export function belowZero(k: MetricKey, n: number): string | null {
 
 const day = (iso: string): string => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
 
-/** Where the figures come from and as of when. */
-export function basis(k: MetricKey, u: UsualMetric): string {
+/** Where the figures are from. `old`: they are as of an earlier day (decision 47), so the day we last read the filings isn't theirs. */
+export function basis(k: MetricKey, u: UsualMetric, old = false): string {
   const n = u.everyone?.companies ?? 0;
   const when = u.period ? `${k === 'promoter' ? 'The newest shareholding each company filed' : k === 'cagr' ? 'Each company’s newest full year' : 'Each company’s newest accounts'}, for most of them to ${day(u.period)}` : 'The newest figure for each company';
-  const read = u.read_on ? `, as read on ${day(u.read_on)}` : '';
+  const read = u.read_on && !old ? `, as read on ${day(u.read_on)}` : '';
   const from = u.from_filings >= n ? ' All of it comes from the companies’ own filings.'
     : u.from_filings > 0 ? ` ${count(u.from_filings)} of the ${count(n)} figures come from the companies’ own filings, the rest from Yahoo Finance.` : '';
   return `${when}${read}.${from}`;
