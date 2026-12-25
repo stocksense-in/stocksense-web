@@ -946,3 +946,18 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** hotels and cinemas were still shut in September 2020: those quarters stay out of line. A letter that is a scan (70) isn't read, and a company whose only proof is one shows less than it could. The charts cover the main
   board, so an SME share's corrected prices show only once it moves there. A bonus on NSE's list that the price doesn't clearly show counts as "likely" (Alcodis, 14 October 2024). The study of past scores wasn't run again.
 - **Undo:** `insolvency_letters` (the table), `price_breaks` (the table), `BOARDS` in `sources/nse_corporate.py` and `lockdown` in `filing_faults.py` each work alone; then run the export again.
+
+### 73. Before the launch: what a stranger, a crowd or a source that is down can do to the API
+- **Why:** the API is about to be open to anyone. It was tried with 3,000 odd requests, broken and hostile PDFs, slow sources and damaged saves, on a local copy only. No odd request made it fail, and every answer stayed under a quarter of a second. What did need mending:
+- **Whose upload it is.** One prospectus at a time from each connection. The address is now the one the proxies in front of us saw, read past their known ranges, and never one written into the request. Over IPv6 a whole /64 is one connection.
+- **A slow source.** At most 16 of the 40 threads may wait for the first answer of NSE, Yahoo or Google News. The rest are told within a fifth of a second that it isn't there, so the other pages go on working.
+- **An empty answer because something is down** is marked "don't keep". An answer that is empty for a good reason is kept as before.
+- **The snapshot of 70 companies** stands in when the database hasn't answered since the start. The API then says that it can't tell whether another company exists (503), instead of "not found", which the site and search engines keep. What it does say is kept for a minute at most.
+- **The prospectus reader:** a file waits on the disk until its turn. If memory runs out, Linux ends the reading and not the API. The log gets the kind of a failure and nothing from the file.
+- **Packages:** the web server and the PDF reader have floors without known holes that matter here. `npm audit` finds nothing. pypdf 7, which a new container takes, puts some spaces elsewhere in quotes than the 6 on the college PC: of five prospectuses, the findings were the same
+  in four, and in one the pages that mention legal proceedings were counted as 20 instead of 18.
+- **The site:** a damaged practice portfolio starts fresh, like every other damaged save, where it used to stop the page. A stray `%` in a company's address is "not found".
+- **Other options:** believing the host's own header for the visitor's address (Fly-Client-IP), which names Cloudflare once that is in front; a request limit inside the API, which Cloudflare's rule does before a request costs us anything.
+- **Limits:** the ranges of Cloudflare are written into the `Dockerfile`. If it adds one, visitors through it count as one connection until the list is updated. A host that adds the app's own address needs `APP_ADDRESS` (launch checklist, step 6).
+- **Checked:** 122 answers before and after are the same to the byte, with the same instructions for keeping them.
+- **Undo:** each part is a commit of its own.
