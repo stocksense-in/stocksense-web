@@ -73,9 +73,9 @@ The middle value is an example; ranges are today's from the API.
 | Valuation today | `market_note` | one line under P/E only |
 | Stages | `stages` | closed section |
 
-**Two ranges, explained.** Today a metric shows "typical in IT: 5–20%" and "weak: below 20%" side by side, so an ordinary IT company looks weak. Both are right: one compares with similar companies (70% of the score), the other with a fixed scale for all (30%).
-The new page **leads with similar companies** and puts the fixed scale in a sentence: "Our score also asks…". The labels Strong, Fair and Weak appear only under How the score is made.
-**Decided:** the scoring stays as it is; only the explanation changes. Whether the fixed scale's cut-offs should sit this far above what is typical in a sector is a scoring question for the owner: changing them would move every company's score.
+**Two ranges, explained.** A metric has what is usual among similar companies today (70% of the score) and the lines where strong and weak begin (30%, and the word on a company's page).
+The page **leads with similar companies** and puts the lines in a sentence with what they compare a company with: "Our pages call 15% or more strong, and below 7% weak. The same for every kind of business…" (`healthy_range`, `yardstick`).
+**Decided on 26 December:** the lines were redrawn (decision 74, `docs/cutoffs-2026-12.md`), so an ordinary company is no longer weak by them.
 
 **The questions** are new text in `lib/metricContent.ts` as `question`, with a test that all six have one:
 P/E "How much do you pay for profits?" · ROE "How well does it use its money?" · debt "How much has it borrowed?" · margin "How much of each sale does it keep?" · promoter "Do its owners hold a big share?" · growth "Is it growing?"
@@ -91,7 +91,7 @@ Order: what it is and what is good, in the brass card → the sum in small numbe
 - **Words:** `lib/metricPages.ts`. **Figures:** `GET /learn/metrics/{metric}`, written into the page by the server. Not the P/E's: it moves with prices, so the browser asks for it and says which day's prices it is from.
 - **No figures:** a skeleton, then "We couldn't load what is usual. The explanation is all here." with **Try again**. Without JavaScript the P/E's page says why its figures are missing.
 - **Another address** (`/learn/roe`): "We don't have a page on that number", the six, and status 404.
-- The fixed cut-offs (below) aren't on these pages.
+- Our lines for strong and weak (below) aren't on these pages: they show what is usual.
 
 ## States
 
@@ -110,7 +110,7 @@ Order: what it is and what is good, in the brass card → the sum in small numbe
 | Lead | Six numbers tell you most of what matters about a company. |
 | Under the sector | None means much alone. Compare a company with others like it. |
 | Range label | Most IT companies |
-| How the score is made | Each number is scored out of 100, then combined. 70% is how it compares with similar companies; 30% is a fixed scale for all. A high score describes healthy figures, not a rising price. |
+| How the score is made | Each number is scored out of 100, then combined. 70% is how it compares with similar companies; 30% comes from fixed lines. A high score describes healthy figures, not a rising price. |
 
 ## Accessibility
 
@@ -133,6 +133,6 @@ Order: what it is and what is good, in the brass card → the sum in small numbe
 
 - [ ] Every metric can be understood from its question, one-line meaning and range, with nothing else open.
 - [ ] `/learn?sector=…#…` links from InfoTips open the right metric and sector.
-- [ ] The typical range and the fixed scale never appear side by side without the explaining sentence.
+- [ ] The typical range and the fixed lines never appear side by side without the explaining sentence.
 - [ ] Ranges equal the API's for each sector.
 - [ ] Explanations show when the API is down.

@@ -52,7 +52,7 @@ const STEPS = [
   {
     num: '04', icon: '★', tag: 'SCORE',
     title: 'Read the reasoning, not a tip',
-    body: 'The StockSense score sums the six metrics into one number out of 100: 70% from how the company compares with its sector peers, 30% from a fixed scale for all companies. Every point is explained — "P/E 15 is better than 74% of IT companies; ROE 30% is in the top quarter; promoter holding 16% is in the bottom quarter." It describes the business. It never tells you to buy or sell.',
+    body: 'The StockSense score sums the six metrics into one number out of 100: 70% from how the company compares with its sector peers, 30% from fixed lines, such as whether it earns more than a bank deposit pays. Every point is explained — "P/E 15 is better than 74% of IT companies; ROE 30% is in the top quarter; promoter holding 16% is in the bottom quarter." It describes the business. It never tells you to buy or sell.',
     features: ['Strong, fair or weak — on fundamentals', 'Every point traced to a metric', 'Says which metrics are missing and what that means'],
   },
   {

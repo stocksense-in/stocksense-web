@@ -28,7 +28,7 @@ export function MetricPanel({ k, metric, label, everyone, lender, loading, busy,
   // Too few companies in a sector: the API answers for the whole market instead.
   const tooFew = !everyone && !!peers?.group.startsWith('all ');
   const group = `${tooFew ? '' : label}companies`;
-  const scale = metric && !lender ? fixedScaleSentence(metric.healthy_range, metric.higher_is_better) : null;
+  const scale = metric && !lender ? fixedScaleSentence(metric.healthy_range, metric.yardstick) : null;
   const tries = lender ? [] : companies.filter(s => s[k] != null).slice(0, 3);
   const late = useLate();
   const stock = tries.find(s => s.symbol === picked);
