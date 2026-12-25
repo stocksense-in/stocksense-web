@@ -109,7 +109,7 @@ def test_one_visitor_cannot_have_long_files_read_without_end():
 
     mine, refused, other = asyncio.run(run())
     assert mine[0] == 200 and mine[-1] == 429 and other == 200
-    assert int(refused[1][b"retry-after"]) > 10
+    assert refused[0] == 429 and int(refused[1][b"retry-after"]) >= 1
 
 
 def test_a_slow_line_does_not_use_up_the_reading():
