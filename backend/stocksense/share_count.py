@@ -7,14 +7,18 @@ witness (docs/decisions.md 37, 49 and 62):
 
   1  the capital ÷ the face value in the results  and  the shareholding pattern of the same day       (within 2%)
   2  either of them                               and  the quarter's profit ÷ its EPS                 (within 5%)
-  3  the capital ÷ the face value the quarter before, with that quarter's profit ÷ EPS now: a slip in the newest filing
-  4  the capital ÷ the face value, the same in the last three filings: when the EPS is too small to divide by
+  3  the capital ÷ the face value, the same in the last three filings: when the EPS is too small to divide by
 
-Where witnesses 1 and 3 or 4 contradict each other, or there is only one, there is no count.
+Where they contradict each other, or there is only one, there is no count. (A fourth rule, last quarter's capital with
+this quarter's EPS, was dropped after the comparison: 10 of the 19 counts it gave were more than 5% out.)
 
 Since that quarter, splits and bonuses multiply it, and the shares companies tell the exchange they have allotted are
 added ("allotment of 57142857 securities pursuant to Preferential Issue": IIFL Capital, November 2026). If new shares
 came without a number we can read, the count is `open`, and is used only where Yahoo's agrees.
+
+Four reasons for `open` were added after the first comparison with Yahoo, and none of them can make a count look surer
+than it was: the company was listed after the quarter ended (its new shares aren't in the results), it bought shares back,
+a placement was allotted without a number, or a preferential issue may have been of warrants, which aren't shares yet.
 """
 
 from __future__ import annotations
@@ -33,6 +37,10 @@ CRORE = 1e7
 _NUMBERED = re.compile(r"allotment of\s+([\d,]{2,})\s+(?:fully paid[- ]up\s+)?(?:securities|(?:equi\w+\s+)?shares?)\b(.{0,160})", re.I | re.S)
 _NOT_SHARES = re.compile(r"non[- ]?convertible|debenture|\bncds?\b|\bbonds?\b|commercial paper|preference shares?|convertible (?:securities|warrants?)|\bbonus\b|warrants?\s+pursuant", re.I)
 _UNNUMBERED = re.compile(r"allot\w*\s+(?:of\s+)?(?:the\s+)?(?:fully paid[- ]up\s+)?equity shares", re.I)
+_BUYBACK = re.compile(r"post[- ]?buy[- ]?back|buy[- ]?back.{0,40}(?:completion|closure|extinguish)|extinguish", re.I | re.S)
+_PLACED = re.compile(r"(?:institutional? placement|\bqip\b).{0,120}allot|allot.{0,120}(?:institutional? placement|\bqip\b)", re.I | re.S)
+_WARRANTS = re.compile(r"convertible[^.]{0,20}warrants?|warrants?[^.]{0,20}convertible|(?:issue|allotment)[^.]{0,60}\bwarrants?\b", re.I)
+_TURNED = re.compile(r"conversion of[^.]{0,60}warrants?", re.I)
 _STAFF = re.compile(r"esop|esps|\bp?rsus?\b|stock option|employee|vested|options?\b", re.I)
 
 
@@ -74,8 +82,7 @@ def count(quarters: pd.DataFrame, pattern: tuple[date, float] | None) -> tuple[d
     for n in now:
         if _close(n, held, SAME):
             return end, n, "pattern"
-    before = filed(ends[-2]) if len(ends) > 1 else []
-    for n, why in [(held, "pattern")] * bool(held) + [(n, "eps") for n in now if not held] + [(n, "before") for n in before if not held]:
+    for n, why in [(held, "pattern")] * bool(held) + [(n, "eps") for n in now if not held]:
         if any(_close(n, m, NEAR) for m in shown):
             return end, n, why
     if not held and not shown and len(ends) > 2:
@@ -99,23 +106,28 @@ def later(actions: pd.DataFrame | None, end: date, n: float, before: float | Non
 
 
 def issued(notices: pd.DataFrame | None, end: date) -> tuple[float, bool]:
-    """(crore shares allotted since `end`, whether others came without a number). The same allotment is often announced twice."""
+    """(crore shares allotted since `end`, whether others may have come or gone). The same allotment is often announced twice."""
     if notices is None or not len(notices):
         return 0.0, False
-    seen, numbered, unknown = set(), False, False
-    for r in notices[notices["date"] > end].itertuples():
-        text = str(r.summary or "")
+    texts = [str(t or "") for t in notices.loc[notices["date"] > end, "summary"]]
+    warrants = any(_WARRANTS.search(t) and not _TURNED.search(t) for t in notices["summary"].fillna("").astype(str))
+    seen, unknown, unsure, numbered = set(), False, False, False
+    for text in texts:
         found = _NUMBERED.search(text)
         if found and not _NOT_SHARES.search(found[0]):
-            n = int(found[1].replace(",", ""))
-            seen.add(n)
+            seen.add(int(found[1].replace(",", "")))
             numbered = numbered or not _STAFF.search(found[2])
-        elif not found and _UNNUMBERED.search(text) and not _STAFF.search(text) and not _NOT_SHARES.search(text):
-            unknown = True
-    return sum(seen) / CRORE, unknown and not numbered
+            unsure = unsure or bool(warrants and re.search("preferential", found[2], re.I))
+        elif _BUYBACK.search(text):
+            unsure = True
+        elif not found and not _STAFF.search(text) and not _NOT_SHARES.search(text):
+            unknown = unknown or bool(_UNNUMBERED.search(text) or _PLACED.search(text))
+        elif not found and _TURNED.search(text) and "allot" in text.lower():
+            unsure = True
+    return sum(seen) / CRORE, unsure or (unknown and not numbered)
 
 
-def export(results: pd.DataFrame, patterns: dict, actions: pd.DataFrame | None, notices: pd.DataFrame | None) -> dict[str, dict]:
+def export(results: pd.DataFrame, patterns: dict, actions: pd.DataFrame | None, notices: pd.DataFrame | None, listed: dict[str, date] | None = None) -> dict[str, dict]:
     """What earnings.json carries under `counts`: crore shares now, the quarter they start from and what backs them."""
     results = results.assign(period_end=pd.to_datetime(results["period_end"]).dt.date)
     results = results[results["period_end"] >= results["period_end"].max() - pd.Timedelta(days=460)]
@@ -134,6 +146,7 @@ def export(results: pd.DataFrame, patterns: dict, actions: pd.DataFrame | None, 
         if (now := later(acted, end, n, before)) is None:
             continue
         new, is_open = issued(told.get(symbol), end)
+        is_open = is_open or bool(listed and listed.get(symbol, end) > end)
         if acted is not None:
             when = pd.to_datetime(acted["ex_date"]).dt.date
             is_open = is_open or bool(((acted["kind"] == "rights") & (when > end)).any() and new < 0.01 * now)
