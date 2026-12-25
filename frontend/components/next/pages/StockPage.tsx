@@ -159,7 +159,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
         <div className="sp-top">
           <PriceCard symbol={symbol} detail={detail} year={first} />
           <Card aria-labelledby="score-title">
-            <SectionHeader id="score-title" title="StockSense score" tip={<InfoTip term="StockSense score">How the company’s fundamentals compare with others in its sector (70%) and with fixed yardsticks (30%). It describes the business; it doesn’t say whether to buy.</InfoTip>} />
+            <SectionHeader id="score-title" title="StockSense score" tip={<InfoTip term="StockSense score">How the company’s fundamentals compare with others in its sector (70%) and with fixed lines, such as whether it earns more than a bank deposit pays (30%). It describes the business; it doesn’t say whether to buy.</InfoTip>} />
             {score.value === null ? <EmptyState title={s.insolvency?.level === 'stop' ? 'No score while it is in insolvency' : 'Not scored yet'}>{score.coverage_note ?? 'Too few of its figures are available.'}</EmptyState> : (
               <>
                 <p className="sp-score"><strong className="nx-num">{score.value}</strong><span>of 100</span><LevelBadge verdict={score.verdict} suffix=" fundamentals" /></p>

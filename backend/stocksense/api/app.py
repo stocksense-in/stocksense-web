@@ -39,7 +39,7 @@ from .. import valuation as valuation_mod
 from ..config import BACKEND_DIR, DATA_DIR, get_settings
 from ..log import get_logger
 from ..market import INDEX_SYMBOLS, DelayedMarket, MarketData, Stock, TTLCache
-from ..scoring import GUIDE, WEIGHTS, healthy_range, score_stock
+from ..scoring import GUIDE, WEIGHTS, healthy_range, score_stock, yardstick
 from ..sectors import SECTOR_LABELS
 from ..sources import chart, news, nse_ipo, sebi_offers
 from . import schemas
@@ -737,7 +737,7 @@ def create_app(
                 schemas.MetricGuide(
                     metric=m, label=GUIDE[m]["label"], measures=GUIDE[m]["measures"],
                     higher_is_better=GUIDE[m]["higher_is_better"], weight=WEIGHTS[m],
-                    healthy_range=(r := healthy_range(m, code)) and r["text"],
+                    healthy_range=(r := healthy_range(m, code)) and r["text"], yardstick=yardstick(m, code),
                     peers=_typical(m, code, peer),
                     watch_for=GUIDE[m].get("watch_for"),
                 )
@@ -1014,7 +1014,7 @@ def create_app(
         breakdown = analytics.score_breakdown(stock, _benchmarks(request), request.app.state.valuation(), holders, financials)
         if no_group:
             for part in breakdown:
-                if part["metric"] == "promoter" and not part.get("note"):
+                if part["metric"] == "promoter":  # what being near a line would mean doesn't apply
                     part["note"] = NO_PROMOTER_NOTE
         return schemas.StockDetail(
             stock=out(request, stock),

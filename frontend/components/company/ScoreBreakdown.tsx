@@ -57,8 +57,9 @@ function PartCard({ part }: { part: ScorePart }) {
       {open && (
         <div className="mc-expand" onClick={e => e.stopPropagation()}>
           {part.healthy_range && (
-            <div className="stat-r"><span className="sl">Healthy range (all companies)</span><span className="sv" style={{ fontFamily: 'var(--f-mono)', fontSize: 10, textAlign: 'right' }}>{part.healthy_range}</span></div>
+            <div className="stat-r"><span className="sl">What the words mean here</span><span className="sv" style={{ fontFamily: 'var(--f-mono)', fontSize: 10, textAlign: 'right' }}>{part.healthy_range}</span></div>
           )}
+          {part.yardstick && <p className="exp-body" style={{ margin: '8px 0', color: 'var(--cream-dim)' }}>{part.yardstick}</p>}
           {part.peers?.typical_range && (
             <div className="stat-r"><span className="sl">Typical in {part.peers.group}</span><span className="sv" style={{ fontFamily: 'var(--f-mono)' }}>{part.peers.typical_range}</span></div>
           )}
@@ -90,7 +91,7 @@ export function ScoreBreakdown({ score }: { score: ScoreDetail }) {
       <div className="card" style={{ marginBottom: 12, padding: '12px 16px' }}>
         <div style={{ fontSize: 11, color: 'var(--cream-dim)', lineHeight: 1.7 }}>
           {score.stage_text && <span style={{ color: 'var(--cream)' }}>{score.stage_text} </span>}
-          Each metric is compared with sector peers (70%) and a fixed scale for all companies (30%).
+          Each metric is compared with sector peers (70%) and fixed lines (30%). The word beside it goes by the lines.
           {score.coverage_note && <span style={{ color: 'var(--gold)' }}> {score.coverage_note}</span>}
         </div>
       </div>

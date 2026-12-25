@@ -17,6 +17,7 @@ from . import filed
 from . import financials as fin
 from . import holders as own
 from .market import Stock
+from . import scoring
 from .scoring import COLUMN_FOR_METRIC, WEIGHTS, explain, metric_score, verdict_for
 from .valuation import sector_note
 from .sectors import SECTOR_LABELS
@@ -185,10 +186,10 @@ def score_breakdown(stock: Stock, benchmarks: bm.Benchmarks | None = None, valua
                     holders: dict | None = None, financials: dict | None = None) -> list[dict]:
     """
     How each metric contributed: its 0–100 sub-score (70% versus sector peers + 30%
-    the fixed curve, as in blend.py — both parts shown), its effective weight after
+    the fixed lines, as in blend.py — both parts shown), its effective weight after
     re-normalising for missing metrics, and the points it earned (points sum to the
     score) — plus what the metric means, the healthy range for the stock's sector and
-    a strong / fair / weak verdict, so a beginner can read it (scoring.explain).
+    a strong / fair / weak verdict that goes by that range, so a beginner can read it (scoring.explain).
     With `benchmarks` (benchmarks.build over all stocks) each metric is also placed among
     sector peers; with `valuation` (valuation_context.json) P/E gets the sector's
     valuation today versus its own history; with `holders` (this company's entry in
@@ -213,13 +214,13 @@ def score_breakdown(stock: Stock, benchmarks: bm.Benchmarks | None = None, valua
     parts = []
     for key, value in known.items():
         absolute = round(metric_score(key, value, stock.sector), 1)  # same rounding as scoring.score_stock
-        # The published score blends peers and the fixed curve (blend.py); without benchmarks
-        # (offline / tests) the fixed curve alone is shown.
+        # The published score blends peers and the fixed part (blend.py); without benchmarks
+        # (offline / tests) the fixed part alone is shown.
         mix = blended.get(key, {"peer": None, "absolute": absolute, "score": absolute})
         sub = mix["score"]
         weight = WEIGHTS[key] / total_weight
         reading = explain(key, value, stock.sector)
-        if reading["verdict"] in ("strong", "fair", "weak"):
+        if scoring.CUTOFFS == "curves" and reading["verdict"] in ("strong", "fair", "weak"):
             reading["verdict"] = verdict_for(sub)
         parts.append(
             {
