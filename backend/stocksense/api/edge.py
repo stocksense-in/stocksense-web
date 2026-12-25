@@ -144,12 +144,19 @@ class OnlyOurCdn:
 
 class UploadLimits:
     """
-    At most `at_once` uploads in all and one from each address, no more than `max_bytes`, sent within `seconds`.
-    The rest are told to come back at once: waiting uploads would hold disk space, threads or both.
+    At most `at_once` uploads in all and one from each address, no more than `max_bytes`. The rest are told to come back at once:
+    waiting uploads would hold disk space.
+
+    Receiving: `seconds` at most, never `stall` seconds without anything, and after `grace` seconds at least `slowest` bytes a second
+    on average. Far more may arrive at once than are read, so slow lines don't keep the reader from others.
+    Reading: each address has `reading` seconds of it, given back at `given_back` a second: three of the longest files, then one every five minutes.
     """
 
-    def __init__(self, app, max_bytes: int, at_once: int = 4, seconds: float = 300):
-        self.app, self.max_bytes, self.at_once, self.seconds = app, max_bytes, at_once, seconds
+    def __init__(self, app, max_bytes: int, at_once: int = 12, seconds: float = 300, stall: float = 15, grace: float = 20,
+                 slowest: float = 32 * 1024, reading: float = 270, given_back: float = 0.3):
+        self.app, self.max_bytes, self.at_once = app, max_bytes, at_once
+        self.seconds, self.stall, self.grace, self.slowest = seconds, stall, grace, slowest
+        self.reading = Allowance(reading, given_back)
         self.uploading: list[str] = []
 
     async def __call__(self, scope, receive, send):
@@ -161,24 +168,32 @@ class UploadLimits:
         if length.isdigit() and int(length) > self.max_bytes:
             return await _refuse(send, 413, too_big)
         if who in self.uploading:
-            return await _refuse(send, 429, "A prospectus from your connection is still being read. Try again when it is done.")
+            return await _refuse(send, 429, "A prospectus from your connection is still being read. Try again when it is done.", 30)
+        wait = self.reading.take(who, 0)
+        if wait:
+            minutes = math.ceil(wait / 60)
+            return await _refuse(send, 429, "Your connection has had several long prospectuses read. "
+                                            f"Try again in {minutes} minute{'' if minutes == 1 else 's'}.", wait)
         if len(self.uploading) >= self.at_once:
-            return await _refuse(send, 503, "The scanner is busy with other prospectuses. Try again in a minute.")
+            return await _refuse(send, 503, "The scanner is busy with other prospectuses. Try again in a minute.", 60)
 
-        deadline = asyncio.get_running_loop().time() + self.seconds
-        received, ended, refused, started = 0, False, None, False
+        now = asyncio.get_running_loop().time
+        began = now()
+        received, arrived, refused, started = 0, None, None, False
 
         async def limited():
-            nonlocal received, ended, refused
-            if ended:
+            nonlocal received, arrived, refused
+            if arrived is not None:
                 return await receive()
+            until = min(began + self.seconds, now() + self.stall, began + self.grace + received / self.slowest)
             try:
-                message = await asyncio.wait_for(receive(), max(0.0, deadline - asyncio.get_running_loop().time()))
+                message = await asyncio.wait_for(receive(), max(0.0, until - now()))
             except asyncio.TimeoutError:
                 refused = (408, "The upload took too long. Try again on a faster connection.")
                 raise _Refused from None
             received += len(message.get("body", b""))
-            ended = not message.get("more_body")
+            if not message.get("more_body"):
+                arrived = now()
             if received > self.max_bytes:
                 refused = (413, too_big)
                 raise _Refused
@@ -197,6 +212,8 @@ class UploadLimits:
             pass
         finally:
             self.uploading.remove(who)
+            if arrived is not None:
+                self.reading.charge(who, now() - arrived)
         if refused and not started:
             await _refuse(send, *refused)
 

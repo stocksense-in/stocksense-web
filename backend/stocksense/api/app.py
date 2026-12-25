@@ -8,8 +8,10 @@ State lives on app.state so tests can inject fixtures:
 
 from __future__ import annotations
 
+import asyncio
 import json
 import threading
+import time
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
@@ -17,6 +19,7 @@ from pathlib import Path
 from typing import Callable, Literal
 
 from fastapi import FastAPI, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
@@ -53,6 +56,7 @@ LISTINGS_TTL_SECONDS = 6 * 3600
 CHART_TTL_SECONDS = {"1d": 120, "5d": 600}  # intraday refreshes often; daily ranges hourly
 MAX_UPLOAD_BYTES = 60 * 1024 * 1024  # DRHPs run 10–40 MB
 MAX_CONCURRENT_SCANS = 2  # each keeps a CPU core busy for up to a minute and a half
+SCAN_WAIT_SECONDS = 5  # for one of them to end, before a visitor is told that they are busy
 REQUEST_BURST_SECONDS = 20  # so much of a visitor's allowance may be used at once: a class behind one address opens the same page together
 OLD_SYMBOL_DAYS = 3 * 365  # a list of holdings can carry a symbol that stopped trading this long ago
 MAX_OUTSIDE_REQUESTS = 8  # charts and company news fetched for a visitor; a slow source must not take every thread
@@ -1271,14 +1275,21 @@ def create_app(
         return [{"id": r.id, "title": r.title, "why": r.why, "track_record": track_record(r.id)} for r in rhp.RULES]
 
     @app.post("/prospectus/scan", response_model=schemas.ScanResult, tags=["prospectus"])
-    def prospectus_scan(request: Request, file: UploadFile = File(..., description="DRHP or RHP as a text PDF")):
+    async def prospectus_scan(request: Request, file: UploadFile = File(..., description="DRHP or RHP as a text PDF")):
         """Upload a prospectus PDF; get its red flags with page-numbered quotes. The file is not stored."""
-        slots = request.app.state.scan_slots
-        if not slots.acquire(timeout=5):
-            raise HTTPException(503, "The scanner is busy with other prospectuses. Try again in a minute.")
+        slots, until = request.app.state.scan_slots, time.monotonic() + SCAN_WAIT_SECONDS
+        while not slots.acquire(blocking=False):  # no thread waits: other pages need them
+            if time.monotonic() >= until or await request.is_disconnected():
+                raise HTTPException(503, "The scanner is busy with other prospectuses. Try again in a minute.", {"Retry-After": "60"})
+            await asyncio.sleep(0.1)
+        left = threading.Event()
         try:
             # Only now into memory: until its turn comes the file waits on the disk. UploadLimits has refused anything over MAX_UPLOAD_BYTES
-            result = scan_worker.scan(file.file.read())
+            reading = asyncio.ensure_future(run_in_threadpool(lambda: scan_worker.scan(file.file.read(), stop=left)))
+            while not (await asyncio.wait({reading}, timeout=0.25))[0]:
+                if await request.is_disconnected():  # nobody waits for the answer any more
+                    left.set()
+            result = reading.result()
             if late:  # the scanner's own process looks the study up by itself
                 for finding in result["findings"]:
                     finding["track_record"] = track_record(finding["id"])
@@ -1286,6 +1297,7 @@ def create_app(
         except rhp.ScanError as exc:
             raise HTTPException(422, str(exc)) from exc
         finally:
+            left.set()
             slots.release()
 
     return app
