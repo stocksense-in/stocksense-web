@@ -4,7 +4,7 @@ How badly can a plan go? The "if things go badly" figure of the goals and money 
     python -m stocksense bad-case                 # under a minute; prints the tables of the report
 
 What came of it: ml/reports/bad-case-2026-12.md. The points it prints are kept in frontend/lib/badCase.ts.
-The rule below was fixed, and committed, before its effect on any goal was looked at.
+The rule below was fixed, and committed, before its effect on any goal was looked at, but for point 6.
 
 Months     the first trading day of each month, from October 2007 (the first whole month there is) to today.
 Shares     NIFTY 50: NSE's closes from 21 February 2012 under all its names, Yahoo's before that. Dividends are put back
@@ -26,6 +26,10 @@ The rule
      something is safer than we said.
   5. Past the longest time the records hold twice over without overlap, the points a year stay as they are there. They
      probably shrink with time, but nothing we have could show it.
+  6. A longer stretch never loses less in all than a shorter one: points times years never shrink. Added after the first
+     run, when the figures were tried in the pages: a plan that had gone exactly as planned for a year saw its bad case fall,
+     because two bad years cost less than one. Shares rose faster in these years than we plan with (13% a year in the
+     middle), which made up for falls; a bad case shouldn't lean on that. It can only make the bad case worse.
 In a plan that moves out of shares, the points are looked up by how long that stretch holds shares, not by the whole time:
 two years in shares and three in bonds is a two-year risk. In months with nothing in shares they are those of bonds.
 
@@ -178,8 +182,10 @@ def raw_points(m: np.ndarray) -> pd.DataFrame:
 
 
 def points(raw: pd.DataFrame) -> pd.DataFrame:
-    """Rules 3 and 4."""
+    """Rules 3, 4 and 6."""
     kept = raw.iloc[::-1].cummax().iloc[::-1].cummax(axis=1).clip(lower=FLOOR)
+    for y in kept.index[1:]:
+        kept.loc[y] = np.maximum(kept.loc[y], kept.loc[y - 1] * (y - 1) / y)
     return np.ceil(kept / STEP - 1e-9) * STEP
 
 
@@ -212,6 +218,19 @@ def ruled(table: pd.DataFrame | None, mixes: np.ndarray) -> np.ndarray:
     return np.array(g)
 
 
+def on_the_way(m: np.ndarray, table: pd.DataFrame) -> list[list]:
+    """A long plan in its first years, still all in its first mix: how often the past stood under each lower line by then."""
+    flat, out = pd.DataFrame(FLOOR, index=table.index, columns=table.columns), []
+    for risk in range(3):
+        e, _, g = mix(30, risk)
+        for months in (6, 12, 24, 36, 60, 84, 108):
+            mixes = steady(e, g, months)
+            past = np.array([ends(grown(m, s, mixes)) for s in range(len(m) - months + 1)])
+            bad, was, normal = (ends(ruled(t, mixes)) for t in (table, flat, None))
+            out.append([risk, months, len(past), 1 - bad / normal, 1 - was / normal, float((past < bad).mean()), float((past < was).mean())])
+    return out
+
+
 @dataclass
 class Check:
     risk: int
@@ -220,11 +239,12 @@ class Check:
     count: int
     below: float     # the share of past stretches that ended under the bad case
     flat: float      # and under the flat 2 points used before
+    first: float     # and under the rule without point 6
     plan: float      # and under the planning rate
     worst: float     # the worst of them, as a part of the bad case
 
 
-def checks(m: np.ndarray, table: pd.DataFrame, years: tuple[int, ...] = (4, 5, 6, 7, 8, 9)) -> list[Check]:
+def checks(m: np.ndarray, table: pd.DataFrame, first: pd.DataFrame, years: tuple[int, ...] = (4, 5, 6, 7, 8, 9)) -> list[Check]:
     flat = pd.DataFrame(FLOOR, index=table.index, columns=table.columns)
     out = []
     for risk in range(3):
@@ -233,8 +253,8 @@ def checks(m: np.ndarray, table: pd.DataFrame, years: tuple[int, ...] = (4, 5, 6
             for lump in (False, True):
                 put = {"lump": 1.0, "sip": 0.0} if lump else {}
                 past = np.array([ends(grown(m, s, mixes), **put) for s in range(len(m) - 12 * y + 1)])
-                bad, was, normal = (ends(ruled(t, mixes), **put) for t in (table, flat, None))
-                out.append(Check(risk, y, lump, len(past), float((past < bad).mean()), float((past < was).mean()), float((past < normal).mean()), float(past.min() / bad)))
+                bad, was, short, normal = (ends(ruled(t, mixes), **put) for t in (table, flat, first, None))
+                out.append(Check(risk, y, lump, len(past), float((past < bad).mean()), float((past < was).mean()), float((past < short).mean()), float((past < normal).mean()), float(past.min() / bad)))
     return out
 
 
@@ -285,6 +305,7 @@ def run(lake: Lake) -> str:
     m = moves(months)
     raw = raw_points(m)
     table = points(raw)
+    first = np.ceil(raw.iloc[::-1].cummax().iloc[::-1].cummax(axis=1).clip(lower=FLOOR) / STEP - 1e-9) * STEP
     pc = lambda v: f"{100 * v:.1f}%"  # noqa: E731
     out = [f"Months: {months.index[0]} to {months.index[-1]}, {len(m)} of them; the longest held twice is {longest(m)} years.\n"]
 
@@ -300,9 +321,15 @@ def run(lake: Lake) -> str:
     out += ["## Points under the planning rate, as measured\n", _table(head, [[y, *(f"{v:.1f}" for v in raw.loc[y])] for y in raw.index])]
     out += ["## The same after the rule (what the site uses)\n", _table(head, [[y, *(f"{v:.1f}" for v in table.loc[y])] for y in table.index])]
 
+    middle = pd.DataFrame({e: [100 * (np.median(r) - np.percentile(r, 100 / ONE_IN)) for y in raw.index for r in [sips(m, e, g, y)]] for e, g in MIXES.items()}, index=raw.index)
+    out += ["## For comparison: points under the middle result, not under our rate\n", _table(head, [[y, *(f"{v:.1f}" for v in middle.loc[y])] for y in middle.index])]
+    out += ["## For comparison: the rule without point 6\n", _table(head, [[y, *(f"{v:.1f}" for v in first.loc[y])] for y in first.index])]
+
     risks = ("careful", "balanced", "bold")
-    rows = [[risks[c.risk], c.years, "at once" if c.lump else "monthly", c.count, pc(c.below), pc(c.flat), pc(c.plan), pc(c.worst)] for c in checks(m, table)]
-    out += ["## The planner's own plans over the past\n", _table(["Risk", "Years", "Paid", "Starts", "Ended under the bad case", "Under the old one", "Under the plan", "Worst, as a part of the bad case"], rows)]
+    rows = [[risks[c.risk], c.years, "at once" if c.lump else "monthly", c.count, pc(c.below), pc(c.first), pc(c.flat), pc(c.plan), pc(c.worst)] for c in checks(m, table, first)]
+    out += ["## The planner's own plans over the past\n", _table(["Risk", "Years", "Paid", "Starts", "Ended under the bad case", "Without point 6", "Under the old one", "Under the plan", "Worst, as a part of the bad case"], rows)]
+    out += ["## SIPs in the first years of a long goal\n", _table(["Risk", "Months in", "Starts", "Bad case, under the plan by", "Old one", "Stood under the bad case", "Under the old one"],
+            [[risks[r], n, k, pc(a), pc(b), pc(c), pc(d)] for r, n, k, a, b, c, d in on_the_way(m, table)])]
 
     rows = []
     for risk in (None, 0, 1, 2):

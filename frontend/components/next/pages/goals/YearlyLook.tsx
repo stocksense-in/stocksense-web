@@ -1,7 +1,7 @@
 'use client';
 // A few minutes once a year: where the goal is heading, whether its cost and the monthly amount still hold, and the mix.
 import { useState } from 'react';
-import { INFLATION, LOWER_BY, PLANNER, type Goal } from '@/lib/goals';
+import { badMeans, INFLATION, PLANNER, type Goal } from '@/lib/goals';
 import { inTodaysMoney, leads, monthsBetween, replan, sooner, timeLeft, verdict } from '@/lib/goalTrack';
 import { Chip } from '../../ui/Badge';
 import { RupeeInput } from '../../ui/Field';
@@ -36,9 +36,9 @@ export function YearlyLook({ goal: g, now, needs, spare, mix, onClose, onSave }:
       {next && to ? (
         <div className="gf-plan" aria-live="polite">
           <p>Heading for <strong className="nx-num">{range(to.low, to.normal)}</strong> in {monthOf(t.by)}</p>
-          <p>It will cost about {about(next.track.cost)}. {verdict(to, next.track.cost, percent(LOWER_BY), about)}</p>
+          <p>It will cost about {about(next.track.cost)}. {verdict(to, next.track.cost, about)}</p>
           {early >= 2 ? <p>At planned returns it could be there about {timeLeft(early)} sooner.</p> : null}
-          <p className="nx-note">An estimate, not a promise.{PLANNER.mix(monthsBetween(now, t.by) / 12, t.risk, g.kind).equity > 0 ? ' A bad stretch in shares can do worse than this.' : ''}</p>
+          <p className="nx-note">An estimate, not a promise. {badMeans(monthsBetween(now, t.by) / 12)}</p>
         </div>
       ) : null}
       <div><h3 className="gf-sub">The mix</h3><p>{mix}</p></div>

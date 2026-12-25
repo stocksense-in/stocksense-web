@@ -312,17 +312,41 @@ const after = (t: Track, kind: GoalKind, month: number, part: number): Track => 
   return at(t, p.day, p.normal * part, plannedPut(t, p.day));
 };
 
-test('where it is heading is a range, from returns 2% a year lower up to the planning rates', () => {
+test('where it is heading is a range, from a bad stretch up to the planning rates', () => {
   const t = after(house(FROM), 'house', 12, 1), day = '2027-01-10', c = course(t, 'house', day, P)!;
   assert.ok(c.finishLow < c.finish);
   close(c.finish, outlook(t, 'house', P).normal, 1);
-  assert.ok(c.finishLow > outlook(t, 'house', P).low); // a year of it has already gone as planned
+  // A year has gone as planned, but there is more to lose now: the low end stays about where it was, and doesn't sink.
+  assert.ok(c.finishLow > outlook(t, 'house', P).low * 0.99);
+});
+
+test('on the way, the range is as wide as what shares have done in just that time', () => {
+  const t = retire(FROM), p = path(t, 'retirement', P), under = (m: number) => 1 - p[m].low / p[m].normal;
+  // 70% in shares: a year in, a bad stretch leaves about a tenth less than planned; the flat 2 points said under 2%.
+  assert.ok(under(12) > 0.08 && under(12) < 0.16, String(under(12)));
+  const flat = path(t, 'retirement', { ...P, off: () => 0.02 });
+  assert.ok(1 - flat[12].low / flat[12].normal < 0.02);
+  assert.ok(under(24) < 0.13 && under(60) < 0.13);
+  assert.deepEqual(outlook(t, 'retirement', P), { low: p.at(-1)!.low, normal: p.at(-1)!.normal });
+  // Half off the way through a month too.
+  const c = course(at(t, '2026-08-25', 100_000, plannedPut(t, '2026-08-25')), 'retirement', '2026-08-25', P)!;
+  assert.ok(c.low > 0 && c.low < c.normal && c.finishLow < c.finish);
+});
+
+test('a wide range doesn’t hide payments that were missed', () => {
+  const t = start(goal('retirement', 15_000_000, 25), { from: FROM, by: addMonths(FROM, 300), cost: futureCost(15_000_000, 25), lump: 0, risk: 'moderate' }, P);
+  const day = addMonths(FROM, 12), full = path(t, 'retirement', P)[12], put = plannedPut(t, day);
+  const weak = course(at(t, day, full.normal * 0.93, put), 'retirement', day, P)!;
+  assert.equal(weak.state, 'on');
+  assert.match(headline(weak, t, money), /^On course, about ₹[\d,]+ under the plan’s path but inside its range\.$/);
+  const lazy = course(at(t, day, full.normal * (11 / 13), put * (11 / 13)), 'retirement', day, P)!; // two of 13 payments missed
+  assert.equal(lazy.state, 'behind');
 });
 
 test('the range is set against the cost in words', () => {
-  const say = (low: number, normal: number) => verdict({ low, normal }, 1_000_000, '2%', money);
-  assert.equal(say(1_010_000, 1_100_000), 'Enough, even if returns are 2% a year lower than planned.');
-  assert.equal(say(950_000, 1_000_000), 'Enough if returns are as planned. If they are 2% a year lower, about ₹50,000 short.');
+  const say = (low: number, normal: number) => verdict({ low, normal }, 1_000_000, money);
+  assert.equal(say(1_010_000, 1_100_000), 'Enough, even in a bad stretch.');
+  assert.equal(say(950_000, 1_000_000), 'Enough if returns are as planned. In a bad stretch, about ₹50,000 short.');
   assert.equal(say(900_000, 940_000), 'Between ₹60,000 and ₹1,00,000 short.');
   const t = house(FROM);
   assert.deepEqual(leads(t, 'house', FROM, P), outlook(t, 'house', P));

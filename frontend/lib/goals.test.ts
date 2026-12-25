@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  inCompanies, withLess, addGoal, aimFor, categories, directShare, emptyState, fundInOrder, futureCost, growthPath, heldMix, MAX_GOALS, mix, mixRate,
+  badMeans, badOff, BAD_PARTS, BAD_POINTS, FLAT, inCompanies, withLess, addGoal, aimFor, categories, directShare, emptyState, fundInOrder, futureCost, growthPath, heldMix, MAX_GOALS, mix, mixRate,
   monthlySip, parse, plan, reaches, removeGoal, savePlan, sipFor, updateGoal,
 } from './goals.ts';
 
@@ -16,7 +16,7 @@ test('a ₹10,000 SIP for 10 years, all in shares at the planning rate of 11%', 
   const i = 1.11 ** (1 / 12) - 1, g = growthPath(120, () => SHARES);
   close(reaches(10_000, 0, g), ((1.11 ** 10 - 1) / i) * (1 + i) * 10_000, 1);
   close(reaches(0, 100_000, g), 283_942, 1);
-  assert.equal(reaches(1_000, 0, growthPath(24, () => DEBT, 0.07)), 24_000); // no growth at all
+  close(reaches(1_000, 0, growthPath(24, () => DEBT, { off: () => 0.07 })), 24_000, 1e-6); // no growth at all
 });
 
 test('when the mix moves, each stretch earns its own rate', () => {
@@ -67,11 +67,42 @@ test('direct stocks only for long goals with enough money to spread', () => {
   assert.equal(directShare(10, 'aggressive', 0, 12_000), 0.3);
 });
 
-test('a plan: lower returns need a bigger SIP', () => {
+test('the bad case: worse for shorter times and more shares, never nearer the planning rate than before', () => {
+  assert.ok(BAD_POINTS.every(r => r.length === BAD_PARTS.length && r.every((v, i) => v >= FLAT * 100 && (i === 0 || v >= r[i - 1]))));
+  assert.ok(BAD_POINTS.slice(1).every((r, y) => r.every((v, i) => v <= BAD_POINTS[y][i])));
+  close(badOff(1, 1), 0.22, 1e-12);
+  close(badOff(2, 0.7), 0.08, 1e-12);
+  close(badOff(1.5, 0.625), (11.5 + 15 + 6 + 8) / 400, 1e-12);      // halfway both ways
+  assert.deepEqual([badOff(0.2, 0.2), badOff(30, 1), badOff(5, -0.1), badOff(4, 1.1)].map(v => Math.round(v * 1e4)), [450, 300, 200, 650]);
+});
+
+test('a bad stretch is as risky as the time it holds shares', () => {
+  // A year in shares and then four in bonds: 22 points off for the year, 2 off the rest.
+  const at = (left: number) => (left > 4 ? SHARES : DEBT), g = growthPath(60, at, { off: badOff });
+  close(g[12], 0.89, 1e-9);
+  close(g[60], 0.89 * 1.05 ** 4, 1e-9);
+  // From the second year on there is nothing in shares, so nothing of theirs is left in the figure; a path ends with its stretch.
+  const later = growthPath(60, at, { off: badOff, from: 12 });
+  close(later[60] / later[12], 1.05 ** 4, 1e-9);
+  assert.equal(growthPath(60, at, { off: badOff, to: 6.5 }).length, 8);
+  // The same money in shares throughout: three years take 8.5 points a year, twenty take 3.
+  close(growthPath(36, () => SHARES, { off: badOff })[36], 1.025 ** 3, 1e-9);
+  close(growthPath(240, () => SHARES, { off: badOff })[240], 1.08 ** 20, 1e-9);
+});
+
+test('the evidence is said to be as thin as it is', () => {
+  assert.match(badMeans(1), /at most 1 in 10 past stretches of this length did worse in the same mix\. The worst/);
+  assert.match(badMeans(5), /hold only 3 separate stretches this long/);
+  assert.match(badMeans(9), /hold only 2 separate/);
+  assert.match(badMeans(20), /careful guess/);
+  assert.doesNotMatch(badMeans(20), /1 in 10/);
+});
+
+test('a plan: a bad stretch needs a bigger SIP', () => {
   const s = addGoal(emptyState(), 'house');
   const p = plan(s.goals[0], 'moderate');
   assert.ok(p.cost > s.goals[0].target);
-  assert.ok(p.sipIfLower > p.sip && p.sip > 0);
+  assert.ok(p.sipIfBad > p.sip && p.sip > 0);
   close(reaches(p.sip, 0, growthPath(84, left => mix(left, 'moderate'))), p.cost, 1);
   // More than if today's mix, with its higher rate, were kept to the end.
   assert.ok(p.sip > sipFor(p.cost, 0, growthPath(84, () => p.mix)) * 1.02);
@@ -119,6 +150,10 @@ test('goals can be added, edited within limits, removed, and read back', () => {
   const back = parse(JSON.stringify({ ...s, monthlyBudget: 15_000 }));
   assert.deepEqual(back, { ...s, monthlyBudget: 15_000 });
   assert.equal(back?.nextId, 3);
+  // Goals from before the bad case came from past stretches still load, and are known to be from before.
+  assert.equal(back?.toldBad, true);
+  const old = parse('{"version":1,"goals":[{"id":1,"kind":"house","name":"H","target":5,"years":4,"saved":0}],"nextId":2,"monthlyBudget":null}');
+  assert.deepEqual([old?.goals.length, old && 'toldBad' in old], [1, false]);
   for (const bad of [null, '', '{', '{"version":2,"goals":[]}', '{"version":1}']) assert.equal(parse(bad), null);
   assert.equal(parse('{"version":1,"goals":[{"id":1,"kind":"yacht"}],"nextId":2}')?.goals.length, 0);
 });
