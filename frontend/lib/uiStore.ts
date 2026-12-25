@@ -31,6 +31,9 @@ function write(key: string, value: string) {
 }
 
 function subscribe(onChange: () => void) {
+  // A page that answers 404 is drawn afresh in the browser, <html> included, and the head script doesn't run again: its
+  // attributes are then the server's, which hid everything from people who chose the classic look, and lost the dark theme.
+  apply();
   const changed = () => { apply(); onChange(); };
   const mq = window.matchMedia('(prefers-color-scheme: dark)');
   window.addEventListener('storage', changed);
