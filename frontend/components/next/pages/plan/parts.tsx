@@ -2,7 +2,8 @@
 // What the two Plan pages share: choosing by behaviour, a year field, the split of an amount, and small hooks.
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { fmtRupees } from '@/lib/api';
-import { MIN_SLICE, type Asset, type Mode } from '@/lib/invest';
+import type { Mix } from '@/lib/goals';
+import { apportion, MIN_SLICE, sharesFrom, type Asset, type Mode, type Slice } from '@/lib/invest';
 import type { Risk } from '@/lib/profile';
 import { Icon } from '../../ui/Icon';
 import '../plan.css';
@@ -91,6 +92,7 @@ export function YearsField({ label, hideLabel, value, onChange, max, hint }: {
 export const ASSET: Record<Asset, { name: string; color: string }> = {
   emergency: { name: 'Emergency fund', color: 'var(--nx-ink-3)' },
   equity: { name: 'Shares', color: 'var(--nx-s1)' },
+  both: { name: 'Shares and bonds in one fund', color: 'var(--nx-s1)' },
   debt: { name: 'Bonds', color: 'var(--nx-s3)' },
   gold: { name: 'Gold', color: 'var(--nx-s2)' },
   stocks: { name: 'Shares you pick yourself', color: 'var(--nx-s4)' },
@@ -123,12 +125,18 @@ export function SplitList({ parts, onOpen }: { parts: Part[]; onOpen: (asset: As
   );
 }
 
-/** Says so when a part of a split is too small for a fund of its own. */
-export function SmallParts({ parts, mode }: { parts: Part[]; mode: Mode }) {
-  const small = parts.filter(p => p.amount < MIN_SLICE[mode]).map(p => ASSET[p.asset].name.toLowerCase());
-  if (!small.length || small.length === parts.length) return null;
-  const names = small.join(' and ');
-  return <p className="nx-note">{names[0].toUpperCase()}{names.slice(1)}: under {rupees(MIN_SLICE[mode])}{mode === 'monthly' ? ' a month' : ''} is small for a fund of its own. {mode === 'monthly' ? 'Add it to your largest part, or save it up and put it in every few months.' : 'Add it to your largest part.'}</p>;
+/** What splitMoney() gave, a line for each part. */
+export function partsOf(slices: Slice[]): Part[] {
+  const assets = (['emergency', 'equity', 'both', 'debt', 'gold', 'stocks'] as const).filter(a => slices.some(s => s.asset === a));
+  const of = (a: Asset) => slices.filter(s => s.asset === a), amounts = assets.map(a => of(a).reduce((x, s) => x + s.amount, 0)), pcts = apportion(amounts, 100);
+  return assets.map((asset, i) => ({ asset, amount: amounts[i], pct: pcts[i], sub: asset === 'stocks' ? 'Optional' : of(asset).length === 1 ? kindName(of(asset)[0].kind) : `${of(asset).length} kinds of fund` }));
+}
+
+/** Says why a small amount has less in shares than its years would allow, and from what amount it has all of it. */
+export function AimNote({ years, target, held, mode }: { years: number; target: Mix; held: Mix; mode: Mode }) {
+  if (target.equity - held.equity < 0.05) return null;
+  const per = mode === 'monthly' ? ' a month' : '';
+  return <p className="nx-note">For {yearsText(Math.max(1, Math.round(years)))} we’d aim for {percent(target.equity)} in shares. This has {held.equity > 0 ? `about ${percent(held.equity)}` : 'none'}, because each fund needs about {rupees(MIN_SLICE[mode])}{per} and what is too small goes to bonds, never into shares. From about {rupees(sharesFrom(target, mode))}{per} it can have all of it.</p>;
 }
 
 /** Text for a live region: the latest wording once it has stopped changing, and nothing on arrival. */

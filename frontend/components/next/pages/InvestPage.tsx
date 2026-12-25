@@ -5,13 +5,13 @@
 // page, and invest.css shows the one that is wanted.
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
-import { aimFor, badMeans, badOff, categories, directShare, futureCost, growthPath, heldMix, inCompanies, INFLATION, KINDS, MAX_GOALS, mix, RATES, reaches, savePlan, startYears, type Goal, type PlanToSave } from '@/lib/goals';
+import { aimFor, badMeans, badOff, futureCost, growthPath, heldMix, inCompanies, INFLATION, KINDS, MAX_GOALS, RATES, reaches, savePlan, SPLIT_RULES, startYears, type Goal, type PlanToSave } from '@/lib/goals';
 import { mainPart, planQuery } from '@/lib/firstSip';
 import { FUND_QUERIES } from '@/lib/funds';
 import { useGoals } from '@/lib/goalsStore';
 import { setAside as asideFor } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
-import { allocate, apportion, effectiveMix, EMERGENCY_MONTHS, fullSplitFrom, horizonFor, MIN_SLICE, planSentence, roughly, yearsFor, type Asset, type Mode } from '@/lib/invest';
+import { effectiveMix, EMERGENCY_MONTHS, EXTRA_FUND, horizonFor, MIN_SLICE, planSentence, roughly, splitMoney, yearsFor, type Asset, type Mode } from '@/lib/invest';
 import { pageHref, PATHS } from '@/lib/nav';
 import { amountGiven, confirmed, fromRisk, RULES, type Risk } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
@@ -31,7 +31,7 @@ import { PlanFunds } from './invest/PlanFunds';
 import { PractiseSheet } from './invest/PractiseSheet';
 import { StockSheet } from './invest/StockSheet';
 import { FundSheet } from './plan/FundSheet';
-import { ASSET, Choice, DoItSteps, focusOn, kindName, percent, RISK_CHOICES, RISK_QUESTION, rupees, SplitList, useSettled, YearsField, yearsText, type Part } from './plan/parts';
+import { AimNote, ASSET, Choice, DoItSteps, focusOn, partsOf, percent, RISK_CHOICES, RISK_QUESTION, rupees, SplitList, useSettled, YearsField, yearsText } from './plan/parts';
 import './invest.css';
 
 const PRESETS: Record<Mode, number[]> = { once: [25_000, 100_000, 500_000], monthly: [1_000, 5_000, 10_000, 25_000] };
@@ -91,31 +91,16 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   };
 
   // ── the plan ──
-  const from = startYears(years, risk);
-  const target = mix(from, risk);
-  const kinds = categories(from, risk);
-  const base = { mode, mix: target, kinds, amount, emergencyGap: gap };
-  const funds = allocate({ ...base, stocksShare: 0 });
-  const toInvest = amount - (funds.slices.find(s => s.asset === 'emergency')?.amount ?? 0);
-  const share = directShare(from, risk, mode === 'once' ? toInvest * target.equity : 0, mode === 'monthly' ? toInvest * target.equity : 0);
-  const { slices, emergencyMonths } = share > 0 ? allocate({ ...base, stocksShare: share }) : funds;
-  const why = toInvest > 0 ? inCompanies(toInvest, years, risk, mode === 'monthly').why : null;
+  const { slices, emergencyMonths, target } = splitMoney({ amount, mode, years, risk, emergencyGap: gap }, SPLIT_RULES);
   const firstPart = mode === 'monthly' ? mainPart(slices, k => !!FUND_QUERIES[k]) : null;
   const sumOf = (a: Asset) => slices.filter(s => s.asset === a).reduce((x, s) => x + s.amount, 0);
   const emergency = sumOf('emergency');
   const invested = amount - emergency;
-  const inShares = sumOf('equity') + sumOf('stocks');
-  const assets = (['emergency', 'equity', 'debt', 'gold', 'stocks'] as const).filter(a => sumOf(a) > 0);
-  const pcts = apportion(assets.map(sumOf), 100);
-  const parts: Part[] = assets.map((asset, i) => {
-    const of = slices.filter(s => s.asset === asset);
-    return { asset, amount: sumOf(asset), pct: pcts[i], sub: asset === 'stocks' ? 'Optional' : of.length === 1 ? kindName(of[0].kind) : `${of.length} kinds of fund` };
-  });
+  const why = invested > 0 ? inCompanies(invested, years, risk, mode === 'monthly').why : null;
   const held = effectiveMix(slices.filter(s => s.asset !== 'emergency'));
-  // Rounding alone can move a small plan by a few points; only parts that were folded need explaining.
-  const shifted = slices.some(s => s.merged.length) && Math.abs(held.equity - target.equity) >= 0.05;
+  const inShares = held.equity * invested;
   const per = mode === 'monthly' ? ' a month' : '';
-  const later = heldMix(effectiveMix(slices), amount > 0 ? sumOf('emergency') / amount : 0, from, risk);
+  const later = heldMix(effectiveMix(slices), amount > 0 ? emergency / amount : 0, startYears(years, risk), risk);
   const grow = (badly: boolean) => reaches(mode === 'monthly' ? amount : 0, mode === 'once' ? amount : 0, growthPath(Math.round(years * 12), later, badly ? { off: badOff } : undefined));
   const putIn = mode === 'monthly' ? amount * 12 * years : amount;
   const sentence = planSentence({ mode, slices, owes: form.owes }, rupees);
@@ -206,10 +191,8 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
               <p className="iv-sentence">{sentence}</p>
               {profile === null ? <p className="nx-note iv-assumed">This assumes you’d wait out a fall. Answer that question to fit it to you.</p> : null}
               {emergencyMonths !== null ? <p className="nx-prose iv-assumed">Your emergency fund is full in about {emergencyMonths} month{emergencyMonths === 1 ? '' : 's'}.{invested > 0 ? ` Then all ${rupees(amount)} a month follows the rest of the plan.` : ' Then you can start investing.'}</p> : null}
-              <SplitList parts={parts} onOpen={setSheet} />
-              {shifted ? (
-                <p className="nx-note">For {yearsText(years)} we’d aim for {percent(target.equity)} in shares. This plan has {percent(held.equity)}, because very small parts aren’t worth a fund of their own. From about {rupees(fullSplitFrom({ mode, mix: target, kinds, stocksShare: share }))}{per} invested, every part stands alone.</p>
-              ) : null}
+              <SplitList parts={partsOf(slices)} onOpen={setSheet} />
+              {invested > 0 ? <AimNote years={years} target={target} held={held} mode={mode} /> : null}
               {why ? <p className="nx-note">{NO_COMPANIES[why]}{why === 'soon' ? '' : <> Curious about one? <Link className="nx-text-link" href={pageHref('themes')}>Read about a theme</Link>, and <Link className="nx-text-link" href={PATHS.paper}>practise</Link> before using real money.</>}</p> : null}
               {invested > 0 ? (
                 <div className="iv-grow">
@@ -321,7 +304,8 @@ function HowItWorks({ mode }: { mode: Mode }) {
       <p><strong>What comes first.</strong> Costly debt, then {EMERGENCY_MONTHS} months of expenses, then investing. {mode === 'monthly' ? 'Until the emergency fund is full, half of each month goes to it.' : ''}</p>
       <p><strong>The split.</strong> More years and more comfort with falls mean more in shares. Money needed within three years stays out of them. The index fund gets the largest share, small companies the smallest.</p>
       <p><strong>Minimums.</strong> Funds that ask for more than a part has are left out when another passes. The minimums are AMFI’s, for a one-time purchase. We don’t have SIP minimums, which are often lower.</p>
-      <p><strong>Small parts.</strong> A part under {rupees(MIN_SLICE[mode])}{mode === 'monthly' ? ' a month' : ''} joins a related one, and parts are rounded to ₹100. They always add up to your amount.</p>
+      <p><strong>Few funds.</strong> One fund each for shares, bonds and gold. A part under {rupees(MIN_SLICE[mode])}{mode === 'monthly' ? ' a month' : ''} goes to bonds, never into shares, so folding it doesn’t add risk. A second or third share fund joins once it would hold {rupees(EXTRA_FUND[mode])}{mode === 'monthly' ? ' a month' : ''}. An amount too small for two funds goes into one. Parts are rounded to ₹100 and add up to your amount.</p>
+      <p><strong>A goal gets the same split.</strong> The same amount and years give the same answer on A goal. Two things differ on purpose: here part of the money can fill your emergency fund first, and a goal you follow moves to bonds as its date nears.</p>
       <p><strong>Growth.</strong> The rates are rough long-run figures, not forecasts, before tax and fund costs. Prices are taken to rise {percent(INFLATION)} a year.</p>
       <p>Everyone with the same answers sees the same plan. New to this? <Link className="nx-text-link" href={PATHS.course}>Start the course</Link>, or <Link className="nx-text-link" href={PATHS.goals}>plan for a goal</Link>.</p>
     </>
