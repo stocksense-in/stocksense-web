@@ -6,7 +6,7 @@ fastapi>=0.115
 starlette>=1.3.1
 uvicorn>=0.31
 python-multipart>=0.0.32
-pypdf>=6.21.4
+pypdf>=6.21.4,<7
 httpx>=0.27
 # The modules that write the data files also serve them, and import these at the top.
 pandas>=2.0
