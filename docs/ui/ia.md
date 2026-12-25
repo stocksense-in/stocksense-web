@@ -29,8 +29,11 @@ virtual with real money, so Practice always carries a "Virtual money" Badge besi
 
 ## Where every page lives
 
-No address changes, and every query string in use today keeps working (`/analysis?s=&tab=`, `/funds?code=` and its view, `/screener?…`,
-`/paper-trading?s=&q=`, `/compare?s=INFY,TCS`). Only names and places change. The classic look keeps its sidebar and its names.
+**One company, fund, lesson or theme has an address of its own** (decision 58): `/stocks/INFY` (`?tab=holders` for a tab), `/funds/122639-parag-parikh-flexi-cap`,
+`/course/buying`, `/themes/railways`. Make them with `companyHref`, `fundHref`, `lessonHref` and `themeHref`, never by hand. The older `/analysis?s=&tab=`, `/funds?code=`,
+`/course?lesson=` and `/themes?t=` lead there for good (`frontend/proxy.ts`). `/analysis` alone shows the example company.
+
+No other address changes, and every other query string keeps working (`/funds?…` for a list, `/screener?…`, `/paper-trading?s=&q=`, `/compare?s=INFY,TCS`). Only names and places change. The classic look keeps its sidebar and its names.
 
 | Address | Today's name | New name | Lives in |
 |---|---|---|---|
@@ -110,7 +113,7 @@ the five things to do outside StockSense.
 
 ### 3. Check a stock before buying (target: 3 minutes)
 
-Search from anywhere → `/analysis?s=X` (foundation session) → **Before you buy** checks → either **Practise buying** (`/paper-trading?s=X&q=n`) or **Compare similar
+Search from anywhere → `/stocks/X` (foundation session) → **Before you buy** checks → either **Practise buying** (`/paper-trading?s=X&q=n`) or **Compare similar
 companies** (`/screener?sector=…`). *Drop-off risk:* a tip from a friend and a hurry. The seven checks must be readable without opening anything.
 
 ### 4. Review what I own (target: 5 minutes the first time, 1 minute after)

@@ -709,3 +709,22 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** quarterly results held no balance sheet or cash flow then, so debt shows only by its interest, and "cash left" is profit plus depreciation. The page says both. Banks and lenders are left out. The mix is ours, so trouble is far commoner here than in life; the page says that too.
   Gujarat NRE Coke's liquidation order is sourced from the insolvency board's list, because the filing's title doesn't name it. Four notices by NSE have no file to link to.
 - **Undo:** remove `spot` from `frontend/lib/nav.ts` and `frontend/lib/seo.ts`, the route, and the three links (two lessons, the stock checklist). `stocksense.spot` in the browser does no harm.
+
+### 58. Every company, fund, lesson and theme has an address of its own, with words the server writes and no price in them
+- **What was wrong:** all companies shared `/analysis?s=…`. To a search engine or WhatsApp each was the same page, with the same title and picture and four words: "Loading the page …". An unknown symbol answered "all is well".
+- **Chosen:**
+  - **Addresses:** `/stocks/INFY`, `/funds/122639-parag-parikh-flexi-cap` (the number decides, the name is put right), `/course/buying`, `/themes/railways`. The older ones lead there with a permanent redirect. A tab stays in the query.
+  - **What the server writes:** the name, and "in plain words": is it profitable, what does it owe, who owns it, does it pay a dividend, and what its score is made of. Fixed rules, each figure with its date. The interactive page
+    is the one we had, and the words stay under it for everyone.
+  - **No price, and nothing worked out from one,** in the HTML, titles or pictures: no P/E, market value, dividend yield or score. These pages are kept for 6 hours, where the switch of decision 47 couldn't reach them. A test holds it.
+  - **Drawn when first asked for,** then kept for 6 hours. A build makes only the lessons and never asks the API.
+  - **When the API is down** a kept page stays up; one that isn't kept answers 500, which nothing stores, and the browser tries by itself. "Not found" is said only when the API can list the other companies and this one isn't there.
+  - **Only pages with something to say are offered to search engines:** 2,247 of 2,684 companies (four quarters of results, and still trading) and 1,177 of 1,753 funds (three years old). The rest open but ask not to be listed. The API's `/addresses` decides for the sitemaps.
+  - **Structured data:** the trail (breadcrumbs) only. Google's course list wants a named teacher and at least three courses; we have two that nobody leads.
+  - **A year carried by one quarter** (Vodafone Idea's ₹34,552 crore) is explained on the page and left out of the description and the picture, which are too short to explain it.
+- **Other options:** drawing all 4,000 pages at build time, which calls the API thousands of times and ties a build to it; the whole page drawn by the server on each visit, which puts prices in the HTML and makes every visit wait for the API; `/stocks/infosys`, which
+  breaks when a company changes its name; leaving the old addresses with a "canonical" hint, which keeps two of everything.
+- **Limits:** the words are alike from one company to the next, and Google may list only some. A company listed today can answer "not found" for up to 6 hours if someone asked before. In the classic look the server's words are in the HTML and not on the page.
+  Opening a company asks our server first, so on a slow line a thin bar shows at the top until it answers.
+- **To revisit:** the words could say what a company does, once we have that; the index rule, after Search Console has a month of figures.
+- **Undo:** remove `app/stocks`, `app/funds/[fund]`, `app/course/[lesson]` and `app/themes/[theme]`, turn `companyHref`, `fundHref`, `lessonHref` and `themeHref` back, and make `proxy.ts` redirect the other way for as long as links are out there.

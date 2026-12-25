@@ -58,12 +58,15 @@ export function fundParts(f: FundFacts, note: string | null, lock: string | null
 /** Whether its page has something to say to somebody who searched. The API's /addresses gives the sitemap the same answer. */
 export const enoughFund = (f: FundFacts): boolean => f.return_3y !== null;
 
-export const fundTitle = (f: FundFacts): string => `${f.name}: ${copies(f) ? 'what it copies, its record and its risk' : 'its record, its risk and what to check'}`;
+/** Without what it used to be called, for a title, a description and a picture. */
+export const nameNow = (f: Pick<FundFacts, 'name'>): string => f.name.replace(/\s*\((?:erstwhile|formerly|earlier)[^)]*\)?/gi, '').trim() || f.name;
+
+export const fundTitle = (f: FundFacts): string => `${nameNow(f)}: ${copies(f) ? 'what it copies, its record and its risk' : 'its record, its risk and what to check'}`;
 
 export function fundDescription(f: FundFacts, note: string | null): string {
   const what = metal(f) ? `It follows the price of ${metal(f)}.` : f.tracks ? `It copies the ${f.tracks}.` : note ?? `AMFI lists it under ${f.category}.`;
   const low = f.max_drawdown !== null && f.max_drawdown <= -1 ? ` At worst it fell ${pct(f.max_drawdown, 0)}.` : '';
-  return `${what}${low} How ${f.name} did beside similar funds, how bumpy it was, and what to check before you put money in.`;
+  return `${what}${low} How ${nameNow(f)} did beside similar funds, how bumpy it was, and what to check before you put money in.`;
 }
 
 /** For the picture of a shared link. No returns: a picture of a return is an advertisement. */

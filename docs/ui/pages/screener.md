@@ -120,7 +120,7 @@ Old shared links are untouched: they run exactly the filters in the address.
 
 ## Accessibility
 
-- Rows contain a link to `/analysis?s=…`. Table headers are buttons with `aria-sort`.
+- Rows contain a link to `/stocks/…`. Table headers are buttons with `aria-sort`.
 - Chips are buttons: "Remove filter: ROE 18% or more". Removing one moves focus to the next chip, or to the count.
 - "86 companies" is a polite live region.
 - The filter Sheet keeps focus inside, and its button always states the result.
