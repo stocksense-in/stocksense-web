@@ -23,11 +23,18 @@ RULES: list[tuple[str, re.Pattern[str]]] = [(code, _p(words)) for code, words in
     # words that mislead
     ("", r"power ?looms?|power tools?|public utilit\w+|information technology act|investment propert\w+|treasury\w*|(?:interest|dividend|other|rental) (?:and \w+ )?income|unallocat\w+|"
          r"trading window|(?:chemical|food|textile|sugar|pharma\w*|cement|paper|steel|automo\w+|oil|gas|power|railways?|telecom|real estate|agricultur\w+|healthcare) (?:industr\w+|sectors?|customers|clients|companies)(?= and| or|,)|"
-         r"intellectual property|goods and services tax|human resources?|special purpose vehicles?|non.?conventional|motor vehicles act"),
+         r"intellectual property|goods and services tax|human resources?|transportation (?:industry|sector)|special purpose vehicles?|non.?conventional|motor vehicles act"),
     # what is lent for, treated or sold to isn't the business
-    ("defence", r"(?:electronics?|electro.?mechanical|systems?|equipments?|products?|components?)[\w ,&-]{0,50} (?:for|to) (?:the )?(?:aerospace(?:,| and| &) )?defen[cs]e(?: \w+)?"),
-    ("telecom", r"cable (?:tv|television|networks?)(?: \w+)?|digital (?:marketing|advertis\w+|gaming)|ad.?tech|programmatic|e.?sports|mobile gam\w+"),
-    ("consumer", r"retail(?:ing)? of (?:\w+ ){0,2}(?:products?|goods|items|appliances)|(?:wooden|iron|textile|metal)?(?: and \w+)? ?handicrafts?|(?:unitary |room |home )?(?:cooling|air.?conditioning) products?|casinos?(?: gaming)?|gaming tables|test prep\w*(?: \w+)?"),
+    ("defence", r"(?:electronics?|electro.?mechanical|systems?|equipments?|products?|components?)[\w ,&-]{0,60} (?:for|to) (?:the )?(?:aerospace(?:,| and| &) )?defen[cs]e(?: \w+)?"),
+    ("it", r"bfsi|banking,? (?:and )?financial services(?:,? (?:and|&) insurance)?(?: \(\w+\))?|financial services \(fs\)|healthcare (?:&|and) insurance|media and telecom|technology,? media\w*(?: \w+)*"),
+    ("fmcg", r"fabric care|(?:personal|hygiene)(?: care)? (?:and|&) health ?care|fish (?:meal|oil)\w*|prepared foods?"),
+    ("industrial", r"electrical contacts?|winding and conductivity \w+|combustion equipments?|generator sets?(?: \w+)?|flow solutions?|material handel?ing"),
+    ("industrial", r"(?:solar|wind)(?: (?:&|and) wind)? epc(?: \w+)?|epc (?:contracts?|business|projects?|services)(?: \w+){0,2}(?:[ -]+(?:solar|wind|transmission)[\w &]*)?|(?:products?|equipments?|systems?)[\w ,&-]{0,30} for electricity transmission[\w &]*|peb(?: steel)?|pre.?fab\w*(?: buildings?)?(?: (?:&|and) building materials?)?"),
+    ("realestate", r"(?:construction and )?leasing of (?:industrial|logistics?|warehous\w+)[\w &]* spaces?"),
+    ("electronics", r"(?:it )?networking(?: (?:and|&) it)? products?|it networking|power electronics|semiconductors?|optical network\w*|silicon(?: \w+)?|computers? servers?"),
+    ("materials", r"plastic (?:containers?|packa?ging|packging|bottles)|phenolics|(?:engineering )?thermoplastics|toners?|agro.?inputs?"),
+    ("telecom", r"cable distribution(?: networks?)?|mobile services|cable (?:tv|television|networks?)(?: \w+)?|digital (?:marketing|advertis\w+|gaming)|ad.?tech|programmatic|e.?sports|mobile gam\w+"),
+    ("consumer", r"sewing machines?(?: \w+){0,3}|(?:plastic )?thermo.?wares?(?: products?)?|house ?wares?|retail(?:ing)? of (?:\w+ ){0,2}(?:products?|goods|items|appliances)|(?:wooden|iron|textile|metal)?(?: and \w+)? ?handicrafts?|(?:unitary |room |home )?(?:cooling|air.?conditioning) products?|casinos?(?: gaming)?|gaming tables|test prep\w*(?: \w+)?"),
     ("energy", r"(?:gas|lpg|lng) terminals?(?: \w+)?"),
     ("nbfc", r"(?:(?:micro|vehicle|gold|consumer|retail|personal|business|education|msme|sme|secured|unsecured|mortgage|infrastructure|asset|equipment|two.?wheeler|affordable|housing|home|property|agricultur\w+|rural)[ -]+)+(?:finance|financing|loans?|lending|credit)|"
              r"loans? against \w+|refinance loans?|financing (?:to|of|for) (?:\w+ ){0,3}(?:sector|vehicles?|msmes?|smes?)"),
@@ -48,7 +55,7 @@ RULES: list[tuple[str, re.Pattern[str]]] = [(code, _p(words)) for code, words in
                   r"woven (?:sacks?|bags?|fabrics? (?:and|&) sacks)|(?:hdpe|pp|jute|poly\w*)[ /&,\w]{0,12} (?:bags?|sacks?|fibcs?)|fibcs?(?: bags?)?|bulk containers?|collapsible tubes?|laminated tubes?|labels|glass (?:bottles?|containers?)|bottles|jars|crown caps?|caps and closures|aerosol cans|drums and barrels|steel drums"),
     ("auto", r"(?:automobiles?|automotives?|autos?|vehicles?|tractors?|motor ?cycles?|two.?wheelers?|three.?wheelers?|passenger (?:cars?|vehicles?)|cars?|commercial vehicles?)(?: \w+)?(?: and \w+)? (?:components?|parts|ancillar\w+|spares?|accessor\w+|batter\w+|castings?|forgings?|springs?|tyres?|seat\w*|lighting|lamps?|gears?|dealers?\w*|bearings?|body building|bodies|engineering|products?)|"
              r"auto.?(?:components?|ancillar\w+|parts|lamps?|mobiles?|motives?)|automobiles?|automotives?|motor ?cycles?|scooters?|mopeds?|two.?wheelers?|three.?wheelers?|passenger (?:cars?|vehicles?)|commercial vehicles?|electric vehicles?|e.?rickshaws?|motor vehicles?|tractors?|tyres?|tires?|tubes and flaps|buses|vehicles?|trucks|trailers?|"
-             r"piston rings?|pistons?|shock absorbers?|brake\w*(?: (?:linings?|pads?|systems?))?|clutch\w*|leaf springs?|wheel rims?|steel wheels|alloy wheels|crankshafts?|cam ?shafts?|mobility components|axles?|radiators?|exhaust systems?|wiring harness\w*|steering|propeller shafts?|tread rubber|engine valves|fuel injection|car dealers?\w*"),
+             r"seat (?:structures?|covers?)|piston rings?|pistons?|shock absorbers?|brake\w*(?: (?:linings?|pads?|systems?))?|clutch\w*|leaf springs?|wheel rims?|steel wheels|alloy wheels|crankshafts?|cam ?shafts?|mobility components|axles?|radiators?|exhaust systems?|wiring harness\w*|steering|propeller shafts?|tread rubber|engine valves|fuel injection|car dealers?\w*"),
     ("defence", r"(?:aerospace|defen[cs]e)(?: ?(?:and|&|,) ?(?:aerospace|defen[cs]e|space|security))*(?: (?:sectors?|products?|electronics?|equipments?|systems?|business|division))?|missiles?|ammunitions?|warships?|naval vessels?|fighter|unmanned aerial vehicles?|uavs?|drones?|aircrafts?(?: (?:components?|parts))?|helicopters?|military|explosives for defen[cs]e|radars?|torpedo\w*|space.?crafts?|satellites? (?:sub.?systems?|manufactur\w+)"),
     ("pharma", r"pharma\w*|bio.?pharma\w*|active pharma\w* ingredients?|apis?(?: |$|(?=[,/&)]))|formulations?(?= |,|$)(?! of (?:agro|pesticid))|bulk drugs?|drugs?|medicines?|medicaments?|medicinal|generics?|vaccines?|hospitals?|clinics?|diagnostics?|pathology|patholog\w+|"
                r"health ?care|medical(?! education)|surgical|sutures?|orthop\w+|ophthalm\w+|eye.?care|dental|dentures?|nursing|fertility|ivf|dialysis|cardiac|clinical (?:research|trials?)|contract research|drug discovery|crdmo|cdmo|cramo?s?|biotech\w*|life ?sciences?|ayurved\w*|homoeopath\w*|herbal extracts?|"
@@ -84,7 +91,7 @@ RULES: list[tuple[str, re.Pattern[str]]] = [(code, _p(words)) for code, words in
                  r"(?:home|domestic|kitchen|consumer|household|electrical consumer) ?(?:appliances?|durables?|electricals?)|appliances?|consumer durables?|cook ?wares?|cookers?|kitchen\w*|crockery|glass ?wares?|tablewares?|furnitures?(?: \w+)?|mattress\w*|modular|white goods|air ?coolers?|fans|air conditioners?|"
                  r"retail(?:ing|ers?)?(?: (?:trade|stores?|business|chain|segment|sale))?|super ?markets?|hyper ?markets?|departmental stores?|department stores?|value fashion|fashion(?: \w+)?|lifestyle|stationery|(?:exercise|note).?books?|writing instr\w+|pens|bicycles?|cycles|sports? (?:goods|wear|shoes)|fitness|salons?|photograph\w*|swimming|consumer goods retail"),
     ("fmcg", r"sugars?|distiller\w*|distiler\w*|liquors?|spirits?|imfl|beers?|brew\w+|wines?|alcoholic beverages?|potable alcohol|alco.?bev|beverages?|tea|coffee|foods?(?: ?(?:&|and) ?\w+)?|dairy|milk(?: \w+){0,3}|ghee|(?:seed based |specialty )?fats|cheese|ice.?creams?|biscuits?|bakery|bread|confectioner\w+|chocolates?|snacks?|namkeen\w*|noodles|cereals?|"
-             r"edible oils?|vegetable oils?|vanaspati|oil ?seeds?|solvent extract\w+|soya?(?: \w+)?|palm (?:oil|plantation)|castor(?: \w+)?|cotton ?seeds? oil|de.?oiled cakes?|rice|wheat|flour|atta|maida|pulses|grains?|spices?|condiments|masala|salt|maize(?: \w+)?|starch|dry ?fruits?|cashew\w*|fruits?|vegetables?|sea ?foods?|shrimps?|prawns?|aqua ?(?:culture|feeds?)?|fish\w*|meat|"
+             r"edible oils?|vegetable oils?|vanaspati|oil ?seeds?|solvent extract\w+|soya?(?: \w+)?|palm (?:oil|plantation)|castor(?: \w+)?|cotton ?seeds? oil|de.?oiled cakes?|rice|wheat|flour|atta|maida|pulses|grains?|spices|condiments|masala|salt|maize(?: \w+)?|starch|dry ?fruits?|cashew\w*|fruits?|vegetables?|sea ?foods?|shrimps?|prawns?|aqua ?(?:culture|feeds?)?|fish\w*|meat|"
              r"poultry|eggs|hatcher\w+|livestock|cattle feeds?|animal (?:feeds?|nutrition|health)|feeds?|tobacco|cigarettes?|bidis?|pan masala|gutkha|fmcg|fast moving consumer goods|personal (?:care|hygiene)|home care|cosmetics?|beauty|soaps?|detergents?|shampoos?|toiletr\w+|hair (?:oil|care)|oral care|tooth\w+|perfumes?|hygiene(?: products)?|diapers?|sanitary (?:napkins?|pads?)|incense|agarbatti|consumer (?:products?|care|goods)|"
              r"plantations?|agri.?(?:business|commodit\w+|products?|produce|processing|trading)\w*|agricultural (?:products?|produce|commodit\w+)|agriculture|agro.?process\w+|agro products|floriculture|horticulture|tissue culture|mushrooms?|juices?|bhujia|papad|sweets|egg powder|nutrition(?: \w+)?|packaged (?:drinking )?water|mineral water|jaggery|molasses|yeast|guar gum"),
     ("materials", r"fertili[sz]ers?|agro.?chemicals?|pesticides?|insecticides?|crop (?:protection|care|nutrition)|seeds?|bio.?(?:fertili\w+|pesticides)|micro.?nutrients?|urea|(?:hi.?tech )?agri\w* inputs?(?: \w+)?|cement\w*(?: \w+)?|clinker|concrete|rmc|aac blocks?|bricks?|asbestos(?: \w+)?|fibre cement|roofing(?: \w+)?|limestone|gypsum|"
@@ -102,7 +109,7 @@ RULES: list[tuple[str, re.Pattern[str]]] = [(code, _p(words)) for code, words in
 
 # Construction alone doesn't say whether roads or flats are built, or for whom: another word has to.
 MINING = _p(r"mining(?: \w+)?|mines?")
-BUILDING = _p(r"constructions?(?: \w+)?|contruction|cpnstruction|projects?")
+BUILDING = _p(r"constructions?(?: \w+)?|contruction|cpnstruction")
 
 # Words that go with every kind of business. They count only when nothing else is named.
 WEAK = _p(r"engineering.*|consult.*|testing.*|inspection|certif.*|structur.*|industrial.*|diversified|printing|recycl.*|turnkey.*|exhibitions?|digital.*|technology .*|intermediates|chemicals?|infra.*|epc.*|environment.*|"
@@ -111,13 +118,13 @@ WEAK = _p(r"engineering.*|consult.*|testing.*|inspection|certif.*|structur.*|ind
 
 # Words that name a sector too loosely to stand alone, even as the only ones: an equipment maker's "Power", a caterer's "Food".
 VAGUE = _p(r"power(?: (?:transmission|generation)(?: and \w+)?)?|energy|electricity|(?:transmission|generation)[\w &]*|digital(?! marketing).*|technology .*|industrial(?: products?)?|rubber.*|retail.*|financ.*|invest.*|agri.*|plantations?|projects?|propert\w+|consumer (?:goods|products?)|electronics?|electrical|"
-           r"leasing|wealth|securities|holding compan.*|lead|fuels?|gases|refining|ethanol|alcohol|cotton|marketplaces?|digital platforms?|bags|events?.*|media|training|cater.*|clubs?|fashion.*|lifestyle|health|wellness|therap.*|patients?|disease|hygiene.*|beauty|enzymes?|supply chain.*|"
-           r"product engineering|(?:engineering|research|design) services|carbon.*|books?|print|outdoor|wireless|computers?|data .*|motors|tools?|automation|scrap|labels|foods?(?: (?:and|&) \w+)?|foods? business|diversified|printing|exhibitions?|environment.*|starch|components?|fittings")
+           r"leasing|wealth|securities|holding compan.*|lead|fuels?|gases|refining|ethanol|alcohol|cotton|consultancy (?:and|&) \w+|marketplaces?|digital platforms?|bags|events?.*|media|training|cater.*|clubs?|fashion.*|lifestyle|health|wellness|therap.*|patients?|disease|hygiene.*|beauty|enzymes?|supply chain.*|"
+           r"product engineering|consult.*|analytics.*|travel.*|(?:renewable|green|solar|wind|thermal)[\w &]* (?:energy|power)|renewables?|nbfcs?.*|non.?banking.*|(?:engineering|research|design) services|carbon.*|books?|print|outdoor|wireless|computers?|data .*|motors|tools?|automation|scrap|labels|foods? (?:and|&) \w+|foods|foods? business|diversified|printing|exhibitions?|environment.*|starch|components?|fittings")
 
 _OWN_MINES = _p(r"(?:mining (?:machin\w+|equipments?|spares))|(?:iron ore|coal|copper|zinc|granite|limestone|mineral|ore)[\w ,&]*mining|mining[\w ,&]*(?:ores?|coal|granite|copper|minerals?|zinc|limestone)")
 
 # What comes after these says who buys it or what goes in, not what is made.
-_FOR = re.compile(r"\b(?:used (?:in|for|by)|for use|having applications?|with applications?|cater\w* to|serving|suppl\w+ to|to (?:the |various |its |our )|for (?:the |various |its |our |wide |customers)|from (?:the )?|using|through)\b", _I)
+_FOR = re.compile(r"\b(?:used (?:in|for|by)|for use|having applications?|with applications?|cater\w* to|serving|suppl\w+ to|to (?:the |various |its |our )|for (?!the defen[cs]e|defen[cs]e)(?:the |various |its |our |wide |customers)|from (?:the )?|using|through)\b", _I)
 
 
 def matches(text: str | None) -> list[tuple[int, str, str]]:
@@ -159,20 +166,32 @@ _NAMES: list[tuple[str, re.Pattern[str]]] = [(code, _p(words)) for code, words i
     ("fmcg", r"\w*(?:agro ?foods|breweries|sugars?|foods|distiller\w+)|chini|khand"),
     ("auto", r"autos|auto|autoline|motors|tractors|wheels|tyres"),
     ("materials", r"\w*(?:chem(?:icals?|icaux)?|steels?|ispat|cements?|alloys|polymers|polyfilms?|petrochem\w*|fertili[sz]ers?|metalli[ck]s?|metals?|papers?)|loha|crop ?sciences?|seeds"),
-    ("realestate", r"\w*(?:realty|realtors|estates?|housing|homes)|propert\w+|developers|land ?marks?"),
+    ("realestate", r"\w*(?:realty|realtors|estates?|housing|homes)|propert\w+|developers"),
     ("industrial", r"engineers|bearings|infra ?projects|\w*logistics?|roadways|shipping|shipyard|cables?|electricals?|transformers?|pumps|castings?|forge|forgings?"),
     ("finance", r"\w*(?:fin(?:serv|corp|vest|cap|ance|lease|stock)|securities|capital|holdings?|invest\w*|broking)|leasing|credits?"),
 ]]
 
 
+# Names that may stand alone, by the same measure as filed_sector.SOLE_LABELS. None is about money: such a company may be a lender.
+SOLE_NAME = _p(r"hotels?|resorts?|jewell?ers?|jewell?ery|jewels|textiles?|fashions|clothing|apparels?|fabrics|spinning(?: mills)?|spintex|cotspin|syntex|chemicals?|fluorochemicals|petrochemicals|cements?|fertili[sz]ers?|papers?|steels?|paints?|aluminium|pigments|alloys|"
+               r"\w*pharma\w*|health ?care|hospitals?|drugs|laboratories|diagnostics?|life ?sciences|medical|remedies|sugars?|tea|coffee|breweries|dairy|snacks|logistics|shipping|transformers|cables|infra ?projects|softwares?|realty|developers|auto|automotives?|automobiles?|petroleum")
+
+
+# In a name these say little: contractors, holding companies and suppliers use them alike.
+_NAME_VAGUE = _p(r"infra\w*(?: \w+)?|engineers?|engineering.*|recycl.*|defen[cs]e.*|military|solar.*|wires?.*|pipes?.*|tubes?.*|holdings?|films?.*|consult.*|.*(?:energy|power).*|sports|magnets?|ocean|lead|glass|precision.*|metals?|polymers?.*|valves|irrigation.*|foods?.*|enzymes?|rubber.*")
+
+
 def of_name(name: str | None) -> tuple[str, bool, str] | None:
-    """The sector a company's own name says, read like `main` and then by the forms only names use."""
+    """The sector a company's own name says, by the words of `main` and the forms only names use. Clear only when all of them agree."""
     name = re.sub(r"\b(?:limited|ltd|the|india|company|co|corporation|industries|enterprises?|international|global)\b\.?|[()]", " ", name or "", flags=_I)
-    name = re.sub(r"(infra\w*) (?:developers?|housing)", r"\1", name, flags=_I)
-    read = main(re.sub(r"\bE\.?M\.?S\b|\bAPI\b|\bLED\b", " ", name))
-    if read and read[1]:
-        return read
-    found = [(m.start(), code, m[0]) for code, words in _NAMES if (m := words.search(name))]
-    if found:
-        return sorted(found)[0][1], len({f[1] for f in found}) == 1 and read is None, sorted(found)[0][2]
-    return read
+    name = re.sub(r"\bE\.?M\.?S\b|\bAPI\b|\bLED\b|(infra\w*) (?:developers?|housing)", r"\1", name, flags=_I)
+    found = [f for f in matches(name) if f[1]]
+    if re.search(r"\bland (?:and|&) assets\b", name, _I):
+        return "realestate", True, "land and assets"
+    seen = " ".join(f[2].lower() for f in found)
+    found += [(m.start(), code, m[0]) for code, words in _NAMES if (m := words.search(name)) and m[0].lower() not in seen]
+    if not found:
+        return None
+    found.sort()
+    named = [f for f in found if not _NAME_VAGUE.fullmatch(f[2])] or found
+    return named[0][1], len({f[1] for f in found}) == 1 and not _NAME_VAGUE.fullmatch(named[0][2]), named[0][2]

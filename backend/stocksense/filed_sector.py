@@ -43,16 +43,28 @@ QUARTERS = 4            # how far back a named business is looked for
 LOANS_SHARE = 0.5       # of what a finance company owns, from which it is a lender: brokers and holding companies stay far below
 INTEREST_SHARE = 0.5    # of its income, where the loans aren't stated
 MAIN_SHARE = 0.5        # of the sales, from which a part is the main business
+CLEARLY = 1.25          # times the next part
+NO_LOANS = 0.02         # below it a finance company lends next to nothing, whatever it calls itself
+SOME_LOANS = 0.25       # a finance company between this and LOANS_SHARE is settled only by its own words
 ENOUGH = 3.0            # points a sector needs
 AHEAD = 1.5             # times the points of the next one
 SAID_CHARS = 160
 
 # NSE's labels that don't settle one of our sectors
-_OPEN_LABELS = {"Construction": "building", "Mining": "mining", "Finance": "finance", "Finance - Housing": None, "Financial Institution": None, "Banks": None}
+_OPEN_LABELS = {"Construction": "building", "Mining": "mining", "Finance": "finance", "Finance - Housing": None, "Financial Institution": None, "Banks": None,
+                "Plastic And Plastic Products": None, "Gas": None, "Computers - Hardware": None, "Electronics - Industrial": None}
 LABELS = {label: code for code, labels in INDUSTRIES.items() for label in labels} | _OPEN_LABELS
+LABEL_POINTS = {"Power": 1.5}  # the makers of its equipment had the same one
+# Labels that may stand alone: of the companies that also name their business in their results, at least 19 in 20 agree with them
+SOLE_LABELS = {"Hotels", "Gems Jewellery And Watches", "Leather And Leather Products", "Sugar", "Brew/Distilleries", "Tea And Coffee", "Cigarettes", "Solvent Extraction", "Fertilisers",
+               "Paper And Paper Products", "Pesticides And Agrochemicals", "Paints", "Chemicals - Inorganic", "Dyes And Pigments", "Aluminium", "Pharmaceuticals", "Shipping", "Bearings",
+               "Castings/Forgings", "Ceramics And Sanitaryware", "Diesel Engines", "Abrasives", "Cables - Power", "Oil Exploration/Production", "Automobiles - 2 And 3 Wheelers"}
 # Words that say what to choose between, and between which sectors
 OPEN = {"building": ("industrial", "realestate"), "mining": ("materials", "energy")}
 LENDERS = {"bank", "nbfc"}
+# Said of a company that isn't shown to lend, these leave open whether it does; beside the others, lending is a side of it
+_LENDS = re.compile(r"\b(?:financing|finance|lending|loans?|non.?banking|nbfc|credit|leasing|hire.?purchase)\b", re.I)
+_DEALS = re.compile(r"\b(?:invest\w*|equity|brok\w+|advis\w+|securities|holdings?|treasury|insurance|wealth|assets?|funds?|trading|markets?|distribution|ratings?|exchange)\b", re.I)
 
 
 # ── what one filing says ─────────────────────────────────────────────────────
@@ -128,9 +140,9 @@ def _table(by: str, parts: list, full: float, **where) -> dict | None:
             first.setdefault(read[0], name)
     if not shares:
         return None
-    code, share = shares.most_common(1)[0]
-    if share < MAIN_SHARE:
-        return None
+    (code, share), second = shares.most_common(1)[0], (shares.most_common(2) + [(None, 0)])[1][1]
+    if share < MAIN_SHARE or share < CLEARLY * second:
+        return _say(by, ", ".join(f"{n} {100 * s:.0f}%" for n, s in parts[:4]), full / 2, code, spread=True, **where) if share + second >= MAIN_SHARE else None
     clear = any(r and r[1] and r[0] == code for r in (sector_words.main(n) for n, _ in parts))
     return _say(by, ", ".join(f"{n} {100 * s:.0f}%" for n, s in parts[:4]), full if clear else full / 2, code, **where)
 
@@ -147,14 +159,20 @@ def witnesses(found: dict) -> list[dict]:
         _table("results", found["parts"], 3, **where) if found.get("parts") else _words("results", found["only"], 3, **where) if found.get("only") else None,
         _table("report", [[n, s / 100] for n, s in found["products"]["rows"] if n != "Others"], 2, date=found["products"].get("date"), link=found["products"].get("link")) if found.get("products") else None,
         _words("about", found["about"]["quote"], 2, date=found["about"].get("date"), link=found["about"].get("link")) if found.get("about") else None,
-        _say("label", found["label"], 2, LABELS[found["label"]]) if LABELS.get(found.get("label") or "") else None,
+        _say("label", found["label"], LABEL_POINTS.get(found["label"], 2), LABELS[found["label"]], alone=found["label"] in SOLE_LABELS and not (found.get("parts") or found.get("only"))) if LABELS.get(found.get("label") or "") else None,
     ]
     if read := sector_words.of_name(found.get("name")):
-        out.append(_say("name", found["name"], 1.5 if read[1] else .5, read[0]))
+        out.append(_say("name", found["name"], 1.5 if read[1] else .5, read[0], alone=bool(sector_words.SOLE_NAME.search(found["name"]))))
     return [w for w in out if w]
 
 
 # ── the verdict ──────────────────────────────────────────────────────────────
+
+def _may_lend(seen: list[dict]) -> bool:
+    """Its words speak of finance and of nothing else a finance company does."""
+    said = " ".join(w["said"] for w in seen if w["by"] in ("results", "report", "about"))
+    return bool(_LENDS.search(said)) and not _DEALS.search(said)
+
 
 def decide(found: dict) -> dict:
     """{code, why, seen}: the sector or None, the reason in words, and the witnesses."""
@@ -176,9 +194,12 @@ def decide(found: dict) -> dict:
         said = "Results filed on the form for finance companies" + (f"; loans are {100 * loans:.0f}% of what it owns" if loans is not None else f"; interest is {100 * interest:.0f}% of its income" if interest is not None else "")
         code = "nbfc" if loans is not None and loans >= LOANS_SHARE or loans is None and interest is not None and interest >= INTEREST_SHARE else None if loans is interest is None else "finance"
         seen.insert(0, {**form, "said": said, "code": code})
-        if main and found.get("parts") and main["code"] not in (*LENDERS, "finance"):
+        if main and main["code"] not in (*LENDERS, "finance"):
             return verdict(None, "files as a finance company, but most of its sales come from another business")
-        if code is None:
+        words = {w["code"] for w in seen if w["by"] in ("results", "about") and w["points"] >= (3 if w["by"] == "results" else 2)}
+        if code == "finance" and ("nbfc" in words or loans is not None and loans >= SOME_LOANS and "finance" not in words):
+            return verdict(None, "files as a finance company, and its words and its loans don't agree on whether it mostly lends")
+        if code is None or code == "finance" and (loans is None or loans >= NO_LOANS) and _may_lend(seen):
             return verdict(None, "files as a finance company, and doesn't say whether it lends")
         return verdict(code, "files as a finance company, and mostly lends" if code == "nbfc" else "files as a finance company, and lending isn't most of it")
 
@@ -197,7 +218,14 @@ def decide(found: dict) -> dict:
     (code, best), second = ranked[0], ranked[1][1] if len(ranked) > 1 else 0
     if code in LENDERS:
         return verdict(None, "it speaks of lending, but doesn't file its results as a lender")
-    if best < ENOUGH:
+    alone = len(points) == 1 and any(w.get("alone") for w in seen) and not any(w["by"] == "results" for w in seen)
+    if code == "finance" and (_may_lend(seen) or not any(w["by"] in ("results", "report", "about") and w["code"] == code for w in seen)):
+        return verdict(None, "it speaks of finance, but doesn't say whether it lends")
+    if code == "finance" and any(re.search(r"\bsubsidiar", w["said"]) for w in seen):
+        return verdict(None, "it holds other companies, and its results are mostly theirs")
+    if any(w.get("spread") and w["code"] != code for w in seen):
+        return verdict(None, "it has several businesses, and none brings most of its sales")
+    if best < ENOUGH and not alone:
         return verdict(None, "too little in its filings names its business")
     if best < AHEAD * second:
         return verdict(None, "its filings name more than one kind of business")
