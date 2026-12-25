@@ -144,7 +144,7 @@ export function CheckupPage() {
         action={empty ? undefined : <span className="cu-desk"><Button variant="primary" icon="plus" onClick={() => add()}>Add a holding</Button></span>} />
       {!read ? <Card><SkeletonRows rows={5} what="your list" /></Card> : empty ? <Empty add={add} /> : (
         <div className="nx-stack cu">
-          {brought && brought.after === JSON.stringify(s) ? <BroughtIn b={brought} undo={() => { update(brought.before); setBrought(null); toast('Your list is as it was'); }} done={() => setBrought(null)} /> : null}
+          {brought && brought.after === JSON.stringify(s) ? <BroughtIn b={brought} cash={s.cash > 0} undo={() => { update(brought.before); setBrought(null); toast('Your list is as it was'); }} done={() => setBrought(null)} /> : null}
           <InsolvencyNotices stocks={quotes} />
           {c.failed && !c.pricing ? <Card><ErrorState title="We couldn’t load prices" onRetry={c.retry}>Your list is safe in this browser. Check your connection and try again.</ErrorState></Card> : null}
           <Card className="cu-worth" aria-label="Worth now">
@@ -185,7 +185,7 @@ export function CheckupPage() {
         </div>
       )}
 
-      <Dialog kind="sheet" open={!!sheet} onClose={close} title={title} foot={sheet?.is === 'add' ? <Button onClick={close}>Done</Button> : sheet?.is === 'finding' && checks.length > 1 ? <Button variant="quiet" onClick={() => setSheet({ is: 'all' })}>All checks</Button> : undefined}>
+      <Dialog kind="sheet" open={!!sheet} onClose={close} title={title} foot={sheet?.is === 'add' ? <Button onClick={close}>Close</Button> : sheet?.is === 'finding' && checks.length > 1 ? <Button variant="quiet" onClick={() => setSheet({ is: 'all' })}>All checks</Button> : undefined}>
         {!sheet ? null : sheet.is === 'add' ? <AddSheet s={s} update={update} tab={sheet.tab} practice={portfolio} onImport={bringIn} onBring={bring} />
           : sheet.is === 'all' ? <AllBody checks={[...found, ...checks.filter(f => f.level !== 'ok' && !found.includes(f)), ...checks.filter(f => f.level === 'ok')]} onOpen={id => setSheet({ is: 'finding', id })} />
           : sheet.is === 'finding' ? (finding ? <FindingBody f={finding} rows={rs} onHolding={id => setSheet({ is: 'holding', id })} /> : null)
@@ -211,11 +211,11 @@ const nonNull = <T,>(o: Record<string, T | null>) => Object.fromEntries(Object.e
 interface Brought { before: HoldingsState; after: string; added: number; out: string[] }
 
 /** Stays until something else changes the list: a toast is gone before anyone has looked the new list over. */
-function BroughtIn({ b, undo, done }: { b: Brought; undo: () => void; done: () => void }) {
+function BroughtIn({ b, cash, undo, done }: { b: Brought; cash: boolean; undo: () => void; done: () => void }) {
   return (
     <Card tone="brass" className="cu-brought" role="status">
       <div>
-        <p><strong>{b.added} {b.added === 1 ? 'holding is' : 'holdings are'} in your list.</strong> Look them over below. Cash isn’t in a holdings file, so add it if you set some aside to invest.</p>
+        <p><strong>{b.added} {b.added === 1 ? 'holding is' : 'holdings are'} in your list.</strong> Look them over below.{cash ? null : ' Cash isn’t in a holdings file, so add it if you set some aside to invest.'}</p>
         {b.out.length ? <p>Not added: {list(b.out)}. Either there was no more room, or it is in your list by its value while the file has its units. Add {b.out.length === 1 ? 'it' : 'them'} by hand.</p> : null}
       </div>
       <div className="nx-row"><Button size="sm" onClick={undo}>Undo</Button><Button size="sm" variant="quiet" onClick={done}>Keep them</Button></div>
