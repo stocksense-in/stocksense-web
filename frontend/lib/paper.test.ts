@@ -323,6 +323,18 @@ test('a save with damaged funds is ignored like any other damage', () => {
   assert.equal(parse(JSON.stringify({ ...p, fundTrades: {} })), null);
 });
 
+test('a save with a damaged share, trade or date is ignored, and the page opens', () => {
+  const p = must(buy(must(buyFund(newPortfolio(T0), { ...INDEX, amount: 1_000 }, T0)).portfolio, { symbol: 'A', qty: 2, price: 100 }, T0)).portfolio;
+  assert.deepEqual(parse(JSON.stringify(p)), p);
+  const [x] = p.positions, [t] = p.trades, [f] = p.fundTrades!;
+  const damaged: object[] = [
+    ...[null, 'x', {}, { ...x, symbol: 5 }, { ...x, qty: '2' }, { ...x, avgCost: null }, { ...x, openedAt: 'someday' }, { ...x, stopPct: 'x' }].map(y => ({ positions: [x, y] })),
+    ...[null, {}, { ...t, price: null }, { ...t, at: 'someday' }, { ...t, symbol: null }, { ...t, pnl: 'x' }].map(y => ({ trades: [y] })),
+    { fundTrades: [null] }, { fundTrades: [{ ...f, at: null }] }, { applied: [null] }, { startedAt: 'someday' }, { startCash: null }, { nextId: 'x' },
+  ];
+  for (const d of damaged) assert.equal(parse(JSON.stringify({ ...p, ...d })), null, JSON.stringify(d));
+});
+
 test('several orders are placed together or not at all', () => {
   const shares = { is: 'shares' as const, symbol: 'A', name: 'A Ltd', qty: 10, price: 100, stopPct: null };
   const p = newPortfolio(T0);
