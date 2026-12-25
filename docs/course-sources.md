@@ -15,7 +15,7 @@ read as quoted by a web search of that official site.
 | Choosing a fund | Over 70% of active funds behind their index in every category, ten years to 30 June 2026 | S&P Dow Jones Indices, SPIVA India Scorecard, Mid-Year 2026 (S&P Global's summary) | Search text |
 | Choosing a fund | Base expense ratio, and total = base + brokerage and transaction costs + levies, from 1 Apr 2026 | AMFI, *Understanding Mutual Funds* booklet, citing SEBI's Master Circular of 20 Mar 2026 | Read |
 | Choosing a fund | Direct plans pay no distributor commission | The same AMFI booklet | Read |
-| Choosing a fund | Exit load can be 3% at most (5% before) | SEBI (Mutual Funds) Regulations 2026, amended to 7 July 2026; SEBI Annual Report 2025-26, ch. 5 | Search text |
+| Choosing a fund | Exit load can be 3% at most (5% before) | SEBI (Mutual Funds) Regulations 2026, amended to 7 July 2026; SEBI Annual Report 2025-26, ch. 5: https://www.sebi.gov.in/reports-and-statistics/publications/aug-2026/Chapter%2005.pdf | Read in the annual report, 25 Dec 2026. The Master Circular of 20 Mar 2026 still has an old line on 95% of NAV |
 | Small companies | Large 1–100, mid 101–250, small from 251 by market value | Scheme documents on AMFI's site, citing SEBI's Master Circular of 20 Mar 2026 | Search text |
 | Small companies | A small-cap fund keeps at least 65% in small companies | AMFI booklet, as above | Read |
 | Small companies | NIFTY Smallcap 250: 7,568.30 (15 Jan 2018) to 2,967.45 (24 Mar 2020), −61%; above that high on 10 May 2021. NIFTY 50: 11,130.40 (29 Jan 2018) to 7,610.25 (23 Mar 2020), −32%; above that high on 21 July 2020 | NSE's daily index closes, price only, in our lake (`clean/index_prices`) | Worked out |
@@ -106,7 +106,7 @@ https://www.sebi.gov.in/sebi_data/commondocs/mar-2026/Policy%20related%20Letters
 | Later | Pausing: up to 3 instalments at one fund house, 1 to 6 months with 15 days' notice at another | HDFC and TRUST SAIs | Read |
 | Later | 1 in 10 one-year SIPs in the NIFTY 50 since October 2007 did worse than −10.9% a year, the worst −65.5% (219 start months) | `ml/reports/bad-case-2026-12.md` | Worked out |
 | Later | Selling by 3 pm gets that day's NAV; the money within 3 working days, 5 for funds with 80% or more overseas; 15% a year if late | MC 9.4.3(b), 15.3.1 and 15.4.1 | Read |
-| Later | An exit load is 3% at most | As under "After your first buy" | Search text |
+| Later | An exit load is 3% at most | As under "After your first buy" | Read |
 | Later | Oldest units are sold first | HDFC SAI | Read |
 | Later | Tax | As under "What you'd keep after tax" | |
 | List | Payments from someone else's bank account are refused | Both SAIs | Read |
