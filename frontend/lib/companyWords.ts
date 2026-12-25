@@ -69,7 +69,7 @@ function profit(c: CompanyFacts): string[] {
     if (old?.revenue && old.net_profit !== null) out.push(`Three years earlier, in ${year(old.fiscal_year)}, the same two figures were ${crore(old.revenue)} and ${old.net_profit < 0 ? `a loss of ${crore(old.net_profit)}` : crore(old.net_profit)}.`);
   }
   const q = quarters.at(-1), before = q && quarters.find(x => x.period_end === `${Number(q.period_end.slice(0, 4)) - 1}${q.period_end.slice(4)}`);
-  const made = (v: number) => (v < 0 ? `a loss of ${crore(v)}` : `a profit of ${crore(v)}`);
+  const made = (v: number) => (Math.abs(v) < 0.0005 ? 'no profit or loss to speak of' : v < 0 ? `a loss of ${crore(v)}` : `a profit of ${crore(v)}`);
   if (q && q.net_profit !== null) out.push(`Its latest results we have are for the three months to ${month(q.period_end)}: ${made(q.net_profit)}${before && before.net_profit !== null ? `, against ${made(before.net_profit)} in the same months a year before` : ''}.`);
   if (out.length) out.push('One quarter says little. Look at whether profit grows along with sales over several years, and whether the money really comes in.');
   return out;

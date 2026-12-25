@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useKept, useKeptRef } from '@/components/kept';
-import { fundFromPath, fundsAddress } from '@/lib/addresses';
+import { fundFromPath, fundHref, fundsAddress } from '@/lib/addresses';
 import { api } from '@/lib/api';
 import {
   categoryNote, EMPTY_VIEW, fmtDate, type FundCategories, type FundDetail, type FundList as Funds, type FundSummary, isList, kindOf, listQuery, MAX_Q, MAX_SIDES,
@@ -29,8 +29,7 @@ import './funds.css';
 const norm = (s: string) => s.trim().replace(/\s+/g, ' ').slice(0, MAX_Q);
 const at = (v: OpenView) => fundsAddress(openQuery(v));
 
-function share(title: string) {
-  const url = window.location.href;
+function share(title: string, url = window.location.href) {
   if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ title, url }).catch(() => {});
   else navigator.clipboard?.writeText(url).then(() => toast('Link copied'), () => toast('Copy the address bar to share this page'));
 }
@@ -174,7 +173,7 @@ function Funds({ code }: { code?: number }) {
           <>
             <PageHeader title={<span className="fp-title">{known?.name ?? server?.name ?? (got === null ? 'Fund' : <Skeleton w={280} h={30} />)}</span>}
               sub={known ? `${known.category}, direct plan, growth option` : server?.sub}
-              action={known ? <IconButton icon="share" label="Share this fund" onClick={() => share(known.name)} /> : undefined} />
+              action={known ? <IconButton icon="share" label="Share this fund" onClick={() => share(known.name, window.location.origin + fundHref(known))} /> : undefined} />
             {fund ? <FundView key={fund.code} fund={fund} compareHref={at(compare)} />
               : got === null ? <Card><ErrorState title="We couldn’t load this fund" onRetry={() => { setLoaded({}); retry(); }}>Your saved data is safe. Check your connection and try again.</ErrorState></Card>
               : <FundSkeleton />}

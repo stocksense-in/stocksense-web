@@ -1,6 +1,6 @@
 // A mutual fund at an address of its own, like app/stocks/[symbol].
 import type { Metadata } from 'next';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import StockSensePage from '@/app/page';
 import { JsonLd } from '@/components/JsonLd';
 import { FundWords } from '@/components/next/words/FundWords';
@@ -16,14 +16,12 @@ export const generateStaticParams = () => [];
 
 type Props = { params: Promise<{ fund: string }> };
 
-/** The fund an address names. The number decides; a name that is missing, old or wrong is put right. */
+/** The fund an address names. The number decides. With a name that is missing, old or wrong the page is the same, and its canonical
+ *  address has the right one; app/stocks/[symbol] says why that isn't a redirect. */
 async function named(params: Props['params']): Promise<FundDetail> {
-  const path = `/funds/${(await params).fund}`, code = fundFromPath(path);
+  const code = fundFromPath(`/funds/${(await params).fund}`);
   if (!code) notFound();
-  const f = await fund(code);
-  if (!f) notFound();
-  if (fundHref(f) !== path) permanentRedirect(fundHref(f));
-  return f;
+  return await fund(code) ?? notFound();
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

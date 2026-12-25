@@ -697,7 +697,8 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 ### 58. Every company, fund, lesson and theme has an address of its own, with words the server writes and no price in them
 - **What was wrong:** all companies shared `/analysis?s=…`. To a search engine or WhatsApp each was the same page, with the same title and picture and four words: "Loading the page …". An unknown symbol answered "all is well".
 - **Chosen:**
-  - **Addresses:** `/stocks/INFY`, `/funds/122639-parag-parikh-flexi-cap` (the number decides, the name is put right), `/course/buying`, `/themes/railways`. The older ones lead there with a permanent redirect. A tab stays in the query.
+  - **Addresses:** `/stocks/INFY`, `/funds/122639-parag-parikh-flexi-cap` (the number decides), `/course/buying`, `/themes/railways`. The older ones lead there with a permanent redirect. A fund's number without its name, or a symbol in small
+    letters, shows the same page, which names its right address (canonical). Next sends the address of such a redirect twice, and some readers of links then get "not found". A tab stays in the query.
   - **What the server writes:** the name, and "in plain words": is it profitable, what does it owe, who owns it, does it pay a dividend, and what its score is made of. Fixed rules, each figure with its date. The interactive page
     is the one we had, and the words stay under it for everyone.
   - **No price, and nothing worked out from one,** in the HTML, titles or pictures: no P/E, market value, dividend yield or score. These pages are kept for 6 hours, where the switch of decision 47 couldn't reach them. A test holds it.
