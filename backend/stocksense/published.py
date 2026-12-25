@@ -26,7 +26,8 @@ from pathlib import Path
 
 import httpx
 
-from .config import DATA_DIR
+from . import own_data
+from .config import DATA_DIR, get_settings
 from .files import write_atomic
 from .log import get_logger
 
@@ -69,7 +70,8 @@ def too_old(dates: dict[str, str | None], today: date) -> list[str]:
 
 
 def pack(folder: Path = DATA_DIR) -> tuple[bytes, dict]:
-    """(zip, manifest). Refuses to pack a file that isn't whole JSON."""
+    """(zip, manifest). Refuses to pack a file that isn't whole JSON. The release is public, so with STOCKSENSE_NO_YAHOO on
+    the parts of a file that rest on Yahoo's prices stay out of it."""
     out, dates = io.BytesIO(), {}
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for name in FILES:
@@ -77,6 +79,8 @@ def pack(folder: Path = DATA_DIR) -> tuple[bytes, dict]:
             if path.exists():
                 raw = path.read_bytes()
                 dates[name] = date_of(json.loads(raw))
+                if name == "geo_analogues.json" and get_settings().no_yahoo:
+                    raw = json.dumps(own_data.analogues(json.loads(raw)), ensure_ascii=False).encode()
                 z.writestr(name, raw)
     data = out.getvalue()
     return data, {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data), "files": dates,

@@ -27,6 +27,7 @@ from .. import extra_watch as watch_mod
 from .. import insolvency as insolvency_mod
 from .. import holders as own
 from .. import mf as mf_mod
+from .. import own_data
 from .. import published
 from .. import business as business_mod
 from .. import themes as themes_mod
@@ -183,6 +184,11 @@ def eod_history(symbol: str, range_: str) -> list[tuple[int, float]]:
     """Closing prices from charts.json; Yahoo only for the intraday chart and symbols it lacks."""
     points = charts.points(load_charts(), symbol, range_)
     return points if points is not None else chart.history(symbol, range_)
+
+
+def own_history(symbol: str, range_: str) -> list[tuple[int, float]]:
+    """The same without Yahoo (stocksense/own_data.py): no intraday chart, and none for a symbol charts.json lacks."""
+    return charts.points(own_data.quotes(load_charts()), symbol, range_) or []
 
 
 def load_financials(path: Path = FINANCIALS_PATH) -> dict | None:
@@ -376,10 +382,12 @@ def create_app(
     app.state.company_headlines = company_headlines or news.fetch_company_headlines
     app.state.alerts = alerts or load_alerts
     app.state.calendar = calendar or load_calendar
-    app.state.history = history or eod_history
+    no_yahoo = getattr(app.state.market, "no_yahoo", False)
+    app.state.history = own_history if no_yahoo else history or eod_history
     app.state.cache = TTLCache()
     app.state.nse = nse
-    app.state.analogues = analogues or load_analogues
+    study = analogues or load_analogues
+    app.state.analogues = (lambda: own_data.analogues(study())) if no_yahoo else study
     app.state.valuation = valuation or load_valuation
     app.state.financials = financials or load_financials
     app.state.holders = holders or load_holders
@@ -452,6 +460,7 @@ def create_app(
             prices_updated_at=updated,
             files=files,
             old_files=old,
+            no_yahoo=no_yahoo,
         )
 
     # ── market ──────────────────────────────────────────────────────────────
@@ -898,12 +907,12 @@ def create_app(
                 value=value, verdict=_verdict(value), coverage=coverage,
                 missing=missing, not_applicable=not_applicable,
                 missing_notes={GUIDE[k]["label"]: why for k, v in metrics.items() if v is None and GUIDE[k]["label"] in missing
-                               and (why := earnings.note(stock) if k == "pe" else filed.note(k, stock))},
+                               and (why := earnings.note(stock, no_yahoo) if k == "pe" else filed.note(k, stock, no_yahoo))},
                 coverage_note=WITHHELD_NOTE if held_back else _coverage_note(stock.score, missing, not_applicable),
                 stage=stage, stage_text=benchmarks.STAGE_TEXT.get(stage),
                 breakdown=breakdown,
             ),
-            pe_note=earnings.note(stock),
+            pe_note=earnings.note(stock, no_yahoo),
             peers=[out(request, s) for s in analytics.peers(m.fresh_stocks(), stock, peers)] if peers else [],
             available=schemas.Available(financials=financials is not None, holders=holders is not None,
                                         dividends=_dividends_of(request, stock.symbol) is not None,
