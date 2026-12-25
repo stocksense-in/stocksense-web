@@ -606,6 +606,24 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   and still says "every company listed on NSE" in places. The server's request log is switched off, because a request for prices names the shares someone owns.
 - **Undo:** remove `SITE_PAGES` from `frontend/lib/nav.ts` and the two routes. The drafts vanish from public builds by leaving the setting out.
 
+### 53. The stock page says what a company does only in its own filed words, and says so when it has none
+- **What was missing:** the page had scores and figures, and nothing on what the company sells. That is the first thing to know before buying a share.
+- **Chosen:** one sentence under the company's name, then a card, "How it earns its money": each part's share of a year's sales, exports, who buys, and up to two
+  risks it names. Everything is a quote or a filed figure with its date and a link, at the right page for a report.
+- **Who writes the words:** nobody here, and no language model. Rules pick sentences. A sales table shows only if it adds up, both in itself and to the sales in the accounts.
+- **How much there is:** of 2,633 companies, 378 have the sentence, 850 a split of sales, and 1,309 name the one business they report. For 442 there is none of the three. Those pages say
+  so and link to the annual report. Among the 500 largest, 200 have the sentence and 275 the split.
+- **How right it is,** on 48 companies drawn by size and sector and read once, after the last rule change: of 11 sentences, 10 right and 1 clumsy; none of 29 sales
+  tables looked wrong, and 13 checked against the raw filings all matched; of 16 single businesses, 1 junk name, since left out. Method and misses: `docs/business-2026-12.md`.
+- **A parent doesn't speak for its group.** "The Company is in the business of mining services" is true of Adani Enterprises alone, not of the group with the airports.
+  Such a sentence is dropped unless it covers every large part of the group's sales. Four that no rule catches are left out by hand.
+- **Two risks at most.** Reports list dozens, mostly the same in every company. The card says that rules picked them and that there are more.
+- **Other options:** a description by a language model, which reads better and can be wrong without anyone noticing; a data vendor's profile, which we can't check or link;
+  or quotes for every company, which would bring back the wrong ones.
+- **Limits:** a sentence can be dull or legal in tone. Annual reports cover 465 companies, so smaller ones mostly show just a business name. Some names are vague ("Finance") or have
+  the company's own typing errors. Export shares are for the Indian company, without its businesses abroad.
+- **Undo:** remove `BusinessLead` and `BusinessCard` from `StockPage.tsx`. The engine step is `business_export`.
+
 ### 54. A pasted tip is read by rules in the browser, never sent, and never called safe
 - **Chosen:** "Check a tip" takes the whole message. It shows each claim and each push in the message's own words, with why it matters, and fills in the questions, which stay as the second way in.
 - **The share is always confirmed by a tap,** even when only one fits. So pasting sends nothing, and choosing sends the symbol alone. Unclear and misspelt names give choices. It says so when a message names several companies,
