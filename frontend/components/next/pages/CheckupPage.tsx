@@ -4,18 +4,21 @@
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
-  allChecks, assetMix, emptyHoldings, type Finding, findings, fundSplit, hasVirtual, HORIZON_YEARS, importPaper, judgesSpread, LIMITS, mixGap, removeHolding, type Row, rows, setNote,
-  sectorShares, setPlan, setComplete, SPREAD_FROM, totals,
+  allChecks, assetMix, bringInto, emptyHoldings, type Finding, findings, fundSplit, hasVirtual, type HoldingsState, HORIZON_YEARS, importPaper, judgesSpread, leavingCost, LIMITS, mixGap, removeHolding, type Row, rows, setNote,
+  overlaps, sectorShares, setPlan, setComplete, SPREAD_FROM, totals, type WatchResult,
 } from '@/lib/checkup';
 import { mix, startYears } from '@/lib/goals';
 import { useSavingWorks } from '@/lib/browserStorage';
+import { watchWords } from '@/lib/extraWatch';
 import { useHoldings } from '@/lib/holdingsStore';
+import { warns } from '@/lib/insolvency';
 import { due, noteStatus, readNote, review } from '@/lib/notes';
 import { pricesTaken } from '@/lib/indices';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { HORIZONS, RULES } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { commissions } from '@/lib/regular';
+import { fundKind as taxKind, taxRange } from '@/lib/tax';
 import { PageHeader } from '../shell/Shell';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -30,6 +33,7 @@ import { type Column, Table } from '../ui/Table';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
 import { AddSheet, type AddTab } from './checkup/AddSheet';
+import type { OnBring } from './checkup/BringIn';
 import { Gain, isVirtual, rupees, share, Status, status, Virtual } from './checkup/shared';
 import { AllBody, FindingBody, FindingRow, HoldingBody } from './checkup/Sheets';
 import { useChecks } from './checkup/useChecks';
@@ -42,7 +46,7 @@ import './checkup.css';
 
 type Sheet = { is: 'add'; tab: AddTab } | { is: 'finding'; id: string } | { is: 'all' } | { is: 'holding'; id: number } | { is: 'clear' } | null;
 type Sort = 'value' | 'gain' | 'name' | 'added';
-const TOP = 3, FIRST = 10;
+const TOP = 5, FIRST = 10;
 const SORTS: { id: Sort; label: string }[] = [{ id: 'value', label: 'Largest first' }, { id: 'gain', label: 'Gain' }, { id: 'name', label: 'Name' }, { id: 'added', label: 'As added' }];
 
 function sorted(rs: Row[], by: Sort): Row[] {
@@ -64,6 +68,7 @@ export function CheckupPage() {
   const c = useChecks(s);
   const [picked, setSheet] = useState<Sheet>(null);
   const [asking, setAsking] = useState(false);
+  const [brought, setBrought] = useState<Brought | null>(null);
   const saving = useSavingWorks();
   // ?why=INFY, from What changed, opens that holding.
   const linked = useSearchParams()?.get('why')?.toUpperCase() ?? null;
@@ -82,7 +87,18 @@ export function CheckupPage() {
   const span = profile ? HORIZON_YEARS[profile.horizon] : 0;
   const target = profile ? mix(profile.horizon === '5y' ? span : startYears(span, profile.risk), profile.risk) : null;
   const gaps = target ? mixGap(m, target) : [];
-  const checks = c.pricing || blind ? [] : allChecks({ rows: rs, whole: t.whole, gaps, complete: s.complete, stocks: c.stocks, funds: c.fundResults, regular: commissions(s, rs, c.funds) });
+  const cost = (id: number) => {
+    const r = rs.find(x => x.id === id), f = r?.kind === 'fund' ? c.funds[Number(r.key)] : null;
+    if (!r) return null;
+    const kind = r.kind === 'stock' ? 'equity' as const : taxKind(f?.category, f?.name);
+    return leavingCost({ holding: r.kind, gain: r.gain, kind, range: taxRange(r.gain ?? 0, kind), elss: /^ELSS/i.test(f?.category ?? '') });
+  };
+  const watched: WatchResult[] = s.holdings.flatMap(h => {
+    const q = h.kind === 'stock' ? c.quotes[h.symbol] : null, w = watchWords(q?.watch), stop = q?.watch?.level === 'stop' || q?.watch?.notice?.kind === 'suspension';
+    // Insolvency has its own notice at the top, which says more.
+    return w && (stop || !warns(q?.insolvency)) ? [{ id: h.id, stop, head: w.head, means: w.means, why: w.why }] : [];
+  });
+  const checks = c.pricing || blind ? [] : allChecks({ rows: rs, whole: t.whole, gaps, complete: s.complete, stocks: c.stocks, funds: c.fundResults, regular: commissions(s, rs, c.funds), watched, overlaps: overlaps(s, c.funds), cost });
   const found = findings(checks);
   const spread = judgesSpread(rs.length, s.complete);
   const empty = s.holdings.length === 0 && s.cash === 0;
@@ -95,6 +111,13 @@ export function CheckupPage() {
     update(importPaper(before, portfolio));
     close();
     undoable('Practice portfolio brought in', before);
+  };
+  const bring: OnBring = (items, how) => {
+    const before = current(), { state: after, left: out } = bringInto(before, items, how);
+    update(after);
+    close();
+    setBrought({ before, after: JSON.stringify(after), added: items.length - out.length, out });
+    window.scrollTo({ top: 0 });
   };
   const remove = (r: Row) => {
     const before = current();
@@ -119,8 +142,9 @@ export function CheckupPage() {
     <>
       <PageHeader title="What I own" sub={empty ? undefined : `${asOf ? `Share prices: ${asOf}. ` : ''}${saving ? 'Saved only in this browser.' : 'Your browser isn’t saving this, so it will be forgotten when you leave.'}`}
         action={empty ? undefined : <span className="cu-desk"><Button variant="primary" icon="plus" onClick={() => add()}>Add a holding</Button></span>} />
-      {!read ? <Card><SkeletonRows rows={5} what="your list" /></Card> : empty ? <Empty add={() => add()} /> : (
+      {!read ? <Card><SkeletonRows rows={5} what="your list" /></Card> : empty ? <Empty add={add} /> : (
         <div className="nx-stack cu">
+          {brought && brought.after === JSON.stringify(s) ? <BroughtIn b={brought} undo={() => { update(brought.before); setBrought(null); toast('Your list is as it was'); }} done={() => setBrought(null)} /> : null}
           <InsolvencyNotices stocks={quotes} />
           {c.failed && !c.pricing ? <Card><ErrorState title="We couldn’t load prices" onRetry={c.retry}>Your list is safe in this browser. Check your connection and try again.</ErrorState></Card> : null}
           <Card className="cu-worth" aria-label="Worth now">
@@ -151,7 +175,7 @@ export function CheckupPage() {
 
           <Card>
             <Disclosure summary="How this works">
-              <p>Shares are valued at the latest NSE price, and funds at the latest unit value of the plan you hold, direct or regular, or the amount you entered. What you type is kept in this browser, and clearing its data removes it. To show prices and checks, this page asks our server about those shares and funds by name. Amounts, dates and notes are never sent.</p>
+              <p>Shares are valued at the latest NSE price, and funds at the latest unit value of the plan you hold, direct or regular, or the amount you entered. What you type is kept in this browser, and clearing its data removes it. To show prices and checks, this page asks our server about those shares and funds by name. Amounts, dates and notes are never sent, and neither is a file you bring in.</p>
               <p>A large share in one broad fund is normal, because the fund holds dozens of companies. So “one company” and “one sector” count only the shares you hold directly.</p>
               <p>Each company goes through the seven questions on its Checklist tab. Each fund is judged by the goal planner’s rule for its kind. Your plan’s mix comes from your profile. None of this says to buy or sell anything.</p>
               <p>Past returns say what happened, not what will.</p>
@@ -162,9 +186,9 @@ export function CheckupPage() {
       )}
 
       <Dialog kind="sheet" open={!!sheet} onClose={close} title={title} foot={sheet?.is === 'add' ? <Button onClick={close}>Done</Button> : sheet?.is === 'finding' && checks.length > 1 ? <Button variant="quiet" onClick={() => setSheet({ is: 'all' })}>All checks</Button> : undefined}>
-        {!sheet ? null : sheet.is === 'add' ? <AddSheet s={s} update={update} tab={sheet.tab} practice={portfolio} onImport={bringIn} />
-          : sheet.is === 'all' ? <AllBody checks={[...found, ...checks.filter(f => f.level === 'ok')]} onOpen={id => setSheet({ is: 'finding', id })} />
-          : sheet.is === 'finding' ? (finding ? <FindingBody f={finding} onHolding={id => setSheet({ is: 'holding', id })} /> : null)
+        {!sheet ? null : sheet.is === 'add' ? <AddSheet s={s} update={update} tab={sheet.tab} practice={portfolio} onImport={bringIn} onBring={bring} />
+          : sheet.is === 'all' ? <AllBody checks={[...found, ...checks.filter(f => f.level !== 'ok' && !found.includes(f)), ...checks.filter(f => f.level === 'ok')]} onOpen={id => setSheet({ is: 'finding', id })} />
+          : sheet.is === 'finding' ? (finding ? <FindingBody f={finding} rows={rs} onHolding={id => setSheet({ is: 'holding', id })} /> : null)
           : sheet.is === 'clear' ? (
             <div className="nx-stack cu-sheet">
               <p>This changes only what’s saved here, not your real shares or funds.</p>
@@ -184,12 +208,27 @@ const pc = (v: number) => `${Math.round(v * 100)}%`;
 const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const nonNull = <T,>(o: Record<string, T | null>) => Object.fromEntries(Object.entries(o).filter((e): e is [string, T] => e[1] != null));
 
-function Empty({ add }: { add: () => void }) {
+interface Brought { before: HoldingsState; after: string; added: number; out: string[] }
+
+/** Stays until something else changes the list: a toast is gone before anyone has looked the new list over. */
+function BroughtIn({ b, undo, done }: { b: Brought; undo: () => void; done: () => void }) {
+  return (
+    <Card tone="brass" className="cu-brought" role="status">
+      <div>
+        <p><strong>{b.added} {b.added === 1 ? 'holding is' : 'holdings are'} in your list.</strong> Look them over below. Cash isn’t in a holdings file, so add it if you set some aside to invest.</p>
+        {b.out.length ? <p>Not added: {list(b.out)}. Either there was no more room, or it is in your list by its value while the file has its units. Add {b.out.length === 1 ? 'it' : 'them'} by hand.</p> : null}
+      </div>
+      <div className="nx-row"><Button size="sm" onClick={undo}>Undo</Button><Button size="sm" variant="quiet" onClick={done}>Keep them</Button></div>
+    </Card>
+  );
+}
+
+function Empty({ add }: { add: (tab: AddTab) => void }) {
   return (
     <div className="nx-stack cu">
       <Card>
-        <EmptyState h="h2" icon="pie" title="See how your investments hold together" actions={<Button variant="primary" icon="plus" onClick={add}>Add a holding</Button>}>
-          Add your first share or fund. It takes about a minute, and it stays in this browser.
+        <EmptyState h="h2" icon="pie" title="See how your investments hold together" actions={<><Button variant="primary" icon="plus" onClick={() => add('shares')}>Add a holding</Button><Button onClick={() => add('file')}>Bring in a whole list</Button></>}>
+          Add a share or fund by hand, or bring in the list your broker lets you download. It stays in this browser.
         </EmptyState>
       </Card>
       <Card>
@@ -216,7 +255,7 @@ function Look({ c, blind, found, checks, spread, count, profile, mixKnown, ask, 
       <p className="nx-sr" role="status">{settled && count ? (found.length ? things(found.length) : 'Nothing stands out') : ''}</p>
       {c.pricing ? <><p className="cu-wait">Checking {holdings(count)}…</p><SkeletonRows rows={TOP} what="the checks" /></> : blind ? <p>We check your holdings once their prices load.</p> : (
         <>
-          {found.length ? <ul className="nx-list cu-findings">{found.slice(0, TOP).map(f => <FindingRow key={f.id} f={f} onOpen={open} />)}</ul>
+          {found.length ? <ul className="nx-list cu-findings">{found.slice(0, TOP).map((f, i) => <FindingRow key={f.id} f={f} onOpen={open} lead={i === 0} />)}</ul>
             : settled && checks.length ? <p><strong>Nothing stands out.</strong>{company ? ` ${company.title}${close ? ', and your mix is close to your plan' : ''}.` : ''}{spread ? ' Come back in a few months.' : ''}</p>
             : settled && count ? <p>There isn’t enough to check yet.</p>
             : !count ? <p>Cash only so far. Add a share or a fund to have it checked.</p> : null}

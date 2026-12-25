@@ -1,5 +1,5 @@
 'use client';
-// Adding a holding: shares, a mutual fund or cash. Everything typed here stays in this browser.
+// Adding a holding: shares, a mutual fund or cash, or a whole list from a file. Everything typed here stays in this browser.
 import { useEffect, useRef, useState } from 'react';
 import { api, fmtRupees, type StockOut } from '@/lib/api';
 import { addFund, addStock, type HoldingsState, MAX_HOLDINGS, replacedByPaper, setCash } from '@/lib/checkup';
@@ -12,9 +12,10 @@ import { Input, RupeeInput } from '../../ui/Field';
 import { Icon } from '../../ui/Icon';
 import { Segmented } from '../../ui/Tabs';
 import { WhichPlan } from '../regular/Regular';
+import { BringIn, type OnBring } from './BringIn';
 import { Picker } from './Picker';
 
-export type AddTab = 'shares' | 'fund' | 'cash';
+export type AddTab = 'shares' | 'fund' | 'cash' | 'file';
 type Errors = Partial<Record<'pick' | 'qty' | 'price' | 'put' | 'amount', string>>;
 
 const findShares = (words: string, signal: AbortSignal) => api.search(words, signal).then(r => r?.slice(0, 6) ?? null);
@@ -26,8 +27,8 @@ const findFunds = async (text: string, signal: AbortSignal): Promise<PlanChoice<
   return r ? planChoices(r.funds, plan) : null;
 };
 
-export function AddSheet({ s, update, tab: first, practice, onImport }: {
-  s: HoldingsState; update: (s: HoldingsState) => void; tab: AddTab; practice: Portfolio | null; onImport: () => void;
+export function AddSheet({ s, update, tab: first, practice, onImport, onBring }: {
+  s: HoldingsState; update: (s: HoldingsState) => void; tab: AddTab; practice: Portfolio | null; onImport: () => void; onBring: OnBring;
 }) {
   const [tab, setTab] = useState(first);
   const [added, setAdded] = useState<string | null>(null);
@@ -37,11 +38,11 @@ export function AddSheet({ s, update, tab: first, practice, onImport }: {
   const replaced = practice ? replacedByPaper(s, practice) : [];
   return (
     <div className="nx-stack cu-add">
-      <Segmented label="What to add" value={tab} onChange={t => { setTab(t); setAdded(null); }} options={[{ id: 'shares', label: 'Shares' }, { id: 'fund', label: 'Mutual fund' }, { id: 'cash', label: 'Cash' }]} />
+      <Segmented label="What to add" value={tab} onChange={t => { setTab(t); setAdded(null); }} options={[{ id: 'shares', label: 'Shares' }, { id: 'fund', label: 'Mutual fund' }, { id: 'cash', label: 'Cash' }, { id: 'file', label: 'Whole list' }]} />
       <p role="status" className="cu-added" hidden={!added}>{added ? <><Icon name="check" size={18} />{added}</> : null}</p>
-      {full && tab !== 'cash' ? <p className="nx-note">The list holds up to {MAX_HOLDINGS} holdings. You can still add to ones already in it.</p> : null}
-      {tab === 'shares' ? <SharesForm key={round} s={s} save={save} /> : tab === 'fund' ? <FundForm key={round} s={s} save={save} /> : <CashForm s={s} save={save} />}
-      {practice && practice.positions.length ? (
+      {full && tab !== 'cash' && tab !== 'file' ? <p className="nx-note">The list holds up to {MAX_HOLDINGS} holdings. You can still add to ones already in it.</p> : null}
+      {tab === 'shares' ? <SharesForm key={round} s={s} save={save} /> : tab === 'fund' ? <FundForm key={round} s={s} save={save} /> : tab === 'file' ? <BringIn s={s} onBring={onBring} /> : <CashForm s={s} save={save} />}
+      {tab !== 'file' && practice && practice.positions.length ? (
         <div className="cu-practice">
           <h3>Bring in my practice portfolio</h3>
           <p>This is virtual money: use it only to try the check-up. It adds {practice.positions.length} {practice.positions.length === 1 ? 'company' : 'companies'} and sets cash to {fmtRupees(Math.round(practice.cash), 0)}, marked Virtual.{practice.funds?.length ? ' Your practice funds stay in Practice.' : ''}</p>
