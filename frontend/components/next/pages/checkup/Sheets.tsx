@@ -19,6 +19,7 @@ import { Icon } from '../../ui/Icon';
 import { Meter } from '../../ui/Meter';
 import { Facts } from '../../ui/Stat';
 import { ErrorState, SkeletonRows } from '../../ui/State';
+import { LessonLink } from '../course/LessonLink';
 import { HoldingNote } from '../notes/Notes';
 import { ruleWords } from '../funds/shared';
 import { CommissionCost } from '../regular/Regular';
@@ -103,6 +104,7 @@ export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onRead
         { label: 'Gain in total', value: <Gain value={r.gain} pct={r.gainPct} /> },
         { label: 'Share of everything', value: share(r.weight) },
       ]} />
+      {h.kind === 'stock' && r.gainPct != null && r.gainPct <= DOWN ? <Down pct={r.gainPct} /> : null}
       {h.kind === 'stock' ? <NoteSection h={h} r={r} reading={reading} onReadAgain={onReadAgain} onNote={onNote} /> : null}
       {h.kind === 'stock' ? <StockChecks symbol={h.symbol} c={c} profile={profile} retry={retry} /> : <>
         {regular && fund ? <CommissionCost fund={fund} value={r.value} gain={r.gain} /> : null}
@@ -117,6 +119,20 @@ export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onRead
       </>}
       <div><Button size="sm" variant="quiet" icon="close" onClick={() => setAsking(true)}>Remove from this list</Button></div>
     </div>
+  );
+}
+
+const DOWN = -10; // %: from here a fall is worth a word
+
+/** For a share that is worth less than was paid. It answers what people ask then, and leaves the choice to them. */
+function Down({ pct }: { pct: number }) {
+  return (
+    <section>
+      <h3>It’s down {Math.round(-pct)}% from what you paid</h3>
+      <p>What you paid doesn’t change what it is worth now, or what it does next. Ask instead: knowing what you know today, would you still want to own it? Your reasons for buying and the checks below help with that.</p>
+      <p>Buying more only because it’s cheaper puts more of your money in one company. If it keeps falling, you lose on all of it.</p>
+      <LessonLink id="selling" ask="Thinking of selling?" />
+    </section>
   );
 }
 
