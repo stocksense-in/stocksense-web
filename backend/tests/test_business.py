@@ -77,7 +77,7 @@ def test_a_sales_table_is_shown_only_when_it_adds_up():
     ("The entire operations of the company relate to one segment only.", None),
     ("The Company has discontinued its operations", None),
     ("Compay is operating in single", None),
-    ("Operating", None), ("Not applicable", None), ("Hfc-SI", None), ("", None),
+    ("Operating", None), ("Revenue from operations", None), ("Not applicable", None), ("Hfc-SI", None), ("", None),
 ])
 def test_the_one_business_has_a_name_or_is_left_out(filed, name):
     assert b.single_part(filed) == name
