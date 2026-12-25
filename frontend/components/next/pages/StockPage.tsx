@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import type { Alert, CompanyEvents, CompanyHeadline, Concall, Dividends, Financials, History, Holders, StockDetail } from '@/lib/api';
+import type { Alert, Business, CompanyEvents, CompanyHeadline, Concall, Dividends, Financials, History, Holders, StockDetail } from '@/lib/api';
 import { ALERT_LABEL, api, fmtCrore, fmtNum, fmtPct, fmtRupees } from '@/lib/api';
 import { dividendMarks, dividendNote } from '@/lib/chartNotes';
 import { practiceHref, sharesFor } from '@/lib/checklist';
@@ -27,6 +27,7 @@ import { Segmented, TabPanel, Tabs } from '../ui/Tabs';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
 import { CompanyDates } from './calendar/Upcoming';
+import { BusinessCard, BusinessLead } from './stock/BusinessPanel';
 import { ChecklistPanel } from './stock/ChecklistPanel';
 import { CallPanel, FilingsPanel, NewsPanel, PeersPanel } from './stock/EventPanels';
 import { DividendsPanel, FinancialsPanel } from './stock/MoneyPanels';
@@ -56,6 +57,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
   const [detail, setDetail] = useState<StockDetail | 'loading' | 'notfound' | 'offline'>('loading');
   const [data, setData] = useState(NOTHING);
   const [first, setFirst] = useState<Promise<History | null> | null>(null);
+  const [business, setBusiness] = useState<Loaded<Business>>(undefined);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [attempt, setAttempt] = useState(0);
 
@@ -78,6 +80,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
       if (d.available.financials) put('fin', api.financials(symbol, signal));
       if (d.available.holders) put('holders', api.holders(symbol, signal));
       if (d.available.dividends) put('divs', api.dividends(symbol, signal));
+      if (d.available.business) api.business(symbol, signal).then(b => { if (!signal.aborted) setBusiness(b); });
       if (d.available.events) put('events', api.events(symbol, signal));
       if (d.available.concall) put('call', api.concall(symbol, signal));
       api.alerts({ symbols: symbol, days: 10 }, signal).then(a => { if (!signal.aborted) setAlerts(a?.alerts ?? []); });
@@ -95,7 +98,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
     return () => { alive = false; };
   }, [wantsNews, symbol]);
 
-  const retry = () => { setDetail('loading'); setData(NOTHING); setAttempt(a => a + 1); };
+  const retry = () => { setDetail('loading'); setData(NOTHING); setBusiness(undefined); setAttempt(a => a + 1); };
 
   if (detail === 'loading') return <LoadingPage symbol={symbol} />;
   if (detail === 'offline') {
@@ -134,6 +137,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
         <WatchBanner stock={s} />
         {detail.themes?.length ? <p className="nx-note sp-themes">Part of: {detail.themes.map((t, i) => <span key={t.id}>{i ? ', ' : ''}<Link href={themeHref(t.id)} className="nx-text-link">{t.name}</Link></span>)}</p> : null}
         {example ? <p className="nx-note sp-example">This is an example company. <button type="button" onClick={openSearch}>Find the one you’re curious about</button></p> : null}
+        {business?.about ? <BusinessLead about={business.about} /> : null}
         <div className="sp-top">
           <PriceCard symbol={symbol} detail={detail} year={first} />
           <Card aria-labelledby="score-title">
@@ -159,6 +163,9 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
             ) : null}
           </Card>
         </div>
+        {available.business && business === undefined ? <Card><SkeletonRows rows={5} what="what the company does" /></Card>
+          : available.business && business === null ? <Card><ErrorState title="What the company does didn’t load" onRetry={retry} /></Card>
+          : available.business === undefined ? null : <BusinessCard b={business ?? null} name={name} />}
         {alerts.length ? <Recent alerts={alerts} /> : null}
         <CompanyDates symbol={symbol} />
         <p className="nx-note">Did someone tell you to buy it? <Link href={tipHref(symbol)} className="nx-text-link">Check the tip</Link> first.</p>
