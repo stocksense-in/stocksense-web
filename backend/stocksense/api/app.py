@@ -363,7 +363,7 @@ def create_app(
         allow_methods=["GET", "POST"],
         allow_headers=["*"],
     )
-    app.add_middleware(CacheHeaders)
+    app.add_middleware(CacheHeaders, late=late)
     if late:
         app.add_middleware(late_mod.PricesAsOf, as_of=lambda: app.state.market.prices_as_of())
     # Lists of companies and dates shrink to about a sixth: seconds saved on a slow phone connection.

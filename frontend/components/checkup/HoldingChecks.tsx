@@ -8,6 +8,7 @@ import { api, fmtCrore, type StockOut } from '@/lib/api';
 import { checklist, tally, type Check } from '@/lib/checklist';
 import { fundKind, fundVerdict, type FundQuote, type FundVerdict } from '@/lib/checkup';
 import { FUND_QUERIES, MIN_PERIODS, pickFunds, rule, SHOW, type Fund, type FundQuery } from '@/lib/funds';
+import { onOtherDay } from '@/lib/pricesAsOfStore';
 import { fits, LENDERS, reasons, RULES, type Profile } from '@/lib/profile';
 
 const mono = { fontFamily: 'var(--f-mono)' } as const;
@@ -23,6 +24,7 @@ function throttled<T>(fn: () => Promise<T>): Promise<T> {
   });
 }
 const checks = new Map<string, Promise<Check[] | null>>();
+onOtherDay(() => checks.clear());
 function loadChecks(symbol: string): Promise<Check[] | null> {
   if (!checks.has(symbol)) {
     const p = throttled(async () => {

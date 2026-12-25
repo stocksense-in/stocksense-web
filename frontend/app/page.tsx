@@ -1,8 +1,10 @@
 'use client';
 // Picks the interface: the new one (components/next) or the classic one (components/classic).
 // The choice is lib/uiVersion.ts. Without a page this is the landing page, which each look has its own of.
+import { Fragment } from 'react';
 import dynamic from 'next/dynamic';
 import { NextApp } from '@/components/next/NextApp';
+import { useTurn } from '@/lib/pricesAsOfStore';
 import { useUiVersion } from '@/lib/uiStore';
 import { ClassicFonts } from '@/components/classic/ClassicFonts';
 import type { Page } from '@/lib/types';
@@ -12,10 +14,11 @@ const LandingPage = dynamic(() => import('@/components/next/pages/LandingPage').
 
 export default function StockSensePage({ initialPage }: { initialPage?: Page } = {}) {
   const [ui] = useUiVersion();
+  const turn = useTurn(); // changes only when the day of delayed prices does
   if (ui === 'classic') {
     // The classic landing has no data-shell of its own. This box draws nothing; it lets app/next.css hide
     // the landing until it matches the saved choice, as it does for every other page.
-    return <><ClassicFonts />{initialPage ? <ClassicApp initialPage={initialPage} /> : <div data-shell="classic" style={{ display: 'contents' }}><ClassicApp /></div>}</>;
+    return <Fragment key={turn}><ClassicFonts />{initialPage ? <ClassicApp initialPage={initialPage} /> : <div data-shell="classic" style={{ display: 'contents' }}><ClassicApp /></div>}</Fragment>;
   }
-  return initialPage ? <NextApp page={initialPage} /> : <LandingPage />;
+  return <Fragment key={turn}>{initialPage ? <NextApp page={initialPage} /> : <LandingPage />}</Fragment>;
 }

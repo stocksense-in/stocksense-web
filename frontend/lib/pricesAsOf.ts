@@ -25,6 +25,9 @@ export function readLate(header: string | null | undefined): Late | null {
   return DAY.test(day) ? { day, shares: DAY.test(shares) ? shares : day } : { day: null, shares: null };
 }
 
+/** Whether two answers' prices are from the same day, with the same splits allowed for. */
+export const sameDay = (a: Late | null, b: Late | null): boolean => !a === !b && a?.day === b?.day && a?.shares === b?.shares;
+
 const words = (day: string, month: 'long' | 'short') =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month, ...(month === 'long' ? { year: 'numeric' } : {}) });
 /** "23 November 2026" */
@@ -45,7 +48,7 @@ export const asShown = (late: Late | null, rule: string): string => (late ? rule
 
 /** The line on every page. */
 export function lateNotice(l: Late): string {
-  if (l.day) return `Share and index prices here are the closing prices of ${longDay(l.day)}. This site shows them at least ${LAG_DAYS} days late, and market values, P/Es, scores and charts use the same day. Company filings, news and mutual fund values are newer.`;
+  if (l.day) return `Share and index prices here are the closing prices of ${longDay(l.day)}: this site shows them at least ${LAG_DAYS} days late. Market values, P/Es, scores and charts use that day too. Filings, news and fund values are newer.`;
   return l.waiting ? `Share and index prices on this site are at least ${LAG_DAYS} days old.`
     : `Share and index prices aren’t shown right now. This site only shows prices at least ${LAG_DAYS} days old, and none are ready.`;
 }

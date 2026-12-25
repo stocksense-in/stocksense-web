@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { asShown, dated, lateNotice, lateStatus, onDay, readLate } from './pricesAsOf.ts';
+import { asShown, dated, lateNotice, lateStatus, onDay, readLate, sameDay } from './pricesAsOf.ts';
 
 const LATE = readLate('2026-11-23; shares=2026-12-24')!;
 
@@ -11,6 +11,11 @@ test('no header means current prices, and anything unreadable means none', () =>
   assert.deepEqual(LATE, { day: '2026-11-23', shares: '2026-12-24' });
   assert.deepEqual(readLate('2026-11-23'), { day: '2026-11-23', shares: '2026-11-23' });
   for (const odd of ['none', '', 'soon', '23-11-2026']) assert.deepEqual(readLate(odd), { day: null, shares: null }, odd);
+});
+
+test('answers from different days are told apart, and current prices never differ from each other', () => {
+  assert.ok(sameDay(null, null) && sameDay(LATE, readLate('2026-11-23; shares=2026-12-24')));
+  for (const other of [null, readLate('none'), readLate('2026-11-24; shares=2026-12-24'), readLate('2026-11-23; shares=2026-12-25')]) assert.ok(!sameDay(LATE, other) && !sameDay(other, LATE));
 });
 
 test('words stay as they are when prices are current', () => {

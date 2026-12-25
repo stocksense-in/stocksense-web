@@ -10,7 +10,7 @@ import type { Watch } from './extraWatch';
 import type { InsolvencyCase } from './insolvency';
 import type { ShareAction } from './paper';
 import { HEADER as PRICES_AS_OF } from './pricesAsOf';
-import { heard } from './pricesAsOfStore';
+import { heard, howToAsk, otherDay } from './pricesAsOfStore';
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 
@@ -572,9 +572,12 @@ const get = sharing(async (path, signal) => {
   const timer = setTimeout(stop, GIVE_UP_MS);
   signal.addEventListener('abort', stop, { once: true });
   try {
-    const res = await fetch(`${API_URL}${path}`, { signal: ctl.signal, headers: { Accept: 'application/json' } });
-    // Before the figures themselves are shown. An error page from something in between says nothing about prices.
-    if (res.ok || res.headers.has(PRICES_AS_OF)) heard(res.headers.get(PRICES_AS_OF));
+    const ask = (cache: RequestCache) => fetch(`${API_URL}${path}`, { cache, signal: ctl.signal, headers: { Accept: 'application/json' } });
+    // An error page from something in between says nothing about prices.
+    const says = (r: Response) => r.ok || r.headers.has(PRICES_AS_OF);
+    let res = await ask(howToAsk());
+    if (says(res) && otherDay(res.headers.get(PRICES_AS_OF))) res = await ask('reload'); // the browser's copy may be from another day
+    if (says(res)) heard(res.headers.get(PRICES_AS_OF)); // before the figures themselves are shown
     return res.ok ? await res.json() : null;
   } catch {
     return null;

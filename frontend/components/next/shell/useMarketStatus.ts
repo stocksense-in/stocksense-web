@@ -4,7 +4,7 @@ import { api } from '@/lib/api';
 import { loadHolidays } from '@/lib/holidays';
 import { marketStatus, parseTime, type MarketStatus } from '@/lib/market';
 import { lateStatus } from '@/lib/pricesAsOf';
-import { useLate } from '@/lib/pricesAsOfStore';
+import { onOtherDay, useLate } from '@/lib/pricesAsOfStore';
 
 const REFRESH_MS = 5 * 60_000;
 const EVENT = 'stocksense:asof';
@@ -12,6 +12,7 @@ const EVENT = 'stocksense:asof';
 // Kept outside React: every page has its own shell, and the time shouldn't blink on each navigation.
 let asOf: string | null = null;
 let fetched = 0;
+onOtherDay(() => { fetched = 0; });
 
 async function load() {
   if (Date.now() - fetched < REFRESH_MS) return;

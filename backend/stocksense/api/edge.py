@@ -20,6 +20,8 @@ PRICES = (30, 60)
 NEWS = (120, 300)
 DAILY = (300, 1800)  # files the engine rewrites once a day
 NEVER = "no-store"
+# With delayed prices on, a page must not put together answers from two different days, so none outlives the others.
+LATE = "public, max-age=30, s-maxage=60"
 
 RULES: list[tuple[re.Pattern, tuple[int, int]]] = [(re.compile(p), kept) for p, kept in (
     (r"^/(news|geopolitics|ipos|ipos/listings|stocks/[^/]+/news)$", NEWS),
@@ -30,7 +32,7 @@ RULES: list[tuple[re.Pattern, tuple[int, int]]] = [(re.compile(p), kept) for p, 
 )]
 
 
-def cache_control(path: str, query: str, status: int) -> str:
+def cache_control(path: str, query: str, status: int, late: bool = False) -> str:
     if status == 404 and path != "/health":
         return "public, max-age=60"
     rule = next((kept for pattern, kept in RULES if pattern.match(path)), None)
@@ -40,15 +42,17 @@ def cache_control(path: str, query: str, status: int) -> str:
         rule = NEWS
     browser, cdn = rule
     if "symbols=" in query:  # one person's watchlist: nobody else will ask for it
-        return f"private, max-age={browser}"
+        return f"private, max-age={min(browser, 30) if late else browser}"
+    if late:
+        return LATE
     return f"public, max-age={browser}, s-maxage={cdn}, stale-while-revalidate={cdn * 10}, stale-if-error=86400"
 
 
 class CacheHeaders:
     """Buffers GET answers (all are JSON of known size) to give them an ETag."""
 
-    def __init__(self, app):
-        self.app = app
+    def __init__(self, app, late: bool = False):
+        self.app, self.late = app, late
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or scope["method"] not in ("GET", "HEAD"):
@@ -65,7 +69,7 @@ class CacheHeaders:
                 return
             headers = MutableHeaders(raw=start["headers"])
             headers["X-Content-Type-Options"] = "nosniff"
-            headers["Cache-Control"] = cache_control(scope["path"], scope.get("query_string", b"").decode("latin-1"), start["status"])
+            headers["Cache-Control"] = cache_control(scope["path"], scope.get("query_string", b"").decode("latin-1"), start["status"], self.late)
             # Anyone may read these answers: there is no sign-in and nothing private in them. One value for every site, because
             # a CDN keeps one copy; kept with a single site's name, it would be refused by the browser everywhere else.
             headers["Access-Control-Allow-Origin"] = "*"

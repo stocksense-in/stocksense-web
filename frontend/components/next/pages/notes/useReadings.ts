@@ -5,12 +5,14 @@ import { api } from '@/lib/api';
 import { debtCheck, priceCheck, promoterCheck } from '@/lib/checklist';
 import { growthOf } from '@/lib/compare';
 import { reading, type Reading } from '@/lib/notes';
+import { onOtherDay } from '@/lib/pricesAsOfStore';
 import { LENDERS } from '@/lib/profile';
 
 /** How many holdings with a note are looked up without being opened. */
 export const NOTES_CHECKED = 20;
 
 const cache = new Map<string, Promise<Reading | null>>();
+onOtherDay(() => cache.clear());
 let active = 0;
 const waiting: (() => void)[] = [];
 async function turn() {
