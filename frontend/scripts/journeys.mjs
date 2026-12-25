@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch, sleep } from './browser.mjs';
 import { JOURNEYS } from './journeys/list.mjs';
-import { person } from './journeys/person.mjs';
+import { aheadBy, person } from './journeys/person.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('=')).map(([k, v]) => [k, v ?? true]));
 const front = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), back = path.join(front, '..', 'backend');
@@ -62,7 +62,7 @@ const next = path.join(front, 'node_modules', 'next', 'dist', 'bin', 'next');
 const env = { ...process.env, NEXT_PUBLIC_API_URL: api, NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_ANON_KEY: '', NEXT_PUBLIC_UI: '', NEXT_TELEMETRY_DISABLED: '1' };
 
 // The clock of the pages, moved to another moment and still running.
-const clock = args.now ? `{const by=${Date.parse(args.now)}-Date.now(),Real=Date;Date=class extends Real{constructor(...a){if(a.length)super(...a);else super(Real.now()+by)}static now(){return Real.now()+by}}}` : '';
+const clock = args.now ? aheadBy(Date.parse(args.now) - Date.now()) : '';
 if (args.now && !Date.parse(args.now)) { console.error('--now takes a moment, such as 2027-03-31T10:00+05:30'); process.exit(1); }
 
 const results = [], links = new Map();

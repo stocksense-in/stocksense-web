@@ -4,6 +4,8 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LESSONS } from '../../lib/course.ts';
+import { RECALL } from '../../lib/recallQuestions.ts';
+import { metricHref } from '../../lib/addresses.ts';
 import { DESTINATIONS, PATHS, SITE_PAGES } from '../../lib/nav.ts';
 
 const sample = name => path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'lib', 'samples', name);
@@ -14,6 +16,82 @@ const button = { role: 'button' }, link = { role: 'link' }, radio = { role: 'rad
 const saves = (me, key, what, ok) => me.holds(`waiting for ${what} to be saved`, `(() => { const v = JSON.parse(localStorage.getItem('stocksense.${key}') ?? 'null'); return !!v && (${ok})(v); })()`);
 
 // ── Learning ──────────────────────────────────────────────────────────────
+
+const answer = async (me, quiz) => {
+  for (const q of quiz) await me.press(q.options.find(o => o.correct).text, radio);
+  await me.press('Check my answers');
+  await me.sees('3 of 3. Lesson done.');
+};
+const keptForOffline = me => me.holds('waiting for the lessons to be kept for use offline', async () => (await caches.keys()).length > 0 && !!navigator.serviceWorker.controller);
+
+/** One lesson read at home, the next on a train without any connection. What is finished there still counts afterwards. */
+async function noConnection(me) {
+  const [one, two] = LESSONS;
+  await me.go(`/course/${one.id}`);
+  await keptForOffline(me);
+  await me.noConnection(true);
+  me.expects(/ERR_FAILED .*[?&]_rsc=/); // links that the page would have asked for early
+  await me.go(`/course/${two.id}`);
+  await me.heading(two.title);
+  await answer(me, two.quiz);
+  await saves(me, 'course', 'the finished lesson', `v => v.done.includes(${JSON.stringify(two.id)})`);
+  await me.go('/dashboard');
+  await me.heading('This page needs a connection');
+  await me.press('The lessons of both courses', link);
+  await me.sees('1 of 9');
+  await me.noConnection(false);
+  await me.go('/dashboard');
+  await me.heading('What to do next');
+}
+
+/** A finished lesson comes back as a question some days later, and not again the same day. */
+async function lookBack(me) {
+  const [one] = LESSONS;
+  await me.go(`/course/${one.id}`);
+  await answer(me, one.quiz);
+  await me.go('/dashboard');
+  await me.heading('What to do next');
+  if (await me.has('A quick look back', { role: 'heading' })) throw new Error('the lesson came back on the day it was finished');
+  await me.later(3);
+  await me.go('/dashboard');
+  await me.heading('A quick look back');
+  await me.press('Look back', link);
+  await me.arrives('/course/recall');
+  await me.sees('Question 1 of 1');
+  const asked = await me.tab.run(() => document.querySelector('legend').textContent);
+  const q = RECALL[one.id].find(x => x.q === asked);
+  if (!q) throw new Error(`“${asked}” isn’t a question about the lesson that was finished`);
+  await me.press(q.options.find(o => o.correct).text, radio);
+  await me.press('Check my answer');
+  await me.sees('Right.');
+  await saves(me, 'recall', 'the answer', `v => v.lessons[${JSON.stringify(one.id)}].step === 1`);
+  await me.press('Finish');
+  await me.heading(/^That's all for now/);
+  await me.reload();
+  await me.heading('Nothing to look back at today');
+}
+
+/** From the list of numbers to one number's own page, and on to a company. */
+async function metric(me) {
+  await me.go('/learn');
+  await me.press('How well does it use its money?', button);
+  await me.press(/with a worked sum/, link);
+  await me.arrives(ROE);
+  await metricPage(me);
+  await me.sees(/half are between/);
+  await me.press('Open Infosys as an example', link);
+  await me.arrives(/^\/stocks\/INFY/);
+  await me.heading('Infosys Limited');
+}
+const ROE = metricHref('roe');
+const metricPage = async me => { await me.heading('The sum, in small numbers'); await me.heading('When it misleads'); };
+const metricDown = async me => {
+  await me.go(ROE);
+  await metricPage(me);
+  await me.press('Debt to equity', link);
+  await me.arrives(metricHref('de'));
+  await metricPage(me);
+};
 
 /** From the first page to the end of the first lesson, and on to the second. */
 async function firstLesson(me) {
@@ -161,6 +239,9 @@ async function plan(me, { apiDown = false } = {}) {
   await me.press('Save this plan');
   await me.press('Save', { ...button, inside: 'Save this plan' });
   await saves(me, 'goals', 'the plan', 'v => v.goals.length === 1 && v.goals[0].saved === 5000');
+  const split = async () => (await me.things()).filter(t => t.role === 'button' && /^(Shares|Bonds|Gold) .*%/.test(t.name)).map(t => t.name).join('; ');
+  const here = await split();
+  if (!here) throw new Error('the plan doesn’t say how the money is split');
   await me.press('Practise this plan');
   if (apiDown) await me.sees("The funds and prices didn't load");
   else {
@@ -170,6 +251,9 @@ async function plan(me, { apiDown = false } = {}) {
   await me.press('Close', button);
   await me.press('see it as a goal');
   await me.arrives(/^\/goals/);
+  await me.heading(/^How to split what you've saved/);
+  const there = await split();
+  if (there !== here) throw new Error(`the same money is split in two ways. Money to invest: ${here}. A goal: ${there}`);
   await me.press('Follow this goal');
   await me.press('Start following');
   await me.sees('No update yet');
@@ -308,7 +392,7 @@ async function search(me) {
 async function forget(me) {
   await me.go('/course/why-invest');
   await saves(me, 'course', 'the lesson opened last', 'v => v.last === "why-invest"');
-  await me.holds('waiting for the lessons to be kept for use offline', async () => (await caches.keys()).length > 0 && !!(await navigator.serviceWorker.getRegistration())?.active);
+  await keptForOffline(me);
   await me.go('/stocks/INFY');
   await me.press('Watch', button);
   await saves(me, 'watchlist', 'the watched company', 'v => v.includes("INFY")');
@@ -431,6 +515,9 @@ const tipDown = async me => {
 
 export const JOURNEYS = [
   { id: 'lesson', up: firstLesson, down: firstLesson },
+  { id: 'no-connection', up: noConnection },
+  { id: 'look-back', up: lookBack },
+  { id: 'metric', up: metric, down: metricDown },
   { id: 'plan', up: plan, down: me => plan(me, { apiDown: true }) },
   { id: 'first-order', up: firstOrder },
   { id: 'first-sip', up: firstSip, down: sipDown },

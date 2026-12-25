@@ -82,6 +82,17 @@ export async function launch() {
       await cdp('Input.dispatchKeyEvent', { type: p.text ? 'keyDown' : 'rawKeyDown', ...p });
       await cdp('Input.dispatchKeyEvent', { type: 'keyUp', ...p, text: undefined });
     };
+    /** No connection at all, for the page and for the service worker that stands in for the network. */
+    tab.offline = async off => {
+      const line = { offline: off, latency: 0, downloadThroughput: -1, uploadThroughput: -1 };
+      const { targetInfos } = await send('Target.getTargets');
+      for (const t of targetInfos.filter(x => x.type === 'service_worker' && x.browserContextId === browserContextId)) {
+        const { sessionId: worker } = await send('Target.attachToTarget', { targetId: t.targetId, flatten: true });
+        await send('Network.enable', {}, worker);
+        await send('Network.emulateNetworkConditions', line, worker);
+      }
+      await cdp('Network.emulateNetworkConditions', line);
+    };
     tab.close = async () => { listeners.delete(sessionId); await send('Target.closeTarget', { targetId }).catch(() => {}); await send('Target.disposeBrowserContext', { browserContextId }).catch(() => {}); };
     await Promise.all(['Page.enable', 'Runtime.enable', 'Network.enable', 'Log.enable'].map(m => cdp(m)));
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 768 });

@@ -67,7 +67,7 @@ cd frontend && npm run journeys        # about two minutes, and about as long ag
 ```
 
 Builds the site, starts it with an API of its own (ports 3002 and 8003, on this computer only), and does what people come to do in a
-real Chrome at a phone's width: finish a lesson, make a plan and follow the goal, rehearse an order and a SIP, buy, reload and sell in
+real Chrome at a phone's width: finish a lesson, read the next without a connection, look back at it days later, make a plan and follow the goal, rehearse an order and a SIP, buy, reload and sell in
 Practice, bring in a holdings file, find a company with the keyboard, delete everything saved. Then it does what still should work with
 the API stopped. It fails when a step can't be done, and on any console error, failed request or link to one of our pages that isn't
 there. Nothing outside the computer is asked: the API reads `backend/data`, with made-up news and closes, and no Supabase, lake or account.

@@ -2,6 +2,9 @@
 // Names and roles are the ones Chrome gives a screen reader, so a control nobody can name can't be found here either.
 import { sleep } from '../browser.mjs';
 
+/** For the start of every page: its clock is this much ahead, and still running. */
+export const aheadBy = ms => `{const Real=Date;Date=class extends Real{constructor(...a){if(a.length)super(...a);else super(Real.now()+${ms})}static now(){return Real.now()+${ms}}}}`;
+
 const PRESSABLE = ['button', 'link', 'tab', 'radio', 'checkbox', 'switch', 'option', 'menuitem', 'DisclosureTriangle'];
 const FIELDS = ['textbox', 'searchbox', 'combobox', 'spinbutton'];
 
@@ -112,6 +115,19 @@ export function person(tab, { site, api, patience = 15000, note = () => {} }) {
     me.step = off ? 'losing the connection' : 'getting the connection back'; note(me.step);
     await tab.cdp('Network.setBlockedURLs', { urls: off ? [`${api}/*`] : [] });
     if (off) allowed.push(/ERR_BLOCKED_BY_CLIENT/, /^inspector /);
+  };
+
+  /** No connection at all: neither the site nor the API. */
+  me.noConnection = async off => {
+    me.step = off ? 'losing every connection' : 'getting the connection back'; note(me.step);
+    await tab.offline(off);
+    if (off) allowed.push(/ERR_INTERNET_DISCONNECTED/);
+  };
+
+  /** Comes back after some days: every page from now on has a later clock. */
+  me.later = async days => {
+    me.step = `coming back after ${days} days`; note(me.step);
+    await tab.cdp('Page.addScriptToEvaluateOnNewDocument', { source: aheadBy(days * 86_400_000) });
   };
 
   const act = async (what, fn) => { await noteLinks(); return until(what, fn); };
