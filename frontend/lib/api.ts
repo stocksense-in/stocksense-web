@@ -573,7 +573,8 @@ const get = sharing(async (path, signal) => {
   signal.addEventListener('abort', stop, { once: true });
   try {
     const res = await fetch(`${API_URL}${path}`, { signal: ctl.signal, headers: { Accept: 'application/json' } });
-    heard(res.headers.get(PRICES_AS_OF)); // before the figures themselves are shown
+    // Before the figures themselves are shown. An error page from something in between says nothing about prices.
+    if (res.ok || res.headers.has(PRICES_AS_OF)) heard(res.headers.get(PRICES_AS_OF));
     return res.ok ? await res.json() : null;
   } catch {
     return null;
