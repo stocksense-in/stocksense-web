@@ -39,6 +39,7 @@ from .. import themes as themes_mod
 from .. import trading as trading_mod
 from .. import scan_worker
 from .. import valuation as valuation_mod
+from ..allowance import Allowance
 from ..config import BACKEND_DIR, DATA_DIR, get_settings
 from ..log import get_logger
 from ..market import INDEX_SYMBOLS, DelayedMarket, MarketData, Stock, TTLCache
@@ -46,7 +47,7 @@ from ..scoring import GUIDE, WEIGHTS, healthy_range, score_stock
 from ..sectors import SECTOR_LABELS
 from ..sources import chart, news, nse_ipo, sebi_offers
 from . import schemas
-from .edge import NEVER, CacheHeaders, OnlyOurCdn, RequestLimits, UploadLimits
+from .edge import NEVER, CacheHeaders, OnlyOurCdn, RequestLimits, UploadLimits, visitor
 
 log = get_logger(__name__)
 
@@ -60,6 +61,8 @@ SCAN_WAIT_SECONDS = 5  # for one of them to end, before a visitor is told that t
 REQUEST_BURST_SECONDS = 20  # so much of a visitor's allowance may be used at once: a class behind one address opens the same page together
 OLD_SYMBOL_DAYS = 3 * 365  # a list of holdings can carry a symbol that stopped trading this long ago
 MAX_OUTSIDE_REQUESTS = 8  # charts and company news fetched for a visitor; a slow source must not take every thread
+YAHOO_AT_ONCE, YAHOO_A_SECOND = 60, 0.5  # charts we ask Yahoo for, whoever wants them: 1,800 an hour. The rest come from our own files
+YAHOO_EACH_AT_ONCE, YAHOO_EACH_A_SECOND = 20, 0.2  # and for one visitor
 MAX_WAITING = 16  # of the 40 threads, those that may wait for such a source's first answer, whoever fetches it
 ANALOGUES_PATH = DATA_DIR / "geo_analogues.json"  # written by `python -m stocksense event-study`
 VALUATION_PATH = DATA_DIR / "valuation_context.json"  # written by `python -m stocksense valuation-context`
@@ -463,6 +466,8 @@ def create_app(
     app.state.isins = isins or load_isins
     app.state.scan_slots = threading.BoundedSemaphore(MAX_CONCURRENT_SCANS)
     app.state.outside = threading.BoundedSemaphore(MAX_OUTSIDE_REQUESTS)
+    app.state.yahoo = Allowance(YAHOO_AT_ONCE, YAHOO_A_SECOND)
+    app.state.yahoo_each = Allowance(YAHOO_EACH_AT_ONCE, YAHOO_EACH_A_SECOND)
     app.state.waiting = threading.BoundedSemaphore(MAX_WAITING)
 
     def from_outside(load: Callable[[], list]) -> Callable[[], list]:
@@ -1054,6 +1059,19 @@ def create_app(
             became=old_symbols_mod.became(request.app.state.old_symbols(), stock.symbol, _names({s.symbol: s for s in m.stocks()})),
         )
 
+    def from_yahoo(request: Request, sym: str, range_: str, ttl: float) -> list[tuple[int, float]]:
+        """A chart our own files can't give. All visitors share one answer, and only a new question needs a turn. Raises when there is neither."""
+        state, key = request.app.state, f"chart:{sym}:{range_}"
+        # Outside the cache, which remembers a failure for everybody: this one is the visitor's own.
+        if not state.cache.fresh(key, ttl) and state.yahoo_each.take(visitor(request.scope)):
+            return state.cache.last(key)
+
+        def ask():
+            if state.yahoo.take("everybody"):
+                raise LookupError("Yahoo has been asked enough for now")
+            return some(state.history(sym, range_))
+        return kept(key, ttl, from_outside(ask))
+
     @app.get("/stocks/{symbol}/history", response_model=schemas.History, tags=["stocks"])
     def stock_history(request: Request, response: Response, symbol: str, range: Range = "1y"):  # noqa: A002 — public query name
         """Closing prices. Also works for indices: NIFTY50, SENSEX, BANKNIFTY, INDIAVIX."""
@@ -1064,7 +1082,7 @@ def create_app(
         try:
             points = request.app.state.own_history(sym, range) if known else []
             if points is None:
-                points = kept(f"chart:{sym}:{range}", ttl, from_outside(lambda: some(request.app.state.history(sym, range))))
+                points = from_yahoo(request, sym, range, ttl)
             elif known:
                 points = some(points)
         except (LookupError, TimeoutError):
