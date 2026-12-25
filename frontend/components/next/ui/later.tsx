@@ -18,7 +18,8 @@ export function useLater(run: () => void) {
 
 /** A sheet that is always in its page, open or not. */
 export function laterSheet<P extends { open: boolean }>(load: () => Promise<ComponentType<P>>): ComponentType<P> {
-  const Sheet = dynamic(load) as ComponentType<P>;
+  // `loading` gives the sheet a boundary of its own. Without one the whole page would be hidden while the code comes, and lose its focus.
+  const Sheet = dynamic(load, { loading: () => null }) as ComponentType<P>;
   return function Later(props: P) {
     const [wanted, setWanted] = useState(false);
     const [want] = useState(() => () => setWanted(true));
