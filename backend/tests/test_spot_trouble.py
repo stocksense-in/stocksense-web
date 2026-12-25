@@ -208,6 +208,13 @@ def test_the_file_is_what_the_rule_gives():
             assert r["reveal"]["events"] and r["reveal"]["symbol"] is None
 
 
+def test_the_file_has_the_endings_as_they_are_written():
+    by_name = {e["name"]: e for e in se.ENDINGS.values()}
+    for r in ROUNDS:
+        end, shown = by_name[r["reveal"]["name"]], r["reveal"]
+        assert (r["does"], shown["then"], shown["events"], shown["after"]) == (end["does"], end["then"], end["events"], end["after"]), "run spot-export again"
+
+
 def test_the_reader_is_told_nothing_that_gives_the_company_away():
     for r in ROUNDS:
         shown = json.dumps({k: v for k, v in r.items() if k != "reveal"}, ensure_ascii=False).lower()

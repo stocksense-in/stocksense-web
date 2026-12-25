@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import {
-  alike, cell, clear, compare, emptySaved, ended, ENDING, forward, leave, luck, moneyLines, near, nextRound, open, outOf, parseSaved, readRounds, ROWS, SIGN,
+  alike, cell, clear, compare, emptySaved, ended, ENDING, forward, leave, luck, marked, moneyLines, near, nextRound, open, outOf, parseSaved, readRounds, ROWS, SIGN,
   SIGNS, signsIn, sum, toggle, usual, worth, worthText, type Round, type SpotDoc, type Year,
 } from './spot.ts';
 
@@ -91,6 +91,9 @@ test('marks are read fairly: seen, missed, and near our line', () => {
   assert.deepEqual(c.quiet, ['oneoff', 'pledge']);
   assert.equal(near('pledge', j.years), false);
   assert.match(compare(j, ['loss', 'interest', 'cash']).line, /all of them/);
+  assert.equal(marked(j, ['loss', 'sales']), 'It showed 3 signs, and you marked 1.');
+  assert.equal(marked(j, ['sales']), 'It showed 3 signs, and you marked none of them.');
+  assert.equal(marked(r, ['pledge']), 'It showed none of the six signs, and you marked 1 line.');
 });
 
 test('one ending is always set beside all companies with as many signs', () => {
@@ -101,6 +104,11 @@ test('one ending is always set beside all companies with as many signs', () => {
     assert.equal(a.signs, Math.min(r.signs.length, 3));
     assert.ok(usual(doc, r).includes(String(a.trouble)), r.reveal.name);
     assert.equal(moneyLines(doc, r).length, 3);
+  }
+  for (const r of doc.rounds) {
+    // "Better than most" is only said of a company that ended above the middle one like it.
+    if (/better than most|did less well/.test(luck(doc, r))) assert.ok(r.reveal.money.share > alike(doc, r).middle! * doc.amount, r.reveal.name);
+    if (!r.reveal.events.length) assert.ok(r.reveal.symbol && r.reveal.group === 'ordinary', r.reveal.name);  // the page says that it still trades
   }
   assert.match(luck(doc, byName('NCC')), /good outcome, not proof of a good decision/);
   assert.equal(ended(doc, byName('Orbit')), '₹10,000 became nothing');

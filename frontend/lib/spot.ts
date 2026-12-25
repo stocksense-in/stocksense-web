@@ -152,10 +152,18 @@ export function compare(round: Round, picks: Sign[]): { rows: Read[]; quiet: Sig
   return { rows, quiet: SIGNS.filter(s => !rows.some(r => r.sign === s)), line };
 }
 
+/** The same, looking back once the name is known. */
+export function marked(round: Round, picks: Sign[]): string {
+  const n = round.signs.length, k = round.signs.filter(s => picks.includes(s)).length;
+  if (!n) return `It showed none of the six signs, and you marked ${picks.length ? `${picks.length} ${picks.length === 1 ? 'line' : 'lines'}` : 'nothing'}.`;
+  if (n === 1) return `It showed one sign, which you ${k ? 'marked' : 'didn’t mark'}.`;
+  return `It showed ${n} signs, and you marked ${k === n ? 'all of them' : k || 'none of them'}.`;
+}
+
 // ── the reveal ──────────────────────────────────────────────────────────────
 
 export const ENDING: Record<Group, { title: string; tag: string }> = {
-  seen: { title: 'It ended in trouble, and the figures had shown it', tag: 'Trouble, with signs' },
+  seen: { title: 'It ended in trouble, and the figures had shown signs', tag: 'Trouble, with signs' },
   unseen: { title: 'It ended in trouble, and you couldn’t have seen it here', tag: 'Trouble, no sign' },
   survived: { title: 'It looked frightening, and came through', tag: 'Signs, came through' },
   ordinary: { title: 'No official trouble followed', tag: 'No trouble' },
@@ -197,7 +205,7 @@ export function luck(doc: SpotDoc, round: Round): string {
   const m = round.reveal.money, middle = (alike(doc, round).middle ?? 0) * doc.amount, { group } = round.reveal;
   if (group === 'survived') return m.share > middle ? 'Someone who bought here did better than most who bought on figures like these. That is a good outcome, not proof of a good decision: nothing in the table said which of them it would be.'
     : 'It came through, but its owners did no better than others who bought on figures like these.';
-  if (group === 'ordinary') return m.share > m.index ? 'It beat the market, and nothing in the table said it would. Most companies with figures like these did less well.'
+  if (group === 'ordinary') return m.share > m.index ? `It beat the market, and nothing in the table said it would.${m.share > middle ? ' Most companies with figures like these did less well.' : ''}`
     : 'It had no trouble, and its owners still did worse than the market. Sound figures don’t promise a good price.';
   if (group === 'unseen') return 'Reading better wouldn’t have saved this money. Not having too much of it in one company would have saved the rest.';
   return m.share === 0 ? 'Once trading stops for good, we count what was left as nothing.' : 'What was left could still be sold, at a fraction of the price.';

@@ -1,5 +1,5 @@
 'use client';
-import { cell, compare, ended, ENDING, fullDate, luck, moneyLines, monthYear, rupees, usual, type Round, type Sign, type SpotDoc } from '@/lib/spot';
+import { cell, ended, ENDING, fullDate, luck, marked, moneyLines, monthYear, rupees, usual, type Round, type Sign, type SpotDoc } from '@/lib/spot';
 import { pageHref } from '@/lib/nav';
 import { Badge } from '../../ui/Badge';
 import { BarList } from '../../ui/BarList';
@@ -20,7 +20,7 @@ export function RevealView({ doc, round, picks, next, onNext, onHome }: { doc: S
           <p className="st-sub">On {fullDate(round.date)} you were reading</p>
           <h2 id="spot-at" tabIndex={-1}>{r.name}</h2>
           {r.then ? <p className="st-sub">It was called {r.then} then.</p> : null}
-          <p className="st-ending">{ENDING[r.group].title}. <span>{compare(round, picks).line}</span></p>
+          <p className="st-ending">{ENDING[r.group].title}. <span>{marked(round, picks)}</span></p>
         </div>
         <h3>What happened</h3>
         {r.events.length ? (
@@ -32,7 +32,7 @@ export function RevealView({ doc, round, picks, next, onNext, onHome }: { doc: S
               </li>
             ))}
           </ol>
-        ) : <p className="nx-prose">We found no insolvency case, removal from the exchange or merger in its filings.</p>}
+        ) : <p className="nx-prose">Nothing official: no insolvency case and no removal from the exchange. Its shares still trade.</p>}
         {r.years_after.length ? (
           <Disclosure summary="What it filed in the years after">
             <Table caption={`Sales and net profit of ${r.name} in later years, in crore rupees`} phone="scroll" rows={r.years_after} rowKey={y => y.to} columns={[
