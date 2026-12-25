@@ -208,8 +208,8 @@ that isn't easily luck. It showed in the first run too, at both horizons, and sh
 
 **What speaks against it.**
 
-- **It doesn't survive the fairness test.** Count the missing companies as Strong and *more* Strong companies lost half: 9.8% against 7.0% after a year, 21.6% against 15.2% after three. After three years,
-  40% of the missing lost half, so where they belonged matters more here than for the average.
+- **It doesn't survive the fairness test.** Count the missing companies as Strong and *more* Strong companies lost half: 9.8% against 7.0% after a year, 21.6% against 15.2% after three. After three years
+  40% of the missing had lost half.
   That is the extreme case. If they had all fared alike, at least three in ten of them would have to be Strong for the difference to vanish, and among the departed we could score it was one in seven.
   So it is probably true. "Probably" is less than what we asked of the average, and we don't lower the bar for the one result that looks good.
 - **A higher score isn't a safer one.** Fair companies lost half slightly less often than Strong ones, at both horizons. What stands out is Weak being worse, not Strong being good.
@@ -222,8 +222,8 @@ So the site doesn't mention it. It would be read as "Strong companies are safe",
 ### Beating the index says nothing about the score
 
 Strong, Fair **and** Weak all came out ahead of the NIFTY 500 on average (+7.1, +11.4 and +6.1 points over one year; +30.5, +43.2 and +32.1 over three), and all three "helped" against the middle share. A
-yardstick that the Weak companies pass too can't tell us that the score works. The first report put it down mostly to the companies that were missing. Half of them are back now and it is still there: everything that could be traded
-averaged 22% a year against the index's 15%. So most of it comes from equal amounts in hundreds of mostly small companies, before costs, where a few very large winners lift the average. The middle share
+yardstick that the Weak companies pass too can't tell us that the score works. The first report put it down mostly to the companies that were missing. About half of what was missing is back now and it is still there: everything that could be traded
+averaged 22% a year against the index's 15%. So most of it probably comes from equal amounts in hundreds of mostly small companies, before costs, where a few very large winners lift the average. The middle share
 returned 10%. Some of it is still the missing companies.
 
 ### Year by year (one year held)
