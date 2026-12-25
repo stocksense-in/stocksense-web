@@ -4,12 +4,12 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { addGoal, badMeans, categories, directShare, fundInOrder, INFLATION, KINDS, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, withLess, type Goal, type GoalKind, type Risk } from '@/lib/goals';
+import { addGoal, badMeans, directShare, fundInOrder, INFLATION, KINDS, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, withLess, type Goal, type GoalKind, type Risk } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
 import { useFirstSip } from '@/lib/firstSipStore';
 import { inShort, monthsBetween, setAside, today } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
-import { apportion, horizonFor, type Asset } from '@/lib/invest';
+import { EXTRA_FUND, goalMoney, horizonFor, MIN_SLICE } from '@/lib/invest';
 import { PATHS } from '@/lib/nav';
 import { RULES } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
@@ -27,9 +27,9 @@ import { BadChanged } from './goals/BadChanged';
 import { Following } from './goals/Following';
 import { SipOutcomes } from './goals/SipOutcomes';
 import { Spending } from './goals/Spending';
-import { FundSheet } from './plan/FundSheet';
+import { GoalSplit } from './plan/GoalSplit';
 import { RiskSheet } from './plan/RiskSheet';
-import { ASSET, DoItSteps, focusOn, kindName, percent, rupees, SmallParts, SplitList, useSettled, useWide, YearsField, yearsText, type Part } from './plan/parts';
+import { DoItSteps, focusOn, percent, rupees, useSettled, useWide, YearsField, yearsText } from './plan/parts';
 import './goals.css';
 
 type Panel = 'add' | 'budget' | 'risk' | 'order' | null;
@@ -136,6 +136,7 @@ export function GoalsPage() {
         <Disclosure summary="How this works">
           <p><strong>Where the numbers come from.</strong> Prices are taken to rise {percent(INFLATION)} a year, shares {percent(RATES.equity)}, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. These are rough long-run figures, not forecasts. A bad stretch takes off what at most 1 in 10 past stretches of the same length and mix fell below since 2007; for goals over nine years away it is a careful guess, because our records are too short to count. The move from shares to bonds as the date nears is counted. SIPs are taken as paid at the start of each month and rounded up to ₹100.</p>
           <p><strong>Direct or regular plans.</strong> Choose the direct plan of a fund: same fund, lower yearly cost, which adds up over the years. Two or three funds for a goal is plenty.</p>
+          <p><strong>Few funds.</strong> One fund each for shares, bonds and gold. A part under {rupees(MIN_SLICE.monthly)} a month goes to bonds, never into shares. A second share fund joins once it would hold {rupees(EXTRA_FUND.monthly)} a month.</p>
           <p><strong>What isn’t included.</strong> Tax and fund costs.</p>
         </Disclosure>
       </Card>
@@ -203,22 +204,15 @@ function BudgetSheet({ open, onClose, budget, onSave }: { open: boolean; onClose
 
 function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk: Risk; wide: boolean; onChange: (patch: Partial<Goal>) => void; onRemove: () => void }) {
   const [bad, setBad] = useState(g.target <= 0);
-  const [sheet, setSheet] = useState<Asset | null>(null);
   const [starting, setStarting] = useState(false);
   const [sipDone] = useFirstSip();
   const p = plan(g, risk);
   const sip = monthlySip(p.sip);
   const from = startYears(g.years, risk, g.kind), split = mix(from, risk, g.kind);
-  const cats = categories(from, risk, g.kind), own = directShare(from, risk, g.saved * split.equity, p.sip * split.equity);
-  const kindsOf = { equity: cats.equity, debt: cats.debt, gold: cats.gold };
-  const assets = (['equity', 'debt', 'gold'] as const).filter(a => split[a] > 0);
-  // With nothing more to put in each month, the split is of what is there already.
-  const toSplit = sip > 0 ? sip : g.saved;
-  const amounts = apportion(assets.map(a => split[a]), toSplit, 100);
-  const pcts = apportion(assets.map(a => split[a]), 100);
-  const parts: Part[] = assets.map((asset, i) => ({ asset, amount: amounts[i], pct: pcts[i], sub: kindsOf[asset].map(c => kindName(c.name)).join(', ') })).filter(x => x.amount > 0);
+  // A goal with the older split says how much of its shares part could go into companies; the newer one shows it as a part.
+  const own = g.split === 2 ? 0 : directShare(from, risk, g.saved * split.equity, p.sip * split.equity);
+  const money = goalMoney(g, sip, risk);
   const said = useSettled(bad ? 'Enter what it costs today.' : sip > 0 ? `${rupees(sip)} a month` : 'You’ve already saved enough if returns match our estimate.');
-  const shares = amounts[assets.indexOf('equity')] ?? 0;
   const name = <Input label="Name" value={g.name} maxLength={60} onChange={e => onChange({ name: e.target.value })} />;
 
   const rehearse = sip > 0 && sipDone !== null && !sipDone.been; // a first SIP is gone through once before it is set up
@@ -241,13 +235,13 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
         <p>It will cost about {about(p.cost)} by {byYear(g)}, as prices rise.
           <InfoTip term="Future cost">Prices rise about {percent(INFLATION)} a year, so ₹100 of things today costs about ₹{Math.round(100 * (1 + INFLATION) ** 10)} in ten years.</InfoTip></p>
         {p.sipIfBad > 0 ? <p>To get there even in a bad stretch: {rupees(monthlySip(p.sipIfBad))} a month. <InfoTip term="A bad stretch">{badMeans(g.years)}</InfoTip></p> : null}
-        {toSplit > 0 ? (
+        {money.amount > 0 ? (
           <div className="gl-split">
             <h3>{sip > 0 ? 'Where it goes each month' : 'How to split what you’ve saved'}</h3>
             {split.equity === 0 ? <p className="nx-note">{g.kind === 'emergency' ? 'An emergency fund has to be there on a bad day, so none of it goes into shares: they can fall by a third and take years to recover.' : 'You need this money soon, so none of it goes into shares: they can fall by a third and take years to recover.'}</p> : null}
-            <SplitList parts={parts} onOpen={setSheet} />
-            <SmallParts parts={parts} mode={sip > 0 ? 'monthly' : 'once'} />
-            {own > 0 && sip > 0 ? <p className="nx-note">Up to {percent(own)} of the shares part, about {rupees(shares * own)} a month, could go into companies you pick yourself. <Link className="nx-text-link" href={PATHS.premium}>See stocks that fit your profile</Link></p> : null}
+            <GoalSplit key={g.split} goal={g} {...money} onUse={() => { onChange({ split: 2 }); toast('Using the newer split', { label: 'Undo', run: () => onChange({ split: undefined }) }); }} />
+            {own > 0 && sip > 0 ? <p className="nx-note">Up to {percent(own)} of the shares part, about {rupees(sip * split.equity * own)} a month, could go into companies you pick yourself. <Link className="nx-text-link" href={PATHS.premium}>See stocks that fit your profile</Link></p> : null}
+            {g.split === 2 && split.equity > 0 ? <p className="nx-note"><Link className="nx-text-link" href={PATHS.invest}>Money to invest</Link> gives this same split for the same amount and years, unless part of it fills your emergency fund first.</p> : null}
           </div>
         ) : null}
       </div>
@@ -267,8 +261,6 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
       {starting ? <StartSheet goal={g} risk={risk} onClose={() => setStarting(false)} onSave={track => { onChange({ track }); toast('Following this goal'); focusOn(`gf-${g.id}`); }} /> : null}
       <div><Button variant="quiet" size="sm" icon="close" onClick={onRemove}>Remove this goal</Button></div>
       <p className="nx-sr" role="status">{said}</p>
-      <FundSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet ? ASSET[sheet].name : ''} shared={{ amount: parts.find(x => x.asset === sheet)?.amount ?? 0, mode: sip > 0 ? 'monthly' : 'once' }}
-        parts={sheet && sheet in kindsOf ? kindsOf[sheet as keyof typeof kindsOf].map(c => ({ kind: c.name, why: c.why })) : []} />
     </div>
   );
 }

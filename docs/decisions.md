@@ -704,6 +704,34 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   as `backend/_nse_symbols_cache.json` at the last deploy. Exit loads aren't in our data, so we give SEBI's ceiling of 3% and point to the fund's page.
 - **Undo:** remove the "Whole list" tab from `AddSheet.tsx` and `/directory` from the API. Saved holdings have the same shape as before; an older version keeps only the first 50.
 
+### 68. The same money gets the same split wherever it is asked for, in few funds, and small parts go to bonds
+- **The problem:** Money to invest and A goal each had a rule of their own. ₹5,000 for 7 years was 56/44 in two funds on one and 56/34/10 on the other, with ₹500 for gold that no fund takes. Over 18 amounts, once and monthly, 1 to 30 years and three risk choices
+  (3,240 cases) they differed in 1,226. Up to ₹7,500 once and ₹3,000 a month every case with shares in it differed by 5 points or more, 60 at worst. ₹1,000 a month went 100% into shares on one page.
+- **Both old rules went over their own limit for shares:** Money to invest in 1,315 cases, by up to 45 points, because it folded a small part into the largest one; A goal in 686, by up to 10, from rounding. A goal also showed a part that no fund would take in 1,160.
+- **Chosen:** one function, `splitMoney` in `frontend/lib/invest.ts`, for both pages, a followed goal and the first SIP.
+  - Shares are never above the rule for those years and that risk, rounded down.
+  - A part under what a fund asks for (₹1,000 once, ₹500 a month) goes to bonds, never into shares. Bonds take whatever is left.
+  - When the aim is 70% or more in shares and the money can't be two funds, it goes into one Aggressive Hybrid fund, which by SEBI's rule keeps 65% to 80% in shares.
+  - One index fund for shares until a second would hold ₹25,000, or ₹2,500 a month.
+- **What it does to the bad case** (decision 57's figures, a bad first year, then a bad to a normal end):
+  - ₹5,000 once, 7 years, balanced: −2.5% before on both pages, −2.1% now; ₹7,369 to ₹8,607 at the end against ₹7,380 to ₹8,636.
+  - ₹1,000 a month, 10 years, balanced: −11.0% before on Money to invest, −5.2% now; ₹1,63,479 to ₹1,81,936 against ₹1,63,344 to ₹1,82,571.
+  - ₹5,000 once, 15 years, aggressive: −7.8% and −11.0% before, −6.8% now; ₹14,183 to ₹19,121 against ₹14,258 to ₹19,468 and ₹14,307 to ₹20,126.
+  - In none of the 3,240 cases is a bad first year worse than under the rule for those years.
+- **What still differs, on purpose, and is said on the page:** Money to invest fills an emergency fund first; an emergency goal holds no shares; a followed goal is split by the years it has left, so it moves out of shares near its date.
+- **Goals saved before** keep the split they were made with. They hear of the newer one only when a part of theirs is too small for a fund or 5% or more of the money would move, and change on a press, with Undo.
+- **Other options:** each page keeps its rule and explains the difference, which leaves someone to choose between two answers; the small part goes to the largest one, which raised the risk of the smallest sums the most; small parts stay, which nobody can buy; small parts to bonds and nothing more, which leaves
+  15-year plans of ₹5,000 with no shares, ending at ₹11,167 to ₹15,519; a Balanced Advantage fund as the one fund, whose part in shares can be anything; every kind of share fund from the first rupee, which is five funds for ₹5,000 a month.
+- **Limits:** a small plan can hold less in shares than the aim (5 points or more in 426 of the 3,240 cases), and the page says so and from what amount it needn't. A goal's monthly amount is still worked out for the aim, so a very small SIP held in bonds can end 1% to 2% short. A fund's own minimum
+  isn't in our data. The classic look keeps its old rules (decision 40).
+- **With it, two mistakes about companies:**
+  - **A symbol that no longer trades says what became of it.** TATAMOTORS showed an empty page. `backend/stocksense/old_symbols.py` works out each night what was renamed (NSE's list of changes), split (a demerger on NSE's list next to a new symbol) or merged (NSE's notice that trading stops). A company that came
+    out of it is named only when a filing by a company in it says so by its full name; otherwise the page says we don't know. The page, search, the tip check and the bring-in of holdings lead there. A new name is followed at once. A split asks and a merger explains, because how many new shares someone got isn't in our data.
+  - **A school isn't FMCG.** Yahoo's broad sectors were used as our labels. JARO and 20 other education companies and two supermarket chains were "FMCG", 19 makers and sellers of televisions, computers and instruments were "IT Services", and 38 packaging companies "Consumer Discretionary". The industry decides for these
+    80 now. A score compares a company with its sector, so on 25 December’s figures 353 scores moved: 12 by 5 to 10 points, all among the 80, and the rest by less.
+- **Evidence:** `docs/ui/one-split.md`, from `node frontend/scripts/split-grid.mjs`; `frontend/lib/split.test.ts` holds the rule over the grid.
+- **Undo:** `splitMoney`; `split` in saved goals does no harm. `old_symbols_export` in the daily job and `became` in the API. The last eight lines of `_INDUSTRY_CODES` in `backend/stocksense/sectors.py`.
+
 ### 57. The bad case comes from past stretches as long as the money is in, and a retirement goal says what it could pay
 - **The problem:** every lower figure was the planning rate less 2 points a year, so 9% for shares over any time. Since October 2007, with dividends where known, 1 in 10 three-year SIPs in the NIFTY 50 returned under 3.7%, and
   the worst lost 15.3% a year. A year into a long goal the past stood under the plan's range 41% of the time, so an ordinary market could read as "Behind the plan".
@@ -759,7 +787,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   - **A company's page:** a shorter chart on phones, a button to the seven questions, and the score said twice, not three times.
 - **Folded, not removed.** Everything is where it was in search and by address, and wide screens show nearly all of it open. No figure changed. Saved data loads as before; a rehearsal finished earlier counts. The classic look keeps its steps.
 - **Other options:** a guided mode that hides the rest of the site, which someone has to find and then leave; hiding pages until lessons are done, which locks out the person with a tip in hand; a separate beginner's Home, which makes two of everything.
-- **Limits:** counted by a script, not watched with beginners. The list of hard words is ours. Money to invest and A goal still split the same money by different rules, and making them agree would change figures. What the server writes on a company's page is folded in part, but still in the HTML.
+- **Limits:** counted by a script, not watched with beginners. The list of hard words is ours. Money to invest and A goal still split the same money by different rules (put right in decision 68). What the server writes on a company's page is folded in part, but still in the HTML.
 - **To revisit:** after five beginners have tried it (`docs/ui/ia.md`, the last section).
 - **Undo:** `lib/journey.ts` and `components/next/path/usePath.ts` hold the steps, `lib/nav.ts` the tabs. `Fold` shows its content to everyone if its button is hidden and the rule in `app/next.css` is removed.
 
@@ -835,3 +863,46 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** balance sheets come twice a year, so debt can be eight months old. The bad cases of decision 57 use Yahoo's NIFTY 50 before February 2012, and themes were sorted with its names of industries: neither shows a figure of its own. Supabase's tables
   and the files already in this repository aren't covered by any switch.
 - **Undo:** set the switch to `off`. For debt and market value, delete `sheets` and `counts` from `backend/data/earnings.json`: Yahoo's figures stand again.
+
+### 59. The lessons work without a connection, no price is ever kept, and one setting switches it all off
+- **Why:** most learners will be on a cheap Android phone with a patchy line. Without a connection the site showed the browser's own error page.
+- **Chosen:**
+  - **A service worker written by hand** (`frontend/offline/worker.js`, about 130 lines, no package). It keeps every lesson with its quiz, `/crash` and `/first-order`, reading from each page which files it needs, so there is
+    no list to keep up. The first visit to one of those pages starts it; someone who only looks up a company isn't sent the lessons.
+  - **The network first, and what is kept after 2 seconds or a failure.** Showing the kept copy first would be quicker, but would show an old version once after every update.
+  - **No answer of the API is kept, but one:** the falls that `/crash` plays, which ended years ago and carry their dates. Every other page gives way to one that says it needs a connection, with ways to what works.
+    When the phone knows it is offline, the site also stops reusing answers the browser holds by itself.
+    With delayed prices on, every answer names their day; the kept one is not listened to, because it may be from an earlier day.
+  - **The order rehearsal can start with a made-up company at ₹500,** named as such, because a real last price can't be had offline. A saved rehearsal now calls its price the "last price when you began".
+  - **Each build is a new version** that throws the old copy away whole, so no old script outlives the switch for delayed prices (decision 47). A page left open loads itself again once nobody has used it for 10 minutes.
+  - **The Hindi lessons** (decision 64) are kept too, but only in a build with `NEXT_PUBLIC_HINDI=checked`. Their new lines here are part of the same unread draft.
+  - **The off switch** is `NEXT_PUBLIC_OFFLINE=off` and a new build (`docs/launch-checklist.md`, step 8).
+  - **The home screen is offered under a finished lesson,** once the lessons really are on the device, and never again after a no. An iPhone gets the steps in words, and is told that the app there starts with its own progress.
+    The icon opens the course, because that opens with or without a connection.
+- **Checked** with a real Chrome, both servers gone (`frontend/scripts/offline-check.mjs`): offline, on a line that answers nothing, across an update, and with the off switch. Until a lesson can be read, on slow 4G with a slow
+  processor: the first visit is often half a second slower with the worker (1.5 to 2.0 seconds; without it mostly 1.5 to 1.6), the second takes about 0.8 with it or without, and on a line that answers nothing 2.1 to 2.5. Without a connection it was never; now mostly 0.1 to 0.4.
+- **Other options:** Serwist or Workbox, a package for what a page of code does; keeping prices with their date, which people would still read as today's; the browser's own install pop-up on arrival.
+- **Limits:** 30 to 50 more requests on the first visit to a lesson, and about 25 after each update, which count towards the host's limit. An iPhone clears what a site keeps if it isn't opened for some weeks. Nobody can be reached by the off switch
+  before their next visit with a connection. Not tried on a real phone. `/first-sip` and `/spot-the-trouble` came later and need a connection.
+- **Undo:** set the off switch, leave it for some months, then remove the files.
+
+### 67. Three faults in filed data are put right at their source, and what can't be confirmed is marked, not guessed
+- **Insolvency is read from the letter, not from NSE's short line.** Hundreds of these filings say nothing in that line but the category's name. The letters of the last three years (2,651) are now kept as text, and "in insolvency"
+  needs one that names this company as the one in the process, or that its manager signs. 15 marks change on the site: ABAN, AGSTRA and ANKITMETAL are now "in insolvency", ANSALAPI no longer is (only some of its projects are),
+  and GAYAPROJ's case has ended. "Stop" goes from 24 companies to 26. All were read, and all are on NSE's own list, which the rule doesn't use. The table is in [insolvency-2026-12.md](insolvency-2026-12.md).
+- **Someone else's case is no red flag:** a filing about a subsidiary's or a customer's insolvency is filed under legal matters.
+- **Splits and bonuses of the SME board** come from NSE's own list for that board, which we had never asked for. It adds 159 of them and some 30 rights issues. Falls that no price band allows drop from 142 to 1 in SME shares.
+  The IPO record had guessed these bonuses from the size of the fall; NSE's list gives almost the same figures, so the guess is gone.
+- **Rights issues at a premium** are worked out from the full price, face value included: VHL's earlier prices had been divided by 1.62 instead of 1.095.
+- **A move nothing explains is marked.** Nine days are left on which a price moved further than NSE lets it, with no action, filing or price of the exchange's to explain it (Mask Investments, 28 October 2024; DTIL, 5 August 2021).
+  The chart starts there and says why. Past moves, worst falls and the IPO record don't count across such a day.
+- **The lockdown quarter counts when its own filing bears it out.** 222 quarters to June 2020 were left out as "out of line". 186 now stand, because three things hold in them that a slip breaks: depreciation as in the quarters
+  around, EPS × the company's own shares = profit, and lines that add up. 84 companies get their year to March 2021 back, Maruti, IndiGo and PVR Inox among them. The other 36 stay out.
+- **Decision 49's faults stay out:** the same 86 filings with another company's figures and the same 20 with more than one quarter. A 21st joins them, Sejal Glass's December 2025: the rule looked four rows back for the same quarter a year
+  before, and one of Sejal's quarters is missing. It now looks by date.
+- **With decision 47's switch** (prices 30 days old) a day marked after the cut-off is left out as well, so the older chart keeps its history.
+- **Other options:** guess a missing split from the size of the fall, which would hide a real crash; show the old prices with a warning, which still leaves a wrong five-year return on the page; let every low quarter stand if it is
+  consistent, which would bring back hundreds about which we know less than about the lockdown.
+- **Limits:** hotels and cinemas were still shut in September 2020: those quarters stay out of line. A letter that is a scan (70) isn't read, and a company whose only proof is one shows less than it could. The charts cover the main
+  board, so an SME share's corrected prices show only once it moves there. A bonus on NSE's list that the price doesn't clearly show counts as "likely" (Alcodis, 14 October 2024). The study of past scores wasn't run again.
+- **Undo:** `insolvency_letters` (the table), `price_breaks` (the table), `BOARDS` in `sources/nse_corporate.py` and `lockdown` in `filing_faults.py` each work alone; then run the export again.

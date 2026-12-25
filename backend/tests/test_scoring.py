@@ -99,3 +99,12 @@ def test_explain_special_cases():
     assert _scoring.explain("pe", 2.5, "it")["verdict"] == "unclear"
     assert _scoring.explain("pe", 80, "newage")["verdict"] == "not judged"
     assert "lend borrowed money" in _scoring.explain("de", 8, "bank")["note"]
+
+
+@pytest.mark.parametrize(("sector", "industry", "code"), [
+    ("Consumer Defensive", "Education & Training Services", "consumer"), ("Consumer Defensive", "Discount Stores", "consumer"), ("Consumer Defensive", "Packaged Foods", "fmcg"),
+    ("Technology", "Consumer Electronics", "electronics"), ("Technology", "Computer Hardware", "electronics"), ("Technology", "Information Technology Services", "it"),
+    ("Consumer Cyclical", "Packaging & Containers", "materials"), ("Consumer Cyclical", "Apparel Retail", "consumer"),
+])
+def test_an_industry_yahoo_files_too_broadly_gets_the_label_that_fits(sector, industry, code):
+    assert sector_code(sector, industry) == code

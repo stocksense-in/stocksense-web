@@ -43,6 +43,7 @@ Jobs
     dividends-export   dividends by year + splits/bonuses → data/dividends.json  (weekly)
     share-actions-export  what a holder got on each ex-date, two years back → data/share_actions.json  (daily)
     share-names-export  earlier symbols, and the shares on the SME board → data/share_names.json  (daily)
+    old-symbols-export  what renamed, split and merged companies became → data/old_symbols.json  (daily)
     trading-export     how much of each share is traded, its moves, and how often shares like it rose → data/trading.json  (daily)
     ingest-mf          mutual-fund NAVs from AMFI (daily; --backfill-years N: one day a week, N years back) → lake
     mf-export          direct-plan growth funds: returns, risk, category medians, weekly NAVs → data/mf.json  (daily)
@@ -203,6 +204,7 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("dividends-export", help="dividends and capital actions, for the API")
     jobs.add_parser("share-actions-export", help="splits, bonuses and dividends by ex-date, for practice portfolios")
     jobs.add_parser("share-names-export", help="earlier symbols and SME shares, for reading a pasted tip")
+    jobs.add_parser("old-symbols-export", help="what renamed, split and merged companies became")
     jobs.add_parser("trading-export", help="traded value, past moves and how often shares rose, for checking a tip")
     jobs.add_parser("sip-history", help="what monthly SIPs into NIFTY 50 returned, for the API")
     jobs.add_parser("ipo-record", help="how past IPOs did on the first day and after, for the API")
@@ -489,6 +491,14 @@ def main() -> None:
 
         doc = share_names.write(Lake.from_settings())
         print(f"Wrote {len(doc['was'])} earlier symbols and {len(doc['sme'])} SME shares to {share_names.OUTPUT}")
+        return
+
+    if args.job == "old-symbols-export":
+        from . import old_symbols
+        from .lake import Lake
+
+        doc = old_symbols.write(Lake.from_settings())
+        print(f"Wrote what became of {len(doc['symbols'])} earlier symbols to {old_symbols.OUTPUT}")
         return
 
     if args.job == "trading-export":

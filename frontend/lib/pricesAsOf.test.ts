@@ -51,6 +51,7 @@ test('what the server draws and keeps holds nothing that comes from a price', ()
   assert.deepEqual(asks.map(x => x.f).sort(), [
     'course/[lesson]/opengraph-image.tsx', 'funds/[fund]/opengraph-image.tsx', 'funds/[fund]/page.tsx', 'funds/sitemap.ts',
     'stocks/[symbol]/opengraph-image.tsx', 'stocks/[symbol]/page.tsx', 'stocks/sitemap.ts',
+    'sw.js/route.ts', // only the API's address, for the one answer the worker keeps (lib/offline.ts)
     'themes/[theme]/opengraph-image.tsx', 'themes/[theme]/page.tsx', 'themes/sitemap.ts',
   ]);
   for (const { f, text } of asks) {

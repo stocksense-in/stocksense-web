@@ -1,14 +1,14 @@
 // node --test lib/seo.test.ts  (Node 23.6+ runs TypeScript directly)
 import assert from 'node:assert/strict';
-import { readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { indexed, jsonForHtml, LEGAL_LINKS, legalApproved, ownMeta, pageMeta,  ROUTES, siteUrl, sitemapEntries, trail } from './seo.ts';
 
 test('every app route has an SEO entry, and every entry a route', () => {
   const dirs = readdirSync(new URL('../app', import.meta.url))
-    .filter(d => statSync(new URL(`../app/${d}`, import.meta.url)).isDirectory())
-    .map(d => `/${d}`).filter(p => p !== '/stocks'); // only its companies have pages, and /stocks itself leads to the list
+    .filter(d => existsSync(new URL(`../app/${d}/page.tsx`, import.meta.url))) // not the icons, the worker's file, or /stocks, where only companies have pages
+    .map(d => `/${d}`);
   const paths = ROUTES.map(r => r.path).filter(p => p !== '/');
   assert.deepEqual([...paths].sort(), [...dirs].sort());
 });

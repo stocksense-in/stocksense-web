@@ -31,6 +31,7 @@ import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
 import { useWide } from '../ui/useWide';
 import { CompanyDates } from './calendar/Upcoming';
+import { BecameCard } from './stock/Became';
 import { BusinessCard, BusinessLead } from './stock/BusinessPanel';
 import { ChecklistPanel } from './stock/ChecklistPanel';
 import { CallPanel, FilingsPanel, NewsPanel, PeersPanel } from './stock/EventPanels';
@@ -134,6 +135,8 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
 
   const { stock: s, score, available, peers } = detail;
   const name = s.name ?? s.symbol;
+  // Its last figures are of a company that isn't there any more: what became of it is all there is to say.
+  if (detail.became) return <><PageHeader title={name} crumbs={crumbs(name)} sub={`${s.symbol} on NSE until ${chartDay(Date.parse(`${detail.became.last ?? detail.became.on}T12:00:00Z`) / 1000, 'tip')}`} /><BecameCard b={detail.became} /></>;
   const has: Record<CompanyTab, boolean> = {
     score: true, checklist: true, financials: available.financials, holders: available.holders, dividends: available.dividends,
     events: !!available.events, calls: !!available.concall, peers: peers.length > 0, news: true,
