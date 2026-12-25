@@ -174,9 +174,9 @@ export type Planner = typeof PLANNER;
 /** What the bad case is, in words, for a stretch of so many years. */
 export function badMeans(years: number): string {
   const less = 'at most 1 in 10 past stretches of this length did worse in the same mix';
-  if (years > BAD_LONGEST) return `The bad case is a careful guess for a time this long. Our records begin in 2007 and don’t hold two separate stretches of over ${BAD_LONGEST} years, so we take off as much a year as for ${BAD_LONGEST}. The worst can be worse.`;
+  if (years > BAD_LONGEST) return `For a time this long, our figure for a bad stretch is a careful guess. Our records begin in 2007 and don’t hold two separate stretches of over ${BAD_LONGEST} years, so we take off as much a year as for ${BAD_LONGEST}. The worst can be worse.`;
   const n = Math.floor(BAD_YEARS / Math.max(1, years));
-  return `The bad case comes from what happened since 2007: ${less}.${n <= 6 ? ` Those years hold only ${n} separate stretches this long, so it is thin evidence.` : ''} The worst can be worse.`;
+  return `Our figure for a bad stretch comes from what happened since 2007: ${less}.${n <= 6 ? ` Those years hold only ${n} separate stretches this long, so it is thin evidence.` : ''} The worst can be worse.`;
 }
 
 export interface Category { name: string; why: string }

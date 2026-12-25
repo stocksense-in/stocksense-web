@@ -121,7 +121,7 @@ One press places them all with virtual money, or none if one can't be placed. Th
 | Q4 | Do you have six months of expenses you could reach in a day? |
 | Q5 | Do you owe anything on a credit card or personal loan? |
 | Debt | Clear this first. Cards often charge 36–42% a year; no investment reliably earns that. |
-| Growth InfoTip | The higher figure assumes shares grow 11% a year, bonds 7% and gold 8%. The lower one takes 2 points off each. Before tax. |
+| Growth InfoTip | The higher figure assumes shares grow 11% a year, bonds 7% and gold 8%. The lower one is a bad stretch: `badMeans(years)`, decision 57. Before tax. |
 | Funds Sheet title | Funds that pass the checks |
 | Under it | Same checks for everyone. Not a recommendation. |
 | Next steps | 1. Finish KYC once, with your PAN and bank account. 2. Choose the **direct** plan of each fund: same fund, lower cost. 3. (monthly) Set the SIP for just after payday / (once) If a fall would worry you, spread it over 6–12 months. 4. Practise the whole plan first. 5. Look again once a year. |
