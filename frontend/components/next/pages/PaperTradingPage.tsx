@@ -21,6 +21,7 @@ import { Button, IconButton } from '../ui/Button';
 import { Card, SectionHeader } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
 import { Disclosure } from '../ui/Disclosure';
+import { Fold } from '../ui/Fold';
 import { Icon } from '../ui/Icon';
 import { LineChart } from '../ui/LineChart';
 import { ProgressBar } from '../ui/Meter';
@@ -118,7 +119,7 @@ export function PaperTradingPage() {
               <Habits p={p} prices={prices} />
             </div>
             <Holdings p={p} quotes={quotes} offline={offline} readings={readings} onNote={setNoteOf} onOrder={(side, symbol) => setDraft(newDraft(side, symbol))} onFund={(side, code) => setFundDraft(newFundDraft(side, code))} onBuy={buyMore} />
-            <PracticeTaxYear p={p} prices={prices} waiting={waiting} />
+            <Fold label="Tax this year, if it were real"><PracticeTaxYear p={p} prices={prices} waiting={waiting} /></Fold>
             <Card>
               <Sales p={p} onLook={setSaleOf} />
               <Trades p={p} />
