@@ -1,0 +1,39 @@
+{
+ "companies": [
+  {"symbol": "HDFCBANK", "name": "HDFC Bank Limited", "isin": "INE040A01034"},
+  {"symbol": "RELIANCE", "name": "Reliance Industries Limited", "isin": "INE002A01018"},
+  {"symbol": "INFY", "name": "Infosys Limited", "isin": "INE009A01021"},
+  {"symbol": "ITC", "name": "ITC Limited", "isin": "INE154A01025"},
+  {"symbol": "TATAPOWER", "name": "Tata Power Company Limited", "isin": "INE245A01021"},
+  {"symbol": "IRFC", "name": "Indian Railway Finance Corporation Limited", "isin": "INE053F01010"},
+  {"symbol": "ASIANPAINT", "name": "Asian Paints Limited", "isin": "INE021A01026"},
+  {"symbol": "SBIN", "name": "State Bank of India", "isin": "INE062A01020"},
+  {"symbol": "M&M", "name": "Mahindra & Mahindra Limited", "isin": "INE101A01026"},
+  {"symbol": "HFCL", "name": "HFCL Limited", "isin": "INE548A01028"},
+  {"symbol": "YESBANK", "name": "Yes Bank Limited", "isin": "INE528G01035"},
+  {"symbol": "TATASTEEL", "name": "Tata Steel Limited", "isin": "INE081A01020"},
+  {"symbol": "HINDUNILVR", "name": "Hindustan Unilever Limited", "isin": "INE030A01027"},
+  {"symbol": "SUZLON", "name": "Suzlon Energy Limited", "isin": "INE040H01021"},
+  {"symbol": "TCS", "name": "Tata Consultancy Services Limited", "isin": "INE467B01029"},
+  {"symbol": "TMPV", "name": "Tata Motors Passenger Vehicles Limited", "isin": "INE155A01022"},
+  {"symbol": "TMCV", "name": "Tata Motors Limited", "isin": "INE1TAE01010"},
+  {"symbol": "BAJAJ-AUTO", "name": "Bajaj Auto Limited", "isin": "INE917I01010"},
+  {"symbol": "TOTAL", "name": "Total Transport Systems Limited", "isin": "INE336X01012"},
+  {"symbol": "GATECH", "name": "GACM Technologies Limited", "isin": "INE224E01028"},
+  {"symbol": "GATECHDVR", "name": "GACM Technologies Limited", "isin": "INE224E01036"},
+  {"symbol": "ETERNAL", "name": "ETERNAL LIMITED", "isin": "INE758T01015"},
+  {"symbol": "RPOWER", "name": "Reliance Power Limited", "isin": "INE614G01033"},
+  {"symbol": "TATACHEM", "name": "Tata Chemicals Limited", "isin": "INE092A01019"},
+  {"symbol": "JSL", "name": "Jindal Stainless Limited", "isin": "INE220G01021"}
+ ],
+ "funds": [
+  {"code": 118955, "name": "HDFC Flexi Cap Fund", "isin": "INF179K01UT0", "regular": true, "regular_isin": "INF179K01608"},
+  {"code": 122639, "name": "Parag Parikh Flexi Cap Fund", "isin": "INF879O01027", "regular": true, "regular_isin": "INF879O01019"},
+  {"code": 120716, "name": "UTI Nifty 50 Index Fund", "isin": "INF789F01XA0", "regular": true, "regular_isin": "INF789F01JN2"},
+  {"code": 125497, "name": "SBI SMALL CAP FUND", "isin": "INF200K01T51", "regular": true, "regular_isin": "INF200K01T28"},
+  {"code": 147481, "name": "Parag Parikh ELSS Tax Saver Fund", "isin": "INF879O01100", "regular": true, "regular_isin": "INF879O01092"},
+  {"code": 151478, "name": "SBI Dividend Yield Fund", "isin": "INF200KA14W3", "regular": true, "regular_isin": "INF200KA11W9"},
+  {"code": 119063, "name": "HDFC Nifty 50 Index Fund", "isin": "INF179K01WM1", "regular": true, "regular_isin": "INF179K01KZ8"},
+  {"code": 999001, "name": "Zerodha Nifty 100 Index Fund", "isin": null, "regular": false, "regular_isin": null}
+ ]
+}
