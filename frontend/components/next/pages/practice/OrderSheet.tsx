@@ -6,7 +6,7 @@ import { MAX_PRACTICE_QTY, sharesFor } from '@/lib/checklist';
 import { goOn } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
 import { holiday, inSession } from '@/lib/market';
-import { longDay } from '@/lib/pricesAsOf';
+import { LAG_DAYS, longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { pricedBy, soldBy } from '@/lib/practiceActions';
 import {
@@ -292,7 +292,7 @@ function Review({ draft, p, offline, failed }: { draft: Draft; p: Plan; offline:
       {trade.pnl !== null ? <p className="nx-prose">On these shares that is <Gain value={trade.pnl} /> after every charge, buying and selling.</p> : null}
       {trade.side === 'SELL' ? <KeepLine sale={saleOf(p.base, trade)} /> : null}
       {draft.side === 'BUY' && !p.note ? <NoteRecap draft={draft.note} reading={p.reading} /> : null}
-      <p className="nx-note">{trade.sharesDay && trade.priceDay ? `Filled at the closing price of ${longDay(trade.priceDay)}. This site shows share prices at least 30 days late.` : 'The price can move until you place the order; the figures here follow it.'}</p>
+      <p className="nx-note">{trade.sharesDay && trade.priceDay ? `It fills at the closing price of ${longDay(trade.priceDay)}: this site shows share prices at least ${LAG_DAYS} days late.` : 'The price can move until you place the order; the figures here follow it.'}</p>
       {offline ? <p className="nx-error" role="alert">{PAUSED}</p> : null}
       {failed ? <p className="nx-error" role="alert">{failed}</p> : null}
     </>

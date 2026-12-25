@@ -10,6 +10,7 @@ import { caseWords, warns } from '@/lib/insolvency';
 import { COURSES, courseOf, lessonQuery, numberOf } from '@/lib/course';
 import type { FundSummary } from '@/lib/mf';
 import { NAV_BLURBS, pageHref } from '@/lib/nav';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { IconButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 
@@ -44,8 +45,8 @@ export function SearchBox({ onClose }: { onClose: () => void }) {
   }, [cmd.term]);
 
   // Results for the previous letters stay up until the new ones arrive.
-  const live = cmd.term ? found : null;
-  const pages: Hit[] = matchPages(text).slice(0, text.trim() ? 4 : 15).map(p => ({ id: `p-${p.page}`, group: 'Pages', title: p.label, sub: NAV_BLURBS[p.page], href: pageHref(p.page) }));
+  const live = cmd.term ? found : null, late = useLate();
+  const pages: Hit[] = matchPages(text).slice(0, text.trim() ? 4 : 15).map(p => ({ id: `p-${p.page}`, group: 'Pages', title: p.label, sub: late ? NAV_BLURBS[p.page].replace('The market today', 'The market') : NAV_BLURBS[p.page], href: pageHref(p.page) }));
   const companies: Hit[] = rankCompanies(live?.stocks ?? [], cmd.term).slice(0, 6).flatMap(s => cmd.tabs.map(t => ({
     id: `c-${s.symbol}-${t.tab}`, group: 'Companies', title: s.name ?? s.symbol, sub: [warns(s.insolvency) ? caseWords(s.insolvency)!.tag : watchWords(s.watch)?.tag, s.symbol, s.sector_label].filter(Boolean).join(', '), end: t.tab === 'score' ? undefined : t.label, href: companyHref(s.symbol, t.tab),
   })));

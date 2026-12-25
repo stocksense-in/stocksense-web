@@ -51,7 +51,7 @@ export function LiveExample() {
           {made && !anyLive ? <p className="lp-made">Example figures. {prices ? 'The real' : 'Live'} ones aren’t loading right now.</p>
             : <Segmented label="Company" value={symbol} onChange={setSymbol} options={EXAMPLES.map(x => ({ id: x.symbol, label: x.short }))} />}
         </div>
-        {prices && !made ? <p className="lp-made">{lateNotice(prices)}</p> : null}
+        {prices && !made ? <p className="lp-made lp-late">{lateNotice(prices)}</p> : null}
         {e ? <Reading e={e} made={made} symbol={symbol} /> : (
           <Loading what="an example">
             <div className="lp-wait"><Skeleton w="min(100%, 560px)" h={36} /><Skeleton w="min(80%, 420px)" h={20} /><Skeleton h={148} /></div>

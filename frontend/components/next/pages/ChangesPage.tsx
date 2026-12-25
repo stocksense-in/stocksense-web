@@ -49,6 +49,7 @@ function useRemember({ got, view, mine, down }: ChangesState) {
 }
 
 export function ChangesPage() {
+  const late = useLate();
   const state = useChanges(true);
   const { mounted, empty, base, got, view, down, retry } = state;
   useRemember(state);
@@ -58,7 +59,7 @@ export function ChangesPage() {
 
   return (
     <>
-      <PageHeader title="What changed" sub={span && !down ? `What happened to what you own, practise with and watch ${span}.${through ? ` Filings and trades up to ${shortDay(through, today)}.` : ''}` : 'What happened to what you own, practise with and watch.'} />
+      <PageHeader title="What changed" sub={span && !down ? `What happened to what you own, practise with and watch ${span}.${through ? late ? ` Filings up to ${shortDay(through, today)}${late.day ? `, trades up to ${shortDay(late.day < through ? late.day : through, today)}` : ''}.` : ` Filings and trades up to ${shortDay(through, today)}.` : ''}` : 'What happened to what you own, practise with and watch.'} />
       <div className="nx-stack chg">
         <InsolvencyNotices stocks={got?.stocks ?? []} />
         {!mounted ? <Card><SkeletonRows rows={5} what="what changed" /></Card>

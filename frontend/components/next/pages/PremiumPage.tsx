@@ -140,7 +140,7 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
           <>
             {missed ? <Card><ErrorState title="Some companies couldn’t be checked" onRetry={retry}>The list below may be missing a few.</ErrorState></Card> : null}
             {!count ? (
-              <Card><EmptyState icon="funnel" title="Nothing passes every check today" actions={small ? undefined : <ButtonLink size="sm" href={INDEX_FUNDS}>See index funds</ButtonLink>}>That happens. Try more sectors, or look at index funds.</EmptyState></Card>
+              <Card><EmptyState icon="funnel" title={`Nothing passes every check ${today}`} actions={small ? undefined : <ButtonLink size="sm" href={INDEX_FUNDS}>See index funds</ButtonLink>}>That happens. Try more sectors, or look at index funds.</EmptyState></Card>
             ) : !opened ? (
               <div><Button onClick={() => { setOpened(true); heading.current?.focus({ preventScroll: true }); }}>Show companies anyway</Button></div>
             ) : (
