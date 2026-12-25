@@ -76,6 +76,7 @@ The search box opens from anywhere with `openSearch()` (`components/next/shell/S
 - **Tab key:** `scroll-padding` keeps what has focus clear of the header and of the bars at the foot of a phone, so nothing needs a `scroll-margin` for them.
 - **Less motion:** every animation and transition stops when the person asked for that. Nothing to add.
 - **Dialogs** give focus back to what opened them, whether closed with `open={false}` or taken out of the page.
+- **`.nx-footbar`** holds a page's one main button at the foot of a phone, above the tab bar. The footer and the messages keep clear of it.
 - **Classes from another page's stylesheet** work only for people who came from that page. Import the file, or move the class to `app/next.css`; `lib/nextCss.test.ts` checks it.
 
 ### Without a connection

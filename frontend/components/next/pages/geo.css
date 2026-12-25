@@ -14,9 +14,10 @@
   }
   .gp-news {
     margin-bottom: var(--nx-2);
-    li { padding: var(--nx-3) 0; }
+    li { position: relative; padding: var(--nx-3) 0; }
     li:first-child { padding-top: 0; }
-    a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; &:hover { text-decoration: underline; text-underline-offset: 3px; } }
+    a::after { content: ""; position: absolute; inset: 0; } /* the whole item can be pressed; room inside the link would show a fourth line */
+    a { padding-block: 0; margin-block: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; &:hover { text-decoration: underline; text-underline-offset: 3px; } }
     p { margin-top: 2px; font-size: var(--nx-t-xs); color: var(--nx-ink-3); }
   }
 
