@@ -73,6 +73,8 @@ class Settings:
     publish_data: bool = False  # engine: upload them after the daily run
     # Nothing from Yahoo Finance or Screener.in, anywhere (stocksense/own_data.py)
     no_yahoo: bool = False
+    # Only prices at least 30 days old, everywhere (stocksense/delayed.py). On the engine, it also makes the files that needs.
+    delayed_prices: bool = False
     call_summaries: bool = False   # written call summaries in the export the API serves
 
     @property
@@ -107,5 +109,6 @@ def get_settings() -> Settings:
         data_url=_first_env("STOCKSENSE_DATA_URL"),
         publish_data=_switch("STOCKSENSE_PUBLISH_DATA", Settings.publish_data),
         no_yahoo=_strict_switch("STOCKSENSE_NO_YAHOO"),
+        delayed_prices=_strict_switch("STOCKSENSE_DELAYED_PRICES"),
         call_summaries=_switch("STOCKSENSE_CALL_SUMMARIES", Settings.call_summaries),
     )

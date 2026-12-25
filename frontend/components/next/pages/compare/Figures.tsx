@@ -6,6 +6,8 @@ import { doubtful, judge, type FigureId } from '@/lib/compare';
 import { METRIC_CONTENT } from '@/lib/metricContent';
 import type { MetricKey } from '@/lib/types';
 import { noPe } from '@/lib/pe';
+import { onDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { SIZE_WORDS, sizeOf } from '@/lib/screens';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
@@ -16,7 +18,7 @@ import type { Company, Part } from './useCompare';
 
 const money = (v: number | null) => (v !== null && v < 0 ? `−${fmtCrore(-v)}` : fmtCrore(v));
 
-interface Row { id: string; label: ReactNode; /** What the figure is, in a line. */ hint?: string; /** Judged by lib/compare.ts; the others are only shown. */ figure?: FigureId; cell: (c: Company) => ReactNode }
+interface Row { id: string; label: ReactNode; /** What the figure is, in a line. */ hint?: ReactNode; /** Judged by lib/compare.ts; the others are only shown. */ figure?: FigureId; cell: (c: Company) => ReactNode }
 
 /** Figures down the side, a company to a column. On a phone each figure becomes a block with a line per company. */
 export function FigureTable({ caption, companies, rows }: { caption: string; companies: Company[]; rows: Row[] }) {
@@ -59,11 +61,17 @@ const typical = (c: Company, metric: string, show: (v: number) => string) => { c
 const quarter = (c: Company) => [...(c.holders?.quarters ?? [])].sort((a, b) => b.quarter_end.localeCompare(a.quarter_end))[0];
 const promoters = (c: Company) => quarter(c)?.promoter_pct ?? c.detail.stock.promoter;
 
+/** "What the whole company costs today", or what it cost on the day the site's prices are from. */
+function WholeCost({ cap }: { cap?: boolean }) {
+  const late = useLate();
+  return <>{cap ? 'What' : 'what'} the whole company {late ? 'cost' : 'costs'}{onDay(late)}.</>;
+}
+
 /** The figures in the order a beginner should think. */
 const SECTIONS: { id: string; title: string; sub: string; rows: Row[] }[] = [
   { id: 'what', title: 'What does it do, and how big is it?', sub: 'Bigger isn’t better. It usually means a steadier price and shares that are easy to sell.', rows: [
     { id: 'business', label: 'Business', cell: c => { const s = c.detail.stock; const main = s.industry ?? s.sector_label; return main ? <Figure sub={s.industry && s.sector_label !== s.industry ? s.sector_label : undefined}>{main}</Figure> : <Missing />; } },
-    { id: 'size', label: <>Market value<InfoTip term="Market value">The price of one share times the number of shares: what the whole company costs today.</InfoTip></>, hint: 'What the whole company costs today.',
+    { id: 'size', label: <>Market value<InfoTip term="Market value">The price of one share times the number of shares: <WholeCost /></InfoTip></>, hint: <WholeCost cap />,
       cell: c => { const s = sizeOf(c.side.marketCap); return s ? <Figure sub={SIZE_WORDS[s]}>{fmtCrore(c.side.marketCap)}</Figure> : <Missing />; } },
     { id: 'sales', label: 'Sales in a year', cell: c => { const y = latest((c.fin?.years ?? []).filter(x => x.revenue !== null)); return y ? <Figure sub={`${fy(y.fiscal_year)}${c.side.lender ? `, ${c.fin!.revenue_means}` : ''}`}>{fmtCrore(y.revenue)}</Figure> : <Missing c={c} from="results" />; } },
   ] },

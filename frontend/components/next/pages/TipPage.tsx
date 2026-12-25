@@ -7,6 +7,8 @@ import { shortName } from '@/lib/compare';
 import { watchLine } from '@/lib/extraWatch';
 import { findShares } from '@/lib/findShare';
 import { caseWords, warns } from '@/lib/insolvency';
+import { lateDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { ending, facts, fromMessage, NO_TIP, promised, promiseTarget, signs, target, tipHref, tipSymbol, type Tip } from '@/lib/tipCheck';
 import { plain, readMessage, targetFor } from '@/lib/tipMessage';
 import { PageHeader } from '../shell/Shell';
@@ -26,6 +28,7 @@ import './checkup.css'; // the search box's list
 import './tip.css';
 
 export function TipPage() {
+  const late = useLate();
   const symbol = tipSymbol(useSearchParams());
   const { got, retry } = useTip(symbol);
   // The pasted text is held here and handed only to the rules in lib/. Nothing that talks to the network may take it: see lib/tipPrivacy.test.ts.
@@ -69,10 +72,11 @@ export function TipPage() {
     stock, checks: found.company.checks, trading: found.trading, dates: found.dates, claims: tip.claims, today: todayIST(),
     fin: found.company.failed.includes('results') ? undefined : found.company.fin, events: found.company.failed.includes('filings') ? undefined : found.company.events,
   }) : [];
-  const goal = stock && tip.claims.includes('target') ? target(stock.price, tip.target, tip.period, found?.trading?.alike) : null;
+  const on = late?.day ? lateDay(late.day) : null;
+  const goal = stock && tip.claims.includes('target') ? target(stock.price, tip.target, tip.period, found?.trading?.alike, on) : null;
   const undated = !!read && !read.reading.period && !edits.period;
   const heard = !read ? '' : [`Warning signs found: ${said.length}.`, read.shares ? `Company names found: ${read.shares.sure.length + read.shares.ask.length}.` : ''].join(' ').trim();
-  const promise = stock ? promiseTarget(stock.price, tip, found?.trading?.alike, goal) : null, kept = promised(tip);
+  const promise = stock ? promiseTarget(stock.price, tip, found?.trading?.alike, goal, on) : null, kept = promised(tip);
   const elsewhere = !!read?.shares && !read.shares.sure.length && !read.shares.ask.length && read.shares.sme.length + read.shares.missing.length > 0;
   const unlisted = (!symbol && (tip.unlisted || elsewhere)) || got === 'unknown';
   const partly = !!found && (found.company.failed.length > 0 || found.trading === undefined);

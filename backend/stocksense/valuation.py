@@ -14,7 +14,7 @@ needs the engine machine; rerun the job (weekly is plenty) to refresh it.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -81,6 +81,11 @@ def build(index_pe: pd.DataFrame) -> dict:
     }
 
 
+def day_words(iso: str) -> str:
+    d = date.fromisoformat(iso)
+    return f"{d.day} {d:%B %Y}"
+
+
 def sector_note(sector: str, doc: dict | None) -> str | None:
     """One line on how the company's sector — or the market — is valued today versus its history."""
     if not doc:
@@ -90,7 +95,9 @@ def sector_note(sector: str, doc: dict | None) -> str | None:
     summary = doc.get("indices", {}).get(idx or doc.get("market_index"))
     if not summary:
         return None
-    return (f"{who} trades at a P/E of {summary['pe']:.0f} today against a median of {summary['median_pe']:.0f} "
+    # With delayed prices on (stocksense/delayed.py), the file says which day it stops at
+    when = f"traded at a P/E of {summary['pe']:.0f} on {day_words(summary['as_of'])}" if doc.get("prices_to") else f"trades at a P/E of {summary['pe']:.0f} today"
+    return (f"{who} {when} against a median of {summary['median_pe']:.0f} "
             f"since {summary['since'][:4]} — {summary['reading']} (higher than on {summary['higher_than_pct_of_days']}% "
             "of days). Valuations everywhere move with interest rates and the economic cycle.")
 

@@ -201,7 +201,7 @@ def build(df: pd.DataFrame, today: date | None = None, reactions: pd.DataFrame |
             "unit": "₹ crore", "companies": companies}
 
 
-def write(lake, output: Path = OUTPUT, earnings_output: Path | None = None) -> dict:
+def write(lake, output: Path = OUTPUT, earnings_output: Path | None = None, with_earnings: bool = True) -> dict:
     results = exceptional.attach(lake.query("select * from financial_results"), lake)
     reactions = None
     present = set(lake.datasets())
@@ -214,7 +214,8 @@ def write(lake, output: Path = OUTPUT, earnings_output: Path | None = None) -> d
     doc = build(results, reactions=reactions)
     output.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))  # compact: whole market
-    write_earnings(lake, results, earnings_output or output.with_name(earnings.OUTPUT.name))
+    if with_earnings:
+        write_earnings(lake, results, earnings_output or output.with_name(earnings.OUTPUT.name))
     return doc
 
 

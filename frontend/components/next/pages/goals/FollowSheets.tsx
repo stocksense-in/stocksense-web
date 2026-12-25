@@ -5,6 +5,8 @@ import { badMeans, futureCost, PLANNER, updateGoal, type Goal, type GoalsState, 
 import { addMonths, changedElsewhere, claim, held, currentKeys, holdingKey, inTodaysMoney, latest, leads, monthsBetween, ownerOf, plannedPut, replan, start, today, verdict } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
 import { PATHS } from '@/lib/nav';
+import { longDay } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { RULES } from '@/lib/profile';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
@@ -80,6 +82,7 @@ export function StartSheet({ goal: g, risk, onClose, onSave }: { goal: Goal; ris
 
 /** One line: the day, what was put in so far and what it is worth, typed or taken from what they own. */
 export function UpdateSheet({ goal: g, state, own, onClose, onSave }: { goal: Followed; state: GoalsState; own: Owned; onClose: () => void; onSave: (u: TrackUpdate, holds: string[]) => void }) {
+  const late = useLate();
   const now = today(), t = g.track, last = latest(t);
   const [on, setOn] = useState(now);
   const [put, setPut] = useState<number | null>(null);
@@ -136,9 +139,9 @@ export function UpdateSheet({ goal: g, state, own, onClose, onSave }: { goal: Fo
                 );
               })}
             </ul>
-            {got?.missing.length ? <p className="nx-note">Not in the total, because there is no price today: {got.missing.join(', ')}.</p> : null}
+            {got?.missing.length ? <p className="nx-note">Not in the total, because there is no price{late ? '' : ' today'}: {got.missing.join(', ')}.</p> : null}
             {got && fromOwned !== null && put !== null && got.invested < put * 0.8 ? <p className="nx-note">These cost you {rupees(got.invested)}, and you’ve put in {rupees(put)}. If the rest is somewhere else, such as a savings account, type the value of all of it.</p> : null}
-            {got && on !== now ? <p className="nx-note">Prices here are today’s, so type the value for an earlier day.</p> : null}
+            {got && late ? <p className="nx-note">Shares are counted at their prices{late.day ? ` of ${longDay(late.day)}` : ''}. Your broker’s app shows what they are worth now: type that if you have it.</p> : got && on !== now ? <p className="nx-note">Prices here are today’s, so type the value for an earlier day.</p> : null}
           </>
         )}
         {own.practice ? <p className="nx-note">Your practice shares aren’t listed: virtual money can’t pay for a real goal.</p> : null}

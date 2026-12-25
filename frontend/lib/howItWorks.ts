@@ -46,15 +46,22 @@ export const SOURCES: Source[] = [
     age: 'Read once a week. Most are published monthly, for a month that is already over.', files: ['economy.json'] },
 ];
 
-/** What the table says instead when the API serves nothing from Yahoo Finance or Screener.in (`Health.no_yahoo`). */
+/** What a row says instead when the API serves nothing from Yahoo Finance or Screener.in (`Health.no_yahoo`). */
 const OWN: Record<string, Partial<Source>> = {
   'Share prices and price charts': { from: 'NSE’s end-of-day files.', age: 'Never live: the last day’s close. Pages say which day a price is from.' },
   'Profit, sales, margins, P/E, return on equity': { from: 'Results each company filed with NSE. Where a filing is missing or can’t be used, there is no figure.' },
   'Debt, market value, price to book, dividend yield': { from: 'The balance sheet, number of shares and dividends each company filed, at NSE’s price. Where those can’t be used, there is no figure.' },
 };
 
-export function ownSources(rows: Source[], noYahoo: boolean | undefined): Source[] {
-  return noYahoo ? rows.map(s => ({ ...s, ...OWN[s.what] })) : rows;
+/** The table for the settings the API runs with: old prices on purpose (lib/pricesAsOf.ts), nothing from Yahoo, both or neither. */
+export function sourcesFor(late: boolean, lagDays: number, noYahoo?: boolean): Source[] {
+  const rows = noYahoo ? SOURCES.map(s => ({ ...s, ...OWN[s.what] })) : SOURCES;
+  if (!late) return rows;
+  return rows.map(s => s.what.startsWith('Share prices') ? { ...s, from: 'NSE’s end-of-day files.', age: `At least ${lagDays} days old, on purpose. Every price, chart, market value, P/E and score uses the same day.` }
+    : s.what.startsWith('Profit') ? { ...s, age: `${s.age} The P/E sets the profit already filed on the day of the prices beside the price of that day.` }
+    : s.what.startsWith('Debt') ? { ...s, what: 'Debt, market value, dividend yield',
+      from: `Debt is from the balance sheet each company files${noYahoo ? '' : ', or from Yahoo Finance where that can’t be used'}. Market value is the number of shares times the price shown; dividend yield, the dividends of the year before that day.`,
+      age: 'Market value and dividend yield are of the same day as the prices. The debt is from the company’s last balance sheet, so it can be up to eight months old.' } : s);
 }
 
 /** The day the oldest file behind a row runs to, or null when the API doesn't say. */

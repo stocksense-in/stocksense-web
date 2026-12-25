@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import StockSensePage from '@/app/page';
 import { JsonLd } from '@/components/JsonLd';
 import type { ThemeDetail } from '@/lib/api';
+import { byName } from '@/lib/addresses';
 import { PATHS } from '@/lib/nav';
 import { ownMeta, trail } from '@/lib/seo';
 import { theme } from '@/lib/server';
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ThemeRoute({ params }: Props) {
   const t = await named(params);
   // Names only, in alphabetical order: the figures beside them, and the order by size, come from prices.
-  const companies = t.members.map(m => ({ symbol: m.stock.symbol, name: m.stock.name })).sort((a, b) => (a.name ?? a.symbol).localeCompare(b.name ?? b.symbol, 'en'));
+  const companies = byName(t.members.map(m => ({ symbol: m.stock.symbol, name: m.stock.name })));
   return (
     <StockSensePage initialPage="themes" known={{ name: t.name, sub: t.line, theme: { what: t.what, why: t.why, wrong: t.wrong, companies } }}>
       <JsonLd data={trail([{ name: 'Themes', path: PATHS.themes }, { name: t.name, path: themeHref(t.id) }])} />

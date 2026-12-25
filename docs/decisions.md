@@ -533,6 +533,28 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   name with an open fund: nearly all look like its old share classes, but a merged namesake would be missed. The classic look gets the corrected figures but none of the new parts.
 - **Undo:** `load_closed` in `backend/stocksense/mf.py` and `mf_peers.py` for the figures; `funds/Held.tsx`, `Sides.tsx` and `BeforeYouBuy.tsx` for the page.
 
+### 47. If prices must be 30 days old, one switch makes every figure stand on one evening
+- **Why now:** SEBI's circular of 8 May 2026 lets price data be used for education only 30 days late. A lawyer will say whether it binds this site. `STOCKSENSE_DELAYED_PRICES=on` applies it the same day. It is off, and off changes nothing.
+- **One day for everything:** the last session whose 15:30 close is 30 whole days old, so today minus 31. The engine runs its usual exports on a lake whose prices end there and writes them to `data/delayed/`.
+  Prices, charts, market values, P/E, yields, scores, sector ranges and studies are then all of that evening.
+- **It is done where data leaves, not where it is shown.** With the switch on the API has no way to the newer files, Supabase's prices or Yahoo's charts. If the old prices are missing, undated or too new, it shows none.
+- **P/E is the value then over profit filed by then.** NSE gives no filing time for 1 row in 20. The time of the company's other filing for that quarter stands in, or 75 days after the quarter. Where only Yahoo has a P/E (429 of 2,626 companies, SBI Life
+  and Bajaj Holdings among the largest), we can't tell which profits are in it, so none is shown. P/B is left out for the same reason.
+- **Margin, return on equity, growth, debt and shareholding stay the newest filed.** They aren't prices, and a beginner should see the newest accounts. So a score mixes that day's P/E with today's accounts.
+- **Prices are in today's shares.** A split since then is allowed for, as on any chart. The API says up to which day (`X-Prices-As-Of: 2026-11-23; shares=2026-12-24`), and a practice portfolio gets its split on the real date.
+- **Practice fills at the delayed close and says so** in the form, the review and the receipt. The comparison with NIFTY 50 starts from the day of the price. A price from before a purchase can't set off its safety sale.
+- **The API's header decides the words.** Pages say "on 23 Nov" where they said "today", and the badge says "Delayed prices", never open or closed. Both looks do it.
+- **Answers from two days are never put together.** Seen on the way: after a change of the switch, a price kept by the browser stood under the other day's date. With it on, answers are kept for a minute at most, and one that
+  names another day is asked for again. If the day has changed, the pages are drawn again.
+- **Pages the server keeps hold nothing that moves with prices** (decision 58). They can be shown long after they were drawn, so the switch can't reach them. Their similar companies stood
+  largest first, an order that comes from prices; it is the alphabet now, with the switch off too. A site built with the switch on also doesn't draw from API answers it kept before. A new page of this kind fails a test until it is checked.
+- **Mutual fund NAVs aren't touched,** on the fund pages, their pictures or `/first-sip`. The circular speaks of securities' price data and names neither funds nor NAVs. Index funds follow the index to the day, so it is on the lawyer's list.
+- **A test asks every route** with every newer price changed, and a second one builds two lakes that differ only after the cut-off. A route or file nobody has classified fails.
+- **Other options:** a cut-off in each page or route, which one forgotten place defeats; keeping only a price history and working figures out in the API, which can't redo the studies; a second Supabase table, which leaves the first one readable.
+- **Limits:** the number of shares is today's, so a value then is off for a company that issued many since. SENSEX has no source of ours and shows none. The export adds about 20 minutes to the evening run, half of them for the results pages of 2,600 companies. What it can't reach is in the launch checklist:
+  headlines, NAVs, files already in this public repository, and Supabase's own tables. We don't claim it makes the site compliant.
+- **Undo:** set the switch to `off`. To remove it: `stocksense/delayed.py`, `DelayedMarket` in `market.py` and `lib/pricesAsOf.ts`, and what uses them.
+
 ### 49. Faults in filed figures are left out or told in words, and never adjusted quietly
 - **Another company's results.** For June 2022 NSE's feed answers 86 requests (60 companies) with somebody else's figures. Shree Cement's says ₹11,058 crore of sales and an EPS of ₹3.01, where its profit
   and 3.6 crore shares make ₹224; Dhampur Sugar's and Dixon's are the same to the rupee. This corrects decision 43, which took it for several quarters in one. All 86 lack the paid-up capital and face
@@ -767,7 +789,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   figure, because one forgotten figure would defeat it. Price to book, dividend yield and the year's range have their own sources too, used only then: they aren't scored, and changing them now would gain nothing.
 - **Per field, with the switch off,** Yahoo's still fills the gaps, and each figure says so. With it on, a gap stays blank and says why.
 - **What it would cost:** 644 of 2,513 companies lose their score, 13 of the 117 worth over ₹1 lakh crore among them (ICICI Bank, LIC, Hindustan Unilever, Bajaj Finserv, Siemens). That is too much to switch on today, and enough to know what to mend first: a sector for every company, because without Yahoo's 1,623 are "Other".
-- **With decision 47's switch** (30-day-old prices, in its own pull request) it works together: that one decides which day, this one which source. Both act where data leaves the API.
+- **With decision 47's switch** (prices 30 days old) it works together, and a test asks every route with both on: that one decides which day, this one whose figures. Both act where data leaves the API.
 - **Also fixed:** the dividends of the last twelve months are counted in today's shares. Angel One's yield was shown as 7.2% after its 10-for-1 split; it is 1.7%.
   A company in plain words said "the debt figure is from Yahoo Finance" of every company. It now names the figures that are, and only those.
 - **Other options:** NSE's daily file of market values, which would settle the share counts, but we haven't seen its terms or its content; filling gaps with our own estimates, which a beginner couldn't tell from filed figures; removing Yahoo without a switch, which would cost

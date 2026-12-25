@@ -18,12 +18,12 @@ export function profileLine(p: Profile, label: string, horizon: string, sectors:
   return [label, horizon, `₹${p.capital.toLocaleString('en-IN')}`, sectors.length ? sectors.join(', ') : 'any sector'].join(', ');
 }
 
-/** What one position's money buys at today's price. */
-export function buysLine(shares: number, price: number | null, perStock: number): { main: string; sub: string } {
+/** What one position's money buys at today's price, or at that of `day` ("23 Nov") when the site shows old ones. */
+export function buysLine(shares: number, price: number | null, perStock: number, day: string | null = null): { main: string; sub: string } {
   const rs = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`;
-  if (price === null) return { main: 'No price today', sub: '' };
+  if (price === null) return { main: day ? 'No price' : 'No price today', sub: '' };
   if (shares < 1) return { main: `One share costs ${rs(price)}`, sub: `More than your ${rs(perStock)}` };
-  return { main: `${rs(perStock)} buys ${shares.toLocaleString('en-IN')} share${shares === 1 ? '' : 's'}`, sub: `${rs(shares * price)} at today’s price` };
+  return { main: `${rs(perStock)} buys ${shares.toLocaleString('en-IN')} share${shares === 1 ? '' : 's'}`, sub: `${rs(shares * price)} at ${day ? `the price of ${day}` : 'today’s price'}` };
 }
 
 /** What would take a company off the list: its nearest limits first, then the filings that always would. */

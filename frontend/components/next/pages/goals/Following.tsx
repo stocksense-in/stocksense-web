@@ -10,6 +10,7 @@ import {
 } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
 import { apportion, type Asset } from '@/lib/invest';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { RULES as TAX, yearOf } from '@/lib/tax';
 import { Button, IconButton } from '../../ui/Button';
 import { Disclosure } from '../../ui/Disclosure';
@@ -225,6 +226,7 @@ const Bar = ({ label, mix }: { label: string; mix: Mix }) => (
 );
 
 function MixAhead({ g, now, m, value, actual, fixing, unpriced, onOpen }: { g: Followed; now: string; m: Glide; value: number; fixing: boolean; actual: Mix | null; unpriced: boolean; onOpen: (a: Asset) => void }) {
+  const late = useLate();
   const t = g.track;
   if (now >= t.by) return null;
   const moves = m.next ? (m.now.equity - m.next.mix.equity) * value : 0;
@@ -241,7 +243,7 @@ function MixAhead({ g, now, m, value, actual, fixing, unpriced, onOpen }: { g: F
           {actual ? <Bar label="What you hold" mix={actual} /> : null}
           {m.next ? <Bar label={`From ${nice(m.next.on)}`} mix={m.next.mix} /> : null}
         </ul>
-        {unpriced ? <p className="nx-note">Some of today’s prices didn’t load, so what you hold {actual ? 'is shown in part' : 'isn’t shown'}.</p> : null}
+        {unpriced ? <p className="nx-note">Some {late ? '' : 'of today’s '}prices didn’t load, so what you hold {actual ? 'is shown in part' : 'isn’t shown'}.</p> : null}
         {m.next ? (
           <p>With {span(monthsBetween(now, t.by))} left, shares have time to recover from a fall. That time runs out as the date nears, so with {yearsText(m.next.yearsLeft)} left the plan moves {m.next.mix.equity > 0 ? 'part of what is in shares' : 'everything still in shares'} to bonds, which go up and down less.{moves >= 100 ? ` On ${rupees(value)}, that is about ${about(moves)}.` : ''}</p>
         ) : g.kind === 'emergency' ? <p>An emergency fund has to be there on a bad day, so none of it is ever in shares.</p>

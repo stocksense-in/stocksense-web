@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { BANDS, coverage, FINDINGS, GAPS, LEAST_MEASURES, LEAST_PEERS, MEASURES, OLDEST_FILING_DAYS, ownSources, PEER_SHARE, runsTo, SOURCES } from './howItWorks.ts';
+import { BANDS, coverage, FINDINGS, GAPS, LEAST_MEASURES, LEAST_PEERS, MEASURES, OLDEST_FILING_DAYS, PEER_SHARE, runsTo, sourcesFor, SOURCES } from './howItWorks.ts';
 
 const repo = (p: string) => new URL(`../../${p}`, import.meta.url);
 const read = (p: string) => readFileSync(repo(p), 'utf8');
@@ -50,10 +50,10 @@ test('every file named is one the API dates, with the weekly ones called weekly'
 });
 
 test('without Yahoo no row names it, and every row it had is rewritten', () => {
-  assert.equal(ownSources(SOURCES, undefined), SOURCES);
+  assert.equal(sourcesFor(false, 30, undefined), SOURCES);
   assert.ok(SOURCES.some(s => s.from.includes('Yahoo')));
-  assert.doesNotMatch(JSON.stringify(ownSources(SOURCES, true)), /Yahoo|Screener|SENSEX/);
-  assert.equal(ownSources(SOURCES, true).filter((s, i) => s.from !== SOURCES[i].from).length, 3);
+  assert.doesNotMatch(JSON.stringify([sourcesFor(false, 30, true), sourcesFor(true, 30, true)]), /Yahoo|Screener|SENSEX/);
+  assert.equal(sourcesFor(false, 30, true).filter((s, i) => s.from !== SOURCES[i].from).length, 3);
 });
 
 test('a row runs to its oldest file, and to nothing when one is unknown', () => {
@@ -116,4 +116,13 @@ test('the count of shares that lost half stays off the page: the missing compani
 test('the page never says or hints that the score or the checks beat the market', () => {
   const all = JSON.stringify([FINDINGS, GAPS, SOURCES, MEASURES]);
   assert.doesNotMatch(all, /beat the (market|NIFTY)|outperform|\bbest\b|recommend|top pick/i);
+});
+
+test('with old prices on purpose, the table says so and names no live source for them', () => {
+  assert.equal(sourcesFor(false, 30), SOURCES);
+  const late = sourcesFor(true, 30);
+  assert.equal(late.length, SOURCES.length);
+  assert.equal(late.filter((s, i) => s !== SOURCES[i]).length, 3);
+  assert.match(late[0].age, /^At least 30 days old/);
+  assert.doesNotMatch(late.map(s => `${s.from} ${s.age}`).join(' '), /one-day chart|SENSEX|trading hours|last day’s close/);
 });

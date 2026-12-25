@@ -20,7 +20,7 @@ from typing import Callable
 
 import httpx
 
-from . import earnings, filed as others, own_data
+from . import delayed, earnings, filed as others, own_data
 from .config import DATA_DIR, SNAPSHOT_PATH, get_settings
 from .log import get_logger
 
@@ -128,7 +128,7 @@ def stock_from_row(row: dict, stale: bool = False) -> Stock:
         score=int(score) if score is not None else None,
         updated_at=row.get("last_updated"),
         stale=stale,
-        price_at=row.get("last_updated") if _num(row.get("price")) is not None else None,
+        price_at=(row["price_at"] if "price_at" in row else row.get("last_updated")) if _num(row.get("price")) is not None else None,
         pe_from=row.get("pe_from"),
         pe_to=row.get("pe_to"),
         sources=row.get("sources"),
@@ -399,11 +399,14 @@ class MarketData:
             latest = max((_timestamp(r.get("last_updated")) for r in rows), default=0.0)
             cutoff = latest - STALE_AFTER_DAYS * 86_400
             stocks = [
-                with_quote(stock_from_row(r, stale=_timestamp(r.get("last_updated")) < cutoff), quotes.get(r["symbol"]))
+                self._priced(stock_from_row(r, stale=_timestamp(r.get("last_updated")) < cutoff), quotes)
                 for r in rows
             ]
             kept = self._kept = _Listing(rows, quotes, stocks, [s for s in stocks if not s.stale], {s.symbol: s for s in stocks})
         return kept
+
+    def _priced(self, stock: Stock, quotes: dict[str, Quote]) -> Stock:
+        return with_quote(stock, quotes.get(stock.symbol))
 
     def _filings(self) -> tuple[dict | None, dict | None]:
         """earnings.json and promoters.json."""
@@ -489,6 +492,58 @@ class MarketData:
         if not self._snapshot_path.exists():
             return {}
         return json.loads(self._snapshot_path.read_text(encoding="utf-8"))
+
+
+class DelayedMarket(MarketData):
+    """
+    The same market at prices at least 30 days old (stocksense/delayed.py). `prices` gives prices.json, or None when
+    there is none that is old enough: then no stock has a price, a market value, a P/E or a score, and there are no indices.
+    Neither the `live_prices` table nor the live charts are ever read.
+    """
+
+    def __init__(self, *args, prices: Callable[[], dict | None], **kwargs):
+        super().__init__(*args, **kwargs)
+        self._prices = prices
+
+    def _late(self) -> dict | None:
+        try:
+            return self._cache.get("late", PRICES_TTL_SECONDS, self._found)
+        except LookupError:
+            return None
+
+    def _found(self) -> dict:
+        doc = self._prices()
+        if doc is None:  # raising, so that a file that comes back is picked up soon, and one being replaced isn't missed
+            raise LookupError("no prices that are old enough")
+        return doc
+
+    def prices_as_of(self) -> str | None:
+        """For the X-Prices-As-Of header: the day of the prices, and the day whose shares they are in (splits and bonuses since)."""
+        doc = self._late()
+        if doc is None:
+            return None
+        return doc["as_of"] + (f"; shares={doc['shares_as_of']}" if doc.get("shares_as_of") else "")
+
+    def quotes(self) -> dict[str, Quote]:
+        """The indices. The stocks' own prices are in their rows."""
+        doc = self._late()
+        if self._quotes is None or self._quotes[0] is not doc:
+            self._quotes = (doc, {symbol: Quote(symbol=symbol, price=q["price"], change_pct=q["change_pct"], updated_at=f"{q['day']}T10:00:00+00:00")
+                                  for symbol, q in (doc or {}).get("indices", {}).items()})
+        return self._quotes[1]
+
+    def _priced(self, stock: Stock, quotes: dict[str, Quote]) -> Stock:
+        return stock
+
+    def _load_charts(self) -> dict | None:
+        """Each share's one old close, in the form of charts.json: what own_data.py needs to work out market values without Yahoo."""
+        stocks = (self._late() or {}).get("stocks") or {}
+        days = sorted({q["day"] for q in stocks.values()})
+        return {"days": days, "symbols": {s: {"d": [q["price"] if d == q["day"] else None for d in days]} for s, q in stocks.items()}} if days else None
+
+    def _load_stocks(self) -> list[dict]:
+        rows = self._load("stocks", "*", "stocks")
+        return delayed.settle(rows, self._late(), *self._filings(), whole_market=len(rows) >= WHOLE_MARKET or self._static)
 
 
 def _read(path: Path) -> dict | None:

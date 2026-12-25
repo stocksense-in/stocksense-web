@@ -494,6 +494,13 @@ test('funds overlap by index or kind, never by sector, and two plans of one fund
   assert.deepEqual(of([1, {}], [2, { category: 'Small Cap' }]), []);
 });
 
+test('what leaving costs at a price shown late names its day, never today', () => {
+  for (const gain of [1_000, -5]) {
+    const text = leavingCost({ holding: 'stock', gain, kind: 'equity', range: taxRange(gain, 'equity'), day: '23 Nov' })!;
+    assert.ok(text.includes('23 Nov') && !text.includes('today'), text);
+  }
+});
+
 test('what leaving costs, in words', () => {
   const say = (o: Partial<Parameters<typeof leavingCost>[0]>) => leavingCost({ holding: 'fund', gain: 1_000, kind: 'equity', range: taxRange(1_000, 'equity'), ...o });
   assert.match(say({ gain: -5, range: null })!, /no gain to tax/);

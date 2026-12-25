@@ -7,9 +7,9 @@ from datetime import date, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from stocksense import config, own_data, published
+from stocksense import config, delayed, own_data, published
 from stocksense.api.app import create_app
-from stocksense.market import MarketData
+from stocksense.market import DelayedMarket, MarketData
 
 api = sys.modules["stocksense.api.app"]  # the package's `app` is the application itself
 TO = (date.today() - timedelta(days=60)).isoformat()
@@ -39,10 +39,10 @@ STUDY = {"generated_at": DAYS[-1], "data_from": "2012-02-21", "data_through": DA
                                   "ci_high_pct": 2.0, "baseline_pct": 0.0, "notable": True} for s in ("Banking", "Gold")]} for c in ("crude_spike", "rbi_cut", "brand_new")]}
 
 
-def market(**over):
+def market(make=MarketData, **over):
     symbols = ("ACME", "ODD", "BARE")  # BARE: only Yahoo knows anything about it
     prices = [{"symbol": s, "price": MARK, "change_pct": 7.7, "updated_at": f"{date.today()}T09:00:00"} for s in (*symbols, "SENSEX", "NIFTY50")]
-    return MarketData(rows=[row(s) for s in symbols], price_rows=prices, filed=FILED, promoters={"companies": {"ACME": [55.0, TO]}},
+    return make(rows=[row(s) for s in symbols], price_rows=prices, filed=FILED, promoters={"companies": {"ACME": [55.0, TO]}},
                       dividends={"companies": {"ACME": {"ttm_per_share": 4.0}}}, **{"charts": CHARTS, "no_yahoo": True, **over})
 
 
@@ -111,6 +111,26 @@ def test_no_route_gives_anything_away(client):
     assert seen > 25
 
 
+def test_with_delayed_prices_on_too_every_figure_is_filed_and_of_the_old_day(monkeypatch):
+    """Decision 47's switch says which day, this one which source."""
+    day = delayed.last_day().isoformat()
+    old = {"as_of": day, "prices_to": day, "indices": {"NIFTY50": {"day": day, "price": 200.0, "change_pct": 1.0}},
+           "stocks": {s: {"day": day, "price": 150.0, "change_pct": 2.0, "high": 160.0, "low": 90.0, "dividends": 3.0} for s in ("ACME", "BARE")},
+           "profits": {"ACME": {"to": TO, "profit": 100.0, "shares": [10.0], "sound": True}}}
+    files = {delayed.PRICES: old, "geo_analogues.json": {**STUDY, "prices_to": day}}
+    monkeypatch.setattr(api, "load_delayed", files.get)
+    late = market(charts=None, make=lambda **kw: DelayedMarket(**kw, prices=lambda: old))
+    client = TestClient(create_app(market=late, headlines=lambda: [], company_headlines=lambda *_: [], delayed=True))
+    acme, bare = late.stock("ACME"), late.stock("BARE")
+    assert (acme.name, acme.price, acme.market_cap, acme.pe, acme.pe_from, acme.dividend_yield, acme.de) == ("Acme Limited", 150.0, 1500.0, 15.0, "filings", 2.0, 0.25)
+    assert bare.price == 150.0 and (bare.market_cap, bare.pe, bare.pe_from, bare.roe, bare.score) == (None,) * 5
+    test_no_route_gives_anything_away(client)
+    test_the_event_study_keeps_what_rests_on_other_sources(client)
+    old = None  # no prices that are old enough: none at all, and still nothing of Yahoo's
+    late.refresh()
+    assert late.stock("ACME").price is None and late.stock("ACME").roe is not None and late.indices() == []
+
+
 def test_the_charts_only_yahoo_has_are_gone(client):
     assert client.get("/stocks/ACME/history?range=1d").json()["points"] == []
     assert client.get("/stocks/SENSEX/history?range=1y").json()["points"] == []
@@ -140,6 +160,10 @@ def test_the_public_bundle_is_cleaned_too(tmp_path, monkeypatch):
     monkeypatch.setattr(published, "get_settings", lambda: replace(config.get_settings(), no_yahoo=True))
     data, _ = published.pack(tmp_path)
     assert "yahoo" not in zipfile.ZipFile(io.BytesIO(data)).read("geo_analogues.json").decode().lower()
+    (tmp_path / delayed.FOLDER).mkdir()
+    (tmp_path / delayed.FOLDER / "geo_analogues.json").write_text(json.dumps({**STUDY, "prices_to": delayed.last_day().isoformat()}), encoding="utf-8")
+    data, _ = published.pack(tmp_path, delayed_prices=True)
+    assert "yahoo" not in zipfile.ZipFile(io.BytesIO(data)).read("delayed/geo_analogues.json").decode().lower()
 
 
 @pytest.mark.parametrize("value, on", [("", False), ("off", False), ("0", False), ("on", True), ("ture", True)])

@@ -294,6 +294,9 @@ def note(stock, alone: bool = False) -> str | None:
     if stock.pe_from == UNCLEAR:
         return (f"No P/E is shown: the company's filings to {to} and Yahoo Finance are far apart, and we can't tell which is right. "
                 "The score leaves it out.")
+    if stock.pe_from == "undated":  # delayed prices are on (stocksense/delayed.py)
+        return ("No P/E is shown: only Yahoo Finance has one for this company, and it doesn't say which results it uses, so it can't be set "
+                "beside an earlier price. The score leaves it out.")
     if stock.pe_from == YAHOO:
         return "From Yahoo Finance: we don't have four recent quarters of this company's filings to work it out."
     return None

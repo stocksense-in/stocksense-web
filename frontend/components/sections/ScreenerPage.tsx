@@ -9,6 +9,8 @@ import { useProfile } from '@/lib/profileStore';
 import { cleanName, EMPTY, type Filters, fromQuery, MAX_NAME, MAX_SCREENS, profileFilters, type Screen, type Sort, toQuery } from '@/lib/screens';
 import { useScreens } from '@/lib/screensStore';
 import { companyHref } from '@/lib/company';
+import { dated } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 
 const PAGE_SIZE = 25;
 
@@ -35,6 +37,7 @@ const chip = {
 const iconBtn = { background: 'none', border: 'none', cursor: 'pointer', color: 'var(--cream-mute)', fontSize: 11, padding: '0 2px', fontFamily: 'inherit' } as const;
 
 function Screener() {
+  const late = useLate();
   const router = useRouter();
   const pathname = usePathname();
   const url = fromQuery(useSearchParams());
@@ -309,7 +312,7 @@ function Screener() {
                   <th>Sector</th>
                   {th('score', 'Score', 'center')}
                   {th('market_cap', 'Market cap')}
-                  {th('change_pct', 'Today')}
+                  {th('change_pct', dated(late, 'Today', d => d, 'Move'))}
                   {th('pe', 'P/E')}
                   {th('roe', 'ROE')}
                   {th('de', 'D/E')}

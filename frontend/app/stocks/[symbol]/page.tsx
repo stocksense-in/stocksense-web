@@ -8,6 +8,7 @@ import { CompanyWords } from '@/components/next/words/CompanyWords';
 import { companyHref, SYMBOL_RE } from '@/lib/company';
 import { companyDescription, companyTitle, enough, type CompanyFacts } from '@/lib/companyWords';
 import { PATHS } from '@/lib/nav';
+import { byName } from '@/lib/addresses';
 import { ownMeta, trail } from '@/lib/seo';
 import { company, type Company } from '@/lib/server';
 
@@ -43,7 +44,7 @@ export default async function CompanyRoute({ params }: Props) {
   return (
     <StockSensePage initialPage="analysis" known={{ name, sub: [`${s.symbol} on NSE`, s.sector_label].filter(Boolean).join(', ') }}>
       <JsonLd data={trail([{ name: 'Stocks', path: PATHS.screener }, { name, path: companyHref(s.symbol) }])} />
-      <CompanyWords facts={facts} insolvency={s.insolvency ?? null} similar={peers.filter(p => p.symbol !== s.symbol).map(p => ({ symbol: p.symbol, name: p.name }))} />
+      <CompanyWords facts={facts} insolvency={s.insolvency ?? null} similar={byName(peers.filter(p => p.symbol !== s.symbol).map(p => ({ symbol: p.symbol, name: p.name })))} />
     </StockSensePage>
   );
 }

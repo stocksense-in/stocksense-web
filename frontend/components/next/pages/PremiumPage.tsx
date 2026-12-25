@@ -8,6 +8,8 @@ import { yearsFor } from '@/lib/invest';
 import { bySize, checkWords, profileLine, SMALL_RISKS } from '@/lib/matches';
 import { pageHref, PATHS } from '@/lib/nav';
 import { amountGiven, defaultProfile, fits, HORIZONS, LENDERS, notes, pick, type Profile, queries, RULES, sizing, watchLeftOut } from '@/lib/profile';
+import { dated } from '@/lib/pricesAsOf';
+import { useLate } from '@/lib/pricesAsOfStore';
 import { useProfile } from '@/lib/profileStore';
 import { profileFilters, sizeOf, toQuery } from '@/lib/screens';
 import { PageHeader } from '../shell/Shell';
@@ -85,6 +87,7 @@ function wholePlan(p: Profile): string | null {
 }
 
 function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHeadingElement | null> }) {
+  const today = dated(useLate(), 'today', d => `at the prices of ${d}`, 'now');
   const [pages, setPages] = useState<(ScreenPage | null)[] | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [opened, setOpened] = useState(p.horizon !== '3m');
@@ -125,7 +128,7 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
       <section aria-labelledby="pf-title" className="nx-stack pf-found">
         <div>
           <h2 id="pf-title" ref={heading} tabIndex={-1} aria-live="polite">{title}</h2>
-          {passing > count ? <p className="nx-note">Out of {more ? 'more than ' : ''}{passing} that pass today, taking turns across sectors so one can’t fill the list.</p> : null}
+          {passing > count ? <p className="nx-note">Out of {more ? 'more than ' : ''}{passing} that pass {today}, taking turns across sectors so one can’t fill the list.</p> : null}
         </div>
         <ul className="pf-passed" aria-label="What we check">{checkWords(r, p.sectors.length > 0 && p.sectors.every(s => LENDERS.has(s))).map(c => <li key={c}><Badge icon="check">{c}</Badge></li>)}</ul>
         <LessonLink id="small-companies" ask="Before you choose one:" />
@@ -137,13 +140,13 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
           <>
             {missed ? <Card><ErrorState title="Some companies couldn’t be checked" onRetry={retry}>The list below may be missing a few.</ErrorState></Card> : null}
             {!count ? (
-              <Card><EmptyState icon="funnel" title="Nothing passes every check today" actions={small ? undefined : <ButtonLink size="sm" href={INDEX_FUNDS}>See index funds</ButtonLink>}>That happens. Try more sectors, or look at index funds.</EmptyState></Card>
+              <Card><EmptyState icon="funnel" title={`Nothing passes every check ${today}`} actions={small ? undefined : <ButtonLink size="sm" href={INDEX_FUNDS}>See index funds</ButtonLink>}>That happens. Try more sectors, or look at index funds.</EmptyState></Card>
             ) : !opened ? (
               <div><Button onClick={() => { setOpened(true); heading.current?.focus({ preventScroll: true }); }}>Show companies anyway</Button></div>
             ) : (
               <>
                 {count < holdings ? (
-                  <Card as="div" className="pf-heed"><p>Only {count} of the {holdings} companies you’d spread across {count === 1 ? 'passes' : 'pass'} today. The rest can wait in an index fund.</p><ButtonLink href={INDEX_FUNDS}>See index funds</ButtonLink></Card>
+                  <Card as="div" className="pf-heed"><p>Only {count} of the {holdings} companies you’d spread across {count === 1 ? 'passes' : 'pass'} {today}. The rest can wait in an index fund.</p><ButtonLink href={INDEX_FUNDS}>See index funds</ButtonLink></Card>
                 ) : null}
                 <MatchList title={restTitle} sub="Worth less than ₹1 lakh crore. Often less known, with more room to grow and more that can go wrong." matches={rest} perStock={perStock} noPledges={r.noPledges}>
                   <div className="pf-risks">

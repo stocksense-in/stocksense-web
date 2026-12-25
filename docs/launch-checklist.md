@@ -13,16 +13,22 @@ Cost: the lawyer's fee. Done when: written answers to the questions below.
 **The 30-day rule for prices.** SEBI's circular of 8 May 2026 (HO/47/17/12(11)2025-MRD-POD3/I/11107/2026) lets market
 price data be shared for investor education only with a lag of thirty days, and says a person engaged solely in
 education shouldn't use the prices of the last thirty days, nor indicate a future price, nor advise. SEBI repeated it
-in [press release 48/2026, 17 August 2026](https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1786977152255.pdf),
-which we read. The circular itself we know from [a summary](https://taxguru.in/sebi/norms-sharing-usage-price-data-educational-purposes.html),
-which gives 1 July 2026 as its start (**not confirmed** on SEBI's site; NSE sent it to members as
-[COMP74156](https://nsearchives.nseindia.com/content/circulars/COMP74156.pdf), which wouldn't open).
+in [press release 48/2026, 17 August 2026](https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1786977152255.pdf).
+We read both, the circular [on SEBI's site](https://www.sebi.gov.in/sebi_data/attachdocs/may-2026/1778242522289.pdf). What the lawyer may want to know about it:
+
+- It applies from 1 July 2026. It is addressed to exchanges, clearing corporations, depositories, registered intermediaries and BSE as
+  the body supervising advisers and analysts, not to websites.
+- The sharing it allows is without monetary incentive, 30 days late, and under a legal agreement with the exchange or intermediary, with an audit trail.
+- It speaks of the price data of securities. It doesn't mention indices, mutual funds or NAVs.
+
 StockSense calls itself educational and shows today's or yesterday's prices on nearly every page.
 
 1. Does the 30-day rule bind StockSense? If so, which pages may show what? Prices are on the home page, company pages and
    charts, stocks list, compare, practice portfolio, check-up, first order, tip check, what changed, themes, and IPO listings.
    P/E, market value, the score's valuation part and the price and volume alerts are worked out from them.
-2. Do we need a data licence from NSE for end-of-day prices taken from its public files, with or without the lag?
+2. Do we need a data licence from NSE for end-of-day prices taken from its public files, with or without the lag? The circular
+   speaks of an agreement with whoever shares the data, and we have none.
+   Do mutual fund NAVs fall under the lag? An index fund's NAV follows its index day by day. Does it cover levels of NSE's indices?
 3. Is any of this "research" or "investment advice" that needs registration, even with the disclaimers? The places
    to show the lawyer:
    - `/premium`, "Stocks that fit your profile": named shares for one person's risk level, sectors and amount.
@@ -39,8 +45,8 @@ StockSense calls itself educational and shows today's or yesterday's prices on n
    The classic sign-in page still names "Privacy" and "Terms" without linking to anything.
 6. May the site use companies' names, NSE's index names and headlines with links the way it does?
 
-If the 30-day rule applies, the site needs work before launch, and that is a product decision: either everything drawn from
-prices ends 30 days back (one cut-off in the exports and in the prices written to Supabase), or prices are licensed.
+If the answer is that prices must be 30 days old, that is built and switched off: see "Turning on delayed prices" at the end. Whether
+it is enough is for the lawyer to say; "What the switch can't cover" there is the list to show them. The other way is to license prices.
 
 ## 2. Settle the sources (`docs/publishable-layer-2026-11.md`)
 
@@ -198,3 +204,43 @@ What it can't cover:
 - **Two things worked out with Yahoo's help,** for the lawyer: the bad cases for goals use its NIFTY 50 from before February 2012, and the companies in themes were sorted with its names of industries. No figure of Yahoo's is shown.
 
 To turn it off: set both back, publish and restart.
+
+## Turning on delayed prices
+
+One switch, off by default. With it on, no share price, index level or figure worked out from them that is newer than 30 whole days
+leaves the API, on any address. All of them are from one evening. It takes about half an hour, most of it waiting.
+Every page then says which day the prices are from, and practice orders fill at that day's close.
+It applies a lag of thirty days. **Whether that makes the site lawful is the lawyer's to say.**
+
+- [ ] College PC, `backend/.env`: `STOCKSENSE_DELAYED_PRICES=on`. The evening run then makes the delayed files and publishes those in place of the newer ones.
+- [ ] In `backend`: `python -m stocksense delayed-export` (about 20 minutes on a busy PC). It prints the day the prices are from.
+- [ ] `python -m stocksense data-publish` lists the files. Every file with prices in it must be under `delayed/`. Then add `--apply`.
+      The new zip replaces the old one on the release.
+- [ ] The API's host: the same `STOCKSENSE_DELAYED_PRICES=on`, then restart. Any other word than `off`, `0`, `no`, `false` or nothing counts as on.
+- [ ] Cloudflare → Caching → Purge everything, before the site is built: its server would otherwise draw from answers kept there. A browser may show what it kept once more, for up to
+      5 hours, until the first new answer arrives. The page is then drawn again.
+- [ ] The site: `NEXT_PUBLIC_DELAYED_PRICES=on`, leave out `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and build again.
+      The API decides what is shown. This only keeps "today" off the page in the first second, and stops the site from reading prices straight from Supabase when the API is down.
+      The build also lets go of the company, fund and theme pages the server kept. They never hold a price, but which similar companies they name goes by market value.
+- [ ] Check: `curl -sI https://api.example.in/market/indices` has `x-prices-as-of:` with a day at least 31 days back, and `/health` has
+      `delayed/prices.json` under `files` and not under `old_files`. `none` in the header means the files are missing or too new, and no price is shown.
+- [ ] Check: the home page, a company, its chart and Practice all name that day.
+
+To turn it off: set all three back, publish, restart and build. Nothing people saved in their browsers changes.
+
+### What the switch can't cover
+
+- **Words of others.** Headlines, filings and earnings calls can quote a newer price. We show them as published.
+- **Mutual fund NAVs.** Left as they are: the circular doesn't mention them, and guessing would be deciding for the lawyer. Index funds show nearly the level of NIFTY 50 up to yesterday.
+  That goes for the fund pages, their words and pictures, and the rehearsed first SIP (`/first-sip`).
+- **What is public already.** `backend/data/*.json` in this repository and its history hold newer prices up to the day they were committed, and so do copies others made.
+  To take them out, stop committing the files in `PRICED` (`backend/stocksense/delayed.py`), and decide with the lawyer about the history.
+- **Supabase.** The tables with live prices can be read by anyone with the public key, which was in earlier builds of the site. For `live_prices`, which the API doesn't read with the switch on:
+  `drop policy "public read" on public.live_prices;` (running `schema.sql` again brings it back). `stocks` holds prices too, and the API reads it with that same
+  key, so it can only be closed once the API has a read-only key of its own. **Not built.**
+- **NSE's extra-watch lists.** They name shares today because of how their price moved lately, but hold no price.
+- **IPOs.** Issue prices, price bands and bids so far stay current. They are what the company asks, not what a market pays.
+- **What people saved.** A practice order from before the switch keeps the price it was made at, and gains on it read oddly until the delayed prices pass that day. The page says so.
+- **Studies written into the code.** The bad case of a plan (`ml/reports/bad-case-2026-12.md`, prices to December 2026) and the results on `/how-it-works` hold no price, only what past
+  prices did. A study is more than 30 days old by itself a month after it was run: don't launch with one that is newer.
+- **An agreement with an exchange,** with the audit trail the circular describes. No setting makes one.
