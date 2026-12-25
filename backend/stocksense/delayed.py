@@ -252,11 +252,12 @@ ROW_PRICES = ("price", "price_change_pct", "week52_high", "week52_low", "market_
               "composite_score", "score_coverage")
 
 
-def _pe(row: dict, price: float, value: float | None, profits: dict | None, day: date) -> dict:
+def _pe(row: dict, price: float, value: float | None, profits: dict | None, day: date, count: dict | None) -> dict:
     """The P/E on that day: the value then over the profits filed by then. Yahoo's can't be dated, so it only checks ours."""
     live_pe, live_price = earnings._positive(row.get("pe_ratio")), earnings._positive(row.get("price"))
-    then = {"price": price, "market_cap": value, "pe_ratio": live_pe * price / live_price if live_pe and live_price else None}
-    got = earnings.choose(then, profits, day)
+    then = {"price": price, "market_cap": value, "pe_ratio": live_pe * price / live_price if live_pe and live_price else None,
+            "no_yahoo": row.get("no_yahoo")}
+    got = earnings.choose(then, profits, day, count)
     return {"pe_ratio": None, "pe_from": UNDATED, "pe_to": None} if got["pe_from"] == earnings.YAHOO else got
 
 
@@ -268,6 +269,7 @@ def settle(rows: list[dict], doc: dict | None, filed: dict | None, promoters: di
     and market value are read for one thing, how many shares there are: the one divided by the other.
     """
     quotes, profits = ((doc or {}).get(k) or {} for k in ("stocks", "profits"))
+    counts = (filed or {}).get("counts") or {}
     day = date.fromisoformat(doc["as_of"]) if doc else None
     out = []
     for row, now in zip(rows, earnings.settle(rows, filed, today=today, rescore=False, promoters=promoters)):
@@ -279,7 +281,7 @@ def settle(rows: list[dict], doc: dict | None, filed: dict | None, promoters: di
             new |= {"price": q["price"], "price_change_pct": q["change_pct"], "price_at": f"{q['day']}T10:00:00+00:00",
                     "week52_high": q["high"], "week52_low": q["low"], "market_cap": value,
                     "dividend_yield": round(100 * q["dividends"] / q["price"], 2) if q["dividends"] is not None else None,
-                    **_pe(row, q["price"], value, profits.get(row["symbol"]), day)}
+                    **_pe(row, q["price"], value, profits.get(row["symbol"]), day, counts.get(row["symbol"]))}
         if (profits.get(row.get("symbol")) or {}).get("to") != ((filed or {}).get("companies", {}).get(row.get("symbol")) or {}).get("to"):
             new["one_off"] = None  # exceptional items in the newest four quarters, not in the four behind this P/E
         out.append(new)
