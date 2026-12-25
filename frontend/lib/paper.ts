@@ -757,13 +757,14 @@ export function habits(p: Portfolio, prices: Record<string, number | null | unde
 
 const numbers = (...vs: unknown[]): boolean => vs.every(v => typeof v === 'number' && Number.isFinite(v));
 const isTime = (v: unknown): boolean => typeof v === 'string' && Number.isFinite(Date.parse(v));
+const words = (...vs: unknown[]): boolean => vs.every(v => v == null || typeof v === 'string'); // anything else can't be shown
 // Only fields that have been saved since the first version: an old portfolio has to load.
-const isPosition = (x: Position | null): boolean => !!x && typeof x.symbol === 'string' && numbers(x.qty, x.avgCost, x.buyCharges) && isTime(x.openedAt)
+const isPosition = (x: Position | null): boolean => !!x && typeof x.symbol === 'string' && words(x.name, x.sector) && numbers(x.qty, x.avgCost, x.buyCharges) && isTime(x.openedAt)
   && (x.stopPct == null || numbers(x.stopPct));
 const isTrade = (t: Trade | null): boolean => !!t && typeof t.symbol === 'string' && numbers(t.id, t.qty, t.price, t.charges) && isTime(t.at) && (t.pnl == null || numbers(t.pnl));
 const isFundTrade = (t: FundTrade | null): boolean => !!t && typeof t.name === 'string' && numbers(t.id, t.code, t.units, t.nav, t.amount, t.charges) && isTime(t.at) && (t.pnl == null || numbers(t.pnl));
-const isApplied = (a: Applied | null): boolean => !!a && typeof a.symbol === 'string' && isTime(a.exDate) && numbers(a.before, a.added, a.part, a.cash);
-const isFund = (f: FundPosition | null): boolean => !!f && Number.isInteger(f.code) && typeof f.name === 'string'
+const isApplied = (a: Applied | null): boolean => !!a && typeof a.symbol === 'string' && words(a.name) && isTime(a.exDate) && numbers(a.before, a.added, a.part, a.cash);
+const isFund = (f: FundPosition | null): boolean => !!f && Number.isInteger(f.code) && typeof f.name === 'string' && words(f.category)
   && [f.units, f.cost, f.buyCharges, f.nav].every(v => typeof v === 'number' && Number.isFinite(v)) && ISO_DAY.test(f.navDate);
 
 /** A stored portfolio, or null when it isn't one (so a damaged save starts fresh, not crashes). */

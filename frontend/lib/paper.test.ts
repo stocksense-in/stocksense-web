@@ -328,9 +328,9 @@ test('a save with a damaged share, trade or date is ignored, and the page opens'
   assert.deepEqual(parse(JSON.stringify(p)), p);
   const [x] = p.positions, [t] = p.trades, [f] = p.fundTrades!;
   const damaged: object[] = [
-    ...[null, 'x', {}, { ...x, symbol: 5 }, { ...x, qty: '2' }, { ...x, avgCost: null }, { ...x, openedAt: 'someday' }, { ...x, stopPct: 'x' }].map(y => ({ positions: [x, y] })),
+    ...[null, 'x', {}, { ...x, symbol: 5 }, { ...x, name: { a: 1 } }, { ...x, qty: '2' }, { ...x, avgCost: null }, { ...x, openedAt: 'someday' }, { ...x, stopPct: 'x' }].map(y => ({ positions: [x, y] })),
     ...[null, {}, { ...t, price: null }, { ...t, at: 'someday' }, { ...t, symbol: null }, { ...t, pnl: 'x' }].map(y => ({ trades: [y] })),
-    { fundTrades: [null] }, { fundTrades: [{ ...f, at: null }] }, { applied: [null] }, { startedAt: 'someday' }, { startCash: null }, { nextId: 'x' },
+    { funds: [{ ...p.funds![0], category: [] }] }, { fundTrades: [null] }, { fundTrades: [{ ...f, at: null }] }, { applied: [null] }, { startedAt: 'someday' }, { startCash: null }, { nextId: 'x' },
   ];
   for (const d of damaged) assert.equal(parse(JSON.stringify({ ...p, ...d })), null, JSON.stringify(d));
 });
