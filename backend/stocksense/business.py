@@ -59,6 +59,7 @@ READ_AND_LEFT_OUT = {
     ("IIFL", "about"),        # leaves out gold loans, its largest business
     ("PREMIERENE", "about"),  # the parent trades solar modules; the group makes them
     ("BHEL", "about"),        # new technologies, not the power plants that bring three quarters of its sales
+    ("IDEAFORGE", "only"),    # "Operational"
 }
 
 
