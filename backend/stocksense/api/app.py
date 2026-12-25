@@ -72,7 +72,8 @@ MF_PATH = DATA_DIR / "mf.json"  # written daily by `python -m stocksense mf-expo
 SIP_HISTORY_PATH = DATA_DIR / "sip_history.json"  # written weekly by `python -m stocksense sip-history`
 IPO_RECORD_PATH = DATA_DIR / "ipo_record.json"  # written daily by `python -m stocksense ipo-record`
 CRASH_REPLAY_PATH = DATA_DIR / "crash_replay.json"  # written weekly by `python -m stocksense crash-replay`
-NSE_LIST_PATH = BACKEND_DIR / "_nse_symbols_cache.json"  # NSE's own list with ISINs, kept by symbols.py
+# NSE's own list with ISINs (symbols.CACHE_FILE). It ships in the image, so it isn't a _PATH: those are published every night.
+NSE_LIST = BACKEND_DIR / "_nse_symbols_cache.json"
 SMALLER_CR = analytics.CAP_BANDS["small"][1]  # ₹ crore
 BENCHMARKS_TTL_SECONDS = 5 * 60  # peer quartiles change only when fundamentals do
 
@@ -276,8 +277,8 @@ def load_mf(path: Path = MF_PATH) -> dict | None:
     return _load_json(path)
 
 
-def load_isins(path: Path = NSE_LIST_PATH) -> dict[str, str]:
-    """{symbol: ISIN} from NSE's list of companies."""
+def load_isins(path: Path = NSE_LIST) -> dict[str, str]:
+    """{symbol: ISIN} from NSE's list of companies, which ships with the code: it isn't one of the nightly data files."""
     return {row["symbol"]: row["isin"] for row in _load_json(path) or [] if row.get("isin")}
 
 
