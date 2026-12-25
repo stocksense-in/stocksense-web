@@ -15,10 +15,10 @@ const only = args.only?.split(',') ?? ['look', 'keys', 'dialogs', 'motion'];
 const WIDTHS = [375, 768, 1440], AT_ONCE = Number(args.jobs ?? 4);
 
 const app = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'app');
-const PAGES = readdirSync(app, { recursive: true }).filter(f => path.basename(f) === 'page.tsx').map(f => `/${path.dirname(f).replaceAll('\\', '/').replace(/^\.$/, '')}`).filter(p => p !== '/ui-gallery').sort();
+const PAGES = readdirSync(app, { recursive: true }).filter(f => path.basename(f) === 'page.tsx').map(f => `/${path.dirname(f).replaceAll('\\', '/').replace(/^\.$/, '')}`).filter(p => p !== '/ui-gallery' && !p.includes('[')).sort(); // [symbol] and the like are in STATES
 const STATES = [
-  '/no-such-page', ...['checklist', 'financials', 'holders', 'dividends', 'events', 'calls', 'peers', 'news'].map(t => `/analysis?s=INFY&tab=${t}`), '/analysis?s=NOSUCHCO',
-  '/funds?kind=index', '/funds?code=148928', '/course?lesson=choosing-fund', '/themes?t=defence', '/compare?s=INFY,TCS,WIPRO', '/tip-check?s=INFY', '/screener?sector=IT&min_roe=15',
+  '/no-such-page', '/stocks/INFY', ...['checklist', 'financials', 'holders', 'dividends', 'events', 'calls', 'peers', 'news'].map(t => `/stocks/INFY?tab=${t}`), '/stocks/NOSUCHCO', '/stocks/M%26M',
+  '/funds?kind=index', '/funds/148928', '/course/choosing-fund', '/themes/defence', '/compare?s=INFY,TCS,WIPRO', '/tip-check?s=INFY', '/screener?sector=IT&min_roe=15',
 ];
 const day = '2026-06-02', at = `${day}T05:00:00.000Z`;
 /** Someone who has used the site for a while. */
@@ -63,7 +63,7 @@ async function lookAt(view, width) {
     await sleep(50);
     add(view, width, 'dark', await tab.run(look, ['contrast']));
     if (args.shots) await shot(tab, view, width, 'dark');
-    const missing = view.url === '/no-such-page';
+    const missing = /no-?such/i.test(view.url);
     add(view, width, 'light', tab.console.filter(c => !(missing && c.includes('404'))).map(what => ({ kind: 'console', el: 'page', what })));
     add(view, width, 'light', tab.failed.map(what => ({ kind: 'blocked', el: 'page', what })));
     if (!missing && !/^\/(login|course|profile|)$/.test(view.url) && process.env.VERBOSE) console.log(view.id, tab.api.map(a => `${a.status} ${new URL(a.url).pathname}`).join(' '));
