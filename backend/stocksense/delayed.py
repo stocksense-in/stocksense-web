@@ -205,7 +205,7 @@ def write(lake, folder: Path = OUTPUT, live: Path = DATA_DIR, now: datetime | No
         "charts.json": lambda out: charts.write(old, out, today=day),
         "trading.json": lambda out: trading.write(old, out),
         "events.json": lambda out: events.write(old, out, today=today),
-        "financials.json": lambda out: financials.write(old, out),
+        "financials.json": lambda out: financials.write(old, out, with_earnings=False),  # _profits has what had been filed by then
         "dividends.json": lambda out: dividends.write(old, out),  # every dividend, but its share of the price only up to that day
         "valuation_context.json": lambda out: valuation.write(old, out),
         "sip_history.json": lambda out: sip_history.write(old, out),
