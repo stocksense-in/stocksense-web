@@ -59,7 +59,12 @@ export function look(only) {
 
   // size of what can be pressed, with any larger area its ::before or ::after gives it
   const PRESS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="option"], [role="switch"], [role="tab"]';
-  const inSentence = el => getComputedStyle(el).display === 'inline' && [...el.parentElement.childNodes].some(n => n !== el && n.nodeType === 3 && /[\p{L}\d]{2}/u.test(n.data));
+  // In a list within a sentence ("Used in A, B and C") each link sits in a span of its own, so the words are one level up.
+  const inSentence = el => {
+    if (getComputedStyle(el).display !== 'inline') return false;
+    const at = el.parentElement.matches('span:not([class])') ? el.parentElement : el;
+    return [...at.parentElement.childNodes].some(n => n !== at && n.nodeType === 3 && /[\p{L}\d]{2}/u.test(n.data));
+  };
   for (const el of root.querySelectorAll(PRESS)) {
     if (!seen(el) || el.closest('.nx-skip') || inSentence(el)) continue;
     const around = el.closest('label, .nx-input') ?? el, r = around.getBoundingClientRect();

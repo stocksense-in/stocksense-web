@@ -103,7 +103,8 @@ async function lookAt(view, width) {
     await sleep(50);
     add(view, width, 'dark', await tab.run(look, ['contrast']));
     if (args.shots) await shot(tab, view, width, 'dark');
-    const missing = /no-?such/i.test(view.url);
+    // Off in a build until they are approved, so they answer 404 too: Hindi (lib/courseLang.ts) and the legal pages (lib/legal.ts).
+    const missing = /no-?such|999999|^\/(?:course\/hi|privacy|disclaimer|terms)$/i.test(view.url);
     add(view, width, 'light', tab.console.filter(c => !(missing && c.includes('404'))).map(what => ({ kind: 'console', el: 'page', what })));
     add(view, width, 'light', tab.failed.map(what => ({ kind: 'blocked', el: 'page', what })));
     if (!missing && !/^\/(login|course|profile|)$/.test(view.url) && process.env.VERBOSE) console.log(view.id, tab.api.map(a => `${a.status} ${new URL(a.url).pathname}`).join(' '));
