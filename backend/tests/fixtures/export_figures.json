@@ -1,0 +1,2919 @@
+{
+"metrics": [
+{
+"symbol": "ACME",
+"as_of": "2026-09-30",
+"consolidated": true,
+"ttm_revenue": 1218.9,
+"ttm_net_profit": 89.6,
+"net_margin": 7.35,
+"revenue_cagr_3yr": 7.36,
+"roe": 14.52,
+"debt_equity": 0.112
+},
+{
+"symbol": "BETA",
+"as_of": "2026-09-30",
+"consolidated": true,
+"ttm_revenue": 2392.0,
+"ttm_net_profit": -7.1,
+"net_margin": -0.3,
+"revenue_cagr_3yr": 6.68,
+"roe": -0.64,
+"debt_equity": 0.125
+},
+{
+"symbol": "CROWN",
+"as_of": "2026-09-30",
+"consolidated": true,
+"ttm_revenue": 1469.4,
+"ttm_net_profit": 371.2,
+"net_margin": 25.26,
+"revenue_cagr_3yr": 6.13,
+"roe": null,
+"debt_equity": null
+},
+{
+"symbol": "DELTA",
+"as_of": "2026-09-30",
+"consolidated": false,
+"ttm_revenue": 1463.8,
+"ttm_net_profit": 207.6,
+"net_margin": 14.18,
+"revenue_cagr_3yr": 5.71,
+"roe": 9.8,
+"debt_equity": 0.132
+},
+{
+"symbol": "EPSILON",
+"as_of": "2026-09-30",
+"consolidated": true,
+"ttm_revenue": 5929.7,
+"ttm_net_profit": 562.4,
+"net_margin": 9.48,
+"revenue_cagr_3yr": 6.77,
+"roe": 21.49,
+"debt_equity": 0.133
+},
+{
+"symbol": "FUMES",
+"as_of": "2026-09-30",
+"consolidated": true,
+"ttm_revenue": 360.7,
+"ttm_net_profit": null,
+"net_margin": null,
+"revenue_cagr_3yr": null,
+"roe": null,
+"debt_equity": 0.134
+}
+],
+"financials": {
+"generated": "2026-12-01",
+"source": "Company filings with NSE (results to Dec 2024; SEBI integrated filing after)",
+"unit": "₹ crore",
+"companies": {
+"ACME": {
+"basis": "consolidated",
+"kind": "company",
+"revenue_means": "revenue from operations",
+"quarters": [
+{
+"period_end": "2023-09-30",
+"revenue": 240.7,
+"net_profit": 29.4,
+"eps": 14.72,
+"margin_pct": 12.2
+},
+{
+"period_end": "2023-12-31",
+"revenue": 250.0,
+"net_profit": 35.1,
+"eps": 17.56,
+"margin_pct": 14.0
+},
+{
+"period_end": "2024-03-31",
+"revenue": 241.0,
+"net_profit": 22.1,
+"eps": 11.07,
+"margin_pct": 9.2
+},
+{
+"period_end": "2024-06-30",
+"revenue": 280.8,
+"net_profit": -4.3,
+"eps": null,
+"margin_pct": -1.5
+},
+{
+"period_end": "2024-12-31",
+"revenue": 254.7,
+"net_profit": -0.6,
+"eps": -0.32,
+"margin_pct": -0.2
+},
+{
+"period_end": "2025-03-31",
+"revenue": 274.3,
+"net_profit": 29.2,
+"eps": 14.59,
+"margin_pct": 10.6
+},
+{
+"period_end": "2025-06-30",
+"revenue": 259.2,
+"net_profit": 9.4,
+"eps": 4.72,
+"margin_pct": 3.6
+},
+{
+"period_end": "2025-09-30",
+"revenue": 300.6,
+"net_profit": 34.4,
+"eps": 17.18,
+"margin_pct": 11.4
+},
+{
+"period_end": "2025-12-31",
+"revenue": 292.9,
+"net_profit": 30.7,
+"eps": 15.34,
+"margin_pct": 10.5
+},
+{
+"period_end": "2026-03-31",
+"revenue": 288.3,
+"net_profit": 32.3,
+"eps": 16.13,
+"margin_pct": 11.2
+},
+{
+"period_end": "2026-06-30",
+"revenue": 310.3,
+"net_profit": 11.2,
+"eps": 5.59,
+"margin_pct": 3.6
+},
+{
+"period_end": "2026-09-30",
+"revenue": 327.5,
+"net_profit": 15.4,
+"eps": 3.86,
+"margin_pct": 4.7,
+"exceptional": 9.79,
+"before_exceptional": 10.8
+}
+],
+"years": [
+{
+"fiscal_year": 2017,
+"revenue": 550.9,
+"net_profit": 37.2,
+"margin_pct": 6.8,
+"exceptional": -18.33,
+"before_exceptional": 67.97
+},
+{
+"fiscal_year": 2019,
+"revenue": 680.2,
+"net_profit": 49.5,
+"margin_pct": 7.3,
+"exceptional": -11.2,
+"before_exceptional": 77.22
+},
+{
+"fiscal_year": 2023,
+"revenue": 929.3,
+"net_profit": 93.5,
+"margin_pct": 10.1
+},
+{
+"fiscal_year": 2024,
+"revenue": 985.2,
+"net_profit": 112.3,
+"margin_pct": 11.4
+},
+{
+"fiscal_year": 2026,
+"revenue": 1141.1,
+"net_profit": 106.7,
+"margin_pct": 9.4
+}
+],
+"notes": {
+"quarters": [
+"The quarter to September 2026 includes ₹9.8 crore of gains the company files as exceptional. Before them and tax it made ₹11 crore, and with them it made ₹21 crore.",
+"Exceptional is the company’s own word for something outside its ordinary business, such as a write-down, a closure or a sale. The figures filed don’t say what it was, and the profit here keeps it in. If a company has them year after year, they aren’t exceptional."
+],
+"years": [
+"The year to March 2018 isn’t shown: the exchange’s record of its September 2017 results holds another company’s figures.",
+"The year to March 2020 isn’t shown: we don’t have the results of all four quarters.",
+"The year to March 2021 isn’t shown: we don’t have the results of all four quarters.",
+"The year to March 2022 isn’t shown: its June 2021 filing is so far from the quarters around it that we can’t tell whether it is right and the exchange’s record of its December 2021 results holds another company’s figures.",
+"The year to March 2025 isn’t shown: we don’t have the results of all four quarters.",
+"The year to March 2019 includes ₹11 crore of costs the company files as exceptional. Before them and tax it made ₹77 crore, and with them it made ₹66 crore.",
+"The year to March 2017 includes ₹18 crore of costs the company files as exceptional. Before them and tax it made ₹68 crore, and with them it made ₹50 crore.",
+"Exceptional is the company’s own word for something outside its ordinary business, such as a write-down, a closure or a sale. The figures filed don’t say what it was, and the profit here keeps it in. If a company has them year after year, they aren’t exceptional."
+]
+},
+"margin_history": {
+"now": 7.3,
+"low": 6.6,
+"median": 9.3,
+"high": 12.0,
+"since": "2022-12-31",
+"percentile": 8,
+"includes_excise": false
+},
+"metrics": {
+"as_of": "2026-09-30",
+"net_margin": 7.35,
+"revenue_cagr_3yr": 7.36,
+"roe": 14.52,
+"debt_equity": 0.112
+},
+"reactions": [
+{
+"period_end": "2024-12-31",
+"filed": "2025-01-27 03:03:00",
+"revenue_yoy_pct": 1.9,
+"profit_yoy_pct": -101.8,
+"move_1d_pct": 3.58,
+"excess_1d_pct": 5.5,
+"move_5d_pct": -6.92,
+"excess_5d_pct": -6.89
+},
+{
+"period_end": "2025-03-31",
+"filed": "2025-05-23 13:00:00",
+"revenue_yoy_pct": 13.84,
+"profit_yoy_pct": 31.88,
+"move_1d_pct": -0.38,
+"excess_1d_pct": -0.73,
+"move_5d_pct": 0.92,
+"excess_5d_pct": 3.29
+},
+{
+"period_end": "2025-06-30",
+"filed": "2025-07-15 11:02:00",
+"revenue_yoy_pct": -7.7,
+"profit_yoy_pct": null,
+"move_1d_pct": -1.04,
+"excess_1d_pct": -0.34,
+"move_5d_pct": -3.85,
+"excess_5d_pct": -0.1
+},
+{
+"period_end": "2025-09-30",
+"filed": "2025-11-03 06:00:00",
+"revenue_yoy_pct": 7.49,
+"profit_yoy_pct": null,
+"move_1d_pct": -0.16,
+"excess_1d_pct": -0.43,
+"move_5d_pct": 1.44,
+"excess_5d_pct": -0.49
+},
+{
+"period_end": "2025-12-31",
+"filed": "2026-02-05 09:52:00",
+"revenue_yoy_pct": 14.99,
+"profit_yoy_pct": null,
+"move_1d_pct": -1.54,
+"excess_1d_pct": -1.82,
+"move_5d_pct": 0.37,
+"excess_5d_pct": 0.85
+},
+{
+"period_end": "2026-03-31",
+"filed": "2026-04-24 18:48:00",
+"revenue_yoy_pct": 5.09,
+"profit_yoy_pct": 10.55,
+"move_1d_pct": -0.79,
+"excess_1d_pct": -1.05,
+"move_5d_pct": -6.2,
+"excess_5d_pct": -6.62
+},
+{
+"period_end": "2026-06-30",
+"filed": "2026-07-18 10:30:00",
+"revenue_yoy_pct": 19.7,
+"profit_yoy_pct": 18.34,
+"move_1d_pct": 1.72,
+"excess_1d_pct": 3.9,
+"move_5d_pct": -2.9,
+"excess_5d_pct": 2.46
+},
+{
+"period_end": "2026-09-30",
+"filed": "2026-10-22 00:08:00",
+"revenue_yoy_pct": 8.92,
+"profit_yoy_pct": -55.04,
+"move_1d_pct": 2.53,
+"excess_1d_pct": 2.72,
+"move_5d_pct": 9.28,
+"excess_5d_pct": 9.08
+}
+],
+"reaction_note": "After 1 of its last 8 results the share moved 5% or more against the market the next day. Twice it moved the opposite way to the profit change — prices react to what investors expected, not only to the numbers."
+},
+"BETA": {
+"basis": "consolidated",
+"kind": "company",
+"revenue_means": "revenue from operations",
+"quarters": [
+{
+"period_end": "2023-12-31",
+"revenue": 531.5,
+"net_profit": 14.3,
+"eps": 3.58,
+"margin_pct": 2.7
+},
+{
+"period_end": "2024-03-31",
+"revenue": 488.5,
+"net_profit": 60.4,
+"eps": 15.1,
+"margin_pct": 12.4
+},
+{
+"period_end": "2024-06-30",
+"revenue": 563.0,
+"net_profit": 6.5,
+"eps": 1.64,
+"margin_pct": 1.2
+},
+{
+"period_end": "2024-09-30",
+"revenue": 588.0,
+"net_profit": 1.0,
+"eps": 0.25,
+"margin_pct": 0.2
+},
+{
+"period_end": "2024-12-31",
+"revenue": 548.7,
+"net_profit": 58.0,
+"eps": 14.5,
+"margin_pct": 10.6
+},
+{
+"period_end": "2025-03-31",
+"revenue": 513.2,
+"net_profit": -3.3,
+"eps": -0.83,
+"margin_pct": -0.6
+},
+{
+"period_end": "2025-06-30",
+"revenue": 596.8,
+"net_profit": null,
+"eps": -0.58,
+"margin_pct": null,
+"exceptional": -9.78,
+"before_exceptional": 7.47
+},
+{
+"period_end": "2025-09-30",
+"revenue": 617.3,
+"net_profit": 62.6,
+"eps": 15.66,
+"margin_pct": 10.1
+},
+{
+"period_end": "2025-12-31",
+"revenue": 573.1,
+"net_profit": 9.5,
+"eps": 2.36,
+"margin_pct": 1.6
+},
+{
+"period_end": "2026-03-31",
+"revenue": 545.6,
+"net_profit": -10.1,
+"eps": -2.54,
+"margin_pct": -1.9
+},
+{
+"period_end": "2026-06-30",
+"revenue": 666.5,
+"net_profit": -3.9,
+"eps": -0.98,
+"margin_pct": -0.6
+},
+{
+"period_end": "2026-09-30",
+"revenue": 606.9,
+"net_profit": -2.5,
+"eps": -0.63,
+"margin_pct": -0.4
+}
+],
+"years": [
+{
+"fiscal_year": 2019,
+"revenue": 1436.5,
+"net_profit": 100.1,
+"margin_pct": 7.0
+},
+{
+"fiscal_year": 2020,
+"revenue": 1530.9,
+"net_profit": 152.4,
+"margin_pct": 10.0
+},
+{
+"fiscal_year": 2021,
+"revenue": 1660.9,
+"net_profit": 112.4,
+"margin_pct": 6.8
+},
+{
+"fiscal_year": 2024,
+"revenue": 2033.8,
+"net_profit": 153.4,
+"margin_pct": 7.5
+},
+{
+"fiscal_year": 2025,
+"revenue": 2212.8,
+"net_profit": 62.2,
+"margin_pct": 2.8
+},
+{
+"fiscal_year": 2026,
+"revenue": 2332.7,
+"net_profit": null,
+"margin_pct": null,
+"exceptional": -9.78,
+"before_exceptional": 93.47
+}
+],
+"notes": {
+"quarters": [
+"The quarter to June 2025 includes ₹9.8 crore of costs the company files as exceptional. Before them and tax it made ₹7.5 crore, and with them it lost ₹2.3 crore.",
+"Exceptional is the company’s own word for something outside its ordinary business, such as a write-down, a closure or a sale. The figures filed don’t say what it was, and the profit here keeps it in. If a company has them year after year, they aren’t exceptional."
+],
+"years": [
+"The year to March 2022 isn’t shown: the exchange’s record of its December 2021 results holds another company’s figures.",
+"The year to March 2023 isn’t shown: its September 2022 filing gives the whole year up to then instead of three months.",
+"The year to March 2026 includes ₹9.8 crore of costs the company files as exceptional. Before them and tax it made ₹93 crore, and with them it made ₹84 crore.",
+"Exceptional is the company’s own word for something outside its ordinary business, such as a write-down, a closure or a sale. The figures filed don’t say what it was, and the profit here keeps it in. If a company has them year after year, they aren’t exceptional."
+]
+},
+"margin_history": {
+"now": -0.3,
+"low": -0.3,
+"median": 5.8,
+"high": 9.1,
+"since": "2023-09-30",
+"percentile": 0,
+"includes_excise": false
+},
+"metrics": {
+"as_of": "2026-09-30",
+"net_margin": -0.3,
+"revenue_cagr_3yr": 6.68,
+"roe": -0.64,
+"debt_equity": 0.125
+},
+"reactions": [
+{
+"period_end": "2024-12-31",
+"filed": "2025-02-08 01:49:00",
+"revenue_yoy_pct": 3.23,
+"profit_yoy_pct": 304.64,
+"move_1d_pct": 0.58,
+"excess_1d_pct": 0.81,
+"move_5d_pct": 3.84,
+"excess_5d_pct": 3.05
+},
+{
+"period_end": "2025-03-31",
+"filed": "2025-05-11 14:40:00",
+"revenue_yoy_pct": 5.07,
+"profit_yoy_pct": -105.52,
+"move_1d_pct": 1.65,
+"excess_1d_pct": 2.22,
+"move_5d_pct": -3.43,
+"excess_5d_pct": -4.6
+},
+{
+"period_end": "2025-06-30",
+"filed": "2025-08-06 04:48:00",
+"revenue_yoy_pct": 6.01,
+"profit_yoy_pct": null,
+"move_1d_pct": 1.67,
+"excess_1d_pct": 0.01,
+"move_5d_pct": 6.32,
+"excess_5d_pct": 4.3
+},
+{
+"period_end": "2025-09-30",
+"filed": "2025-11-11 04:59:00",
+"revenue_yoy_pct": 4.98,
+"profit_yoy_pct": 6046.44,
+"move_1d_pct": -0.63,
+"excess_1d_pct": -1.35,
+"move_5d_pct": 2.47,
+"excess_5d_pct": 2.12
+},
+{
+"period_end": "2025-12-31",
+"filed": "2026-02-14 14:09:00",
+"revenue_yoy_pct": 4.45,
+"profit_yoy_pct": -83.7,
+"move_1d_pct": -3.3,
+"excess_1d_pct": -3.26,
+"move_5d_pct": -7.23,
+"excess_5d_pct": -4.8
+},
+{
+"period_end": "2026-03-31",
+"filed": "2026-05-21 15:48:00",
+"revenue_yoy_pct": 6.3,
+"profit_yoy_pct": null,
+"move_1d_pct": 0.44,
+"excess_1d_pct": 0.05,
+"move_5d_pct": 3.76,
+"excess_5d_pct": 1.04
+},
+{
+"period_end": "2026-06-30",
+"filed": "2026-08-14 12:25:00",
+"revenue_yoy_pct": 11.67,
+"profit_yoy_pct": null,
+"move_1d_pct": 2.11,
+"excess_1d_pct": 1.45,
+"move_5d_pct": 1.9,
+"excess_5d_pct": 1.55
+},
+{
+"period_end": "2026-09-30",
+"filed": "2026-10-21 12:07:00",
+"revenue_yoy_pct": -1.69,
+"profit_yoy_pct": -103.99,
+"move_1d_pct": -0.54,
+"excess_1d_pct": 1.03,
+"move_5d_pct": 0.07,
+"excess_5d_pct": 2.96
+}
+],
+"reaction_note": "None of its last 8 results moved the share 5% or more against the market the next day. Once it moved the opposite way to the profit change — prices react to what investors expected, not only to the numbers."
+},
+"CROWN": {
+"basis": "consolidated",
+"kind": "bank",
+"revenue_means": "net interest income + other income",
+"quarters": [
+{
+"period_end": "2023-09-30",
+"revenue": 320.8,
+"net_profit": 6.1,
+"eps": 1.02,
+"margin_pct": 1.9
+},
+{
+"period_end": "2024-03-31",
+"revenue": 291.0,
+"net_profit": 42.8,
+"eps": 7.14,
+"margin_pct": 14.7
+},
+{
+"period_end": "2024-06-30",
+"revenue": 300.2,
+"net_profit": 47.3,
+"eps": 7.88,
+"margin_pct": 15.7
+},
+{
+"period_end": "2024-09-30",
+"revenue": 309.8,
+"net_profit": 71.4,
+"eps": 11.89,
+"margin_pct": 23.0
+},
+{
+"period_end": "2024-12-31",
+"revenue": 356.1,
+"net_profit": -7.0,
+"eps": -1.17,
+"margin_pct": -2.0
+},
+{
+"period_end": "2025-03-31",
+"revenue": 352.9,
+"net_profit": 39.7,
+"eps": 6.61,
+"margin_pct": 11.2
+},
+{
+"period_end": "2025-06-30",
+"revenue": 332.8,
+"net_profit": 95.0,
+"eps": 15.84,
+"margin_pct": 28.6
+},
+{
+"period_end": "2025-09-30",
+"revenue": 363.0,
+"net_profit": 23.7,
+"eps": 3.95,
+"margin_pct": 6.5
+},
+{
+"period_end": "2025-12-31",
+"revenue": 379.2,
+"net_profit": 104.2,
+"eps": 17.37,
+"margin_pct": 27.5
+},
+{
+"period_end": "2026-03-31",
+"revenue": 379.8,
+"net_profit": 73.2,
+"eps": 12.21,
+"margin_pct": 19.3
+},
+{
+"period_end": "2026-06-30",
+"revenue": 330.2,
+"net_profit": 84.4,
+"eps": null,
+"margin_pct": 25.6
+},
+{
+"period_end": "2026-09-30",
+"revenue": 380.1,
+"net_profit": 109.4,
+"eps": 18.23,
+"margin_pct": 28.8
+}
+],
+"years": [
+{
+"fiscal_year": 2020,
+"revenue": 903.8,
+"net_profit": 107.7,
+"margin_pct": 11.9
+},
+{
+"fiscal_year": 2021,
+"revenue": 994.1,
+"net_profit": 286.5,
+"margin_pct": 28.8
+},
+{
+"fiscal_year": 2022,
+"revenue": 1101.2,
+"net_profit": 223.5,
+"margin_pct": 20.3
+},
+{
+"fiscal_year": 2023,
+"revenue": 1144.1,
+"net_profit": 189.5,
+"margin_pct": 16.6
+},
+{
+"fiscal_year": 2025,
+"revenue": 1319.1,
+"net_profit": 151.3,
+"margin_pct": 11.5
+},
+{
+"fiscal_year": 2026,
+"revenue": 1454.9,
+"net_profit": 296.2,
+"margin_pct": 20.4
+}
+],
+"notes": {
+"quarters": [],
+"years": [
+"The year to March 2024 isn’t shown: we don’t have the results of all four quarters."
+]
+},
+"margin_history": {
+"now": 25.3,
+"low": 9.9,
+"median": 17.5,
+"high": 26.1,
+"since": "2021-12-31",
+"percentile": 88,
+"includes_excise": false
+},
+"metrics": {
+"as_of": "2026-09-30",
+"net_margin": 25.26,
+"revenue_cagr_3yr": 6.13,
+"roe": null,
+"debt_equity": null
+},
+"reactions": [
+{
+"period_end": "2024-12-31",
+"filed": "2025-01-27 04:24:00",
+"revenue_yoy_pct": 13.54,
+"profit_yoy_pct": -11.74,
+"move_1d_pct": -5.08,
+"excess_1d_pct": -3.16,
+"move_5d_pct": -7.71,
+"excess_5d_pct": -7.68
+},
+{
+"period_end": "2025-03-31",
+"filed": "2025-04-28 16:58:00",
+"revenue_yoy_pct": 21.29,
+"profit_yoy_pct": -7.31,
+"move_1d_pct": -1.2,
+"excess_1d_pct": -0.82,
+"move_5d_pct": 0.12,
+"excess_5d_pct": -1.88
+},
+{
+"period_end": "2025-06-30",
+"filed": "2025-08-14 04:27:00",
+"revenue_yoy_pct": 10.86,
+"profit_yoy_pct": 101.14,
+"move_1d_pct": -0.24,
+"excess_1d_pct": -0.75,
+"move_5d_pct": 8.03,
+"excess_5d_pct": 10.67
+},
+{
+"period_end": "2025-09-30",
+"filed": "2025-11-07 13:18:00",
+"revenue_yoy_pct": 17.16,
+"profit_yoy_pct": -66.81,
+"move_1d_pct": -2.47,
+"excess_1d_pct": -2.19,
+"move_5d_pct": 3.39,
+"excess_5d_pct": 3.41
+},
+{
+"period_end": "2025-12-31",
+"filed": "2026-01-15 14:55:00",
+"revenue_yoy_pct": 6.5,
+"profit_yoy_pct": null,
+"move_1d_pct": 2.88,
+"excess_1d_pct": 1.79,
+"move_5d_pct": 6.9,
+"excess_5d_pct": 0.18
+},
+{
+"period_end": "2026-03-31",
+"filed": "2026-04-21 23:25:00",
+"revenue_yoy_pct": 7.63,
+"profit_yoy_pct": 84.54,
+"move_1d_pct": -2.47,
+"excess_1d_pct": -1.6,
+"move_5d_pct": 0.26,
+"excess_5d_pct": -1.27
+},
+{
+"period_end": "2026-06-30",
+"filed": "2026-08-07 17:59:00",
+"revenue_yoy_pct": -0.78,
+"profit_yoy_pct": -11.2,
+"move_1d_pct": -1.17,
+"excess_1d_pct": -2.5,
+"move_5d_pct": -1.49,
+"excess_5d_pct": -0.9
+},
+{
+"period_end": "2026-09-30",
+"filed": "2026-10-15 01:11:00",
+"revenue_yoy_pct": 4.72,
+"profit_yoy_pct": 361.76,
+"move_1d_pct": 1.11,
+"excess_1d_pct": 0.61,
+"move_5d_pct": 6.0,
+"excess_5d_pct": 8.46
+}
+],
+"reaction_note": "None of its last 8 results moved the share 5% or more against the market the next day."
+},
+"DELTA": {
+"basis": "standalone",
+"kind": "finance",
+"revenue_means": "net interest income + other income",
+"quarters": [
+{
+"period_end": "2023-09-30",
+"revenue": 313.7,
+"net_profit": 69.0,
+"eps": 8.62,
+"margin_pct": 22.0,
+"exceptional": -12.97,
+"before_exceptional": 104.95
+},
+{
+"period_end": "2023-12-31",
+"revenue": 304.8,
+"net_profit": 15.6,
+"eps": 1.94,
+"margin_pct": 5.1
+},
+{
+"period_end": "2024-06-30",
+"revenue": 351.5,
+"net_profit": 82.6,
+"eps": 10.32,
+"margin_pct": 23.5
+},
+{
+"period_end": "2024-09-30",
+"revenue": 336.3,
+"net_profit": 52.4,
+"eps": 6.55,
+"margin_pct": 15.6
+},
+{
+"period_end": "2024-12-31",
+"revenue": 357.6,
+"net_profit": null,
+"eps": 8.14,
+"margin_pct": null
+},
+{
+"period_end": "2025-03-31",
+"revenue": 354.6,
+"net_profit": -16.9,
+"eps": -2.12,
+"margin_pct": -4.8
+},
+{
+"period_end": "2025-06-30",
+"revenue": 335.0,
+"net_profit": 79.1,
+"eps": 9.89,
+"margin_pct": 23.6
+},
+{
+"period_end": "2025-09-30",
+"revenue": 328.7,
+"net_profit": 71.7,
+"eps": 8.96,
+"margin_pct": 21.8
+},
+{
+"period_end": "2025-12-31",
+"revenue": 372.3,
+"net_profit": 86.3,
+"eps": 10.79,
+"margin_pct": 23.2
+},
+{
+"period_end": "2026-03-31",
+"revenue": 337.7,
+"net_profit": 74.6,
+"eps": 9.32,
+"margin_pct": 22.1
+},
+{
+"period_end": "2026-06-30",
+"revenue": 408.1,
+"net_profit": 39.5,
+"eps": 4.94,
+"margin_pct": 9.7
+},
+{
+"period_end": "2026-09-30",
+"revenue": 345.7,
+"net_profit": 7.2,
+"eps": 0.9,
+"margin_pct": 2.1
+}
+],
+"years": [
+{
+"fiscal_year": 2019,
+"revenue": 836.3,
+"net_profit": 208.0,
+"margin_pct": 24.9
+},
+{
+"fiscal_year": 2021,
+"revenue": 1000.6,
+"net_profit": 172.0,
+"margin_pct": 17.2
+},
+{
+"fiscal_year": 2022,
+"revenue": 1144.0,
+"net_profit": 239.2,
+"margin_pct": 20.9
+},
+{
+"fiscal_year": 2023,
+"revenue": 1186.8,
+"net_profit": 312.0,
+"margin_pct": 26.3
+},
+{
+"fiscal_year": 2025,
+"revenue": 1399.9,
+"net_profit": null,
+"margin_pct": null
+},
+{
+"fiscal_year": 2026,
+"revenue": 1373.7,
+"net_profit": 311.6,
+"margin_pct": 22.7
+}
+],
+"notes": {
+"quarters": [
+"March 2024 isn’t shown: its March 2024 filing is so far from the quarters around it that we can’t tell whether it is right.",
+"The quarter to September 2023 includes ₹13 crore of costs the company files as exceptional. Before them and tax it made ₹105 crore, and with them it made ₹92 crore.",
+"Exceptional is the company’s own word for something outside its ordinary business, such as a write-down, a closure or a sale. The figures filed don’t say what it was, and the profit here keeps it in. If a company has them year after year, they aren’t exceptional."
+],
+"years": [
+"The year to March 2020 isn’t shown: its March 2020 filing is so far from the quarters around it that we can’t tell whether it is right.",
+"The year to March 2024 isn’t shown: its March 2024 filing is so far from the quarters around it that we can’t tell whether it is right."
+]
+},
+"margin_history": {
+"now": 14.2,
+"low": 14.2,
+"median": 20.2,
+"high": 26.3,
+"since": "2021-12-31",
+"percentile": 0,
+"includes_excise": false
+},
+"metrics": {
+"as_of": "2026-09-30",
+"net_margin": 14.18,
+"revenue_cagr_3yr": 5.71,
+"roe": 9.8,
+"debt_equity": 0.132
+},
+"reactions": [
+{
+"period_end": "2024-12-31",
+"filed": "2025-01-30 12:23:00",
+"revenue_yoy_pct": 10.55,
+"profit_yoy_pct": 136.84,
+"move_1d_pct": 0.09,
+"excess_1d_pct": -0.61,
+"move_5d_pct": 1.68,
+"excess_5d_pct": 1.57
+},
+{
+"period_end": "2025-03-31",
+"filed": "2025-05-11 15:32:00",
+"revenue_yoy_pct": null,
+"profit_yoy_pct": null,
+"move_1d_pct": 0.79,
+"excess_1d_pct": 1.36,
+"move_5d_pct": -4.21,
+"excess_5d_pct": -5.38
+},
+{
+"period_end": "2025-06-30",
+"filed": "2025-07-17 01:04:00",
+"revenue_yoy_pct": 12.87,
+"profit_yoy_pct": 848.71,
+"move_1d_pct": 2.84,
+"excess_1d_pct": 4.69,
+"move_5d_pct": 1.19,
+"excess_5d_pct": 3.65
+},
+{
+"period_end": "2025-09-30",
+"filed": "2025-11-20 18:44:00",
+"revenue_yoy_pct": 23.74,
+"profit_yoy_pct": -23.47,
+"move_1d_pct": 1.32,
+"excess_1d_pct": 1.18,
+"move_5d_pct": 2.28,
+"excess_5d_pct": 3.97
+},
+{
+"period_end": "2025-12-31",
+"filed": "2026-02-02 16:06:00",
+"revenue_yoy_pct": 14.25,
+"profit_yoy_pct": -62.36,
+"move_1d_pct": 0.76,
+"excess_1d_pct": 2.06,
+"move_5d_pct": -7.79,
+"excess_5d_pct": -9.54
+},
+{
+"period_end": "2026-03-31",
+"filed": "2026-04-25 14:53:00",
+"revenue_yoy_pct": -4.77,
+"profit_yoy_pct": null,
+"move_1d_pct": 0.83,
+"excess_1d_pct": 0.57,
+"move_5d_pct": null,
+"excess_5d_pct": null
+},
+{
+"period_end": "2026-06-30",
+"filed": "2026-08-29 00:45:00",
+"revenue_yoy_pct": 21.82,
+"profit_yoy_pct": -50.07,
+"move_1d_pct": -2.99,
+"excess_1d_pct": -4.37,
+"move_5d_pct": -3.71,
+"excess_5d_pct": -9.71
+},
+{
+"period_end": "2026-09-30",
+"filed": "2026-11-04 16:21:00",
+"revenue_yoy_pct": 1.6,
+"profit_yoy_pct": -95.28,
+"move_1d_pct": -0.12,
+"excess_1d_pct": -1.36,
+"move_5d_pct": 2.56,
+"excess_5d_pct": 1.11
+}
+],
+"reaction_note": "None of its last 8 results moved the share 5% or more against the market the next day. Once it moved the opposite way to the profit change — prices react to what investors expected, not only to the numbers."
+},
+"EPSILON": {
+"basis": "consolidated",
+"kind": "insurance",
+"revenue_means": "total income",
+"quarters": [
+{
+"period_end": "2023-06-30",
+"revenue": 1326.4,
+"net_profit": 47.0,
+"eps": 4.7,
+"margin_pct": 3.5
+},
+{
+"period_end": "2023-09-30",
+"revenue": 1193.9,
+"net_profit": 160.5,
+"eps": 16.05,
+"margin_pct": 13.4
+},
+{
+"period_end": "2023-12-31",
+"revenue": 1232.6,
+"net_profit": 164.5,
+"eps": 16.45,
+"margin_pct": 13.3
+},
+{
+"period_end": "2024-06-30",
+"revenue": 1308.4,
+"net_profit": 96.3,
+"eps": 9.63,
+"margin_pct": 7.4
+},
+{
+"period_end": "2024-09-30",
+"revenue": 1230.8,
+"net_profit": 49.3,
+"eps": 4.93,
+"margin_pct": 4.0
+},
+{
+"period_end": "2025-03-31",
+"revenue": 1475.9,
+"net_profit": null,
+"eps": 21.83,
+"margin_pct": null
+},
+{
+"period_end": "2025-06-30",
+"revenue": 1530.9,
+"net_profit": null,
+"eps": 20.69,
+"margin_pct": null
+},
+{
+"period_end": "2025-09-30",
+"revenue": 1504.6,
+"net_profit": 49.5,
+"eps": 4.95,
+"margin_pct": 3.3
+},
+{
+"period_end": "2025-12-31",
+"revenue": 1344.1,
+"net_profit": 137.7,
+"eps": 13.77,
+"margin_pct": 10.2
+},
+{
+"period_end": "2026-03-31",
+"revenue": 1557.3,
+"net_profit": 155.4,
+"eps": 15.54,
+"margin_pct": 10.0
+},
+{
+"period_end": "2026-06-30",
+"revenue": 1367.3,
+"net_profit": 90.3,
+"eps": 9.03,
+"margin_pct": 6.6
+},
+{
+"period_end": "2026-09-30",
+"revenue": 1660.9,
+"net_profit": 179.0,
+"eps": 17.9,
+"margin_pct": 10.8
+}
+],
+"years": [
+{
+"fiscal_year": 2026,
+"revenue": 5937.0,
+"net_profit": null,
+"margin_pct": null
+}
+],
+"notes": {
+"quarters": [],
+"years": []
+},
+"margin_history": null,
+"metrics": {
+"as_of": "2026-09-30",
+"net_margin": 9.48,
+"revenue_cagr_3yr": 6.77,
+"roe": 21.49,
+"debt_equity": 0.133
+},
+"reactions": [
+{
+"period_end": "2024-12-31",
+"filed": "2025-02-16 15:00:00",
+"revenue_yoy_pct": 9.17,
+"profit_yoy_pct": null,
+"move_1d_pct": 0.66,
+"excess_1d_pct": 0.37,
+"move_5d_pct": null,
+"excess_5d_pct": null
+},
+{
+"period_end": "2025-03-31",
+"filed": "2025-05-21 04:39:00",
+"revenue_yoy_pct": 11.6,
+"profit_yoy_pct": null,
+"move_1d_pct": null,
+"excess_1d_pct": null,
+"move_5d_pct": null,
+"excess_5d_pct": null
+},
+{
+"period_end": "2025-06-30",
+"filed": "2025-07-21 05:13:00",
+"revenue_yoy_pct": 17.0,
+"profit_yoy_pct": null,
+"move_1d_pct": null,
+"excess_1d_pct": null,
+"move_5d_pct": null,
+"excess_5d_pct": null
+},
+{
+"period_end": "2025-09-30",
+"filed": "2025-11-29 02:15:00",
+"revenue_yoy_pct": 22.25,
+"profit_yoy_pct": 0.25,
+"move_1d_pct": null,
+"excess_1d_pct": null,
+"move_5d_pct": null,
+"excess_5d_pct": null
+},
+{
+"period_end": "2025-12-31",
+"filed": "2026-02-23 00:16:00",
+"revenue_yoy_pct": 16.84,
+"profit_yoy_pct": null,
+"move_1d_pct": null,
+"excess_1d_pct": null,
+"move_5d_pct": null,
+"excess_5d_pct": null
+},
+{
+"period_end": "2026-03-31",
+"filed": "2026-05-01 17:06:00",
+"revenue_yoy_pct": 5.52,
+"profit_yoy_pct": null,
+"move_1d_pct": null,
+"excess_1d_pct": null,
+"move_5d_pct": null,
+"excess_5d_pct": null
+},
+{
+"period_end": "2026-06-30",
+"filed": "2026-07-30 06:35:00",
+"revenue_yoy_pct": -10.69,
+"profit_yoy_pct": null,
+"move_1d_pct": null,
+"excess_1d_pct": null,
+"move_5d_pct": null,
+"excess_5d_pct": null
+},
+{
+"period_end": "2026-09-30",
+"filed": "2026-10-18 21:33:00",
+"revenue_yoy_pct": 10.39,
+"profit_yoy_pct": 261.92,
+"move_1d_pct": null,
+"excess_1d_pct": null,
+"move_5d_pct": null,
+"excess_5d_pct": null
+}
+],
+"reaction_note": null
+},
+"FUMES": {
+"basis": "consolidated",
+"kind": "company",
+"revenue_means": "revenue from operations",
+"quarters": [
+{
+"period_end": "2023-12-31",
+"revenue": 1701.0,
+"net_profit": 0.1,
+"eps": 0.01,
+"margin_pct": 0.0
+},
+{
+"period_end": "2024-03-31",
+"revenue": 1498.0,
+"net_profit": 141.1,
+"eps": 11.76,
+"margin_pct": 9.4
+},
+{
+"period_end": "2024-06-30",
+"revenue": 1523.3,
+"net_profit": -15.7,
+"eps": -1.31,
+"margin_pct": -1.0
+},
+{
+"period_end": "2024-09-30",
+"revenue": 1747.1,
+"net_profit": 9.3,
+"eps": 0.77,
+"margin_pct": 0.5
+},
+{
+"period_end": "2024-12-31",
+"revenue": 1590.1,
+"net_profit": 90.2,
+"eps": 7.52,
+"margin_pct": 5.7
+},
+{
+"period_end": "2025-03-31",
+"revenue": 821.5,
+"net_profit": 13.4,
+"eps": 1.12,
+"margin_pct": 1.6
+},
+{
+"period_end": "2025-06-30",
+"revenue": 704.4,
+"net_profit": 61.1,
+"eps": 5.09,
+"margin_pct": 8.7
+},
+{
+"period_end": "2025-09-30",
+"revenue": 554.2,
+"net_profit": 122.9,
+"eps": 10.24,
+"margin_pct": 22.2
+},
+{
+"period_end": "2025-12-31",
+"revenue": 375.0,
+"net_profit": -14.6,
+"eps": -1.21,
+"margin_pct": -3.9
+},
+{
+"period_end": "2026-03-31",
+"revenue": 165.7,
+"net_profit": 200.5,
+"eps": 16.71,
+"margin_pct": 121.0
+},
+{
+"period_end": "2026-06-30",
+"revenue": 0.0,
+"net_profit": 186.0,
+"eps": null,
+"margin_pct": null
+},
+{
+"period_end": "2026-09-30",
+"revenue": -180.0,
+"net_profit": null,
+"eps": 16.36,
+"margin_pct": null
+}
+],
+"years": [
+{
+"fiscal_year": 2020,
+"revenue": 4830.9,
+"net_profit": 445.1,
+"margin_pct": 9.2
+},
+{
+"fiscal_year": 2021,
+"revenue": 4898.3,
+"net_profit": 145.4,
+"margin_pct": 3.0
+},
+{
+"fiscal_year": 2023,
+"revenue": 5827.6,
+"net_profit": 194.5,
+"margin_pct": 3.3
+},
+{
+"fiscal_year": 2024,
+"revenue": 6073.5,
+"net_profit": null,
+"margin_pct": null
+},
+{
+"fiscal_year": 2025,
+"revenue": 5682.0,
+"net_profit": 97.2,
+"margin_pct": 1.7
+},
+{
+"fiscal_year": 2026,
+"revenue": 1799.4,
+"net_profit": 369.9,
+"margin_pct": 20.6
+}
+],
+"notes": {
+"quarters": [],
+"years": [
+"The year to March 2022 isn’t shown: the exchange’s record of its December 2021 results holds another company’s figures."
+]
+},
+"margin_history": {
+"now": 6.9,
+"low": 1.5,
+"median": 3.2,
+"high": 6.9,
+"since": "2021-09-30",
+"percentile": 92,
+"includes_excise": true
+},
+"metrics": {
+"as_of": "2026-09-30",
+"net_margin": null,
+"revenue_cagr_3yr": null,
+"roe": null,
+"debt_equity": 0.134
+},
+"reactions": [
+{
+"period_end": "2024-12-31",
+"filed": "2025-02-09 12:55:00",
+"revenue_yoy_pct": -6.52,
+"profit_yoy_pct": 85644.78,
+"move_1d_pct": -0.81,
+"excess_1d_pct": -0.58,
+"move_5d_pct": -4.11,
+"excess_5d_pct": -4.91
+},
+{
+"period_end": "2025-03-31",
+"filed": "2025-05-09 01:31:00",
+"revenue_yoy_pct": -45.16,
+"profit_yoy_pct": -90.51,
+"move_1d_pct": 1.19,
+"excess_1d_pct": 2.58,
+"move_5d_pct": 3.81,
+"excess_5d_pct": 3.74
+},
+{
+"period_end": "2025-06-30",
+"filed": "2025-08-09 15:17:00",
+"revenue_yoy_pct": -53.76,
+"profit_yoy_pct": null,
+"move_1d_pct": 0.73,
+"excess_1d_pct": 1.96,
+"move_5d_pct": -0.42,
+"excess_5d_pct": 3.83
+},
+{
+"period_end": "2025-09-30",
+"filed": "2025-10-17 04:57:00",
+"revenue_yoy_pct": -68.28,
+"profit_yoy_pct": 1225.15,
+"move_1d_pct": null,
+"excess_1d_pct": null,
+"move_5d_pct": -2.94,
+"excess_5d_pct": -6.6
+},
+{
+"period_end": "2025-12-31",
+"filed": "2026-01-28 15:41:00",
+"revenue_yoy_pct": -76.42,
+"profit_yoy_pct": -116.16,
+"move_1d_pct": -0.49,
+"excess_1d_pct": 0.73,
+"move_5d_pct": -0.71,
+"excess_5d_pct": 1.67
+},
+{
+"period_end": "2026-03-31",
+"filed": "2026-04-26 02:07:00",
+"revenue_yoy_pct": -79.83,
+"profit_yoy_pct": 1397.8,
+"move_1d_pct": 4.43,
+"excess_1d_pct": 4.17,
+"move_5d_pct": 5.16,
+"excess_5d_pct": 4.73
+},
+{
+"period_end": "2026-06-30",
+"filed": "2026-08-08 13:22:00",
+"revenue_yoy_pct": -100.0,
+"profit_yoy_pct": 204.61,
+"move_1d_pct": 2.56,
+"excess_1d_pct": 1.23,
+"move_5d_pct": 5.9,
+"excess_5d_pct": 6.49
+},
+{
+"period_end": "2026-09-30",
+"filed": "2026-11-25 07:46:00",
+"revenue_yoy_pct": -132.48,
+"profit_yoy_pct": null,
+"move_1d_pct": -3.03,
+"excess_1d_pct": -3.33,
+"move_5d_pct": null,
+"excess_5d_pct": null
+}
+],
+"reaction_note": "None of its last 7 results moved the share 5% or more against the market the next day. Once it moved the opposite way to the profit change — prices react to what investors expected, not only to the numbers."
+}
+}
+},
+"earnings": {
+"ACME": {
+"to": "2026-09-30",
+"profit": 89.569,
+"shares": [
+4.0
+],
+"sound": false,
+"changes": [
+2.0
+],
+"counted": true,
+"revenue": 1218.935,
+"equity": 617.0,
+"growth": {
+"pct": 7.08,
+"to": "2026-03-31"
+}
+},
+"BETA": {
+"to": "2026-09-30",
+"profit": -7.12,
+"shares": [
+4.0,
+8.0
+],
+"sound": true,
+"changes": [
+2.0
+],
+"revenue": 2391.961,
+"equity": 1117.0
+},
+"CROWN": {
+"to": "2026-09-30",
+"profit": 371.227,
+"shares": [
+6.0
+],
+"sound": false,
+"revenue": 1469.443,
+"growth": {
+"pct": 8.34,
+"to": "2026-03-31"
+}
+},
+"DELTA": {
+"to": "2026-09-30",
+"profit": 207.561,
+"shares": [
+8.0
+],
+"sound": false,
+"demerged": true,
+"revenue": 1463.768,
+"equity": 2117.0,
+"own": true,
+"growth": {
+"pct": 4.99,
+"to": "2026-03-31",
+"fault": true
+}
+},
+"EPSILON": {
+"to": "2026-09-30",
+"profit": 562.422,
+"shares": [],
+"sound": false,
+"revenue": 5929.699,
+"equity": 2617.0
+}
+},
+"counts": {
+"ACME": {
+"to": "2026-09-30",
+"n": 4.12,
+"by": "pattern",
+"new": 0.12
+},
+"BETA": {
+"to": "2026-09-30",
+"n": 8.0,
+"by": "eps"
+},
+"CROWN": {
+"to": "2026-09-30",
+"n": 6.12,
+"by": "eps",
+"new": 0.12
+},
+"DELTA": {
+"to": "2026-09-30",
+"n": 8.12,
+"by": "eps",
+"new": 0.12,
+"open": true
+},
+"EPSILON": {
+"to": "2026-09-30",
+"n": 10.12,
+"by": "pattern",
+"new": 0.12
+},
+"FUMES": {
+"to": "2026-09-30",
+"n": 12.12,
+"by": "pattern",
+"new": 0.12
+}
+},
+"dividends": {
+"generated": "2026-12-01",
+"source": "NSE corporate actions",
+"companies": {
+"ACME": {
+"years": [
+{
+"fiscal_year": 2022,
+"per_share": 4.16
+},
+{
+"fiscal_year": 2023,
+"per_share": 4.44
+},
+{
+"fiscal_year": 2024,
+"per_share": 4.73
+},
+{
+"fiscal_year": 2025,
+"per_share": 2.44
+},
+{
+"fiscal_year": 2026,
+"per_share": 2.72
+}
+],
+"ttm_per_share": 4.08,
+"paid_years_in_a_row": 9,
+"streak_since_data_start": true,
+"data_from_fiscal_year": 2018,
+"last_dividend": {
+"ex_date": "2026-08-10",
+"per_share": 2.72
+},
+"capital_actions": [
+{
+"ex_date": "2026-07-15",
+"kind": "split",
+"subject": "split 0"
+}
+]
+},
+"BETA": {
+"years": [
+{
+"fiscal_year": 2022,
+"per_share": 6.46
+},
+{
+"fiscal_year": 2023,
+"per_share": 6.74
+},
+{
+"fiscal_year": 2024,
+"per_share": 3.44
+},
+{
+"fiscal_year": 2025,
+"per_share": 3.73
+},
+{
+"fiscal_year": 2026,
+"per_share": 7.6
+}
+],
+"ttm_per_share": 3.87,
+"paid_years_in_a_row": 9,
+"streak_since_data_start": true,
+"data_from_fiscal_year": 2018,
+"last_dividend": {
+"ex_date": "2026-08-11",
+"per_share": 3.87
+},
+"capital_actions": [
+{
+"ex_date": "2023-02-10",
+"kind": "bonus",
+"subject": "bonus 1"
+},
+{
+"ex_date": "2026-10-20",
+"kind": "bonus",
+"subject": "bonus 2"
+}
+]
+},
+"CROWN": {
+"years": [
+{
+"fiscal_year": 2022,
+"per_share": 8.76
+},
+{
+"fiscal_year": 2023,
+"per_share": 4.45
+},
+{
+"fiscal_year": 2024,
+"per_share": 4.74
+},
+{
+"fiscal_year": 2025,
+"per_share": 9.61
+},
+{
+"fiscal_year": 2026,
+"per_share": 9.9
+}
+],
+"ttm_per_share": 10.04,
+"paid_years_in_a_row": 9,
+"streak_since_data_start": true,
+"data_from_fiscal_year": 2018,
+"last_dividend": {
+"ex_date": "2026-08-12",
+"per_share": 5.02
+},
+"capital_actions": []
+},
+"DELTA": {
+"years": [
+{
+"fiscal_year": 2022,
+"per_share": 5.46
+},
+{
+"fiscal_year": 2023,
+"per_share": 5.74
+},
+{
+"fiscal_year": 2024,
+"per_share": 11.63
+},
+{
+"fiscal_year": 2025,
+"per_share": 11.91
+},
+{
+"fiscal_year": 2026,
+"per_share": 12.2
+}
+],
+"ttm_per_share": 12.34,
+"paid_years_in_a_row": 9,
+"streak_since_data_start": true,
+"data_from_fiscal_year": 2018,
+"last_dividend": {
+"ex_date": "2026-08-13",
+"per_share": 6.17
+},
+"capital_actions": [
+{
+"ex_date": "2026-02-11",
+"kind": "restructuring",
+"subject": "restructuring 3"
+}
+]
+},
+"EPSILON": {
+"years": [
+{
+"fiscal_year": 2022,
+"per_share": 6.75
+},
+{
+"fiscal_year": 2023,
+"per_share": 13.64
+},
+{
+"fiscal_year": 2024,
+"per_share": 13.93
+},
+{
+"fiscal_year": 2025,
+"per_share": 14.21
+},
+{
+"fiscal_year": 2026,
+"per_share": 7.18
+}
+],
+"ttm_per_share": 0.0,
+"paid_years_in_a_row": 9,
+"streak_since_data_start": true,
+"data_from_fiscal_year": 2018,
+"last_dividend": {
+"ex_date": "2025-08-14",
+"per_share": 7.18
+},
+"capital_actions": []
+},
+"FUMES": {
+"years": [
+{
+"fiscal_year": 2022,
+"per_share": 15.66
+},
+{
+"fiscal_year": 2023,
+"per_share": 15.94
+},
+{
+"fiscal_year": 2024,
+"per_share": 16.23
+},
+{
+"fiscal_year": 2025,
+"per_share": 8.19
+},
+{
+"fiscal_year": 2026,
+"per_share": 8.47
+}
+],
+"ttm_per_share": 16.94,
+"paid_years_in_a_row": 9,
+"streak_since_data_start": true,
+"data_from_fiscal_year": 2018,
+"last_dividend": {
+"ex_date": "2026-08-15",
+"per_share": 8.47
+},
+"capital_actions": [
+{
+"ex_date": "2026-10-25",
+"kind": "rights",
+"subject": "rights 4"
+}
+]
+}
+}
+},
+"trading": {
+"source": "NSE end-of-day prices, adjusted for splits, bonuses, rights and demergers",
+"as_of": "2026-11-27",
+"study": {
+"since": "2018-06-29",
+"gains": [
+5,
+10,
+15,
+20,
+25,
+30,
+35,
+40,
+45,
+50,
+55,
+60,
+65,
+70,
+75,
+80,
+85,
+90,
+95,
+100,
+125,
+150,
+175,
+200,
+250,
+300,
+400,
+500,
+900
+],
+"groups": [
+{
+"from": 1,
+"to": 100,
+"periods": {
+"1w": {
+"cases": 545,
+"closed": [
+13.76,
+1.65,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+],
+"touched": [
+18.72,
+1.83,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+],
+"lower": 50.09,
+"halved": 0.0,
+"stopped": 0.0
+},
+"1m": {
+"cases": 540,
+"closed": [
+27.41,
+13.7,
+5.93,
+2.04,
+0.19,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+],
+"touched": [
+49.81,
+23.52,
+9.81,
+2.96,
+0.19,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+],
+"lower": 51.85,
+"halved": 0.0,
+"stopped": 0.19
+},
+"3m": {
+"cases": 530,
+"closed": [
+36.98,
+26.04,
+17.74,
+12.08,
+7.36,
+3.77,
+1.7,
+0.75,
+0.75,
+0.19,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+],
+"touched": [
+70.0,
+48.3,
+31.89,
+21.7,
+15.28,
+8.68,
+3.58,
+1.51,
+0.94,
+0.57,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+],
+"lower": 50.19,
+"halved": 0.0,
+"stopped": 0.94
+},
+"6m": {
+"cases": 515,
+"closed": [
+39.22,
+30.29,
+22.52,
+16.89,
+13.4,
+9.71,
+7.77,
+5.63,
+4.08,
+3.3,
+1.75,
+0.97,
+0.58,
+0.39,
+0.19,
+0.19,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+],
+"touched": [
+76.89,
+59.22,
+46.02,
+36.31,
+28.16,
+20.58,
+14.56,
+9.9,
+7.57,
+5.44,
+3.3,
+1.75,
+1.17,
+0.78,
+0.58,
+0.19,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+],
+"lower": 51.65,
+"halved": 0.0,
+"stopped": 2.14
+},
+"1y": {
+"cases": 485,
+"closed": [
+40.62,
+33.81,
+26.8,
+22.89,
+17.53,
+15.26,
+12.16,
+10.72,
+8.25,
+7.01,
+6.19,
+4.95,
+3.92,
+3.09,
+2.68,
+2.27,
+1.86,
+1.44,
+1.24,
+1.24,
+0.41,
+0.21,
+0.21,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+],
+"touched": [
+81.65,
+70.1,
+58.76,
+51.75,
+43.51,
+34.43,
+27.42,
+22.06,
+17.53,
+13.61,
+11.34,
+8.45,
+7.22,
+6.39,
+5.57,
+4.33,
+3.71,
+3.3,
+2.68,
+2.47,
+1.44,
+0.62,
+0.21,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+],
+"lower": 52.37,
+"halved": 4.12,
+"stopped": 4.74
+},
+"2y": {
+"cases": 422,
+"closed": [
+42.18,
+35.55,
+29.86,
+27.25,
+24.17,
+22.04,
+20.38,
+18.01,
+15.17,
+13.98,
+13.03,
+11.37,
+10.43,
+9.72,
+7.82,
+7.11,
+6.87,
+6.16,
+5.69,
+4.98,
+4.03,
+2.84,
+1.9,
+0.95,
+0.24,
+0.0,
+0.0,
+0.0,
+0.0
+],
+"touched": [
+86.49,
+78.2,
+68.25,
+63.74,
+56.4,
+46.68,
+38.63,
+32.46,
+28.67,
+23.7,
+21.09,
+19.19,
+17.3,
+16.11,
+13.27,
+12.56,
+11.37,
+10.43,
+9.24,
+8.77,
+6.16,
+4.98,
+3.79,
+2.37,
+0.95,
+0.0,
+0.0,
+0.0,
+0.0
+],
+"lower": 52.61,
+"halved": 12.56,
+"stopped": 10.43
+},
+"3y": {
+"cases": 350,
+"closed": [
+38.29,
+34.86,
+31.43,
+29.14,
+28.0,
+26.29,
+25.14,
+24.0,
+21.71,
+20.86,
+20.0,
+18.0,
+16.57,
+15.71,
+14.57,
+13.71,
+12.86,
+11.14,
+10.86,
+10.0,
+8.29,
+7.14,
+4.57,
+2.86,
+0.57,
+0.0,
+0.0,
+0.0,
+0.0
+],
+"touched": [
+88.29,
+80.0,
+71.14,
+67.14,
+59.71,
+52.86,
+45.14,
+40.86,
+37.14,
+32.86,
+29.14,
+25.43,
+24.0,
+23.14,
+21.71,
+20.57,
+18.29,
+17.14,
+15.14,
+14.57,
+12.57,
+9.43,
+7.14,
+5.43,
+3.14,
+0.29,
+0.0,
+0.0,
+0.0
+],
+"lower": 57.43,
+"halved": 18.86,
+"stopped": 16.0
+}
+}
+},
+{
+"from": 101,
+"to": 250,
+"periods": {}
+},
+{
+"from": 251,
+"to": 500,
+"periods": {}
+},
+{
+"from": 501,
+"to": 1000,
+"periods": {}
+},
+{
+"from": 1001,
+"to": null,
+"periods": {}
+}
+]
+},
+"companies": {
+"ACME": {
+"last_day": "2026-11-27",
+"series": "EQ",
+"typical": 1028777,
+"recent": 523489,
+"sessions": 60,
+"days_traded": 60,
+"one_price_days": 0,
+"moves": {
+"1m": {
+"pct": -15.6,
+"market_pct": 1.9
+},
+"3m": {
+"pct": -24.1,
+"market_pct": 3.3
+},
+"1y": {
+"pct": -60.2,
+"market_pct": 2.2
+}
+},
+"fall": {
+"pct": -82.5,
+"high_date": "2024-10-25",
+"low_date": "2026-11-23",
+"back_date": null
+},
+"first_day": null,
+"group": 0
+},
+"BETA": {
+"last_day": "2026-11-27",
+"series": "EQ",
+"typical": 4660978,
+"recent": 6107313,
+"sessions": 60,
+"days_traded": 60,
+"one_price_days": 0,
+"moves": {
+"1m": {
+"pct": -5.2,
+"market_pct": 1.9
+},
+"3m": {
+"pct": -15.7,
+"market_pct": 3.3
+},
+"1y": {
+"pct": -5.8,
+"market_pct": 2.2
+}
+},
+"fall": {
+"pct": -43.0,
+"high_date": "2023-04-27",
+"low_date": "2025-02-06",
+"back_date": null
+},
+"first_day": "2018-05-07",
+"group": 0
+},
+"CROWN": {
+"last_day": "2026-11-27",
+"series": "EQ",
+"typical": 2351838,
+"recent": 2459706,
+"sessions": 60,
+"days_traded": 59,
+"one_price_days": 0,
+"moves": {
+"1m": {
+"pct": 5.3,
+"market_pct": 1.9
+},
+"3m": {
+"pct": -2.8,
+"market_pct": 3.3
+},
+"1y": {
+"pct": -30.0,
+"market_pct": 2.2
+}
+},
+"fall": {
+"pct": -65.3,
+"high_date": "2022-03-31",
+"low_date": "2026-11-04",
+"back_date": null
+},
+"first_day": "2018-09-10",
+"group": 0
+},
+"DELTA": {
+"last_day": "2026-11-27",
+"series": "EQ",
+"typical": 85618332,
+"recent": 38226839,
+"sessions": 60,
+"days_traded": 57,
+"one_price_days": 0,
+"moves": {
+"1m": {
+"pct": 15.9,
+"market_pct": 1.9
+},
+"3m": {
+"pct": 28.5,
+"market_pct": 3.3
+},
+"1y": {
+"pct": 12.4,
+"market_pct": 2.2
+}
+},
+"fall": {
+"pct": -33.7,
+"high_date": "2024-01-05",
+"low_date": "2024-05-23",
+"back_date": "2024-10-01"
+},
+"first_day": "2019-01-14",
+"group": 0
+},
+"FUMES": {
+"last_day": "2026-11-27",
+"series": "EQ",
+"typical": 3058351,
+"recent": 1591401,
+"sessions": 60,
+"days_traded": 57,
+"one_price_days": 0,
+"moves": {
+"1m": {
+"pct": -4.6,
+"market_pct": 1.9
+},
+"3m": {
+"pct": -10.7,
+"market_pct": 3.3
+},
+"1y": {
+"pct": -17.8,
+"market_pct": 2.2
+}
+},
+"fall": {
+"pct": -86.3,
+"high_date": "2022-01-05",
+"low_date": "2026-06-25",
+"back_date": null
+},
+"first_day": "2019-09-23",
+"group": 0
+}
+}
+},
+"events": {
+"ACME": {
+"items": [
+{
+"at": "2026-11-25T06:00",
+"group": "capital",
+"category": "Dividend",
+"title": "Allotment of 1200000 equity shares pursuant to Preferential Issue 238",
+"link": "238.pdf"
+},
+{
+"at": "2026-11-23T21:00",
+"group": "orders",
+"category": "Bagging/Receiving of orders/contracts",
+"title": "An order of ₹120 crore 237",
+"link": "237.pdf"
+},
+{
+"at": "2026-11-01T21:00",
+"group": "management",
+"category": "Change in Management",
+"title": "A new director 221",
+"link": "221.pdf"
+},
+{
+"at": "2026-10-02T15:00",
+"group": "orders",
+"category": "Bagging/Receiving of orders/contracts",
+"title": "An order of ₹120 crore 199",
+"link": "199.pdf"
+},
+{
+"at": "2026-08-14T03:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 163",
+"link": "163.pdf"
+},
+{
+"at": "2026-08-04T12:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 156",
+"link": "156.pdf"
+},
+{
+"at": "2026-06-28T09:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 129",
+"link": "129.pdf"
+},
+{
+"at": "2026-06-10T12:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 116",
+"link": "116.pdf"
+}
+],
+"counts": {
+"management": 7,
+"capital": 5,
+"orders": 5,
+"warning": 5,
+"results": 3,
+"rating": 2
+}
+},
+"FUMES": {
+"items": [
+{
+"at": "2026-11-19T18:00",
+"group": "capital",
+"category": "Dividend",
+"title": "Allotment of 1200000 equity shares pursuant to Preferential Issue",
+"link": "234.pdf"
+},
+{
+"at": "2026-11-10T03:00",
+"group": "rating",
+"category": "Credit Rating",
+"title": "Credit rating raised 227",
+"link": "227.pdf"
+},
+{
+"at": "2026-11-08T18:00",
+"group": "results",
+"category": "Outcome of Board Meeting",
+"title": "Results approved' 226",
+"link": "226.pdf"
+},
+{
+"at": "2026-11-06T00:00",
+"group": "management",
+"category": "Change in Management",
+"title": "A new director 224",
+"link": "224.pdf"
+},
+{
+"at": "2026-10-28T18:00",
+"group": "rating",
+"category": "Credit Rating",
+"title": "Credit rating raised 218",
+"link": "218.pdf"
+},
+{
+"at": "2026-10-16T09:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 209",
+"link": "209.pdf"
+},
+{
+"at": "2026-07-21T18:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 146",
+"link": "146.pdf"
+},
+{
+"at": "2026-06-17T09:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 121",
+"link": "121.pdf"
+}
+],
+"counts": {
+"rating": 9,
+"capital": 4,
+"management": 4,
+"orders": 3,
+"warning": 3,
+"results": 2
+}
+},
+"CROWN": {
+"items": [
+{
+"at": "2026-11-14T06:00",
+"group": "orders",
+"category": "Bagging/Receiving of orders/contracts",
+"title": "An order of ₹120 crore 230",
+"link": null
+},
+{
+"at": "2026-10-27T09:00",
+"group": "capital",
+"category": "Dividend",
+"title": "Allotment of 1200000 equity shares pursuant to Preferential Issue 217",
+"link": "217.pdf"
+},
+{
+"at": "2026-10-17T18:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 210",
+"link": null
+},
+{
+"at": "2026-10-04T00:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 200",
+"link": null
+},
+{
+"at": "2026-09-10T15:00",
+"group": "management",
+"category": "Change in Management",
+"title": "A new director 183",
+"link": "183.pdf"
+},
+{
+"at": "2026-09-06T12:00",
+"group": "management",
+"category": "Change in Management",
+"title": "A new director",
+"link": null
+},
+{
+"at": "2026-07-31T09:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares",
+"link": "153.pdf"
+},
+{
+"at": "2026-07-05T06:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 134",
+"link": "134.pdf"
+}
+],
+"counts": {
+"capital": 5,
+"warning": 5,
+"rating": 5,
+"management": 4,
+"results": 4,
+"orders": 2
+}
+},
+"EPSILON": {
+"items": [
+{
+"at": "2026-11-07T09:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares",
+"link": null
+},
+{
+"at": "2026-10-09T12:00",
+"group": "management",
+"category": "Change in Management",
+"title": "A new director 204",
+"link": "204.pdf"
+},
+{
+"at": "2026-10-05T09:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 201",
+"link": "201.pdf"
+},
+{
+"at": "2026-10-01T06:00",
+"group": "capital",
+"category": "Dividend",
+"title": "Allotment of 1200000 equity shares pursuant to Preferential Issue",
+"link": "198.pdf"
+},
+{
+"at": "2026-09-20T06:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 190",
+"link": null
+},
+{
+"at": "2026-09-18T21:00",
+"group": "management",
+"category": "Change in Management",
+"title": "A new director",
+"link": "189.pdf"
+},
+{
+"at": "2026-09-16T03:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 187",
+"link": "187.pdf"
+},
+{
+"at": "2026-09-09T06:00",
+"group": "capital",
+"category": "Dividend",
+"title": "Allotment of 1200000 equity shares pursuant to Preferential Issue 182",
+"link": "182.pdf"
+}
+],
+"counts": {
+"management": 8,
+"capital": 7,
+"orders": 7,
+"warning": 6,
+"results": 4,
+"rating": 2
+}
+},
+"DELTA": {
+"items": [
+{
+"at": "2026-11-04T15:00",
+"group": "capital",
+"category": "Dividend",
+"title": "Allotment of 1200000 equity shares pursuant to Preferential Issue 223",
+"link": "223.pdf"
+},
+{
+"at": "2026-10-19T03:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 211",
+"link": "211.pdf"
+},
+{
+"at": "2026-09-28T12:00",
+"group": "management",
+"category": "Change in Management",
+"title": "A new director 196",
+"link": "196.pdf"
+},
+{
+"at": "2026-09-25T18:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 194",
+"link": "194.pdf"
+},
+{
+"at": "2026-09-21T15:00",
+"group": "capital",
+"category": "Dividend",
+"title": "Allotment of 1200000 equity shares pursuant to Preferential Issue 191",
+"link": "191.pdf"
+},
+{
+"at": "2026-09-05T03:00",
+"group": "management",
+"category": "Change in Management",
+"title": "A new director 179",
+"link": "179.pdf"
+},
+{
+"at": "2026-05-31T21:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 109",
+"link": "109.pdf"
+},
+{
+"at": "2026-03-29T15:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares",
+"link": "63.pdf"
+}
+],
+"counts": {
+"warning": 7,
+"management": 5,
+"capital": 4,
+"orders": 4,
+"rating": 2,
+"results": 2
+}
+},
+"BETA": {
+"items": [
+{
+"at": "2026-09-27T03:00",
+"group": "results",
+"category": "Outcome of Board Meeting",
+"title": "Results approved' 195",
+"link": null
+},
+{
+"at": "2026-09-24T09:00",
+"group": "rating",
+"category": "Credit Rating",
+"title": "Credit rating raised 193",
+"link": "193.pdf"
+},
+{
+"at": "2026-09-17T12:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 188",
+"link": "188.pdf"
+},
+{
+"at": "2026-09-14T18:00",
+"group": "management",
+"category": "Change in Management",
+"title": "A new director 186",
+"link": "186.pdf"
+},
+{
+"at": "2026-09-13T09:00",
+"group": "results",
+"category": "Outcome of Board Meeting",
+"title": "Results approved' 185",
+"link": null
+},
+{
+"at": "2026-06-21T12:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 124",
+"link": "124.pdf"
+},
+{
+"at": "2026-06-13T06:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 118",
+"link": "118.pdf"
+},
+{
+"at": "2026-01-25T09:00",
+"group": "warning",
+"category": "Suspension of Trading",
+"title": "Of its shares 17",
+"link": "17.pdf"
+}
+],
+"counts": {
+"results": 7,
+"rating": 5,
+"orders": 5,
+"warning": 4,
+"management": 4
+}
+}
+}
+}
