@@ -56,6 +56,9 @@ No address changes, and every query string in use today keeps working (`/analysi
 | `/paper-trading` | Paper Trading | Practice | Portfolio |
 | `/checkup` | Portfolio Check-up | What I own | Portfolio |
 | `/what-changed` | none (new look only) | What changed | Portfolio |
+| `/how-it-works` | none (new look only) | How it works | the footer |
+| `/about` | none (new look only) | About | the footer |
+| `/terms`, `/privacy`, `/disclaimer` | the same text, plainly set | Terms, Privacy, Disclaimer | the footer, once approved (decision 52) |
 | `/login` | Sign in | Sign in | Settings menu, once accounts exist |
 
 Stocks holds four pages and IPOs two: a `Segmented control` under the tabs switches between them. It is a link to the other
@@ -65,7 +68,7 @@ address, not a state change, so back and sharing work.
 
 ### In the code
 
-`DESTINATIONS` in `lib/nav.ts` holds all of this, and `lib/nav.test.ts` checks every page has exactly one place. The second row and the
+`DESTINATIONS` in `lib/nav.ts` holds all of this, and `lib/nav.test.ts` checks every page has exactly one place. The pages about the site itself are in `SITE_PAGES`, for the footer. The second row and the
 switch between two pages sit under the header (`shell/SubNav.tsx`), so pages don't draw them. Page titles and search names are in `lib/commands.ts`.
 On phones, theme and the way back to the classic look are behind the settings icon in the header.
 

@@ -104,11 +104,19 @@ export interface TypicalPe { median: number | null; counted: number; without: nu
 export interface ThemeSummary extends ThemeRef { line: string; companies: number; smaller: number; stated: number; pe: TypicalPe }
 export interface Themes { generated_at: string | null; since: string | null; source: string; market_pe: TypicalPe; themes: ThemeSummary[]; left_out: { name: string; why: string }[] }
 export interface ThemeEvidence { kind: string; date: string; quote: string; source: string; link: string | null }
-/** A company in a theme. `near`: its industry is close to it, otherwise it may be only a part of what it does. */
-export interface ThemeCompany { stock: StockOut; near: boolean; share: number | null; filings: number; latest: string; red_flags: number; evidence: ThemeEvidence[] }
+/** The largest quoted order that states its value, beside the company's sales of the last four quarters (₹ crore; `of_sales` in %). */
+export interface ThemeOrder { value_cr: number; date: string; sales_cr: number; of_sales: number }
+/** Rupees traded on a typical day, and the deepest fall in five years. */
+export interface ThemeTrading { typical: number; fall: Trading['fall'] }
+/** What `years` years did to the least and the most traded shares, in % of cases. */
+export interface QuietAndBusy { since: string; years: number; quiet: SharesOverYears; busy: SharesOverYears }
+export interface SharesOverYears { from: number; to: number | null; cases: number; lower: number; halved: number; stopped: number }
+/** A company in a theme. `near`: its industry is close to it, otherwise it may be only a part of what it does. `order` and `trading` are missing from an older API. */
+export interface ThemeCompany { stock: StockOut; near: boolean; share: number | null; filings: number; latest: string; red_flags: number; order?: ThemeOrder | null; trading?: ThemeTrading | null; evidence: ThemeEvidence[] }
 export interface ThemeDetail extends ThemeSummary {
   what: string; why: string; wrong: { title: string; text: string }[]; counts: string;
   generated_at: string | null; since: string | null; market_pe: TypicalPe; members: ThemeCompany[];
+  odds?: QuietAndBusy | null;
 }
 
 export interface FinancialQuarter {
@@ -382,6 +390,9 @@ export interface History {
   with_dividends_pct?: number | null;
 }
 
+/** What /health says of the data being served: counts of companies, and the day each data file runs to. */
+export interface Health { stocks: number; stale: number; scored: number; files: Record<string, string | null> }
+
 export interface IndexQuote { symbol: string; label: string; price: number; change_pct: number | null; updated_at: string | null }
 
 export interface Overview {
@@ -555,6 +566,7 @@ const get = sharing(async (path, signal) => {
 const sym = (s: string) => encodeURIComponent(s.trim().toUpperCase());
 
 export const api = {
+  health: (signal?: AbortSignal) => get<Health>('/health', signal),
   indices: (signal?: AbortSignal) => get<IndexQuote[]>('/market/indices', signal),
   overview: (signal?: AbortSignal) => get<Overview>('/market/overview', signal),
   economy: (signal?: AbortSignal) => get<Economy>('/economy', signal),

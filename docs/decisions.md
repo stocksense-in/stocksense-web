@@ -487,3 +487,95 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** the checklist and Compare still hold the same lines as numbers of their own, since tested files don't import each other. A test fails if the checklist's or a profile's move. The classic look
   keeps its fund picks and its "Large cap" labels.
 - **Undo:** the question is in `SaveDialog` (`InvestPage.tsx`), the minimums in `picksFor` (`frontend/lib/funds.ts`).
+
+### 45. A theme says how much of each company it really is, and what one of them could be of your money
+- **The problem,** found by reading Defence as someone with ₹20,000 who heard it is "hot": the first of 40 companies was a textile maker with one order for winter suits. Nothing said that only 6 of the 40
+  state how much of their sales is defence, or that ₹20,000 is too little for any of them.
+- **How much is the theme:** four groups, from "half their sales or more" to "mainly in another industry", counted on the page and used for the order inside each size. Never guessed: 222 of 250 places say
+  "not stated". A quoted order with one clear value is set beside a year of the company's sales, and is never called the theme's share.
+- **Your own money:** no new rule. `inCompanies` (`lib/goals.ts`) says what a whole plan puts in companies, `sizing` and `RULES` (`lib/profile.ts`) split it and say who gets small ones. So ₹20,000 gets
+  nothing, ₹5 lakh for over five years gets nothing in small companies at balanced risk, and at most about ₹15,000 (3%) in one for someone who'd add more in a fall. Fits my profile would put
+  ₹10,000 of ₹20,000 in one company, because it sizes only money meant for shares; this page asks about all of it.
+- **Side by side:** a table of facts that the reader sorts. It has no score, no total and no suggested order.
+- **What went wrong before:** how many of the theme's small companies have halved in five years (22 of 31 in Defence), and what three years did to the least traded shares since 2011 (17 in 100 lost half or more; 9 in 100
+  of the most traded). Traded value stands in for size, which the lake doesn't have for past dates.
+- **Themes:** roads and highways added. Drones, space, nuclear power and ethanol were tried and left out, and the page says why.
+- **Other options:** drop companies without a stated share, which would leave 28 places; estimate the share from orders, which would invent figures; a fixed limit such as 2% in one company, which would be a third
+  sizing rule beside the two we have; or sort by score, which reads as a ranking.
+- **Limits:** "close industry" is Yahoo's label and is broad for some themes, such as data centres. Annual report shares are "at least". Falls count only companies still listed, and the page says so.
+- **Undo:** `partOf`, `moneyAnswer` and `fallWords` in `frontend/lib/themes.ts`; `sized_order` and `quiet_and_busy` in `backend/stocksense/themes.py`; `roads` in `THEMES`.
+
+### 46. A fund is shown by all its past stretches, beside an average that counts the funds that closed
+- **Three people tried the page first.** A newcomer found no word on what a fund is. Someone told to buy "Parag Parikh Flexi Cap Fund Direct Growth" searched for that and got nothing. Someone with a SIP had
+  nowhere to ask whether it is doing well. All three saw a "typical" worst fall that was too mild.
+- **Closed funds were missing, although the code said they counted.** AMFI leaves the plan blank once a scheme closes or merges, so asking for direct growth plans kept the survivors. A closed fund's
+  direct growth plan is the one whose value grew most over the same dates. Tried on 1,621 open funds, where the answer is known, that is within 0.02 points a year for 1,618. It finds 205 closed funds.
+- **What moved:** "beat similar funds" by 3 points or more for 135 of 1,107 funds. Of the planner's eleven lists, one swaps a fund (Banking and PSU) and two change order (mid and small cap).
+- **The average fund:** money spread evenly over every fund of a kind, closed ones until they closed, from July 2018. Funds that closed earlier have no category on file, so an older average would
+  be of survivors again. Index funds and funds of funds mix too much for one, so trackers are compared with others of the same index.
+- **Worst falls are compared over the same weeks.** The middle small cap fund showed a 27% fall, because half of them opened after 2020. Those that were open fell 41%. A fund opened since says so beside its figure.
+- **On a fund's page:** every past 1, 3, 5 or 7 years, all at once or monthly, with the worst start first; your own SIP beside the same payments in the average and in NIFTY 50 index funds; and what to settle
+  before buying, with what we don't have (yearly cost, holdings, exit load, risk label, manager) and where it is published.
+- **Side by side:** two or three funds over the dates they share. No winner, as in decision 18. How closely their values moved together stands in for holdings, and the page says so.
+- **Other options:** the latest return beside the category's, which is one starting date's luck; the middle fund's return for every stretch, which leaves out any fund that closed inside it and can't follow a
+  SIP; or guessing at holdings and costs.
+- **Limits:** week-end values, so a fall inside a week isn't seen. Ten years hold two separate stretches of five and one deep crash, and the page says that. A merged fund's money goes to the average, not to the
+  fund it joined. 22 closed funds whose plans can't be told apart stay out, and so do 101 closed schemes that share a
+  name with an open fund: nearly all look like its old share classes, but a merged namesake would be missed. The classic look gets the corrected figures but none of the new parts.
+- **Undo:** `load_closed` in `backend/stocksense/mf.py` and `mf_peers.py` for the figures; `funds/Held.tsx`, `Sides.tsx` and `BeforeYouBuy.tsx` for the page.
+
+### 50. A practice buy is looked back on in two halves, and a rise is never called a good decision
+- **Tried first,** as someone with three lessons done and two practice buys six weeks old. The notes from decision 27 were there, but nothing asked for them for 90 days. A company bought "because it has been going
+  up" and now 4.4% higher only said "Can't be checked", so the gain was the only lesson. No company was compared with the market. After a sale the reasons were never seen again.
+- **Chosen:** *How you decided* reads only what was written and known when buying. *How it turned out* reads only prices, beside the same rupees in NIFTY 50 on the same days. A last part sets them side by side, and
+  a test checks that the price can't change a word of the first half. It shows under a note after a week, after each sale, and for every past sale.
+- **One lesson, or none:** the gap that matters most picks it. A tip leads to "Is it research, or a tip?", a rising price or a worried sale to "Common mistakes", an untrue reason to "Reading a company", over a
+  quarter of the money to "How much to put in one stock", and no reason or no plan for selling to "When to sell".
+- **Sooner and optional:** the first reading is asked for after a month, then every three. "What would make you sell?" is asked in the open once a reason is chosen. Nothing blocks an order.
+- **Written later is said to be later.** Reasons added after buying don't count as how someone decided, and neither does a plan for selling added afterwards.
+- **No push to trade:** the habit "Finish a trade", which asked for a sale, gave way to "Know your reasons" in the new look. "Next: hold a second company" is gone from the end of an order, and the lessons on size, mistakes and tax
+  can be tried without placing one.
+- **Other options:** a score or a badge for good decisions, which rewards trading more; asking "would you do it again?", which people answer from the price; showing the price since a sale, which teaches regret more than judgement; or a
+  new lesson, when a paragraph in "Common mistakes" and one in "Reading a company" cover it.
+- **Limits:** we can only judge reasons that a figure speaks to; for the person's own words the page asks instead. The size is of the starting money, not of the portfolio on that day. Dividends are left out on both sides. A
+  portfolio that has dropped its oldest trades (over 500) can't be compared. Funds have no notes. What I own shows the note without the look back, because it doesn't know the days someone bought.
+- **Undo:** take `LookBack` out of `PaperTradingPage.tsx` and `OrderSheet.tsx`. `sellAt` and `stood` are optional in saved data, and nothing else reads them.
+
+### 51. A followed goal is looked after for years: a yearly look, new money before selling, and calm after a fall
+- **What was wrong,** using it as someone with a house in five years and a retirement in 25, who comes back later:
+  - Two years on, after shares fell 25%, the house goal said all of it was now out of shares. It didn't say that about a third might still be there, or how to move it.
+  - The retirement goal, 23 years away, met the same fall with "Behind the plan" and three ways to pay more.
+  - "Aim for less" offered ₹21,49,000 to someone who had typed ₹20,00,000, without saying that the same home costs ₹22,47,000 by now. No way to close a gap could be taken, and none had its cost.
+  - Where a goal leads was one number. In the last month, ₹1.3 lakh short was "On course". Nothing asked about a raise, or came back after a year.
+- **Chosen:**
+  - **A yearly look** with two questions, what it costs today and what they can put in a month. It shows the range that leads to. Leaving both as they are is a fine answer.
+  - **A range everywhere,** from returns 2% a year lower up to the planning rates, set against the cost. The page says that a bad stretch can do worse.
+  - **Each way to close a gap has its cost in rupees** and can be tried. An amount a month of one's own is kept.
+  - **After a big fall,** a goal with years left is told that nothing has to be done today. One near its step out of shares is shown the real choice: move in parts, move the date, or take the bet.
+  - **Drift:** new money to the short side for as many months as it takes, up to a year. Selling comes after that, with the most it could cost in tax and exit load.
+  - **Steps out of shares in parts:** the planner's own steps, days and mixes stay. New money goes to bonds for the year before; the rest moves in up to four parts, or three monthly ones once the step has passed.
+- **The part in shares is asked for,** optional, with an update. Without it, the page goes by the plan around a step, and says so.
+- **Changing a plan keeps its own risk** unless they switch to the profile's. It used to take the profile's without saying, which could move a five-year goal from 35% to 50% in shares.
+- **Also fixed:** a plan changed on the day of an update asked for that day's payment twice, so "Put in more" and the changed plan gave different amounts.
+- **Not changed, but worth a look:**
+  - The low end is close to the high one for money in shares. Of 142 three-year SIPs in the NIFTY 50 since 2012, 30% returned under 9% a year, the low end's rate, before dividends of about 1.3%. A tenth were
+    under 3.4%. Over ten years 1 in 58 was under 9%. The middle result was 12 to 13%, so 11% before fund costs isn't out of line.
+  - A retirement goal is out of shares three years before the date, as if all of it were needed that day. The planner has no idea of spending a sum over 25 years.
+- **Other options:** move the mix by selling each year, which costs tax for little; a sliding mix without steps, which changes every plan already saved; or a yearly rise built into the plan, which asks people to promise a raise.
+- **Limits:** the most tax assumes that all of the goal's gain is in what is sold, because we don't know each purchase. Exit load is taken as the common 1% within a year. Neither is in the figures of the plan. The page can't remind anyone who
+  doesn't open it.
+- **Undo:** the sections are in `goals/Care.tsx` and `goals/YearlyLook.tsx`, their sums in `lib/goalMix.ts`. `shares` and `looked` in a saved goal are optional, and older code ignores them.
+
+### 52. The site says how it works and what it couldn't show; its legal pages stay hidden until one setting says they are approved
+- **How it works** (`/how-it-works`) opens with the least flattering fact: we tested whether the score tells how a share will do, and couldn't show it. Then what the score is made of, where each figure
+  comes from and how old it can be, five tests with links to the studies, and what is missing. The dates our data runs to are read from `/health`; without the API the rest still works.
+- **About** (`/about`) says what the site is for and that nobody can pay to be shown. How it makes money and who runs it are left as marked gaps, visible to anyone, because an invented or a quietly missing answer is worse.
+- **Both are in the footer and the search,** not in a tab: they answer no question a beginner comes with, and the five destinations are full.
+- **Terms, privacy policy and disclaimer are drafts.** They are written from the code, and each clause is a fact with the files it rests on, a term we suggest, or a gap. `docs/legal-review.md` is that list for the lawyer.
+- **One setting,** `NEXT_PUBLIC_LEGAL=approved`, puts them in the footer and the sitemap. Without it a public build answers "not found", and the words aren't in anything it sends. With it, the build stops while a gap is left.
+- **Tests hold the words to the code:** weights and limits are read from the backend, and a new stored name, request, outside host or browser package fails a test until the privacy draft mentions it.
+- **Put right on the way:** What I own said that nothing typed is sent to us, but prices are asked for by name. The menu promised "every listed stock", when we cover NSE's main board. The second course has eight lessons, not seven.
+- **Other options:** public drafts with a "draft" banner, which people would still read as our terms; keeping them in a document only, where nobody sees how they read; asking the owner first, which stops the lawyer from starting.
+- **Limits:** the tests can't tell whether a sentence is fair, only whether its facts moved. What the hosts log is unknown until they are chosen. The classic look shows the legal pages plainly but has no footer to link them from,
+  and still says "every company listed on NSE" in places. The server's request log is switched off, because a request for prices names the shares someone owns.
+- **Undo:** remove `SITE_PAGES` from `frontend/lib/nav.ts` and the two routes. The drafts vanish from public builds by leaving the setting out.

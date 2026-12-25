@@ -703,12 +703,18 @@ def create_app(
         if theme is None:
             raise HTTPException(404, f"No theme called {theme_id}")
         stocks = {s.symbol: s for s in market_of(request).fresh_stocks()}
-        members = [{**c, "stock": out(request, stocks[c["symbol"]]), "red_flags": events_mod.red_flags(_events_of(request, c["symbol"])),
+        results = (request.app.state.financials() or {}).get("companies") or {}
+        trading = request.app.state.trading()
+        traded = (trading or {}).get("companies") or {}
+        today = ipo.today_ist()
+        members = [{**c, "stock": out(request, stocks[c["symbol"]]), "trading": traded.get(c["symbol"]),
+                    "order": themes_mod.sized_order(c["evidence"], themes_mod.year_sales(results.get(c["symbol"]), today), today),
+                    "red_flags": events_mod.red_flags(_events_of(request, c["symbol"])),
                     "evidence": [{**e, "link": events_mod.full_link(e.get("link"))} for e in c["evidence"]]}
                    for c in theme["companies"] if c["symbol"] in stocks]
         members.sort(key=lambda c: (c["stock"].market_cap is None, c["stock"].market_cap or 0))
         return {**_theme_summary(theme, stocks), "what": theme["what"], "why": theme["why"], "wrong": theme["wrong"],
-                "counts": theme["counts"], "generated_at": doc.get("generated_at"), "since": doc.get("since"),
+                "counts": theme["counts"], "odds": themes_mod.quiet_and_busy(trading), "generated_at": doc.get("generated_at"), "since": doc.get("since"),
                 "market_pe": themes_mod.typical_pe(s.pe for s in stocks.values()), "members": members}
 
     @app.get("/economy", response_model=schemas.Economy, tags=["market"])

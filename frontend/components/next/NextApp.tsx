@@ -35,6 +35,8 @@ const PAGES: Record<Page, PageView> = {
   crash: dynamic(() => import('./pages/CrashPage').then(m => m.CrashPage)),
   order: dynamic(() => import('./pages/FirstOrderPage').then(m => m.FirstOrderPage)),
   geo: dynamic(() => import('./pages/GeoPage').then(m => m.GeoPage)),
+  how: dynamic(() => import('./pages/HowPage').then(m => m.HowPage)),
+  about: dynamic(() => import('./pages/AboutPage').then(m => m.AboutPage)),
 };
 
 /** What a page's HTML holds until its script runs, instead of nothing between the header and the footer. */

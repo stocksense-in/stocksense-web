@@ -7,7 +7,7 @@ import { companyHref } from '@/lib/company';
 import { compareHref } from '@/lib/compare';
 import { buysLine, lookCloser } from '@/lib/matches';
 import { LENDERS } from '@/lib/profile';
-import { filedOn, KIND_WORDS, oldNews, shareWords } from '@/lib/themes';
+import { filedOn, KIND_WORDS, oldNews, orderWords, shareWords } from '@/lib/themes';
 import { Button } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Disclosure } from '../../ui/Disclosure';
@@ -40,7 +40,7 @@ export function Companies({ title, sub, members, perStock, today, children }: {
 function Row({ m, perStock, today }: { m: ThemeCompany; perStock: number | null; today: string }) {
   const s = m.stock;
   const name = s.name ?? s.symbol;
-  const share = shareWords(m);
+  const share = shareWords(m), order = orderWords(m.order);
   const shares = perStock !== null && s.price ? Math.floor(perStock / s.price) : 0;
   const buys = perStock !== null ? buysLine(shares, s.price, perStock) : null;
   const lender = !!s.sector && LENDERS.has(s.sector);
@@ -77,6 +77,7 @@ function Row({ m, perStock, today }: { m: ThemeCompany; perStock: number | null;
       </div>
       <div className="th-share">
         <p><strong>{share.main}</strong>{share.sub ? <small>{share.sub}</small> : null}</p>
+        {order ? <p className="th-order">{order}</p> : null}
         {care.length ? <ul className="th-care" aria-label="Worth a closer look">{care.map(c => <li key={c}><Icon name="alert" size={16} />{c}</li>)}</ul> : null}
       </div>
       <p className="th-score"><small>Score </small><strong className="nx-num">{s.score ?? '–'}</strong>{s.score === null ? <span className="nx-sr"> not scored yet</span> : null}</p>

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { pageMeta, ROUTES, siteUrl, sitemapEntries } from './seo.ts';
+import { indexed, LEGAL_LINKS, legalApproved, pageMeta, ROUTES, siteUrl, sitemapEntries } from './seo.ts';
 
 test('every app route has an SEO entry, and every entry a route', () => {
   const dirs = readdirSync(new URL('../app', import.meta.url))
@@ -37,6 +37,21 @@ test('site address and sitemap', () => {
   assert.equal(urls[0], 'https://x.in');
   assert.ok(urls.includes('https://x.in/course'));
   assert.ok(!urls.some(u => u.endsWith('/login') || u.endsWith('/ui-gallery')));
+});
+
+test('the legal pages stay out of search results until they are approved, with that one word', () => {
+  for (const v of [undefined, '', 'on', 'true', 'Approved']) assert.equal(legalApproved(v), false, String(v));
+  assert.equal(legalApproved('approved'), true);
+  const legal = ROUTES.filter(r => r.legal);
+  assert.deepEqual(legal.map(r => r.path), LEGAL_LINKS.map(l => l.path));
+  const urls = (approved: boolean) => sitemapEntries('https://x.in', new Date(0), approved).map(e => e.url);
+  for (const r of legal) {
+    assert.equal(indexed(r, false), false);
+    assert.equal(indexed(r, true), true);
+    assert.ok(!urls(false).includes(`https://x.in${r.path}`));
+    assert.ok(urls(true).includes(`https://x.in${r.path}`));
+    assert.deepEqual(pageMeta(r.path).robots, { index: false, follow: true });
+  }
 });
 
 test('every page has a share picture', () => {

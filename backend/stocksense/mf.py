@@ -16,10 +16,12 @@ Per fund:
                         in which the fund's 3-year CAGR beat its category's median, %; with
                         rolling_3y_periods, how many periods that is. The median is over every fund
                         in the category at that time, closed and merged ones included, so it isn't
-                        flattered by survivors
+                        flattered by survivors (mf_peers.py says how those are found)
     volatility          annualised standard deviation of weekly returns over the last 3 years, %
     max_drawdown        the largest fall from a peak over the history held, from weekly NAVs, %
                         (negative), with the peak and trough dates
+    similar_drawdown    the middle worst fall of the similar funds (its category, or for a tracker the funds of the
+                        same index) that were open for all of this fund's history, over the same weeks, %
     age_years           since AMFI's launch date for the scheme (else since its first NAV held)
     expense_ratio       the direct plan's total expense ratio, % a year, as last published, with its
                         date (expense_ratio_date); null when not known, never estimated. It comes from
@@ -29,7 +31,11 @@ Per fund:
     regular             the regular plan of the same fund: its code, latest NAV and how much less it earned a
                         year (mf_regular.py says how it is matched); null when none was matched for certain
 
-Per category: fund count and the median of those figures over current funds.
+Per category: fund count, the median of those figures over current funds, and fall_through_2020: the median
+worst fall of the funds already open before the crash of 2020 (the plain median also has younger, untried ones).
+
+Per kind of fund (`averages`): the average fund of a category, or of the funds that track one index, as a weekly
+index with closed and merged funds included, from mid-2018 (mf_peers.py).
 
 The file holds one calendar of week-ends shared by every fund and, per fund, its weekly NAVs from
 its first week (`w0` is the index of that week in `weeks`):
@@ -49,7 +55,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import mf_regular
+from . import mf_peers, mf_regular
 from .config import DATA_DIR
 from .lake import Lake, write_atomic
 from .log import get_logger
@@ -108,9 +114,33 @@ def load(lake: Lake) -> tuple[pd.DataFrame, pd.DataFrame]:
         where plan = 'direct' and option = 'growth' and structure = 'open' and category is not null
           and not special and "group" not in ({excluded})""")
     schemes = without_mislabelled(schemes)
-    navs = lake.query("select date, code, nav from mf_nav where code in (select code from schemes)",
+    navs = _navs(lake, schemes)
+    closed, closed_navs = load_closed(lake, schemes)
+    return pd.concat([schemes, closed], ignore_index=True), pd.concat([navs, closed_navs], ignore_index=True)
+
+
+def _navs(lake: Lake, schemes: pd.DataFrame) -> pd.DataFrame:
+    return lake.query("select date, code, nav from mf_nav where code in (select code from schemes)",
                       frames={"schemes": schemes[["code"]]})
-    return schemes, navs
+
+
+def load_closed(lake: Lake, known: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(schemes, navs) of the direct growth plans of closed and merged funds, found by their NAVs (mf_peers.py). They
+    are never listed: they only count in what the open funds are compared with."""
+    excluded = ", ".join(f"'{g}'" for g in EXCLUDED_GROUPS)
+    rows = lake.query(f"""
+        select * from mf_schemes
+        where plan is null and option is null and structure = 'open' and category is not null
+          and not special and "group" not in ({excluded})""")
+    navs = _navs(lake, rows)
+    if navs.empty:
+        return known.iloc[:0], navs
+    weeks, _ = weekly(_daily(navs))
+    last = weeks.apply(pd.Series.last_valid_index)
+    ended = set(last.index[(weeks.index.max() - pd.to_datetime(last)).dt.days > ALIVE_DAYS])
+    found = mf_peers.closed_funds(rows[rows["code"].isin(ended)], weeks, known)
+    log.info("closed funds found by their NAVs: %d", len(found))
+    return rows[rows["code"].isin(found["code"])], navs[navs["code"].isin(found["code"])]
 
 
 def load_regular(lake: Lake) -> tuple[pd.DataFrame, pd.DataFrame, dict[int, str]]:
@@ -122,9 +152,7 @@ def load_regular(lake: Lake) -> tuple[pd.DataFrame, pd.DataFrame, dict[int, str]
         select * from mf_schemes
         where plan = 'regular' and option = 'growth' and structure = 'open' and category is not null
           and not special and "group" not in ({excluded})""")
-    navs = lake.query("select date, code, nav from mf_nav where code in (select code from schemes)",
-                      frames={"schemes": schemes[["code"]]})
-    return schemes, navs, full_names(lake)
+    return schemes, _navs(lake, schemes), full_names(lake)
 
 
 def load_expenses(lake: Lake) -> pd.DataFrame:
@@ -316,6 +344,38 @@ def regular_twins(schemes: pd.DataFrame, daily: pd.DataFrame,
     return {code: {**t, "nav": _nav(t["nav"])} for code, t in twins.items()}
 
 
+def _fall_through_2020(members: list[dict]) -> float | None:
+    """The middle worst fall of the funds that were open before the crash of 2020; None for fewer than MIN_PEERS."""
+    falls = [f["max_drawdown"] for f in members if f["history_from"] <= mf_peers.BEFORE_CRASH.date().isoformat()]
+    return _median(falls) if len(falls) >= MIN_PEERS else None
+
+
+def _peer_groups(info: pd.DataFrame, codes) -> dict[tuple[str, str], list[int]]:
+    """("category", name) or ("tracks", index) -> the funds that compare fairly: trackers of one index with each other,
+    the rest by category, apart from the kinds that mix too much."""
+    out: dict[tuple[str, str], list[int]] = {}
+    for code in codes:
+        row = info.loc[code]
+        index = tracks(row["fund"] or row["name"], row["category"])
+        if index or row["category"] not in mf_peers.MIXED:
+            out.setdefault(("tracks", index) if index else ("category", row["category"]), []).append(int(code))
+    return out
+
+
+def averages(weeks: pd.DataFrame, info: pd.DataFrame, current: set[int]) -> list[dict]:
+    """The average fund of each kind as a weekly index, with how many of its funds are open and how many closed."""
+    last = weeks.apply(pd.Series.last_valid_index)
+    out = []
+    for (by, name), codes in sorted(_peer_groups(info, [c for c in weeks.columns if c in info.index]).items()):
+        index = mf_peers.average(weeks, codes)
+        if index.empty:
+            continue
+        closed = sum(1 for c in codes if c not in current and last[c] is not None and last[c] > index.index[0])
+        out.append({"by": by, "name": name, "funds": sum(c in current for c in codes), "closed": closed,
+                    "w0": int(weeks.index.get_loc(index.index[0])), "w": [round(float(v), 2) for v in index]})
+    return out
+
+
 def build(schemes: pd.DataFrame, navs: pd.DataFrame, expenses: pd.DataFrame | None = None,
           regular: tuple[pd.DataFrame, pd.DataFrame, dict[int, str]] | None = None) -> dict:
     if navs.empty or schemes.empty:
@@ -327,6 +387,11 @@ def build(schemes: pd.DataFrame, navs: pd.DataFrame, expenses: pd.DataFrame | No
     info = schemes.drop_duplicates("code").set_index("code")
     beat = rolling_beat(weeks, info["category"])
     costs = latest_expenses(expenses)
+
+    alive = [int(c) for c in weeks.columns if c in info.index and (as_of - daily[c].last_valid_index()).days <= ALIVE_DAYS]
+    similar_fall: dict[int, float] = {}
+    for codes in _peer_groups(info, alive).values():
+        similar_fall.update(mf_peers.similar_falls(weeks, codes))
 
     funds = []
     for code, s in daily.items():
@@ -359,6 +424,7 @@ def build(schemes: pd.DataFrame, navs: pd.DataFrame, expenses: pd.DataFrame | No
             "rolling_3y_periods": 0 if b is None else int(b["periods"]),
             "volatility": _pct(volatility(wk)),
             "max_drawdown": _pct(dd[0]) if dd else None,
+            "similar_drawdown": _pct(similar_fall.get(int(code))),
             "drawdown_peak": dd[1] if dd else None, "drawdown_trough": dd[2] if dd else None,
             "w0": first_week, "w": [None if pd.isna(v) else _nav(v) for v in wk.tolist()],
         })
@@ -369,14 +435,15 @@ def build(schemes: pd.DataFrame, navs: pd.DataFrame, expenses: pd.DataFrame | No
         by_cat.setdefault((f["group"], f["category"]), []).append(f)
     for (group, category), members in by_cat.items():
         categories.append({"group": group, "category": category, "funds": len(members),
-                           "median": {m: _median([f[m] for f in members]) for m in METRICS}})
+                           "median": {m: _median([f[m] for f in members]) for m in METRICS},
+                           "fall_through_2020": _fall_through_2020(members)})
     order = {g: i for i, g in enumerate(GROUP_ORDER)}
     categories.sort(key=lambda c: (order.get(c["group"], len(order)), c["category"]))
     funds.sort(key=lambda f: (f["category"], f["name"].lower()))
     return {"as_of": as_of.date().isoformat(), "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "source": "AMFI daily NAVs (portal.amfiindia.com), growth option of direct plans, each with its regular plan",
             "weeks": [d.date().isoformat() for d in labels], "notes": NOTES,
-            "categories": categories, "funds": funds}
+            "categories": categories, "averages": averages(weeks, info, set(alive)), "funds": funds}
 
 
 def write(lake: Lake, output: Path | None = None) -> dict:
@@ -401,6 +468,28 @@ def summary(fund: dict) -> dict:
     return {k: v for k, v in fund.items() if k not in ("w", "w0")}
 
 
+# Words of a plan's full name that the list leaves out: every fund here is the direct plan, growth option.
+_NOISE = {"direct", "regular", "plan", "growth", "option", "scheme", "mutual", "the", "an", "a", "of", "and", "idcw", "dividend"}
+MIN_JOINED = 5  # letters a word needs before it may match across spaces ("smallcap" finds "Small Cap")
+
+
+def _spaced(text: str) -> str:
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", text.lower()).split())
+
+
+def matches(fund: dict, q: str) -> bool:
+    """Whether a fund answers a search: by its name or company as an app or a statement writes them ("Parag Parikh Flexi
+    Cap Fund - Direct Plan - Growth"), or by the ISIN or AMFI code of its direct or regular plan."""
+    words = _spaced(q).split()
+    if len(words) == 1 and (words[0].isdigit() and len(words[0]) >= 5 or re.fullmatch(r"inf[a-z0-9]{9}", words[0])):
+        plans = (fund, fund.get("regular") or {})
+        return any(words[0] in (str(p.get("code")), (p.get("isin") or "").lower()) for p in plans)
+    text = _spaced(f"{fund['name']} {fund['amc']}")
+    joined = text.replace(" ", "")
+    words = [w for w in words if w not in _NOISE] or words
+    return all(w in text or (len(w) >= MIN_JOINED and w in joined) for w in words)
+
+
 def find_funds(doc: dict | None, *, category: str | None = None, group: str | None = None, q: str | None = None,
                tracks: str | None = None, sort: str = "return_3y", order: str | None = None, limit: int = 50,
                offset: int = 0) -> tuple[int, list[dict]]:
@@ -413,8 +502,7 @@ def find_funds(doc: dict | None, *, category: str | None = None, group: str | No
     if tracks:
         funds = [f for f in funds if (f.get("tracks") or "").lower() == tracks.lower()]
     if q:
-        words = q.lower().split()
-        funds = [f for f in funds if all(w in f"{f['name']} {f['amc']}".lower() for w in words)]
+        funds = [f for f in funds if matches(f, q)]
     desc = SORTS[sort] if order is None else order == "desc"
     if sort == "name":
         funds = sorted(funds, key=lambda f: f["name"].lower(), reverse=desc)
@@ -424,8 +512,19 @@ def find_funds(doc: dict | None, *, category: str | None = None, group: str | No
     return len(funds), [summary(f) for f in funds[offset:offset + limit]]
 
 
+def _beside(doc: dict, by: str, name: str | None, fund: dict) -> dict | None:
+    """An average fund, with its values in the same weeks as the fund's NAVs (null before it starts)."""
+    row = next((a for a in doc.get("averages", []) if a["by"] == by and a["name"] == name), None)
+    if row is None:
+        return None
+    at = [fund["w0"] + i - row["w0"] for i, v in enumerate(fund["w"]) if v is not None]
+    return {"by": by, "name": name, "funds": row["funds"], "closed": row["closed"],
+            "values": [row["w"][i] if 0 <= i < len(row["w"]) else None for i in at]}
+
+
 def fund_detail(doc: dict | None, code: int) -> dict | None:
-    """A fund with its weekly NAVs as [{date, nav}] and its category's medians."""
+    """A fund with its weekly NAVs as [{date, nav}], its category's medians, and in the same weeks the average fund of
+    its kind and, for a share fund, the average index fund that copies the NIFTY 50."""
     doc = doc or {}
     fund = next((f for f in doc.get("funds", []) if f["code"] == code), None)
     if fund is None:
@@ -433,5 +532,10 @@ def fund_detail(doc: dict | None, code: int) -> dict | None:
     weeks = doc.get("weeks", [])[fund["w0"]:]
     cat = next((c for c in doc.get("categories", []) if c["category"] == fund["category"]
                 and c["group"] == fund["group"]), None)
-    return {**summary(fund), "category_median": cat["median"] if cat else None, "category_funds": cat["funds"] if cat else 0,
+    index = fund.get("tracks")
+    similar = _beside(doc, "tracks", index, fund) if index else _beside(doc, "category", fund["category"], fund)
+    shares = fund["group"] == "Equity" or fund["category"] == "Index Fund (Equity)"
+    return {**summary(fund), "average": similar,
+            "nifty": _beside(doc, "tracks", "NIFTY 50", fund) if shares and index != "NIFTY 50" else None,
+            "category_median": cat["median"] if cat else None, "category_funds": cat["funds"] if cat else 0,
             "weekly": [{"date": d, "nav": v} for d, v in zip(weeks, fund["w"]) if v is not None]}

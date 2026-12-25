@@ -15,6 +15,8 @@ export type ReasonId = FigureReason | 'tip' | 'rising';
 export type SellId = 'gone' | 'limit' | 'up' | 'need';
 /** What led to a sale: one of the things written down, the person's own words, or something else. */
 export type SaleWhy = SellId | 'words' | 'worried' | 'other';
+/** How each reason stood on the day of a sale. */
+export type Stood = Partial<Record<ReasonId, LineState>>;
 /** By the site's checks: it is so, it isn't, or the figure is too odd to say. */
 export type Stand = 'yes' | 'no' | 'unsure';
 
@@ -44,6 +46,7 @@ export interface BuyNote {
   words?: string;
   sellIf: SellId[];
   sellWords?: string;
+  sellAt?: string;             // when the two above were added, if that was after the reasons
   then: Facts | null;          // null when the figures didn't load that day
   looked?: { at: string; quarter: string | null }; // the last time it was read again
 }
@@ -66,6 +69,8 @@ export const SELL_IF: { id: SellId; label: string }[] = [
 ];
 export const MAX_WORDS = 280;
 export const REVIEW_DAYS = 90;
+/** The first time is sooner, while someone still remembers what they were thinking. */
+export const FIRST_REVIEW_DAYS = 30;
 /** Closed sales with a note before the record says anything. */
 export const RECORD_FROM = 3;
 /** The lines `reasons()` in lib/profile.ts uses (GOOD and ODD there); a test keeps them equal. */
@@ -106,7 +111,7 @@ export function readNote(x: unknown): BuyNote | null {
   if (!isObject(x) || x.v !== 1 || !isDay(x.at)) return null;
   const own = words(x.words), sell = words(x.sellWords), looked = isObject(x.looked) && isDay(x.looked.at) ? { at: x.looked.at, quarter: isDay(x.looked.quarter) ? x.looked.quarter : null } : null;
   const n: BuyNote = { v: 1, at: x.at, reasons: known(x.reasons, REASONS), sellIf: known(x.sellIf, SELL_IF), then: readFacts(x.then),
-    ...(own && { words: own }), ...(sell && { sellWords: sell }), ...(looked && { looked }) };
+    ...(own && { words: own }), ...(sell && { sellWords: sell }), ...(isDay(x.sellAt) && { sellAt: x.sellAt }), ...(looked && { looked }) };
   return n.reasons.length || n.words || n.sellIf.length || n.sellWords ? n : null;
 }
 
@@ -115,6 +120,10 @@ export const EMPTY_NOTE: NoteDraft = { reasons: [], words: '', sellIf: [], sellW
 
 /** The note to save with these figures, or null when nothing was chosen or written. */
 export const makeNote = (d: NoteDraft, then: Facts | null, now: Date): BuyNote | null => readNote({ v: 1, at: now.toISOString(), ...d, then });
+
+/** What would make them sell, added to a note that has none. The reasons and the figures beside them stay as they were. */
+export const addSellIf = (n: BuyNote, d: Pick<NoteDraft, 'sellIf' | 'sellWords'>, now: Date): BuyNote | null =>
+  d.sellIf.length || d.sellWords.trim() ? readNote({ ...n, sellIf: d.sellIf, sellWords: d.sellWords, sellAt: now.toISOString() }) : null;
 
 export const lookedAgain = (n: BuyNote, quarter: string | null, now: Date): BuyNote =>
   ({ ...n, looked: { at: now.toISOString(), quarter: quarter ?? n.looked?.quarter ?? n.then?.quarter ?? null } });
@@ -306,15 +315,28 @@ function lineFor(id: ReasonId, then: Facts | null, today: Reading | null): Line 
   return line('changed', `${you}: ${figures}.${tail}`);
 }
 
-export interface Review { lines: Line[]; holds: number; changed: number; never: number; unknown: number; /** The price beside the reasons, when both say something. */ price: string | null; results: string | null }
+export interface Review { lines: Line[]; holds: number; changed: number; never: number; unknown: number; /** The price beside the reasons, when both say something. */ price: string | null; /** What has been filed since. */ news: string[] }
 
 /** The note beside today. `gainPct` is the price against what was paid, already right for splits and bonuses. */
 export function review(n: BuyNote, today: Reading | null, gainPct: number | null): Review {
   const lines = n.reasons.map(id => lineFor(id, n.then, today));
   const of = (s: LineState) => lines.filter(l => l.state === s).length;
   const r = { holds: of('holds'), changed: of('changed'), never: of('never'), unknown: of('unknown') };
-  return { lines, ...r, price: priceLine(r, gainPct), results: !today || !n.then?.quarter || !today.facts.quarter || !n.reasons.some(id => (RESULTS as ReasonId[]).includes(id)) ? null
-    : newer(n.then.quarter, today.facts.quarter) ? 'New results have come out since you wrote this.' : 'No new results have come out since you wrote this, so the figures from its accounts are the same ones.' };
+  return { lines, ...r, price: priceLine(r, gainPct), news: n.then && today ? filedSince(n.then, today.facts, n.reasons) : [] };
+}
+
+/** New results and a new list of owners, told apart from there being none. */
+function filedSince(a: Facts, b: Facts, reasons: ReasonId[]): string[] {
+  const out: string[] = [];
+  if (a.quarter && b.quarter) {
+    out.push(newer(a.quarter, b.quarter) ? 'New results have come out since you wrote this.'
+      : `No new results have come out since you wrote this${reasons.some(id => (RESULTS as ReasonId[]).includes(id)) ? ', so the figures from its accounts are the same ones' : ''}.`);
+  }
+  // With `owners` among the reasons, its own line says this.
+  if (!reasons.includes('owners') && newer(a.ownersAt, b.ownersAt) && a.promoter !== null && b.promoter !== null && Math.max(a.promoter, b.promoter) >= 1) {
+    out.push(Math.abs(a.promoter - b.promoter) < 0.1 ? 'A newer list of its owners is out, and its promoters hold as much as before.' : `Its promoters held ${num(a.promoter)}% then and hold ${num(b.promoter)}% now.`);
+  }
+  return out;
 }
 
 function priceLine({ holds, changed, never, unknown }: Pick<Review, 'holds' | 'changed' | 'never' | 'unknown'>, gainPct: number | null): string | null {
@@ -333,12 +355,13 @@ export function noteStatus(r: Review | null): string {
   return r.changed ? `${r.changed} ${r.changed === 1 ? 'reason has' : 'reasons have'} changed` : r.holds && !r.never && !r.unknown ? (r.holds === 1 ? 'Your reason still holds' : 'Your reasons still hold') : 'Why I bought it';
 }
 
-/** Whether it is time to read a note again, and why: new results first, then three months. */
-export function due(n: BuyNote, quarter: string | null, now: Date): 'results' | 'time' | null {
+/** Whether it is time to read a note again, and why: new results first, then a month, then every three months. */
+export function due(n: BuyNote, quarter: string | null, now: Date): 'results' | 'first' | 'time' | null {
   if (newer(n.looked?.quarter ?? n.then?.quarter, quarter)) return 'results';
-  return daysBetween(n.looked?.at ?? n.at, now) >= REVIEW_DAYS ? 'time' : null;
+  if (!n.looked) return daysBetween(n.at, now) >= FIRST_REVIEW_DAYS ? 'first' : null;
+  return daysBetween(n.looked.at, now) >= REVIEW_DAYS ? 'time' : null;
 }
-export const DUE_TEXT = { results: 'New results are out, so it’s a good time to read this again.', time: 'It’s been about three months, so it’s a good time to read this again.' };
+export const DUE_TEXT = { results: 'New results are out, so it’s a good time to read this again.', first: 'It’s been a month or more since you wrote this, so it’s a good time to read it again.', time: 'It’s been about three months, so it’s a good time to read this again.' };
 
 /** "Written on the day you bought", or how long after. */
 export function writtenWhen(n: BuyNote, boughtOn: string | null): string {
@@ -349,22 +372,25 @@ export function writtenWhen(n: BuyNote, boughtOn: string | null): string {
 // ── selling, and the record ─────────────────────────────────────────────────
 
 /** What to choose from when selling: what was written down first, then the rest. */
-export function saleOptions(n: BuyNote): { id: SaleWhy; label: string; written: boolean }[] {
+export function saleOptions(n: BuyNote | null): { id: SaleWhy; label: string; written: boolean }[] {
   const label = (id: SellId) => (id === 'gone' ? 'A reason I bought it stopped being true' : SELL_IF.find(x => x.id === id)!.label);
-  const mine = SELL_IF.filter(x => n.sellIf.includes(x.id)), rest = SELL_IF.filter(x => !n.sellIf.includes(x.id));
+  const mine = SELL_IF.filter(x => n?.sellIf.includes(x.id)), rest = SELL_IF.filter(x => !n?.sellIf.includes(x.id) && (n || x.id !== 'gone'));
   return [
-    ...(n.sellWords ? [{ id: 'words' as const, label: 'What I wrote happened', written: true }] : []),
+    ...(n?.sellWords ? [{ id: 'words' as const, label: 'What I wrote happened', written: true }] : []),
     ...mine.map(x => ({ id: x.id, label: label(x.id), written: true })), ...rest.map(x => ({ id: x.id, label: label(x.id), written: false })),
     { id: 'worried', label: 'The price fell and I got worried', written: false }, { id: 'other', label: 'Something else', written: false },
   ];
 }
 
-/** The sale just placed, with what led to it. */
-export function withWhy(r: Result, why: SaleWhy | null): Result {
-  if (!r.ok || !why || r.trade.side !== 'SELL') return r;
-  const trade: Trade = { ...r.trade, why };
+/** The sale just placed, with what led to it and how each reason stood that day. */
+export function withWhy(r: Result, why: SaleWhy | null, stood: Stood | null = null): Result {
+  if (!r.ok || (!why && !stood) || r.trade.side !== 'SELL') return r;
+  const trade: Trade = { ...r.trade, ...(why && { why }), ...(stood && { stood }) };
   return { ok: true, trade, portfolio: { ...r.portfolio, trades: r.portfolio.trades.map(t => (t.id === trade.id ? trade : t)) } };
 }
+
+/** Whether a sale was for something written down beforehand. */
+export const plannedSale = (why: SaleWhy | undefined | null, n: BuyNote | null): boolean => !!n && (why === 'words' || (!!why && (n.sellIf as string[]).includes(why)));
 
 export interface Tally { count: number; made: number; total: number }
 export interface RecordRow extends Tally { label: string }
@@ -377,7 +403,7 @@ export function ownRecord(trades: Trade[]): OwnRecord | null {
   const sold = trades.flatMap(t => { const n = t.side === 'SELL' && typeof t.pnl === 'number' ? readNote(t.note) : null; return n ? [{ t, n }] : []; });
   if (sold.length < RECORD_FROM) return null;
   const row = (label: string, pick: (x: (typeof sold)[number]) => boolean): RecordRow[] => { const ts = sold.filter(pick).map(x => x.t); return ts.length ? [{ label, ...tallyOf(ts) }] : []; };
-  const planned = ({ t, n }: (typeof sold)[number]) => t.why === 'words' || (!!t.why && (n.sellIf as string[]).includes(t.why));
+  const planned = ({ t, n }: (typeof sold)[number]) => plannedSale(t.why, n);
   const order = (x: (typeof sold)[number]) => x.t.reason !== 'stop';
   return {
     ...tallyOf(sold.map(x => x.t)),

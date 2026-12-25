@@ -74,7 +74,7 @@ export function GoalsPage() {
   const editor = open?.track ? (
     <div className="gl-edit" key={`${open.id}-followed`}>
       {wide ? <h2>{nameOf(open)}</h2> : null}
-      <Following goal={open as Followed} risk={risk} state={state!} current={current} update={update} />
+      <Following goal={open as Followed} risk={risk} spare={budget === null ? 0 : Math.max(0, budget - total)} state={state!} current={current} update={update} />
       <Input label="Name" value={open.name} maxLength={60} onChange={e => update(updateGoal(current(), open.id, { name: e.target.value }))} />
       <div><Button variant="quiet" size="sm" icon="close" onClick={() => setRemoving(open)}>Remove this goal</Button></div>
     </div>
@@ -97,7 +97,7 @@ export function GoalsPage() {
           <div className="nx-stack">
             <div className="gl-total">
               <p className="gl-sum">{total > 0 ? <><strong className="nx-num">{rupees(total)}</strong> a month</> : <strong>Nothing more needed</strong>} for {goals.length === 1 ? 'one goal' : `${goals.length} goals`}</p>
-              <p>{budget === null ? 'How much can you invest a month? ' : over ? `You said you can invest ${rupees(budget)}. ` : `Within the ${rupees(budget)} you can invest. `}
+              <p>{budget === null ? 'How much can you invest a month? ' : over ? `You said you can invest ${rupees(budget)}. ` : `Within the ${rupees(budget)} you can invest${budget - total >= 100 ? `: ${rupees(budget - total)} isn’t in a goal yet` : ''}. `}
                 <button type="button" className="nx-text-link" onClick={() => setPanel('budget')}>{budget === null ? 'Add' : 'Change'}<span className="nx-sr"> what you can invest a month</span></button></p>
               {over ? <button type="button" className="pl-heed gl-over" aria-haspopup="dialog" onClick={() => setPanel('order')}><Icon name="alert" size={18} /><span>More than you can invest. <strong>See what to do first</strong></span></button> : null}
               {goals.filter(g => setAside(g) > 0).length > 1 ? <p className="nx-note">Each goal counts its own money. If two of them hold the same rupees, lower one.</p> : null}

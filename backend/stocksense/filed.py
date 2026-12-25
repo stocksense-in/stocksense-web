@@ -217,8 +217,8 @@ def note(metric: str, stock) -> str | None:
         return f"Worked out from the company’s own filings: {part}." + (f" {inside}" if inside else "")
     if source == CONTINUING:
         return f"Worked out from the company’s own filings: {part}, leaving out a gain that didn’t come from its continuing business."
-    if source == YAHOO:
-        return "From Yahoo Finance: we don’t have filings we can use for this figure."
+    if source == YAHOO:  # sales growth falls back once more, to Screener.in (jobs/ownership.py)
+        return f"From Yahoo Finance{' or Screener.in' if metric == 'cagr' else ''}: we don’t have filings we can use for this figure."
     if source == UNCLEAR:
         return f"Not shown: the company’s filings to {when} and Yahoo Finance are far apart, and we can’t tell which is right. The score leaves it out."
     if source == NO_EQUITY:

@@ -387,6 +387,43 @@ class ThemeEvidence(BaseModel):
     link: str | None = Field(description="The filing on NSE")
 
 
+class WorstFall(BaseModel):
+    pct: float
+    high_date: str
+    low_date: str
+    back_date: str | None = Field(None, description="First close back at the earlier high; null if not yet")
+
+
+class ThemeOrder(BaseModel):
+    value_cr: float = Field(description="The largest order among the quoted filings, ₹ crore")
+    date: str
+    sales_cr: float = Field(description="The company's sales over its last four quarters, ₹ crore")
+    of_sales: float = Field(description="The order as % of those sales. An order can take years to deliver, so this isn't the theme's share of sales")
+
+
+class ThemeTrading(BaseModel):
+    typical: int = Field(description="Rupees traded on a typical day of the last 60")
+    fall: WorstFall | None = Field(None, description="The deepest in five years, by closing prices")
+
+
+class SharesOverYears(BaseModel):
+    """What happened to the shares of one group over `years` years, from every month-end. In % of `cases`."""
+    model_config = {"populate_by_name": True}
+    first: int = Field(alias="from", description="Rank by how much was traded")
+    last: int | None = Field(None, alias="to")
+    cases: int
+    lower: float
+    halved: float
+    stopped: float
+
+
+class QuietAndBusy(BaseModel):
+    since: str
+    years: int
+    quiet: SharesOverYears = Field(description="The least traded shares")
+    busy: SharesOverYears = Field(description="The most traded")
+
+
 class ThemeCompany(BaseModel):
     stock: StockOut
     near: bool = Field(description="Its industry is close to the theme; false means the theme is probably a side of the business")
@@ -394,6 +431,8 @@ class ThemeCompany(BaseModel):
     filings: int = Field(description="Filings that show it, on different days")
     latest: str = Field(description="The newest of them")
     red_flags: int = Field(description="Red-flag filings in the past year: defaults, insolvency, an auditor resigning")
+    order: ThemeOrder | None = Field(None, description="Null when no quoted order states its value clearly, or a year's sales aren't known")
+    trading: ThemeTrading | None = None
     evidence: list[ThemeEvidence]
 
 
@@ -405,6 +444,7 @@ class ThemeDetail(ThemeSummary):
     generated_at: str | None
     since: str | None
     market_pe: TypicalPe
+    odds: QuietAndBusy | None = Field(None, description="How often little-traded shares halved, beside the most traded")
     members: list[ThemeCompany] = Field(description="Smallest market value first; companies without one last")
 
 
@@ -441,13 +481,6 @@ class ShareActions(BaseModel):
 class PriceMove(BaseModel):
     pct: float
     market_pct: float | None = Field(None, description="NIFTY 500 over the same days")
-
-
-class WorstFall(BaseModel):
-    pct: float
-    high_date: str
-    low_date: str
-    back_date: str | None = Field(None, description="First close back at the earlier high; null if not yet")
 
 
 class RisesOver(BaseModel):
@@ -855,6 +888,8 @@ class FundCategory(BaseModel):
     category: str = Field(description="SEBI category, one name for AMFI's old and new spellings")
     funds: int = Field(description="Current direct-plan growth funds in it")
     median: FundMedians
+    fall_through_2020: float | None = Field(None, description="Median worst fall of the funds already open before the crash of 2020, %; "
+                                                              "the plain median also has younger funds that never went through one")
 
 
 class FundCategories(BaseModel):
@@ -904,6 +939,8 @@ class FundSummary(BaseModel):
     rolling_3y_periods: int = Field(description="How many rolling periods that share is over")
     volatility: float | None = Field(description="Annualised volatility of weekly returns over the last 3 years, %")
     max_drawdown: float | None = Field(description="Worst fall from a peak in the history held, % (negative)")
+    similar_drawdown: float | None = Field(None, description="The middle worst fall of similar funds open for all of this fund's "
+                                                             "history, over the same weeks, %; null with fewer than five")
     drawdown_peak: str | None
     drawdown_trough: str | None
 
@@ -919,10 +956,23 @@ class NavPoint(BaseModel):
     nav: float
 
 
+class AverageFund(BaseModel):
+    """Money spread evenly over every fund of a kind, closed and merged ones included, as an index from mid-2018."""
+    by: Literal["category", "tracks"]
+    name: str = Field(description="The category, or the index its funds follow")
+    funds: int = Field(description="Its funds that are open now")
+    closed: int = Field(description="Its funds that have closed or merged since the index starts, counted until they did")
+    values: list[float | None] = Field(description="The index in the same weeks as `weekly`; null before it starts")
+
+
 class FundDetail(FundSummary):
+    average: AverageFund | None = Field(None, description="The average fund of its kind; null for kinds that mix too much")
+    nifty: AverageFund | None = Field(None, description="For share funds, the average index fund that copies the NIFTY 50")
     category_median: FundMedians | None
     category_funds: int
     weekly: list[NavPoint] = Field(description="Each week's last NAV, oldest first (for a chart)")
+
+
 class SipOutcome(BaseModel):
     start: str = Field(description="Month of the first instalment, YYYY-MM")
     xirr: float = Field(description="Yearly return on the SIP's cash flows (0.12 = 12%)")

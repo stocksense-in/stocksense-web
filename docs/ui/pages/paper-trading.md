@@ -39,7 +39,7 @@ explains buying (5 min) ▸     Next habit: Spread out
 ```
 
 **Review** repeats the order in one sentence: "Buy 8 shares of Infosys for ₹8,931 of virtual money, and sell if the price falls to about ₹1,026." **Place practice order** / **Change**.
-**Done:** "You own 8 shares of Infosys. The price will move every day; that's normal. Next: hold a second company from another sector." **See my portfolio** / **Next lesson**.
+**Done:** "You own 8 shares of Infosys. The price will move every day; that's normal. There's nothing more you need to do today." **See my portfolio** / **Next lesson**.
 
 ## Wireframe: desktop
 
@@ -98,10 +98,14 @@ A fund is bought by amount at its latest NAV, and every value says which day it 
 - **On the holding:** one line under the name opens the note beside today: *Still holds*, *Changed*, *Wasn't so then either*, *Can't be checked*, with both figures. It never says what to do.
 - **The price is kept apart.** A fall never breaks a reason, and a rise doesn't mend one; one sentence says so when the two disagree.
 - **Not a change in the company:** a different figure with no new filing behind it, accounts on another basis, another sector to compare with, dividends a share across a split. These are "can't be checked", with the reason.
-- **Read again:** when results newer than the last reading are out, or after 90 days. What changed has one line for it.
+- **Read again:** when results newer than the last reading are out, a month after writing, and then every 90 days. A **Time to look back** card at the top names the ones that are due, and What changed has one line for it.
+- **What would make them sell** is asked in the open once a reason is chosen. It can be added to a note later (`sellAt`), which leaves the reasons and their figures alone.
 - **When selling:** the note, then "What made you sell?" in one tap, what they had written first. The sale keeps the note and the answer, and so does a safety sale.
-- **Your notes and your sales:** from three sales with a note, counts and rupees by why they sold and why they had bought, and how few that is.
-- **Stored** as `note` on the position and `note`, `why` on the sale, all optional. Shares only: funds have no figures of this kind.
+- **Looking back** (`lib/lookBack.ts`, decision 50). Under the note after a week, after every sale, and for each past sale under **Look back at your sales**. *How you decided* uses
+  only what was written and known when buying: whether the figures backed the reasons, whether they said what would make them sell, and the share of their starting money. *How it turned out* uses only prices, against
+  the same rupees put in NIFTY 50 on the same days (`spellOf` in `lib/paper.ts`). A last part sets the two side by side and points to one lesson, if there is a gap.
+- **Counts:** from three sales with a note, counts and rupees by why they sold and why they had bought, and how few that is.
+- **Stored** as `note` on the position and `note`, `why`, `stood` (how each reason stood that day) on the sale, all optional. Shares only: funds have no figures of this kind.
 - **Bought more:** the first note stays and is shown in the order. "Write a new one" on the holding replaces it.
 
 ## States
@@ -126,7 +130,7 @@ A fund is bought by amount at its latest NAV, and every value says which day it 
 | Safety sale InfoTip | Also called a stop loss. If the price drops this far, your shares are sold for you. After a sudden fall the sale can happen lower. |
 | Nifty InfoTip | The 50 largest companies on NSE. If a fund that simply follows them does better than you, that's worth knowing. |
 | Behind the market | Nifty 50 did better by 1.4 points. Most people find this hard to beat. |
-| Habits | First trade · Set a safety sale · Spread out · No single bet · Be patient · Finish a trade |
+| Habits | First trade · Set a safety sale · Know your reasons · Be patient · Spread out · No single bet. None asks for a sale (`habits` in `lib/paper.ts`; the classic page keeps its own six) |
 | Start again | Start again with ₹1,00,000? "Your practice holdings and trades will be cleared. This can't be undone." **Clear and start again** / **Keep my portfolio** |
 | How this works | Which price is used, when safety sales are checked, what charges assume |
 

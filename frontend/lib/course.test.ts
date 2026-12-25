@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import {
   AFTER, AFTER_LESSONS, cameFromLesson, chargesExplained, compound, courseOf, COURSES, emptyProgress, finished, fromLessonQuery, GROUPS, LESSONS, lessonById,
   lessonFromParams, lessonQuery, nextLesson, numberOf, parseProgress, passed, percentDone, record, rupees, score, sipValue,
-  goOn, splitLead, START, tryText, started, totalMinutes, TRY_LABEL, visit,
+  goOn, splitLead, START, tryOf, started, totalMinutes, TRY_LABEL, visit,
 } from './course.ts';
 import { LIMITS } from './checkup.ts';
 import { CHARGES } from './paper.ts';
@@ -132,7 +132,7 @@ test('every lesson is in exactly one group, in course order', () => {
 });
 
 test('every page a lesson sends people to has a button label', () => {
-  for (const l of ALL) assert.ok(TRY_LABEL[l.tryIt.page], `${l.id}: ${l.tryIt.page}`);
+  for (const l of ALL) for (const t of [l.tryIt, tryOf(l)]) assert.ok(TRY_LABEL[t.page], `${l.id}: ${t.page}`);
 });
 
 test('a lesson has an address; an unknown one is the list', () => {
@@ -207,6 +207,11 @@ test('the worked numbers in the second course add up', () => {
   assert.equal(200_000 / 50_000, 4, 'one in four');
 });
 
+test('nothing to try after a lesson needs a sale, or asks for more trades', () => {
+  for (const l of ALL) assert.doesNotMatch(tryOf(l).label, /^(sell|buy)\b|another|more trades/i, l.id);
+  assert.match(tryOf(lessonById('taxes')!).label, /don’t have to sell/);
+});
+
 test('no lesson tells anyone what to buy', () => {
   for (const l of ALL) assert.doesNotMatch(JSON.stringify(l), /top pick|must[- ]buy|we recommend|sure to rise/i, l.id);
 });
@@ -226,5 +231,5 @@ test('after a practice order: the lesson left open, then the next, and nothing o
 });
 
 test('the new look never sends people to a page by its classic name', () => {
-  for (const l of ALL) assert.doesNotMatch(tryText(l), /Paper Trading|paper portfolio|Screener|horizon/, l.id);
+  for (const l of ALL) assert.doesNotMatch(tryOf(l).label, /Paper Trading|paper portfolio|Screener|horizon/, l.id);
 });

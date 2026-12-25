@@ -11,6 +11,10 @@ import type { Goal, GoalKind, GoalsState, Mix, Planner, Risk, Track, TrackUpdate
 export const EARLY_DAYS = 60;
 /** After this long without an update, a gentle reminder. */
 export const STALE_DAYS = 35;
+/** The last stretch, when what is still missing matters more than the path. */
+export const LAST_MONTHS = 12;
+/** Figures older than this say nothing about today's mix, or about a fall. */
+export const RECENT_DAYS = 92;
 /** How far "a later date" looks. */
 const MAX_EXTRA_MONTHS = 180;
 
@@ -98,13 +102,21 @@ export const inTodaysMoney = (cost: number, by: string, now: string, p: Planner)
 export const willCost = (target: number, by: string, now: string, p: Planner): number => target * (1 + p.inflation) ** (monthsBetween(now, by) / 12);
 
 /** The same goal on a changed plan, from today and from the last figures entered. Earlier updates are kept.
- *  The goal's own fields follow, so the classic page shows the same goal. */
-export function replan(g: Goal & { track: Track }, o: { target: number; by: string; now: string; risk: Risk }, p: Planner): Goal {
+ *  The goal's own fields follow, so the classic page shows the same goal. `sip` is what they will put in a month, when
+ *  that isn't simply what the goal needs. */
+export function replan(g: Goal & { track: Track }, o: { target: number; by: string; now: string; risk: Risk; sip?: number }, p: Planner): Goal & { track: Track } {
   const old = g.track, last = latest(old);
   const value = last?.value ?? old.lump, put = last?.put ?? old.put;
   const goal: Goal = { ...g, target: Math.round(o.target), years: Math.max(1, Math.min(50, Math.round(monthsBetween(o.now, o.by) / 12))), saved: Math.round(value) };
-  const track = start(goal, { from: o.now, by: o.by, cost: willCost(o.target, o.by, o.now, p), lump: value, put, risk: o.risk }, p);
-  return { ...goal, track: { ...track, began: old.began, updates: old.updates, holds: old.holds } };
+  const cost = willCost(o.target, o.by, o.now, p), when = { from: o.now, by: o.by };
+  let track = start(goal, { ...when, cost, lump: value, put, risk: o.risk }, p);
+  if (o.sip !== undefined) track.sip = o.sip;
+  // Figures entered today count today's payment. It is the new plan's first one, so that it isn't asked for twice.
+  if (last?.on === o.now) {
+    const n = total(when), sip = o.sip ?? upTo100(needed(cost, value, 0, n, 1, growth(n, o.risk, g.kind, p)) ?? 0);
+    if (value >= sip && put >= sip) track = { ...track, sip, lump: value - sip, put: put - sip };
+  }
+  return { ...goal, track: { ...track, began: old.began, updates: old.updates, holds: old.holds, ...(old.looked && { looked: old.looked }) } };
 }
 
 /** Whether the goal was changed somewhere that doesn't know about the plan (the classic page, a saved plan). */
@@ -134,9 +146,10 @@ export interface Course {
   fromPut: number;    // because more or less was put in than planned
   fromMarket: number; // because returns were above or below the planning rate
   finish: number;     // on the date, with the planned amount a month from here and planned returns; past it, what there was
+  finishLow: number;  // the same with returns LOWER_BY a year below the planning rates
   monthsLeft: number;
   years: number;      // of history
-  steady: boolean;    // nothing in shares, so its value moves little
+  steady: boolean;    // nothing in shares, or from next month, so its value moves little
 }
 
 /** Where the last update stands against the plan, or null before the first. */
@@ -147,17 +160,23 @@ export function course(t: Track, kind: GoalKind, now: string, p: Planner): Cours
   const g = growth(n, t.risk, kind, p), l = growth(n, t.risk, kind, p, p.lowerBy);
   const normal = valueAt(at, n, t.lump, t.sip, g), low = valueAt(at, n, t.lump, t.sip, l);
   const expected = atPlannedReturns(t, n, g, at);
-  let finish = (last.value * g(n)) / g(at);
-  for (let k = paid(at, n); k < n; k++) finish += (t.sip * g(n)) / g(k);
+  const ends = (h: (t: number) => number) => {
+    let v = (last.value * h(n)) / h(at);
+    for (let k = paid(at, n); k < n; k++) v += (t.sip * h(n)) / h(k);
+    return v;
+  };
+  const finish = ends(g);
   // A payment a few days early or late is not a gap.
   const slack = Math.max(t.sip, normal * 0.01);
+  // In the last year the path matters less than the goal: there are few payments left to make anything up.
+  const lateAndShort = n - at <= LAST_MONTHS && finish + slack < t.cost;
   const state: CourseState = now >= t.by || last.on >= t.by ? 'past' : daysBetween(t.from, last.on) < EARLY_DAYS ? 'early'
-    : last.value < low - slack ? 'behind' : last.value > normal + slack ? 'ahead' : 'on';
+    : lateAndShort || last.value < low - slack ? 'behind' : last.value > normal + slack ? 'ahead' : 'on';
   return {
     state, on: last.on, value: last.value, put: last.put, low, normal, plannedPut: plannedPut(t, last.on),
     gap: last.value - normal, fromPut: expected - normal, fromMarket: last.value - expected,
     // Past the date nothing more is coming: what there was is what there is.
-    ...(state === 'past' ? { finish: last.value, monthsLeft: 0 } : { finish, monthsLeft: n - at }), years: at / 12, steady: p.mix((n - at) / 12, t.risk, kind).equity === 0,
+    ...(state === 'past' ? { finish: last.value, finishLow: last.value, monthsLeft: 0 } : { finish, finishLow: ends(l), monthsLeft: n - at }), years: at / 12, steady: p.mix((n - at - 1) / 12, t.risk, kind).equity === 0,
   };
 }
 
@@ -181,9 +200,12 @@ function atPlannedReturns(t: Track, n: number, g: (t: number) => number, at: num
 export const enough = (c: Course, t: Track): boolean => c.finish >= t.cost * 0.995;
 
 export interface Options {
-  sip: number | null;                             // a month, keeping the date and the target
-  later: { by: string; months: number } | null;   // keeping the monthly amount
-  smaller: { today: number; then: number } | null; // the target, in today's money and on the date
+  /** A month, keeping the date and the target; `extra` is what that adds up to over the payments left. */
+  sip: number | null; extra: number;
+  /** Keeping the monthly amount: `paid` is what the further payments add up to, `dearer` how much the price rises meanwhile. */
+  later: { by: string; months: number; paid: number; dearer: number } | null;
+  /** The target, in today's money and on the date; `less` is how far that is under today's price. */
+  smaller: { today: number; then: number; less: number } | null;
 }
 
 /** What would close the gap, each on its own. Null for one that can't. */
@@ -196,14 +218,74 @@ export function options(t: Track, kind: GoalKind, c: Course, now: string, p: Pla
   for (let extra = gone + 1; extra <= MAX_EXTRA_MONTHS; extra++) {
     const m = n + extra, g = growth(m, t.risk, kind, p);
     const need = needed(t.cost * (1 + p.inflation) ** (extra / 12), c.value, at, m, next, g);
-    if (need !== null && need <= t.sip) { later = { by: addMonths(t.by, extra), months: extra }; break; }
+    if (need !== null && need <= t.sip) { later = { by: addMonths(t.by, extra), months: extra, paid: t.sip * (m - next - Math.max(0, n - next)), dearer: t.cost * ((1 + p.inflation) ** (extra / 12) - 1) }; break; }
   }
-  const then = Math.floor(c.finish / 1000) * 1000;
+  const then = Math.floor(c.finish / 1000) * 1000, sip = more === null ? null : upTo100(more);
+  const today = Math.floor(inTodaysMoney(then, t.by, now, p) / 1000) * 1000;
   return {
-    sip: more === null ? null : upTo100(more), later,
-    smaller: then > 0 ? { then, today: Math.floor(inTodaysMoney(then, t.by, now, p) / 1000) * 1000 } : null,
+    sip, extra: sip === null ? 0 : (sip - t.sip) * (n - next), later,
+    smaller: then > 0 ? { then, today, less: inTodaysMoney(t.cost, t.by, now, p) - today } : null,
   };
 }
+
+/** What a plan leads to on its date, from its start: at returns LOWER_BY a year lower, and as planned. */
+export function outlook(t: Track, kind: GoalKind, p: Planner): { low: number; normal: number } {
+  const end = path(t, kind, p).at(-1)!;
+  return { low: end.low, normal: end.normal };
+}
+
+/** Where a plan leads from today's figures, or from its start while there are none. */
+export function leads(t: Track, kind: GoalKind, now: string, p: Planner): { low: number; normal: number } {
+  const c = course(t, kind, now, p);
+  return c ? { low: c.finishLow, normal: c.finish } : outlook(t, kind, p);
+}
+
+/** How many months before its date a plan already has what the goal costs by then, if returns are as planned. 0 when none. */
+export function sooner(t: Track, kind: GoalKind, p: Planner): number {
+  const n = total(t);
+  let early = 0;
+  // Every shorter plan has its own path: the money leaves shares earlier too.
+  for (let m = n - 1; m > 0; m--) {
+    const g = growth(m, t.risk, kind, p);
+    if (valueAt(m, m, t.lump, t.sip, g) < t.cost / (1 + p.inflation) ** ((n - m) / 12)) break;
+    early = n - m;
+  }
+  return early;
+}
+
+// ── a fall, and the yearly look ─────────────────────────────────────────────
+
+/** How far back a fall is looked for, and how much of the shares part it has to take to be called one. */
+const FALL_MONTHS = 24, FALL_IN_SHARES = 0.2;
+
+export interface Fall {
+  since: string | null; // the update it fell from; null when it is only known to be far under the plan
+  lost: number;         // in rupees
+  part: number;         // of what there would have been
+}
+
+/** A big fall in the last figures, or null. Money put in and taken out is not a fall. With no earlier update to compare
+ *  with, the plan's own path stands in for one. Money the plan has kept out of shares for a year can't fall like this. */
+export function fall(t: Track, kind: GoalKind, c: Course, p: Planner): Fall | null {
+  if (c.state === 'past' || c.state === 'early') return null;
+  const equity = p.mix((c.monthsLeft + 12) / 12, t.risk, kind).equity;
+  if (!equity) return null;
+  const big = (part: number) => part >= FALL_IN_SHARES * equity;
+  const before = t.updates.filter(u => u.on >= t.from && u.on < c.on && u.on >= addMonths(c.on, -FALL_MONTHS));
+  let worst: Fall | null = null;
+  for (const u of before) {
+    const had = u.value + c.put - u.put, lost = had - c.value;
+    if (had > 0 && lost > (worst?.lost ?? 0)) worst = { since: u.on, lost, part: lost / had };
+  }
+  if (worst && big(worst.part)) return worst;
+  const would = c.value - c.fromMarket;
+  return !before.length && would > 0 && big(-c.fromMarket / would) ? { since: null, lost: -c.fromMarket, part: -c.fromMarket / would } : null;
+}
+
+/** The day of the next yearly look: a year after the last one, or after this plan began. */
+export const nextLook = (t: Track): string => addMonths(t.looked && t.looked > t.from ? t.looked : t.from, 12);
+/** Not in the last two months: by then there is only the taking out to do. */
+export const lookDue = (t: Track, now: string): boolean => now >= nextLook(t) && now < addMonths(t.by, -2);
 
 // ── the mix as the date nears ───────────────────────────────────────────────
 
@@ -223,6 +305,19 @@ export function glide(t: Track, kind: GoalKind, now: string, p: Planner): Glide 
     mixNow = mix;
   }
   return { years, now: mixNow, next: null };
+}
+
+/** A step towards bonds that the plan took in the last year (or takes within a month): part of the money may still be in shares. */
+export function lastStep(t: Track, kind: GoalKind, now: string, p: Planner): { on: string; equity: number } | null {
+  const left = monthsBetween(now, t.by), after = glide(t, kind, now, p).now.equity;
+  for (let m = Math.floor(left); m <= left + 12; m++) {
+    const on = addMonths(t.by, -m);
+    // A plan that started on the step already had the later mix.
+    if (daysBetween(now, on) > SOON_DAYS || daysBetween(t.began, on) <= SOON_DAYS) continue;
+    const before = p.mix((m + 0.5) / 12, t.risk, kind).equity;
+    if (before > after && before > p.mix((m - 0.5) / 12, t.risk, kind).equity) return { on, equity: before };
+  }
+  return null;
 }
 
 // ── what they own ───────────────────────────────────────────────────────────
@@ -272,12 +367,19 @@ export function held(s: HoldingsState | null, rows: Row[], keys: string[]): Held
 
 type Money = (v: number) => string;
 
-/** The answer in one sentence. */
-export function headline(c: Course, t: Track, money: Money): string {
+/** "7 months", "3 years": whole months under two years, then years. */
+export function timeLeft(months: number): string {
+  const m = Math.floor(months + 1e-9), n = m < 24 ? m : Math.round(months / 12);
+  return m < 1 ? 'less than a month' : m === 12 ? '1 year' : `${n} ${m < 24 ? 'month' : 'year'}${n === 1 ? '' : 's'}`;
+}
+
+/** The answer in one sentence. `fell` when the figures have just had a big fall. */
+export function headline(c: Course, t: Track, money: Money, fell = false): string {
   const gap = money(Math.abs(c.gap));
   if (c.state === 'past') return c.value >= t.cost ? `You got there: ${money(c.value)} for a goal of ${money(t.cost)}.` : `The date has passed with ${money(c.value)} of the ${money(t.cost)}.`;
-  if (c.state === 'early') return 'Too early to tell.';
-  if (c.state === 'behind') return `Behind the plan by about ${gap}.`;
+  if (c.state === 'early') return t.began < t.from ? 'Your changed plan has just begun.' : 'Too early to tell.';
+  if (c.state === 'behind' && c.monthsLeft <= LAST_MONTHS && c.finish < t.cost) return `About ${money(t.cost - c.finish)} short of the goal, with ${timeLeft(c.monthsLeft)} left.`;
+  if (c.state === 'behind') return `Behind the plan by about ${gap}${fell ? ', after a fall' : ''}.`;
   if (c.state === 'ahead') return `Ahead of the plan by about ${gap}.`;
   return Math.abs(c.gap) < c.normal * 0.005 ? 'On course, right on the plan’s path.' : `On course, about ${gap} ${c.gap < 0 ? 'under' : 'over'} the plan’s path.`;
 }
@@ -298,6 +400,13 @@ export function sureness(c: Course): string {
   if (c.years < 1) return 'Not very sure yet: in the first year, ordinary ups and downs in shares can be bigger than this gap.';
   if (c.years < 3) return 'A fair sign, not a certain one: one good or bad year in shares can still turn it around.';
   return 'A good sign of where you stand, though the years left can still go either way.';
+}
+
+/** A range at the date, against the cost, in one sentence. */
+export function verdict(to: { low: number; normal: number }, cost: number, lowerBy: string, money: Money): string {
+  if (to.low >= cost * 0.995) return `Enough, even if returns are ${lowerBy} a year lower than planned.`;
+  if (to.normal >= cost * 0.995) return `Enough if returns are as planned. If they are ${lowerBy} a year lower, about ${money(cost - to.low)} short.`;
+  return `Between ${money(cost - to.normal)} and ${money(cost - to.low)} short.`;
 }
 
 /** Why it differs from the plan: what was put in and what the market did, kept apart. */

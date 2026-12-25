@@ -22,6 +22,8 @@ export const PAGE_TITLES: Record<Page, string> = {
   tip: 'Check a Tip',
   crash: 'Live Through a Crash',
   order: 'Your First Real Order',
+  how: 'How It Works',
+  about: 'About',
 };
 
 export type NavSection = 'Core' | 'Plan' | 'Intelligence' | 'Learning';

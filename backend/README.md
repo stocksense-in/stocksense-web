@@ -386,6 +386,9 @@ only if every filing figure is under 200 days old); the default stays Yahoo. Fin
 - `python -m stocksense mf-export` writes `data/mf.json` (`stocksense/mf.py`): direct-plan growth funds only;
   ETFs left out. Returns are point to point on the same dates as factsheets; a face-value change (NAV stepping
   by a power of ten) is undone.
+- What a fund is compared with (`stocksense/mf_peers.py`): `averages` holds the average fund of each kind, and of the funds that
+  track one index, as a weekly index from mid-2018. AMFI leaves the plan blank for closed and merged funds, so their direct growth
+  plans are found by their NAVs and counted until they closed. `similar_drawdown` compares worst falls over the same weeks.
 - Each fund carries its regular plan (`stocksense/mf_regular.py`): code, latest NAV, and how much less it earned a year over
   1, 3 and 5 years, from both NAVs on the same dates. One that can't be matched for certain is left out; the log counts why.
 - `expense_ratio` (% a year, direct plan) and `expense_ratio_date` are null for every fund until a source is cleared

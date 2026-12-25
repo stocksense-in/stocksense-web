@@ -7,7 +7,7 @@
 // Mutual funds sit beside the shares in `funds` and `fundTrades`, both missing until the first fund is
 // bought: portfolios saved before they existed load unchanged. `positions` and `trades` hold shares only,
 // so a page that knows nothing of funds lists what it always did, while cash and valuation() count both.
-import type { BuyNote, SaleWhy } from './notes';
+import type { BuyNote, SaleWhy, Stood } from './notes';
 
 export interface Position {
   symbol: string;
@@ -36,6 +36,7 @@ export interface Trade {
   priceDay?: string;    // the day (IST) whose price this was: an order at night, or before the open, fills at an earlier day's
   note?: BuyNote;       // SELL only: the note the shares had, kept because the position may be gone
   why?: SaleWhy;        // SELL only: what led to it, when the person said
+  stood?: Stood;        // SELL only: how each reason stood that day, so that it can be looked back on
 }
 
 /** What each share held became or received on an ex-date, from the API. */
@@ -614,6 +615,50 @@ export function compareSameDay(p: Portfolio, nifty: Close[], byDay: DayValue[]):
   return at ? { day: new Date(day * 86_400_000).toISOString().slice(0, 10), mine: (at.value / p.startCash - 1) * 100, nifty: market } : null;
 }
 
+/** One company's shares from the first buy to a sale, or to today, beside NIFTY 50 over the same days. */
+export interface Spell {
+  openedAt: string;     // ISO timestamp of the first buy
+  from: string;         // the day whose price that buy used, which is earlier for an order on a holiday
+  to: string;           // ISO day of the last price used
+  buys: number;
+  cost: number;         // ₹ paid for the shares still held at the end, before charges
+  gainPct: number;      // the price at the end against the average paid
+  /** What the same rupees, put in on the same days, did in NIFTY 50. null: it didn't load. 'soon': no later close yet. */
+  marketPct: number | null | 'soon';
+}
+
+/** `end` is a sale from the log, or today's price and its day. Prices only: dividends are left out on both sides. Null
+ *  when the log no longer reaches back to the first buy. */
+export function spellOf(p: Portfolio, symbol: string, end: { sale: number } | { price: number; day: string }, nifty: Close[] | null): Spell | null {
+  const events = [
+    // An ex-date changes the shares held before it, so it comes ahead of that day's orders.
+    ...(p.applied ?? []).filter(a => a.symbol === symbol).map(a => ({ day: a.exDate, id: 0, added: a.added, trade: null })),
+    ...p.trades.filter(t => t.symbol === symbol).map(t => ({ day: tradeDay(t), id: t.id, added: 0, trade: t })),
+  ].sort((a, b) => a.day.localeCompare(b.day) || a.id - b.id);
+  const level = (day: string) => { let c: number | null = null; for (const x of nifty ?? []) { if (istDay(x.t) * 86_400_000 > Date.parse(`${day}T00:00:00Z`)) break; if (x.close > 0) c = x.close; } return c; };
+  const until = (openedAt: string, from: string, to: string, buys: number, qty: number, cost: number, units: number | null, price: number): Spell => {
+    const last = level(to), later = (nifty ?? []).some(x => { const d = new Date(istDay(x.t) * 86_400_000).toISOString().slice(0, 10); return d > from && d <= to; });
+    return { openedAt, from, to, buys, cost: r2(cost), gainPct: (price * qty / cost - 1) * 100, marketPct: !nifty || units === null || last === null ? null : !later ? 'soon' : (units * last / cost - 1) * 100 };
+  };
+  let openedAt = '', from = '', buys = 0, qty = 0, cost = 0, units: number | null = 0;
+  for (const { day, added, trade: t } of events) {
+    if (!t) { if (qty > 0) qty += added; continue; }
+    if (t.side === 'BUY') {
+      if (qty <= 0) { openedAt = t.at; from = day; buys = 0; cost = 0; units = 0; }
+      const at = level(day), value = t.qty * t.price;
+      buys++; qty += t.qty; cost += value;
+      units = at === null || units === null ? null : units + value / at;
+      continue;
+    }
+    if (t.qty > qty) return null;
+    if ('sale' in end && end.sale === t.id) return until(openedAt, from, day, buys, qty, cost, units, t.price);
+    const kept = (qty - t.qty) / qty;
+    qty -= t.qty; cost *= kept; units = units === null ? null : units * kept;
+  }
+  if ('sale' in end || qty !== p.positions.find(x => x.symbol === symbol)?.qty) return null;
+  return until(openedAt, from, end.day < from ? from : end.day, buys, qty, cost, units, end.price);
+}
+
 const CSV_HEAD = ['Date (IST)', 'Side', 'Symbol', 'Qty', 'Price (INR)', 'Charges (INR)', 'Profit after charges (INR)', 'Reason'];
 
 function csvCell(v: string | number | null): string {
@@ -671,6 +716,16 @@ export function missions(p: Portfolio, prices: Record<string, number | null | un
     { id: 'close', title: 'Close a trade', desc: 'Sell a position and see what it made after charges.',
       done: sold.length > 0, progress: sold.length ? `${sold.length} sold` : 'Nothing sold yet' },
   ];
+}
+
+/** The habits of the new look: missions() without the one for selling, which asks for a trade, and with one for knowing
+ *  why. The ones that take no further buying come first. `noted` says whether a holding's reasons, and what would
+ *  change them, are written down. */
+export function habits(p: Portfolio, prices: Record<string, number | null | undefined>, now: Date, noted: (x: Position) => boolean): Mission[] {
+  const by = Object.fromEntries(missions(p, prices, now).map(m => [m.id, m]));
+  const n = p.positions.filter(noted).length, of = p.positions.length;
+  const reasons: Mission = { id: 'reasons', title: 'Know your reasons', desc: 'Write down why you own each company, and what would make you sell.', done: of > 0 && n === of, progress: `${n}/${of} written` };
+  return [by['first-trade'], by.stops, reasons, by.patience, by.diversify, by.sizing];
 }
 
 const isFund = (f: FundPosition | null): boolean => !!f && Number.isInteger(f.code) && typeof f.name === 'string'

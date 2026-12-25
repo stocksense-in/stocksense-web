@@ -164,6 +164,14 @@ THEMES: list[Theme] = [
         skip=_p(r"packaged drinking water|solar water|water (?:heater|purifier|sports)|water supply (?:to|for) (?:its|our)"), product=_p(r"\bwater (?:supply|treatment|project|infra)|waste ?-?water|sewage|desalination|effluent"),
         veto=_p(r"\brailway|\btrack\b|ballast|internal water|building portion|highway|\broad\b|solar|packaged"),
         barred=("Information Technology", "Real Estate", "Chemicals", "Textile", "Paper", "Drug"), makers_only=True, call=r"water|wastewater|desalination"),
+    Theme("roads", _p(
+        r"\bNHAI\b|\bNHIDCL\b|\bMoRTH\b|\b(?:national|state) highways?\b|\bhighways?\b|\bexpressways?\b|\b(?:two|four|six|eight|2|4|6|8)[- ]?lan(?:e|ing)\b|"
+        r"\broad (?:projects?|works?|construction|widening|upgradation|resurfacing)|\btoll (?:operations?|collection|plazas?)|\bfee plazas?"),
+        core=("Engineering & Construction", "Infrastructure Operations"), firms=True, makers_only=True,
+        skip=_p(r"off-?\s?highway|highway (?:aerocity|residential)|(?:near|along|off) (?:the )?[\w ]{0,30}(?:highway|expressway)"),
+        veto=_p(r"\bsolar\b|street ?-?lights?|\bash\b|\bEVs?\b|charg(?:er|ing)|software|meter(?:s|ing)|smart met|residential|\boffice supply|parking|\baxles?|\btyres?|advertis|way-?side|accounting|\bmetro\b|\bcables?\b|bio-?bitumen"),
+        product=_p(r"^(?!.*(?:freight|transport|off-?\s?highway)).*(?:\broads?\b|highway|motorway|expressway|\btoll)"),
+        barred=("Information Technology", "Real Estate", "Software - Application", "Utilities", "Staffing", "Auto Parts", "Thermal Coal"), call=r"(?<!off-)(?<!off )(?:roads?|highways?)"),
     Theme("contract-pharma", _p(r"\bCR?DMOs?\b|contract (?:development|research|manufactur\w+)(?: and| &|,| organi[sz]ation| services| of| agreement| contract| facility)|custom synthesis"),
           core=("Drug", "Biotechnology", "Specialty Chemicals", "Chemicals", "Diagnostics & Research", "Agricultural Inputs"),
           product=_p(r"\bCR?DMO\b|contract (?:development|research|manufactur)|custom synthesis"),
@@ -389,6 +397,62 @@ def from_call(symbol: str, industry: str, pages: list[str], day: date, link: str
 # ── figures at request time ──────────────────────────────────────────────────
 
 MIN_PE = 5  # fewer companies with a P/E than this have no typical one
+
+_RUPEES = r"(?:₹|\bRs\.?|\bINR|\bRupees)\s*"
+_SUM = re.compile(rf"{_RUPEES}(\d[\d,]*(?:\.\d+)?)[\s-]*(?:/-\s*)?(crores?\b|crs?\b|lakhs?\b|lacs?\b|million\b|mn\b|billion\b|bn\b)?", _I)
+_IN_CRORE = {"c": 1.0, "l": 0.01, "m": 0.1, "b": 100.0}
+# The amount is, or may be, more than this order: a total over several, a partner's part, a bid not yet won, an order book or a hope.
+_NOT_ONE_ORDER = re.compile(r"order ?book|\btarget|\bmarket\b|aggregat|\bvarious\b|\bacross\b.{0,60}\bsegments|\bJV\b|joint venture|consortium|\bbidder\b|\bL-?1\b|\bLOIs?\b|letters? of intent|empanel|option\b", _I)
+_AN_ORDER = re.compile(r"\borders?\b|\bcontracts?\b|\bawards?\b|letters? of acceptance", _I)  # a "₹8,500 crore project" is what it costs to build
+MIN_ORDER_CR = 0.05
+ORDER_DAYS = 2 * 365  # older ones say little about today's sales
+
+
+def order_value(e: dict) -> float | None:
+    """What the order in a quoted filing is worth, ₹ crore: only when the quote holds one amount in rupees and it is this
+    order's. Anything unclear is left out, because a reader would take the figure for the order's."""
+    if e.get("kind") != "order" or not _AN_ORDER.search(e["quote"]) or _NOT_ONE_ORDER.search(e["quote"]):
+        return None
+    found = set()
+    for number, unit in _SUM.findall(e["quote"]):
+        value = float(number.replace(",", ""))
+        found.add(round(value * _IN_CRORE[unit[0].lower()] if unit else value / 1e7, 4))
+    if len(found) != 1 or (value := found.pop()) < MIN_ORDER_CR:
+        return None
+    return round(value, 2)
+
+
+def year_sales(entry: dict | None, today: date) -> float | None:
+    """Sales of the last four quarters in a row, ₹ crore, from the company's results; None when one is missing or they are old."""
+    quarters = (entry or {}).get("quarters", [])[-4:]
+    if len(quarters) < 4 or any(not q.get("revenue") or q["revenue"] <= 0 for q in quarters):
+        return None
+    first, last = (date.fromisoformat(quarters[i]["period_end"]) for i in (0, -1))
+    if not 260 <= (last - first).days <= 285 or (today - last).days > 240:
+        return None
+    return round(sum(q["revenue"] for q in quarters), 1)
+
+
+def sized_order(evidence: list[dict], sales: float | None, today: date) -> dict | None:
+    """The largest order among the quoted filings beside a year of the company's sales, so that a small order
+    in a big company can't pass for its business."""
+    known = [(value, e["date"]) for e in evidence if (today - date.fromisoformat(e["date"])).days <= ORDER_DAYS and (value := order_value(e))]
+    if not known or not sales:
+        return None
+    value, day = max(known)
+    return {"value_cr": value, "date": day, "sales_cr": sales, "of_sales": round(100 * value / sales, 1)}
+
+
+def quiet_and_busy(trading: dict | None) -> dict | None:
+    """What three years did to the least and the most traded shares since 2011, from the study in trading.json. Past market
+    values aren't in the lake, so how much a share was traded stands in for its size."""
+    study = (trading or {}).get("study") or {}
+    groups = study.get("groups") or []
+    if len(groups) < 2 or "3y" not in groups[0]["periods"] or "3y" not in groups[-1]["periods"]:
+        return None
+    def of(g: dict) -> dict:
+        return {"from": g["from"], "to": g["to"], **{k: g["periods"]["3y"][k] for k in ("cases", "lower", "halved", "stopped")}}
+    return {"since": study["since"], "years": 3, "quiet": of(groups[-1]), "busy": of(groups[0])}
 
 
 def typical_pe(values: Iterable[float | None]) -> dict:

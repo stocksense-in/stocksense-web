@@ -34,11 +34,9 @@ StockSense calls itself educational and shows today's or yesterday's prices on n
    - `/checkup`: remarks about the shares and funds a person owns.
 4. AMFI's terms for mutual fund data: `docs/amfi-permission-request.md` is drafted, not sent. The data is already in this public repository.
 5. The words of: terms of use, privacy policy, disclaimer, who runs the site and how to reach them, and how to complain.
-   **None of these pages exist.** The classic sign-in page names "Privacy" and "Terms" without linking to anything.
-   Facts for the privacy policy: no accounts, cookies or analytics; what people save stays in their browser; the API's log holds
-   addresses and the pages asked for; an uploaded prospectus is read and thrown away; the classic look fetches typefaces from
-   Google; the hosts chosen below see each visitor's address. Also ask what the Digital Personal Data Protection Act needs
-   of a site like this, and whether visitors under 18 change that.
+   **Drafts exist and no lawyer has read them.** Give the lawyer [`docs/legal-review.md`](legal-review.md): every statement with the files
+   it rests on, what the owner has to fill in, and the questions only a lawyer can answer. Visitors can't see the drafts (step 8).
+   The classic sign-in page still names "Privacy" and "Terms" without linking to anything.
 6. May the site use companies' names, NSE's index names and headlines with links the way it does?
 
 If the 30-day rule applies, the site needs work before launch, and that is a product decision: either everything drawn from
@@ -136,7 +134,14 @@ Free. This is what makes a busy day cheap: the API already tells it how long eac
       Leave out `NEXT_PUBLIC_ACCOUNTS`. Nothing whose name starts with `NEXT_PUBLIC_` is secret: it ends up in every visitor's browser.
 - [ ] Check: every page opens with the college PC switched off; `/no-such-page` shows our own page; `/sitemap.xml` has the real domain;
       a link sent on WhatsApp shows the StockSense picture.
-- [ ] Add the pages the lawyer wrote (step 1) and link them in the footer, before telling anyone the address.
+- [ ] Before telling anyone the address, publish the terms, privacy policy and disclaimer. Put the lawyer's words and the owner's answers in
+      `frontend/lib/legal.ts` (each gap is `{owner: …}` or `{lawyer: …}`), run `npm run legal-review` in `frontend`, then set
+      `NEXT_PUBLIC_LEGAL=approved` for production and build again. The build stops while a gap is left. Without the setting the three
+      addresses say "not found". To read the drafts: `npm run dev`, then `/terms`, `/privacy`, `/disclaimer`.
+      Check: all three open, are linked in the footer and are in `/sitemap.xml`.
+- [ ] Fill in the two marked gaps on `/about`: how StockSense makes money, and who runs it (`MONEY` and `WHO` in
+      `frontend/components/next/pages/AboutPage.tsx`). The page is public, and visitors see the marks until then.
+- [ ] Once the hosts are chosen, read the privacy draft again: which logs they keep and for how long, and which cookies they set.
 
 ## 9. Know when it breaks
 

@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 import { apiOrigin, securityHeaders } from "./lib/headers";
+import { notReady } from "./lib/legal";
+import { legalApproved } from "./lib/seo";
 
 const production = process.env.NODE_ENV === "production";
 
@@ -10,6 +12,10 @@ if (process.env.VERCEL_ENV === "production") {
     if (!process.env[name]?.startsWith("https://")) throw new Error(`Set ${name} to an https:// address (docs/launch-checklist.md)`);
   }
 }
+
+// The terms, privacy policy and disclaimer can't go out as approved with holes in them.
+const missing = legalApproved() ? notReady() : null;
+if (missing) throw new Error(missing);
 
 const nextConfig: NextConfig = {
   // The repo root AGENTS.md already carries the Next.js notes; don't generate copies in frontend/.

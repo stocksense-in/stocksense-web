@@ -15,7 +15,8 @@ export interface Medians {
   max_drawdown: number | null;
 }
 
-export interface FundCategory { group: string; category: string; funds: number; median: Medians }
+/** `fall_through_2020`: the middle worst fall of the funds already open before that crash. The plain median also has younger, untried ones. */
+export interface FundCategory { group: string; category: string; funds: number; median: Medians; fall_through_2020?: number | null }
 export interface FundCategories { as_of: string | null; notes: Record<string, string>; categories: FundCategory[] }
 
 export interface FundSummary extends Fund {
@@ -27,13 +28,19 @@ export interface FundSummary extends Fund {
   history_from: string;
   drawdown_peak: string | null;
   drawdown_trough: string | null;
+  similar_drawdown?: number | null;    // the middle worst fall of similar funds over the same weeks
 }
 
 export interface FundList { as_of: string | null; total: number; funds: FundSummary[] }
 
 export interface NavPoint { date: string; nav: number }
 
+/** Money spread evenly over every fund of a kind, closed and merged ones included, in the same weeks as the fund's NAVs. */
+export interface AverageFund { by: 'category' | 'tracks'; name: string; funds: number; closed: number; values: (number | null)[] }
+
 export interface FundDetail extends FundSummary {
+  average?: AverageFund | null;        // the average fund of its kind; missing in files written before it existed
+  nifty?: AverageFund | null;          // for share funds: the average index fund that copies the NIFTY 50
   category_median: Medians | null;
   category_funds: number;
   weekly: NavPoint[];
@@ -373,8 +380,17 @@ export function yearEnds(points: NavPoint[]): { year: string; date: string; nav:
 // ── the new look's two levels: choose a kind, then compare the funds in it ───
 
 /** A view of the new page: the classic one, plus a kind of fund being browsed, the index its funds
- *  track, the fund to pin on top of the list (`with`), and `all` when a link asks for every fund. */
-export interface OpenView extends View { kind?: Kind; tracks?: string; with?: number; all?: true }
+ *  track, the fund to pin on top of the list (`with`), `all` when a link asks for every fund, and `compare` for funds side by side. */
+export interface OpenView extends View { kind?: Kind; tracks?: string; with?: number; all?: true; compare?: number[] }
+
+/** Funds that fit side by side. */
+export const MAX_SIDES = 3;
+/** The funds a link puts side by side: up to three different AMFI codes, junk left out. */
+export function parseSides(text: string | null): number[] {
+  const codes = (text ?? '').split(',').map(c => c.trim()).filter(c => CODE.test(c) && Number(c) > 0).map(Number);
+  return [...new Set(codes)].slice(0, MAX_SIDES);
+}
+export const sidesHref = (codes: number[]) => `/funds?${openQuery({ ...EMPTY_VIEW, compare: codes })}`;
 
 /** Index trackers hold the same things as each other, so how often one beat the rest says little. */
 export const isTracker = (f: { category: string; tracks?: string | null }) => !!f.tracks || /^Index Fund\b/.test(f.category);
@@ -391,6 +407,7 @@ export function openView(q: string | URLSearchParams): OpenView {
   const tracks = p.get('tracks')?.trim() ?? '';
   const pin = p.get('with')?.trim() ?? '';
   const kind = KINDS.find(k => k === p.get('kind'));
+  if (p.has('compare')) return { ...EMPTY_VIEW, compare: parseSides(p.get('compare')) };
   const out: OpenView = { ...v, ...(v.category && CATEGORY.test(tracks) ? { tracks } : {}) };
   if (!named) out.sort = openingSort(out);
   if (v.category && CODE.test(pin) && Number(pin) > 0) out.with = Number(pin);
@@ -403,6 +420,7 @@ export function openView(q: string | URLSearchParams): OpenView {
 
 /** The address query for a view of the new page. Names the sort whenever it isn't the one the list opens on. */
 export function openQuery(v: OpenView): string {
+  if (v.compare) return `compare=${v.compare.join(',')}`;
   const p = new URLSearchParams(toQuery(v));
   p.delete('sort');
   p.delete('code');
@@ -468,6 +486,22 @@ const CATEGORY_NOTES: Record<string, string> = {
 export function categoryNote(category: string): string | null {
   if (/^Life Cycle\b/.test(category)) return 'Starts with more shares and moves to bonds as its end date gets closer.';
   return CATEGORY_NOTES[category] ?? null;
+}
+
+/** How long money in a kind of fund is usually left: the length its past is first shown over. */
+export const usualYears = (kind: Kind): number => ({ equity: 5, hybrid: 3, debt: 1, other: 3 })[kind];
+
+/** The similar funds in a sentence: "Flexi Cap funds", "NIFTY 50 index funds", "gold funds". */
+export function similarName(a: { by: AverageFund['by']; name: string }): string {
+  if (a.by === 'category') return /funds?$/i.test(a.name) ? a.name : `${a.name} funds`;
+  return a.name === 'Gold' || a.name === 'Silver' ? `${a.name.toLowerCase()} funds` : `${a.name} index funds`;
+}
+
+/** Months or years money can't be taken out, by what the category itself requires. Null when units can be sold any day. */
+export function lockIn(category: string): string | null {
+  if (/^ELSS/.test(category)) return 'Each payment is locked in for three years, so a SIP’s last payment comes free three years after you make it.';
+  if (/^(Children|Retirement)/.test(category)) return 'Usually locked in for five years, or until the child turns 18 or you turn 60. The scheme document says which.';
+  return null;
 }
 
 const mid = (values: (number | null | undefined)[]): number | null => {

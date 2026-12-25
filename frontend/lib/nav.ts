@@ -7,6 +7,7 @@ export const PATHS: Record<Page, string> = {
   dashboard: '/dashboard', analysis: '/analysis', ipo: '/ipo', paper: '/paper-trading', rhp: '/rhp-analyser',
   geo: '/geopolitics-engine', screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals',
   funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', order: '/first-order', changes: '/what-changed', themes: '/themes', tip: '/tip-check',
+  how: '/how-it-works', about: '/about',
 };
 
 /** The address of a page; `query` is a ready query string such as "?s=INFY". */
@@ -15,9 +16,9 @@ export const pageHref = (page: Page, query = ''): string => PATHS[page] + query;
 /** One line on what each page is for: under its title and in search. */
 export const NAV_BLURBS: Record<Page, string> = {
   dashboard: 'The market today, your watchlist and your next step',
-  analysis: 'Any NSE company, scored and explained from its filings',
+  analysis: 'A company’s figures, filings and score, explained',
   ipo: 'New issues, with each prospectus read for red flags',
-  screener: 'Filter every listed stock by the numbers that matter',
+  screener: 'Filter NSE’s main-board companies by their numbers',
   goals: 'What a goal will cost and the monthly SIP to reach it',
   invest: 'How to split a sum you have, step by step',
   funds: 'Every direct-plan fund against its category',
@@ -27,7 +28,7 @@ export const NAV_BLURBS: Record<Page, string> = {
   compare: 'Two or three companies side by side, figure by figure',
   geo: 'World events and what sectors did after similar ones',
   rhp: 'Upload an IPO prospectus and see what to question',
-  course: 'Nine lessons to your first trade, seven for after it',
+  course: 'Nine lessons to your first trade, eight for after it',
   learn: 'P/E, ROE, debt and more, with healthy ranges',
   crash: 'A real market fall, one decision at a time',
   order: 'A broker’s order screen, rehearsed before it’s real',
@@ -35,6 +36,8 @@ export const NAV_BLURBS: Record<Page, string> = {
   themes: 'Defence, water, railways: who really works in them',
   tip: 'Someone told you to buy a share? Look at this first',
   paper: 'Practise with a virtual ₹1,00,000 at real prices',
+  how: 'Where each figure comes from, and what we couldn’t show',
+  about: 'What StockSense is for, and what it won’t do',
 };
 
 /** A place in the navigation: one address, or two that a switch under the tabs moves between. */
@@ -57,6 +60,9 @@ export const DESTINATIONS: Destination[] = [
   ] },
   { id: 'portfolio', label: 'Portfolio', question: 'How am I doing?', opens: 'paper', tabs: [one('Practice', 'paper'), one('What I own', 'checkup'), one('Changes', 'changes')] },
 ];
+
+/** Pages about the site itself. They answer no beginner's question, so they are in the footer and search, not the tabs. */
+export const SITE_PAGES: { page: Page; label: string }[] = [{ page: 'how', label: 'How it works' }, { page: 'about', label: 'About' }];
 
 const holds = (t: NavTab, page: Page): boolean => t.pages.some(p => p.page === page) || (t.also ?? []).includes(page);
 

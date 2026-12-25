@@ -6,6 +6,11 @@ export const LESSON_NAMES = {
   'ipos': { title: 'IPOs: how they work, and why waiting is fine', minutes: 5 },
   'small-companies': { title: 'Smaller companies: the pull and the risk', minutes: 5 },
   'regular-direct': { title: 'Regular or direct: which plan do you hold?', minutes: 4 },
+  'reading': { title: 'Reading a company before you buy', minutes: 5 },
+  'sizing': { title: 'How much to put in one stock', minutes: 4 },
+  'mistakes': { title: 'Common mistakes to avoid', minutes: 4 },
+  'selling': { title: 'When to sell, and when not to', minutes: 5 },
+  'tips': { title: 'Is it research, or a tip?', minutes: 5 },
 } as const;
 
 export type LinkedLesson = keyof typeof LESSON_NAMES;
