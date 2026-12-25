@@ -70,6 +70,7 @@ NOT_PRICED = {
     "insolvency.json": "filings",
     "ipo_prospectus.json": "what prospectuses say",
     "mf.json": "mutual fund NAVs, which the funds publish: left alone, and a question for the lawyer",
+    "old_symbols.json": "symbols, names and filings",
     "promoters.json": "shareholding filings",
     "share_actions.json": "corporate actions",
     "share_names.json": "symbols and names",
