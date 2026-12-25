@@ -622,3 +622,24 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** prices only, without dividends, costs or tax. IPOs only on BSE are missing, and 32 on NSE's list are left out as not new or traded elsewhere first. We hold no record of how many applicants got shares, so nobody's true average can be
   worked out. The chance beside the bids is the least it can be, not a forecast. NSE's splits feed misses SME companies, so the step finds those splits itself from the prices.
 - **Undo:** remove `PastIpos`, `SureGain` and `Apply` from the IPO page and the `ipo_record` step from `jobs/engine_daily.py`.
+
+### 57. The bad case comes from past stretches as long as the money is in, and a retirement goal says what it could pay
+- **The problem:** every lower figure was the planning rate less 2 points a year, so 9% for shares over any time. Since October 2007, with dividends where known, 1 in 10 three-year SIPs in the NIFTY 50 returned under 3.7%, and
+  the worst lost 15.3% a year. A year into a long goal the past stood under the plan's range 41% of the time, so an ordinary market could read as "Behind the plan".
+- **Chosen:** a small table of points under the planning rate, by years in shares and the part in shares, from past SIPs in the planner's own mixes: what 1 in 10 did worse than. For shares alone it is 22 points for one year, 8.5 for three, 5.5
+  for five and 3 from nine on. A plan that holds shares for two years and bonds for three is a two-year risk. One figure is used on goals, An amount, the yearly look, following, the front page and the classic look.
+- **Fixed first, with one exception:** the rule was committed before any goal was looked at. Afterwards one point was added, that a longer stretch never loses less in all than a shorter one, because a plan that went as planned saw its bad case sink. It only makes the bad case worse.
+- **Never milder than before,** and level past nine years, the longest time our 19 years hold twice. The page says how many separate stretches there are, and calls it a careful guess past nine years.
+- **What moved:** little on the date, because plans leave shares before it (a seven-year balanced goal: ₹26,400 to ₹26,700 a month). Much on the way: a year in, the range is 8% wide, not 1%.
+- **On course** is still inside the range, but payments that leave it over 5% under the path are behind however wide it is. A wider range would have hidden them.
+- **Saved goals** load unchanged. A note, shown once, says what changed and gives the old and new figure of each goal it touches.
+- **The planning rates stay:** the middle SIP made 13% in shares and 7.1% in bonds, and gold between 8.7% and 10.8%. Nothing is clearly against 11, 7 and 8.
+- **Retirement:** each month's money is treated as a goal of its own, as far away as that month, with the rules we already have. ₹1.5 crore in today's money pays about ₹56,100 a month for 25 years, or ₹44,300 in a bad stretch, all in bonds; part in shares,
+  ₹68,300 or ₹55,000. By the same rules about 55% could still be in shares on the date.
+- **The plan still leaves shares before that date.** The page says so, and where someone could stop instead. Changing it would lower the monthly amount of every saved retirement goal and make the sum on the date less sure, on 15 years of evidence that hold barely one separate stretch.
+- **Other options:** each plan replayed through every past month in the browser, which jumps about from one year to the next and has nothing for 20 years; made-up histories from shuffled months, which can't be called what happened; the worst case instead of 1 in 10, which is one date; a rule
+  such as "4% a year", which comes from another country.
+- **Limits:** one index stands for all share funds, and mid and small caps fall further. Before July 2018 the repo rate stands in for bond funds. In the first months the past went under the figure about 1 time in 5. Fund costs, tax and a pension aren't counted. The page of
+  past SIPs starts in 2012 without dividends, so its figures differ.
+- **Evidence:** `ml/reports/bad-case-2026-12.md`, from `python -m stocksense bad-case`.
+- **Undo:** `BAD_POINTS` in `frontend/lib/goals.ts` (all 2s is the old rule), `goals/Spending.tsx` and `goals/BadChanged.tsx`. `toldBad` in saved goals does no harm.
