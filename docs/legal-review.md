@@ -148,6 +148,7 @@ What StockSense keeps, what it sends, and to whom.
 |---|---|
 | These are saved on your device, in the browser you used. There is no copy on our server, so we can’t see them, move them to another device or bring them back. | `frontend/lib/holdingsStore.ts`<br>`backend/stocksense/api/app.py` |
 | They stay until you delete them on their page or clear this site’s data in your browser. | `frontend/lib/browserStorage.ts`<br>`frontend/lib/holdingsStore.ts` |
+| The browser also keeps a copy of some of the site itself, so that the lessons, the crash exercise and the order rehearsal open without a connection: their pages and scripts, and the past market falls the exercise plays. It holds no prices of today and nothing about you. The browser fetches it from our site and server in the background, and a new version of the site replaces it. | `frontend/offline/worker.js`<br>`frontend/lib/offline.ts` |
 | Anyone who uses the same browser can see them. On a shared computer, clear the site’s data when you finish. Some browsers clear saved data by themselves after a time, and a private window forgets it when it closes. | A term we suggest, not a fact about the site |
 
 | Saved in the browser | Name | File |
@@ -169,6 +170,7 @@ What StockSense keeps, what it sends, and to whom.
 | The SIP rehearsal, and the ticks on the list for real money | `stocksense.firstSip` | `frontend/lib/firstSipStore.ts` |
 | The chosen look: new or classic | `stocksense.ui` | `frontend/lib/uiVersion.ts` |
 | Light, dark or the device’s own setting | `stocksense.theme` | `frontend/lib/uiVersion.ts` |
+| That you said no to putting StockSense on the home screen, so that it isn’t offered again | `stocksense.install` | `frontend/lib/install.ts` |
 | Written and removed at once, to see whether the browser allows saving | `stocksense.check` | `frontend/lib/browserStorage.ts` |
 
 ### What is sent to our server

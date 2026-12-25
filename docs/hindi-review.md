@@ -388,3 +388,10 @@ What stands in braces is filled in by the page. A line that begins with a comma 
 | Next: {title} | अगला पाठ: {title} |
 | See what to do next | देखें कि आगे क्या करना है |
 | Check my answers | मेरे जवाब जाँचें |
+| These lessons are kept on this device, so they also open without a connection. | ये पाठ इस डिवाइस पर रखे हुए हैं, इसलिए बिना इंटरनेट के भी खुलते हैं। |
+| Keep the lessons on your home screen? | इन पाठों को अपने फ़ोन की home screen पर रखें? |
+| StockSense then opens like an app. The lessons, the crash and the order rehearsal work without a connection. | फिर StockSense किसी ऐप की तरह खुलेगा। पाठ, गिरावट वाला अभ्यास और order का अभ्यास बिना इंटरनेट के भी चलेंगे। |
+| Tap the Share button (in newer versions it’s behind the three dots), then “Add to Home Screen”. Open it once while you’re online, and the lessons then work without a connection. It keeps its own progress: what you’ve done here stays in this browser. | Share बटन दबाएँ (iPhone के नए version में वह तीन बिंदुओं के पीछे है), फिर “Add to Home Screen” चुनें। इंटरनेट रहते उसे एक बार खोल लें, फिर पाठ बिना इंटरनेट के भी चलेंगे। उसमें पढ़ाई का हिसाब अलग रहता है: यहाँ आपने जो किया है, वह इसी ब्राउज़र में रहेगा। |
+| Add it | जोड़ें |
+| No, thanks | नहीं, रहने दें |
+| Don’t show this again | इसे दोबारा न दिखाएँ |

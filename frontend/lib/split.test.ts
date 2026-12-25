@@ -1,0 +1,150 @@
+// The one split (decision 68), over a grid of amounts, years and risk choices: node --test lib/split.test.ts
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+import { fundSplit } from './checkup.ts';
+import { FUND_QUERIES } from './funds.ts';
+import { addGoal, categories, emptyState, inCompanies, mix, parse, PLANNER, SPLIT_RULES, startYears, updateGoal, type Risk } from './goals.ts';
+import { glide, start } from './goalTrack.ts';
+import {
+  BOTH_KIND, BOTH_SHARES, effectiveMix, EMERGENCY_KIND, EXTRA_FUND, goalMoney, MIN_SLICE, sharesFrom, splitBefore, splitMoney, STOCKS, worthChanging, type Mode, type Money, type Slice,
+} from './invest.ts';
+
+const MODES: Mode[] = ['once', 'monthly'], RISKS: Risk[] = ['conservative', 'moderate', 'aggressive'];
+const YEARS = Array.from({ length: 30 }, (_, i) => i + 1);
+const AMOUNTS = [500, 700, 999, 1_000, 1_234, 1_500, 1_999, 2_000, 2_223, 2_900, 3_333, 3_334, 3_400, 5_000, 5_050, 6_700, 7_500, 9_999, 10_000, 14_290, 20_000, 25_000, 35_800, 50_000, 99_999,
+  117_700, 142_858, 200_000, 333_333, 500_000, 1_000_000, 2_500_000, 5_000_000];
+const split = (m: Money) => splitMoney(m, SPLIT_RULES);
+const total = (xs: Slice[]) => xs.reduce((a, s) => a + s.amount, 0);
+const shares = (xs: Slice[]) => xs.reduce((a, s) => a + s.amount * ({ equity: 1, stocks: 1, both: BOTH_SHARES } as Record<string, number>)[s.asset] || a, 0);
+const inShares = (m: Money) => Math.round(effectiveMix(split(m).slices).equity * m.amount);
+const each = (run: (m: Money, says: string) => void, amounts = AMOUNTS) => {
+  for (const mode of MODES) for (const amount of amounts) for (const years of YEARS) for (const risk of RISKS) run({ amount, mode, years, risk }, `₹${amount} ${mode}, ${years} years, ${risk}`);
+};
+
+test('₹5,000 for 7 years is the same on both pages', () => {
+  const invest = split({ amount: 5_000, mode: 'once', years: 7, risk: 'moderate', emergencyGap: 0 });
+  assert.deepEqual(invest.slices.map(s => [s.kind, s.amount]), [['Index Fund (NIFTY 50)', 2_700], ['Corporate Bond Fund', 2_300]]);
+  assert.deepEqual(split(goalMoney({ years: 7, saved: 5_000, kind: 'house' }, 0, 'moderate')), invest);
+  assert.deepEqual(split({ amount: 5_000, mode: 'monthly', years: 7, risk: 'moderate' }).slices.map(s => s.amount), [2_700, 1_800, 500]);
+});
+
+test('the same money gets the same split as an amount and as a goal', () => each((m, says) => {
+  const goal = m.mode === 'monthly' ? goalMoney({ years: m.years, saved: 80_000, kind: 'house' }, m.amount, m.risk) : goalMoney({ years: m.years, saved: m.amount, kind: 'wealth' }, 0, m.risk);
+  assert.deepEqual(split(goal), split({ ...m, emergencyGap: 0 }), says);
+}));
+
+test('the parts add up to the whole, and none is under what a fund asks for', () => each((m, says) => {
+  for (const emergencyGap of [0, 300, 40_000]) {
+    const { slices } = split({ ...m, emergencyGap });
+    assert.equal(total(slices), m.amount, says);
+    assert.ok(slices.length > 0 && slices.every(s => Number.isInteger(s.amount) && s.amount >= Math.min(MIN_SLICE[m.mode], m.amount)), says);
+    if (m.amount < 2 * MIN_SLICE[m.mode]) assert.equal(slices.length, 1, `${says}: too little for two funds`);
+    for (const s of slices) assert.ok(s.kind === STOCKS || FUND_QUERIES[s.kind], `no funds for ${s.kind}`);
+  }
+}));
+
+test('shares are never above the rule for those years, and near it once the amount allows', () => each((m, says) => {
+  const { slices, target } = split(m), held = effectiveMix(slices).equity;
+  assert.deepEqual(target, mix(startYears(m.years, m.risk), m.risk), says);
+  assert.ok(held <= target.equity + 1e-9, `${says}: ${held} over ${target.equity}`);
+  if (m.amount >= sharesFrom(target, m.mode)) assert.ok((target.equity - held) * m.amount <= 100, `${says}: ${held} for ${target.equity}`);
+}));
+
+test('more years or more risk never gives less in shares, and nor does more money', () => {
+  each((m, says) => {
+    if (m.years < 30) assert.ok(inShares({ ...m, years: m.years + 1 }) >= inShares(m), `${says}: a year more`);
+    const bolder = RISKS[RISKS.indexOf(m.risk) + 1];
+    if (bolder) assert.ok(inShares({ ...m, risk: bolder }) >= inShares(m), `${says}: ${bolder}`);
+  });
+  for (const mode of MODES) for (const years of [4, 7, 12]) for (const risk of RISKS) {
+    let last = 0;
+    for (let amount = 100; amount <= 12_000; amount += 50) {
+      const now = inShares({ amount, mode, years, risk });
+      assert.ok(now >= last - 100, `₹${amount} ${mode} ${years} ${risk}: ${now} after ${last}`); // parts are whole hundreds
+      last = Math.max(last, now);
+    }
+  }
+});
+
+test('a small part goes to bonds, never into shares', () => {
+  const s = split({ amount: 5_000, mode: 'monthly', years: 15, risk: 'moderate' }).slices;
+  assert.deepEqual(s.map(x => [x.asset, x.amount, x.merged]), [['equity', 3_500, ['Flexi Cap Fund', 'Mid Cap Fund']], ['debt', 1_500, ['Gold ETF / Gold Fund']]]);
+  // Bonds get enough for a fund before shares take their part.
+  assert.deepEqual(split({ amount: 5_000, mode: 'once', years: 15, risk: 'aggressive' }).slices.map(x => [x.asset, x.amount]), [['equity', 4_000], ['debt', 1_000]]);
+});
+
+test('too little for two funds goes into one that holds both, when the rule allows that much in shares, and else into bonds', () => {
+  const one = (years: number, risk: Risk) => split({ amount: 1_000, mode: 'monthly', years, risk }).slices.map(s => [s.kind, s.amount]);
+  assert.deepEqual(one(15, 'moderate'), [[BOTH_KIND, 1_000]]);
+  assert.deepEqual(one(15, 'aggressive'), [[BOTH_KIND, 1_000]]);
+  assert.deepEqual(one(15, 'conservative'), [['Index Fund (NIFTY 50)', 500], ['Corporate Bond Fund', 500]]);
+  assert.deepEqual(one(7, 'conservative'), [['Corporate Bond Fund', 1_000]]);
+  // Counted as the check-up counts the same fund once they own it.
+  assert.equal(fundSplit({ group: 'Hybrid', category: FUND_QUERIES[BOTH_KIND].category, tracks: null }).split.equity, BOTH_SHARES);
+});
+
+test('few funds: three until the shares part is large, and the companies are the ones the other pages count', () => {
+  each((m, says) => {
+    const { slices } = split(m), kinds = slices.filter(s => s.asset === 'equity'), stocks = slices.find(s => s.asset === 'stocks')?.amount ?? 0;
+    if (kinds.length > 1) for (const s of kinds) assert.ok(s.amount >= EXTRA_FUND[m.mode], `${says}: ${s.kind} ${s.amount}`);
+    if (shares(slices) < 3 * EXTRA_FUND[m.mode]) assert.ok(slices.length <= 3, `${says}: ${slices.length} parts`);
+    assert.equal(stocks, inCompanies(m.amount, m.years, m.risk, m.mode === 'monthly').rupees, `${says}: companies`);
+  });
+  assert.deepEqual(split({ amount: 500_000, mode: 'once', years: 10, risk: 'moderate' }).slices.map(s => [s.asset, s.amount]),
+    [['equity', 140_000], ['equity', 70_000], ['equity', 70_000], ['stocks', 70_000], ['debt', 125_000], ['gold', 25_000]]);
+});
+
+test('the emergency fund first: all of a sum, half of each month, and never less than a fund takes', () => {
+  const kinds = (m: Partial<Money>) => split({ amount: 10_000, mode: 'monthly', years: 10, risk: 'moderate', ...m }).slices.map(s => [s.kind, s.amount]);
+  assert.deepEqual(kinds({ emergencyGap: 60_000 })[0], [EMERGENCY_KIND, 5_000]);
+  assert.deepEqual(kinds({ mode: 'once', emergencyGap: 60_000 }), [[EMERGENCY_KIND, 10_000]]);
+  assert.deepEqual(kinds({ emergencyGap: 200 })[0], [EMERGENCY_KIND, 500]);
+  assert.equal(split({ amount: 10_000, mode: 'monthly', years: 10, risk: 'moderate', emergencyGap: 60_000 }).emergencyMonths, 12);
+  assert.deepEqual(kinds({ amount: 900, emergencyGap: 60_000 }), [[EMERGENCY_KIND, 900]]);
+  // What is left is split as that much money would be anywhere else.
+  assert.deepEqual(kinds({ emergencyGap: 60_000 }).slice(1), kinds({ amount: 5_000 }));
+});
+
+test('an emergency goal and money needed soon stay out of shares', () => {
+  for (const amount of AMOUNTS) {
+    assert.deepEqual(split({ amount, mode: 'once', years: 20, risk: 'aggressive', kind: 'emergency' }).slices.map(s => s.kind), [EMERGENCY_KIND]);
+    assert.equal(inShares({ amount, mode: 'once', years: 3, risk: 'aggressive' }), 0);
+  }
+});
+
+test('a followed goal is split by the mix its plan has now', () => {
+  for (const years of YEARS) for (const risk of RISKS) for (const by of ['2026-12-25', '2027-01-10', '2027-01-20']) {
+    const goal = { kind: 'house' as const, target: 2_000_000, years, saved: 0 };
+    const t = start(goal, { from: '2026-12-25', by: `${Number(by.slice(0, 4)) + years}${by.slice(4)}`, cost: 3_000_000, lump: 0, risk }, PLANNER), g = glide(t, 'house', '2026-12-25', PLANNER);
+    assert.deepEqual(split({ amount: 20_000, mode: 'monthly', years: g.years, risk }).target, g.now, `${years} ${risk} ${by}`);
+  }
+});
+
+test('a goal saved before keeps its split until it is changed, and hears of the newer one only when it matters', () => {
+  const old = parse(JSON.stringify({ version: 1, nextId: 2, monthlyBudget: null, goals: [{ id: 1, kind: 'house', name: 'Home', target: 2_000_000, years: 7, saved: 0 }] }))!;
+  assert.equal(old.goals[0].split, undefined);
+  assert.equal(updateGoal(old, 1, { target: 100 }).goals[0].split, undefined);
+  const changed = updateGoal(old, 1, { split: 2 });
+  assert.equal(parse(JSON.stringify(changed))!.goals[0].split, 2);
+  assert.equal(parse(JSON.stringify(updateGoal(changed, 1, { split: undefined })))!.goals[0].split, undefined);
+  assert.equal(addGoal(emptyState(), 'house').goals[0].split, 2);
+
+  assert.deepEqual(splitBefore(5_000, mix(7, 'moderate')), { equity: 2_800, debt: 1_700, gold: 500 });
+  const matters = (m: Money) => worthChanging(m.amount, m.mode, split(m).target, split(m).slices);
+  assert.equal(matters({ amount: 26_400, mode: 'monthly', years: 7, risk: 'moderate' }), false); // the same to ₹100
+  assert.equal(matters({ amount: 5_000, mode: 'monthly', years: 7, risk: 'moderate' }), false);
+  assert.equal(matters({ amount: 5_000, mode: 'monthly', years: 10, risk: 'moderate' }), true);  // ₹250 of gold
+  assert.equal(matters({ amount: 5_000, mode: 'once', years: 7, risk: 'moderate' }), true);
+  assert.equal(matters({ amount: 5_000, mode: 'monthly', years: 2, risk: 'moderate' }), false);
+  each((m, says) => { if (m.amount >= (m.mode === 'once' ? 20_000 : 10_000)) assert.equal(matters(m), false, says); });
+});
+
+test('no page of the new look splits money by a rule of its own', () => {
+  const dir = new URL('../components/next/', import.meta.url);
+  for (const f of readdirSync(dir, { recursive: true }).map(String).filter(x => x.endsWith('.tsx') || x.endsWith('.ts'))) {
+    assert.doesNotMatch(readFileSync(new URL(f.replaceAll('\\', '/'), dir), 'utf8'), /\b(allocate|fullSplitFrom)\(/, `${f} uses the classic look's rule`);
+  }
+  assert.ok(categories(10, 'aggressive').equity[0].name.startsWith('Index Fund')); // the one share fund of a small plan
+});

@@ -61,11 +61,11 @@ Home then showed 13 market words before anything about them. Saving the plan jum
   The words' four questions and the business card don't repeat each other: one has the accounts, the other what it sells.
 - **"Before you buy" and the tip check** ask some of the same things about a company. Left alone: one starts from a company and the other from a message. Each links to the other.
 - **My profile and Money to invest** ask the same three things. The profile is no longer a step of its own on the path; answering the plan fills it.
-- **Money to invest and A goal** split the same money by different rules: ₹5,000 for 7 years is 56/44 in two funds on one and 55/35/10 in several on the other, because only the first folds small parts. **Not fixed:** it changes figures.
+- **Money to invest and A goal** split the same money by different rules: ₹5,000 for 7 years is 56/44 in two funds on one and 55/35/10 in several on the other, because only the first folds small parts. **Fixed since:** one rule for both, `docs/ui/one-split.md` and decision 68.
 
 ## Still long, or still hard
 
 - A company's page is 6.2 screens with 13 market words. The words explain themselves on a tap or in the lesson, but it is the hardest page on the path.
 - Lessons are as long as before, 3.6 to 4.2 screens. Their text wasn't touched.
 - What I own is 3.7 screens for eight shares, and no button stands out once they are in. The findings come first, and there is no single right next step.
-- One of the eight, TATAMOTORS, has no price or checks in our data, perhaps because its symbol changed when the company split.
+- One of the eight, TATAMOTORS, has no price or checks in our data, because its symbol changed when the company split. **Fixed since:** its page says so and leads to the two companies it became (decision 68).
