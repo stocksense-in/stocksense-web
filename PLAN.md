@@ -286,7 +286,8 @@ with their reasons shown, never tips; the site stays educational, not SEBI-regis
 - **Figures.** P/E, margin, return on equity, growth and promoter holding come from companies' own filings, with Yahoo as the
   fallback; debt stays Yahoo's (36, 43). Wrong filings are left out or said in words (49), market values that missed a split
   are put right (37), and so are 46 old price histories (38). Insider trades come from the XBRL filings again (34).
-- **Choosing.** *Check a tip* reads a pasted message in the browser (30, 54). Shares under NSE's extra watch are marked and never
+- **Choosing.** The stock page says what a company does, in its own filed words (53). *Check a tip* reads a pasted message in the
+  browser (30, 54). Shares under NSE's extra watch are marked and never
   suggested (39). Themes say how much of a company the theme is (45). The IPO page counts what happened to every past IPO (55).
 - **Funds.** Regular against direct plans, by the measured gap (32). Every past stretch, beside an average that counts closed
   funds (46). Funds whose minimum is over the amount are left out (44).
