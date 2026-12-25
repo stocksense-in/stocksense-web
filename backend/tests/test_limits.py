@@ -28,10 +28,10 @@ def _ask(app, client="203.0.113.9", path="/stocks", headers=(), method="GET"):
 # ── how many requests ──
 
 def test_a_visitor_who_asks_too_much_is_told_when_to_come_back():
-    limits = RequestLimits(_fine, per_second=2, burst=5)
+    limits = RequestLimits(_fine, per_second=0.01, burst=5)
     assert [_ask(limits)[0] for _ in range(6)] == [200] * 5 + [429]
     status, headers = _ask(limits)
-    assert headers["retry-after"] == "1" and headers["cache-control"] == "no-store"
+    assert 90 <= int(headers["retry-after"]) <= 100 and headers["cache-control"] == "no-store"
     assert headers["access-control-allow-origin"] == "*"  # or the site can't tell it from a broken connection
     assert _ask(limits, client="198.51.100.4")[0] == 200
 
@@ -39,6 +39,20 @@ def test_a_visitor_who_asks_too_much_is_told_when_to_come_back():
 def test_an_uptime_monitor_is_never_turned_away():
     limits = RequestLimits(_fine, per_second=1, burst=1)
     assert {_ask(limits, path="/health")[0] for _ in range(50)} == {200}
+
+
+def test_health_is_worked_out_once_for_many_who_ask(market, monkeypatch):
+    app = create_app(market=market, headlines=lambda: [])
+    counted, stocks = [], market.stocks
+    monkeypatch.setattr(sys.modules["stocksense.api.app"], "HEALTH_SECONDS", 1000)
+    monkeypatch.setattr(market, "stocks", lambda: counted.append(1) or stocks())
+    c = TestClient(app)
+    first = c.get("/health").json()
+    once = len(counted)
+    assert once and all(c.get("/health").json() == first for _ in range(20)) and len(counted) == once
+    app.state.health = (app.state.health[0] - 1001, first)
+    c.get("/health")
+    assert len(counted) > once
 
 
 def test_one_ipv6_connection_counts_once_and_a_made_up_header_counts_for_nothing():
@@ -63,14 +77,14 @@ def test_many_visitors_leave_nothing_behind():
 
 def test_the_api_has_the_limit_and_a_setting_for_it(market, monkeypatch):
     def app(per_second):
-        monkeypatch.setattr(sys.modules["stocksense.api.app"], "REQUEST_BURST_SECONDS", 1)
+        monkeypatch.setattr(sys.modules["stocksense.api.app"], "REQUEST_BURST_SECONDS", 20)
         return create_app(market=market, headlines=lambda: [], requests_per_second=per_second)
 
     async def crowd(api, n=30):
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api, client=("203.0.113.9", 1)), base_url="http://test") as c:
             return [(await c.get("/sectors")).status_code for _ in range(n)]
 
-    assert asyncio.run(crowd(app(10))).count(200) in range(10, 20)
+    assert 10 <= asyncio.run(crowd(app(0.5))).count(200) < 30
     assert set(asyncio.run(crowd(app(0)))) == {200}
 
 

@@ -58,6 +58,7 @@ CHART_TTL_SECONDS = {"1d": 120, "5d": 600}  # intraday refreshes often; daily ra
 MAX_UPLOAD_BYTES = 60 * 1024 * 1024  # DRHPs run 10–40 MB
 MAX_CONCURRENT_SCANS = 2  # each keeps a CPU core busy for up to a minute and a half
 SCAN_WAIT_SECONDS = 5  # for one of them to end, before a visitor is told that they are busy
+HEALTH_SECONDS = 5  # no limit holds for /health, so it is worked out once for all who ask in this time
 REQUEST_BURST_SECONDS = 20  # so much of a visitor's allowance may be used at once: a class behind one address opens the same page together
 OLD_SYMBOL_DAYS = 3 * 365  # a list of holdings can carry a symbol that stopped trading this long ago
 MAX_OUTSIDE_REQUESTS = 8  # charts and company news fetched for a visitor; a slow source must not take every thread
@@ -464,6 +465,7 @@ def create_app(
     app.state.trading = priced("trading.json", trading, load_trading)
     app.state.extra_watch = extra_watch or load_extra_watch
     app.state.isins = isins or load_isins
+    app.state.health = (0.0, None)
     app.state.scan_slots = threading.BoundedSemaphore(MAX_CONCURRENT_SCANS)
     app.state.outside = threading.BoundedSemaphore(MAX_OUTSIDE_REQUESTS)
     app.state.yahoo = Allowance(YAHOO_AT_ONCE, YAHOO_A_SECOND)
@@ -528,6 +530,13 @@ def create_app(
     @app.get("/health", response_model=schemas.Health, tags=["meta"])
     def health(request: Request):
         """For an uptime monitor: `degraded` while the database can't be read or a data file hasn't been rewritten in time."""
+        now, (told, answer) = time.monotonic(), request.app.state.health
+        if answer is None or now - told >= HEALTH_SECONDS:
+            answer = how_we_are(request)
+            request.app.state.health = (now, answer)
+        return answer
+
+    def how_we_are(request: Request) -> schemas.Health:
         m = market_of(request)
         stocks = m.stocks()
         quotes = m.quotes()

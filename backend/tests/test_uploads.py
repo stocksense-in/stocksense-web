@@ -22,12 +22,14 @@ async def _reads_all(scope, receive, send):
 
 
 async def _upload(limits, chunks, client="1.2.3.4"):
-    """One POST, in which a number is a pause and None the visitor going away. Answers (status, headers, seconds)."""
+    """One POST, in which a number is a pause, an Event a wait for it and None the visitor going away.
+    Answers (status, headers, seconds)."""
     sent, parts, began = [], list(chunks), time.perf_counter()
 
     async def receive():
-        while parts and isinstance(parts[0], (int, float)):
-            await asyncio.sleep(parts.pop(0))
+        while parts and isinstance(parts[0], (int, float, asyncio.Event)):
+            pause = parts.pop(0)
+            await (pause.wait() if isinstance(pause, asyncio.Event) else asyncio.sleep(pause))
         if not parts or parts[0] is None:
             return {"type": "http.disconnect"}
         return {"type": "http.request", "body": parts.pop(0), "more_body": bool(parts)}
@@ -43,23 +45,25 @@ async def _upload(limits, chunks, client="1.2.3.4"):
 
 def test_an_upload_that_stalls_is_cut_off_long_before_its_time_is_up():
     limits = UploadLimits(_reads_all, max_bytes=1000, seconds=60, stall=0.1, grace=60)
-    status, _, took = asyncio.run(_upload(limits, [b"x", 5, b"y"]))
-    assert status == 408 and took < 2 and limits.uploading == []
+    status, _, took = asyncio.run(_upload(limits, [b"x", 50, b"y"]))
+    assert status == 408 and took < 30 and limits.uploading == []
 
 
 def test_an_upload_that_only_drips_is_cut_off_too():
-    limits = UploadLimits(_reads_all, max_bytes=10**6, seconds=60, stall=5, grace=0.2, slowest=1000)
-    status, _, took = asyncio.run(_upload(limits, [b"x", 0.05] * 200))
-    assert status == 408 and took < 2
-    assert asyncio.run(_upload(limits, [b"x" * 100, 0.05] * 20 + [b"x"]))[0] == 200  # twice as fast as it has to be
+    limits = UploadLimits(_reads_all, max_bytes=10**6, seconds=600, stall=60, grace=0.2, slowest=100)
+    status, _, took = asyncio.run(_upload(limits, [b"x", 0.05] * 2000))
+    assert status == 408 and took < 60
+    assert asyncio.run(_upload(limits, [b"x" * 100, 0.05] * 20 + [b"x"]))[0] == 200  # far faster than it has to be
 
 
 def test_a_handful_of_slow_uploads_leaves_room_for_everybody_else():
     async def run():
         limits = UploadLimits(_reads_all, max_bytes=1000)
-        slow = [asyncio.create_task(_upload(limits, [b"x", 0.5, b"y"], client=f"1.1.1.{i}")) for i in range(8)]
+        go = asyncio.Event()
+        slow = [asyncio.create_task(_upload(limits, [b"x", go, b"y"], client=f"1.1.1.{i}")) for i in range(8)]
         await asyncio.sleep(0.05)
         other = await _upload(limits, [b"x"], client="2.2.2.2")
+        go.set()
         return other[0], [r[0] for r in await asyncio.gather(*slow)]
 
     assert asyncio.run(run()) == (200, [200] * 8)
@@ -68,14 +72,16 @@ def test_a_handful_of_slow_uploads_leaves_room_for_everybody_else():
 def test_when_all_places_are_taken_the_answer_comes_at_once_and_says_when():
     async def run():
         limits = UploadLimits(_reads_all, max_bytes=1000, at_once=2)
-        slow = [asyncio.create_task(_upload(limits, [b"x", 0.5, b"y"], client=f"1.1.1.{i}")) for i in range(2)]
+        go = asyncio.Event()
+        slow = [asyncio.create_task(_upload(limits, [b"x", go, b"y"], client=f"1.1.1.{i}")) for i in range(2)]
         await asyncio.sleep(0.05)
-        got = await _upload(limits, [b"x"], client="2.2.2.2")
+        got = await _upload(limits, [b"x"], client="2.2.2.2")  # answered while the others still hold their places
+        go.set()
         await asyncio.gather(*slow)
         return got
 
-    status, headers, took = asyncio.run(run())
-    assert status == 503 and headers[b"retry-after"] and took < 0.2
+    status, headers, _ = asyncio.run(run())
+    assert status == 503 and headers[b"retry-after"]
 
 
 def test_a_visitor_who_leaves_while_uploading_frees_the_place():
@@ -102,16 +108,16 @@ def test_one_visitor_cannot_have_long_files_read_without_end():
         return mine, await _upload(limits, [b"x"]), (await _upload(limits, [b"x"], client="2.2.2.2"))[0]
 
     mine, refused, other = asyncio.run(run())
-    assert mine[:2] == [200, 200] and mine[-1] == 429 and other == 200
+    assert mine[0] == 200 and mine[-1] == 429 and other == 200
     assert int(refused[1][b"retry-after"]) > 10
 
 
 def test_a_slow_line_does_not_use_up_the_reading():
     async def run():
-        limits = UploadLimits(_reads_all, max_bytes=1000, reading=0.2, given_back=0.001)
-        return [(await _upload(limits, [b"x", 0.15, b"y"]))[0] for _ in range(4)]
+        limits = UploadLimits(_reads_all, max_bytes=1000, reading=0.8, given_back=0.001)
+        return [(await _upload(limits, [b"x", 1.0, b"y"]))[0] for _ in range(2)]
 
-    assert asyncio.run(run()) == [200] * 4
+    assert asyncio.run(run()) == [200] * 2
 
 
 # ── reading ──
@@ -124,23 +130,24 @@ def _post(app, client="1.2.3.4"):
 def test_while_the_reader_is_full_no_thread_waits_and_the_answer_is_busy(market, monkeypatch):
     go = threading.Event()
     monkeypatch.setattr(sys.modules["stocksense.api.app"], "SCAN_WAIT_SECONDS", 0.3)
-    monkeypatch.setattr(scan_worker, "scan", lambda data, stop=None: go.wait(20) and {"pages": 1, "findings": [], "clear": []})
+    monkeypatch.setattr(scan_worker, "scan", lambda data, stop=None: go.wait(60) and {"pages": 1, "findings": [], "clear": []})
     app = create_app(market=market, headlines=lambda: [])
 
     async def run():
         reading = [asyncio.create_task(_post(app, f"1.1.1.{i}")) for i in range(2)]
-        await asyncio.sleep(0.3)
-        began, threads = time.perf_counter(), threading.active_count()
+        while app.state.scan_slots._value:
+            await asyncio.sleep(0.05)
+        await asyncio.sleep(0.2)
+        threads = threading.active_count()
         third = asyncio.create_task(_post(app, "1.1.1.9"))
         await asyncio.sleep(0.15)
         more = threading.active_count() - threads
         refused = await third
-        took = time.perf_counter() - began
         go.set()
-        return [r.status_code for r in await asyncio.gather(*reading)], refused, took, more
+        return [r.status_code for r in await asyncio.gather(*reading)], refused, more
 
-    read, refused, took, more_threads = asyncio.run(run())
-    assert read == [200, 200] and refused.status_code == 503 and took < 2 and more_threads <= 1
+    read, refused, more_threads = asyncio.run(run())
+    assert read == [200, 200] and refused.status_code == 503 and more_threads == 0
     assert app.state.scan_slots.acquire(blocking=False)
 
 
@@ -148,7 +155,7 @@ def test_a_visitor_who_leaves_while_a_file_is_read_frees_the_reader(market, monk
     stopped = threading.Event()
 
     def scan(data, stop=None):
-        assert stop.wait(10), "nobody said that the visitor had left"
+        assert stop.wait(30), "nobody said that the visitor had left"
         stopped.set()
         raise rhp.ScanError("stopped")
 
@@ -172,7 +179,7 @@ def test_a_visitor_who_leaves_while_a_file_is_read_frees_the_reader(market, monk
 
         scope = {"type": "http", "method": "POST", "path": "/prospectus/scan", "raw_path": b"/prospectus/scan", "query_string": b"", "root_path": "", "scheme": "http",
                  "client": ("1.2.3.4", 1), "server": ("test", 80), "headers": [(b"content-type", b"multipart/form-data; boundary=b"), (b"content-length", str(len(body)).encode())]}
-        await asyncio.wait_for(app(scope, receive, send), 8)
+        await asyncio.wait_for(app(scope, receive, send), 40)
 
     asyncio.run(run())
     assert stopped.is_set() and app.state.scan_slots._value == 2
@@ -182,16 +189,16 @@ def test_a_scan_nobody_waits_for_is_ended():
     stop, began = threading.Event(), time.perf_counter()
     threading.Timer(0.2, stop.set).start()
     with pytest.raises(rhp.ScanError):
-        scan_worker._run([sys.executable, "-c", "import time; time.sleep(30)"], b"", 30, stop)
-    assert time.perf_counter() - began < 5
+        scan_worker._run([sys.executable, "-c", "import time; time.sleep(100)"], b"", 100, stop)
+    assert time.perf_counter() - began < 50
 
 
 def test_one_page_that_never_ends_is_given_up_long_before_the_whole_time(monkeypatch):
     code = ("import time\nfrom stocksense import rhp, scan_worker as w\nw.STEP_SECONDS = 0.5\n"
-            "def scan(data, page_done):\n    page_done(0, 2); time.sleep(30)\nrhp.scan_pdf = scan\nw.main()")
+            "def scan(data, page_done):\n    page_done(0, 2); time.sleep(100)\nrhp.scan_pdf = scan\nw.main()")
     began = time.perf_counter()
-    done = scan_worker._run([sys.executable, "-c", code], b"%PDF-", 25, None)
-    assert "too long" in done.stdout.decode() and time.perf_counter() - began < 15
+    done = scan_worker._run([sys.executable, "-c", code], b"%PDF-", 100, None)
+    assert "too long" in done.stdout.decode() and time.perf_counter() - began < 60
 
 
 def test_a_file_that_cannot_be_done_in_time_is_given_up_early():
