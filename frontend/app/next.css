@@ -279,7 +279,7 @@
     &[data-invalid="true"] { border-color: var(--nx-alert); box-shadow: 0 0 0 1px var(--nx-alert); }
     &:has(:disabled) { opacity: .55; }
     input, select { flex: 1; width: 100%; min-width: 0; height: 44px; border: 0; background: transparent; outline: none; color: var(--nx-ink); }
-    textarea { flex: 1; width: 100%; min-width: 0; min-height: 66px; padding: 10px 0; border: 0; background: transparent; outline: none; color: var(--nx-ink); resize: vertical; }
+    textarea { flex: 1; width: 100%; min-width: 0; min-height: 66px; padding: 10px 0; border: 0; background: transparent; outline: none; color: var(--nx-ink); font: inherit; line-height: 1.5; resize: vertical; }
     select { appearance: none; background: var(--nx-surface); cursor: pointer; text-overflow: ellipsis; }
     option { background: var(--nx-surface); color: var(--nx-ink); }
     input::placeholder { color: var(--nx-ink-3); opacity: 1; }
