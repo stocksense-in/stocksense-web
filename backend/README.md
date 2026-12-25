@@ -60,9 +60,9 @@ python -m stocksense api --reload        # http://localhost:8000/docs — intera
 | `GET /learn/metrics?sector=` | How to read a company in a sector: each metric's meaning, weight, healthy range and what's typical among its companies; how stage changes the reading; whether the sector is cheap or expensive today |
 | `GET /stocks/{symbol}/dividends` | Dividend per share for five fiscal years, the last 12 months (with yield at today's price), the paying streak, and recent splits/bonuses/rights/demergers — every listed company (`data/dividends.json`, from `dividends-export`) |
 | `GET /stocks/{symbol}/holders` | Promoter holding by quarter (12 quarters) and the promoters' pledges, with a plain-language trend note and pledge warning. 404 until a company's filings are in (`data/holders.json`) |
-| `GET /stocks/{symbol}/financials` | Last 12 quarters and 6 fiscal years of revenue and profit from the company's own filings, one basis (consolidated or standalone), plus filing-based margin, growth, ROE, D/E. 404 until a company's results are in (`data/financials.json`, from `financials-export`) |
+| `GET /stocks/{symbol}/financials` | Last 12 quarters and 6 fiscal years of revenue and profit from the company's own filings, one basis (consolidated or standalone), plus filing-based margin, growth, ROE, D/E, and `notes`: which periods are missing and why, and which hold a large exceptional item. 404 until a company's results are in (`data/financials.json`, from `financials-export`) |
 | `GET /stocks/{symbol}/trading` | Rupees traded on a typical day, moves against NIFTY 500, the worst fall in five years, and how often shares traded about as much rose by 5% to 900% within a week to three years, delisted ones included (`data/trading.json`, from `trading-export`) |
-| `GET /stocks/{symbol}/history?range=` | Closing prices: `1d` (5-min), `5d`, `1mo`, `6mo`, `1y`, `5y`. Works for indices too (`NIFTY50`) |
+| `GET /stocks/{symbol}/history?range=` | Closing prices: `1d` (5-min), `5d`, `1mo`, `6mo`, `1y`, `5y`. Works for indices too (`NIFTY50`). `dividends` marks the days that look like a fall because 3% of the price or more was paid out, and `with_dividends_pct` is the change with them counted |
 | `GET /news` | Market-moving headlines tagged with topics and affected sectors (`topic=`, `sector=` filters) |
 | `GET /geopolitics` | Sector exposure computed from the last few days of news, plus the headlines behind it |
 | `GET /geopolitics/analogues` | Event types in the historical event study (crude spikes, rupee moves, conflict flare-ups…) with how often each happened |
@@ -311,6 +311,11 @@ companies. Amounts in ₹ crore: `revenue` (interest earned for banks), `net_rev
   published annual results (FY2025 joins the two feeds).
 - Purpose: point-in-time fundamentals for calibrating the score (which blend, which
   metrics identify companies that stay sound) without look-ahead.
+
+**What isn't used.** `filing_faults.py` leaves out results that are another company's (NSE's feed for June 2022) or
+hold more than one quarter, and readers go through its `readable`. `exceptional.py` says in words when a profit holds
+a large exceptional item; until the lake is rebuilt with the `exceptional_items` column the export reads it from the raw
+filings, which takes about six minutes. See decision 49.
 
 **Serving them.** `python -m stocksense financials-export` writes
 `backend/data/financials.json` (committed, like the valuation context) for
