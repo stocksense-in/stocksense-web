@@ -182,6 +182,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
         <CompanyDates symbol={symbol} />
         <div className="sp-next">
           <Button block onClick={() => { setTab('checklist'); document.getElementById('sp-more')?.scrollIntoView(); }}>Before you buy: seven questions</Button>
+          {known ? <p>New to this company? <a href="#words" className="nx-text-link">Read about it in plain words</a>.</p> : null}
           <p className="nx-note">Did someone tell you to buy it? <Link href={tipHref(symbol)} className="nx-text-link">Check the tip</Link> first.</p>
         </div>
         <div id="sp-more"><Tabs name="company" label={`More about ${name}`} tabs={COMPANY_TABS.filter(t => has[t.id])} value={shown} onChange={setTab} /></div>

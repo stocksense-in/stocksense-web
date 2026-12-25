@@ -19,8 +19,7 @@ IRCTC\t10\t790`;
 export const WALKS = [
   { id: 'student', who: 'A student with ₹5,000', async walk(p) {
     await p.go('/'); await p.see('Landing');
-    await p.press('Start learning'); await p.see('Course');
-    await p.press('Start lesson 1'); await p.see('Lesson 1');
+    await p.press('Start learning'); await p.see('Lesson 1');
     await quiz(p, 1); await p.see('Lesson 1, marked');
     for (let n = 2; n <= 3; n++) { await p.press('Next: ', { quiet: n > 2 }); await quiz(p, n); }
     await p.press('Next: ', { quiet: true }); await p.see('Lesson 4, buying');
@@ -33,17 +32,16 @@ export const WALKS = [
     await p.press('Back to the lesson'); await quiz(p, 4);
     for (let n = 5; n <= 9; n++) { await p.press('Next: ', { quiet: true }); await quiz(p, n); }
     await p.see('Lesson 9, marked');
-    await p.press('See what to do next'); await p.see('Course, finished');
-    await p.press('Home', { sel: '.nx-tabbar a' }); await p.see('Home, course done');
-    await p.press('Plan a goal'); await p.see('Step 2: a goal');
-    await p.press('Plan', { sel: '.nx-tabbar a' }); await p.see('An amount, 1');
+    await p.press('Next: '); await p.see('Money to invest, 1');
     await p.type('main input[inputmode]', '5000'); await p.press('Next');
-    await p.see('An amount, 2'); await p.press('Next'); await p.see('An amount, 3');
-    await p.press('Wait it out'); await p.see('An amount, 4');
-    await p.press('Yes'); await p.see('An amount, 5');
+    await p.see('Money to invest, 2'); await p.press('Next'); await p.see('Money to invest, 3');
+    await p.press('Wait it out'); await p.see('Money to invest, 4');
+    await p.press('Yes'); await p.see('Money to invest, 5');
     await p.press('No'); await p.see('The plan for ₹5,000');
     await p.press('Save this plan'); await p.see('Save the plan');
     await p.press('Save'); await p.see('Plan saved');
+    await p.press('Practise this plan'); await p.see('Practise the plan');
+    await p.press('Cancel');
     await p.press('Home', { sel: '.nx-tabbar a' }); await p.see('Home, plan saved');
     await p.press('See the order screen'); await p.see('First order, set up');
     await p.press('Open the order screen'); await p.see('First order, the screen');
@@ -53,8 +51,7 @@ export const WALKS = [
   } },
   { id: 'saver', who: 'Salaried, ₹20 lakh for a house in 7 years', async walk(p) {
     await p.go('/'); await p.see('Landing');
-    await p.press('I have money to invest'); await p.see('An amount, question 1');
-    await p.press('A goal', { sel: '.nx-subnav a' }); await p.see('A goal, first time');
+    await p.press('I’m saving for something'); await p.see('A goal, first time');
     await p.press('Home down payment'); await p.see('The goal, open');
     await p.press('Change how you'); await p.see('Risk');
     await p.press('Close');
@@ -64,22 +61,17 @@ export const WALKS = [
   } },
   { id: 'tip', who: 'Sent a WhatsApp tip', async walk(p) {
     await p.go('/'); await p.see('Landing');
-    await p.press('Check it before you act'); await p.see('Tip check, empty');
+    await p.press('Someone sent me a tip'); await p.see('Tip check, empty');
     await p.type('main textarea', TIP); await p.see('Tip check, read');
     await p.press('Suzlon Energy'); await p.see('Tip check, share chosen');
     await p.press('Open the company'); await p.see('The company’s page');
   } },
   { id: 'owner', who: 'Owns eight shares at a broker', async walk(p) {
     await p.go('/'); await p.see('Landing');
-    await p.press('Menu'); await p.see('Menu');
-    await p.press('Portfolio'); await p.see('Practice');
-    await p.press('What I own', { sel: '.nx-subnav a' }); await p.see('What I own, empty');
+    await p.press('I already own'); await p.see('What I own, empty');
     await p.press('Bring in a whole list'); await p.see('Bring in');
     await p.type('dialog textarea', EIGHT); await p.press('Read what I pasted'); await p.see('Look it over');
     await p.press('Bring in '); await p.see('What I own, eight shares');
-    await p.press('That’s everything', { quiet: true });
-    await p.press('One company', { sel: '.cu-findings button' }); await p.see('A finding');
-    await p.press('Close');
     await p.press('Infosys', { sel: 'main button, main a' }); await p.see('One holding');
   } },
 ];
