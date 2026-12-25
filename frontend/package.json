@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test lib/*.test.ts",
+    "sizes": "node scripts/page-size.mjs",
     "legal-review": "node --no-warnings --input-type=module -e \"import { writeFileSync } from 'node:fs'; import { reviewDoc } from './lib/legal.ts'; writeFileSync('../docs/legal-review.md', reviewDoc())\""
   },
   "dependencies": {

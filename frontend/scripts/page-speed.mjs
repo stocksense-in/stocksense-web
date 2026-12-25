@@ -31,7 +31,9 @@ new PerformanceObserver(l=>{for(const e of l.getEntries()){__m.lcp=e.startTime;_
 
 const KINDS = { Document: 'html', Script: 'js', Stylesheet: 'css', Font: 'font', Image: 'img' };
 /** Next asks ahead for the pages that links lead to; those come after this page and are counted apart. */
-const kindOf = l => (l.url.includes('_rsc=') ? 'ahead' : KINDS[l.type] ?? (/Fetch|XHR/.test(l.type) ? 'data' : 'other'));
+const kindOf = l => (l.url.includes('_rsc=') ? 'ahead' : KINDS[l.type] ?? (/Fetch|XHR/.test(l.type) || !l.url.startsWith(site) ? 'data' : 'other'));
+/** Answers that came over the line more than once: lib/ahead.ts asked in one way, and the page in another. */
+const twice = loads => [...new Set(loads.filter((l, i) => l.kind === 'data' && l.bytes && loads.findIndex(o => o.url === l.url && o.bytes) < i).map(l => l.url))];
 
 async function visit(url) {
   const tab = await browser.open({ width: 375, height: 812, slow: quick ? 1 : CPU, net: quick ? null : SLOW_4G, before: WATCH });
@@ -74,3 +76,5 @@ console.table(Object.fromEntries(Object.entries(results).map(([name, r]) => [nam
   ...Object.fromEntries(['html', 'js', 'css', 'font', 'img', 'data', 'ahead'].map(k => [k, `${kB(r[k])} (${Math.round(kB(r[`${k}Size`]))})`])), all: kB(r.bytes), requests: r.requests,
   ...(quick ? {} : { 'first paint': r.fcp, 'largest paint': r.lcp, full: r.full, shift: r.cls, blocked: r.blocked, longest: r.longest }), nodes: r.nodes, ...(r.settled ? {} : { settled: 'no' }),
 }])));
+const again = Object.entries(results).flatMap(([name, r]) => twice(r.loads).map(url => `${name}: ${url}`));
+if (again.length) { console.error(`Asked for twice:\n  ${again.join('\n  ')}`); process.exitCode = 1; }

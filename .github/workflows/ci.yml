@@ -22,6 +22,7 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm test
       - run: npm run build
+      - run: npm run sizes
 
   backend:
     runs-on: ubuntu-latest
