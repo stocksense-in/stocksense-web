@@ -20,11 +20,11 @@ IRCTC\t10\t790`;
 const sip = async p => {
   await p.see('First SIP, KYC'); await p.press('I’ve never done it'); await p.press('Next');
   await p.see('First SIP, where'); await p.press('The fund house itself'); await p.press('Next');
-  await p.see('First SIP, the name'); await p.tab.run(() => [...document.querySelectorAll('main .fs-ask label')].at(-1).click()); await p.press('Next');
-  await p.see('First SIP, the payment'); await p.tab.run(() => { const l = [...document.querySelectorAll('main .fs-ask label')].find(x => x.innerText.startsWith('Twice')); l?.click(); }); await p.press('Next');
-  await p.see('First SIP, the first month'); await p.tab.run(() => document.querySelector('main .fs-ask label').click()); await p.press('Next');
-  await p.see('First SIP, the years after'); await p.press('Carry on'); await p.press('After 8 months'); await p.press('Have the money there', { quiet: true });
-  await p.press('Next'); await p.see('First SIP, the end');
+  await p.see('First SIP, the name'); await p.press('Direct Plan - Growth', { quiet: true }); await p.press('Next');
+  await p.see('First SIP, the payment'); await p.press('Next');
+  await p.see('First SIP, the first month'); await p.press('11 am', { quiet: true }); await p.press('Next');
+  await p.see('First SIP, the years after'); await p.press('Carry on'); await p.press('After 8 months');
+  await p.press('See what you chose'); await p.see('First SIP, the end');
 };
 
 export const WALKS = [
