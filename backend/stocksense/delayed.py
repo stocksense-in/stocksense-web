@@ -177,12 +177,19 @@ def _profits(lake, day: date) -> dict[str, dict]:
     return {s: {k: e[k] for k in keep if k in e} for s, e in financials.build_earnings(results, actions, patterns).items()}
 
 
+def _on_its_day(alert: dict) -> str:
+    """An alert is written on its day: "X fell 5.4% today". Read a month later, the day needs its date."""
+    when = date.fromisoformat(alert["date"])
+    return alert["text"].replace(" today", f" on {when.day} {when:%b}") if alert["kind"] not in UNPRICED_ALERTS else alert["text"]
+
+
 def without_new_prices(name: str, doc: dict | None, day: date) -> dict | None:
     """A twin made by leaving things out of the live file, for those that aren't worked out from the lake again."""
     if doc is None:
         return None
     if name == "alerts.json":
-        return {**doc, "alerts": [a for a in doc["alerts"] if a["kind"] in UNPRICED_ALERTS or a["date"] <= day.isoformat()]}
+        kept = [a for a in doc["alerts"] if a["kind"] in UNPRICED_ALERTS or a["date"] <= day.isoformat()]
+        return {**doc, "alerts": [{**a, "text": _on_its_day(a)} for a in kept]}
     if name == "rhp_evidence.json":  # a study of returns after listing, redone by hand: whole or not at all
         return doc if (doc.get("as_of") or "9999") <= day.isoformat() else None
     if name == "ipo_pipeline.json":  # each flag quotes that study; the API puts the sentence back if the study is old enough

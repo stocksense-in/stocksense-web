@@ -75,7 +75,7 @@ def _live(folder, k: float):
     new = (TODAY - timedelta(days=1)).isoformat()
     docs = {"alerts.json": {"generated_at": "2026-12-24", "days": [new, "2026-11-20"], "alerts": [
                 {"date": new, "symbol": "ACME", "kind": "price_move", "value": 5 * k, "text": f"rose {5 * k}%"}, {"date": new, "symbol": "ACME", "kind": "results_filed", "value": None, "text": "filed"},
-                {"date": new, "symbol": "ACME", "kind": "something_new", "value": k, "text": "?"}, {"date": "2026-11-20", "symbol": "ACME", "kind": "big_deal", "value": 20.0, "text": "bought"}]},
+                {"date": new, "symbol": "ACME", "kind": "something_new", "value": k, "text": "?"}, {"date": "2026-11-20", "symbol": "ACME", "kind": "big_deal", "value": 20.0, "text": "bought 2% today"}]},
             "rhp_evidence.json": {"as_of": "2026-11-29", "rules": {"losses": k}},
             "ipo_pipeline.json": {"generated": new, "issues": [{"company": "A", "flags": [{"id": "losses", "track_record": f"{k}"}]}]}}
     for name, doc in docs.items():
@@ -142,6 +142,7 @@ def test_filings_stay_current(worlds):
     events = docs["events.json"]["companies"]["ACME"]
     assert len(events["deals"]) == 1 and events["insiders"]["buys"] == 1 and events["announcements"][0]["at"] > LIMIT.isoformat()
     assert [a["kind"] for a in docs["alerts.json"]["alerts"]] == ["results_filed", "big_deal"]  # a kind nobody has classified waits
+    assert docs["alerts.json"]["alerts"][1]["text"] == "bought 2% on 20 Nov"
     assert docs["ipo_pipeline.json"]["issues"][0]["flags"][0]["track_record"] is None
 
 
