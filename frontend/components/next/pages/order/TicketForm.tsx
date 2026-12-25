@@ -1,8 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { lessonQuery } from '@/lib/course';
+import { lessonHref } from '@/lib/addresses';
 import { BAND, band, inr, lastOf, maxQty, problem, sameDayCharges, screen, shares, SOLD_AT, sweep, tickSize, type Game, type Kind, type Product, type Ticket } from '@/lib/firstOrder';
-import { pageHref } from '@/lib/nav';
 import { CHARGES, charges } from '@/lib/paper';
 import Link from 'next/link';
 import { Button, IconButton } from '../../ui/Button';
@@ -94,7 +93,7 @@ export function TicketForm({ game, onBuy, onLeave }: { game: Game; onBuy: (t: Ti
             <p>Many brokers show a third choice, called Pay later, Margin or MTF. You pay part of the price and the broker lends you the rest, with your shares pledged to it. Interest is added until you pay.</p>
             <p>If you put in half and borrow half, a 10% fall loses 20% of your own money, before interest. If you can’t add more when asked, the broker can sell your shares. Leave it off for a first order, and check that it isn’t already chosen.</p>
           </Disclosure>
-          <p className="nx-note">Order types and charges are explained in <Link className="nx-text-link" href={pageHref('course', lessonQuery('buying'))}>lesson 4</Link>.</p>
+          <p className="nx-note">Order types and charges are explained in <Link className="nx-text-link" href={lessonHref('buying')}>lesson 4</Link>.</p>
           <div><Button size="sm" variant="quiet" onClick={onLeave}>Choose another company</Button></div>
         </div>
       </div>

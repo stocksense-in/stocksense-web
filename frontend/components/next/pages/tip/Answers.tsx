@@ -1,10 +1,10 @@
 'use client';
 // The answers: the message, the share, the target, and what is known at the end. Every word comes from lib/tipCheck.
-import Link from 'next/link';
+import { Link } from '../../ui/Link';
 import type { ReactNode } from 'react';
 import { practiceHref } from '@/lib/checklist';
 import { companyHref } from '@/lib/company';
-import { lessonQuery } from '@/lib/course';
+import { lessonHref } from '@/lib/addresses';
 import { pageHref } from '@/lib/nav';
 import { dated } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
@@ -149,7 +149,7 @@ export function TheEnd({ end, symbol }: { end: Ending; symbol: string | null }) 
       <div className="nx-row tp-actions">
         {symbol ? <ButtonLink href={companyHref(symbol)} variant="primary">Open the company’s page</ButtonLink> : null}
         {symbol ? <ButtonLink href={practiceHref(symbol, null)}>Practise it</ButtonLink> : null}
-        <ButtonLink href={pageHref('course', lessonQuery('tips'))} variant="quiet">Lesson: is it research, or a tip?</ButtonLink>
+        <ButtonLink href={lessonHref('tips')} variant="quiet">Lesson: is it research, or a tip?</ButtonLink>
       </div>
     </Card>
   );

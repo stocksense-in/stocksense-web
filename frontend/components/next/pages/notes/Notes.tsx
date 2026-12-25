@@ -1,10 +1,11 @@
 'use client';
 // "Why I bought it": writing the note, reading it beside today, and seeing it again when selling. Shared by Practice
 // and What I own. The rules and the wording of every comparison are in lib/notes.ts.
-import Link from 'next/link';
+import { Link } from '../../ui/Link';
 import { useId, useState, type ReactNode } from 'react';
 import { companyHref, type CompanyTab } from '@/lib/company';
-import { lessonById, lessonQuery } from '@/lib/course';
+import { lessonHref } from '@/lib/addresses';
+import { lessonById } from '@/lib/course';
 import { fmtDate } from '@/lib/mf';
 import { pageHref } from '@/lib/nav';
 import {
@@ -56,7 +57,7 @@ export function NoteEditor({ draft, onChange, reading, onRetry, asked = true }: 
           return (
             <li key={r.id}>
               <Mark icon={so ? 'check' : honest ? 'info' : 'alert'} tone={so ? 'ok' : honest ? 'none' : 'look'} />
-              <p>{r.id === 'tip' || r.id === 'rising' ? <>{honestLine(r.id, reading ?? null)}{tips ? <> <Link href={pageHref('course', lessonQuery('tips'))} target="_blank" className="nx-text-link">{tips.title}<span className="nx-sr"> (opens in a new tab)</span></Link>, a {tips.minutes}-minute lesson.</> : null}</> : a?.text}</p>
+              <p>{r.id === 'tip' || r.id === 'rising' ? <>{honestLine(r.id, reading ?? null)}{tips ? <> <Link href={lessonHref('tips')} target="_blank" className="nx-text-link">{tips.title}<span className="nx-sr"> (opens in a new tab)</span></Link>, a {tips.minutes}-minute lesson.</> : null}</> : a?.text}</p>
             </li>
           );
         })}

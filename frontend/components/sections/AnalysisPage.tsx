@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import type { Alert, CompanyEvents, CompanyHeadline, Concall, Dividends, Financials, History, Holders, StockDetail, StockOut } from '@/lib/api';
 import { api, fmtCrore, fmtPct, fmtRupees, stockScoreColor, verdictPill } from '@/lib/api';
 import { PriceChart } from '@/components/company/PriceChart';
@@ -15,27 +15,21 @@ import { EventsPanel } from '@/components/company/EventsPanel';
 import { ConcallPanel } from '@/components/company/ConcallPanel';
 import { AlertsStrip } from '@/components/company/AlertsStrip';
 import { useWatchlist } from '@/lib/watchlist';
+import { companyFromAddress, companyHref, type CompanyTab } from '@/lib/company';
 import { caseDay, caseWords } from '@/lib/insolvency';
 import { onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 
 type Status = 'loading' | 'ok' | 'notfound' | 'offline';
-export type CompanyTab = 'score' | 'checklist' | 'financials' | 'holders' | 'dividends' | 'events' | 'calls' | 'peers' | 'news';
 type Tab = CompanyTab;
-const TABS: Tab[] = ['score', 'checklist', 'financials', 'holders', 'dividends', 'events', 'calls', 'peers', 'news'];
 
 const QUICK: [string, string][] = [
   ['INFY', 'IT Services'], ['HDFCBANK', 'Banking'], ['MARUTI', 'Auto'], ['ITC', 'FMCG'], ['SUNPHARMA', 'Pharma'],
 ];
 
-const SYMBOL_RE = /^[A-Za-z0-9&_-]{1,20}$/;
-
-/** The company and tab named in the address (?s=INFY&tab=financials). */
-function fromUrl(params: URLSearchParams | null): { symbol: string; tab: Tab; key: string } {
-  const raw = params?.get('s') ?? '';
-  const symbol = SYMBOL_RE.test(raw) ? raw.toUpperCase() : 'INFY';
-  const t = params?.get('tab') as Tab | null;
-  const tab = t && TABS.includes(t) ? t : 'score';
+/** The company and tab named in the address (/stocks/INFY?tab=financials). */
+function fromUrl(path: string | null, params: URLSearchParams | null): { symbol: string; tab: Tab; key: string } {
+  const { symbol, tab } = companyFromAddress(path, params);
   return { symbol, tab, key: `${symbol}|${tab}` };
 }
 
@@ -55,7 +49,7 @@ interface Company {
 export function AnalysisPage() {
   const late = useLate();
   const params = useSearchParams();
-  const url = fromUrl(params);
+  const url = fromUrl(usePathname(), params);
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<{ q: string; items: StockOut[] }>({ q: '', items: [] });
   const [highlight, setHighlight] = useState(0);
@@ -186,12 +180,7 @@ export function AnalysisPage() {
   // Keep the address bar in step, so links and reloads open the same company and tab.
   useEffect(() => {
     if (!newsFor) return;
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.set('s', newsFor);
-      if (tab === 'score') url.searchParams.delete('tab'); else url.searchParams.set('tab', tab);
-      window.history.replaceState(window.history.state, '', url.toString());
-    } catch { /* ignore */ }
+    try { window.history.replaceState(window.history.state, '', companyHref(newsFor, tab)); } catch { /* ignore */ }
   }, [newsFor, tab]);
 
   return (

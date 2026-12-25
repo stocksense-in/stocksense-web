@@ -1,7 +1,7 @@
 'use client';
 // What happened to the companies and funds someone owns, practises with or watches since they last looked.
 // The reading of each event is in lib/whatChanged.ts; spec: docs/ui/pages/what-changed.md.
-import Link from 'next/link';
+import { Link } from '../ui/Link';
 import { useEffect, useState } from 'react';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { savedLook, saveLook } from '@/lib/changesStore';

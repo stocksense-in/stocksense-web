@@ -21,6 +21,7 @@ export const PAGE_TITLES: Record<Page, string> = {
   themes: 'Themes',
   tip: 'Check a Tip',
   crash: 'Live Through a Crash',
+  spot: 'Could You Have Seen It Coming?',
   order: 'Your First Real Order',
   how: 'How It Works',
   about: 'About',

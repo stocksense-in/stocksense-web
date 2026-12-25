@@ -10,6 +10,7 @@ import { useProfile } from '@/lib/profileStore';
 import { asShown } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { Pill } from '@/components/ui/Pill';
+import { companyHref } from '@/lib/company';
 
 const verdict = (score: number) => (score >= 65 ? 'Strong' : score >= 45 ? 'Fair' : 'Weak');
 
@@ -91,8 +92,8 @@ export function PremiumPage({ onNav }: { onNav: (p: Page) => void }) {
       <div className="g2">
         {matches.map(({ stock: s, reasons, shares, removal }) => (
           <div key={s.symbol} className="niche-card" role="link" tabIndex={0}
-            onClick={() => router.push(`/analysis?s=${encodeURIComponent(s.symbol)}`)}
-            onKeyDown={e => { if (e.key === 'Enter') router.push(`/analysis?s=${encodeURIComponent(s.symbol)}`); }}>
+            onClick={() => router.push(companyHref(s.symbol))}
+            onKeyDown={e => { if (e.key === 'Enter') router.push(companyHref(s.symbol)); }}>
             <div className="risk-match" style={{ background: 'rgba(0,230,118,.10)', color: 'var(--green)', border: '1px solid rgba(0,230,118,.2)' }}>
               Score {s.score} · {verdict(s.score ?? 0)}
             </div>

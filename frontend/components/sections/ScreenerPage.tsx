@@ -8,6 +8,7 @@ import { queries, RULES } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { cleanName, EMPTY, type Filters, fromQuery, MAX_NAME, MAX_SCREENS, profileFilters, type Screen, type Sort, toQuery } from '@/lib/screens';
 import { useScreens } from '@/lib/screensStore';
+import { companyHref } from '@/lib/company';
 import { dated } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 
@@ -319,7 +320,7 @@ function Screener() {
               </thead>
               <tbody>
                 {data?.results.map((r, i) => (
-                  <tr key={r.symbol} onClick={() => router.push(`/analysis?s=${encodeURIComponent(r.symbol)}`)} style={{ cursor: 'pointer' }}>
+                  <tr key={r.symbol} onClick={() => router.push(companyHref(r.symbol))} style={{ cursor: 'pointer' }}>
                     <td style={{ color: 'var(--cream-mute)', fontFamily: 'var(--f-mono)', fontSize: 10 }}>{String((page - 1) * PAGE_SIZE + i + 1).padStart(2, '0')}</td>
                     <td>
                       <div style={{ fontWeight: 700, fontSize: 12, letterSpacing: '-0.3px', color: 'var(--cream)' }}>{r.name ?? r.symbol}</div>

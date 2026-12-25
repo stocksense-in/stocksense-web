@@ -269,7 +269,7 @@ test('funds: the rule for its kind, before and now', () => {
   const base = look({ snaps: { [fundKey(7)]: snap({ rule: 'pass' }) } });
   const c = run({}, { mine, base, funds: { 7: { rule: { passes: false, why: 'Doesn\'t pass yet. Ahead in 48% of periods.' } } } });
   assert.equal(c.items[0].what, 'A Fund passed the check for its kind of fund on 14 Dec and doesn’t now. Ahead in 48% of periods.');
-  assert.equal(c.items[0].href, '/funds?code=7');
+  assert.equal(c.items[0].href, '/funds/7');
   assert.equal(c.snaps[fundKey(7)].checks.rule, 'fail');
   assert.equal(run({}, { mine, base, funds: {} }).items.length, 0);
 });

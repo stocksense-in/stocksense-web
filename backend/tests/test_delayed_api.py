@@ -44,6 +44,8 @@ ROUTES = {
     "/stocks/search": (PRICED, ["/stocks/search?q=limited"]),
     "/stocks/names": (PRICED, ["/stocks/names"]),  # the largest first, by market value
     "/directory": (PLAIN, ["/directory"]),
+    "/addresses": (PLAIN, ["/addresses"]),
+    "/stocks/{symbol}/business": (PLAIN, ["/stocks/TCS/business"]),
     "/stocks/actions": (PLAIN, ["/stocks/actions?symbols=TCS"]),
     "/learn/metrics": (PRICED, ["/learn/metrics?sector=it"]),
     "/learn/sip-history": (PRICED, ["/learn/sip-history"]),
@@ -83,7 +85,7 @@ NEWER = {
     ("/stocks/{symbol}/financials", "filed"), ("/stocks/{symbol}/events", "at"), ("/stocks/{symbol}/events", "as_of"),
     ("/ipos", "opens"), ("/ipos", "closes"), ("/ipos/pipeline", "filed"), ("/ipos/listings", "listed"),
     ("/mf/categories", "as_of"), ("/mf/funds", "as_of"), ("/mf/funds", "nav_date"), ("/mf/funds/{code}", "nav_date"), ("/mf/funds/{code}", "date"),
-    ("/stocks/actions", "as_of"), ("/stocks/actions", "ex_date"), ("/economy", "as_of"),
+    ("/stocks/{symbol}/business", "date"), ("/stocks/actions", "as_of"), ("/stocks/actions", "ex_date"), ("/economy", "as_of"),
 }
 
 
@@ -163,6 +165,7 @@ def plain_files() -> dict[str, dict]:
         "share_actions.json": {"as_of": NEW, "since": "2026-01-01", "symbols": {"TCS": [{"ex_date": NEW, "shares": 2, "dividend": None, "other": None, "subject": "Bonus 1:1"}]}},
         "share_names.json": {"as_of": NEW, "was": {"OLDTCS": "TCS"}, "sme": [["TINY", "Tiny Limited"]]},
         "holders.json": {"generated": NEW, "source": "NSE", "companies": {"TCS": {"quarters": [], "pledge": None}}},
+        "business.json": {"source": "filings", "companies": {"TCS": {"about": {"quote": "It writes software.", "source": "Annual report, page 9", "date": NEW, "link": None}, "risks": []}}},
         "concalls.json": {"generated": NEW, "source": "NSE", "companies": {"TCS": {
             "filed": "2026-10-20", "source": "https://nse", "previous_filed": None, "highlights": [], "guidance": [], "changes": []}}},
         "themes.json": {"generated_at": NEW, "since": "2024-01-01", "source": "filings", "left_out": [], "themes": [{

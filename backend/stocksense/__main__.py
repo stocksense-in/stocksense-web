@@ -50,6 +50,7 @@ Jobs
     crash-replay       past market falls, step by step, to live through → data/crash_replay.json  (weekly)
     bad-case           how badly can a plan go? prints the study's tables, from past SIPs in mixes (by hand)
     track-record       would the score have helped? rebuilds it on past dates, prints the study's tables (by hand; ~5 min)
+    spot-export        real companies' figures on a past day, for "Could you have seen it coming?" → frontend/lib/data (by hand; ~3 min)
     insider-record     did shares do better after promoters and directors bought? prints the study's tables (by hand; ~1 min)
     alerts         what happened to companies on a day: big moves, volume, results, orders, stakes, pledges
     ingest-results quarterly P&L history since 2005 from NSE filings (default: 20 largest companies)
@@ -59,6 +60,7 @@ Jobs
     concall        a company's latest earnings call: results, guidance and what changed, quoted with pages
     concall-summaries    the latest calls in 3 to 5 sentences, each quoted (needs the local language model)
     concalls-export      every company's latest call, quoted → data/concalls.json  (weekly)
+    business-export  what each company does, where its sales come from, its risks, quoted from filings → data/business.json  (weekly)
     themes-export  companies that work in defence, railways, water…, from their own filings → data/themes.json  (weekly)
     engine-daily   update every lake source for the last N days, check the data, log the run  (daily)
     check-lake     data checks on the index, macro and GDELT datasets
@@ -203,6 +205,8 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("ipo-record", help="how past IPOs did on the first day and after, for the API")
     jobs.add_parser("crash-replay", help="past market falls, step by step, for the API")
     jobs.add_parser("bad-case", help="how badly can a plan go? prints the tables of the study (reads the lake only)")
+    p = jobs.add_parser("spot-export", help="real companies' figures on a past day, for /spot-the-trouble (reads the lake only)")
+    p.add_argument("--departed", metavar="DIR", required=True, help="results fetched for companies that have left the exchange")
     p = jobs.add_parser("track-record", help="would the score have helped? prints the tables of the study (reads the lake only)")
     p.add_argument("--departed", metavar="DIR", help="also results fetched for companies that have left the exchange")
     jobs.add_parser("insider-record", help="did shares do better after insiders bought? prints the tables of the study (reads the lake only)")
@@ -266,6 +270,7 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("mf-export", help="fund returns, risk and category medians from the NAV history, for the API")
 
     jobs.add_parser("concalls-export", help="every company's latest earnings call, quoted, for the API")
+    jobs.add_parser("business-export", help="what each company does and where its sales come from, quoted from its filings, for the API")
     jobs.add_parser("themes-export", help="companies by theme, each with its own filing as evidence, for the API")
     p = jobs.add_parser("concall-summaries", help="write the latest calls' summaries with the local language model (M3.6)")
     p.add_argument("symbols", nargs="*", help="NSE symbols (default: every company with a call)")
@@ -611,6 +616,16 @@ def main() -> None:
         print(bad_case.run(Lake.from_settings()))
         return
 
+    if args.job == "spot-export":
+        from pathlib import Path
+
+        from . import spot_trouble
+        from .lake import Lake
+
+        doc = spot_trouble.write(Lake.from_settings(), Path(args.departed))
+        print(f"{len(doc['rounds'])} rounds, drawn from {doc['drawn_from']}; {doc['rates']['all']} -> {spot_trouble.OUTPUT}")
+        return
+
     if args.job == "track-record":
         from . import track_record
         from .lake import Lake
@@ -729,6 +744,16 @@ def main() -> None:
 
         doc = concalls.write(Lake.from_settings())
         print(f"Wrote calls for {len(doc['companies'])} companies to {concalls.OUTPUT}")
+        return
+
+    if args.job == "business-export":
+        from . import business
+        from .lake import Lake
+
+        doc = business.write(Lake.from_settings())
+        found = doc["companies"].values()
+        print(", ".join(f"{sum(k in c for c in found)} with {k}" for k in ("about", "sales", "only", "customers", "exports", "risks")))
+        print(f"Wrote {len(found)} companies to {business.OUTPUT}")
         return
 
     if args.job == "themes-export":

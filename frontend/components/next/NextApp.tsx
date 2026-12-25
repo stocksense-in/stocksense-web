@@ -2,9 +2,10 @@
 // The new interface. Its landing and sign-in pages sit outside it: app/page.tsx and app/login/page.tsx.
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { Suspense, type ComponentType } from 'react';
+import { Suspense, type ComponentType, type ReactNode } from 'react';
 import { pageHref } from '@/lib/nav';
 import type { Page } from '@/lib/types';
+import { KnownProvider, type Known } from './known';
 import { Shell } from './shell/Shell';
 import { Card } from './ui/Card';
 import { Skeleton, SkeletonRows } from './ui/State';
@@ -33,6 +34,7 @@ const PAGES: Record<Page, PageView> = {
   tip: dynamic(() => import('./pages/TipPage').then(m => m.TipPage)),
   themes: dynamic(() => import('./pages/ThemesPage').then(m => m.ThemesPage)),
   crash: dynamic(() => import('./pages/CrashPage').then(m => m.CrashPage)),
+  spot: dynamic(() => import('./pages/SpotPage').then(m => m.SpotPage)),
   order: dynamic(() => import('./pages/FirstOrderPage').then(m => m.FirstOrderPage)),
   geo: dynamic(() => import('./pages/GeoPage').then(m => m.GeoPage)),
   how: dynamic(() => import('./pages/HowPage').then(m => m.HowPage)),
@@ -50,15 +52,20 @@ function Opening() {
   );
 }
 
-export function NextApp({ page }: { page: Page }) {
+/** `known` and `children` come from the server, for a company, fund or theme with an address of its own: its name, and words
+ *  about it that stay under the page. */
+export function NextApp({ page, known = null, children }: { page: Page; known?: Known | null; children?: ReactNode }) {
   const router = useRouter();
   const onNav: OnNav = (p, query = '') => router.push(pageHref(p, query));
   const View = PAGES[page];
+  const view = <View onNav={onNav} />;
   return (
     <Shell page={page}>
-      <Suspense fallback={<Opening />}>
-        <View onNav={onNav} />
-      </Suspense>
+      <KnownProvider value={known}>
+        {/* With a fallback here React would send that first and the words after it, out of sight. A page the server has written needs none. */}
+        {children ? view : <Suspense fallback={<Opening />}>{view}</Suspense>}
+      </KnownProvider>
+      {children}
     </Shell>
   );
 }

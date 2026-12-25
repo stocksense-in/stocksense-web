@@ -60,6 +60,7 @@ TWINS = ("charts.json", "trading.json", "alerts.json", "events.json", "financial
 PRICED = (*TWINS, "snapshot.json")
 # The rest, each with the reason it needs no delay. A new data file has to go in one of the two (tests/test_delayed_api.py).
 NOT_PRICED = {
+    "business.json": "what companies say of themselves in their filings",
     "calendar.json": "dates, dividends in rupees, and the prices companies set for their own issues",
     "concalls.json": "what companies said",
     "earnings.json": "filed results",

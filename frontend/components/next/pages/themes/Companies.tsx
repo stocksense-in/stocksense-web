@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { Link } from '../../ui/Link';
 import { type ReactNode, useState } from 'react';
 import { fmtCrore, type ThemeCompany, type ThemeEvidence } from '@/lib/api';
 import { practiceHref } from '@/lib/checklist';

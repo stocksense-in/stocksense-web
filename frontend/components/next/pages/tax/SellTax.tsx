@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { lessonQuery } from '@/lib/course';
+import { lessonHref } from '@/lib/addresses';
 import { fmtDate } from '@/lib/mf';
 import { dayInIndia, practiceSale, type SaleBill } from '@/lib/tax';
 import { useSlab } from '@/lib/taxStore';
@@ -50,7 +50,7 @@ export function SellTax({ sale, unit, extra, after }: { sale: Sale; unit: 'share
             {bill.counted ? ' Your other sales this financial year are counted.' : ''}{bill.partial ? ' Some of this year’s other sales couldn’t be counted, so this may be off.' : ''}</p>
           <LotTable caption={`Tax by purchase, oldest ${unit} first`} rows={parts.map((x, i) => ({ ...x, key: String(i) }))} />
           <Rates parts={parts} slab={slab} />
-          <p>Practice doesn’t take the tax from your cash. In real life nobody takes it at the sale either: you pay it yourself, so it’s money to set aside. <Link href={`/course${lessonQuery('taxes')}`} className="nx-text-link">The lesson on taxes</Link></p>
+          <p>Practice doesn’t take the tax from your cash. In real life nobody takes it at the sale either: you pay it yourself, so it’s money to set aside. <Link href={lessonHref('taxes')} className="nx-text-link">The lesson on taxes</Link></p>
         </div>
       </Disclosure>
       {waits.length ? <Waiting waits={waits} qty={parts.reduce((s, x) => s + x.qty, 0)} unit={unit} /> : null}

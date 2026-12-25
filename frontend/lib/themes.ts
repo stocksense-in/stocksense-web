@@ -2,13 +2,10 @@
 // How the page groups companies and words what it knows. Pure functions, tested in lib/themes.test.ts.
 import type { QuietAndBusy, ThemeCompany, ThemeOrder, TypicalPe } from './api';
 
-export const themeHref = (id?: string): string => (id ? `/themes?t=${encodeURIComponent(id)}` : '/themes');
+export const themeHref = (id?: string): string => (id ? `/themes/${encodeURIComponent(id)}` : '/themes');
 
 /** The theme an address asks for; null for the list. */
-export function themeId(params: { get(name: string): string | null }): string | null {
-  const id = (params.get('t') ?? '').trim().toLowerCase();
-  return /^[a-z][a-z0-9-]{1,40}$/.test(id) ? id : null;
-}
+export const themeId = (path: string | null): string | null => /^\/themes\/([a-z][a-z0-9-]{1,40})$/.exec(path ?? '')?.[1] ?? null;
 
 export type SizeGroup = 'small' | 'mid' | 'large' | 'unknown';
 export const GROUP_WORDS: Record<SizeGroup, { title: string; sub: string }> = {

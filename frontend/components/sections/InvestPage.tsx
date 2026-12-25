@@ -19,6 +19,7 @@ import {
 } from '@/lib/invest';
 import { charges } from '@/lib/paper';
 import { practiceHref } from '@/lib/checklist';
+import { companyHref } from '@/lib/company';
 import { useLate } from '@/lib/pricesAsOfStore';
 
 const mono = { fontFamily: 'var(--f-mono)' } as const;
@@ -148,7 +149,7 @@ function StockPart({ amount, mode, risk, years, sectors }: { amount: number; mod
           {matches.map(({ stock: s, shares, reasons }) => (
             <div key={s.symbol} style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8, alignItems: 'center', background: 'var(--s2)', borderRadius: 5, padding: '6px 10px' }}>
               <div style={{ minWidth: 0 }}>
-                <Link href={`/analysis?s=${encodeURIComponent(s.symbol)}`} style={{ color: 'var(--cream)', fontWeight: 700, fontSize: 11, textDecoration: 'none' }}>
+                <Link href={companyHref(s.symbol)} style={{ color: 'var(--cream)', fontWeight: 700, fontSize: 11, textDecoration: 'none' }}>
                   {s.name ?? s.symbol}
                 </Link>
                 <span style={{ ...mono, fontSize: 9, color: 'var(--gold)', marginLeft: 6 }}>{s.symbol}</span>

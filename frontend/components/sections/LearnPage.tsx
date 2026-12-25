@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import type { LearnMetrics, SectorOption, StockOut } from '@/lib/api';
 import { api, fmtCrore, stockScoreColor } from '@/lib/api';
 import { METRIC_CONTENT, type MetricExplainer } from '@/lib/metricContent';
+import { companyHref } from '@/lib/company';
 import { useLate } from '@/lib/pricesAsOfStore';
 
 const STAGE_ORDER = ['steady', 'high growth', 'loss-making'];
@@ -127,7 +128,7 @@ export function LearnPage() {
           <div className="card">
             <div className="ct">Practise on the largest {label} companies</div>
             {rows.map(r => (
-              <div key={r.symbol} onClick={() => router.push(`/analysis?s=${encodeURIComponent(r.symbol)}`)}
+              <div key={r.symbol} onClick={() => router.push(companyHref(r.symbol))}
                 style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid rgba(201,168,76,0.04)', cursor: 'pointer' }}>
                 <div>
                   <div style={{ fontFamily: 'var(--f-mono)', fontSize: 11, color: 'var(--gold)' }}>{r.symbol}</div>

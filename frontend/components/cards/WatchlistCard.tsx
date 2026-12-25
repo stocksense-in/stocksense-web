@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import type { Alert, StockOut } from '@/lib/api';
 import { ALERT_LABEL, api, fmtPct, fmtRupees, stockScoreColor } from '@/lib/api';
 import { useWatchlist } from '@/lib/watchlist';
+import { companyHref } from '@/lib/company';
 
 /** The visitor's watchlist with today's prices, scores and each company's latest alert. */
 export function WatchlistCard() {
@@ -53,7 +54,7 @@ export function WatchlistCard() {
               {list.map(sym => {
                 const s = bySymbol.get(sym);
                 const a = latest.get(sym);
-                const go = () => router.push(`/analysis?s=${encodeURIComponent(sym)}`);
+                const go = () => router.push(companyHref(sym));
                 return (
                   <Fragment key={sym}>
                   <tr onClick={go} style={{ cursor: 'pointer' }}>

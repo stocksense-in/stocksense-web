@@ -15,10 +15,10 @@ const only = args.only?.split(',') ?? ['look', 'keys', 'dialogs', 'motion'];
 const WIDTHS = [375, 768, 1440], AT_ONCE = Number(args.jobs ?? 4);
 
 const app = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'app');
-const PAGES = readdirSync(app, { recursive: true }).filter(f => path.basename(f) === 'page.tsx').map(f => `/${path.dirname(f).replaceAll('\\', '/').replace(/^\.$/, '')}`).filter(p => p !== '/ui-gallery').sort();
+const PAGES = readdirSync(app, { recursive: true }).filter(f => path.basename(f) === 'page.tsx').map(f => `/${path.dirname(f).replaceAll('\\', '/').replace(/^\.$/, '')}`).filter(p => p !== '/ui-gallery' && !p.includes('[')).sort(); // [symbol] and the like are in STATES
 const STATES = [
-  '/no-such-page', ...['checklist', 'financials', 'holders', 'dividends', 'events', 'calls', 'peers', 'news'].map(t => `/analysis?s=INFY&tab=${t}`), '/analysis?s=NOSUCHCO',
-  '/funds?kind=index', '/funds?code=148928', '/course?lesson=choosing-fund', '/themes?t=defence', '/compare?s=INFY,TCS,WIPRO', '/tip-check?s=INFY', '/screener?sector=IT&min_roe=15',
+  '/no-such-page', '/stocks/INFY', ...['checklist', 'financials', 'holders', 'dividends', 'events', 'calls', 'peers', 'news'].map(t => `/stocks/INFY?tab=${t}`), '/stocks/NOSUCHCO', '/stocks/M%26M',
+  '/funds?kind=index', '/funds/148928', '/course/choosing-fund', '/themes/defence', '/compare?s=INFY,TCS,WIPRO', '/tip-check?s=INFY', '/screener?sector=IT&min_roe=15',
 ];
 const day = '2026-06-02', at = `${day}T05:00:00.000Z`;
 /** Someone who has used the site for a while. */
@@ -32,6 +32,7 @@ const USED = {
   'stocksense.holdings': { version: 1, cash: 20000, nextId: 5, holdings: [
     { id: 1, kind: 'stock', symbol: 'INFY', qty: 20, avg: 1400, bought: day }, { id: 2, kind: 'stock', symbol: 'TCS', qty: 5, avg: 3300 }, { id: 3, kind: 'stock', symbol: 'HDFCBANK', qty: 10, avg: 900 },
     { id: 4, kind: 'fund', code: 148928, name: 'Mirae Asset NYSE FANG + ETF Fund of Fund', invested: 20000, units: 500, value: null }] },
+  'stocksense.spot': { v: 1, now: { id: 'c2', picks: ['interest'], step: 'read' }, read: { c1: ['loss'] } },
   'stocksense.paper': { version: 1, startedAt: at, startCash: 100000, cash: 61000, nextId: 5,
     positions: [{ symbol: 'INFY', name: 'Infosys', sector: 'IT Services', qty: 10, avgCost: 1450, buyCharges: 18, stopPct: 8, openedAt: day }, { symbol: 'ITC', name: 'ITC', sector: 'FMCG', qty: 30, avgCost: 410, buyCharges: 14, stopPct: null, openedAt: day }],
     trades: [{ id: 1, at, symbol: 'INFY', side: 'BUY', qty: 10, price: 1450, charges: 18, reason: 'order', pnl: null }, { id: 2, at, symbol: 'ITC', side: 'BUY', qty: 30, price: 410, charges: 14, reason: 'order', pnl: null },
@@ -39,7 +40,7 @@ const USED = {
 };
 const seed = Object.fromEntries(Object.entries(USED).map(([k, v]) => [k, JSON.stringify(v)]));
 const VIEWS = [...PAGES, ...STATES].map(url => ({ url, id: url }))
-  .concat(['/dashboard', '/paper-trading', '/checkup', '/goals', '/goals?goal=1', '/what-changed', '/invest', '/premium', '/screener', '/profile', '/first-order'].map(url => ({ url, id: `${url} (used)`, seed })))
+  .concat(['/dashboard', '/paper-trading', '/checkup', '/goals', '/goals?goal=1', '/what-changed', '/invest', '/premium', '/screener', '/profile', '/first-order', '/spot-the-trouble'].map(url => ({ url, id: `${url} (used)`, seed })))
   .filter(v => !args.page || v.url === args.page || v.id === args.page);
 
 const faults = [], add = (view, width, theme, list) => { for (const f of list) faults.push({ page: view.id, width, theme, ...f }); };
@@ -63,7 +64,7 @@ async function lookAt(view, width) {
     await sleep(50);
     add(view, width, 'dark', await tab.run(look, ['contrast']));
     if (args.shots) await shot(tab, view, width, 'dark');
-    const missing = view.url === '/no-such-page';
+    const missing = /no-?such/i.test(view.url);
     add(view, width, 'light', tab.console.filter(c => !(missing && c.includes('404'))).map(what => ({ kind: 'console', el: 'page', what })));
     add(view, width, 'light', tab.failed.map(what => ({ kind: 'blocked', el: 'page', what })));
     if (!missing && !/^\/(login|course|profile|)$/.test(view.url) && process.env.VERBOSE) console.log(view.id, tab.api.map(a => `${a.status} ${new URL(a.url).pathname}`).join(' '));

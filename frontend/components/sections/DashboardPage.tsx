@@ -11,6 +11,7 @@ import { WatchlistCard } from '@/components/cards/WatchlistCard';
 import { JourneyCard } from '@/components/ui/JourneyCard';
 import { BigDealsCard } from '@/components/cards/BigDealsCard';
 import { EconomyCard } from '@/components/cards/EconomyCard';
+import { companyHref } from '@/lib/company';
 
 const INDEX_ORDER = ['NIFTY50', 'SENSEX', 'BANKNIFTY', 'INDIAVIX'];
 const INDEX_LABEL: Record<string, string> = { NIFTY50: 'NIFTY 50', SENSEX: 'SENSEX', BANKNIFTY: 'BANK NIFTY', INDIAVIX: 'INDIA VIX' };
@@ -70,7 +71,7 @@ export function DashboardPage({ onNav }: { onNav: (p: Page) => void }) {
 
   const movers: StockOut[] = overview ? overview.movers[moverTab].slice(0, 6) : [];
   const topExposure = geo?.exposure.find(e => e.effect === 'risk') ?? geo?.exposure[0];
-  const open = (s: string) => router.push(`/analysis?s=${encodeURIComponent(s)}`);
+  const open = (s: string) => router.push(companyHref(s));
 
   return (
     <div>
