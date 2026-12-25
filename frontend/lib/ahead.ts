@@ -4,11 +4,11 @@
 // Pure, tested in lib/ahead.test.ts.
 //
 // Only what the page asks for as it opens, whatever is saved in the browser, and spelled exactly as lib/api.ts spells it: an answer
-// nobody collects is wasted. scripts/page-speed.mjs says so, and fails, when a page asks for one it already had.
+// nobody collects is wasted. scripts/page-speed.mjs says so, and fails, when that happens or when a page asks for one twice.
 
 /** Page addresses, and what each asks for. $1 is the part of the address in brackets. */
 const PAGES: [address: string, asks: string[]][] = [
-  ['/dashboard', ['/market/indices', '/market/overview', '/news?limit=6', '/economy']],
+  ['/dashboard', ['/market/indices', '/market/overview']],
   ['/stocks/([A-Za-z0-9&_%-]+)', ['/stocks/$1', '/stocks/$1/history?range=1y']],
   ['/funds/([1-9]\\d*)(?:-[^/]*)?', ['/mf/funds/$1']],
   ['/themes', ['/themes']],

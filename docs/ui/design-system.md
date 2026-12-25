@@ -84,10 +84,22 @@ The search box opens from anywhere with `openSearch()` (`components/next/shell/S
 overlapping, small controls, contrast, names, labels, headings, focus, dialogs, motion, console errors and blocked requests. `--only=speed` gives the JavaScript, layout shift and slow scripts of each page.
 It needs no packages: how to run it is at the top of the file. Run it against a production build after changing a shared part.
 
+## Speed
+
+The measure is a cheap phone on a weak connection. Every page starts with about 130 kB of React and Next, so what a page adds is what we can keep small.
+
+- **Limits:** `npm run sizes` after a build fails when a page's scripts, styles, fonts or HTML pass the limits in `frontend/scripts/page-size.mjs`. CI runs it.
+- **Measuring:** `frontend/scripts/page-speed.mjs` opens the main pages in a hidden Chrome made slow. `--quick` gives sizes and requests in under a minute; without it, times too. How to run it is at the top of the file.
+- **Import from the light file.** The bundler takes a module whole, even for one small function. Links to other pages are in `links.ts`, lesson names and progress in `courseOutline.ts`, the practice book in `paperBook.ts`,
+  holdings in `holdings.ts`, dates in `dates.ts`. `course.ts`, `paper.ts`, `checkup.ts`, `mf.ts` and `themes.ts` bring their page's rules or texts with them.
+- **What nobody sees at first** loads after the page has opened: `laterSheet` for a sheet behind a button, `laterPanel` for a tab or a part far down (`ui/later.tsx`).
+- **The first questions to the API** are asked before the scripts have run: `lib/ahead.ts` lists them by address. When a page's first request changes, change it there too; `page-speed.mjs` fails on one that is wasted.
+- **Asking again and again:** `whileSeen` instead of `setInterval`, so that a page left open in the background asks for nothing.
+
 ## Adding a page
 
 1. Write `components/next/pages/<Name>Page.tsx`. It gets `onNav`; start it with `PageHeader` from `shell/Shell`.
-2. Name it in `PAGES` in `components/next/NextApp.tsx`, loaded with `dynamic`.
+2. Name it in `PAGES` in `components/next/NextApp.tsx`, loaded with `dynamic`, and give it a limit in `scripts/page-size.mjs`.
 3. Styles only that page needs go in `components/next/pages/<name>.css`, scoped under `[data-ui="next"]`.
 4. Logic stays in `lib/`, shared with classic: never copy it. Useful ones: `companyHref` (`company.ts`), `pageHref`
    (`nav.ts`), `parseAmount` and `inWords` (`inr.ts`), `sortRows` (`table.ts`), chart geometry (`viz.ts`).

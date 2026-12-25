@@ -14,7 +14,7 @@ function asks(pathname: string, search = '', ui = 'next'): string[] {
 }
 
 test('a page’s first answers are asked for before its scripts have run', () => {
-  assert.deepEqual(asks('/dashboard'), ['/market/indices', '/market/overview', '/news?limit=6', '/economy']);
+  assert.deepEqual(asks('/dashboard'), ['/market/indices', '/market/overview']);
   assert.deepEqual(asks('/stocks/INFY', '?tab=news'), ['/stocks/INFY', '/stocks/INFY/history?range=1y']);
   assert.deepEqual(asks('/funds/122639-parag-parikh-flexi-cap'), ['/mf/funds/122639']);
   assert.deepEqual(asks('/funds/122639'), ['/mf/funds/122639']);

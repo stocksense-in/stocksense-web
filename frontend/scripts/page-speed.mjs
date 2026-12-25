@@ -24,6 +24,7 @@ const pages = Object.entries(PAGES).filter(([, url]) => !args.page || url === ar
 
 /** Runs in the page before its own scripts. */
 const WATCH = `window.__m={cls:0,long:0,longest:0,lcp:0,full:0};
+window.__asked=new Set();{const f=window.fetch;window.fetch=function(u){__asked.add(new URL(u?.url??u,location.href).href);return f.apply(this,arguments)}}
 new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)__m.cls+=e.value}).observe({type:'layout-shift',buffered:true});
 new PerformanceObserver(l=>{for(const e of l.getEntries()){__m.long+=Math.max(0,e.duration-50);__m.longest=Math.max(__m.longest,e.duration)}}).observe({type:'longtask',buffered:true});
 addEventListener('DOMContentLoaded',()=>{const look=()=>{if(document.querySelector('main .nx-skel, main [aria-busy="true"]'))__m.waiting=true;else if(__m.waiting!==false){__m.waiting=false;__m.full=performance.now()}};look();new MutationObserver(look).observe(document.body,{childList:true,subtree:true})});
@@ -41,8 +42,9 @@ async function visit(url) {
     const settled = await tab.goto(site + url, 60_000);
     await sleep(quick ? 2600 : 4000); // what is fetched once the page has settled counts too: it is on the same bill
     await tab.settle(20_000);
-    const m = await tab.run(() => ({ ...window.__m, fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0, nodes: document.querySelectorAll('*').length }));
-    const out = { requests: tab.loads.length, bytes: 0, size: 0, fcp: Math.round(m.fcp), lcp: Math.round(m.lcp), full: Math.round(m.full), cls: +m.cls.toFixed(3), blocked: Math.round(m.long), longest: Math.round(m.longest), nodes: m.nodes, what: m.what, settled };
+    const m = await tab.run(() => ({ ...window.__m, fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0, nodes: document.querySelectorAll('*').length,
+      unused: [...document.querySelectorAll('link[rel=preload][as=fetch]')].map(l => l.href).filter(u => !window.__asked.has(u)) }));
+    const out = { requests: tab.loads.length, bytes: 0, size: 0, fcp: Math.round(m.fcp), lcp: Math.round(m.lcp), full: Math.round(m.full), cls: +m.cls.toFixed(3), blocked: Math.round(m.long), longest: Math.round(m.longest), nodes: m.nodes, what: m.what, unused: m.unused, settled };
     for (const k of ['html', 'js', 'css', 'font', 'img', 'data', 'ahead', 'other']) out[k] = out[`${k}Size`] = 0;
     for (const l of tab.loads) { const k = kindOf(l); out[k] += l.bytes; out[`${k}Size`] += l.size; out.bytes += l.bytes; out.size += l.size; }
     out.loads = tab.loads.map(l => ({ ...l, kind: kindOf(l), url: l.url.replace(site, ''), from: +(l.from - tab.loads[0].from).toFixed(2), to: +(l.to - tab.loads[0].from).toFixed(2) }));
@@ -76,5 +78,7 @@ console.table(Object.fromEntries(Object.entries(results).map(([name, r]) => [nam
   ...Object.fromEntries(['html', 'js', 'css', 'font', 'img', 'data', 'ahead'].map(k => [k, `${kB(r[k])} (${Math.round(kB(r[`${k}Size`]))})`])), all: kB(r.bytes), requests: r.requests,
   ...(quick ? {} : { 'first paint': r.fcp, 'largest paint': r.lcp, full: r.full, shift: r.cls, blocked: r.blocked, longest: r.longest }), nodes: r.nodes, ...(r.settled ? {} : { settled: 'no' }),
 }])));
+const wasted = Object.entries(results).flatMap(([name, r]) => r.unused.map(url => `${name}: ${url}`));
+if (wasted.length) { console.error(`Asked for ahead (lib/ahead.ts) and never used:\n  ${wasted.join('\n  ')}`); process.exitCode = 1; }
 const again = Object.entries(results).flatMap(([name, r]) => twice(r.loads).map(url => `${name}: ${url}`));
 if (again.length) { console.error(`Asked for twice:\n  ${again.join('\n  ')}`); process.exitCode = 1; }
