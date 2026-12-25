@@ -606,6 +606,23 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   and still says "every company listed on NSE" in places. The server's request log is switched off, because a request for prices names the shares someone owns.
 - **Undo:** remove `SITE_PAGES` from `frontend/lib/nav.ts` and the two routes. The drafts vanish from public builds by leaving the setting out.
 
+### 54. A pasted tip is read by rules in the browser, never sent, and never called safe
+- **Chosen:** "Check a tip" takes the whole message. It shows each claim and each push in the message's own words, with why it matters, and fills in the questions, which stay as the second way in.
+- **The share is always confirmed by a tap,** even when only one fits. So pasting sends nothing, and choosing sends the symbol alone. Unclear and misspelt names give choices. It says so when a message names several companies,
+  one on NSE's small-firm board, or one we can't find.
+- **The text can't leave the page.** The list of names (`/stocks/names`, 2,633 companies, 611 earlier symbols, 592 small-firm shares) comes to the browser, the same for everybody. A test reads the source of the files that
+  hold the text, and runs all samples with network, storage and console trapped.
+- **Rules, not a language model:** they can be read and tested, cost nothing, and need no server.
+- **They miss more than half of the signs in new wording,** and the page says so. Four sets of new messages, 90 in all, were counted before the rules were worked on with them: 13 of 28, 17 of 37, 14 of 34 and 11 of 26 signs, 55 of 125,
+  with 4 wrong ones. Today 164 of the 167 samples are read wholly right, which only shows that the rules fit them. The samples are made up by us; real messages will differ.
+- **A promise gets the same count as a target:** "double in a month" beside how often shares traded about as much did that. "5% daily" is worked out for a month. Without a figure or our counts there is none.
+- **A registration number is never judged.** The page tells how to look it up. An option or a future gets SEBI's count of who lost money, because our figures are about shares.
+- **Reporting:** 1930 and cybercrime.gov.in first, then Chakshu, SEBI's market intelligence site and SCORES, each opened on 25 December 2026.
+- **Other options:** a model on our server, which would read more and see private messages; a small model in the browser, a download of hundreds of megabytes on a phone; choosing the share by ourselves when sure, which would send a
+  symbol nobody asked us to send.
+- **Limits:** pictures aren't read. Hindi and Hinglish are covered by common wordings only. A browser extension or a phone's keyboard can still see what is pasted. A test can't prove that no future browser feature sends it.
+- **Undo:** remove `Paste`, `WhichShare` and `read` from `TipPage.tsx`; the form works without them. `share_names_export` in the daily job and `/stocks/names` can go too.
+
 ### 55. The IPO page counts what happened to every past IPO, losers first, and never says whether to apply
 - **For whom:** someone with ₹15,000 and a message saying "40% listing gain, sure". The page had no answer to that message. Its advice before applying was four closed lines, and the first IPO it opened was often an SME one, which ₹15,000 can't buy.
 - **The count comes first.** Of 582 main board IPOs on NSE since February 2016, 161 (28%) ended the first day below the issue price and 113 (19%) ended it 40% or more above. A card at the top says so. Below, each result is shown
