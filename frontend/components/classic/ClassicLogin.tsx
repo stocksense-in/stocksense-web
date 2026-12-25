@@ -1,4 +1,5 @@
 'use client';
+import '@/app/classic.css';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 

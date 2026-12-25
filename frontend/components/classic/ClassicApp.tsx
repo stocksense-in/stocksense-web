@@ -1,4 +1,5 @@
 'use client';
+import '@/app/classic.css';
 import React, { Suspense, useState, useEffect, useRef } from 'react';
 import { Page } from '@/lib/types';
 import { PAGE_TITLES, NAV_ITEMS, NAV_SECTIONS } from '@/lib/constants';

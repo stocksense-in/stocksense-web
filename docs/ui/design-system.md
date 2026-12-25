@@ -92,7 +92,7 @@ It needs no packages: how to run it is at the top of the file. Run it against a 
    (`nav.ts`), `parseAmount` and `inWords` (`inr.ts`), `sortRows` (`table.ts`), chart geometry (`viz.ts`).
 5. Look at it at 375, 768 and 1440px in light and dark, with the API off, and with a very long company name.
 
-Don't edit the classic components or `globals.css`: the switch back has to bring back exactly what was there
+Don't edit the classic components, `globals.css` or `classic.css`: the switch back has to bring back exactly what was there
 (tag `ui-classic-2026-12-22`).
 
 The landing page (`/`) sits outside the shell and isn't in `PAGES`: `app/page.tsx` shows `pages/LandingPage.tsx` in the
