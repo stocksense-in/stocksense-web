@@ -48,6 +48,7 @@ ROUTES = {
     "/stocks/{symbol}/business": (PLAIN, ["/stocks/TCS/business"]),
     "/stocks/actions": (PLAIN, ["/stocks/actions?symbols=TCS"]),
     "/learn/metrics": (PRICED, ["/learn/metrics?sector=it"]),
+    "/learn/metrics/{metric}": (PRICED, ["/learn/metrics/pe"]),  # the other five: test_only_the_pe_of_the_metrics_moves_with_prices
     "/learn/sip-history": (PRICED, ["/learn/sip-history"]),
     "/learn/crashes": (PRICED, ["/learn/crashes"]),
     "/stocks/{symbol}/dividends": (PRICED, ["/stocks/TCS/dividends"]),
@@ -85,6 +86,7 @@ NEWER = {
     ("/stocks/{symbol}/financials", "filed"), ("/stocks/{symbol}/events", "at"), ("/stocks/{symbol}/events", "as_of"),
     ("/ipos", "opens"), ("/ipos", "closes"), ("/ipos/pipeline", "filed"), ("/ipos/listings", "listed"),
     ("/mf/categories", "as_of"), ("/mf/funds", "as_of"), ("/mf/funds", "nav_date"), ("/mf/funds/{code}", "nav_date"), ("/mf/funds/{code}", "date"),
+    ("/learn/metrics/{metric}", "read_on"),  # filings; the period they cover ends long before
     ("/stocks/{symbol}/business", "date"), ("/stocks/actions", "as_of"), ("/stocks/actions", "ex_date"), ("/economy", "as_of"),
 }
 
@@ -298,6 +300,14 @@ def test_with_the_switch_off_answers_follow_the_newest_prices(monkeypatch):
         moved = [url for url in urls if one[path, url] != two[path, url]]
         # /health says when the prices are from, which is the same day in both
         assert (kind == PRICED) == bool(moved) or path == "/health", f"{path} is classified wrongly, or its made-up data has no price in it"
+
+
+def test_only_the_pe_of_the_metrics_moves_with_prices(monkeypatch):
+    """The site keeps the other five in its pages for hours, where the switch can't reach them (docs/decisions.md 72)."""
+    one, two = client(monkeypatch, 1.0), client(monkeypatch, 1.3)
+    asked = {m: [c.get(f"/learn/metrics/{m}").json() for c in (one, two)] for m in ("pe", "roe", "de", "margin", "promoter", "cagr")}
+    assert all(a["everyone"]["companies"] for a, _ in asked.values())
+    assert [m for m, (a, b) in asked.items() if a != b] == ["pe"]
 
 
 def test_with_the_switch_on_no_new_price_changes_any_answer(monkeypatch):

@@ -687,6 +687,16 @@ def create_app(
             ],
         )
 
+    @app.get("/learn/metrics/{metric}", response_model=schemas.UsualMetric, tags=["learn"])
+    def learn_metric(request: Request, metric: Literal["pe", "roe", "de", "margin", "promoter", "cagr"]):
+        """
+        What is usual for one metric, in the whole market and in each kind of business: for the metric's own page.
+        Only the P/E comes from share prices. The others are filed figures, so the site may keep them in its pages.
+        """
+        filed_in = "promoters.json" if metric == "promoter" else "earnings.json"
+        return {**benchmarks.usual(metric, market_of(request).fresh_stocks(), _benchmarks(request)),
+                "read_on": published.date_of(_load_json(DATA_DIR / filed_in))}
+
     @app.get("/learn/sip-history", response_model=schemas.SipHistory, tags=["learn"])
     def learn_sip_history(request: Request):
         """
