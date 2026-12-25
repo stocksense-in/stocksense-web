@@ -31,7 +31,10 @@ export function CoursePage() {
   useEffect(() => { if (instead) router.replace(instead); }, [instead, router]);
   useEffect(() => { if (hindi) openedInHindi(); }, [hindi]);
 
-  useRecall(); // notes a lesson on the day it is finished
+  const finished = Object.keys(useRecall()?.saved.lessons ?? {}).length > 0; // also notes a lesson on the day it is finished
+  // The look back needs its questions, and they come apart from the page. Fetched here, they are kept with the lessons for when
+  // there is no connection (offline/worker.js keeps what a course page loads).
+  useEffect(() => { if (finished) import('@/lib/recallQuestions').catch(() => {}); }, [finished]);
 
   // Opening a lesson starts at its title, or at the part an address names (#part-3); coming back to the list keeps the place the browser restores.
   useEffect(() => {

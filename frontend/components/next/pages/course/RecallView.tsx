@@ -17,7 +17,7 @@ import { ErrorState, SkeletonRows } from '../../ui/State';
 import { Options } from './Quiz';
 import '../recall.css';
 
-// The questions are only loaded by whoever looks back, and not with every lesson.
+// The questions aren't part of every lesson's page: CoursePage fetches them once a lesson is finished.
 const load = () => import('@/lib/recallQuestions');
 type Bank = Awaited<ReturnType<typeof load>>;
 
