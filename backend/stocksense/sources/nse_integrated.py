@@ -70,7 +70,7 @@ def kind(filing: dict) -> str:
         return "bank"
     if "NBFC" in name:
         return "finance"
-    if "INSURANCE" in name or "_LI_" in name or "_GI_" in name:
+    if "INSURANCE" in name or "_LI_" in name or "_GI_" in name or "IF_INS_" in name:  # the last from June 2026 on
         return "insurance"
     return "company"
 

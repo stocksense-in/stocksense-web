@@ -42,6 +42,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from . import balance
 from . import exceptional
 from . import share_count
 from .config import DATA_DIR
@@ -252,7 +253,7 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
     from .blend import rescore_rows  # here, so the engine's export doesn't load the scoring
 
     companies = (doc or {}).get("companies")
-    counts, sheets = ((doc or {}).get(k) or {} for k in ("counts", "sheets"))
+    counts, sheets, listed = ((doc or {}).get(k) or {} for k in ("counts", "sheets", "listed"))
     if not companies:
         return rows
     today = today or date.today()
@@ -263,6 +264,8 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
         if "pe_from" not in row:
             symbol = row.get("symbol")
             filed, count = companies.get(symbol), counts.get(symbol)
+            if not row.get("no_yahoo"):  # there the sector is from the filings already (filed_sector.py)
+                row["sector"] = balance.sector(row.get("sector"), sheets.get(symbol), (listed.get(symbol) or (None, None))[1], today)
             row["market_cap"], source = market_value(row, filed, count, today)
             row.update(choose(row, filed, today, count))
             row.update(others.choose(row, filed, (promoters or {}).get("companies"), today, sheets.get(symbol)))
