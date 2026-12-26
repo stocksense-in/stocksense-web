@@ -466,8 +466,8 @@ def scan_pages(pages: list[str]) -> ScanResult:
     return result
 
 
-def pdf_pages(data: bytes) -> list[str]:
-    """Text of each page. Raises ScanError with a user-facing message when the PDF can't be read."""
+def pdf_pages(data: bytes, page_done: Callable[[int, int], None] = lambda done, pages: None) -> list[str]:
+    """Text of each page. `page_done` hears before each one how many have been read, of how many, and may end it with a ScanError. Raises ScanError with a user-facing message when the PDF can't be read."""
     from pypdf import PdfReader
 
     if not data.startswith(b"%PDF-"):
@@ -476,7 +476,11 @@ def pdf_pages(data: bytes) -> list[str]:
         reader = PdfReader(io.BytesIO(data))
         if reader.is_encrypted:
             raise ScanError("This PDF is password-protected. Use the public version from the SEBI or exchange website.")
-        pages = [page.extract_text() or "" for page in reader.pages]
+        pages, count = [], len(reader.pages)
+        for page in reader.pages:
+            page_done(len(pages), count)
+            pages.append(page.extract_text() or "")
+        page_done(count, count)
     except ScanError:
         raise
     except Exception as exc:  # noqa: BLE001 — a damaged file fails in many ways; none is the visitor's to read
@@ -486,5 +490,5 @@ def pdf_pages(data: bytes) -> list[str]:
     return pages
 
 
-def scan_pdf(data: bytes) -> ScanResult:
-    return scan_pages(pdf_pages(data))
+def scan_pdf(data: bytes, page_done: Callable[[int, int], None] = lambda done, pages: None) -> ScanResult:
+    return scan_pages(pdf_pages(data, page_done))

@@ -18,7 +18,7 @@ export const generateStaticParams = () => [];
 
 type Props = { params: Promise<{ symbol: string }> };
 
-/** The company an address names. /stocks/infy shows the same page, whose canonical address is /stocks/INFY: a redirect from a page
+/** The company an address names. proxy.ts sends /stocks/infy to /stocks/INFY before anything is drawn. Not here: a redirect from a page
  *  kept like this one sends its Location twice the first time (Next 16.4.6), and some readers of links then follow neither. */
 async function named(params: Props['params']): Promise<Company> {
   const symbol = symbolIn((await params).symbol);

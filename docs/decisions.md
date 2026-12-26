@@ -962,6 +962,23 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   before their next visit with a connection. Not tried on a real phone. `/first-sip` and `/spot-the-trouble` came later and need a connection.
 - **Undo:** set the off switch, leave it for some months, then remove the files.
 
+### 75. Before the launch: each visitor gets a fair share, and every page has one address
+- **Why:** decision 73 left the counting of requests to Cloudflare. The API should look after itself too, and nobody should have to wait because of somebody else.
+- **The prospectus reader.** Up to 12 files may arrive at once, still one from each connection, and two are read. A file must keep coming: 15 seconds without anything, or less than 32 KB a second on average after the
+  first 20 seconds, and it is cut off with words that say so. A page that takes over 25 seconds, or a file that would clearly need more than twice the 90 seconds, is given up early: of eight real prospectuses the estimate
+  was never more than 1.6 times the real time. Each connection has 270 seconds of reading, three of the longest files, and gets 18 back each minute. When a visitor leaves, the reading stops within a second. "Busy" comes at once, or after five seconds when the file is already here.
+- **Requests.** One visitor may make 600 at once and 30 a second after that. We counted 2 to 17 for a page, 2 for a search and 4 for a company page our own server draws, so a class of 35 behind one address can open the heaviest page together.
+  The address is the one of decision 73. A visitor's mark is forgotten when his share is whole again, and there are never more than 20,000. `/health` has no limit and is worked out every five seconds.
+- **A key for our CDN** (`STOCKSENSE_EDGE_KEY`, off): with it, the API answers only what came through Cloudflare, except `/health`. The steps are in the launch checklist.
+- **One address for each page.** `/stocks/infy`, or a fund's number with an old name or none, now leads to the one true address before anything is drawn, with the rest of the query kept. Until now such pages were drawn under each
+  address, and only the canonical link named the right one. What doesn't exist shows the same "not found" as before, kept once for all. The site reads the API's `/addresses` every half hour for this; without it, pages are drawn as before and nothing is said to be missing.
+- **Charts from Yahoo,** which are the one-day ones and those of the few shares our files don't chart: 60 questions at once and 1,800 an hour for everybody, 20 at once and 12 a minute for one visitor. All share one answer. Without a turn, the last chart is
+  given, or an empty one that isn't kept. The site itself shows no one-day chart.
+- **Other options:** a limiter in Redis, which is one more service to pay for and to fail; stopping the slowest upload when all places are taken, which would hit people on slow phones; a permanent redirect for funds, which browsers would keep after a fund gets an old name back (it is kept for an hour).
+- **Limits:** the counts are kept in each process, so two workers allow twice as much. Many phones behind one address share one allowance. The redirects run on the site's server for each visit to these pages, which counts towards the host's free tier.
+- **Checked:** 122 answers of main and this version are the same to the byte, headers included. On a local copy, five uploads that hardly moved kept main's reader busy; now another visitor's prospectus is read in under half a second. 900 made-up addresses stored no page.
+- **Undo:** each part is a commit of its own. The limit and the key are settings, `proxy.ts` holds the redirects.
+
 ### 73. Before the launch: what a stranger, a crowd or a source that is down can do to the API
 - **Why:** the API is about to be open to anyone. It was tried with 3,000 odd requests, broken and hostile PDFs, slow sources and damaged saves, on a local copy only. No odd request made it fail, and every answer stayed under a quarter of a second. What did need mending:
 - **Whose upload it is.** One prospectus at a time from each connection. The address is now the one the proxies in front of us saw, read past their known ranges, and never one written into the request. Over IPv6 a whole /64 is one connection.
