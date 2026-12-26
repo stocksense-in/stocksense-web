@@ -31,6 +31,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import balance
+from . import earnings
 from . import exceptional
 from . import filing_metrics
 from .config import DATA_DIR
@@ -51,12 +52,12 @@ COLUMNS = {"margin": "net_margin", "roe": "roe", "cagr": "revenue_cagr_3yr", "pr
 
 # ── export, on the engine ───────────────────────────────────────────────────
 
-def growth(q: pd.DataFrame, acts: pd.DataFrame | None = None, excise_moved: bool = False) -> dict | None:
+def growth(q: pd.DataFrame, acts: pd.DataFrame | None = None, excise_moved: bool = False, ends_in: int = 3) -> dict | None:
     """Yearly sales growth over the last three fiscal years, from one basis's quarters (`period_end`, `revenue`
-    as filing_metrics._prepare gives them), and whether the filings show a fault in it."""
+    as filing_metrics._prepare gives them), and whether the filings show a fault in it. `ends_in`: the month a year ends in."""
     q = q.dropna(subset=["revenue"]).drop_duplicates("period_end")
     ends = pd.to_datetime(q["period_end"])
-    by_year = {int(y): g for y, g in q["revenue"].groupby((ends.dt.year + (ends.dt.month > 3)).to_numpy())}
+    by_year = {int(y): g for y, g in q["revenue"].groupby((ends.dt.year + (ends.dt.month > ends_in)).to_numpy())}
     whole = [y for y, g in by_year.items() if len(g) == 4]
     if not whole or max(whole) - 3 not in whole:
         return None
@@ -69,8 +70,8 @@ def growth(q: pd.DataFrame, acts: pd.DataFrame | None = None, excise_moved: bool
     left = any(b < a / UNEVEN for a, b in zip(totals, totals[1:]))
     if acts is not None and len(acts):
         when = pd.to_datetime(acts["ex_date"])
-        left = left or bool(((acts["kind"] == "restructuring") & (when > f"{first - 1}-03-31")).any())
-    return {"pct": round(float(100 * ((now / then) ** (1 / 3) - 1)), 2), "to": f"{last}-03-31",
+        left = left or bool(((acts["kind"] == "restructuring") & (when > f"{first - 1}-{ends_in:02d}-28")).any())
+    return {"pct": round(float(100 * ((now / then) ** (1 / 3) - 1)), 2), "to": f"{last}-{ends_in:02d}-{31 if ends_in in (3, 12) else 30}",
             **({"fault": True} if uneven or left or excise_moved else {})}
 
 
@@ -232,7 +233,8 @@ def note(metric: str, stock, alone: bool = False) -> str | None:
     if metric == "de":
         if alone and source is None and stock.sources and stock.sector != "bank":
             return "Not shown: we don’t have a balance sheet from the last few months that we can use."
-        return _debt_note(source, when)
+        said = _debt_note(source, when)
+        return said + earnings.how(stock, "de") if source == FILINGS else said
     if metric == "promoter":
         if source == FILINGS:
             return f"From the company’s own shareholding filing for {when}."
@@ -241,13 +243,13 @@ def note(metric: str, stock, alone: bool = False) -> str | None:
     if alone and source is None:
         return "Not shown: we don’t have filings we can use for this figure." if stock.sources else None
     if metric == "cagr" and source == FILINGS:
-        year = int(to[:4])
-        return f"Worked out from the results the company filed: sales in the year to March {year} against the year to March {year - 3}."
+        month, year = f"{date.fromisoformat(to):%B}", int(to[:4])
+        return f"Worked out from the results the company filed: sales in the year to {month} {year} against the year to {month} {year - 3}.{earnings.how(stock, 'cagr')}"
     part = {"margin": "its profit over the four quarters to {} as a share of its sales",
             "roe": "its profit over the four quarters to {} on the owners’ money in it"}.get(metric, "").format(when)
     if source == FILINGS:
         inside = exceptional.profit_note(stock.one_off)
-        return f"Worked out from the company’s own filings: {part}." + (f" {inside}" if inside else "")
+        return f"Worked out from the company’s own filings: {part}." + earnings.how(stock, "profit") + (f" {inside}" if inside else "")
     if source == CONTINUING:
         return f"Worked out from the company’s own filings: {part}, leaving out a gain that didn’t come from its continuing business."
     if source == YAHOO:  # sales growth falls back once more, to Screener.in (jobs/ownership.py)

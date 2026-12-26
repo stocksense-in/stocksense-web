@@ -90,6 +90,7 @@ class Stock:
     pe_from: str | None = None  # filings | continuing | yahoo, or why there is none: loss | unclear (stocksense/earnings.py)
     pe_to: str | None = None  # the last of the four quarters of profit behind it
     sources: dict | None = None  # {margin | roe | cagr | promoter: [where it came from, to when]} (stocksense/filed.py)
+    how: dict | None = None  # {profit | cagr | de: what it rests on, in codes of earnings.HOW} when that isn't the usual
     one_off: list | None = None  # exceptional items inside the last four quarters' profit, and the profit before them and tax
 
     def to_dict(self) -> dict:
@@ -134,6 +135,7 @@ def stock_from_row(row: dict, stale: bool = False) -> Stock:
         pe_to=row.get("pe_to"),
         sources=row.get("sources"),
         one_off=row.get("one_off"),
+        how=row.get("how"),
     )
 
 
@@ -411,9 +413,8 @@ class MarketData:
 
     def _filings(self) -> tuple[dict | None, dict | None]:
         """earnings.json and promoters.json."""
-        if self._static:
-            return self._filed, self._promoters
-        return self._filed or _read(earnings.OUTPUT), self._promoters or _read(others.PROMOTERS)
+        filed, promoters = (self._filed, self._promoters) if self._static else (self._filed or _read(earnings.OUTPUT), self._promoters or _read(others.PROMOTERS))
+        return own_data.fill(filed) if self.no_yahoo else filed, promoters
 
     def _load_stocks(self) -> list[dict]:
         """The rows with the figures companies filed in place of Yahoo's, and the scores that follow from them."""

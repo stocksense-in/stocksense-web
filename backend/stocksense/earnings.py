@@ -271,6 +271,7 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
             row.update(others.choose(row, filed, (promoters or {}).get("companies"), today, sheets.get(symbol)))
             row["sources"]["market_cap"] = source
             row["one_off"] = (filed or {}).get("one_off")
+            row["how"] = {**(filed or {}).get("how", {}), **({"de": how} if (how := (sheets.get(symbol) or {}).get("how")) else {})} or None
         out.append(row)
     if rescore:
         for row, score in zip(out, rescore_rows(out)):
@@ -278,17 +279,32 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
     return out
 
 
+# What a figure rests on when it isn't the group's four quarters, each filed by itself (own_figures.py)
+HOW = {
+    "halves": "Part of that year is filed only as half-year totals, so those are used.",
+    "worked_out": "One of the quarters isn’t filed by itself: it is a longer period the company filed, less the other quarters in it.",
+    "continuing": "The profit leaves out a business the company has sold or separated.",
+    "parent": "These are the parent company’s own figures. Its group results don’t cover the whole time, and where both exist they are nearly the same.",
+    "alone": "These are the company’s own figures: it no longer files results for a group.",
+}
+
+
+def how(stock, part: str) -> str:
+    """What to add to a note about `part`: profit, cagr or de. Empty for the usual kind of figure."""
+    return "".join(f" {HOW[code]}" for code in (stock.how or {}).get(part, ()))
+
+
 def note(stock, alone: bool = False) -> str | None:
     """Where this P/E comes from, in a few words, for the page's explanation of it. `alone`: nothing is taken from Yahoo."""
     to = f"{date.fromisoformat(stock.pe_to):%B %Y}" if stock.pe_to else None
     inside = f" {text}" if (text := exceptional.profit_note(stock.one_off)) else ""
     if stock.pe_from == FILINGS:
-        return f"Worked out from the company's own filings: its market value divided by its profit over the four quarters to {to}.{inside}"
+        return f"Worked out from the company's own filings: its market value divided by its profit over the four quarters to {to}.{how(stock, 'profit')}{inside}"
     if stock.pe_from == CONTINUING:
         return (f"Worked out from the company's own filings: its market value divided by its profit over the four quarters to {to}, "
                 "leaving out a gain that didn't come from its continuing business.")
     if stock.pe_from == LOSS:
-        return f"The company's filings add up to a loss over the four quarters to {to}, so there is no P/E.{inside} The score gives it no points here."
+        return f"The company's filings add up to a loss over the four quarters to {to}, so there is no P/E.{how(stock, 'profit')}{inside} The score gives it no points here."
     if stock.pe_from == UNCLEAR and alone:
         return (f"No P/E is shown: the figures in the company's filings to {to} don't agree with each other well enough. "
                 "The score leaves it out.")
