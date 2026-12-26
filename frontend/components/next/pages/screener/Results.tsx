@@ -11,6 +11,7 @@ import { WatchTag } from '../stock/ExtraWatch';
 import { InsolvencyTag } from '../stock/Insolvency';
 import { LevelBadge } from '../../ui/Badge';
 import { Icon } from '../../ui/Icon';
+import { OneOffMark } from '../../ui/OneOff';
 import { Price } from '../../ui/Price';
 import { InfoTip } from '../../ui/Tooltip';
 import type { Typical } from './data';
@@ -50,7 +51,7 @@ export function CompanyRows({ rows, screen }: Props) {
               <InsolvencyTag stock={s} />
               <WatchTag stock={s} />
               <p className="nx-item-sub">{[s.sector_label, size && SIZE_WORDS[size]].filter(Boolean).join(', ')}{s.price === null ? null : <>, <Price value={s.price} /></>}</p>
-              <p className="sc-figures">{figures.map(k => <span key={k}>{FIGURES[k].label} <strong className="nx-num">{FIGURES[k].show(s) ?? why(s, k).toLowerCase()}</strong></span>)}</p>
+              <p className="sc-figures">{figures.map(k => <span key={k}>{FIGURES[k].label} <strong className="nx-num">{FIGURES[k].show(s) ?? why(s, k).toLowerCase()}</strong>{k === 'pe' || k === 'roe' ? <OneOffMark stock={s} figure={k} /> : null}</span>)}</p>
               <Compare stock={s} />
             </div>
             <Score stock={s} />
@@ -95,7 +96,7 @@ export function CompanyTable({ rows, screen, caption, typical, onSort }: Props) 
                 <td className="nx-td-num"><Score stock={s} /></td>
                 <td className="nx-td-num">{size ? <>{SIZE_WORDS[size]}<small>{fmtCrore(s.market_cap)}</small></> : <Missing>Not reported</Missing>}</td>
                 <td className="nx-td-num">{s.price === null ? <Missing>No price</Missing> : <Price value={s.price} />}</td>
-                {(['pe', 'roe', 'de'] as const).map(k => <td key={k} className="nx-td-num">{FIGURES[k].show(s) ?? <Missing>{why(s, k)}</Missing>}</td>)}
+                {(['pe', 'roe', 'de'] as const).map(k => <td key={k} className="nx-td-num">{FIGURES[k].show(s) ?? <Missing>{why(s, k)}</Missing>}{k === 'de' ? null : <OneOffMark stock={s} figure={k} />}</td>)}
               </tr>
             );
           })}

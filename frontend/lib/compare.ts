@@ -42,7 +42,7 @@ export interface Side {
   odd: FigureId[];
 }
 
-type SideStock = Pick<StockOut, 'symbol' | 'name' | 'sector' | 'sector_label' | 'market_cap' | 'margin' | 'roe' | 'de' | 'pe' | 'cagr' | 'promoter'>;
+type SideStock = Pick<StockOut, 'symbol' | 'name' | 'sector' | 'sector_label' | 'market_cap' | 'margin' | 'roe' | 'de' | 'pe' | 'cagr' | 'promoter' | 'one_off_gain'>;
 
 /** Yearly sales growth over three years: the figure the score uses, on every page, with the years it covers where the filed results show them. */
 export function growthOf(fin: Pick<Financials, 'years'> | null, cagr: number | null): Growth | null {
@@ -69,11 +69,12 @@ export function sideOf(i: { stock: SideStock; score: Pick<ScoreDetail, 'breakdow
   const median = price?.peers?.median ?? null;
   const pe = s.pe != null && s.pe > 0 ? s.pe : null;
   const odd: FigureId[] = [];
-  if (s.roe != null && s.roe >= oddFrom.roe) odd.push('roe');
+  const lifted = (id: 'roe' | 'margin' | 'pe') => !!s.one_off_gain && id in s.one_off_gain.figures; // by a one-off gain: its text says which
+  if (s.roe != null && (s.roe >= oddFrom.roe || lifted('roe'))) odd.push('roe');
   if (growth && growth.pct >= oddFrom.cagr) odd.push('growth');
-  if (!lender && s.margin != null && s.margin >= oddFrom.margin) odd.push('margin');
+  if (!lender && s.margin != null && (s.margin >= oddFrom.margin || lifted('margin'))) odd.push('margin');
   // Far under its sector's: a one-off gain, or trouble ahead (priceCheck in lib/checklist.ts).
-  if (pe != null && (price?.verdict === 'unclear' || (median != null && median > 0 && pe < 0.4 * median))) odd.push('pe');
+  if (pe != null && (lifted('pe') || price?.verdict === 'unclear' || (median != null && median > 0 && pe < 0.4 * median))) odd.push('pe');
   return {
     symbol: s.symbol, name: shortName(s.name, s.symbol), sector: s.sector, sectorLabel: s.sector_label, lender, marketCap: s.market_cap,
     profit: last ? { year: last.fiscal_year, value: last.net_profit as number } : null,
