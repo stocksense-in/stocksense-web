@@ -295,7 +295,7 @@ HOW = {
 
 def how(stock, part: str) -> str:
     """What to add to a note about `part`: profit, cagr or de. Empty for the usual kind of figure."""
-    return "".join(f" {HOW[code]}" for code in (stock.how or {}).get(part, ()))
+    return "".join(f" {HOW[code]}" for code in (getattr(stock, "how", None) or {}).get(part, ()))
 
 
 def note(stock, alone: bool = False) -> str | None:

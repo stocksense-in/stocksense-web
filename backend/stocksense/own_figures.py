@@ -360,7 +360,7 @@ class Books:
             if not (r["witness"] or self.backed(r, shares)):  # a profit typed as 0 is as doubtful as what the EPS makes of it (TCPL Packaging)
                 apart = max(apart, abs(r["net_profit"] - gone), abs(r["eps"] * shares) if shares and pd.notna(r.get("eps")) and r["eps"] else 0.0)
             open_ += apart
-        if open_ > UNBACKED * size:
+        if open_ > min(UNBACKED * size, abs(total)):  # Asian Granito: ₹2 crore by its quarters, ₹11 crore by its year
             return False
         lines = [_lines(r) - r["minority"] - (r["discontinued"] if without else 0.0) for r in rows if pd.notna(r["profit_before_tax"]) and pd.notna(r["tax"])]
         return total <= 0 or len(lines) < len(rows) or sum(lines) >= total / 2
