@@ -32,6 +32,7 @@ export interface Candidate {
   score: number | null;
   insolvency?: { level: string } | null;
   watch?: { level: string } | null;
+  one_off_gain?: { text: string; figures: Record<string, unknown> } | null; // lib/api.ts
 }
 
 export interface Query {
@@ -203,18 +204,18 @@ export const ODD = { roe: 60, cagr: 100, margin: 60 };
 /** From here a figure is a strength (% return on equity, % sales growth a year). */
 export const GOOD = { roe: 15, cagr: 10 };
 
-/** Plain reasons from the numbers, strongest first. Figures too good to take at face value aren't reasons. */
+/** Plain reasons from the numbers, strongest first. Figures too good to take at face value aren't reasons, nor are those a one-off gain lifts. */
 export function reasons(s: Candidate): string[] {
-  const out: string[] = [];
-  if (s.roe != null && s.roe >= GOOD.roe && s.roe < ODD.roe) out.push(`Return on equity ${s.roe.toFixed(0)}%`);
+  const out: string[] = [], lifted = s.one_off_gain?.figures ?? {};
+  if (!('roe' in lifted) && s.roe != null && s.roe >= GOOD.roe && s.roe < ODD.roe) out.push(`Return on equity ${s.roe.toFixed(0)}%`);
   if (s.cagr != null && s.cagr >= GOOD.cagr && s.cagr < ODD.cagr) out.push(`Revenue up ${s.cagr.toFixed(0)}% a year over 3 years`);
   if (s.de != null && s.de <= 0.3 && !(s.sector && LENDERS.has(s.sector))) out.push(s.de < 0.05 ? 'Almost no debt' : `Low debt (D/E ${s.de.toFixed(2)})`);
   // A lender's margin isn't comparable.
-  if (s.margin != null && s.margin >= 15 && s.margin < ODD.margin && !(s.sector && LENDERS.has(s.sector))) {
+  if (!('margin' in lifted) && s.margin != null && s.margin >= 15 && s.margin < ODD.margin && !(s.sector && LENDERS.has(s.sector))) {
     out.push(`Net margin ${s.margin.toFixed(0)}%`);
   }
   if (s.promoter != null && s.promoter >= 50) out.push(`Promoters hold ${s.promoter.toFixed(0)}%`);
-  if (s.pe != null && s.pe > 0 && s.pe <= 20) out.push(`P/E ${s.pe.toFixed(1)}`);
+  if (!('pe' in lifted) && s.pe != null && s.pe > 0 && s.pe <= 20) out.push(`P/E ${s.pe.toFixed(1)}`);
   return out.slice(0, 3);
 }
 

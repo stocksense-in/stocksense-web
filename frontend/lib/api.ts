@@ -18,6 +18,13 @@ import { heard, howToAsk, otherDay } from './pricesAsOfStore';
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 
+/** A gain that isn't from the ordinary business, inside the year's profit behind these figures, which stay as filed. */
+export interface OneOffGain {
+  text: string; // what it is, how much and when
+  /** By figure (pe, roe, margin), those it changes. `without`: at the least and at the most, 0 for a P/E when the rest is a loss, null when it can't be told. */
+  figures: Record<string, { without: number[] | null; word: string | null }>;
+}
+
 export interface StockOut {
   symbol: string;
   name: string | null;
@@ -43,6 +50,7 @@ export interface StockOut {
   updated_at: string | null; // when its fundamentals were read
   price_at?: string | null; // when `price` was taken
   stale: boolean;
+  one_off_gain?: OneOffGain | null; // only when one makes a figure look better than the ordinary business
   insolvency?: InsolvencyCase | null; // only for companies with a case of their own to mention
   watch?: Watch | null; // NSE's extra-watch lists; missing when we don't know
   was?: Was | null; // only from search: the earlier symbol searched for, which led here
@@ -80,6 +88,9 @@ export interface ScorePart {
   history_note: string | null;
   guardrail: string | null;
   source_note?: string | null; // the company's own filings or Yahoo Finance
+  one_off?: string | null; // what a one-off gain does to this figure and its word; `note` holds it too
+  without_one_off?: number[] | null; // as in OneOffGain
+  counted?: boolean; // false when such a gain leaves its word open, so the score leaves it out
 }
 
 export interface ScoreDetail {
