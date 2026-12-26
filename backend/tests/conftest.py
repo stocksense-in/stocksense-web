@@ -1,3 +1,4 @@
+import socket
 import sys
 from pathlib import Path
 
@@ -39,3 +40,23 @@ PRICES = [
 @pytest.fixture
 def market():
     return MarketData(rows=ROWS, price_rows=PRICES)
+
+
+HERE = {"127.0.0.1", "::1", "localhost"}
+
+
+@pytest.fixture(autouse=True)
+def no_internet(monkeypatch):
+    """Nothing goes out to the internet. A test that forgets to say where its news or prices come from would ask the real site,
+    which is slow, differs from day to day, and refuses us after a few runs."""
+    look_up, tried = socket.getaddrinfo, []
+
+    def only_here(host, *args, **kwargs):
+        name = host.decode() if isinstance(host, bytes) else host
+        if name is None or name in HERE:
+            return look_up(host, *args, **kwargs)
+        tried.append(name)
+        raise socket.gaierror(f"tests don't use the internet: {name}")
+
+    monkeypatch.setattr(socket, "getaddrinfo", only_here)
+    return tried
