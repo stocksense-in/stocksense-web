@@ -199,7 +199,7 @@ def calls_source(lake, symbol: str, calls: int = CALLS) -> Source:
     from .jobs import ingest_transcripts
 
     rows = (lake.query("select filed, file, attachment from transcripts where symbol = ? and is_call "
-                       "order by filed desc limit ?", [symbol.upper(), calls])
+                       f"order by {ingest_transcripts.NEWEST_FIRST} limit ?", [symbol.upper(), calls])
             if "transcripts" in set(lake.datasets()) else None)
     if rows is None or rows.empty:
         raise LookupError(f"no call transcripts for {symbol}: run `python -m stocksense ingest-transcripts` first")

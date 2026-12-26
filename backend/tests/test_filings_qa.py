@@ -77,7 +77,7 @@ def test_ask_calls_searches_the_latest_transcripts_and_says_which_call(tmp_path)
         folder = lake.raw_dir("nse_transcripts", filed)
         (folder / f"ACME_{filed:%m}.pages.json.gz").write_bytes(gzip.compress(json.dumps(pages).encode()))
         rows.append({"symbol": "ACME", "filed": filed, "file": f"{filed.isoformat()}/ACME_{filed:%m}.pages.json.gz",
-                     "is_call": True, "attachment": f"https://x/{filed:%m}.pdf"})
+                     "is_call": True, "words": 9000, "attachment": f"https://x/{filed:%m}.pdf"})
     lake.write_table(pd.DataFrame(rows), "transcripts")
     # by default only the latest call; calls=2 reaches back a quarter
     assert {h.document for h in fq.ask_calls(lake, "acme", "loan growth outlook", k=5)} <= {"2026-10-20"}

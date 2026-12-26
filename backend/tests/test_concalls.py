@@ -125,7 +125,7 @@ def test_call_reads_the_two_latest_transcripts(tmp_path):
         folder = lake.raw_dir("nse_transcripts", filed)
         name = f"ACME_{filed:%m}.pages.json.gz"
         (folder / name).write_bytes(gzip.compress(json.dumps(pages).encode()))
-        rows.append({"symbol": "ACME", "filed": filed, "file": f"{filed.isoformat()}/{name}", "is_call": True,
+        rows.append({"symbol": "ACME", "filed": filed, "file": f"{filed.isoformat()}/{name}", "is_call": True, "words": 9000,
                      "attachment": f"https://x/{name}.pdf"})
     lake.write_table(pd.DataFrame(rows), "transcripts")
     doc = cc.call(lake, "acme")
@@ -147,7 +147,7 @@ def test_export_and_api(tmp_path, market):
     folder = lake.raw_dir("nse_transcripts", DAY)
     (folder / f"{symbol}_1.pages.json.gz").write_bytes(gzip.compress(json.dumps(CALL).encode()))
     lake.write_table(pd.DataFrame([{"symbol": symbol, "filed": DAY, "file": f"{DAY.isoformat()}/{symbol}_1.pages.json.gz",
-                                    "is_call": True, "attachment": "https://x/call.pdf"}]), "transcripts")
+                                    "is_call": True, "words": 9000, "attachment": "https://x/call.pdf"}]), "transcripts")
     doc = cc.write(lake, output=tmp_path / "concalls.json")
     entry = doc["companies"][symbol]
     assert entry["previous_filed"] is None and entry["changes"] == []

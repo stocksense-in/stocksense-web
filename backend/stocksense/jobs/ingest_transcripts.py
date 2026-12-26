@@ -37,6 +37,7 @@ from .ingest_results import Breaker, NseUnavailable
 log = get_logger(__name__)
 
 SOURCE = "nse_transcripts"
+NEWEST_FIRST = "filed desc, words desc, file desc"  # of two filed on one day, the fuller: the other can be an extract, or the same again
 PAUSE_SECONDS = 1.0
 REST_SECONDS = 15 * 60
 CALLS = 4  # a year of quarterly calls
