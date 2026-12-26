@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CompanyEvents, Financials, SharesAlike, Trading } from './api';
 import type { Check } from './checklist';
-import { ASKS, CLAIMS, ending, facts, groupWords, inHundred, latestQuarter, NO_TIP, PERIODS, PLACES, placesFor, rupees, signs, statedPrice, SOURCES, stops, target, tipHref, tipSymbol, type Known, type Tip } from './tipCheck.ts';
+import { ASKS, CLAIMS, ending, facts, groupWords, inHundred, latestQuarter, NO_TIP, ON_BSE, PERIODS, PLACES, placesFor, rupees, signs, SME_WORDS, smeFacts, statedPrice, SOURCES, stops, target, tipHref, tipSymbol, type Known, type Tip } from './tipCheck.ts';
 
 const tip = (part: Partial<Tip>): Tip => ({ ...NO_TIP, ...part });
 const TRADING: Trading = {
@@ -190,4 +190,41 @@ test('results with a one-off gain in the year say so', () => {
   assert.deepEqual([f.tone, f.short], ['look', 'A one-off gain may be behind its profit of the past year']);
   assert.ok(f.text.includes(text));
   assert.equal(facts(known({ fin })).find(x => x.id === 'results')!.tone, 'plain');
+});
+
+// ── SME shares ──────────────────────────────────────────────────────────────
+
+const NONE = { as_of: '2026-12-24', level: 'none' as const, notices_read: true, lists: [], series: null, delivery_only: false, band: null, trading: null, notice: null };
+const small = (t: object = {}, more: object = {}) => ({ symbol: 'TINYFIRM', name: 'Tiny Firm Works Limited', price: 100, lot: 1200, watch: NONE,
+  trading: { symbol: 'TINYFIRM', source: 'NSE', as_of: '2026-12-24', last_day: '2026-12-22', first_day: '2025-02-03', series: 'SM', typical: 600_000, recent: 500_000, sessions: 60, days_traded: 60, one_price_days: 0,
+    moves: { '1m': { pct: 4, market_pct: 1 }, '3m': null, '1y': { pct: 150, market_pct: 5 } }, fall: null, alike: null, ...t }, ...more });
+const smeFact = (s: ReturnType<typeof small>, id: string, claims: Parameters<typeof smeFacts>[1] = []) => smeFacts(s as never, claims).find(f => f.id === id);
+
+test('an SME share: the lot in rupees with its day, and a day’s trading counted in lots', () => {
+  assert.match(smeFact(small(), 'lot')!.text, /1,200 shares\. At its closing price of 22 December 2026, ₹100, that is about ₹1\.2 lakh/);
+  const s = smeFact(small(), 'selling')!;
+  assert.equal(s.tone, 'look');
+  assert.match(s.text, /₹6 lakh of it is traded, about 5 lots\. Even one lot is more than a tenth/);
+  assert.match(smeFact(small({ typical: 50_000 }), 'selling')!.text, /less than one lot/);
+  assert.match(smeFact(small({ typical: 0, days_traded: 9 }), 'selling')!.text, /On most days nobody trades it: it changed hands on 9 of the last 60/);
+  assert.equal(smeFact(small({ typical: 4e7 }), 'selling')!.tone, 'plain');
+  assert.match(smeFact(small({ typical: 4e7, series: 'ST' }), 'selling')!.text, /series ST.*can’t sell it on the day you buy it/);
+  assert.match(smeFact(small(), 'moved')!.short, /already risen 150% in a year/);
+  assert.equal(smeFact(small({}, { lot: null }), 'lot'), undefined);
+});
+
+test('an SME share: insolvency only by NSE’s list, and what we don’t have is said', () => {
+  assert.equal(smeFact(small(), 'case')!.tone, 'plain');
+  assert.match(smeFact(small(), 'case')!.text, /That is all we can check/);
+  assert.equal(smeFact(small({}, { watch: null }), 'case')!.tone, 'unknown');
+  assert.equal(smeFact(small({}, { watch: { ...NONE, level: 'caution', lists: [{ list: 'ibc', stage: 1, since: '2026-01-01', at_least: true }] } }), 'case')!.tone, 'look');
+  assert.equal(smeFact(small(), 'unread')!.tone, 'unknown');
+  assert.match(smeFact(small(), 'unread', ['news'])!.text, /only a claim/);
+  const bare = smeFacts(small({}, { trading: null, price: null, watch: null }) as never, []);
+  assert.deepEqual(bare.filter(f => f.tone === 'unknown').map(f => f.id), ['selling', 'moved', 'case', 'unread'], 'without prices nothing is made up');
+});
+
+test('no word on an SME share calls it good, bad, cheap or a fraud', () => {
+  const words = [SME_WORDS.what, SME_WORDS.next, ...ON_BSE.flatMap(b => [b.look, b.why]), ...[small(), small({ typical: 0 }), small({ typical: 9e7 }), small({}, { watch: null })].flatMap(s => smeFacts(s as never, ['news', 'inside']).flatMap(f => [f.title, f.text, f.short]))].join(' ');
+  assert.doesNotMatch(words, /\b(?:strong|weak|good|bad|cheap|best|safe|risky|fraud|scam|manipulat\w+|recommend\w*|score)\b/i);
 });

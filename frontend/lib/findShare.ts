@@ -4,14 +4,15 @@
 import type { ShareNames } from './api';
 import type { Plain } from './tipMessage';
 
-export interface Listed { symbol: string; name: string }
+export interface Listed { symbol: string; name: string; /** On NSE's board for small firms: we have a few figures and no page. */ sme?: true }
 /** `words` are the message's own, `from` is where they begin in it. */
 export interface Named { share: Listed; words: string; from: number; /** The symbol it had before, when that is what was written. */ was: string | null; /** It was another company, which merged into this one. */ merged?: true }
 export interface Unclear { words: string; from: number; choices: Listed[]; /** More fit than are shown. */ more: boolean; /** One company that split into these. */ split?: true }
 export interface Shares {
   sure: Named[]; ask: Unclear[];
-  /** On NSE's board for small firms, which we don't cover. */ sme: { symbol: string; name: string | null; words: string }[];
+  /** On NSE's board for small firms, named as surely as those in `sure`. */ sme: { share: Listed; words: string; from: number }[];
   /** Written like a company's name, but on none of our lists. */ missing: string[];
+  /** The number BSE gives a share, when the message has one. We have no data from BSE, so it is only shown back. */ bse: string | null;
 }
 
 // ── words that are also names ───────────────────────────────────────────────
@@ -61,14 +62,15 @@ const TOKEN = /[a-z0-9&\u0900-\u097f]+/g;
 const tokens = (s: string) => (flat(s).match(TOKEN) ?? []).filter(w => w !== '&' && w !== 'and');
 const ENDINGS = new Set(['limited', 'ltd', 'corporation', 'corp', 'company', 'co', 'india']);
 
-type Hit = { sure: boolean; symbols: string[]; was?: string; merged?: true; split?: true };
-export interface Index { by: Map<string, Listed>; rank: Map<string, number>; symbols: Map<string, string>; was: Map<string, string>; /** Symbols and names of companies that split up or merged. */ old: Map<string, { what: string; into: string[] }>; full: Map<string, string[]>; starts: Map<string, string[]>; near: Map<string, string[]>; sme: Map<string, { symbol: string; name: string | null }> }
+/** `exact`: the whole symbol or name, not only how it begins. `small`: shares on the SME board. */
+type Hit = { sure: boolean; symbols: string[]; small?: Listed[]; exact?: boolean; was?: string; merged?: true; split?: true };
+export interface Index { by: Map<string, Listed>; rank: Map<string, number>; symbols: Map<string, string>; was: Map<string, string>; /** Symbols and names of companies that split up or merged. */ old: Map<string, { what: string; into: string[] }>; full: Map<string, string[]>; starts: Map<string, string[]>; near: Map<string, string[]>; sme: { by: Map<string, Listed>; /** Symbols and whole names, flat. */ exact: Map<string, string[]>; starts: Map<string, string[]> } }
 
 const BIG = 300;      // the largest companies: their names are taken at their word
 const NEARBY = 1200;  // how many companies a misspelling is compared with
 
 export function buildIndex(list: ShareNames): Index {
-  const x: Index = { by: new Map(), rank: new Map(), symbols: new Map(), was: new Map(), old: new Map(), full: new Map(), starts: new Map(), near: new Map(), sme: new Map() };
+  const x: Index = { by: new Map(), rank: new Map(), symbols: new Map(), was: new Map(), old: new Map(), full: new Map(), starts: new Map(), near: new Map(), sme: { by: new Map(), exact: new Map(), starts: new Map() } };
   const push = (m: Map<string, string[]>, k: string, s: string) => { const had = m.get(k); if (!had) m.set(k, [s]); else if (!had.includes(s)) had.push(s); };
   list.names.forEach(([symbol, name], i) => {
     x.by.set(symbol, { symbol, name });
@@ -95,9 +97,13 @@ export function buildIndex(list: ShareNames): Index {
     if (name.includes(' ') && !x.full.has(name)) x.old.set(name, end); // today's company of that name comes first
   }
   for (const [symbol, name] of list.sme) {
-    const one = { symbol, name };
-    x.sme.set(flat(symbol), one);
-    if (name) { const core = tokens(name).filter(w => w !== 'limited' && w !== 'ltd'); if (core.length > 1) x.sme.set(core.join(' '), one); }
+    x.sme.by.set(symbol, { symbol, name: name ?? symbol, sme: true });
+    push(x.sme.exact, flat(symbol).replace(/[^a-z0-9&]/g, ''), symbol);
+    const parts = tokens(name ?? '').filter(w => w !== 'limited' && w !== 'ltd');
+    if (!parts.length) continue;
+    push(x.sme.exact, parts.join(' '), symbol);
+    push(x.sme.exact, parts.join(' ').replace(/\b([a-z]) (?=[a-z]\b)/g, '$1'), symbol); // plain() writes "C K K" as "ckk"
+    for (let n = 1; n < Math.min(6, parts.length); n++) push(x.sme.starts, parts.slice(0, n).join(' '), symbol);
   }
   return x;
 }
@@ -184,18 +190,18 @@ export function findShares(p: Plain, x: Index): Shares {
     if (!phrase || payment(i)) return null;
     const plainWords = ws.slice(i, j).every(w => COMMON.has(w.w)) && !(STRONG.has(phrase) && (ctx || (ws[i].caps && !shouting)));
     const short = SHORT[phrase];
-    if (short && (many || phrase.length > 3 || ctx || ws[i].caps) && (!plainWords || ctx)) { const has = short.filter(s => x.by.has(s)); if (has.length) return { sure: has.length === 1, symbols: has }; }
+    if (short && (many || phrase.length > 3 || ctx || ws[i].caps) && (!plainWords || ctx)) { const has = short.filter(s => x.by.has(s)); if (has.length) return { sure: has.length === 1, symbols: has, exact: true }; }
     const symbol = x.symbols.get(phrase) ?? (many ? x.symbols.get(phrase.replace(/ /g, '')) : undefined);
     if (symbol && (!many || phrase.length > 5 || phrase.includes('&'))) {
       const big = x.rank.get(symbol)! < BIG, brief = phrase.length <= 4;
-      if (plainWords ? ctx : ctx || (ws[i].caps && !shouting) || (big && (!brief || ws[i].caps || !/^[a-z]{1,2}$/.test(phrase))) || (!brief && !shouting)) return { sure: true, symbols: [symbol] };
+      if (plainWords ? ctx : ctx || (ws[i].caps && !shouting) || (big && (!brief || ws[i].caps || !/^[a-z]{1,2}$/.test(phrase))) || (!brief && !shouting)) return { sure: true, symbols: [symbol], exact: true };
     }
     const old = x.old.get(phrase);
-    if (old && !plainWords && (phrase.length > 4 || ctx || ws[i].caps)) return { sure: old.into.length === 1, symbols: old.into, was: typed(i, j), ...(old.what === 'merged' ? { merged: true } : { split: true }) };
+    if (old && !plainWords && (phrase.length > 4 || ctx || ws[i].caps)) return { sure: old.into.length === 1, symbols: old.into, exact: true, was: typed(i, j), ...(old.what === 'merged' ? { merged: true } : { split: true }) };
     const was = x.was.get(phrase);
-    if (was && !plainWords && (phrase.length > 4 || ctx || ws[i].caps) && x.by.has(was)) return { sure: true, symbols: [was], was: phrase.toUpperCase() };
+    if (was && !plainWords && (phrase.length > 4 || ctx || ws[i].caps) && x.by.has(was)) return { sure: true, symbols: [was], exact: true, was: phrase.toUpperCase() };
     const full = x.full.get(phrase);
-    if (full && (!plainWords || ctx || (many && (ws.slice(i, j).every(w => w.capital || w.w === 'of') || full.some(s => x.rank.get(s)! < BIG))))) return { sure: full.length === 1, symbols: full };
+    if (full && (!plainWords || ctx || (many && (ws.slice(i, j).every(w => w.capital || w.w === 'of') || full.some(s => x.rank.get(s)! < BIG))))) return { sure: full.length === 1, symbols: full, exact: true };
     const starts = x.starts.get(phrase);
     if (starts?.length === 1 && !plainWords && phrase.length >= 5 && x.rank.get(starts[0])! < BIG) return { sure: true, symbols: starts };
     if (starts && !/ (?:of|the|and)$/.test(phrase) && !plainWords && !/^(?:\d+|..?)$/.test(phrase)) {
@@ -205,12 +211,39 @@ export function findShares(p: Plain, x: Index): Shares {
     return null;
   };
 
-  const out: Shares = { sure: [], ask: [], sme: [], missing: [] };
+  /** The same for the SME board, and more careful: its symbols are short and few people know its companies. */
+  const small = (i: number, j: number): Hit | null => {
+    const list = ws.slice(i, j).map(w => w.w).filter(w => w !== 'and'), phrase = list.join(' '), many = list.length > 1, ctx = placed(i, j);
+    if (!phrase || payment(i) || /^\d+$/.test(phrase)) return null;
+    const capitals = ws[i].caps && !shouting, plainWords = list.every(w => COMMON.has(w));
+    const of = (s: string[], sure: boolean, exact: boolean): Hit => ({ sure: sure && s.length === 1, symbols: [], small: s.map(k => x.sme.by.get(k)!), exact });
+    const exact = x.sme.exact.get(phrase);
+    if (exact && (plainWords ? ctx && (many || capitals) : many || ctx || capitals)) return of(exact, !plainWords || many, true);
+    if (exact && !plainWords && ws[i].capital && phrase.length >= 6) return of(exact, false, true); // "Medistep sureshot 5x": it may be a surname, so it is a question
+    const starts = x.sme.starts.get(phrase);
+    if (!starts || plainWords || / (?:of|the)$/.test(phrase)) return null;
+    return many ? (phrase.length >= 5 ? of(starts, true, false) : null) : ctx && phrase.length >= 3 ? of(starts, false, false) : null;
+  };
+  /** A name on both boards is a question, unless it is one of the largest companies' own and only begins like the small one's. */
+  const either = (i: number, j: number): Hit | null => {
+    const a = lookup(i, j), b = small(i, j);
+    if (!a || !b) return a ?? b;
+    if (a.exact && !b.exact && a.sure && x.rank.get(a.symbols[0])! < BIG) return a;
+    return { sure: false, symbols: a.symbols, small: b.small };
+  };
+
+  const out: Shares = { sure: [], ask: [], sme: [], missing: [], bse: /(?:\bbse|\bscrip)(?: ?(?:sme|scrip|code|no|number|id))*[ .:#(-]{0,4}([1-9]\d{5})(?!\d)/.exec(p.text)?.[1] ?? null };
   const taken = new Set<number>();
   const listed = (s: string) => x.by.get(s)!;
   const add = (h: Hit, i: number, j: number) => {
     for (let k = i; k < j; k++) taken.add(k);
     const words = typed(i, j), from = p.at[ws[i].from];
+    if (h.small && h.sure) { if (!out.sme.some(s => s.share.symbol === h.small![0].symbol)) out.sme.push({ share: h.small[0], words, from }); return; }
+    if (h.small) {
+      const few = h.small.slice(0, h.symbols.length ? 3 : MOST_CHOICES), choices = [...h.symbols.slice(0, MOST_CHOICES - few.length).map(listed), ...few];
+      if (!out.ask.some(a => a.choices.map(c => c.symbol).join() === choices.map(c => c.symbol).join())) out.ask.push({ words, from, choices, more: h.symbols.length + h.small.length > choices.length });
+      return;
+    }
     if (h.sure) { if (!out.sure.some(s => s.share.symbol === h.symbols[0])) out.sure.push({ share: listed(h.symbols[0]), words, from, was: h.was ?? null, ...(h.merged && { merged: true }) }); }
     else if (!out.ask.some(a => a.choices.map(c => c.symbol).join() === h.symbols.slice(0, MOST_CHOICES).join())) out.ask.push({ words, from, choices: h.symbols.slice(0, MOST_CHOICES).map(listed), more: h.symbols.length > MOST_CHOICES, ...(h.split && { split: true }) });
   };
@@ -219,13 +252,13 @@ export function findShares(p: Plain, x: Index): Shares {
     let hit: Hit | null = null, j = Math.min(n, i + MOST_WORDS);
     for (; j > i && !hit; j--) {
       if (ws.slice(i + 1, j).some(w => !w.tied) || ws[i].w === 'and' || ws[j - 1].w === 'and') continue;
-      hit = lookup(i, j);
+      hit = either(i, j);
       if (hit) break;
     }
     if (!hit) continue;
     // "Tata Moters": several begin like this, and the next word is a slip away from one of them.
     const next = ws[j];
-    if (!hit.sure && hit.symbols.length > 1 && next?.tied && next.w.length >= 4 && !AFTER.has(next.w)) {
+    if (!hit.sure && !hit.small && hit.symbols.length > 1 && next?.tied && next.w.length >= 4 && !AFTER.has(next.w)) {
       const done = tokens(ws.slice(i, j).map(w => w.w).join(' ')).length;
       const all = x.starts.get(ws.slice(i, j).map(w => w.w).join(' ')) ?? hit.symbols;
       const fits = all.filter(s => { const w = tokens(listed(s).name)[done]; return !!w && (w.startsWith(next.w) || (next.w.length >= 5 && close(next.w, w))); });
@@ -238,9 +271,6 @@ export function findShares(p: Plain, x: Index): Shares {
   for (let i = 0; i < n; i++) {
     const { w, caps, capital } = ws[i];
     if (taken.has(i) || /\d/.test(w) || w.length < 3) continue;
-    const ctx = placed(i, i + 1);
-    const two = i + 1 < n && ws[i + 1].tied ? x.sme.get(`${w} ${ws[i + 1].w}`) : undefined, sme = two ?? (COMMON.has(w) || !(ctx || (caps && !shouting)) ? undefined : x.sme.get(w));
-    if (sme) { if (!out.sme.some(s => s.symbol === sme.symbol)) out.sme.push({ ...sme, words: typed(i, two ? i + 2 : i + 1) }); taken.add(i); if (two) taken.add(i + 1); continue; }
     if (i + 1 < n && ws[i + 1].w === 'share' && i + 2 < n && ASKED.has(ws[i + 2].w)) continue; // "Never share your OTP"
     if (!named(i) || COMMON.has(w) || NOT_A_NAME.has(w) || BUY.has(w) || AFTER.has(w)) continue;
     if (w.length >= 5 && /^[a-z]+$/.test(w)) {
@@ -256,7 +286,7 @@ export function findShares(p: Plain, x: Index): Shares {
       i = j - 1;
     }
   }
-  const known = new Set(out.sure.map(s => s.share.symbol));
+  const known = new Set([...out.sure, ...out.sme].map(s => s.share.symbol));
   out.ask = out.ask.filter(a => !a.choices.some(c => known.has(c.symbol)));
   return out;
 }

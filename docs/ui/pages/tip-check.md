@@ -17,7 +17,8 @@ phones), then fraud and how it works. When the message itself is reason to stop,
    a time appear when "A target price" is chosen. Answers work at once; there is no button to press.
 3. **The message, without pasting.** One short note for each warning sign. It takes the alert tone, and comes with SEBI's and the government's own pages, only when the
    message asks for money, a login or an app, or promises a sure return.
-4. **Not on NSE.** Its own answer when the share can't be found.
+4. **Not on NSE.** Its own answer when the share can't be found: that we have no data from BSE, and what to look at on BSE's own site.
+   **An SME share** gets a card that says what that is, NSE's watch notice if there is one, and the figures below that we have for it: lot, a day's trading in lots, moves, worst fall, NSE's insolvency list. No link to a company page.
 5. **The share.** The insolvency warning and the notice of NSE's extra watch when there is one, then the facts in four groups: getting in and out, what the price has done, the business,
    and what the company told the exchange. A fact that is weak or unusual is marked "Look closer".
 6. **The target, and the promise.** What rise it needs, the yearly pace, and how often shares traded about as much rose that much in that time. "Double in a month" gets the same count;
@@ -41,6 +42,8 @@ phones), then fraud and how it works. When the message itself is reason to stop,
 | API away | An error with **Try again**. The notes on the message still work |
 | Part of it away | The rest, and an error that says some figures didn't load. A missing part is never shown as good news |
 | Unknown symbol | "Nothing here is listed as …" and where else it could be |
+| SME share without price figures | That it is an SME share, and "We have no trading figures for it" |
+| A BSE number in the message | Shown back, with "we can't say which company it is" |
 | Newly listed | Says there is too little history, and gives no count for the target |
 | Old results | Says how old they are and marks them "Look closer" |
 
@@ -57,6 +60,8 @@ phones), then fraud and how it works. When the message itself is reason to stop,
 - **Little traded** means under ₹1 crore on a typical day: the middle one of the last 60 trading days, counting days without a trade as nothing.
 - **Time to sell** ₹25,000 assumes a tenth of a typical day's trading. That is our rule of thumb, and the page says so.
 - **Busier than usual** needs three times a typical day over the last five, and ₹10 lakh a day.
+- **An SME share is harder to sell** when one lot is more than a tenth of a typical day, or under ₹1 crore is traded. The lot is marked "Look closer" above ₹25,000, the small holding the page uses elsewhere.
+- **A name on both boards is asked about,** except one of the 300 largest companies' own. Rules in `lib/findShare.ts`; the figures come from `/stocks/sme/{symbol}` (`backend/stocksense/sme.py`).
 - **Risen already** means 20% in a month, 40% in three or 100% in a year, and at least 15 points more than the market.
 - **News** is held against the filings on orders, deals, dividends and bonuses of the past year. No filing is said as "we found none".
 - **The count for a target** uses the nearest rise at or below it, and never says it is the chance for this share. How it is made: `backend/stocksense/trading.py`.

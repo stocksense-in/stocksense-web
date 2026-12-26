@@ -243,6 +243,21 @@ Checked on **23 December 2026**. Every address the page links to was opened that
 | SEBI's market intelligence site promises no reply | https://mi.sebi.gov.in/ | Read: it mentions no complaint number or answer |
 | Online fraud | https://cybercrime.gov.in/ and 1930 | Opens |
 
+**SME shares** (checked on **26 December 2026**):
+
+| What the page says | Source | How |
+|---|---|---|
+| Bought and sold in fixed lots, a size for each price band | NSE, *Trading lot sizes* of the Emerge platform, https://www.nseindia.com/static/products-services/emerge-sme-trading-lots, and *Trading system*, https://www.nseindia.com/static/products-services/emerge-sme-trading-system | Read |
+| How many shares are in a share's lot | The column `NewBrdLotQty` of NSE's daily price file | Read. On 24 December every SME share's traded amount was a whole number of these lots |
+| There can be few buyers when you want to sell | SEBI, *Report of the Working Group on SME provisions*, Oct 2026, section 7: "the ability to exit an investment may be affected", https://www.sebi.gov.in/sebi_data/commondocs/oct-2026/WG%20Report%20for%20Review%20of%20SME%20Provisions_p.pdf | Read |
+| Results twice a year instead of four times | LODR reg. 33(5), as quoted in SEBI's board paper of April 2023, para 3.6.2, https://www.sebi.gov.in/sebi_data/meetingfiles/apr-2023/1681702875120_1.pdf. SEBI's press release 85/2026 still sets half-yearly reports for SME companies | Read in the board paper, not in the regulation itself |
+| SEBI decided to let single shares trade and to stop requiring market makers, from days still to be named | SEBI press release 85/2026, 22 Dec 2026, items 1.2.4 and 1.2.6, https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1798102768606.pdf | Read |
+| Series ST and SZ are trade for trade | NSE, *Legend of series*, https://www.nseindia.com/static/market-data/legend-of-series | Read |
+| ASM and ESM cover SME shares | NSE's FAQs on ASM and ESM, above | Read |
+| BSE's list of securities, with Active, Suspended and Delisted | https://www.bseindia.com/corporates/List_Scrips.html | Opened |
+| Announcements to BSE | https://www.bseindia.com/corporates/ann.html | Opened |
+| Turnover, "2W Avg Qty", 52-week high and low, price band, announcements and financials on a company's page | A company's page on https://www.bseindia.com/ | Opened, for one company |
+
 ## The IPO page (`/ipo`)
 
 Checked on 25 December 2026. "How applying works", the chance shown beside the bids, and the note on the grey market premium rest on these.
