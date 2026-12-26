@@ -42,7 +42,7 @@ _RIGHT_TO_LEFT = re.compile("[\u0590-\u08ff\u200f\u202a-\u202e\u2066-\u2069\ufb1
 
 _HALVES = re.compile("[\ud800-\udfff\U00010000-\U0010ffff]")  # a letter in two halves, which may come from two strings
 
-MAX_KEPT = 100_000  # letters of fonts kept from page to page
+MAX_KEPT = 200_000  # letters of fonts kept from page to page
 # A page with more of these is left to pypdf, which has limits of its own.
 MAX_DEPTH = 3  # drawings inside drawings
 MAX_DRAWINGS = 200  # with text or lines, on one page
@@ -84,7 +84,8 @@ class _Font:
         if any(not isinstance(v, str) for v in letters.values()):
             raise _Unusual
         if isinstance(encoding, str):
-            self.codec, self.table = encoding, letters
+            # some fonts list all 65,536 codes, each standing for itself
+            self.codec, self.table = encoding, {k: v for k, v in letters.items() if v != chr(k)}
         else:
             self.codec = None
             self.table = {code: encoding.get(code, chr(code)).translate(letters) for code in range(256)}
