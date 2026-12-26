@@ -90,8 +90,9 @@ The course, `/crash` and `/first-order` work offline (`OFFLINE_PAGES` in `lib/of
 ### Going over every page
 
 `frontend/scripts/ui-audit.mjs` opens every page (and the views in its `STATES`, new and used) in a hidden Chrome at 375, 768 and 1440px in both themes and lists: sideways scrolling, text cut off or
-overlapping, small controls, contrast, names, labels, headings, focus, dialogs, motion, console errors and blocked requests. `--only=speed` gives the JavaScript, layout shift and slow scripts of each page.
-It needs no packages: how to run it is at the top of the file. Run it against a production build after changing a shared part.
+overlapping, small controls, contrast, names, labels, headings, focus, dialogs, motion, console errors, blocked requests, and pages that are blank in the classic look. `--only=speed` gives the JavaScript, layout shift and slow scripts of each page.
+It needs no packages: how to run it is at the top of the file. Run it against a production build after changing a shared part. `--part=1/6` to `--part=6/6` side by side take about four minutes.
+A link on a line of its own gets the class `nx-alone` on what holds it, which makes it 44px high on a phone. A link within a sentence doesn't need it.
 
 ## Adding a page
 

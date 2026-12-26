@@ -97,7 +97,7 @@ export function ThemeView({ id }: { id: string }) {
         <Card>
           {data === undefined ? <><SkeletonRows rows={8} what="this theme" />{slow ? <p className="nx-note" role="status">Still loading…</p> : null}</>
             : data === null ? <ErrorState title="We couldn’t load this theme" onRetry={retry}>Your saved data is safe. Check your connection and try again.</ErrorState>
-            : <EmptyState icon="funnel" title="We don’t have that theme" actions={<ButtonLink size="sm" href={themeHref()}>See all themes</ButtonLink>}>It may have been renamed or left out because too few companies could be proved.</EmptyState>}
+            : <EmptyState h="h2" icon="funnel" title="We don’t have that theme" actions={<ButtonLink size="sm" href={themeHref()}>See all themes</ButtonLink>}>It may have been renamed or left out because too few companies could be proved.</EmptyState>}
         </Card>
       </>
     );

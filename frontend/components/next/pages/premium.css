@@ -31,7 +31,7 @@
   @media (max-width: 1023px) {
     .pf-heads { display: none; }
     .pf-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--nx-2); }
-    .pf-who { grid-area: 1 / 1; }
+    .pf-who { grid-area: 1 / 1; position: relative; min-height: 44px; .sc-name::after { content: ""; position: absolute; inset: 0; } .pf-compare { position: relative; z-index: 1; } }
     .pf-score { grid-area: 1 / 2; small { position: static; display: block; width: auto; height: auto; clip-path: none; font-size: var(--nx-t-xs); line-height: 1.3; color: var(--nx-ink-3); } }
     .pf-why, .pf-buys { grid-column: 1 / -1; }
   }

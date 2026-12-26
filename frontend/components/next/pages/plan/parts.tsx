@@ -13,7 +13,7 @@ export const percent = (v: number) => `${Math.round(v * 100)}%`;
 export const yearsText = (n: number) => `${n} year${n === 1 ? '' : 's'}`;
 
 /** From a plan to a real purchase, for both Plan pages. `children` is how to practise it first. */
-export function DoItSteps({ mode, children }: { mode: Mode; children: ReactNode }) {
+export function DoItSteps({ mode, shares, children }: { mode: Mode; /** Part of it is in shares, for more than three years. */ shares?: boolean; children: ReactNode }) {
   return (
     <ol className="pl-steps">
       <li>Finish KYC once, with your PAN and bank account. It covers every fund house.</li>
@@ -21,6 +21,7 @@ export function DoItSteps({ mode, children }: { mode: Mode; children: ReactNode 
       <li>{mode === 'monthly' ? 'Set the SIP for just after payday.' : 'If a fall would worry you, spread it over 6–12 months.'}</li>
       <li>{children}</li>
       <li>Look again once a year. If one part has grown far ahead, put new money into the others before selling any.</li>
+      {shares ? <li>As the date nears, move the shares part to bonds: all of it by the time three years are left. A fall can’t then take money you’re about to need.</li> : null}
     </ol>
   );
 }

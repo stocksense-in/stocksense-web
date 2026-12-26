@@ -332,7 +332,7 @@ function Habits({ p, prices }: { p: Portfolio; prices: Record<string, number | n
       <h2>{next ? HABITS[next.id]?.title ?? next.title : 'Keep going'}</h2>
       {next ? <Habit m={next} /> : <p>You’ve tried each habit once. Holding on through a bad month is the one worth repeating.</p>}
       <Button size="sm" onClick={() => setOpen(true)}>All {all.length} habits</Button>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Practice habits" kind="sheet">
+      <Dialog open={open} onClose={() => setOpen(false)} title="Practice habits" kind="sheet" words>
         <ul className="nx-list pt-habits">
           {all.map(m => <li key={m.id}><h3>{HABITS[m.id]?.title ?? m.title}{m.done ? <Icon name="check" size={18} /> : null}</h3><Habit m={m} /></li>)}
         </ul>
