@@ -398,7 +398,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ### 81. The same data gives the same page: what comes first among equals, and how halves round
 - **Why:** with no new data, about 1,900 values changed from one export to the next, because the lake returns ties in no fixed order. A page that changes with no reason costs trust, and hides the changes that have one.
-- **Insider trades:** a page lists six. Of one day's trades the largest now come first; before, it was chance. The ₹565 crore sale of VIP Industries by a Piramal company on 1 January 2026 could be missing from the page.
+- **Insider trades:** a page lists six. Of one day's trades the largest now come first; before, it was chance. In one run the page of VIP Industries left out the largest sale of the seven disclosed on 1 January 2026, ₹565 crore by a company of the Piramal family.
 - **Money is added from the figures as they are written, and a half goes up.** IRB's dividends of the year are ₹0.185, shown as ₹0.18 or ₹0.19 by the order of the rows. It is now ₹0.19 (`stocksense/exact.py`).
 - **Two dividends on one day** are the last dividend together: Nestlé India paid ₹5 and ₹2 on 10 July 2026, so ₹7.
 - **A split and a bonus on one day** (Bosch): either can be the one that Yahoo's share count leaves out, so both are looked for. Before, it was the one that happened to come first.
