@@ -413,6 +413,31 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **To revisit:** collect NSE's SME announcements (the same address with another index), and the insolvency and news answers can become real ones.
 - **Undo:** revert the pull request. `sme_export` is one line in `jobs/engine_daily.py`, and nothing else reads its file.
 
+### 85. The emergency fund shows its first mark, one month of expenses, and a small one-time amount holds some shares
+- **The problem:** ₹1,000 a month against ₹20,000 of expenses puts ₹500 a month in the emergency fund. All six months take about 40 years at that amount, and that was the only date on the page.
+- **Chosen:** one month of expenses is the first mark, shown as the next thing to reach: when it is reached at this amount, what it covers (a late salary, a repair, a doctor's bill, without a card), and that the fund goes on to six. In the example it is 3 years 8 months, or 1 year 9 months if all ₹1,000 goes there first.
+  It is on Money to invest, on an emergency goal, planned or followed, and in "What to do first". Both dates count rising prices.
+- **A slow fund says what a yearly raise does:** 10% more each year brings the 40 years to about 15. Shown when the fund takes over five years or never fills.
+- **The split doesn't change at the mark.** Rules weighed, for ₹1,000 a month and ₹20,000 of expenses (six cases in `docs/ui/one-split.md`):
+
+  | rule | first mark | all six months | invested after 3 years | bad months of the first 60 covered by the fund, and with what is invested |
+  |---|---|---|---|---|
+  | Half to the fund until it is full (kept) | 3 years 8 months | 40 years | ₹18,000 | 17, 38 |
+  | All to the fund until one month, then half | 1 year 9 months | 33 years | ₹7,500 | 40, 40 |
+  | Half until one month, then a quarter | 3 years 8 months | never | ₹18,000 | 17, 38 |
+  | All to the fund until it is full | 1 year 9 months | 14 years | ₹0 | 40, 40 |
+
+  - **All until one month** gets there twice as fast, but nobody with a small amount would invest anything for the first year or two, which is the part that discourages. What is invested can be sold in a bad month too, even after shares fall by a third, so it covers 2 months more of 60, not 23. The page gives that date, so whoever prefers it can choose it.
+  - **A quarter after one month** would say that one month is nearly enough, and the full fund then never fills.
+- **One-time amounts follow decision 79.** That decision went by the least for a one-time purchase, which is the figure our data has: of 16 NIFTY 50 index funds that pass, 3 take ₹100 and 6 take ₹500; of 10 Banking and PSU funds, 1 takes ₹10 and 2 take ₹500. So ₹1,000 once for 7 years is ₹500 in shares and ₹500 in bonds. It was all bonds.
+  - Under ₹1,000 no fund that holds both can be bought at once, so a long plan of ₹900 is two funds, not one that takes no such amount.
+  - Over ₹100 to ₹4,000 once, 4 to 25 years and three risk choices (2,640 cases), those with nothing in shares fall from 626 to 77, and the distance from the aim from 15.2 points to 7.3. None is over the limit.
+- **What stays:** costly debt first; nothing in shares for money needed within three years; shares rounded down; the same split on every page, because all of them ask `splitMoney`.
+- **Changes without being asked:** a goal made since decision 68 whose money is there already, under ₹4,000 or so, shows the new split. A goal from before keeps its own and is offered this one.
+- **Limits:** under ₹1,000 a month all of it still goes to the fund until it is full, because half is too little for most liquid funds. The bad months are worked out at our planning rates, not from history. Selling in a fall makes the loss real. "What it covers" is a judgement: one month won't pay for every repair or bill.
+- **Evidence:** `node frontend/scripts/first-month.mjs`; 240,000 random cases in `frontend/lib/split.test.ts`, half of them one-time, and 20,000 in `frontend/lib/firstMark.test.ts`.
+- **Undo:** `components/next/pages/plan/FirstMark.tsx` and its three uses; `SMALL_PART.once` back to 1,000. Nothing new is saved in the browser.
+
 ### 74. Strong, fair and weak go by lines with a meaning, and by a kind of business's own ten years where there is none
 - **What was wrong:** the cut-offs came with the first sample interface, without a source. The range called 81% of companies weak on return on equity, and the word beside it followed another rule, so a card could contradict itself.
 - **Chosen:** the word is always the range read out. Return on equity, growth, debt and promoter holding have one pair of lines with a plain meaning (a bank deposit, rising prices, owing more than the owners have, a blocking share). Margin and P/E have lines for each kind of business, from 2017 to 2026,
@@ -824,7 +849,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Also put right:** with an emergency fund to fill, ₹1,050 a month invested nothing while ₹1,000 invested ₹500. From ₹1,000 a month on, at least ₹500 is invested.
 - **Changes without being asked:** a goal made since decision 68 that needs under ₹2,500 a month shows the new split at once. A goal from before keeps its own and is offered this one.
 - **Limits:** few funds take ₹100 or ₹200, and in bonds only one. If they stop passing, the page shows a fund with its minimum. Two small SIPs are more to look after than one. Rounding to ₹100 leaves ₹500 at 40% where the aim is 55%.
-  A few rupees more can put up to ₹100 less in shares, from rounding. One-time amounts are as before: ₹1,000 once for 7 years is still all bonds.
+  A few rupees more can put up to ₹100 less in shares, from rounding. One-time amounts were left as before (until decision 85).
 - **Evidence:** `docs/ui/one-split.md`, from `node frontend/scripts/small-amounts.mjs --funds`; 120,000 random cases in `frontend/lib/split.test.ts`.
 - **Undo:** `SMALL_PART.monthly` in `frontend/lib/invest.ts` back to 500, with the tests of this decision.
 
