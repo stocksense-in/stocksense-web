@@ -69,19 +69,25 @@ def _run(command: list[str], data: bytes, seconds: float, stop: threading.Event 
 class Pace:
     """
     Watches the reading from inside, so that a file made to take for ever gives its place back early. It is given up when one step
-    takes STEP_SECONDS, or when a fifth of the time is gone and it would need more than twice the whole of it.
+    takes STEP_SECONDS, or when a fifth of the time is gone and it would need more than twice the whole of it. The pages are gone
+    through in two rounds, all of them quickly and then those a rule may match in full (rhp.pdf_pages), so each round is judged by its own pages. The slowest page counts once: a cover full of drawings says nothing about the rest.
     """
 
     def __init__(self, clock: Callable[[], float] = time.monotonic):
         self._clock = clock
-        self.began = self.step = clock()
+        self.began = self.round = self.step = clock()
+        self.slowest = 0.0
         self.over = False
 
     def page_done(self, done: int, pages: int) -> None:
-        """Called before each page with how many have been read."""
-        self.step = self._clock()
-        spent = self.step - self.began
-        if done and spent > SCAN_SECONDS / 5 and spent / done * pages > 2 * SCAN_SECONDS:
+        """Called before each page with how many of this round have been read."""
+        last, self.step = self.step, self._clock()
+        self.slowest = max(self.slowest, self.step - last)
+        if not done:
+            self.round, self.slowest = self.step, 0.0
+        before, spent = self.round - self.began, self.step - self.round
+        needed = before + self.slowest + (spent - self.slowest) / max(done, 1) * pages
+        if before + spent > SCAN_SECONDS / 5 and spent > SCAN_SECONDS / 10 and needed > 2 * SCAN_SECONDS:
             raise rhp.ScanError(TOO_LONG)
 
     def watch(self) -> None:

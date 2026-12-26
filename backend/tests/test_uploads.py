@@ -215,5 +215,26 @@ def test_a_file_that_cannot_be_done_in_time_is_given_up_early():
     assert page < 60
 
 
+def _refused_after(pages_then_seconds):
+    """The seconds after which the reading is given up, or None. Rounds of (pages, seconds for each page)."""
+    clock = SimpleNamespace(now=0.0)
+    pace = scan_worker.Pace(clock=lambda: clock.now)
+    try:
+        for seconds in pages_then_seconds:
+            for page, each in enumerate(seconds):
+                pace.page_done(page, len(seconds))
+                clock.now += each
+    except rhp.ScanError:
+        return clock.now
+    return None
+
+
+def test_the_few_pages_read_in_full_dont_make_a_good_file_look_hopeless():
+    assert _refused_after([[0.06] * 600, [0.9] * 40]) is None  # 72 s, on a small server
+    assert _refused_after([[15] + [0.06] * 600, [6] + [0.5] * 40]) is None  # a cover full of drawings
+    assert _refused_after([[0.01] * 600, [5] * 100]) < 30  # hopeless in the second round only
+    assert _refused_after([[1] * 600]) < 20
+
+
 def test_the_worker_still_reads_a_prospectus():
     assert scan_worker.scan(make_pdf(SAMPLE_DRHP))["pages"] == rhp.scan_pdf(make_pdf(SAMPLE_DRHP)).pages
