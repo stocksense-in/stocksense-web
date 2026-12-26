@@ -35,8 +35,12 @@ async function noConnection(me) {
   await me.heading(two.title);
   me.expects(/ERR_FAILED .*\/_next\/static\/chunks\//); // a part of the page nobody has used before, and so isn't kept
   await me.press('Search', button);
-  await me.sees("Search didn't load");
-  await me.press('Close', button);
+  // The box is kept too once a lesson has been open for a few seconds. Either it opens, or it says why not; the lesson stays.
+  const search = await me.holds('waiting for search to open or to say why it can’t', () => {
+    const d = document.querySelector('dialog[open]');
+    return d?.querySelector('input') ? 'open' : /Search didn.t load/.test(d?.innerText) ? 'not kept' : '';
+  });
+  await me.press(search === 'open' ? 'Close search' : 'Close', button);
   await answer(me, two.quiz);
   await saves(me, 'course', 'the finished lesson', `v => v.done.includes(${JSON.stringify(two.id)})`);
   await me.go('/dashboard');
