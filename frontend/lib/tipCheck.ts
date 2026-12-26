@@ -172,7 +172,7 @@ export const TOPICS: { id: Topic; title: string }[] = [
 export interface Fact { id: FactId; topic: Topic; title: string; text: string; tone: Tone; /** For the list at the end. */ short: string; links?: { label: string; href: string; date: string }[] }
 
 export interface Known {
-  stock: Pick<StockOut, 'symbol' | 'market_cap' | 'price'>;
+  stock: Pick<StockOut, 'symbol' | 'market_cap' | 'price' | 'one_off_gain'>;
   checks: Check[];
   /** Null when we have none, undefined when it didn't load. */
   trading: Trading | null | undefined;
@@ -349,10 +349,11 @@ function results(k: Known): Fact | null {
   const old = late ? ` That is old. Companies report every quarter, within 45 to 60 days of its end, so find out whether it stopped reporting or we missed it.` : '';
   const down = q.before !== null && q.profit < q.before;
   const sales = q.sales !== null && q.salesBefore ? ` Its sales ${upDown((q.sales / q.salesBefore - 1) * 100)}.` : '';
+  const gain = k.stock.one_off_gain;
   const next = k.claims.includes('results') ? ` If the tip is about results that aren’t out yet, nobody outside the company should know them.` : '';
-  return { id: 'results', topic: 'business', title, tone: late || q.profit < 0 || down ? 'look' : 'plain',
-    short: late ? `We have no quarterly results from it after ${quarter}` : q.profit < 0 ? 'It lost money in its latest quarter' : down ? 'Its latest quarter’s profit was lower than a year before' : q.before === null ? `It made ${crore(q.profit)} in its latest quarter` : 'Its latest quarter’s profit was no lower than a year before',
-    text: `In the quarter to ${quarter} it made ${crore(q.profit)}${q.before === null ? '' : `, against ${crore(q.before)} a year earlier`}.${sales}${old}${next}` };
+  return { id: 'results', topic: 'business', title, tone: late || q.profit < 0 || down || gain ? 'look' : 'plain',
+    short: late ? `We have no quarterly results from it after ${quarter}` : q.profit < 0 ? 'It lost money in its latest quarter' : down ? 'Its latest quarter’s profit was lower than a year before' : gain ? 'A one-off gain may be behind its profit of the past year' : q.before === null ? `It made ${crore(q.profit)} in its latest quarter` : 'Its latest quarter’s profit was no lower than a year before',
+    text: `In the quarter to ${quarter} it made ${crore(q.profit)}${q.before === null ? '' : `, against ${crore(q.before)} a year earlier`}.${sales}${gain ? ` ${gain.text}` : ''}${old}${next}` };
 }
 
 function coming(k: Known): Fact | null {

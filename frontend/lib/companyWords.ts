@@ -11,7 +11,7 @@ export interface CompanyFacts {
   results: Pick<Financials, 'kind' | 'basis' | 'quarters' | 'years' | 'metrics'> | null;
   holders: (Pick<Holders, 'quarters'> & Partial<Pick<Holders, 'pledge'>>) | null;
   dividends: Pick<Dividends, 'ttm_per_share' | 'paid_years_in_a_row' | 'streak_since_data_start' | 'data_from_fiscal_year' | 'last_dividend'> | null;
-  measures: Pick<ScorePart, 'metric' | 'value' | 'peers' | 'source_note'>[];
+  measures: Pick<ScorePart, 'metric' | 'value' | 'peers' | 'source_note' | 'one_off' | 'without_one_off'>[];
 }
 
 export interface Part { id: 'profit' | 'debt' | 'owners' | 'dividends'; title: string; text: string[] }
@@ -145,7 +145,9 @@ export function measures(c: CompanyFacts): Measure[] {
   return c.measures.flatMap(m => {
     const w = MEASURES[m.metric];
     if (!w || m.value === null || (m.metric === 'promoter' && m.value <= 0)) return [];
-    const p = m.peers;
+    const p = m.peers, least = m.one_off ? m.without_one_off?.[0] : undefined;
+    // Its place among others is the place without the gain, which beside the filed figure would puzzle
+    if (m.one_off) return [{ label: w.label, means: w.means, value: w.show(m.value), place: least == null ? 'It may owe much to a one-off gain' : `Without a one-off gain it could be ${m.metric === 'roe' && least < 0 ? `a loss of ${pct(-least)}` : w.show(least)}` }];
     return [{ label: w.label, means: w.means, value: w.show(m.value), place: p && p.better_than_pct !== null && p.peers >= 5 ? `Better than ${p.better_than_pct}% of ${n(p.peers)} ${p.group}` : null }];
   });
 }
