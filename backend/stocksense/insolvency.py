@@ -213,7 +213,7 @@ def signal_with_letter(category: str, summary: str | None, company: str, attachm
 def read(rows: pd.DataFrame, letters: dict[str, str] | None = None) -> list[Filing]:
     """One company's filings, oldest first, each with its signal. `letters`: attachment link → the letter's text."""
     out = []
-    for r in rows.sort_values("broadcast_at").itertuples():
+    for r in rows.sort_values(["broadcast_at", "category", "summary", "attachment"]).itertuples():
         company, text = r.company or "", (letters or {}).get(r.attachment)
         signal, short, letter = signal_with_letter(r.category, r.summary, company, r.attachment, letters)
         if signal == "none":

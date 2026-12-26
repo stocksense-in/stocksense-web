@@ -396,6 +396,17 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 26 December 2026
 
+### 81. The same data gives the same page: what comes first among equals, and how halves round
+- **Why:** with no new data, about 1,900 values changed from one export to the next, because the lake returns ties in no fixed order. A page that changes with no reason costs trust, and hides the changes that have one.
+- **Insider trades:** a page lists six. Of one day's trades the largest now come first; before, it was chance. In one run the page of VIP Industries left out the largest sale of the seven disclosed on 1 January 2026, ₹565 crore by a company of the Piramal family.
+- **Money is added from the figures as they are written, and a half goes up.** IRB's dividends of the year are ₹0.185, shown as ₹0.18 or ₹0.19 by the order of the rows. It is now ₹0.19 (`stocksense/exact.py`).
+- **Two dividends on one day** are the last dividend together: Nestlé India paid ₹5 and ₹2 on 10 July 2026, so ₹7.
+- **A split and a bonus on one day** (Bosch): either can be the one that Yahoo's share count leaves out, so both are looked for. Before, it was the one that happened to come first.
+- **Elsewhere:** filings of the same minute, the graver first; news under a past event, the most mentioned first and then those that name both sides; of two transcripts of one day, the fuller; of a buyer and a seller of the same shares, an alert tells of the seller; of a closed fund's plans that grew alike, the one with the longer record.
+- **Other options:** sort by a meaningless key only, which is steady but still shows a small trade and leaves out a large one; list more trades, which makes a long page longer.
+- **Limits:** where NSE lists one dividend twice in different words, it still counts twice, as it did in the yearly figures (Pioneer Embroideries, July 2022, may be one).
+- **Undo:** each part is a commit of its own. `tests/test_steady_order.py` mixes the rows of every table and wants the same files.
+
 ### 85. The emergency fund shows its first mark, one month of expenses, and a small one-time amount holds some shares
 - **The problem:** ₹1,000 a month against ₹20,000 of expenses puts ₹500 a month in the emergency fund. All six months take about 40 years at that amount, and that was the only date on the page.
 - **Chosen:** one month of expenses is the first mark, shown as the next thing to reach: when it is reached at this amount, what it covers (a late salary, a repair, a doctor's bill, without a card), and that the fund goes on to six. In the example it is 3 years 8 months, or 1 year 9 months if all ₹1,000 goes there first.

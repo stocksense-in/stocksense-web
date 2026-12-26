@@ -107,7 +107,7 @@ def lake_with_a_call(tmp_path):
     lake = Lake(tmp_path).ensure()
     folder = lake.raw_dir("nse_transcripts", date(2026, 10, 20))
     (folder / "ACME_1.pages.json.gz").write_bytes(gzip.compress(json.dumps(PAGES).encode()))
-    lake.write_table(pd.DataFrame([{"symbol": "ACME", "filed": date(2026, 10, 20), "is_call": True,
+    lake.write_table(pd.DataFrame([{"symbol": "ACME", "filed": date(2026, 10, 20), "is_call": True, "words": 9000,
                                     "file": "2026-10-20/ACME_1.pages.json.gz", "attachment": "https://x/1.pdf"}]), "transcripts")
     return lake
 

@@ -47,7 +47,9 @@ def direct_growth(family: pd.DataFrame, weeks: pd.DataFrame) -> int | None:
     if (end - start).days < MIN_SHARED_DAYS:
         return None
     shared = navs.loc[start:end].ffill()
-    return int((shared.iloc[-1] / shared.iloc[0]).idxmax())
+    grown = shared.iloc[-1] / shared.iloc[0]
+    # Two options of the direct plan grow alike when neither paid anything out: the one with the longer record tells more
+    return min(grown.index[grown == grown.max()], key=lambda c: (navs[c].first_valid_index(), -navs[c].last_valid_index().toordinal(), c))
 
 
 def closed_funds(unlabelled: pd.DataFrame, weeks: pd.DataFrame, known: pd.DataFrame) -> pd.DataFrame:

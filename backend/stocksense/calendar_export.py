@@ -203,7 +203,7 @@ def _cancellations(meetings: pd.DataFrame, notices: pd.DataFrame) -> list[tuple[
 
 def _link(filings: pd.DataFrame) -> str | None:
     """The newest letter a person can read; failing that NSE's readable form, then whatever there is."""
-    newest = filings.sort_values("filed_at", ascending=False)
+    newest = filings.sort_values(["filed_at", "attachment"], ascending=False)
     urls = [u for u in newest["attachment"] if u]
     letters = [u for u in urls if not u.lower().endswith(".xml")]
     forms = [u for u in newest["ixbrl"] if u]
@@ -269,7 +269,7 @@ def record_filings(filings: pd.DataFrame | None) -> list[dict]:
     out = []
     if filings is None or not len(filings):
         return out
-    for r in filings[filings["category"].str.contains("record date", case=False)].sort_values("broadcast_at").itertuples():
+    for r in filings[filings["category"].str.contains("record date", case=False)].sort_values(["broadcast_at", "summary", "attachment"]).itertuples():
         revised = "revised" in r.category.lower()
         m = (_READ_AS.search(r.summary) if revised else None) or next((m for rx in _RECORD_IS if (m := rx.search(r.summary))), None)
         named = _NAMED_FIRST.search(r.summary)
@@ -391,7 +391,7 @@ def ipo_events(issues: pd.DataFrame | None, pipeline: dict | None, days: Trading
     """NSE's list joined with the prospectuses by company name. The prospectus gives the link, and the dates
     of an issue NSE doesn't list yet; for the rest NSE's dates stand, as they include extensions."""
     rows: dict[str, dict] = {}
-    for r in issues.sort_values("opens").to_dict("records") if issues is not None and len(issues) else []:
+    for r in issues.sort_values(["opens", "company"]).to_dict("records") if issues is not None and len(issues) else []:
         rows[sebi_offers.name_key(r["company"])] = {**r, "url": None}
     for item in (pipeline or {}).get("issues") or []:
         opens, closes = item.get("opens"), item.get("closes")
