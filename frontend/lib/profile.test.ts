@@ -151,3 +151,9 @@ test('shares under extra watch are never suggested, and the ones that would have
   assert.equal(watchLeftOut([...pages, { watch_as_of: null }], p).asOf, null, 'one part without a recent list, and we can’t say they were left out');
   assert.equal(watchLeftOut([null], p).asOf, null);
 });
+
+test('a figure that a one-off gain lifts is not a reason', () => {
+  const lifted = stock('A', { pe: 8, de: 1, promoter: 10, cagr: 2 });
+  assert.deepEqual(reasons(lifted), ['Return on equity 20%', 'Net margin 18%', 'P/E 8.0']);
+  assert.deepEqual(reasons({ ...lifted, one_off_gain: { text: 'x', figures: { roe: {}, pe: {} } } }), ['Net margin 18%']);
+});

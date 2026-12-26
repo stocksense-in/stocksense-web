@@ -11,7 +11,7 @@ export interface CompanyFacts {
   results: Pick<Financials, 'kind' | 'basis' | 'quarters' | 'years' | 'metrics'> | null;
   holders: (Pick<Holders, 'quarters'> & Partial<Pick<Holders, 'pledge'>>) | null;
   dividends: Pick<Dividends, 'ttm_per_share' | 'paid_years_in_a_row' | 'streak_since_data_start' | 'data_from_fiscal_year' | 'last_dividend'> | null;
-  measures: Pick<ScorePart, 'metric' | 'value' | 'peers' | 'source_note'>[];
+  measures: Pick<ScorePart, 'metric' | 'value' | 'peers' | 'source_note' | 'one_off' | 'without_one_off'>[];
 }
 
 export interface Part { id: 'profit' | 'debt' | 'owners' | 'dividends'; title: string; text: string[] }
@@ -65,6 +65,9 @@ function profit(c: CompanyFacts): string[] {
         : `In the financial year ${year(y.fy)} it ${took} ${crore(y.sales)}${from}, and neither made nor lost money to speak of.`);
     const big = carriedBy(c);
     if (big) out.push(`Without the quarter to ${month(big)} it would have lost money that year. A single gain can do that, so read what it was.`);
+    // Large ones only: the API leaves the others out
+    const once = c.results!.years.find(x => x.fiscal_year === y.fy)?.exceptional ?? 0;
+    if (!big && y.profit > 0 && once > 0) out.push(`That profit holds ${crore(once)} of gains, before tax, that the company files as exceptional: outside its ordinary business, so they may not come again.`);
     const old = c.results!.years.find(x => x.fiscal_year === y.fy - 3);
     if (old?.revenue && old.net_profit !== null) out.push(`Three years earlier, in ${year(old.fiscal_year)}, the same two figures were ${crore(old.revenue)} and ${old.net_profit < 0 ? `a loss of ${crore(old.net_profit)}` : crore(old.net_profit)}.`);
   }
@@ -145,7 +148,9 @@ export function measures(c: CompanyFacts): Measure[] {
   return c.measures.flatMap(m => {
     const w = MEASURES[m.metric];
     if (!w || m.value === null || (m.metric === 'promoter' && m.value <= 0)) return [];
-    const p = m.peers;
+    const p = m.peers, least = m.one_off ? m.without_one_off?.[0] : undefined;
+    // Its place among others is the place without the gain, which beside the filed figure would puzzle
+    if (m.one_off) return [{ label: w.label, means: w.means, value: w.show(m.value), place: least == null ? 'It may owe much to a one-off gain' : `Without a one-off gain it could be ${m.metric === 'roe' && least < 0 ? `a loss of ${pct(-least)}` : w.show(least)}` }];
     return [{ label: w.label, means: w.means, value: w.show(m.value), place: p && p.better_than_pct !== null && p.peers >= 5 ? `Better than ${p.better_than_pct}% of ${n(p.peers)} ${p.group}` : null }];
   });
 }

@@ -1,7 +1,9 @@
 import { Link } from '../../ui/Link';
+import { OneOffMark } from '../../ui/OneOff';
 import type { CallQuote, CompanyEvents, CompanyHeadline, Concall, StockOut } from '@/lib/api';
 import { fmtCrore, fmtNum, fmtPct, timeAgo } from '@/lib/api';
 import { companyHref } from '@/lib/company';
+import { careful } from '@/lib/oneOff';
 import { scoreVerdict } from '@/lib/today';
 import { Badge, LevelBadge, type BadgeTone } from '../../ui/Badge';
 import { Card, SectionHeader } from '../../ui/Card';
@@ -139,8 +141,8 @@ export function PeersPanel({ stock, peers }: { stock: StockOut; peers: StockOut[
         { key: 'price', label: 'Price', num: true, cell: s => <Price value={s.price} /> },
         { key: 'chg', label: 'Change', num: true, sort: s => s.change_pct, cell: s => <Change pct={s.change_pct} /> },
         { key: 'cap', label: 'Market value', num: true, sort: s => s.market_cap, cell: s => fmtCrore(s.market_cap) },
-        { key: 'pe', label: 'P/E', num: true, sort: s => s.pe, cell: s => times(s.pe) },
-        { key: 'roe', label: 'ROE', num: true, sort: s => s.roe, cell: s => fmtPct(s.roe) },
+        { key: 'pe', label: 'P/E', num: true, sort: s => careful(s, 'pe'), cell: s => <>{times(s.pe)}<OneOffMark stock={s} figure="pe" /></> },
+        { key: 'roe', label: 'ROE', num: true, sort: s => careful(s, 'roe'), cell: s => <>{fmtPct(s.roe)}<OneOffMark stock={s} figure="roe" /></> },
         { key: 'de', label: 'Debt to equity', num: true, sort: s => s.de, cell: s => times(s.de, 2) },
         { key: 'score', label: 'Score', num: true, sort: s => s.score, cell: s => (s.score === null ? 'Not scored' : <span className="sp-peer-score">{s.score}<LevelBadge verdict={scoreVerdict(s.score)} /></span>) },
       ]} />
