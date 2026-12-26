@@ -5,10 +5,11 @@ import type { Alert, Economy, EconomySeries, Geopolitics, IndexQuote, NewsEvent,
 import { ALERT_LABEL, api, fmtCrore, fmtNum, timeAgo } from '@/lib/api';
 import { companyHref } from '@/lib/company';
 import { INDICES, loadIndices, pricesTaken } from '@/lib/indices';
-import { doneCount } from '@/lib/journey';
+import { doneCount, next } from '@/lib/journey';
 import { dated, onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { pageHref, PATHS } from '@/lib/nav';
+import { setOwnerPath } from '@/lib/ownerStore';
 import { daySentence, endsOf, largestDeals, newestAlerts, scoreVerdict } from '@/lib/today';
 import { useWatchlist } from '@/lib/watchlist';
 import { whileSeen } from '@/lib/whileSeen';
@@ -78,7 +79,7 @@ export function HomePage() {
         <div className="hp-mine">
           <div className="nx-stack hp"><GoalsCard />{path.owns ? null : <ChangesCard />}</div>
           {/* An empty list says nothing to someone on lesson 2, so it waits for the step that is about it. */}
-          {list.length || !path.now || path.now.id === 'shortlist' ? <Watchlist /> : null}
+          {list.length || path.now?.id === 'shortlist' ? <Watchlist /> : null}
         </div>
         <section className="nx-stack hp" aria-labelledby="hp-market">
           <div className="hp-market"><h2 id="hp-market">{dated(late, 'Today’s market', d => `The market on ${d}`, 'The market')}</h2><p>{daySentence(quotes ?? null, overview?.breadth) ?? 'How shares moved. Nothing here needs you to act.'}</p></div>
@@ -104,15 +105,23 @@ export function HomePage() {
   );
 }
 
-function NextStep({ path: { all, now } }: { path: ReturnType<typeof usePath> }) {
+function NextStep({ path: { all, end, owner, shares } }: { path: ReturnType<typeof usePath> }) {
+  const now = next(all);
+  const [said, setSaid] = useState('');
+  // One button both ways, so that it keeps the focus and the way back is where the choice was.
+  const other = () => { setOwnerPath(!owner, shares); setSaid(owner ? 'The beginner’s path is back.' : 'Five steps for the shares you own.'); };
   return (
     <Card tone="brass" aria-labelledby="next-step">
       <div className="hp-next">
         <div>
-          <p className="hp-next-count">{now ? `Your next step, ${doneCount(all)} of ${all.length} done` : `All ${all.length} steps done`}</p>
-          <h2 id="next-step">{now ? now.title : 'You’re set up'}</h2>
-          <p>{now ? now.why : 'Keep practising, look at your goals once a month, and ask the seven questions about a company before every real purchase. When you’re ready for one, there’s a short list to go through first.'}</p>
-          {now ? <ButtonLink href={stepHref(now)} variant="primary" iconEnd="arrow-right">{now.action}</ButtonLink> : <ButtonLink href={pageHref(all.find(s => s.id === 'order')?.page ?? 'order', '#before-real')} iconEnd="arrow-right">Before you use real money</ButtonLink>}
+          <p className="hp-next-count">{now ? `${doneCount(all)} of ${all.length} done` : `All ${all.length} steps done`}</p>
+          <h2 id="next-step">{(now ?? end).title}</h2>
+          <p>{(now ?? end).why}</p>
+          <div className="hp-next-do">
+            {now ? <ButtonLink href={stepHref(now)} variant="primary" iconEnd="arrow-right">{now.action}</ButtonLink> : <ButtonLink href={end.href ?? pageHref(end.page, end.query)} iconEnd="arrow-right">{end.action}</ButtonLink>}
+            <Button variant="quiet" onClick={other}>{owner ? 'Show the beginner’s path' : 'I already own shares'}</Button>
+          </div>
+          <span className="nx-sr" role="status">{said}</span>
         </div>
         <Fold label={`See all ${all.length} steps`} less="Hide the steps">
           <ol className="hp-steps">

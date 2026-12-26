@@ -12,7 +12,7 @@ The grid: 18 amounts from ₹500 to ₹50 lakh, once and monthly, 1 to 30 years,
 | A goal, before | 686 (10 points) | 1160 | 3 | 2.7 | 44 | -1.8 points |
 | Money to invest, before | 1315 (45 points) | 0 | 6 | 3.4 | 59 | -8.7 points |
 | Small parts to bonds only | 0 (0 points) | 0 | 3 | 2.2 | 648 | 0.0 points |
-| The rule now | 0 (0 points) | 0 | 6 | 2.9 | 426 | 0.0 points |
+| The rule now | 0 (0 points) | 45, on purpose ([small amounts](#small-monthly-amounts-decision-79)) | 6 | 2.9 | 412 | 0.0 points |
 
 "Small parts to bonds only" was turned down: it leaves long plans of a few thousand rupees with nothing in shares.
 
@@ -59,7 +59,7 @@ The grid: 18 amounts from ₹500 to ₹50 lakh, once and monthly, 1 to 30 years,
 | 2500000 | monthly | 0 | 0 | 0% |
 | 5000000 | monthly | 0 | 0 | 0% |
 
-Now they differ in none: `frontend/lib/split.test.ts` checks it over 33 amounts, and that the parts add up, that none is too small for a fund, that shares never go above the rule, and that more years, more risk or more money never gives less in shares.
+Now they differ in none: `frontend/lib/split.test.ts` checks it over 33 amounts, and that the parts add up, that none is too small to stand, that shares never go above the rule, and that more years, more risk or more money never gives less in shares.
 
 ## What it does to the bad case
 
@@ -86,7 +86,7 @@ The figures are decision 57's: what 1 in 10 past stretches did worse than.
 | ₹900 monthly, 7y, moderate | A goal, before | 56%/33%/11% | -2.4% | 91705 to 99191 |
 | ₹900 monthly, 7y, moderate | Money to invest, before | 100%/0%/0% | -11.0% | 91137 to 99798 |
 | ₹900 monthly, 7y, moderate | Small parts to bonds only | 0%/100%/0% | 4.5% | 89879 to 98347 |
-| ₹900 monthly, 7y, moderate | The rule now | 0%/100%/0% | 4.5% | 89879 to 98347 |
+| ₹900 monthly, 7y, moderate | The rule now | 44%/56%/0% | -0.6% | 91651 to 98989 |
 
 ## Every place that splits money
 
@@ -99,3 +99,79 @@ The figures are decision 57's: what 1 in 10 past stretches did worse than.
 | Fits my profile, Themes | the part for single companies only | the same figure as in the split |
 | Check-up, the yearly look | compare with the aim, split nothing | unchanged |
 | The classic look | its own rules | unchanged (decision 40) |
+
+## Small monthly amounts (decision 79)
+
+₹500 a month for 7 years went into bonds alone, because each part had to be ₹500. Printed by `node frontend/scripts/small-amounts.mjs --funds`: ₹100 to ₹2,000 a month in hundreds, 4 to 25 years, the three risk choices, 1,320 cases.
+
+| rule | over the shares limit (most; most for low risk) | nothing in shares | points from the target, on average | worst first year beyond the target’s |
+|---|---|---|---|---|
+| Before (decision 68) | 0 (0; 0 points) | 302 | 15.1 | 0.0 points |
+| One fund, the nearest to the target | 262 (35; 30 points) | 40 | 8.9 | -6.1 points |
+| The index fund now, bonds when the amount allows | 302 (80; 80 points) | 0 | 14.8 | -14.3 points |
+| One fund that holds both, for everyone | 302 (50; 50 points) | 0 | 9.8 | -8.5 points |
+| Shares one month, bonds the next | 0 (0; 0 points) | 40 | 6.0 | 0.0 points |
+| Now: a small part in shares may stand | 0 (0; 0 points) | 40 | 7.4 | 0.0 points |
+
+"One fund, the nearest", "the index fund now", "one fund that holds both" and "one month, the next" step in only where the rule before had nothing in shares.
+
+What the funds that pass our checks ask for on 26 December 2026. It is AMFI's least for a one-time purchase; the least for a SIP isn't in our data.
+
+| kind | pass | take ₹100 | ₹500 | ₹1,000 | not known |
+|---|---|---|---|---|---|
+| Index Fund (NIFTY 50) | 16 | 3 | 6 | 7 | 1 |
+| Aggressive Hybrid Fund | 16 | 0 | 0 | 5 | 0 |
+| Corporate Bond Fund | 10 | 0 | 0 | 1 | 0 |
+| Banking and PSU Fund | 10 | 1 | 2 | 2 | 0 |
+| Short Duration Fund | 10 | 1 | 1 | 3 | 0 |
+| Gold ETF / Gold Fund | 12 | 2 | 3 | 3 | 0 |
+
+### Before and after
+
+Part in shares, then rupees a month in shares + bonds. "One fund" is the aggressive hybrid fund. One figure where nothing changed; from ₹2,500 a month nothing did.
+
+| a month | 4 and 5, conservative (aim 20%) | 4 and 5, moderate (aim 35%) | 4 and 5, aggressive (aim 50%) | 6 to 8, conservative (aim 40%) | 6 to 8, moderate (aim 55%) | 6 to 8, aggressive (aim 70%) | 9 to 25, conservative (aim 55%) | 9 to 25, moderate (aim 70%) | 9 to 25, aggressive (aim 85%) |
+|---|---|---|---|---|---|---|---|---|---|
+| ₹100 | 0%: 0 + 100 | 0%: 0 + 100 | 0%: 0 + 100 | 0%: 0 + 100 | 0%: 0 + 100 | 70%: one fund | 0%: 0 + 100 | 70%: one fund | 70%: one fund |
+| ₹200 | 0%: 0 + 200 | 0%: 0 + 200 | 0%: 0 + 200 → **50%: 100 + 100** | 0%: 0 + 200 | 0%: 0 + 200 → **50%: 100 + 100** | 70%: one fund | 0%: 0 + 200 → **50%: 100 + 100** | 70%: one fund | 70%: one fund |
+| ₹300 | 0%: 0 + 300 | 0%: 0 + 300 → **33%: 100 + 200** | 0%: 0 + 300 → **33%: 100 + 200** | 0%: 0 + 300 → **33%: 100 + 200** | 0%: 0 + 300 → **33%: 100 + 200** | 70%: one fund | 0%: 0 + 300 → **33%: 100 + 200** | 70%: one fund | 70%: one fund |
+| ₹400 | 0%: 0 + 400 | 0%: 0 + 400 → **25%: 100 + 300** | 0%: 0 + 400 → **50%: 200 + 200** | 0%: 0 + 400 → **25%: 100 + 300** | 0%: 0 + 400 → **50%: 200 + 200** | 70%: one fund | 0%: 0 + 400 → **50%: 200 + 200** | 70%: one fund | 70%: one fund |
+| ₹500 | 0%: 0 + 500 → **20%: 100 + 400** | 0%: 0 + 500 → **20%: 100 + 400** | 0%: 0 + 500 → **40%: 200 + 300** | 0%: 0 + 500 → **40%: 200 + 300** | 0%: 0 + 500 → **40%: 200 + 300** | 70%: one fund | 0%: 0 + 500 → **40%: 200 + 300** | 70%: one fund | 70%: one fund |
+| ₹600 | 0%: 0 + 600 → **17%: 100 + 500** | 0%: 0 + 600 → **33%: 200 + 400** | 0%: 0 + 600 → **50%: 300 + 300** | 0%: 0 + 600 → **33%: 200 + 400** | 0%: 0 + 600 → **50%: 300 + 300** | 70%: one fund | 0%: 0 + 600 → **50%: 300 + 300** | 70%: one fund | 70%: one fund |
+| ₹700 | 0%: 0 + 700 → **14%: 100 + 600** | 0%: 0 + 700 → **29%: 200 + 500** | 0%: 0 + 700 → **43%: 300 + 400** | 0%: 0 + 700 → **29%: 200 + 500** | 0%: 0 + 700 → **43%: 300 + 400** | 70%: one fund | 0%: 0 + 700 → **43%: 300 + 400** | 70%: one fund | 70%: one fund |
+| ₹800 | 0%: 0 + 800 → **13%: 100 + 700** | 0%: 0 + 800 → **25%: 200 + 600** | 0%: 0 + 800 → **50%: 400 + 400** | 0%: 0 + 800 → **38%: 300 + 500** | 0%: 0 + 800 → **50%: 400 + 400** | 70%: one fund | 0%: 0 + 800 → **50%: 400 + 400** | 70%: one fund | 70%: one fund |
+| ₹900 | 0%: 0 + 900 → **11%: 100 + 800** | 0%: 0 + 900 → **33%: 300 + 600** | 0%: 0 + 900 → **44%: 400 + 500** | 0%: 0 + 900 → **33%: 300 + 600** | 0%: 0 + 900 → **44%: 400 + 500** | 70%: one fund | 0%: 0 + 900 → **44%: 400 + 500** | 70%: one fund | 70%: one fund |
+| ₹1,000 | 0%: 0 + 1000 → **20%: 200 + 800** | 0%: 0 + 1000 → **30%: 300 + 700** | 50%: 500 + 500 | 0%: 0 + 1000 → **40%: 400 + 600** | 50%: 500 + 500 | 70%: one fund | 50%: 500 + 500 | 70%: one fund | 70%: one fund |
+| ₹1,200 | 0%: 0 + 1200 → **17%: 200 + 1000** | 0%: 0 + 1200 → **33%: 400 + 800** | 50%: 600 + 600 | 0%: 0 + 1200 → **33%: 400 + 800** | 50%: 600 + 600 | 70%: one fund | 50%: 600 + 600 | 70%: one fund | 70%: one fund |
+| ₹1,500 | 0%: 0 + 1500 → **20%: 300 + 1200** | 33%: 500 + 1000 | 47%: 700 + 800 | 40%: 600 + 900 | 53%: 800 + 700 | 70%: one fund | 53%: 800 + 700 | 70%: one fund | 70%: one fund |
+| ₹1,700 | 0%: 0 + 1700 → **18%: 300 + 1400** | 29%: 500 + 1200 | 47%: 800 + 900 | 35%: 600 + 1100 | 53%: 900 + 800 | 65%: 1100 + 600 | 53%: 900 + 800 | 65%: 1100 + 600 | 71%: 1200 + 500 |
+| ₹2,000 | 0%: 0 + 2000 → **20%: 400 + 1600** | 35%: 700 + 1300 | 50%: 1000 + 1000 | 40%: 800 + 1200 | 55%: 1100 + 900 | 70%: 1400 + 600 | 55%: 1100 + 900 | 70%: 1400 + 600 | 75%: 1500 + 500 |
+
+### The bad case
+
+| who | rule | in shares | a bad first year | at the end, bad to normal |
+|---|---|---|---|---|
+| ₹500, 7y, moderate | Before (decision 68) | 0% | 4.5% | ₹49,933 to ₹54,637 |
+| ₹500, 7y, moderate | One fund, the nearest to the target | 70% | -5.2% | ₹50,858 to ₹55,200 |
+| ₹500, 7y, moderate | The index fund now, bonds when the amount allows | 100% | -11.0% | ₹50,632 to ₹55,443 |
+| ₹500, 7y, moderate | One fund that holds both, for everyone | 70% | -5.2% | ₹50,858 to ₹55,200 |
+| ₹500, 7y, moderate | Shares one month, bonds the next | 50% | -1.5% | ₹50,924 to ₹55,039 |
+| ₹500, 7y, moderate | Now: a small part in shares may stand | 40% | 0.1% | ₹50,912 to ₹54,958 |
+| ₹500, 7y, conservative | Before (decision 68) | 0% | 4.5% | ₹50,352 to ₹54,330 |
+| ₹500, 7y, conservative | One fund, the nearest to the target | 70% | -5.2% | ₹50,737 to ₹54,887 |
+| ₹500, 7y, conservative | The index fund now, bonds when the amount allows | 100% | -11.0% | ₹50,512 to ₹55,127 |
+| ₹500, 7y, conservative | One fund that holds both, for everyone | 70% | -5.2% | ₹50,737 to ₹54,887 |
+| ₹500, 7y, conservative | Shares one month, bonds the next | 33% | 1.2% | ₹50,770 to ₹54,595 |
+| ₹500, 7y, conservative | Now: a small part in shares may stand | 40% | 0.1% | ₹50,791 to ₹54,648 |
+| ₹500, 15y, conservative | Before (decision 68) | 0% | 4.5% | ₹1,39,204 to ₹1,63,947 |
+| ₹500, 15y, conservative | One fund, the nearest to the target | 70% | -5.2% | ₹1,47,704 to ₹1,74,556 |
+| ₹500, 15y, conservative | The index fund now, bonds when the amount allows | 100% | -11.0% | ₹1,48,345 to ₹1,79,445 |
+| ₹500, 15y, conservative | One fund that holds both, for everyone | 70% | -5.2% | ₹1,47,704 to ₹1,74,556 |
+| ₹500, 15y, conservative | Shares one month, bonds the next | 50% | -1.5% | ₹1,45,185 to ₹1,71,413 |
+| ₹500, 15y, conservative | Now: a small part in shares may stand | 40% | 0.1% | ₹1,43,953 to ₹1,69,876 |
+| ₹1,000, 7y, conservative | Before (decision 68) | 0% | 4.5% | ₹1,00,704 to ₹1,08,661 |
+| ₹1,000, 7y, conservative | One fund, the nearest to the target | 70% | -5.2% | ₹1,01,473 to ₹1,09,774 |
+| ₹1,000, 7y, conservative | The index fund now, bonds when the amount allows | 50% | -1.5% | ₹1,01,605 to ₹1,09,455 |
+| ₹1,000, 7y, conservative | One fund that holds both, for everyone | 70% | -5.2% | ₹1,01,473 to ₹1,09,774 |
+| ₹1,000, 7y, conservative | Shares one month, bonds the next | 33% | 1.2% | ₹1,01,540 to ₹1,09,189 |
+| ₹1,000, 7y, conservative | Now: a small part in shares may stand | 40% | 0.1% | ₹1,01,581 to ₹1,09,295 |

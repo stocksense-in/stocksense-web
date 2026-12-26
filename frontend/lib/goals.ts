@@ -55,6 +55,9 @@ export const KINDS: { id: GoalKind; label: string; years: number; target: number
 ];
 
 export const INFLATION = 0.06;            // long-run consumer inflation in India, roughly
+/** India's consumer prices in December 2025, the last month of the series that has 2012 as 100 (towns and villages together): school
+ *  and college costs, and everything. So close that a goal for education rises by INFLATION too. Sources in docs/course-sources.md. */
+export const PRICES = { from: 2012, to: 2025, education: 196.0, all: 198.0 };
 export const RATES = { equity: 0.11, debt: 0.07, gold: 0.08 }; // planning rates a year
 
 /** The bad case: points a year under the planning rate that at most 1 in 10 past stretches fell below, by the years the money
@@ -122,6 +125,12 @@ export interface Bad { off: Off; from?: number; to?: number }
 /** What `today` rupees will cost in `years`. */
 export function futureCost(today: number, years: number, inflation = INFLATION): number {
   return today * (1 + inflation) ** years;
+}
+
+/** Why a goal for education uses the same yearly rise as the rest, and what to do about a college that is dearer. */
+export function feesNote(): string {
+  const a = Math.round(((PRICES.education / 100) ** (1 / (PRICES.to - PRICES.from + 0.5)) - 1) * 100);
+  return `In India’s official figures, education costs rose about as fast as all prices from ${PRICES.from} to ${PRICES.to}: near ${a}% a year each. One college can raise its fees faster, so ask what it charged a few years ago.`;
 }
 
 /** What ₹1 becomes after each month of `months`, as the mix moves from shares to bonds near the date.
@@ -237,6 +246,13 @@ export function inCompanies(amount: number, years: number, risk: Risk, monthly =
   const share = directShare(from, risk, monthly ? 0 : equity, monthly ? equity : 0);
   return { rupees: whole(equity * share), why: share > 0 ? null : equity === 0 ? 'soon' : from < 5 ? 'time' : risk === 'conservative' ? 'risk' : 'size' };
 }
+
+/** No goal has a part in companies they pick, so far as each one's split shows (GoalsPage). False without a goal. */
+export const fundsOnly = (goals: Goal[], risk: Risk): boolean => goals.length > 0 && goals.every(g => {
+  if (g.kind === 'emergency') return true;
+  const r = g.track?.risk ?? risk, sip = g.track ? g.track.sip : monthlySip(plan(g, r).sip);
+  return inCompanies(sip > 0 ? sip : g.track?.lump ?? g.saved, g.years, r, sip > 0).rupees === 0;
+});
 
 export function plan(goal: Goal, risk: Risk, off: Off = badOff): Plan {
   const m = mix(goal.years, risk, goal.kind);

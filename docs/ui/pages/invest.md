@@ -73,10 +73,11 @@ On desktop the plan updates as answers change; there is no "See my plan" button.
 | Risk | `RISKS`, saved through `useProfile()` | Segmented control |
 | Emergency fund | the emergency goal from `useGoals()`; `EMERGENCY_MONTHS` | Segmented control, two NumberInputs if "Not yet" |
 | Plan sentence and parts | `mix`, `categories`, `directShare`, `allocate`, `effectiveMix` | Meter (stacked), Card rows |
+| "Why not a fixed deposit?", closed, when more than half is in bonds or cash | `lib/deposits.ts` (all its words) | Disclosure, Table |
 | A part, opened | `loadFunds`, `pickFunds`, `choose`, `rule` | Sheet with FundRow |
 | Direct stocks, opened | `queries`, `pick`, `sizing`, `stockRhythm`, `charges`, `practiceHref` | Sheet with StockRow |
 | Growth | `futureValue` with `mixRate(all)` and `mixRate(all, LOWER_BY)` | Stat, InfoTip |
-| Why the split moved | `splitMoney` (decision 68), `effectiveMix` | InfoTip on the bar |
+| Why the split moved | `splitMoney` (decisions 68 and 79), `aimGap` | InfoTip on the bar |
 
 **Risk asked as behaviour.** "If shares fell by a third, you would: sell to stop the loss · wait it out · add more." maps to conservative · moderate · aggressive. People can answer this; "moderate" they can't.
 The profile keeps the three existing values.

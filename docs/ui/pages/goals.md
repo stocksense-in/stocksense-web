@@ -83,7 +83,7 @@ List on the left, the chosen goal on the right. The first goal is open. Figures 
 | Add a goal | `KINDS`, `addGoal`, `MAX_GOALS` | Sheet with seven choices, Button |
 | Inputs | `updateGoal` | NumberInput (Indian commas, amount in words), Slider + NumberInput for years |
 | Result | `plan().cost`, `.sip`, `.sipIfLower`, `INFLATION`, `LOWER_BY` | Stat, InfoTip |
-| Split | `splitMoney(goalMoney(…))` (decision 68), the same as Money to invest; `splitBefore` for a goal saved earlier | Meter (stacked), list |
+| Split | `splitMoney(goalMoney(…))` (decisions 68 and 79), the same as Money to invest; `splitBefore` for a goal saved earlier | Meter (stacked), list |
 | Funds in a part | `loadFunds(FUND_QUERIES[kind])`, `pickFunds`, `dropOut`, `nextInLine`, `rule` | Sheet with FundRow |
 | Direct stocks | `plan().directStocks` | one line linking to `/premium` |
 | Risk | `useProfile()`, `RISKS` | the shared profile line and Sheet |
@@ -165,9 +165,10 @@ Saved with the goal as `track` in `stocksense.goals`. `shares` on an update and 
 | Budget unset | How much can you invest a month? **Add** |
 | Over budget | More than you can invest. **See what to do first** |
 | That Sheet | 1. Fill the emergency fund. 2. Then the goal you need soonest. 3. For later goals, move the date, lower the target, or raise the amount 10% a year as you earn more. |
-| InfoTip, future cost | Prices rise about 6% a year, so ₹100 of things today costs about ₹179 in ten years. |
+| InfoTip, future cost | Prices rise about 6% a year, so ₹100 of things today costs about ₹179 in ten years. For education, `feesNote()` follows: official education costs rose about as fast as all prices. |
 | InfoTip, monthly amount | Assumes shares grow 11% a year, bonds 7% and gold 8%. Real returns will differ, and some years will be negative. |
 | No shares in the split | You need this money soon, so none of it goes into shares: they can fall by a third and take years to recover. |
+| Under the split, when more than half is in bonds or cash | **Why not a fixed deposit?** (closed), a comparison with a bond fund. All its words are in `lib/deposits.ts`. |
 | Remove | Remove "Home down payment"? **Remove goal** / **Keep it** |
 | How this works | Three short parts: *Where the numbers come from*, *Direct or regular plans*, *What isn't included* (tax and fund costs). |
 

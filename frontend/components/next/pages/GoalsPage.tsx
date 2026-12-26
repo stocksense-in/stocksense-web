@@ -4,12 +4,12 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { addGoal, badMeans, directShare, fundInOrder, INFLATION, KINDS, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, withLess, type Goal, type GoalKind, type Risk } from '@/lib/goals';
+import { addGoal, badMeans, directShare, feesNote, fundInOrder, INFLATION, KINDS, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, withLess, type Goal, type GoalKind, type Risk } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
 import { useFirstSip } from '@/lib/firstSipStore';
 import { inShort, monthsBetween, setAside, today } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
-import { EXTRA_FUND, goalMoney, horizonFor, MIN_SLICE } from '@/lib/invest';
+import { EXTRA_FUND, goalMoney, horizonFor, MIN_SLICE, SMALL_PART } from '@/lib/invest';
 import { PATHS } from '@/lib/nav';
 import { RULES } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
@@ -136,7 +136,7 @@ export function GoalsPage() {
         <Disclosure summary="How this works">
           <p><strong>Where the numbers come from.</strong> Prices are taken to rise {percent(INFLATION)} a year, shares {percent(RATES.equity)}, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. These are rough long-run figures, not forecasts. A bad stretch takes off what at most 1 in 10 past stretches of the same length and mix fell below since 2007; for goals over nine years away it is a careful guess, because our records are too short to count. The move from shares to bonds as the date nears is counted. SIPs are taken as paid at the start of each month and rounded up to ₹100.</p>
           <p><strong>Direct or regular plans.</strong> Choose the direct plan of a fund: same fund, lower yearly cost, which adds up over the years. Two or three funds for a goal is plenty.</p>
-          <p><strong>Few funds.</strong> One fund each for shares, bonds and gold. A part under {rupees(MIN_SLICE.monthly)} a month goes to bonds, never into shares. A second share fund joins once it would hold {rupees(EXTRA_FUND.monthly)} a month.</p>
+          <p><strong>Few funds.</strong> One fund each for shares, bonds and gold. A part in shares under {rupees(SMALL_PART.monthly)} a month, or in gold under {rupees(MIN_SLICE.monthly)}, goes to bonds, never the other way round. A second share fund joins once it would hold {rupees(EXTRA_FUND.monthly)} a month.</p>
           <p><strong>What isn’t included.</strong> Tax and fund costs.</p>
         </Disclosure>
       </Card>
@@ -233,7 +233,7 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
             <InfoTip term="How we work it out">Assumes shares grow {percent(RATES.equity)} a year, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}, and that some of the shares move to bonds as the date nears. Real returns will differ, and some years will be negative.</InfoTip></p>
         ) : <p className="gl-enough">You’ve already saved enough if returns match our estimate.</p>}
         <p>It will cost about {about(p.cost)} by {byYear(g)}, as prices rise.
-          <InfoTip term="Future cost">Prices rise about {percent(INFLATION)} a year, so ₹100 of things today costs about ₹{Math.round(100 * (1 + INFLATION) ** 10)} in ten years.</InfoTip></p>
+          <InfoTip term="Future cost">Prices rise about {percent(INFLATION)} a year, so ₹100 of things today costs about ₹{Math.round(100 * (1 + INFLATION) ** 10)} in ten years.{g.kind === 'education' ? ` ${feesNote()}` : ''}</InfoTip></p>
         {p.sipIfBad > 0 ? <p>To get there even in a bad stretch: {rupees(monthlySip(p.sipIfBad))} a month. <InfoTip term="A bad stretch">{badMeans(g.years)}</InfoTip></p> : null}
         {money.amount > 0 ? (
           <div className="gl-split">
