@@ -83,7 +83,7 @@ List on the left, the chosen goal on the right. The first goal is open. Figures 
 | Add a goal | `KINDS`, `addGoal`, `MAX_GOALS` | Sheet with seven choices, Button |
 | Inputs | `updateGoal` | NumberInput (Indian commas, amount in words), Slider + NumberInput for years |
 | Result | `plan().cost`, `.sip`, `.sipIfLower`, `INFLATION`, `LOWER_BY` | Stat, InfoTip |
-| Split | `splitMoney(goalMoney(…))` (decision 68), the same as Money to invest; `splitBefore` for a goal saved earlier | Meter (stacked), list |
+| Split | `splitMoney(goalMoney(…))` (decisions 68 and 79), the same as Money to invest; `splitBefore` for a goal saved earlier | Meter (stacked), list |
 | Funds in a part | `loadFunds(FUND_QUERIES[kind])`, `pickFunds`, `dropOut`, `nextInLine`, `rule` | Sheet with FundRow |
 | Direct stocks | `plan().directStocks` | one line linking to `/premium` |
 | Risk | `useProfile()`, `RISKS` | the shared profile line and Sheet |

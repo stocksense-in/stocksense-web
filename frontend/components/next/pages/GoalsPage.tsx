@@ -9,7 +9,7 @@ import { useGoals } from '@/lib/goalsStore';
 import { useFirstSip } from '@/lib/firstSipStore';
 import { inShort, monthsBetween, setAside, today } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
-import { EXTRA_FUND, goalMoney, horizonFor, MIN_SLICE } from '@/lib/invest';
+import { EXTRA_FUND, goalMoney, horizonFor, MIN_SLICE, SMALL_PART } from '@/lib/invest';
 import { PATHS } from '@/lib/nav';
 import { RULES } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
@@ -136,7 +136,7 @@ export function GoalsPage() {
         <Disclosure summary="How this works">
           <p><strong>Where the numbers come from.</strong> Prices are taken to rise {percent(INFLATION)} a year, shares {percent(RATES.equity)}, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}. These are rough long-run figures, not forecasts. A bad stretch takes off what at most 1 in 10 past stretches of the same length and mix fell below since 2007; for goals over nine years away it is a careful guess, because our records are too short to count. The move from shares to bonds as the date nears is counted. SIPs are taken as paid at the start of each month and rounded up to ₹100.</p>
           <p><strong>Direct or regular plans.</strong> Choose the direct plan of a fund: same fund, lower yearly cost, which adds up over the years. Two or three funds for a goal is plenty.</p>
-          <p><strong>Few funds.</strong> One fund each for shares, bonds and gold. A part under {rupees(MIN_SLICE.monthly)} a month goes to bonds, never into shares. A second share fund joins once it would hold {rupees(EXTRA_FUND.monthly)} a month.</p>
+          <p><strong>Few funds.</strong> One fund each for shares, bonds and gold. A part in shares under {rupees(SMALL_PART.monthly)} a month, or in gold under {rupees(MIN_SLICE.monthly)}, goes to bonds, never the other way round. A second share fund joins once it would hold {rupees(EXTRA_FUND.monthly)} a month.</p>
           <p><strong>What isn’t included.</strong> Tax and fund costs.</p>
         </Disclosure>
       </Card>
