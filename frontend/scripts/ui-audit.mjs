@@ -1,28 +1,35 @@
 // Goes over every page of the new look and lists what falls short: phones, keyboard, screen readers, contrast, motion, console.
 // It needs a running site and an installed Chrome, and no packages:
 //   npx next build && npx next start --port 3009 --hostname 127.0.0.1
-//   node scripts/ui-audit.mjs http://127.0.0.1:3009 [--only=look,keys,dialogs,motion,speed] [--page=/screener] [--out=file.json] [--shots=folder]
-// Pages come from app/ (a new page is covered the day it is added); STATES adds the views behind an address's query.
+//   node scripts/ui-audit.mjs http://127.0.0.1:3009 [--only=look,keys,dialogs,motion,speed] [--page=/screener] [--part=1/4] [--out=file.json] [--shots=folder]
+// Pages come from app/ (a new page is covered the day it is added); STATES adds the views behind an address's query, and
+// lessons and metric pages come from lib/. `--part` takes every fourth view, to run parts side by side. `classic` in --only looks for blank pages in the classic look.
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lessonHref, METRIC_SLUGS, metricHref } from '../lib/addresses.ts';
+import { COURSES, LESSONS } from '../lib/course.ts';
 import { launch, sleep } from './browser.mjs';
 import { face, focusNow, look, tabStops } from './ui-checks.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => /^--([^=]+)(?:=(.*))?$/s.exec(a)).map(([, k, v]) => [k, v ?? true]));
 const site = process.argv.slice(2).find(a => a.startsWith('http')) ?? 'http://127.0.0.1:3000';
-const only = args.only?.split(',') ?? ['look', 'keys', 'dialogs', 'motion'];
+const only = args.only?.split(',') ?? ['look', 'keys', 'dialogs', 'motion', 'classic'];
 const WIDTHS = [375, 768, 1440], AT_ONCE = Number(args.jobs ?? 4);
 
 const app = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'app');
 const PAGES = readdirSync(app, { recursive: true }).filter(f => path.basename(f) === 'page.tsx').map(f => `/${path.dirname(f).replaceAll('\\', '/').replace(/^\.$/, '')}`).filter(p => p !== '/ui-gallery' && !p.includes('[')).sort(); // [symbol] and the like are in STATES
 const STATES = [
+  ...COURSES.flatMap(c => c.lessons).map(l => lessonHref(l.id)), ...Object.keys(METRIC_SLUGS).map(metricHref), '/course/no-such', '/learn/no-such', '/themes/no-such', '/funds/999999',
   '/no-such-page', '/stocks/INFY', ...['checklist', 'financials', 'holders', 'dividends', 'events', 'calls', 'peers', 'news'].map(t => `/stocks/INFY?tab=${t}`), '/stocks/NOSUCHCO', '/stocks/M%26M',
   '/funds?kind=index', '/funds/148928', '/course/choosing-fund', '/themes/defence', '/compare?s=INFY,TCS,WIPRO', '/tip-check?s=INFY', '/screener?sector=IT&min_roe=15',
 ];
 const day = '2026-06-02', at = `${day}T05:00:00.000Z`;
+const longAgo = Object.fromEntries(LESSONS.map(l => [l.id, { on: day, step: 0, asked: [] }]));
 /** Someone who has used the site for a while. */
 const USED = {
+  'stocksense.course': { version: 1, done: LESSONS.map(l => l.id), best: Object.fromEntries(LESSONS.map(l => [l.id, 3])), last: LESSONS.at(-1).id },
+  'stocksense.recall': { version: 1, lessons: longAgo, round: null, later: null },
   'stocksense.watchlist': ['INFY', 'TCS', 'HDFCBANK'],
   'stocksense.profile': { version: 1, capital: 50000, horizon: '5y', risk: 'moderate', sectors: [] },
   'stocksense.screens': [{ name: 'Low debt and steady', query: 'max_de=0.5&min_roe=15' }],
@@ -39,13 +46,17 @@ const USED = {
       { id: 3, at, symbol: 'TCS', side: 'BUY', qty: 3, price: 3500, charges: 14, reason: 'order', pnl: null }, { id: 4, at: '2026-08-03T05:00:00.000Z', symbol: 'TCS', side: 'SELL', qty: 3, price: 3300, charges: 30, reason: 'order', pnl: -644 }] },
 };
 const seed = Object.fromEntries(Object.entries(USED).map(([k, v]) => [k, JSON.stringify(v)]));
+// Git Bash turns /ipo into C:/Program Files/Git/ipo before this script sees it.
+const page = args.page?.replace(/^[A-Z]:\/.*?\/Git(?=\/)/i, '').replace(/^(?!\/)/, '/'), [part, parts] = (args.part ?? '1/1').split('/').map(Number);
 const VIEWS = [...PAGES, ...STATES].map(url => ({ url, id: url }))
-  .concat(['/dashboard', '/paper-trading', '/checkup', '/goals', '/goals?goal=1', '/what-changed', '/invest', '/premium', '/screener', '/profile', '/first-order', '/first-sip', '/first-sip?goal=1', '/spot-the-trouble'].map(url => ({ url, id: `${url} (used)`, seed })))
+  .concat(['/dashboard', '/course', '/course/recall', '/course/buying', '/paper-trading', '/checkup', '/goals', '/goals?goal=1', '/what-changed', '/invest', '/premium', '/screener', '/profile', '/first-order', '/first-sip', '/first-sip?goal=1', '/spot-the-trouble'].map(url => ({ url, id: `${url} (used)`, seed })))
   .concat([ // what shows only after something is pressed or typed: a button's words, or [a field, what to put in it]
     { url: '/tip-check', id: '/tip-check (message)', steps: ['Try it with a made-up message'] },
     { url: '/checkup', id: '/checkup (table read)', seed, steps: ['Add a holding', 'Whole list', ['dialog textarea', 'Infosys Ltd\t10\t1450.50\nITC\t90\t388.15\nTata\t5\t300'], 'Read what I pasted', 'Use these columns'] },
   ])
-  .filter(v => !args.page || v.url === args.page || v.id === args.page);
+  .filter(v => !page || v.url === page || v.id === page)
+  .filter((_, i) => i % parts === part - 1);
+if (!VIEWS.length) throw new Error(`No view is called ${page}. They are in app/ and in STATES.`);
 
 /** Opens a view, and presses and types what it takes to get there. */
 async function visit(tab, view) {
@@ -92,7 +103,8 @@ async function lookAt(view, width) {
     await sleep(50);
     add(view, width, 'dark', await tab.run(look, ['contrast']));
     if (args.shots) await shot(tab, view, width, 'dark');
-    const missing = /no-?such/i.test(view.url);
+    // Off in a build until they are approved, so they answer 404 too: Hindi (lib/courseLang.ts) and the legal pages (lib/legal.ts).
+    const missing = /no-?such|999999|^\/(?:course\/hi|privacy|disclaimer|terms)$/i.test(view.url);
     add(view, width, 'light', tab.console.filter(c => !(missing && c.includes('404'))).map(what => ({ kind: 'console', el: 'page', what })));
     add(view, width, 'light', tab.failed.map(what => ({ kind: 'blocked', el: 'page', what })));
     if (!missing && !/^\/(login|course|profile|)$/.test(view.url) && process.env.VERBOSE) console.log(view.id, tab.api.map(a => `${a.status} ${new URL(a.url).pathname}`).join(' '));
@@ -224,12 +236,22 @@ async function speed(view) {
 }
 const speeds = [];
 
+/** A page nobody can read in the classic look: nothing on it, or all of it hidden. */
+async function classic(view) {
+  const tab = await browser.open({ width: 375, seed: { ...view.seed, 'stocksense.ui': 'classic' } });
+  try {
+    await tab.goto(site + view.url);
+    if (await tab.run(() => document.body.innerText.trim().length) < 200) add(view, 375, 'classic', [{ kind: 'blank', el: 'page', what: 'nothing to read in the classic look' }]);
+  } finally { await tab.close(); }
+}
+
 const jobs = [];
 for (const v of VIEWS) {
   if (only.includes('look')) for (const w of WIDTHS) jobs.push(() => lookAt(v, w));
   if (only.includes('keys')) for (const w of [375, 1440]) jobs.push(() => keys(v, w));
   if (only.includes('dialogs')) for (const w of [375, 1440]) jobs.push(() => dialogs(v, w));
   if (only.includes('motion')) jobs.push(() => motion(v));
+  if (only.includes('classic')) jobs.push(() => classic(v));
 }
 if (args.shots) mkdirSync(args.shots, { recursive: true });
 try {

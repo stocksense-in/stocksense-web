@@ -297,7 +297,7 @@ function trades(e: CompanyEvents): Fact | null {
 function asked(e: CompanyEvents): Fact | null {
   const n = e.counts.exchange ?? 0;
   if (!n) return null;
-  return { id: 'asked', topic: 'filings', title: 'Has the exchange asked it to explain anything?', tone: 'look', short: 'The exchange has asked it to explain something',
+  return { id: 'asked', topic: 'filings', title: 'Has the exchange asked it to explain anything?', tone: 'look', short: `The exchange has asked it to explain a price move, a news report or its results: ${n === 1 ? 'once' : `${n} times`} in a year`,
     text: `In the past year ${n === 1 ? 'one filing answers' : `${n} filings answer`} a question from the exchange. It asks about sudden moves in price or trading, reports in the news, and gaps in results. Read what it asked and what the company replied.`, links: linksOf(e, ['exchange']) };
 }
 
@@ -411,6 +411,15 @@ export function target(price: number | null, goal: number | null, period: Period
   return { rise, yearly, words, odds: at < 0 ? null : {
     gain: alike!.gains[at], closed: seen!.closed[at], touched: seen!.touched[at], lower: seen!.lower, halved: seen!.halved, stopped: seen!.stopped,
     cases: seen!.cases, since: alike!.since!, group: groupWords(alike!) } };
+}
+
+const FAR = 15; // %: more than a share usually moves between a message being written and being read
+/** What to say when the price in the message isn't the share's. `day` as in target(). */
+export function statedPrice(said: number | null, price: number | null, day: string | null = null): string | null {
+  if (!said || !price || price <= 0) return null;
+  const off = (said / price - 1) * 100;
+  if (Math.abs(off) < FAR) return null;
+  return `The message puts the price at ₹${num(said, 2)}, but ${day ? `on ${day} it was` : 'the last price is'} ₹${num(price, 2)}. It may be old, mean another share, or be wrong`;
 }
 
 /** Trading days or weeks in a month, to work out what "5% daily" comes to. */

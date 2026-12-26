@@ -65,10 +65,21 @@ def build(shareholding: pd.DataFrame, pledges: pd.DataFrame | None = None, today
             "source": "Shareholding patterns and pledge disclosures filed with NSE", "companies": companies}
 
 
+def newest_pledge(entry: dict | None) -> dict | None:
+    """The latest pledge position, or None when a later shareholding pattern counts the pledged shares itself: both say
+    how much is pledged, and a page that used one here and the other there would contradict itself."""
+    position = (entry or {}).get("pledge")
+    quarters = (entry or {}).get("quarters") or []
+    if position and quarters and quarters[-1].get("promoter_pledged_pct") is not None \
+            and quarters[-1]["quarter_end"] > (position.get("as_of") or ""):
+        return None
+    return position
+
+
 def pledge_warning(entry: dict | None) -> str | None:
     """A guardrail for the promoter metric when promoters have pledged much of their stake: the latest
     pledge position, else the latest quarterly pattern's pledges."""
-    pledged = ((entry or {}).get("pledge") or {}).get("pledged_pct_of_promoter")
+    pledged = (newest_pledge(entry) or {}).get("pledged_pct_of_promoter")
     if pledged is None:
         quarters = (entry or {}).get("quarters") or []
         pledged = quarters[-1].get("promoter_pledged_pct") if quarters else None
@@ -121,7 +132,7 @@ def _pledge_quarters(entry: dict | None) -> list[dict]:
 def pledged_now(entry: dict | None) -> float | None:
     """The share of the promoters' stake pledged: the latest pledge position, else the latest pattern's
     pledged-or-encumbered figure; 0 for a company with no promoter group; None when unknown."""
-    snapshot = ((entry or {}).get("pledge") or {}).get("pledged_pct_of_promoter")
+    snapshot = (newest_pledge(entry) or {}).get("pledged_pct_of_promoter")
     if snapshot is not None:
         return snapshot
     quarters = (entry or {}).get("quarters") or []

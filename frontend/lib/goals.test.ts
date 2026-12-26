@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import {
   badMeans, badOff, BAD_PARTS, BAD_POINTS, FLAT, inCompanies, withLess, addGoal, aimFor, categories, directShare, emptyState, fundInOrder, futureCost, growthPath, heldMix, MAX_GOALS, mix, mixRate,
-  monthlySip, parse, plan, reaches, removeGoal, savePlan, sipFor, updateGoal,
+  monthlySip, parse, plan, reaches, removeGoal, savePlan, fundYears, sipFor, updateGoal,
 } from './goals.ts';
 
 const close = (a: number, b: number, tol = 1) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
@@ -178,6 +178,16 @@ test('a plan kept as a goal asks for no more than was put in', () => {
     assert.equal(monthlySip(plan(sip!.state.goals[0], risk).sip), 5_000);
     assert.equal(sip!.state.monthlyBudget, 5_000);
   }
+});
+
+test('an emergency fund a plan fills asks for no more a month than the plan puts in, once it is saved as a goal', () => {
+  for (const [target, monthly] of [[36_000, 500], [180_000, 5_000], [120_000, 1_000], [60_000, 30_000]]) {
+    const years = fundYears(target, 0, monthly, 'moderate')!;
+    const { state } = savePlan(emptyState(), { emergency: { target, saved: 0, years }, budget: monthly })!;
+    assert.ok(monthlySip(plan(state.goals[0], 'moderate').sip) <= monthly, `${target} at ${monthly}`);
+    assert.ok(years * 12 * monthly >= target, 'never sooner than the money adds up');
+  }
+  assert.equal(fundYears(180_000, 0, 500, 'moderate'), null, 'prices rise faster than ₹500 a month grows');
 });
 
 test('keeping a plan updates the emergency fund already there, keeps a budget already set, and says when goals are full', () => {

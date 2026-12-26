@@ -76,6 +76,7 @@ export function ProfilePage({ onNav }: { onNav: OnNav }) {
               {p.capital >= MIN_POSITION ? 'Spread over ' : ''}{p.capital >= MIN_POSITION ? lower(spreadSentence(p)) : spreadSentence(p)}
               <InfoTip term="Spreading out">At least ₹10,000 in each company, so charges stay small. Spreading out matters more than any single choice.</InfoTip>
             </p>
+            {profile && !amountGiven(profile) ? <p className="nx-note">₹{p.capital.toLocaleString('en-IN')} is our starting figure, not something you told us: change it to yours.</p> : null}
             <h3>We’ll check</h3>
             <ul className="pf-checks">{checks(p).map(c => <li key={c}><Badge>{c}</Badge></li>)}</ul>
             <div className="pf-go"><Button variant="primary" onClick={go}>{goText}</Button></div>

@@ -45,7 +45,7 @@ export function Usual({ k }: { k: MetricKey }) {
           {u.groups.length ? <><h3 className="mp-h">By kind of business</h3><Kinds k={k} groups={u.groups} /></> : null}
           {METRIC_PAGES[k].counted ? <p className="nx-note">{METRIC_PAGES[k].counted}</p> : null}
           <p className="nx-note">{prices}{basis(k, u, priced && !!late)}{u.groups.length ? ' Kinds of business with fewer than ten companies are left out.' : ' No kind of business has ten companies here, too few to say what is usual in one.'}</p>
-          <p><Link className="nx-text-link" href={pageHref('learn', `#${k}`)}>Try it on three companies of one kind</Link></p>
+          <p className="nx-alone"><Link className="nx-text-link" href={pageHref('learn', `#${k}`)}>Try it on three companies of one kind</Link></p>
         </div>
       ) : (
         <div className="mp-wait">

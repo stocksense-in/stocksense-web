@@ -61,6 +61,7 @@
   }
   @media (max-width: 767px) {
     .pt, .pt-first, .pt-top { --nx-gap: var(--nx-4); gap: var(--nx-4); }
+    .pt-holdings td:first-child > a { display: block; padding-block: 2px; margin-block: -2px; }
     .pt-holdings tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .pt-holdings td:last-child { grid-column: 1 / -1; margin-top: var(--nx-2); &::before { content: none; } }
     .pt-acts { width: 100%; .nx-btn { flex: 1; min-height: 44px; border-color: var(--nx-line-strong); } }

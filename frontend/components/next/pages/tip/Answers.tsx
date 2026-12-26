@@ -40,7 +40,7 @@ export function Message({ tip, list, read }: { tip: Tip; list: Sign[]; read: Rea
       {list.length ? <ul className="nx-list tp-signs">{list.map(s => <li key={s.id}><h3>{s.title}</h3><Quotes list={said(s.id)} /><p>{s.text}</p></li>)}</ul> : null}
       {also.length ? <><h3 className="tp-also">{list.length ? 'It also gives' : 'It gives'}</h3><ul className="nx-list tp-signs">{also.map(c => <li key={c}><h4>{ALSO[c]!.title}</h4><Quotes list={said(c)} /><p>{ALSO[c]!.text}</p></li>)}</ul></> : null}
       {read ? <p className="nx-note tp-gap">We miss many signs. Read it again yourself, and tick anything we missed under “Change what we read”.</p> : null}
-      {places.length ? <div className="tp-places"><h3>Where to check</h3><Places list={places} /></div> : null}
+      {places.length ? <div className="tp-places nx-alone"><h3>Where to check</h3><Places list={places} /></div> : null}
     </Card>
   );
 }
@@ -53,7 +53,7 @@ export function Report({ list, always }: { list: Sign[]; always: boolean }) {
   return (
     <Card aria-labelledby="tip-report">
       <SectionHeader id="tip-report" title="If you suspect a fraud" sub="We can’t tell you whether this is one. These are the official places to report it." />
-      <div className="tp-places tp-report">
+      <div className="tp-places tp-report nx-alone">
         <p>{urgent ? <><strong>If money has gone, or you shared a password or an OTP, call 1930 now</strong> and tell your bank and your broker. The first hours matter most.</> : 'If money has gone, or you shared a password or an OTP, call 1930 at once and tell your bank and your broker.'} Keep the message, the numbers, the payment receipts and screenshots. You can also report and block the sender inside WhatsApp or Telegram.</p>
         {urgent ? <Places list={REPORTS} /> : <Disclosure summary="Where to report it"><Places list={REPORTS} /></Disclosure>}
         <p className="nx-note">Addresses opened by us on {day(PLACES_CHECKED)}. Type them in yourself if you are unsure of a link.</p>

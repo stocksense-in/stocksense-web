@@ -49,7 +49,7 @@ function Choices({ list, chosen, onPick }: { list: Listed[]; chosen: string | nu
 const Said = ({ children }: { children: string }) => <q translate="no" className="tp-said">{children}</q>;
 
 /** Which share it means. Nothing is chosen until the person taps it, however sure we are. */
-export function WhichShare({ shares, names, chosen, onPick, onRetry }: { shares: Shares | null; names: Names; chosen: string | null; onPick: (symbol: string) => void; onRetry: () => void }) {
+export function WhichShare({ shares, names, chosen, onPick, onRetry, onNone }: { shares: Shares | null; names: Names; chosen: string | null; onPick: (symbol: string) => void; onRetry: () => void; /** They have looked, and it isn't here. */ onNone?: () => void }) {
   if (!shares) {
     return (
       <Card aria-labelledby="tip-which">
@@ -75,7 +75,8 @@ export function WhichShare({ shares, names, chosen, onPick, onRetry }: { shares:
         ))}
         {sme.map(s => <p key={s.symbol}><Said>{s.words}</Said> {s.name ? `(${s.name}) ` : ''}is on NSE’s board for small firms (SME), which we don’t cover. Shares there are sold in large lots and traded little, so getting out can be hard.</p>)}
         {missing.map(m => <p key={m}>We couldn’t find <Said>{m}</Said> on NSE’s main board.</p>)}
-        {many ? <p className="nx-note">Not the right one? Search for it under “Change what we read”.</p> : <p className="nx-note">{sme.length || missing.length ? 'If we misread the name, search for the share under “Change what we read”.' : 'It may be in a picture, or written in a way we don’t know. If you know the share, search for it under “Change what we read”.'}</p>}
+        {many ? <p className="nx-note">Not the right one? Search for it under “Change what we read”.</p> : <p className="nx-note">{sme.length || missing.length ? 'If we misread the name, search for the share under “Change what we read”.' : 'It may be in a picture, or written in a way we don’t know. If you know the share, search for it under “Change what we read”. We only have companies on NSE’s main board.'}</p>}
+        {many || sme.length || missing.length || chosen || !onNone ? null : <div><Button size="sm" onClick={onNone}>I can’t find it here</Button></div>}
       </div>
     </Card>
   );
