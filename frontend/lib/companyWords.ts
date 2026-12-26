@@ -65,6 +65,9 @@ function profit(c: CompanyFacts): string[] {
         : `In the financial year ${year(y.fy)} it ${took} ${crore(y.sales)}${from}, and neither made nor lost money to speak of.`);
     const big = carriedBy(c);
     if (big) out.push(`Without the quarter to ${month(big)} it would have lost money that year. A single gain can do that, so read what it was.`);
+    // Large ones only: the API leaves the others out
+    const once = c.results!.years.find(x => x.fiscal_year === y.fy)?.exceptional ?? 0;
+    if (!big && y.profit > 0 && once > 0) out.push(`That profit holds ${crore(once)} of gains, before tax, that the company files as exceptional: outside its ordinary business, so they may not come again.`);
     const old = c.results!.years.find(x => x.fiscal_year === y.fy - 3);
     if (old?.revenue && old.net_profit !== null) out.push(`Three years earlier, in ${year(old.fiscal_year)}, the same two figures were ${crore(old.revenue)} and ${old.net_profit < 0 ? `a loss of ${crore(old.net_profit)}` : crore(old.net_profit)}.`);
   }
