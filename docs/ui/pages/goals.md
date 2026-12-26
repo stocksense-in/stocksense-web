@@ -164,6 +164,7 @@ Saved with the goal as `track` in `stocksense.goals`. `shares` on an update and 
 | Intro (empty only) | Turn something you want into a monthly amount. |
 | Budget unset | How much can you invest a month? **Add** |
 | Over budget | More than you can invest. **See what to do first** |
+| Emergency goal, not full | `FirstMark`: "First mark: one month of expenses, ₹20,000", six cells, and when it is reached at what the goal asks, or at what they can invest if that is less. A month is a sixth of the target, and it says so (decision 85). |
 | That Sheet | 1. Fill the emergency fund. 2. Then the goal you need soonest. 3. For later goals, move the date, lower the target, or raise the amount 10% a year as you earn more. |
 | InfoTip, future cost | Prices rise about 6% a year, so ₹100 of things today costs about ₹179 in ten years. For education, `feesNote()` follows: official education costs rose about as fast as all prices. |
 | InfoTip, monthly amount | Assumes shares grow 11% a year, bonds 7% and gold 8%. Real returns will differ, and some years will be negative. |

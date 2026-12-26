@@ -8,7 +8,7 @@ export function NewLookOnly({ what }: { what: string }) {
   return (
     <div className="card" style={{ maxWidth: 560 }}>
       <p style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--text2)', marginBottom: 14 }}>
-        {what} is part of the new look. Switching keeps everything you have saved, and you can come back to this look at any time from Display settings.
+        {what} is part of the new look. Switching keeps everything you have saved, and you can come back to this look at any time from Settings.
       </p>
       <button className="btn-gold-main" onClick={() => setUi('next')}><span>Switch to the new look</span></button>
     </div>

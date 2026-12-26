@@ -39,15 +39,15 @@ export async function launch() {
     child.stdio[3].write(`${JSON.stringify({ id, method, params, sessionId })}\0`);
   });
 
-  /** A tab with storage of its own. `seed` is put in localStorage before the page's scripts run. `slow` divides the
+  /** A tab with storage of its own. `seed` is put in localStorage before the page's scripts run; `fresh` is a first visit, with nothing in it. `slow` divides the
    *  processor's speed; `net` is a slower connection, in the words of Network.emulateNetworkConditions. What a service worker
    *  of the page fetches by itself is listed in `background`, with `workers`. */
-  async function open({ width, height = 900, theme = 'light', seed = {}, reduced = false, slow = 1, net = null, before = '', workers = false }) {
+  async function open({ width, height = 900, theme = 'light', seed = {}, reduced = false, slow = 1, net = null, before = '', workers = false, fresh = false }) {
     const { browserContextId } = await send('Target.createBrowserContext');
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, width, height });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const cdp = (m, p) => send(m, p, sessionId);
-    const tab = { cdp, console: [], failed: [], scripts: 0, requests: 0, api: [], loads: [], background: [], busy: new Map(), quietSince: Date.now() };
+    const tab = { cdp, width, console: [], failed: [], refused: [], trail: [], scripts: 0, requests: 0, api: [], loads: [], background: [], busy: new Map(), quietSince: Date.now() };
     /** The page's service worker is a target of its own. It waits for us, so nothing it asks for is missed. */
     const listen = async worker => {
       const asked = new Map();
@@ -63,8 +63,11 @@ export async function launch() {
       if (method === 'Runtime.consoleAPICalled' && (p.type === 'error' || p.type === 'warning')) tab.console.push(p.args.map(a => a.value ?? a.description ?? '').join(' ').slice(0, 300));
       if (method === 'Runtime.exceptionThrown') tab.console.push(`exception: ${p.exceptionDetails.exception?.description ?? p.exceptionDetails.text}`.slice(0, 300));
       if (method === 'Log.entryAdded' && p.entry.level !== 'verbose' && p.entry.level !== 'info') tab.console.push(`${p.entry.source}: ${p.entry.text} ${p.entry.url ?? ''}`.slice(0, 300));
+      // Where the page went and why (anchorClick, reload, ...), for whoever has to find out what happened.
+      if (/^Page\.(frameRequestedNavigation|frameNavigated|navigatedWithinDocument)$/.test(method) && !p.frame?.parentId) tab.trail.push({ at: Date.now(), what: `${method.slice(5)} ${p.reason ?? p.frame?.unreachableUrl ?? ''} ${p.url ?? p.frame?.url ?? ''}` });
+      if (method === 'Runtime.bindingCalled' && p.name === '__trail') tab.trail.push({ at: Date.now(), what: p.payload });
       if (method === 'Network.requestWillBeSent') { p.size = 0; tab.busy.set(p.requestId, p); tab.requests++; tab.quietSince = Date.now(); }
-      if (method === 'Network.responseReceived') { const r = tab.busy.get(p.requestId); if (r) { r.type = p.type; r.status = p.response.status; } }
+      if (method === 'Network.responseReceived') { const r = tab.busy.get(p.requestId); if (r) { r.type = p.type; r.status = p.response.status; } if (p.response.status >= 400) tab.refused.push({ status: p.response.status, url: p.response.url }); }
       if (method === 'Network.dataReceived') { const r = tab.busy.get(p.requestId); if (r) r.size += p.dataLength; }
       if (method === 'Network.loadingFinished' || method === 'Network.loadingFailed') {
         const r = tab.busy.get(p.requestId);
@@ -93,10 +96,21 @@ export async function launch() {
     };
     tab.goto = async (url, most) => { tab.quietSince = Date.now(); await cdp('Page.navigate', { url }); await sleep(150); return tab.settle(most); };
     tab.key = async (key, { shift = false, text } = {}) => {
-      const code = { Tab: 9, Escape: 27, Enter: 13, ArrowDown: 40, ArrowRight: 39, ' ': 32 }[key] ?? 0;
+      const code = { Tab: 9, Escape: 27, Enter: 13, ArrowDown: 40, ArrowUp: 38, ArrowLeft: 37, ArrowRight: 39, ' ': 32 }[key] ?? 0;
       const p = { key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: code, modifiers: shift ? 8 : 0, text: text ?? (key === 'Enter' ? '\r' : key === ' ' ? ' ' : undefined) };
       await cdp('Input.dispatchKeyEvent', { type: p.text ? 'keyDown' : 'rawKeyDown', ...p });
       await cdp('Input.dispatchKeyEvent', { type: 'keyUp', ...p, text: undefined });
+    };
+    /** No connection at all, for the page and for the service worker that stands in for the network. */
+    tab.offline = async off => {
+      const line = { offline: off, latency: 0, downloadThroughput: -1, uploadThroughput: -1 };
+      const { targetInfos } = await send('Target.getTargets');
+      for (const t of targetInfos.filter(x => x.type === 'service_worker' && x.browserContextId === browserContextId)) {
+        const { sessionId: worker } = await send('Target.attachToTarget', { targetId: t.targetId, flatten: true });
+        await send('Network.enable', {}, worker);
+        await send('Network.emulateNetworkConditions', line, worker);
+      }
+      await cdp('Network.emulateNetworkConditions', line);
     };
     tab.close = async () => { listeners.delete(sessionId); await send('Target.closeTarget', { targetId }).catch(() => {}); await send('Target.disposeBrowserContext', { browserContextId }).catch(() => {}); };
     await Promise.all(['Page.enable', 'Runtime.enable', 'Network.enable', 'Log.enable'].map(m => cdp(m)));
@@ -107,7 +121,7 @@ export async function launch() {
     if (workers) await cdp('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
     if (net) await cdp('Network.emulateNetworkConditions', { offline: false, ...net });
     if (slow > 1) await cdp('Emulation.setCPUThrottlingRate', { rate: slow });
-    const store = { 'stocksense.theme': theme, 'stocksense.ui': 'next', ...seed };
+    const store = fresh ? seed : { 'stocksense.theme': theme, 'stocksense.ui': 'next', ...seed };
     await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `try{if(!sessionStorage.getItem('audit')){sessionStorage.setItem('audit','1');for(const[k,v]of Object.entries(${JSON.stringify(store)}))localStorage.setItem(k,v)}}catch{};${before}` });
     return tab;
   }

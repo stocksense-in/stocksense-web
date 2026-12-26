@@ -175,8 +175,6 @@ test('₹500 a month for 7 years holds some shares, never more than the rule for
   assert.deepEqual(small(500, 4, 'conservative'), [['Index Fund (NIFTY 50)', 100], ['Banking and PSU Fund', 400]]);
   assert.deepEqual(small(500, 3, 'aggressive'), [['Short Duration Fund', 500]]);
   assert.deepEqual(small(100, 7, 'moderate'), [['Banking and PSU Fund', 100]]);
-  // A one-time amount is split as before.
-  assert.deepEqual(split({ amount: 1_000, mode: 'once', years: 7, risk: 'moderate' }).slices.map(s => [s.kind, s.amount]), [['Corporate Bond Fund', 1_000]]);
 });
 
 test('the page can say why there is less in shares than the aim', () => {
@@ -188,20 +186,37 @@ test('the page can say why there is less in shares than the aim', () => {
   assert.equal(why(500, 12, 'moderate'), null);
   assert.equal(why(500, 4, 'conservative'), null);
   assert.equal(why(500, 2, 'aggressive'), null);
-  assert.equal(why(1_000, 7, 'moderate', 'once'), 'none');
-  assert.equal(why(2_000, 9, 'conservative', 'once'), 'bonds');
+  assert.equal(why(1_000, 7, 'moderate', 'once'), 'whole');
+  assert.equal(why(100, 7, 'moderate', 'once'), 'none');
+  assert.equal(why(2_000, 9, 'conservative', 'once'), null);
+  assert.equal(why(2_000, 9, 'aggressive', 'once'), 'one');
+  assert.equal(why(4_000, 9, 'aggressive', 'once'), 'bonds');
+  assert.equal(why(500, 9, 'moderate', 'once'), 'whole');
   assert.equal(why(1_000, 7, 'moderate', 'monthly', 60_000), 'whole'); // the emergency fund isn't counted
   each((m, says) => { const d = split(m); if (m.amount >= sharesFrom(d.target, m.mode)) assert.equal(aimGap(d.target, d.slices, m.mode), null, says); });
 });
 
-test('120,000 random cases: no rule is broken, and more time or money never takes shares away', () => {
+test('₹1,000 once holds the same small part in shares as ₹1,000 a month', () => {
+  const once = (amount: number, years: number, risk: Risk) => split({ amount, mode: 'once', years, risk }).slices.map(s => [s.kind, s.amount]);
+  assert.deepEqual(once(1_000, 7, 'moderate'), [['Index Fund (NIFTY 50)', 500], ['Banking and PSU Fund', 500]]);
+  assert.deepEqual(once(1_000, 7, 'conservative'), [['Index Fund (NIFTY 50)', 400], ['Banking and PSU Fund', 600]]);
+  assert.deepEqual(once(500, 7, 'moderate'), [['Index Fund (NIFTY 50)', 200], ['Banking and PSU Fund', 300]]);
+  assert.deepEqual(once(2_000, 7, 'moderate'), [['Index Fund (NIFTY 50)', 1_100], ['Banking and PSU Fund', 900]]);
+  assert.deepEqual(once(2_500, 7, 'moderate'), [['Index Fund (NIFTY 50)', 1_300], ['Corporate Bond Fund', 1_200]]);
+  assert.deepEqual(once(1_000, 3, 'aggressive'), [['Short Duration Fund', 1_000]]);
+  // No fund that holds both takes under ₹1,000 at once, so there it is two funds.
+  assert.deepEqual(once(1_000, 7, 'aggressive'), [[BOTH_KIND, 1_000]]);
+  assert.deepEqual(once(900, 7, 'aggressive'), [['Index Fund (NIFTY 50)', 600], ['Banking and PSU Fund', 300]]);
+});
+
+test('240,000 random cases: no rule is broken, and more time or money never takes shares away', () => {
   let seed = 79;
   const random = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const upTo = (n: number) => Math.floor(random() * n);
   const rupeesIn = (m: Money) => shares(split(m).slices);
-  for (let i = 0; i < 120_000; i++) {
+  for (let i = 0; i < 240_000; i++) {
     const m: Money = {
-      mode: 'monthly', amount: random() < 0.7 ? 100 + upTo(1_901) : 100 + upTo(30_000), years: random() < 0.5 ? 1 + upTo(30) : Math.round((0.1 + random() * 30) * 12) / 12,
+      mode: MODES[i % 2], amount: random() < 0.7 ? 100 + upTo(1_901) : 100 + upTo(30_000), years: random() < 0.5 ? 1 + upTo(30) : Math.round((0.1 + random() * 30) * 12) / 12,
       risk: RISKS[upTo(3)], emergencyGap: random() < 0.4 ? 1 + upTo(200_000) : 0, kind: random() < 0.05 ? 'emergency' : undefined,
     };
     const says = JSON.stringify(m), { slices, target } = split(m), invested = slices.filter(s => s.asset !== 'emergency'), left = total(invested), held = shares(slices);

@@ -24,6 +24,10 @@
   .pl-part-name { font-weight: 600; line-height: 1.3; small { display: block; font-size: var(--nx-t-sm); font-weight: 400; color: var(--nx-ink-3); } }
   .pl-part-pct { color: var(--nx-ink-2); }
 
+  /* The emergency fund's six months, a cell each. */
+  .pl-mark { display: grid; gap: var(--nx-2); margin-bottom: var(--nx-4); text-wrap: pretty; h3 { font-size: var(--nx-t-md); } p { max-width: 68ch; } }
+  .pl-cells { display: flex; gap: 3px; height: 10px; i { flex: 1; border-radius: var(--nx-r-xs); background: var(--nx-sunken); box-shadow: inset 0 0 0 1px var(--nx-line-strong); overflow: hidden; } b { display: block; height: 100%; } }
+
   .pl-heed { display: flex; gap: var(--nx-2); padding: var(--nx-3); border: 1px solid var(--nx-alert-line); border-radius: var(--nx-r-sm); background: var(--nx-alert-tint); font-size: var(--nx-t-sm); svg { margin-top: 2px; color: var(--nx-alert); } }
   .pl-newer { margin-top: var(--nx-4); > div { min-width: 0; } .nx-row { margin-top: var(--nx-3); } }
 

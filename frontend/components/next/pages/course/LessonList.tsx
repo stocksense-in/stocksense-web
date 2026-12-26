@@ -103,7 +103,7 @@ export function CourseBlock({ course, lead, action, both }: { course: Course; le
               : <p>{t(PROMISE[course.id])}</p>}
           </div>
           {lead ? <ButtonLink variant="primary" href={action.href} className="cp-do cp-wide">{action.text}</ButtonLink>
-            : both ? null : <ButtonLink href={action.href} className="cp-do">{action.text}</ButtonLink>}
+            : both ? null : <ButtonLink href={action.href} className="cp-do">{action.text}<span className="nx-sr">: {course.title}</span></ButtonLink>}
         </Card>
 
         <div className="nx-stack cp-groups">

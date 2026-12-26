@@ -74,7 +74,7 @@ Sansera, Craftsman, VST Tillers, Birla Cable, Coffee Day, Aarti Surfactants, Aqy
 
 With the switch off nothing changes: 2,633 companies gave the same rows and scores before and after. These are for the owner to decide:
 
-- **Judged as ordinary companies, but they lend:** SG Finserve (loans 95% of assets), Team India Guaranty (93%). Their debt is held to the wrong limits today.
+- **Judged as ordinary companies, but they lend:** SG Finserve (loans 95% of assets), Team India Guaranty (93%). Corrected since, with six others: see the end of this page.
 - **Auto, shown as Industrials:** Ashok Leyland, Sundaram-Clayton, Rolex Rings, Pritika Auto.
 - **Real estate, shown as Industrials or Media:** Sri Lotus Developers, Man Infraconstruction, Cinevista.
 - **Pharma and hospitals, shown as Materials or Industrials:** Shivalik Rasayan, Vineet Laboratories, Evervie Health.
@@ -92,6 +92,56 @@ They show "Other". Nine of them file as finance companies and may lend, and thei
 - **The text of announcements:** mostly set phrases. Only NSE's label and the name are taken.
 - **Results before March 2025:** the few companies with nothing newer stopped reporting years ago.
 
-## Found on the way
+## Found on the way, and corrected since (decision 76)
 
-`jobs/ingest_results.py` spreads one old "finance company" mark over all of a company's results. About 26 ordinary companies (TVS Srichakra, Black Box, PTC Industries) are therefore "finance" in the lake, and their margin uses a lender's formula. Not changed here; the form is read from each file's name instead.
+`jobs/ingest_results.py` gave a company one kind for all its years, and one old filing on the finance form was enough for "finance". Now a margin goes by the form of the filings it comes from: the kind of most of the last four quarters.
+We compared every filing's own form, taken from its file's name, with what the lake said. 28 companies were wrong, with 2,543 of their quarters:
+
+- **22 ordinary companies with a stray finance filing:** Alankit, Black Box, Bluechip, CCCL, GLFL, HGM, India Nippon, Kalyani, MM Forgings, NDL Ventures, PTC Industries, PTL, Radio City, Rajesh Exports, Rollt, S&S Power, Sagardeep, Steel City, Sunflag, Take Solutions, Tokyo Plast, TVS Srichakra.
+- **4 that left the finance form:** Centrum (March 2026), Geojit (June 2026), Smartlink (December 2024), RHFL.
+- **2 whose newest filing alone is on it:** Algoquant, Dolat Algotech.
+
+**Lender or not** is now asked of the company's own balance sheet (loans at least half of what it owns) where the sector shown says one thing and the filings another:
+
+- **Now judged as lenders:** SG Finserve, Team India Guaranty, Aditya Birla Capital (loans 59%) and Bajaj Finserv (67%).
+- **No longer:** Hexa Tradex, Maha Rashtra Apex, DCM Financial and TCI Finance, which have lent nothing.
+- **Left as they are,** because their sheets don't settle it: Kissht, IFCI, Capital Trust, CP Capital, IITL, Starteck, TFL, RHFL, TVS Holdings.
+
+**What changes with the switch off,** and nothing else does. "Raw" is worked out again from the XBRL files by themselves:
+
+| Company | Net margin | Raw | Growth | Debt to equity | Score |
+|---|---|---:|---|---|---|
+| Alankit | 6.42 → 6.69 | 6.69 | 5.0 → 3.29 | | 53 → 52 |
+| Algoquant | 19.29 → 18.21 | 18.21 | | | 62 |
+| Black Box | 3.56 → 3.47 | 3.47 | −0.15 → 0.18 | | 36 |
+| Bluechip | −155.33 → −174.86 | −174.91 | | | none |
+| CCCL | −3.8 → −3.93 | −3.93 | 70.62 → 28.37 | | 35 → 34 |
+| Centrum | −12.37 → −7.36 | −7.36 | | | 17 |
+| Dolat Algotech | 39.26 → 35.75 | 35.75 | | | 73 → 72 |
+| Geojit | 9.82 → 9.89 | 9.89 | | | 41 |
+| GLFL | 7.11 → none | no sales | | | none |
+| HGM | −19.94 → −20.57 | −20.57 | | | 20 |
+| India Nippon | 9.14 → 9.29 | 9.29 | 16.59 → 17.64 | | 66 → 67 |
+| Kalyani | 0.48 | 0.48 | 20.92 → 20.94 | none → 4.55 | 57 → 48 |
+| MM Forgings | 11.11 → 10.86 | 10.86 | | 1.18 → 1.02 | 42 → 43 |
+| NDL Ventures | 15.14 → 10.36 (Yahoo's) | no sales | | | 52 → 50 |
+| PTC Industries | 17.28 → 17.66 | 17.66 | | | 56 |
+| PTL Enterprises | 62.26 → 64.92 | 64.92 | | | 65 |
+| Radio City | −14.49 → −16.42 | −16.42 | −3.85 → −4.27 | 0.04 → 0 | 25 → 29 |
+| S&S Power | 0.95 → 0.94 | 0.94 | 24.18 → 23.64 | | 36 |
+| Sagardeep | 1.57 | 1.57 | 27.01 → 27.05 | | 61 |
+| Smartlink | 5.89 → 6.10 | 6.10 | | | 72 |
+| Steel City | 25.52 → 26.95 | 26.95 | 4.2 → 4.48 | | 62 |
+| Sunflag | 5.34 → 5.29 | 5.29 | 4.39 → 4.04 | | 43 → 42 |
+| Take Solutions | 7.14 → 7.67 | 7.67 | | none → 0 | 57 → 64 |
+| Tokyo Plast | −3.51 → −3.39 | −3.39 | | | 18 |
+| SG Finserve | | | | | 58 → 61 |
+| Team India Guaranty | | | | | 39 → 43 |
+| Aditya Birla Capital | | | | | 46 → 40 |
+| Bajaj Finserv | | | | | 44 → 42 |
+| Hexa Tradex | none → 25.85 (Yahoo's) | | | | 51 → 49 |
+| Maha Rashtra Apex | none → −149.99 (Yahoo's) | | | | 46 → 34 |
+| DCM Financial | none → −135.26 (Yahoo's) | | | | none |
+
+For about 20 of them debt now comes from the filing and no longer from Yahoo, with the same value. 70 other scores move, nearly all by one point, because their peers changed.
+TVS Srichakra keeps Yahoo's margin (2.97): in its September filing the owners' profit is typed as −₹0.46 crore, a fault the lake leaves out.

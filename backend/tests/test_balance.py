@@ -85,6 +85,21 @@ def test_export_takes_the_groups_latest_sheet(tmp_path):
     assert out["BANK"] == {"to": "2026-09-30", "kind": "bank", "owners": 200.0}
 
 
+def test_a_lender_is_known_by_its_balance_sheet():
+    def shown(sector, form, today=END, filed="nbfc", **over):
+        s = read(kind=form, **over)
+        return balance.sector(sector, {"to": "2026-09-30", "lends": balance.lends(s, form)}, filed, today)
+
+    lender = {"Borrowings": 100, "Loans": 380}
+    assert shown("finance", "finance", **lender) == "nbfc"  # SG Finserve, which Yahoo calls a broker
+    assert shown("auto", "finance", filed=None, **lender) == "auto"  # TVS Holdings
+    assert shown("bank", "finance", **lender) == "bank" and shown("nbfc", "finance", **lender) == "nbfc"
+    assert shown("nbfc", "company") == "finance" and shown("materials", "company") == "materials"  # Hexa Tradex has lent nothing
+    assert shown("nbfc", "company", LoansCurrent=300) == "nbfc"  # lends through a subsidiary, but files on the ordinary form: left as it was
+    assert shown("finance", "finance", Borrowings=100, Loans=100) == "finance" and shown("nbfc", "finance", Borrowings=100, Loans=100) == "nbfc"
+    assert shown("nbfc", "company", date(2027, 12, 1)) == "nbfc" and balance.sector("nbfc", None, None, END) == "nbfc"  # no recent sheet
+
+
 def test_a_banks_equity_is_its_capital_and_reserves(tmp_path):
     folder = tmp_path / "nse_integrated" / "2026-09-30"
     folder.mkdir(parents=True)

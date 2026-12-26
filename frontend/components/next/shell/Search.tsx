@@ -1,7 +1,8 @@
 'use client';
-import dynamic from 'next/dynamic';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
+import { ErrorState } from '../ui/State';
 
 const OPEN = 'stocksense:search';
 /** Opens the shell’s search from anywhere on a page. */
@@ -22,13 +23,26 @@ export function useSearchShortcut(open: () => void) {
 }
 
 const load = () => import('./SearchBox');
-const SearchBox = dynamic(() => load().then(m => m.SearchBox), { loading: () => <p className="nx-search-foot" role="status">Opening search…</p> });
+type Loaded = Awaited<ReturnType<typeof load>>;
 
 export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  // Null when it couldn't be had, as on a lesson read without a connection: only this box says so, and the page stays.
+  const [box, setBox] = useState<Loaded | null | undefined>();
+  const get = useCallback(() => { load().then(setBox, () => setBox(old => old ?? null)); }, []);
   // Fetched once the page has settled, so that it is there when someone presses the button.
   useEffect(() => {
-    const t = setTimeout(load, 2500);
+    const t = setTimeout(get, 2500);
     return () => clearTimeout(t);
-  }, []);
-  return <Dialog open={open} onClose={onClose} title="Search" kind="search" hideTitle><SearchBox onClose={onClose} /></Dialog>;
+  }, [get]);
+  useEffect(() => { if (open) get(); }, [open, get]);
+  return (
+    <Dialog open={open} onClose={onClose} title="Search" kind="search" hideTitle>
+      {box ? <box.SearchBox onClose={onClose} /> : box === null ? (
+        <div className="nx-dialog-body nx-stack">
+          <ErrorState title="Search didn’t load" onRetry={() => { setBox(undefined); get(); }}>It needs a connection. The page you were on is still here.</ErrorState>
+          <div><Button onClick={onClose}>Close</Button></div>
+        </div>
+      ) : <p className="nx-search-foot" role="status">Opening search…</p>}
+    </Dialog>
+  );
 }

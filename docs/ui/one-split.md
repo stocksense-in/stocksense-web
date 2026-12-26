@@ -12,7 +12,7 @@ The grid: 18 amounts from ₹500 to ₹50 lakh, once and monthly, 1 to 30 years,
 | A goal, before | 686 (10 points) | 1160 | 3 | 2.7 | 44 | -1.8 points |
 | Money to invest, before | 1315 (45 points) | 0 | 6 | 3.4 | 59 | -8.7 points |
 | Small parts to bonds only | 0 (0 points) | 0 | 3 | 2.2 | 648 | 0.0 points |
-| The rule now | 0 (0 points) | 45, on purpose ([small amounts](#small-monthly-amounts-decision-79)) | 6 | 2.9 | 412 | 0.0 points |
+| The rule now | 0 (0 points) | 228, on purpose ([monthly](#small-monthly-amounts-decision-79), [one-time](#small-one-time-amounts-decision-85)) | 6 | 3.0 | 357 | 0.0 points |
 
 "Small parts to bonds only" was turned down: it leaves long plans of a few thousand rupees with nothing in shares.
 
@@ -175,3 +175,49 @@ Part in shares, then rupees a month in shares + bonds. "One fund" is the aggress
 | ₹1,000, 7y, conservative | One fund that holds both, for everyone | 70% | -5.2% | ₹1,01,473 to ₹1,09,774 |
 | ₹1,000, 7y, conservative | Shares one month, bonds the next | 33% | 1.2% | ₹1,01,540 to ₹1,09,189 |
 | ₹1,000, 7y, conservative | Now: a small part in shares may stand | 40% | 0.1% | ₹1,01,581 to ₹1,09,295 |
+
+## Small one-time amounts (decision 85)
+
+Part in shares, then rupees in shares + bonds, before and after. "One fund" is the aggressive hybrid fund; none that passes takes under ₹1,000 at once.
+
+| once | 7 years, conservative (aim 40%) | 7 years, moderate (aim 55%) | 7 years, aggressive (aim 70%) | 12 years, moderate (aim 70%) |
+|---|---|---|---|---|
+| ₹100 | 0%: 0 + 100 | 0%: 0 + 100 | 70%: one fund → **0%: 0 + 100** | 70%: one fund → **0%: 0 + 100** |
+| ₹300 | 0%: 0 + 300 → **33%: 100 + 200** | 0%: 0 + 300 → **33%: 100 + 200** | 70%: one fund → **67%: 200 + 100** | 70%: one fund → **67%: 200 + 100** |
+| ₹500 | 0%: 0 + 500 → **40%: 200 + 300** | 0%: 0 + 500 → **40%: 200 + 300** | 70%: one fund → **60%: 300 + 200** | 70%: one fund → **60%: 300 + 200** |
+| ₹900 | 0%: 0 + 900 → **33%: 300 + 600** | 0%: 0 + 900 → **44%: 400 + 500** | 70%: one fund → **67%: 600 + 300** | 70%: one fund → **67%: 600 + 300** |
+| ₹1,000 | 0%: 0 + 1000 → **40%: 400 + 600** | 0%: 0 + 1000 → **50%: 500 + 500** | 70%: one fund | 70%: one fund |
+| ₹1,500 | 0%: 0 + 1500 → **40%: 600 + 900** | 0%: 0 + 1500 → **53%: 800 + 700** | 70%: one fund | 70%: one fund |
+| ₹2,000 | 0%: 0 + 2000 → **40%: 800 + 1200** | 50%: 1000 + 1000 → **55%: 1100 + 900** | 70%: one fund | 70%: one fund |
+| ₹3,000 | 40%: 1200 + 1800 | 53%: 1600 + 1400 | 70%: one fund | 70%: one fund |
+
+## How the emergency fund fills (decision 85)
+
+Printed by `node frontend/scripts/first-month.mjs`. A bad month is one month of expenses, needed at once, in a month when shares have fallen by a third. Balanced, 7 years.
+
+| a month, expenses | rule | first mark | full | invested after 3 years | bad months of the first 60 the fund covers | with what is invested too |
+|---|---|---|---|---|---|---|
+| ₹500, ₹8,000 | Now: half, before and after | 1 year 5 months | 10 years | ₹0 | 44 | 44 |
+| ₹500, ₹8,000 | All until one month, then half | 1 year 5 months | 10 years | ₹0 | 44 | 44 |
+| ₹500, ₹8,000 | Half until one month, then a quarter | 1 year 5 months | 18 years | ₹3,800 | 44 | 44 |
+| ₹500, ₹8,000 | All until it is full | 1 year 5 months | 10 years | ₹0 | 44 | 44 |
+| ₹1,000, ₹20,000 | Now: half, before and after | 3 years 8 months | 40 years | ₹18,000 | 17 | 38 |
+| ₹1,000, ₹20,000 | All until one month, then half | 1 year 9 months | 33 years | ₹7,500 | 40 | 40 |
+| ₹1,000, ₹20,000 | Half until one month, then a quarter | 3 years 8 months | never | ₹18,000 | 17 | 38 |
+| ₹1,000, ₹20,000 | All until it is full | 1 year 9 months | 14 years | ₹0 | 40 | 40 |
+| ₹2,000, ₹20,000 | Now: half, before and after | 1 year 9 months | 14 years | ₹36,000 | 40 | 49 |
+| ₹2,000, ₹20,000 | All until one month, then half | 11 months | 12 years | ₹25,000 | 50 | 50 |
+| ₹2,000, ₹20,000 | Half until one month, then a quarter | 1 year 9 months | 33 years | ₹43,500 | 40 | 49 |
+| ₹2,000, ₹20,000 | All until it is full | 11 months | 6 years | ₹0 | 50 | 50 |
+| ₹5,000, ₹20,000 | Now: half, before and after | 9 months | 4 years 6 months | ₹90,000 | 52 | 56 |
+| ₹5,000, ₹20,000 | All until one month, then half | 5 months | 3 years 11 months | ₹77,500 | 56 | 56 |
+| ₹5,000, ₹20,000 | Half until one month, then a quarter | 9 months | 9 years | ₹1,22,400 | 52 | 56 |
+| ₹5,000, ₹20,000 | All until it is full | 5 months | 2 years 2 months | ₹50,000 | 56 | 56 |
+| ₹10,000, ₹30,000 | Now: half, before and after | 7 months | 3 years 3 months | ₹1,80,000 | 54 | 57 |
+| ₹10,000, ₹30,000 | All until one month, then half | 4 months | 2 years 11 months | ₹1,65,000 | 57 | 57 |
+| ₹10,000, ₹30,000 | Half until one month, then a quarter | 7 months | 7 years | ₹2,52,500 | 54 | 57 |
+| ₹10,000, ₹30,000 | All until it is full | 4 months | 1 year 7 months | ₹1,70,000 | 57 | 57 |
+| ₹25,000, ₹40,000 | Now: half, before and after | 4 months | 1 year 8 months | ₹6,50,000 | 57 | 59 |
+| ₹25,000, ₹40,000 | All until one month, then half | 2 months | 1 year 6 months | ₹6,50,000 | 59 | 59 |
+| ₹25,000, ₹40,000 | Half until one month, then a quarter | 4 months | 3 years 1 month | ₹6,48,400 | 57 | 59 |
+| ₹25,000, ₹40,000 | All until it is full | 2 months | 10 months | ₹6,50,000 | 59 | 59 |
