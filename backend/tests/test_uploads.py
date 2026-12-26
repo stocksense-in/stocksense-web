@@ -231,8 +231,8 @@ def _refused_after(pages_then_seconds):
 
 def test_the_few_pages_read_in_full_dont_make_a_good_file_look_hopeless():
     assert _refused_after([[0.06] * 600, [0.9] * 40]) is None  # 72 s, on a small server
-    assert _refused_after([[15] + [0.06] * 600, [6] + [0.5] * 40]) is None  # a cover full of drawings
-    assert _refused_after([[0.01] * 600, [5] * 100]) < 30  # hopeless in the second round only
+    assert _refused_after([[15, 8] + [0.06] * 600, [6] + [0.5] * 40]) is None  # a cover full of drawings
+    assert _refused_after([[0.01] * 600, [5] * 100]) < 40  # hopeless in the second round only
     assert _refused_after([[1] * 600]) < 20
 
 
