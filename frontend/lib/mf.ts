@@ -4,6 +4,8 @@
 // Data: /mf/categories, /mf/funds, /mf/funds/{code} (backend/stocksense/mf.py).
 import type { Fund, FundQuery, Pick } from './funds';
 
+export { fmtDate } from './dates.ts';
+
 // ── API shapes ───────────────────────────────────────────────────────────────
 
 export interface Medians {
@@ -179,13 +181,6 @@ export function pts(v: number | null | undefined, digits = 1): string {
   return `${r > 0 ? '+' : ''}${(r === 0 ? 0 : r).toFixed(digits)} pts`;
 }
 
-/** "2026-12-11" → "11 Dec 2026". */
-export function fmtDate(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-}
 
 export function fmtAge(years: number | null | undefined): string {
   if (years == null || Number.isNaN(years)) return '—';

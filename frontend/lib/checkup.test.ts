@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import {
   addFund, addStock, allChecks, alreadyIn, assetMix, bringInto, concentration, emptyHoldings, findings, fundKind, leavingCost, MAX_HOLDINGS, overlaps, setNote, fundSplit, fundVerdict, hasVirtual, HORIZON_YEARS, importPaper,
-  level, LIMITS, mixGap, ordinal, parse, removeHolding, setBought, replacedByPaper, rows, sectorShares, setCash, setComplete, totals,
+  level, LIMITS, mixGap, parse, removeHolding, setBought, replacedByPaper, rows, sectorShares, setCash, setComplete, totals,
   type FundQuote, type HoldingsState, type StockQuote,
 } from './checkup.ts';
 import type { Item } from './bringIn.ts';
@@ -259,11 +259,6 @@ test('fund verdicts reuse pickFunds: rank among those that pass, listed when in 
   const lc = fundKind({ group: 'Equity', category: 'Large Cap', tracks: null }, FUND_QUERIES)!;
   const one = [fund(20, { category: 'Large Cap' })];
   assert.equal(fundVerdict(one[0], lc, pickFunds(one, lc.query, 1), SHOW, MIN_PERIODS).listed, false);
-});
-
-test('ordinals', () => {
-  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111].map(ordinal),
-    ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '101st', '111th']);
 });
 
 test('trackers: the wording is right whether they are ranked by return or by cost', () => {

@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { fmtRupees } from '@/lib/api';
-import { practiceHref, sharesFor } from '@/lib/checklist';
+import { practiceHref, sharesFor } from '@/lib/links';
 import { difference, sameDates } from '@/lib/compare';
 import { buysLine, lookCloser } from '@/lib/matches';
 import { lateDay, onDay } from '@/lib/pricesAsOf';

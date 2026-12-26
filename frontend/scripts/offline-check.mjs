@@ -144,8 +144,9 @@ async function offline() {
   await visit(tab, OTHER); await readable(tab);
   const quiz = await tab.run(() => { for (const f of document.querySelectorAll('.cp-quiz fieldset')) f.querySelector('input').click(); document.querySelector('.cp-quiz form')?.requestSubmit(); return document.querySelectorAll('.cp-quiz fieldset').length; });
   check('its quiz can be answered and is marked', quiz === 3 && await says(tab, 'of 3.'));
-  await press(tab, 'Lesson'); await sleep(1500);
-  check('from lesson to lesson by its links', await readable(tab) && await at(tab) !== OTHER, await at(tab));
+  // Next.js asks for the next lesson first, and only when that has failed loads the page we kept: up to two seconds here.
+  await press(tab, 'Lesson');
+  check('from lesson to lesson by its links', await until(tab, was => location.pathname !== was && !!document.querySelector('.cp-body p'), 10000, OTHER), await at(tab));
 
   await visit(tab, '/course/recall');
   check('looking back at a finished lesson asks its question', await until(tab, () => document.querySelectorAll('.rc input[type=radio]').length === 3), await words(tab));

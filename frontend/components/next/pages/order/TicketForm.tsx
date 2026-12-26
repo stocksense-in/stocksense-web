@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { lessonHref } from '@/lib/addresses';
 import { BAND, band, inr, lastOf, maxQty, problem, sameDayCharges, screen, shares, SOLD_AT, sweep, tickSize, type Game, type Kind, type Product, type Ticket } from '@/lib/firstOrder';
-import { CHARGES, charges } from '@/lib/paper';
+import { CHARGES, charges } from '@/lib/paperBook';
 import Link from 'next/link';
 import { Button, IconButton } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';

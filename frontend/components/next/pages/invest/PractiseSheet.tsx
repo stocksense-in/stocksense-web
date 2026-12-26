@@ -4,7 +4,8 @@
 // orders go through lib/paper.ts, like any other practice order.
 import { useEffect, useRef, useState } from 'react';
 import { apportion, basket, choose, STOCKS, type Mode, type Slice } from '@/lib/invest';
-import { type FundSummary, fmtDate } from '@/lib/mf';
+import type { FundSummary } from '@/lib/mf';
+import { fmtDate } from '@/lib/dates';
 import { PATHS } from '@/lib/nav';
 import { charges, fundStamp, MIN_FUND_ORDER, newPortfolio, placeAll, pricedTotal, START_CASH, tradeCount, type Portfolio } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';

@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import { lessonFromPath } from '@/lib/addresses';
 import type { Page } from '@/lib/types';
 import {
-  chargesExplained, finished, LESSONS, lessonById, nextLesson, PASS, passed, percentDone, score, type Lesson, type Progress,
+  chargesExplained, finished, LESSONS, lessonById, nextLesson, PASS, passed, percentDone, score, START, type Lesson, type Progress,
 } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
 import { CHARGES, charges } from '@/lib/paper';
@@ -48,7 +48,7 @@ export function CoursePage({ onNav }: { onNav: (p: Page) => void }) {
     );
   }
 
-  const next = nextLesson(progress);
+  const next = nextLesson(progress, START);
   const pct = percentDone(progress);
   const started = progress.done.length > 0 || Object.keys(progress.best).length > 0 || progress.last != null;
 

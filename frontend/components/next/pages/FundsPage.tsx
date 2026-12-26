@@ -19,12 +19,15 @@ import { Input } from '../ui/Field';
 import { Icon } from '../ui/Icon';
 import { EmptyState, ErrorState, Loading, Skeleton } from '../ui/State';
 import { toast } from '../ui/Toast';
+import { laterPanel } from '../ui/later';
 import { FundList } from './funds/FundList';
 import { FundView } from './funds/FundView';
 import { KIND_NAMES, type Loaded, useSlow } from './funds/shared';
-import { type Got, Sides } from './funds/Sides';
+import type { Got } from './funds/Sides';
 import { KindView, Start } from './funds/Start';
 import './funds.css';
+
+const Sides = laterPanel('the funds', () => import('./funds/Sides').then(m => m.Sides));
 
 const norm = (s: string) => s.trim().replace(/\s+/g, ' ').slice(0, MAX_Q);
 const at = (v: OpenView) => fundsAddress(openQuery(v));
@@ -62,11 +65,13 @@ function Funds({ code }: { code?: number }) {
   const retry = () => setAttempt(a => a + 1);
 
   const [cats, setCats] = useKept<Loaded<FundCategories>>('cats', undefined);
+  const kinds = !view.code && !view.compare; // one fund, or a few side by side, say nothing about the kinds
   useEffect(() => {
+    if (!kinds) return;
     const ctl = new AbortController();
     api.mfCategories(ctl.signal).then(c => { if (!ctl.signal.aborted) setCats(old => c ?? old ?? null); });
     return () => ctl.abort();
-  }, [attempt, setCats]);
+  }, [kinds, attempt, setCats]);
 
   const lkey = isList(view) ? JSON.stringify({ ...listQuery(view), tracks: view.tracks }) : '';
   const [result, setResult] = useKept<{ key: string; data: Funds | null } | null>('list', null);

@@ -1,11 +1,16 @@
 // Two courses: "Start here: learn to invest", nine short lessons for complete beginners, and "After your first
-// buy", eight on what comes next. Each lesson has a three-question quiz. Also the pure logic for progress through
-// them, which works on the first course unless it is given another. Only type imports, so `npm test` runs
+// buy", eight on what comes next. Each lesson has a three-question quiz. Pure, so `npm test` runs
 // lib/course.test.ts on it directly. Progress is saved in this browser by lib/courseStore.ts.
 //
 // The charges in lesson 4 are not copied here: the page passes CHARGES from lib/paper.ts to
 // chargesExplained(), so the course and the Paper Trading simulator always quote the same rates.
+//
+// The names of the lessons and the progress through them are in lib/courseOutline.ts, without these texts: a page that only
+// counts lessons or links to one takes them from there, and spares a phone 28 kB. They can be had from here too.
+import type { CourseId } from './courseOutline';
 import type { Page } from './types';
+
+export * from './courseOutline.ts';
 
 export interface QuizOption { text: string; correct?: true }
 export interface Question { q: string; options: QuizOption[]; why: string }
@@ -24,9 +29,6 @@ export interface Lesson {
   charges?: true;             // show the charges on a delivery trade (lesson 4)
   words?: string;             // what else search should find it by
 }
-
-/** Quiz answers needed out of 3 to complete a lesson. */
-export const PASS = 2;
 
 export const LESSONS: Lesson[] = [
   {
@@ -802,7 +804,6 @@ export const AFTER_GROUPS: LessonGroup[] = [
 
 // ── The two courses ──
 
-export type CourseId = 'start' | 'after';
 export interface Course { id: CourseId; title: string; lessons: Lesson[]; groups: LessonGroup[]; minutes: number }
 
 const minutes = (lessons: Lesson[]) => lessons.reduce((n, l) => n + l.minutes, 0);
@@ -865,81 +866,6 @@ export function score(lesson: Lesson, answers: (number | null)[]): number {
     return n + (a != null && q.options[a]?.correct ? 1 : 0);
   }, 0);
 }
-
-export const passed = (correct: number) => correct >= PASS;
-
-// ── Progress ──
-
-export interface Progress {
-  version: 1;
-  done: string[];                  // lesson ids completed, in course order
-  best: Record<string, number>;    // best quiz score per lesson tried, 0–3
-  last: string | null;             // the lesson opened most recently
-}
-
-export const emptyProgress = (): Progress => ({ version: 1, done: [], best: {}, last: null });
-
-const inCourse = (c: Course, id: string) => c.lessons.find(l => l.id === id);
-
-const order = (c: Course, ids: Iterable<string>) => {
-  const set = new Set(ids);
-  return c.lessons.filter(l => set.has(l.id)).map(l => l.id);
-};
-
-/** Progress from what was saved; anything malformed or unknown is dropped, never thrown. */
-export function parseProgress(raw: string | null, c: Course = START): Progress {
-  if (!raw) return emptyProgress();
-  let v: unknown;
-  try { v = JSON.parse(raw); } catch { return emptyProgress(); }
-  if (!v || typeof v !== 'object' || (v as { version?: unknown }).version !== 1) return emptyProgress();
-  const o = v as { done?: unknown; best?: unknown; last?: unknown };
-  const best: Record<string, number> = {};
-  if (o.best && typeof o.best === 'object' && !Array.isArray(o.best)) {
-    for (const [id, n] of Object.entries(o.best as Record<string, unknown>)) {
-      const lesson = inCourse(c, id);
-      if (lesson && typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= lesson.quiz.length) best[id] = n;
-    }
-  }
-  const done = Array.isArray(o.done) ? order(c, o.done.filter((x): x is string => typeof x === 'string')) : [];
-  const last = typeof o.last === 'string' && inCourse(c, o.last) ? o.last : null;
-  return { version: 1, done, best, last };
-}
-
-/** Remember the lesson just opened, for "continue where you left off". */
-export function visit(p: Progress, id: string, c: Course = START): Progress {
-  if (!inCourse(c, id) || p.last === id) return p;
-  return { ...p, last: id };
-}
-
-/** Record a quiz result: keeps the best score, and completes the lesson once it is passed. */
-export function record(p: Progress, id: string, correct: number, c: Course = START): Progress {
-  if (!inCourse(c, id)) return p;
-  const best = Math.max(p.best[id] ?? 0, correct);
-  const done = passed(correct) ? order(c, [...p.done, id]) : p.done;
-  return { ...p, done, best: { ...p.best, [id]: best }, last: id };
-}
-
-/** The lesson to continue with: the one left open if unfinished, else the next unfinished after it. */
-export function nextLesson(p: Progress, c: Course = START): Lesson | null {
-  const todo = (l: Lesson) => !p.done.includes(l.id);
-  const at = p.last ? c.lessons.findIndex(l => l.id === p.last) : -1;
-  if (at >= 0 && todo(c.lessons[at])) return c.lessons[at];
-  return c.lessons.slice(at + 1).find(todo) ?? c.lessons.find(todo) ?? null;
-}
-
-/** Where someone who has just practised goes on: the lesson that sent them, whose quiz is still open, or the next one. */
-export function goOn(p: Progress): { label: string; href: string } | null {
-  const l = nextLesson(p);
-  if (!l) return null;
-  if (!started(p)) return { label: 'Start the course', href: '/course' };
-  return { label: l.id === p.last ? `Back to lesson ${numberOf(l)}` : 'Next lesson', href: `/course/${l.id}` };
-}
-
-/** Whether this browser has opened a lesson or tried a quiz. */
-export const started = (p: Progress) => p.last !== null || p.done.length > 0 || Object.keys(p.best).length > 0;
-
-export const percentDone = (p: Progress, c: Course = START) => Math.round(100 * p.done.length / c.lessons.length);
-export const finished = (p: Progress, c: Course = START) => p.done.length === c.lessons.length;
 
 // ── Worked numbers (the lesson text quotes them; the tests check they agree) ──
 

@@ -1,6 +1,6 @@
 // Portfolio check-up: what someone already owns (stocks, mutual funds, cash), what it is worth now,
-// how concentrated it is, and how its mix compares with the goal planner's. Pure functions with
-// only type imports, so `npm test` runs them (lib/checkup.test.ts). The page passes in what the
+// how concentrated it is, and how its mix compares with the goal planner's. What is saved is in lib/holdings.ts.
+// Pure functions, so `npm test` runs them (lib/checkup.test.ts). The page passes in what the
 // other modules decide (lib/goals.ts mix(), lib/funds.ts pickFunds()) rather than this file
 // repeating their rules. Everything here describes; nothing says to buy or sell.
 import type { Item } from './bringIn';
@@ -8,82 +8,13 @@ import type { Fund, FundQuery, Pick as FundPick } from './funds';
 import type { Mix } from './goals';
 import type { BuyNote } from './notes';
 import type { Portfolio } from './paper';
+import { addFund, addStock, emptyHoldings, finite, isDay, MAX_RUPEES, undated } from './holdings.ts';
+import type { FundHolding, Holding, HoldingsState, StockHolding } from './holdings.ts';
+import { ordinal } from './inr.ts';
 import type { Horizon } from './profile';
 
-// ── what is stored ──────────────────────────────────────────────────────────
-
-/** `from` marks shares brought in from Paper Trading, so virtual holdings can be told from real ones.
- *  Holdings saved before it existed have none, and count as real. `note` is why it was bought: read it with
- *  readNote() (lib/notes.ts), since it is kept here as it was saved. */
-export interface StockHolding { id: number; kind: 'stock'; symbol: string; qty: number; avg: number; from?: 'paper'; bought?: string; note?: BuyNote }
-/** `bought` (ISO day) is only there when someone gave it, for the tax sketch: all of it bought that day.
- *  A fund is valued from `units` × the latest NAV when units are known, else from the `value` entered.
- *  `plan` is only there for a regular plan. `code` is the direct plan's either way: the fund's page, its checks and
- *  its place in the mix are the same for both, and lists saved before there was a `plan` are direct plans. */
-export interface FundHolding { id: number; kind: 'fund'; code: number; name: string; invested: number; units: number | null; value: number | null; bought?: string; plan?: 'regular' }
-export type Holding = StockHolding | FundHolding;
-
-/** `cashFrom` marks virtual cash the same way; `complete` is set when someone says the list is everything they own. */
-export interface HoldingsState { version: 1; holdings: Holding[]; cash: number; nextId: number; cashFrom?: 'paper'; complete?: true }
-
-/** As many as the API gives prices for at once. It was 50 until whole lists could be brought in. */
-export const MAX_HOLDINGS = 100;
-const MAX_RUPEES = 1e11;
-const SYMBOL_RE = /^[A-Z0-9&_-]{1,20}$/;
-
-export function emptyHoldings(): HoldingsState {
-  return { version: 1, holdings: [], cash: 0, nextId: 1 };
-}
-
-const finite = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
-
-/** Add shares; a symbol already held becomes one holding with the combined quantity and average price,
- *  the way a broker's holdings page shows it. Real and virtual shares are never added together: the
- *  newer entry takes the place of the other kind. */
-export function addStock(s: HoldingsState, o: { symbol: string; qty: number; avg: number; from?: 'paper'; note?: BuyNote }): HoldingsState {
-  const symbol = o.symbol.trim().toUpperCase();
-  if (!SYMBOL_RE.test(symbol) || !Number.isInteger(o.qty) || o.qty < 1 || !finite(o.avg, 0.01, 1e7)) return s;
-  const held = s.holdings.find((h): h is StockHolding => h.kind === 'stock' && h.symbol === symbol);
-  const from: Pick<StockHolding, 'from' | 'note'> = { ...(o.from === 'paper' && { from: o.from }), ...(o.note && { note: o.note }) };
-  if (held && held.from !== from.from) {
-    const next: StockHolding = { id: held.id, kind: 'stock', symbol, qty: o.qty, avg: o.avg, ...from };
-    return { ...s, holdings: s.holdings.map(h => (h.id === held.id ? next : h)) };
-  }
-  if (held) {
-    const qty = held.qty + o.qty;
-    const avg = round2((held.qty * held.avg + o.qty * o.avg) / qty);
-    // Now bought on more than one day, so the date given no longer holds.
-    return { ...s, holdings: s.holdings.map(h => (h.id === held.id ? { ...undated(held), qty, avg, ...(o.note && { note: o.note }) } : h)) };
-  }
-  if (s.holdings.length >= MAX_HOLDINGS) return s;
-  return { ...s, holdings: [...s.holdings, { id: s.nextId, kind: 'stock', symbol, qty: o.qty, avg: o.avg, ...from }], nextId: s.nextId + 1 };
-}
-
-/** Add a fund. One already listed gets the amounts added when both entries are measured the same way
- *  (units and units, or value and value); otherwise the new entry replaces it. The two plans of a fund are two holdings. */
-export function addFund(s: HoldingsState, o: { code: number; name: string; invested: number; units: number | null; value: number | null; plan?: 'regular' }): HoldingsState {
-  const units = o.units != null && finite(o.units, 1e-6, 1e12) ? o.units : null;
-  const value = o.value != null && finite(o.value, 0, MAX_RUPEES) ? o.value : null;
-  if (!Number.isInteger(o.code) || o.code < 1 || !finite(o.invested, 0, MAX_RUPEES) || (units == null && value == null)) return s;
-  const name = String(o.name).slice(0, 120), plan = o.plan === 'regular' ? o.plan : undefined;
-  const held = s.holdings.find((h): h is FundHolding => h.kind === 'fund' && h.code === o.code && h.plan === plan);
-  if (held) {
-    const sameUnits = units != null && held.units != null;
-    const sameValue = value != null && held.value != null;
-    const next: FundHolding = sameUnits || sameValue
-      ? { ...undated(held), name, invested: held.invested + o.invested,
-          units: sameUnits ? (held.units as number) + (units as number) : null,
-          value: sameValue ? (held.value as number) + (value as number) : null }
-      : { ...undated(held), name, invested: o.invested, units, value };
-    return { ...s, holdings: s.holdings.map(h => (h.id === held.id ? next : h)) };
-  }
-  if (s.holdings.length >= MAX_HOLDINGS) return s;
-  return { ...s, holdings: [...s.holdings, { id: s.nextId, kind: 'fund', code: o.code, name, invested: o.invested, units, value, ...(plan && { plan }) }], nextId: s.nextId + 1 };
-}
-
-const undated = <T extends Holding>(h: T): T => { const out = { ...h }; delete out.bought; return out; };
-
-const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= '1950-01-01' && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
+export { addFund, addStock, emptyHoldings, MAX_HOLDINGS, parse } from './holdings.ts';
+export type { FundHolding, Holding, HoldingsState, StockHolding } from './holdings.ts';
 
 /** The day all of a holding was bought, or null to forget it. A day that isn't one changes nothing. */
 export function setBought(s: HoldingsState, id: number, day: string | null): HoldingsState {
@@ -198,37 +129,6 @@ export function bringInto(s: HoldingsState, items: Item[], how: Bringing): { sta
     else out = put(out, h.kind === 'stock' ? { kind: 'stock', symbol: h.symbol, name: items.find(i => sameHolding(h, i))!.name, qty: h.qty, avg: h.avg } : { ...h, plan: h.plan });
   }
   return { state: out, left };
-}
-
-export function parse(raw: string | null): HoldingsState | null {
-  if (!raw) return null;
-  try {
-    const v = JSON.parse(raw);
-    if (v?.version !== 1 || !Array.isArray(v.holdings)) return null;
-    let s: HoldingsState = { ...emptyHoldings(), cash: finite(v.cash, 0, MAX_RUPEES) ? v.cash : 0,
-      ...(v.cashFrom === 'paper' && { cashFrom: 'paper' as const }), ...(v.complete === true && { complete: true as const }) };
-    const ids: number[] = [], days: (string | null)[] = [];
-    for (const h of v.holdings.slice(0, MAX_HOLDINGS)) {
-      const before = s.holdings.length;
-      if (h?.kind === 'stock' && typeof h.symbol === 'string') s = addStock(s, { symbol: h.symbol, qty: h.qty, avg: h.avg, from: h.from, note: typeof h.note === 'object' && h.note ? h.note : undefined });
-      else if (h?.kind === 'fund') {
-        s = addFund(s, { code: h.code, name: typeof h.name === 'string' ? h.name : '', invested: h.invested,
-          units: h.units ?? null, value: h.value ?? null, ...(h.plan === 'regular' && { plan: h.plan }) });
-      }
-      if (s.holdings.length > before) { ids.push(Number.isInteger(h.id) && h.id > 0 ? h.id : 0); days.push(isDay(h.bought) ? h.bought : null); }
-    }
-    // Keep the saved ids (the page keys rows by them); give any missing or repeated one a fresh id.
-    const used = new Set<number>();
-    let next = Math.max(Number.isInteger(v.nextId) ? v.nextId : 1, ...ids.map(i => i + 1));
-    const holdings = s.holdings.map((h, i) => {
-      const id = ids[i] && !used.has(ids[i]) ? ids[i] : next++;
-      used.add(id);
-      return { ...h, id, ...(days[i] && { bought: days[i] }) };
-    });
-    return { ...s, holdings, nextId: next };
-  } catch {
-    return null;
-  }
 }
 
 // ── what the API says about each holding ────────────────────────────────────
@@ -767,12 +667,6 @@ export function findings(checks: Finding[]): Finding[] {
 }
 
 // ── small helpers ───────────────────────────────────────────────────────────
-
-export function ordinal(n: number): string {
-  const t = n % 100;
-  const s = t >= 11 && t <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th';
-  return `${n}${s}`;
-}
 
 const pct = (v: number | null, d = 1) => (v == null ? '—' : `${v.toFixed(d)}%`);
 

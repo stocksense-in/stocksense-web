@@ -19,7 +19,7 @@ export function HindiList() {
   const { now: step } = usePath();
   const saving = useSavingWorks();
   const kept = useLessonsKept();
-  const next = nextLesson(progress);
+  const next = nextLesson(progress, START);
   const after = lessonHref((nextLesson(second, AFTER) ?? AFTER.lessons[0]).id);
   const action = next
     ? { href: href(next), text: started(progress) ? t('Continue: lesson {n}', { n: numberOf(next) }) : t('Start lesson {n}', { n: numberOf(next) }) }

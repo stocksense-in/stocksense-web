@@ -1,5 +1,5 @@
 import { fmtRupees } from '@/lib/api';
-import { charges } from '@/lib/paper';
+import { charges } from '@/lib/paperBook';
 import { Disclosure } from '../../ui/Disclosure';
 import { Table } from '../../ui/Table';
 import { useCourseText } from './language';

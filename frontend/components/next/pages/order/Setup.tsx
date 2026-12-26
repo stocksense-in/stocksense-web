@@ -4,7 +4,7 @@ import { api, type StockOut } from '@/lib/api';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { BAND, BOOKS, GAP, inr, MADE_UP, MAX_AMOUNT, MIN_AMOUNT, PATH, SCENES, SHOWN, type Game, type Scene } from '@/lib/firstOrder';
 import { wasText } from '@/lib/oldSymbol';
-import { FIRST_ORDER, STARTERS } from '@/lib/paper';
+import { FIRST_ORDER, STARTERS } from '@/lib/paperBook';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
