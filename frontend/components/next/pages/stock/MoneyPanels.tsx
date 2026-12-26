@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
-import type { Dividends, FinancialQuarter, Financials, FinancialYear } from '@/lib/api';
+import type { Dividends, FinancialQuarter, Financials, FinancialYear, StockOut } from '@/lib/api';
+import { withoutLine } from '@/lib/oneOff';
 import { fmtCrore, fmtFY, fmtNum, fmtPct, fmtQuarter, fmtRupees } from '@/lib/api';
 import { quarterEnd, quarterNo, withGaps } from '@/lib/chartNotes';
 import { BarChart } from '../../ui/BarChart';
@@ -24,13 +25,14 @@ const inside = (r: FinancialQuarter | FinancialYear | null) => [
   ...(r?.exceptional ? [`${crore(Math.abs(r.exceptional))} exceptional ${r.exceptional < 0 ? 'cost' : 'gain'}`] : []),
 ];
 
-export function FinancialsPanel({ fin, name }: { fin: Financials; name: string }) {
+export function FinancialsPanel({ fin, name, stock }: { fin: Financials; name: string; stock: Pick<StockOut, 'one_off_gain'> }) {
   const [view, setView] = useState<'quarters' | 'years'>('quarters');
   const rows = view === 'quarters' ? withGaps(fin.quarters, q => quarterNo(q.period_end)).map(({ key, row }) => ({ label: fmtQuarter(quarterEnd(key)), row }))
     : withGaps(fin.years, y => y.fiscal_year).map(({ key, row }) => ({ label: fmtFY(key), row }));
   const notes = fin.notes?.[view] ?? [];
   const m = fin.margin_history;
   const x = fin.metrics;
+  const usual = (id: 'roe' | 'margin', note: string) => { const without = withoutLine(stock, id); return without ? `${note}. ${without}` : note; };
   return (
     <div className="nx-stack sp">
       <Card>
@@ -41,9 +43,9 @@ export function FinancialsPanel({ fin, name }: { fin: Financials; name: string }
             detail={i => inside(rows[i].row)} summary={`${name}: revenue and net profit by ${view === 'quarters' ? 'quarter' : 'year'}`} />
           {notes.length ? <ul className="sp-notes" aria-label="About these bars">{notes.map(n => <li key={n}>{n}</li>)}</ul> : null}
           <StatGrid>
-            <Stat label="Net margin" value={fmtPct(x.net_margin)} note="Profit kept from ₹100 of sales" />
+            <Stat label="Net margin" value={fmtPct(x.net_margin)} note={usual('margin', 'Profit kept from ₹100 of sales')} />
             <Stat label="Revenue growth" value={x.revenue_cagr_3yr === null ? '—' : `${fmtNum(x.revenue_cagr_3yr)}% a year`} note="Over three fiscal years" />
-            <Stat label="Return on equity" value={fmtPct(x.roe)} note="Profit on shareholders’ money" />
+            <Stat label="Return on equity" value={fmtPct(x.roe)} note={usual('roe', 'Profit on shareholders’ money')} />
             <Stat label="Debt to equity" value={x.debt_equity === null ? '—' : `${fmtNum(x.debt_equity, 2)}×`} note="Borrowed against owned" />
           </StatGrid>
           <p className="nx-note">From the company’s own filings ({fin.source}), figures to {fmtQuarter(x.as_of)}. Revenue means {fin.revenue_means}. The four figures above are the ones in the score; its tab says where each comes from.</p>

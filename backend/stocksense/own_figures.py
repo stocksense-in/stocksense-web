@@ -18,8 +18,8 @@ Yahoo's figure settle a doubt. A quarter of the companies fail that for reasons 
 Nothing is guessed: a period is only ever a filed period, or one less another; the group's and the parent's figures are never added
 together; and a profit needs a second witness, its EPS or a later filing, as everywhere else.
 
-`export` gives the parts of earnings.json that hold only what is new (`more_companies`, `more_counts`, `more_sheets`). own_data.fill puts them in,
-and only with STOCKSENSE_NO_YAHOO on: with the switch off nobody reads them. Rules and checks: docs/yahoo-figures-2026-12.md, decision 76.
+`export` gives the parts of earnings.json that hold only what is new (`more_companies`, `more_counts`, `more_sheets`, `more_one_offs`).
+own_data.fill puts them in, and only with STOCKSENSE_NO_YAHOO on: with the switch off nobody reads them. Rules and checks: docs/yahoo-figures-2026-12.md, decision 76.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 
-from . import balance, earnings, filed, filing_faults, filing_metrics, filing_units, share_count
+from . import balance, earnings, filed, filing_faults, filing_metrics, filing_units, one_offs, share_count
 from .log import get_logger
 from .own_data import PARTS
 from .sources import nse_integrated
@@ -467,10 +467,12 @@ def _entry(books: Books, end: int, acts, pattern, moved: bool) -> dict | None:
             entry["sound"], entry["demerged"] = False, True
         elif gone:
             entry["profit"] = round(entry["profit"] - gone, 3)
+            quarters = quarters.assign(net_profit=quarters["net_profit"] - quarters["discontinued"], discontinued=0.0)
             how.append("continuing")
             entry["sound"] = books.sound(rows, without=True)
     if how:
         entry["how"] = {"profit": how}
+    entry["one_offs"] = one_offs.entry(quarters.assign(left=quarters["discontinued"], others=quarters["minority"])) or {}
     return entry
 
 
@@ -546,7 +548,7 @@ def _repaired(books: dict[str, dict[bool, Books]]) -> pd.DataFrame:
 
 
 def export(lake, results: pd.DataFrame, parts: dict, today: date, actions=None, patterns=None, notices=None, listed=None) -> dict[str, dict]:
-    """earnings.json's `more_companies`, `more_counts` and `more_sheets`. `parts`: the usual three, as just made."""
+    """earnings.json's `more_companies`, `more_counts`, `more_sheets` and `more_one_offs`. `parts`: the usual four, as just made."""
     group, moved = filed.group_filers(results), filing_metrics.excise_shifts(results)
     df = filing_units.usable(results).reset_index(drop=True)
     df["period_end"] = pd.to_datetime(df["period_end"]).dt.date
@@ -556,17 +558,21 @@ def export(lake, results: pd.DataFrame, parts: dict, today: date, actions=None, 
     df = df[(df["period_end"] > floor) & df["symbol"].isin(active) & ~df["symbol"].str.endswith("DVR")]
     by_symbol = dict(list(actions[actions["kind"] != "rights"].groupby("symbol"))) if actions is not None and len(actions) else {}
     companies, counts, sheets = (parts.get(k) or {} for k in ("companies", "counts", "sheets"))
-    found, opened = {}, {}
+    usual_gains = parts.get("one_offs") or {}
+    found, opened, more_gains = {}, {}, {}
     for symbol, rows in df.groupby("symbol"):
         entry, books = company(lake, symbol, rows, companies.get(symbol), symbol in group, today, by_symbol.get(symbol), (patterns or {}).get(symbol), moved)
         lacks = share_count.fresh(counts.get(symbol), today) is None or (sheets.get(symbol) is None or balance.fresh(sheets[symbol], today) is None or sheets[symbol].get("own"))
         if not books and lacks:
             books = {basis: _open(lake, symbol, part) for basis, part in rows.groupby(rows["consolidated"].astype(bool))}
         if entry:
+            gains = entry.pop("one_offs", None)  # None where the usual profit stays
+            if gains or (gains is not None and symbol in usual_gains):
+                more_gains[symbol] = gains
             found[symbol] = entry
         if books:
             opened[symbol] = books
-    out = {PARTS["companies"]: found, PARTS["counts"]: {}, PARTS["sheets"]: {}}
+    out = {PARTS["companies"]: found, PARTS["counts"]: {}, PARTS["sheets"]: {}, PARTS["one_offs"]: more_gains}
     if not opened:
         return out
     frame = _repaired(opened)

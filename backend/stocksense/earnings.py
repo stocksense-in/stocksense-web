@@ -44,6 +44,7 @@ import pandas as pd
 
 from . import balance
 from . import exceptional
+from . import one_offs
 from . import share_count
 from .config import DATA_DIR
 from .filing_metrics import MAX_AGE_DAYS
@@ -173,7 +174,7 @@ def entry(quarters: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = N
 
 
 def write(companies: dict[str, dict], today: date, output: Path = OUTPUT, extra: dict[str, dict] | None = None) -> dict:
-    """`extra`: more parts keyed by symbol: `counts` (share_count.py), `sheets` (balance.py), `listed` (own_data.py)."""
+    """`extra`: more parts keyed by symbol: `counts` (share_count.py), `sheets` (balance.py), `listed` (own_data.py), `one_offs` (one_offs.py)."""
     doc = {"generated": today.isoformat(), "unit": "₹ crore; shares in crore",
            "source": "Owners' profit over the last four quarters, from company filings with NSE", "companies": companies, **(extra or {})}
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -257,7 +258,7 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
     from .blend import rescore_rows  # here, so the engine's export doesn't load the scoring
 
     companies = (doc or {}).get("companies")
-    counts, sheets, listed = ((doc or {}).get(k) or {} for k in ("counts", "sheets", "listed"))
+    counts, sheets, listed, gains = ((doc or {}).get(k) or {} for k in ("counts", "sheets", "listed", "one_offs"))
     if not companies:
         return rows
     today = today or date.today()
@@ -276,6 +277,7 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
             row["sources"]["market_cap"] = source
             row["one_off"] = (filed or {}).get("one_off")
             row["how"] = {**(filed or {}).get("how", {}), **({"de": how} if (how := (sheets.get(symbol) or {}).get("how")) else {})} or None
+            row["one_offs"] = one_offs.lasting(gains.get(symbol), row, filed, today)
         out.append(row)
     if rescore:
         for row, score in zip(out, rescore_rows(out)):
@@ -301,12 +303,13 @@ def how(stock, part: str) -> str:
 def note(stock, alone: bool = False) -> str | None:
     """Where this P/E comes from, in a few words, for the page's explanation of it. `alone`: nothing is taken from Yahoo."""
     to = f"{date.fromisoformat(stock.pe_to):%B %Y}" if stock.pe_to else None
-    inside = f" {text}" if (text := exceptional.profit_note(stock.one_off)) else ""
+    # A one-off gain that touches the word has its own sentence beside it
+    inside = f" {text}" if not one_offs.note(stock, "pe") and (text := exceptional.profit_note(stock.one_off)) else ""
     if stock.pe_from == FILINGS:
         return f"Worked out from the company's own filings: its market value divided by its profit over the four quarters to {to}.{how(stock, 'profit')}{inside}"
     if stock.pe_from == CONTINUING:
         return (f"Worked out from the company's own filings: its market value divided by its profit over the four quarters to {to}, "
-                "leaving out a gain that didn't come from its continuing business.")
+                + (one_offs.left_out(stock) or "leaving out a gain that didn't come from its continuing business."))
     if stock.pe_from == LOSS:
         return f"The company's filings add up to a loss over the four quarters to {to}, so there is no P/E.{how(stock, 'profit')}{inside} The score gives it no points here."
     if stock.pe_from == UNCLEAR and alone:

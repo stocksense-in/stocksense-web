@@ -30,7 +30,7 @@ from . import share_count
 COLUMNS = ("name", "sector", "industry", "market_cap", "price", "price_change_pct", "week52_high", "week52_low", "pe_ratio", "pb_ratio",
            "roe", "debt_equity", "net_margin", "dividend_yield", "promoter_holding", "revenue_cagr_3yr", "composite_score",
            "score_coverage", "last_updated")
-PARTS = {"companies": "more_companies", "counts": "more_counts", "sheets": "more_sheets"}  # of earnings.json, from own_figures.py
+PARTS = {"companies": "more_companies", "counts": "more_counts", "sheets": "more_sheets", "one_offs": "more_one_offs"}  # of earnings.json, from own_figures.py
 INDICES = ("SENSEX",)  # the one index NSE's files don't have
 
 # NSE's old industry labels, on the announcements of companies listed before it stopped giving them. filed_sector.py reads them

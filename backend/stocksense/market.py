@@ -92,6 +92,7 @@ class Stock:
     sources: dict | None = None  # {margin | roe | cagr | promoter: [where it came from, to when]} (stocksense/filed.py)
     how: dict | None = None  # {profit | cagr | de: what it rests on, in codes of earnings.HOW} when that isn't the usual
     one_off: list | None = None  # exceptional items inside the last four quarters' profit, and the profit before them and tax
+    one_offs: dict | None = None  # one-off gains in the figures shown, and what is left without them (stocksense/one_offs.py)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -136,6 +137,7 @@ def stock_from_row(row: dict, stale: bool = False) -> Stock:
         sources=row.get("sources"),
         one_off=row.get("one_off"),
         how=row.get("how"),
+        one_offs=row.get("one_offs"),
     )
 
 

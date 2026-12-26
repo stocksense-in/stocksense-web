@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { fmtRupees } from '@/lib/api';
 import type { Mix } from '@/lib/goals';
-import { apportion, MIN_SLICE, sharesFrom, type Asset, type Mode, type Slice } from '@/lib/invest';
+import { aimGap, apportion, effectiveMix, MIN_SLICE, sharesFrom, SMALL_PART, type Asset, type Mode, type Slice } from '@/lib/invest';
 import type { Risk } from '@/lib/profile';
 import { Icon } from '../../ui/Icon';
 import '../plan.css';
@@ -133,11 +133,18 @@ export function partsOf(slices: Slice[]): Part[] {
   return assets.map((asset, i) => ({ asset, amount: amounts[i], pct: pcts[i], sub: asset === 'stocks' ? 'Optional' : of(asset).length === 1 ? kindName(of(asset)[0].kind) : `${of(asset).length} kinds of fund` }));
 }
 
-/** Says why a small amount has less in shares than its years would allow, and from what amount it has all of it. */
-export function AimNote({ years, target, held, mode }: { years: number; target: Mix; held: Mix; mode: Mode }) {
-  if (target.equity - held.equity < 0.05) return null;
-  const per = mode === 'monthly' ? ' a month' : '';
-  return <p className="nx-note">For {yearsText(Math.max(1, Math.round(years)))} we’d aim for {percent(target.equity)} in shares. This has {held.equity > 0 ? `about ${percent(held.equity)}` : 'none'}, because each fund needs about {rupees(MIN_SLICE[mode])}{per} and what is too small goes to bonds, never into shares. From about {rupees(sharesFrom(target, mode))}{per} it can have all of it.</p>;
+/** Says why a small amount has less in shares than its years would allow, and from what amount it comes close. */
+export function AimNote({ years, target, slices, mode }: { years: number; target: Mix; slices: Slice[]; mode: Mode }) {
+  const gap = aimGap(target, slices, mode);
+  if (!gap) return null;
+  const per = mode === 'monthly' ? ' a month' : '', held = effectiveMix(slices.filter(s => s.asset !== 'emergency'));
+  const why = {
+    one: `because an amount this small fits one fund, and that one keeps about ${percent(held.equity)} there`,
+    none: `because that part would be under ${rupees(SMALL_PART[mode])}${per}, and what is too small goes to bonds, never into shares`,
+    bonds: `because bonds get at least ${rupees(MIN_SLICE[mode])}${per}, about what a fund asks for`,
+    whole: `because each part is in whole hundreds, and we round shares down, never up`,
+  }[gap];
+  return <p className="nx-note">For {yearsText(Math.max(1, Math.round(years)))} we’d aim for {percent(target.equity)} in shares. This has {held.equity > 0 ? `about ${percent(held.equity)}` : 'none'}, {why}. From about {rupees(sharesFrom(target, mode))}{per} it comes close to {percent(target.equity)}.</p>;
 }
 
 /** Text for a live region: the latest wording once it has stopped changing, and nothing on arrival. */

@@ -198,7 +198,7 @@ function Results({ heading, screen, chosen, page, typical, sectorLabel, notes, o
         </div>
       ) : null}
       {notes.map(n => <p key={n} className="nx-note">{n}</p>)}
-      {numeric ? <p className="nx-note">Companies that don’t report a figure you filter on are left out.{f.max_de ? ' So are most banks: their debt isn’t compared.' : ''}</p> : null}
+      {numeric ? <p className="nx-note">Companies that don’t report a figure you filter on are left out.{f.max_de ? ' So are most banks: their debt isn’t compared.' : ''}{f.max_pe || f.min_roe ? ' Where a one-off gain lifts a figure, the filter goes by what is left without it.' : ''}</p> : null}
 
       {screen.filters.watch && data && !data.watch_as_of ? <p className="nx-note">We couldn’t load NSE’s recent extra-watch lists, so shares on them are still in this list.</p> : null}
       <div aria-busy={loading} className={loading && data ? 'sc-dim' : undefined}>

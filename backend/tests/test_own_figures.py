@@ -186,6 +186,16 @@ def test_nor_when_an_earlier_quarter_still_counts_it(abc):
     assert abc.find() is None
 
 
+def test_a_filled_profit_has_its_own_one_off_gains(abc):
+    """Hindustan Unilever's usual entry takes the ice cream off a profit that holds it; the filled profit doesn't any more."""
+    abc.quarters(profits=(12, 12, 12, 12), before=12, tax=3, gone=3)
+    assert abc.find(acts=ACTS)["one_offs"] == {}
+    abc.rows.clear()
+    abc.quarters(profits=(12, 12, 12, 12))
+    abc.rows[1]["exceptional_items"] = 20.0
+    assert abc.find()["one_offs"]["by"] == [["2026-03-31", "exceptional", 20.0]]
+
+
 def test_a_growth_that_stood_is_kept_when_the_profit_is_filled(abc):
     usual = {"to": "2026-09-30", "profit": 46.0, "shares": [10.0], "sound": False, "revenue": 400.0, "equity": 400.0, "growth": {"pct": 12.4, "to": "2026-03-31"}}
     found = abc.quarters().find(usual)

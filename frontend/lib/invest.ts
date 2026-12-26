@@ -43,6 +43,9 @@ export const EMERGENCY_KIND = 'Liquid Fund';
 export const EMERGENCY_MONTHS = 6;        // months of expenses to keep within a day's reach
 export const MIN_SLICE: Record<Mode, number> = { once: 1_000, monthly: 500 }; // smaller parts fold into others
 export const STEP = 100;                  // amounts are rounded to ₹100
+/** The smallest part in shares that stands on its own. ₹500 a month is what we take any fund to accept; our data has the least
+ *  for a one-time purchase only, and there several NIFTY 50 index funds that pass the checks take ₹100 (decision 79). */
+export const SMALL_PART: Record<Mode, number> = { once: 1_000, monthly: 100 };
 export const MIN_POSITION = 10_000;       // as in lib/profile.ts: smaller stock buys lose too much to charges
 /** Weights within the equity funds: the NIFTY 50 index fund is the core, small caps get half a share. */
 export const WEIGHTS: Record<string, number> = { 'Index Fund (NIFTY 50)': 2, 'Small Cap Fund': 0.5 };
@@ -87,11 +90,11 @@ export interface Divided extends Allocation {
 const down = (v: number) => Math.floor((v + 1e-6) / STEP) * STEP;
 
 /** Splits money the same way whichever page asks. The shares part is never above the rule for those years: it is rounded
- *  down, and what is too small for a fund of its own goes to bonds, never into shares. Bonds always get enough for a fund.
- *  An amount too small for two funds goes into one: a fund that holds both where the rule allows that much in shares,
- *  else bonds. The parts add up to the whole, and each takes the least a fund asks for unless the whole amount doesn't. */
+ *  down, and what is too small to stand (SMALL_PART) goes to bonds, never into shares. An amount too small for two funds of
+ *  the usual least goes into one that holds both where the rule allows that much in shares; where it doesn't, the index fund
+ *  gets the small part the rule does allow, and bonds the rest. The parts add up to the whole. */
 export function splitMoney(m: Money, r: SplitRules): Divided {
-  const amount = Math.max(0, Math.floor(Number.isFinite(m.amount) ? m.amount : 0)), least = MIN_SLICE[m.mode];
+  const amount = Math.max(0, Math.floor(Number.isFinite(m.amount) ? m.amount : 0)), least = MIN_SLICE[m.mode], small = SMALL_PART[m.mode];
   const from = r.startYears(m.years, m.risk, m.kind), target = r.mix(from, m.risk, m.kind), kinds = r.categories(from, m.risk, m.kind);
   const slices: Slice[] = [];
   const add = (asset: Asset, kind: string, value: number, why: string, merged: string[] = []) => { if (value > 0) slices.push({ asset, kind, amount: value, why, merged }); };
@@ -101,18 +104,19 @@ export function splitMoney(m: Money, r: SplitRules): Divided {
   let emergency = 0;
   if (gap > 0 && amount > 0) {
     emergency = Math.min(amount, Math.max(gap, least), m.mode === 'once' ? amount : Math.ceil(amount / 2 / STEP) * STEP);
-    if (amount - emergency < least) emergency = amount;
+    // What is left has to be enough to invest: from twice the least on, the emergency fund leaves that much, so ₹1,050 invests no less than ₹1,000.
+    if (amount - emergency < least) emergency = m.mode === 'monthly' && amount >= 2 * least ? amount - least : amount;
     add('emergency', EMERGENCY_KIND, emergency, m.mode === 'once'
       ? 'The emergency fund comes first: money you can reach in a day, whatever markets are doing.'
       : `${emergency === amount ? 'All' : 'Half'} of each month builds the emergency fund until it is full; after that, it joins the rest of the plan.`);
   }
 
-  const invested = amount - emergency, wanted = Math.min(target.equity * invested, invested - least);
-  const [bonds, other] = kinds.debt, metals = kinds.gold[0];
-  if (target.equity >= BOTH_SHARES && wanted < BOTH_SHARES * invested - 1e-6) {
+  const invested = amount - emergency, both = target.equity >= BOTH_SHARES;
+  const wanted = Math.min(target.equity * invested, invested - (both ? least : small)), metals = kinds.gold[0];
+  if (both && wanted < BOTH_SHARES * invested - 1e-6) {
     add('both', BOTH_KIND, invested, 'One fund that holds shares and bonds together: 65% to 80% in shares under SEBI’s rules, and we count 70%. It does the job of two funds while the amount is small.');
   } else {
-    const equity = down(wanted) >= least ? down(wanted) : 0;
+    const equity = down(wanted) >= small ? down(wanted) : 0;
     const gold = down(target.gold * invested) >= least ? down(target.gold * invested) : 0;
     const stocks = down(equity * r.directShare(from, m.risk, m.mode === 'once' ? equity : 0, m.mode === 'monthly' ? equity : 0));
     const inFunds = equity - stocks, weight = (c: Category) => WEIGHTS[c.name] ?? 1, all = kinds.equity.reduce((a, c) => a + weight(c), 0);
@@ -122,16 +126,31 @@ export function splitMoney(m: Money, r: SplitRules): Divided {
     for (const x of own) add('equity', x.c.name, x.value, x.c.why);
     add('stocks', STOCKS, stocks, 'Part of the shares held directly, if you want to learn to pick companies: '
       + 'a few that pass your profile\'s checks, in equal amounts.');
-    if (bonds) add('debt', bonds.name, invested - equity - gold, other ? `${bonds.why} Alternative: ${other.name}. ${other.why}` : bonds.why, target.gold > 0 && !gold && metals ? [metals.name] : []);
+    // Under the usual least, the kind of bond fund that has some taking so little: no corporate bond fund that passes does.
+    const inBonds = invested - equity - gold, [bonds, other] = m.mode === 'monthly' && target.equity > 0 && inBonds < MIN_SLICE.monthly ? [...kinds.debt].reverse() : kinds.debt;
+    if (bonds) add('debt', bonds.name, inBonds, other ? `${bonds.why} Alternative: ${other.name}. ${other.why}` : bonds.why, target.gold > 0 && !gold && metals ? [metals.name] : []);
     if (metals) add('gold', metals.name, gold, metals.why);
   }
   slices.sort((a, b) => ORDER.indexOf(a.asset) - ORDER.indexOf(b.asset) || b.amount - a.amount);
   return { slices, target, emergencyMonths: m.mode === 'monthly' && emergency > 0 ? Math.ceil(gap / emergency) : null };
 }
 
-/** The amount from which the shares part can be all the rule aims for, rounded up to ₹500. */
+/** The amount from which the shares part comes within five points of what the rule aims for, rounded up to ₹500: rounding to
+ *  ₹100 alone can take more off a smaller one, and where the aim is high, bonds keep the least a fund asks for. */
 export function sharesFrom(target: Mix, mode: Mode): number {
+  if (mode === 'monthly' && target.equity > 0 && target.equity < BOTH_SHARES) return STEP / 0.05;
   return target.equity > 0 ? Math.ceil(MIN_SLICE[mode] / Math.min(target.equity, 1 - target.equity) / 500 - 1e-9) * 500 : 0;
+}
+
+/** Why a plan holds five points or more less in shares than its years and risk aim for; null when it doesn't. `one`: a single
+ *  fund that holds both. `none`: the part would be too small to stand. `bonds`: they keep the least a fund asks for. `whole`:
+ *  parts are whole hundreds, and shares are rounded down. */
+export function aimGap(target: Mix, slices: Slice[], mode: Mode): 'one' | 'none' | 'bonds' | 'whole' | null {
+  const invested = slices.filter(s => s.asset !== 'emergency'), held = effectiveMix(invested).equity;
+  if (target.equity - held < 0.05 - 1e-9) return null;
+  if (invested.some(s => s.asset === 'both')) return 'one';
+  if (held === 0) return 'none';
+  return down(target.equity * sum(invested)) > sum(invested) - MIN_SLICE[mode] && (mode === 'once' || target.equity >= BOTH_SHARES) ? 'bonds' : 'whole';
 }
 
 /** How a goal's money was shown split before that rule (goals saved then have no `split`): straight by the mix, with

@@ -3,7 +3,7 @@
 // lib/invest.ts, the same as on Money to invest. A goal saved before that rule keeps its own split until someone changes it.
 import { useState } from 'react';
 import { categories, SPLIT_RULES, type Goal, type Risk } from '@/lib/goals';
-import { apportion, effectiveMix, MIN_SLICE, splitBefore, splitMoney, worthChanging, type Asset, type Mode } from '@/lib/invest';
+import { apportion, MIN_SLICE, splitBefore, splitMoney, worthChanging, type Asset, type Mode } from '@/lib/invest';
 import { useProfile } from '@/lib/profileStore';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -26,13 +26,13 @@ export function GoalSplit({ goal: g, amount, mode, years, risk, onUse }: {
   const old = (['equity', 'debt', 'gold'] as const).filter(a => was[a] > 0), pcts = apportion(old.map(a => now.target[a]), 100);
   const parts: Part[] = newer ? partsOf(now.slices) : old.map((asset, i) => ({ asset, amount: was[asset], pct: pcts[i], sub: cats[asset].map(c => kindName(c.name)).join(', ') }));
   const offer = !newer && worthChanging(amount, mode, now.target, now.slices);
-  const small = old.filter(a => was[a] < MIN_SLICE[mode]);
+  const small = old.filter(a => was[a] < MIN_SLICE[mode] && !now.slices.some(s => s.asset === a)); // the newer split may keep a small part
   const money = parts.find(p => p.asset === sheet)?.amount ?? 0;
 
   return (
     <>
       <SplitList parts={parts} onOpen={setSheet} />
-      {newer ? <AimNote years={years} target={now.target} held={effectiveMix(now.slices)} mode={mode} /> : null}
+      {newer ? <AimNote years={years} target={now.target} slices={now.slices} mode={mode} /> : null}
       {offer ? (
         <div className="pl-heed pl-newer"><Icon name="info" size={18} />
           <div>

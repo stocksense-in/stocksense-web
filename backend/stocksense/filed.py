@@ -35,6 +35,7 @@ from . import balance
 from . import earnings
 from . import exceptional
 from . import filing_metrics
+from . import one_offs
 from .config import DATA_DIR
 from .filing_metrics import MAX_AGE_DAYS
 from .files import write_atomic
@@ -256,7 +257,7 @@ def note(metric: str, stock, alone: bool = False) -> str | None:
     part = {"margin": "its profit over the four quarters to {} as a share of its sales",
             "roe": "its profit over the four quarters to {} on the owners’ money in it"}.get(metric, "").format(when)
     if source == FILINGS:
-        inside = exceptional.profit_note(stock.one_off)
+        inside = None if one_offs.note(stock, metric) else exceptional.profit_note(stock.one_off)
         return f"Worked out from the company’s own filings: {part}." + earnings.how(stock, "profit") + (f" {inside}" if inside else "")
     if source == CONTINUING:
         return f"Worked out from the company’s own filings: {part}, leaving out a gain that didn’t come from its continuing business."
