@@ -31,14 +31,14 @@ export function newestAlerts(alerts: Alert[]): Map<string, { alert: Alert; more:
   return out;
 }
 
-export interface BigDeal { symbol: string; investor: string; bought: boolean; crore: number; block: boolean; text: string }
+export interface BigDeal { symbol: string; investor: string; bought: boolean; crore: number; block: boolean; text: string; /** We have a page about it. */ known: boolean }
 
 /** The largest deals of the latest day that had any. */
 export function largestDeals(alerts: Alert[], count: number): { date: string; deals: BigDeal[] } | null {
   if (!alerts.length) return null;
   const date = alerts.reduce((d, a) => (a.date > d ? a.date : d), alerts[0].date);
   const deals = alerts.filter(a => a.date === date)
-    .map(a => ({ symbol: a.symbol, investor: a.text.split(/ (?:bought|sold) /)[0], bought: (a.value ?? 0) >= 0, crore: Math.abs(a.value ?? 0), block: / in a block deal/.test(a.text), text: a.text }))
+    .map(a => ({ symbol: a.symbol, investor: a.text.split(/ (?:bought|sold) /)[0], bought: (a.value ?? 0) >= 0, crore: Math.abs(a.value ?? 0), block: / in a block deal/.test(a.text), text: a.text, known: a.known !== false }))
     .sort((a, b) => b.crore - a.crore).slice(0, count);
   return { date, deals };
 }

@@ -552,6 +552,7 @@ export interface Alert {
   date: string; symbol: string;
   kind: 'price_move' | 'unusual_volume' | 'results_filed' | 'large_order' | 'promoter_stake' | 'pledge_change' | 'big_deal' | string;
   value: number | null; text: string;
+  known?: boolean; // false when we have no page about it: listed in the last days, or an ETF
 }
 
 export interface Alerts { generated_at: string | null; days: string[]; alerts: Alert[] }
@@ -569,6 +570,7 @@ export interface CalendarEvent {
   kind: 'results' | 'dividend' | 'split' | 'bonus' | 'rights' | 'ipo_open' | 'ipo_close' | 'ipo_listing' | 'rbi_policy' | 'holiday' | string;
   symbol: string | null; company: string | null; detail: string; amount: number | null;
   last_day: string | null; confirmed: boolean; source_url: string | null;
+  known?: boolean; // false when we have no page about the company, as in the days after it lists
 }
 
 /** `total` counts every match, before `limit`. */

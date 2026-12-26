@@ -64,10 +64,10 @@ export function Header({ page, onSearch }: { page?: Page; onSearch: () => void }
         </nav>
         <button type="button" className="nx-searchbtn" onClick={onSearch} aria-keyshortcuts="/ Control+K"><Icon name="search" size={18} /><span>Search companies and funds</span><kbd aria-hidden="true">/</kbd></button>
         <MarketStatusLine />
-        <span className="nx-only-phone"><IconButton icon="search" label="Search" onClick={onSearch} /><IconButton icon="settings" label="Display settings" onClick={() => setSettings(true)} /></span>
-        <span className="nx-only-desk"><Menu align="end" name="Display settings" label={<Icon name="settings" />}>{() => <div className="nx-pop-pad"><DisplaySettings /></div>}</Menu></span>
+        <span className="nx-only-phone"><IconButton icon="search" label="Search" onClick={onSearch} /><IconButton icon="settings" label="Settings" onClick={() => setSettings(true)} /></span>
+        <span className="nx-only-desk"><Menu align="end" name="Settings" label={<Icon name="settings" />}>{() => <div className="nx-pop-pad"><DisplaySettings /></div>}</Menu></span>
       </div>
-      <Dialog open={settings} onClose={() => setSettings(false)} title="Display settings" kind="sheet"><DisplaySettings /></Dialog>
+      <Dialog open={settings} onClose={() => setSettings(false)} title="Settings" kind="sheet"><DisplaySettings /></Dialog>
     </header>
   );
 }

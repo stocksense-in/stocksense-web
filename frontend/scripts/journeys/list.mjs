@@ -1,0 +1,545 @@
+// What people come to do, one after another as they would do it. `up` is with everything working, `down` with the API unreachable:
+// then a page must do what it can without it, or say what is wrong. The words are the ones on the screen. When a page is
+// reworded, change them here; when it is only reordered, nothing here needs to change.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { LESSONS } from '../../lib/course.ts';
+import { RECALL } from '../../lib/recallQuestions.ts';
+import { metricHref } from '../../lib/addresses.ts';
+import { DESTINATIONS, PATHS, SITE_PAGES } from '../../lib/nav.ts';
+
+const sample = name => path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'lib', 'samples', name);
+/** Folds that some pages put things under, on a phone. */
+const LIST = /before real money/, FIGURES = /^The figures behind this/, MARKET = /^More: biggest moves/;
+const button = { role: 'button' }, link = { role: 'link' }, radio = { role: 'radio' };
+/** Waits until what is saved is as it should be. */
+const saves = (me, key, what, ok) => me.holds(`waiting for ${what} to be saved`, `(() => { const v = JSON.parse(localStorage.getItem('stocksense.${key}') ?? 'null'); return !!v && (${ok})(v); })()`);
+
+// ── Learning ──────────────────────────────────────────────────────────────
+
+const answer = async (me, quiz) => {
+  for (const q of quiz) await me.press(q.options.find(o => o.correct).text, radio);
+  await me.press('Check my answers');
+  await me.sees('3 of 3. Lesson done.');
+};
+const keptForOffline = me => me.holds('waiting for the lessons to be kept for use offline', async () => (await caches.keys()).length > 0 && !!navigator.serviceWorker.controller);
+
+/** One lesson read at home, the next on a train without any connection. What is finished there still counts afterwards. */
+async function noConnection(me) {
+  const [one, two] = LESSONS;
+  await me.go(`/course/${one.id}`);
+  await keptForOffline(me);
+  await me.noConnection(true);
+  me.expects(/ERR_FAILED .*[?&]_rsc=/); // links that the page would have asked for early
+  await me.go(`/course/${two.id}`);
+  await me.heading(two.title);
+  me.expects(/ERR_FAILED .*\/_next\/static\/chunks\//); // a part of the page nobody has used before, and so isn't kept
+  await me.press('Search', button);
+  // The box is kept too once a lesson has been open for a few seconds. Either it opens, or it says why not; the lesson stays.
+  const search = await me.holds('waiting for search to open or to say why it can’t', () => {
+    const d = document.querySelector('dialog[open]');
+    return d?.querySelector('input') ? 'open' : /Search didn.t load/.test(d?.innerText) ? 'not kept' : '';
+  });
+  await me.press(search === 'open' ? 'Close search' : 'Close', button);
+  await answer(me, two.quiz);
+  await saves(me, 'course', 'the finished lesson', `v => v.done.includes(${JSON.stringify(two.id)})`);
+  await me.go('/dashboard');
+  await me.heading('This page needs a connection');
+  await me.press('The lessons of both courses', link);
+  await me.sees('1 of 9');
+  await me.noConnection(false);
+  await me.go('/dashboard');
+  await me.heading('What to do next');
+}
+
+/** A finished lesson comes back as a question some days later, and not again the same day. */
+async function lookBack(me) {
+  const [one] = LESSONS;
+  await me.go(`/course/${one.id}`);
+  await answer(me, one.quiz);
+  await me.go('/dashboard');
+  await me.heading('What to do next');
+  if (await me.has('A quick look back', { role: 'heading' })) throw new Error('the lesson came back on the day it was finished');
+  await me.later(3);
+  await me.go('/dashboard');
+  await me.heading('A quick look back');
+  await me.press('Look back', link);
+  await me.arrives('/course/recall');
+  await me.sees('Question 1 of 1');
+  const asked = await me.tab.run(() => document.querySelector('legend').textContent);
+  const q = RECALL[one.id].find(x => x.q === asked);
+  if (!q) throw new Error(`“${asked}” isn’t a question about the lesson that was finished`);
+  await me.press(q.options.find(o => o.correct).text, radio);
+  await me.press('Check my answer');
+  await me.sees('Right.');
+  await saves(me, 'recall', 'the answer', `v => v.lessons[${JSON.stringify(one.id)}].step === 1`);
+  await me.press('Finish');
+  await me.heading(/^That's all for now/);
+  await me.reload();
+  await me.heading('Nothing to look back at today');
+}
+
+/** From the list of numbers to one number's own page, and on to a company. */
+async function metric(me) {
+  await me.go('/learn');
+  await me.press('How well does it use its money?', button);
+  await me.press(/with a worked sum/, link);
+  await me.arrives(ROE);
+  await metricPage(me);
+  await me.sees(/half are between/);
+  await me.press('Open Infosys as an example', link);
+  await me.arrives(/^\/stocks\/INFY/);
+  await me.heading('Infosys Limited');
+}
+const ROE = metricHref('roe');
+const metricPage = async me => { await me.heading('The sum, in small numbers'); await me.heading('When it misleads'); };
+const metricDown = async me => {
+  await me.go(ROE);
+  await metricPage(me);
+  await me.press('Debt to equity', link);
+  await me.arrives(metricHref('de'));
+  await metricPage(me);
+};
+
+/** From the first page to the end of the first lesson, and on to the second. */
+async function firstLesson(me) {
+  const [one, two] = LESSONS;
+  await me.go('/');
+  await me.press(/^Start (learning|lesson 1)/);
+  if (await me.holds('waiting for the course or its first lesson', () => (/^\/course/.test(location.pathname) ? location.pathname : '')) === '/course') await me.press(/^Start lesson 1/);
+  await me.arrives(`/course/${one.id}`);
+  await me.heading(one.title);
+  // One wrong answer everywhere first: it has to say so, and let them try again.
+  for (const q of one.quiz) await me.press(q.options.find(o => !o.correct).text, radio);
+  await me.press('Check my answers');
+  await me.sees('0 of 3.');
+  await me.press('Try again');
+  for (const q of one.quiz) await me.press(q.options.find(o => o.correct).text, radio);
+  await me.press('Check my answers');
+  await me.sees('3 of 3. Lesson done.');
+  await me.press(`Next: ${two.title}`);
+  await me.arrives(`/course/${two.id}`);
+  await me.heading(two.title);
+  await me.reload();
+  await me.heading(two.title);
+  await me.go('/course');
+  await me.sees('1 of 9');
+}
+
+/** Someone reading a real company's old figures before its name. */
+async function spot(me) {
+  await me.go('/spot-the-trouble');
+  await me.press('Read the first company');
+  await me.press('Net profit', button);
+  await me.press('Interest on its debt', button);
+  await me.press('Check my 2 marks');
+  await me.heading('What the lines say');
+  await me.reload(); // half way: it opens where they were
+  await me.heading('What the lines say');
+  await me.press('See who it was');
+  await me.heading('What happened');
+  await me.press('Read another company');
+  await me.heading('Company 2 of 13');
+}
+
+async function crash(me) {
+  await me.go('/crash');
+  await me.type('How much', '50000');
+  await me.press('Start with ₹50,000');
+  await me.sees('Decision 1 of');
+  await me.press('Hold', button);
+  await me.sees('Decision 2 of');
+  await me.press('Sell', button);
+  await me.press('Half', button);
+  await me.sees('You sold some');
+  await me.reload();
+  await me.sees('Decision 3 of');
+  await me.press('Change nothing more and see the end');
+  await me.heading(/^You ended with ₹/);
+  await me.reload();
+  await me.heading(/^You ended with ₹/);
+  await me.press('Try another fall');
+  await me.press(/^Start with ₹/);
+  await me.sees('Decision 1 of');
+}
+
+// ── A first purchase, rehearsed ───────────────────────────────────────────
+
+async function firstOrder(me) {
+  await me.go('/first-order');
+  await me.press('Open the order screen');
+  await me.heading('Infosys Limited');
+  await me.press('One share more');
+  await me.press('Limit', radio);
+  await me.press('Market', radio);
+  await me.press(/^Buy \d+ shares?, as a rehearsal/);
+  await me.heading('Your order is in');
+  await me.reload();
+  await me.press('Let the day play out');
+  await me.heading('The day is over');
+  await me.press('Go to the next working day');
+  await me.heading('Your contract note');
+  await me.press('My first order is small', { role: 'checkbox', under: LIST });
+  await me.type("Why I'm buying", 'To learn how it works');
+  await saves(me, 'firstOrder', 'the reason', 'v => v.why === "To learn how it works" && v.checks.length === 1');
+  await me.reload();
+  await me.heading('Your contract note');
+  await me.sees('1 of 9 done');
+  await me.press('Place it in Practice', link);
+  await me.arrives(/^\/paper-trading/);
+  await me.heading('Buy Infosys Limited');
+}
+
+async function firstSip(me) {
+  await me.go('/first-sip');
+  await me.type('Into this fund each month', '2000');
+  await me.press('Start the rehearsal');
+  await sipSteps(me);
+}
+
+/** From the first question to the list for real money, with a reload half way. */
+async function sipSteps(me) {
+  await me.press('It says Validated', radio);
+  await me.press('Next: where to buy');
+  await me.press('An investing app', radio);
+  await me.press('Next: find the fund');
+  await me.press(/Direct Plan - Growth$/, radio);
+  await me.press('Next: set up the payment');
+  await me.press('SIP', radio);
+  await me.pick("I'm paid on", 'The 1st');
+  await me.pick('Take the SIP on', 'The 5th');
+  await me.press('Twice the instalment', radio);
+  await me.reload();
+  await me.press('Next: the first purchase');
+  await me.press(/11 am/, radio);
+  await me.sees('The account statement');
+  await me.press('Next: the years after');
+  await me.press('Have the money there next month', radio);
+  await me.press('Carry on', radio);
+  await me.press(/^After \d+ years, as planned/, radio);
+  await me.press('See what you chose');
+  await me.press('My KYC says Validated', { role: 'checkbox', under: LIST });
+  await me.sees('1 of 8 done');
+  await me.reload();
+  await me.sees('1 of 8 done');
+}
+
+// ── A plan and what comes of it ───────────────────────────────────────────
+
+/** ₹5,000 to a plan, saved as a goal that is followed and still there tomorrow. */
+async function plan(me, { apiDown = false } = {}) {
+  await me.go('/');
+  await me.press(/^I have (some )?money to invest/);
+  await me.arrives('/invest');
+  await me.type('Amount', '5000');
+  await me.press('Next', button);
+  await me.type('Years from now', '8');
+  await me.press('Next', button);
+  await me.press('Wait it out');
+  await me.heading(/six months of expenses/);
+  await me.press('Yes');
+  await me.heading(/credit card or personal loan/);
+  await me.press('No');
+  await me.heading('Your plan for ₹5,000');
+  if (apiDown) await me.sees(/couldn't load|didn't load/);
+  else await me.press(/^Navi Nifty 50 Index Fund|Index fund \(NIFTY 50\) ₹/);
+  if (!apiDown) { await me.sees(/pass/); await me.press('Close', button); }
+  await me.press('Save this plan');
+  await me.press('Save', { ...button, inside: 'Save this plan' });
+  await saves(me, 'goals', 'the plan', 'v => v.goals.length === 1 && v.goals[0].saved === 5000');
+  const split = async () => (await me.things()).filter(t => t.role === 'button' && /^(Shares|Bonds|Gold) .*%/.test(t.name)).map(t => t.name).join('; ');
+  const here = await split();
+  if (!here) throw new Error('the plan doesn’t say how the money is split');
+  await me.press('Practise this plan');
+  if (apiDown) await me.sees("The funds and prices didn't load");
+  else {
+    await me.press(/^Place (all|both|the) /);
+    await saves(me, 'paper', 'the practice orders', 'v => v.fundTrades?.length === 2 && v.cash === 95000');
+  }
+  await me.press('Close', button);
+  await me.press('see it as a goal');
+  await me.arrives(/^\/goals/);
+  await me.heading(/^How to split what you've saved/);
+  const there = await split();
+  if (there !== here) throw new Error(`the same money is split in two ways. Money to invest: ${here}. A goal: ${there}`);
+  await me.press('Follow this goal');
+  await me.press('Start following');
+  await me.sees('No update yet');
+  await me.press('Add an update');
+  await me.press('Close', button);
+  await me.reload();
+  await me.sees(/Following since \d+ \w+ 20\d\d/);
+  await me.go('/goals');
+  await me.press(/^Grow wealth/, button);
+  await me.press('Stop following');
+}
+
+// ── Practice ──────────────────────────────────────────────────────────────
+
+async function practice(me) {
+  await me.go('/paper-trading');
+  await me.press('Infosys', button);
+  await me.type('How many shares?', '5');
+  await me.press('Review order');
+  await me.press('Place practice order');
+  await me.sees('You own 5 shares of Infosys Limited');
+  await me.press('See my portfolio');
+  await me.heading('Holdings (1)');
+  await me.reload();
+  await me.heading('Holdings (1)');
+  await me.press('Sell', button);
+  await me.press('Review order');
+  await me.press('Place practice order');
+  await me.sees(/sold 5 shares|You sold/i);
+  await saves(me, 'paper', 'the sale', 'v => v.positions.length === 0 && v.trades.length === 2');
+}
+
+// ── What I own ────────────────────────────────────────────────────────────
+
+async function holdings(me) {
+  await me.go('/checkup');
+  await me.press('Bring in a whole list');
+  await me.give(sample('zerodha-kite.csv'));
+  await me.press('Bring in 5 holdings');
+  await me.sees('5 holdings are in your list');
+  await me.press('Keep them');
+  await me.reload();
+  await me.heading('Holdings (5)');
+  await me.press('ITC Limited', button);
+  await me.press('Remove from this list');
+  await me.press('Remove', button);
+  await me.heading('Holdings (4)');
+  await me.press('Remove everything');
+  await me.press('Remove all');
+  await me.heading('See how your investments hold together');
+  await me.reload();
+  await me.heading('See how your investments hold together');
+}
+
+// ── Looking things up ─────────────────────────────────────────────────────
+
+const TIP = 'INFY will double in 2 months! Guaranteed returns. Buy now, target 2000. Join our Telegram group';
+async function tip(me) {
+  await me.go('/tip-check');
+  await me.type('The message', TIP);
+  await me.sees('Warning signs found');
+  await me.press('Infosys Limited', button);
+  await me.press("Open the company's page", { ...link, under: FIGURES });
+  await me.arrives(/^\/stocks\/INFY/);
+  await me.heading('Infosys Limited');
+}
+
+/** A list, one of its companies, and Back to the same list. */
+async function screener(me) {
+  await me.go('/screener');
+  await me.press('Good returns, little debt');
+  await me.arrives(/min_roe=18/);
+  const list = await me.tab.run(() => location.search);
+  await me.press(/Limited$/, link);
+  await me.arrives(/^\/stocks\/[A-Z]/);
+  await me.press('Before you buy', { role: 'tab' });
+  await me.press('Holders', { role: 'tab' });
+  await me.arrives(/tab=holders/);
+  await me.go('/screener' + list);
+  await me.press(/Limited$/, link);
+  await me.arrives(/^\/stocks\/[A-Z]/);
+  await me.back();
+  await me.arrives('/screener' + list);
+  await me.press(/Limited$/, link);
+  await me.arrives(/^\/stocks\/[A-Z]/);
+}
+
+async function fund(me) {
+  await me.go('/funds');
+  await me.type('Search a fund or company', 'parag parikh flexi');
+  await me.press('Parag Parikh Flexi Cap Fund');
+  await me.arrives(/^\/funds\/122639-parag-parikh-flexi-cap/);
+  await me.heading('Parag Parikh Flexi Cap Fund');
+  await me.press('5 years', radio);
+  await me.press('Compare with similar funds', link);
+  await me.arrives(/^\/funds\?/);
+  await me.press(/^Compare /, button); // the one they came from is already in
+  await me.press('Side by side', link);
+  await me.arrives(/^\/funds\?compare=/);
+  await me.heading('Funds side by side');
+  await me.type('Add another fund', 'nifty 50 index');
+  await me.press(/Nifty 50 Index Fund/i, { role: 'option' });
+  await me.arrives(/compare=\d+(,|%2C)\d+(,|%2C)\d+/);
+  await me.press(/^Remove /, button);
+  await me.arrives(/compare=\d+(,|%2C)\d+$/);
+  await me.back();
+  await me.arrives(/compare=\d+(,|%2C)\d+(,|%2C)\d+/);
+}
+
+/** Addresses in messages and bookmarks from before December 2026. */
+async function oldAddresses(me) {
+  for (const [old, now, title] of [
+    ['/analysis?s=INFY&tab=holders', '/stocks/INFY?tab=holders', 'Infosys Limited'],
+    ['/funds?code=122639', /^\/funds\/122639/, 'Parag Parikh Flexi Cap Fund'],
+    ['/course?lesson=buying', '/course/buying', 'How buying a share works'],
+    ['/themes?t=railways', '/themes/railways', /rail/i],
+    ['/stocks', '/screener', 'Stocks'],
+  ]) { await me.go(old); await me.arrives(now); await me.heading(title); }
+}
+
+const inSearch = me => me.holds('waiting for the search field to have the focus', () => document.activeElement?.getAttribute('role') === 'combobox');
+/** Search with the keyboard alone. */
+async function search(me) {
+  await me.go('/dashboard');
+  await me.press('Search', button); // on a phone it is a button; from here on, only keys
+  await inSearch(me);
+  await me.write('tata consultancy');
+  await me.sees('Tata Consultancy Services Limited');
+  await me.key('ArrowDown');
+  await me.key('Enter');
+  await me.arrives(/^\/stocks\/TCS/);
+  await me.heading('Tata Consultancy Services Limited');
+}
+
+/** Leaves something in every corner that saves, and then wants all of it gone. */
+async function forget(me) {
+  await me.go('/course/why-invest');
+  await saves(me, 'course', 'the lesson opened last', 'v => v.last === "why-invest"');
+  await keptForOffline(me);
+  await me.go('/stocks/INFY');
+  await me.press('Watch', button);
+  await saves(me, 'watchlist', 'the watched company', 'v => v.includes("INFY")');
+  await me.go('/crash');
+  await me.press(/^Start with ₹/);
+  await me.sees('Decision 1 of');
+  await me.go('/goals');
+  await me.press('Car', button);
+  await saves(me, 'goals', 'the goal', 'v => v.goals.length === 1');
+  await me.go('/spot-the-trouble');
+  await me.press('Read the first company');
+  await me.go('/first-order');
+  await me.press('My broker is registered with SEBI', { role: 'checkbox', under: LIST });
+  await saves(me, 'firstOrder', 'the tick', 'v => v.checks.length === 1');
+  await me.press('Settings', button);
+  await me.press('Dark', radio);
+  await me.press('Delete everything saved here');
+  await me.press('Keep', button);
+  const kept = Object.keys(await me.kept()).filter(k => k.startsWith('stocksense.'));
+  if (kept.length < 7) throw new Error(`leaving things behind: only ${kept.join(', ')} were saved`);
+  await me.press('Delete everything saved here');
+  await me.press('Delete everything', button);
+  await me.arrives('/');
+  await me.gone('Welcome back');
+  await me.holds('making sure nothing is left', async () => localStorage.length === 0 && !(await caches.keys()).length && !(await navigator.serviceWorker.getRegistrations()).length);
+  await me.go('/goals');
+  await me.heading('What are you saving for?');
+}
+
+// ── All of it ─────────────────────────────────────────────────────────────
+
+/** Every page there is a way to, from its tab. */
+async function lookRound(me) {
+  await me.go('/dashboard');
+  await me.press(MARKET);
+  for (const d of DESTINATIONS) {
+    await me.press(d.label, link);
+    await me.arrives(at => at.split('?')[0] === PATHS[d.opens]);
+    for (const t of d.tabs) for (const p of t.pages) {
+      if (d.tabs.length > 1) await me.press(t.label, { ...link, inside: d.label });
+      if (t.pages.length > 1) await me.press(p.label, link);
+      await me.arrives(at => at.split('?')[0] === PATHS[p.page]);
+      await me.holds('waiting for the page to finish loading', () => !!document.querySelector('main h1') && !document.querySelector('main [aria-busy="true"]'));
+    }
+  }
+  for (const p of SITE_PAGES) { await me.press(p.label, link); await me.arrives(PATHS[p.page]); }
+}
+
+/** The connection goes and comes back: "Try again" has to bring what was missing. */
+async function tryAgain(me) {
+  for (const [path, wrong, right] of [
+    ['/screener', "We couldn't load the companies", /Limited$/], ['/crash', "We couldn't load the market history", /^Start with ₹/],
+    ['/themes', "We couldn't load the themes", /railways/i], ['/first-order', "We couldn't load a price", 'Choose another company'],
+    ['/funds?q=parag', "We couldn't load the funds", /^Parag Parikh/], ['/tip-check?s=INFY', "The share's figures didn't load", FIGURES],
+  ]) {
+    await me.cutOff(true);
+    await me.go(path);
+    await me.sees(wrong);
+    await me.cutOff(false);
+    await me.press('Try again', button);
+    await me.shown(right);
+  }
+}
+
+// ── With the API unreachable ──────────────────────────────────────────────
+
+/** Pages that can do nothing without it say so, and never leave someone waiting. */
+async function saysSo(me) {
+  for (const [path, words, under] of [
+    ['/dashboard', "Market data didn't load", MARKET], ['/crash', "We couldn't load the market history"], ['/first-order', "We couldn't load a price"],
+    ['/screener', "We couldn't load the companies"], ['/funds?q=parag', "We couldn't load the funds"], ['/themes', "We couldn't load the themes"],
+    ['/ipo', "We couldn't load today's IPOs"], ['/rhp-analyser', "We couldn't load the ones already checked"], ['/geopolitics-engine', "Today's headlines aren't loading"],
+    ['/learn', "We couldn't load today's ranges"], ['/compare?s=INFY,TCS', "Company data didn't load"], ['/tip-check?s=INFY', "The share's figures didn't load"],
+  ]) {
+    await me.go(path);
+    if (under) await me.press(under);
+    await me.sees(words);
+    if (!await me.has('Try again', button)) throw new Error(`${path} says what is wrong and offers no way to try again`);
+    await me.holds(`waiting for ${path} to stop loading`, () => !document.querySelector('main [aria-busy="true"]'));
+  }
+  // A page the server never drew before can't be drawn now. It has to say so, and not that the fund doesn't exist.
+  // No journey or list leads to this one, so the server never has.
+  me.expects(/500|Minified React error #441/);
+  await me.go('/funds/100033');
+  await me.sees(/couldn't load this fund/);
+}
+
+const orderDown = async me => {
+  await me.go('/paper-trading');
+  await me.sees("Prices aren't loading");
+  await me.press('Infosys', button);
+  await me.sees("The price didn't load");
+  await me.press('Close', button);
+};
+const sipDown = async me => {
+  await me.go('/first-sip');
+  await me.press('carry on with a made-up fund');
+  await me.press('Start the rehearsal');
+  await sipSteps(me);
+};
+const holdingsDown = async me => {
+  await me.go('/checkup');
+  await me.press('Bring in a whole list');
+  await me.sees("We couldn't load the list of companies and funds");
+  await me.press('Try again', button);
+  await me.sees("We couldn't load the list of companies and funds");
+};
+const searchDown = async me => {
+  await me.go('/dashboard');
+  await me.press('Search', button);
+  await inSearch(me);
+  await me.write('tata consultancy');
+  await me.sees("Company search isn't answering right now");
+};
+const tipDown = async me => {
+  await me.go('/tip-check');
+  await me.type('The message', TIP);
+  await me.sees('Nobody can promise a return on shares');
+};
+
+export const JOURNEYS = [
+  { id: 'lesson', up: firstLesson, down: firstLesson },
+  { id: 'no-connection', up: noConnection },
+  { id: 'look-back', up: lookBack },
+  { id: 'metric', up: metric, down: metricDown },
+  { id: 'plan', up: plan, down: me => plan(me, { apiDown: true }) },
+  { id: 'first-order', up: firstOrder },
+  { id: 'first-sip', up: firstSip, down: sipDown },
+  { id: 'crash', up: crash },
+  { id: 'spot', up: spot, down: spot },
+  { id: 'tip', up: tip, down: tipDown },
+  { id: 'practice', up: practice, down: orderDown },
+  { id: 'holdings', up: holdings, down: holdingsDown },
+  { id: 'screener', up: screener },
+  { id: 'fund', up: fund },
+  { id: 'old-addresses', up: oldAddresses },
+  { id: 'search', up: search, down: searchDown },
+  { id: 'forget', up: forget },
+  { id: 'look-round', up: lookRound, down: lookRound },
+  { id: 'try-again', up: tryAgain },
+  { id: 'says-so', down: saysSo },
+];
