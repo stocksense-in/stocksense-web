@@ -172,6 +172,7 @@ def _unit_crore(text: str) -> float:
     return _crore("1", m.group(1)) if m else 0.1
 
 
+MOST_LETTERS = 50_000  # on a real page: a full one has about 5,000
 TABLE_PAGES = 150  # how far into the document its summary tables are looked for
 _AGAINST = re.compile(r"Against(?:our|the)(?:Company|Director|Promoter|Subsidiar)", re.I)
 
@@ -179,7 +180,7 @@ _AGAINST = re.compile(r"Against(?:our|the)(?:Company|Director|Promoter|Subsidiar
 def may_matter(number: int, letters: str) -> bool:
     """Whether a rule could find anything on this page (0-based), told from its letters without their spaces.
     When in doubt, yes: the page is then laid out and the rules read it as ever."""
-    if any(s.loose.search(letters) for s in Sought.every):
+    if len(letters) > MOST_LETTERS or any(s.loose.search(letters) for s in Sought.every):
         return True
     if number >= TABLE_PAGES:
         return False
@@ -304,7 +305,7 @@ def _criminal_proceedings(pages: list[str]) -> RuleResult:
 
 
 _PENDING = Sought(r"(?:outstanding|pending)\s+(?:legal\s+)?(?:litigations?|proceedings|tax\s+proceedings)")
-_CASE_AMOUNTS = Sought(rf"(?:litigation|proceedings|claims?)[^.]{{0,120}}?aggregat\w*[^.]{{0,40}}?{MONEY}")
+_CASE_AMOUNTS = Sought(rf"(?:litigation|proceedings|claims?)[^.]{{0,120}}?aggregat\w{{0,20}}[^.]{{0,40}}?{MONEY}")
 
 
 def _litigation(pages: list[str]) -> RuleResult:

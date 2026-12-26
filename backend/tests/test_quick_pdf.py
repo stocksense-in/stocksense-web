@@ -144,6 +144,18 @@ def test_no_page_a_rule_matches_is_passed_over():
     assert matched == set(range(len(rhp.Sought.every)))
 
 
+@pytest.mark.parametrize("words", ["claim aggregat ", "proceedings ", "Rs. 1,1", "promoter shares ", "related party transactions ", "top 1 customers ", "was 1%",
+                                   "criminal cases ", "auditors included ", "fresh issue of ", "general corporate purposes Rs. "])
+def test_words_that_nearly_match_cost_no_more_than_their_length(words):
+    text = words * (60_000 // len(words))
+    letters = "".join(text.split())
+    for sought in rhp.Sought.every:
+        for regex, on in ((sought.regex, text), (sought.loose, letters)):
+            began = time.process_time()
+            regex.search(on)
+            assert time.process_time() - began < 5, sought.regex.pattern
+
+
 def test_the_pages_of_the_summary_tables_are_laid_out():
     table = "Name Criminal proceedings Tax Aggregate amount involved Against our Company 1 2 3 Nil 4 5.6 "
     worth = "Summary of restated financial information Net Worth 3,449.79"
@@ -165,3 +177,7 @@ def test_every_page_is_counted_and_a_scan_is_still_told_apart():
     assert seen[:4] == [(0, 3), (1, 3), (2, 3), (0, 3)] and seen[-1] == (3, 3)  # two rounds
     with pytest.raises(rhp.ScanError, match="looks scanned"):
         rhp.scan_pdf(make_pdf([["short"]] * 3))
+
+
+def test_a_page_with_far_too_many_letters_goes_the_long_way():
+    assert rhp.may_matter(400, "a" * (rhp.MOST_LETTERS + 1)) and not rhp.may_matter(400, "a" * 100)
