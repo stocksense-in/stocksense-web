@@ -404,4 +404,4 @@ def summary(stock) -> dict | None:
         text = f"Its profit over four quarters {'may hold' if from_yahoo else 'holds'} {_gain(found)}. That {'would make' if from_yahoo else 'makes'} its {names} look better than its ordinary business."
     else:
         text = f"{_line(found)}. That may make its {names} look better than its ordinary business."
-    return {"text": text, "figures": {m: {"without": value_range(j), "word": j.word} for m, j in figures.items()}}
+    return {"text": text, "filed": bool(found.get("gain")), "figures": {m: {"without": value_range(j), "word": j.word} for m, j in figures.items()}}

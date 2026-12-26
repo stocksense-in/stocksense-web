@@ -21,6 +21,7 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:800
 /** A gain that isn't from the ordinary business, inside the year's profit behind these figures, which stay as filed. */
 export interface OneOffGain {
   text: string; // what it is, how much and when
+  filed?: boolean; // the company files it apart; false when it is in another line and may come again
   /** By figure (pe, roe, margin), those it changes. `without`: at the least and at the most, 0 for a P/E when the rest is a loss, null when it can't be told. */
   figures: Record<string, { without: number[] | null; word: string | null }>;
 }

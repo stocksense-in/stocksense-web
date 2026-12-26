@@ -12,10 +12,20 @@ export function withoutGain(s: Lifted, id: OfProfit): string | null {
   const f = s.one_off_gain?.figures[id];
   if (!f) return null;
   if (!f.without) return 'not known';
-  const [least, most] = f.without;
+  // Where nothing says that it is one-off, the figure itself is the other end, and saying it again adds nothing
+  const least = f.without[0], most = s.one_off_gain!.filed === false ? least : f.without[1];
   if (id === 'pe' && least <= 0) return most > 0 ? `${show(id, most)} or more, or none` : 'none, as the rest is a loss';
   const [a, b] = [Math.min(least, most), Math.max(least, most)].map(v => show(id, v));
   return a === b ? a : `${a} to ${b}`;
+}
+
+/** What to call it: a gain is only called one-off when the company files it apart. */
+export const gainName = (s: Lifted): string => (s.one_off_gain?.filed === false ? 'May be one-off' : 'One-off gain');
+
+/** "Without a one-off gain: 4.2% to 6.4%", for a line under the figure. Null when there is nothing to add. */
+export function withoutLine(s: Lifted, id: OfProfit): string | null {
+  const without = withoutGain(s, id);
+  return without === null || without === 'not known' ? null : `Without ${s.one_off_gain?.filed === false ? 'what may be one-off' : 'a one-off gain'}: ${without}`;
 }
 
 /** The figure to sort by: with a gain in it, the least that is left. Null, so last, when that isn't known or is a loss. */

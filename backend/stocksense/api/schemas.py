@@ -76,6 +76,8 @@ class WithoutOneOff(BaseModel):
 class OneOffGain(BaseModel):
     """A gain that isn't from the ordinary business, inside the four quarters behind `pe`, `roe` or `margin`. Those stay as filed."""
     text: str = Field(description="What it is, how much and in which quarter, in words")
+    filed: bool = Field(description="true: the company files it apart, as exceptional or as a business it left. false: it is in another line, "
+                                    "and nothing says whether it comes again")
     figures: dict[str, WithoutOneOff] = Field(description="By figure: pe, roe, margin. Only those it changes")
 
 

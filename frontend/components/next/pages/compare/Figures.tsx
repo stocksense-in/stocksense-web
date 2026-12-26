@@ -5,7 +5,7 @@ import type { Check, Status } from '@/lib/checklist';
 import { doubtful, judge, type FigureId } from '@/lib/compare';
 import { METRIC_CONTENT } from '@/lib/metricContent';
 import type { MetricKey } from '@/lib/types';
-import { withoutGain, type OfProfit } from '@/lib/oneOff';
+import { withoutLine, type OfProfit } from '@/lib/oneOff';
 import { noPe } from '@/lib/pe';
 import { onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
@@ -60,7 +60,7 @@ const latest = <T extends { fiscal_year: number }>(ys: T[]) => [...ys].sort((a, 
 const median = (c: Company, metric: string) => c.detail.score.breakdown.find(p => p.metric === metric)?.peers?.median ?? null;
 const typical = (c: Company, metric: string, show: (v: number) => string) => { const m = median(c, metric); return m === null ? undefined : `Middle of its sector: ${show(m)}`; };
 /** The same, after what the figure is without a one-off gain. */
-const sub = (c: Company, metric: OfProfit, show: (v: number) => string) => { const own = withoutGain(c.detail.stock, metric); return [own === null || own === 'not known' ? null : `Without a one-off gain: ${own}`, typical(c, metric, show)].filter(Boolean).join('. ') || undefined; };
+const sub = (c: Company, metric: OfProfit, show: (v: number) => string) => [withoutLine(c.detail.stock, metric), typical(c, metric, show)].filter(Boolean).join('. ') || undefined;
 const quarter = (c: Company) => [...(c.holders?.quarters ?? [])].sort((a, b) => b.quarter_end.localeCompare(a.quarter_end))[0];
 const promoters = (c: Company) => quarter(c)?.promoter_pct ?? c.detail.stock.promoter;
 

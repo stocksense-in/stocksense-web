@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import type { Dividends, FinancialQuarter, Financials, FinancialYear, StockOut } from '@/lib/api';
-import { withoutGain } from '@/lib/oneOff';
+import { withoutLine } from '@/lib/oneOff';
 import { fmtCrore, fmtFY, fmtNum, fmtPct, fmtQuarter, fmtRupees } from '@/lib/api';
 import { quarterEnd, quarterNo, withGaps } from '@/lib/chartNotes';
 import { BarChart } from '../../ui/BarChart';
@@ -32,7 +32,7 @@ export function FinancialsPanel({ fin, name, stock }: { fin: Financials; name: s
   const notes = fin.notes?.[view] ?? [];
   const m = fin.margin_history;
   const x = fin.metrics;
-  const usual = (id: 'roe' | 'margin', note: string) => { const without = withoutGain(stock, id); return without === null || without === 'not known' ? note : `${note}. Without a one-off gain: ${without}`; };
+  const usual = (id: 'roe' | 'margin', note: string) => { const without = withoutLine(stock, id); return without ? `${note}. ${without}` : note; };
   return (
     <div className="nx-stack sp">
       <Card>

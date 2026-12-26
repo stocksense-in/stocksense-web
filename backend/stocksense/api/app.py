@@ -124,19 +124,18 @@ def _no_promoter_group(holders: dict | None) -> bool:
 
 
 def _names_of(labels: list[str]) -> str:
-    return ", ".join(m[0].lower() + m[1:] if not m.isupper() and not m[:3].isupper() else m for m in labels)
+    return ", ".join(m if m.isupper() or m[:3].isupper() or m.startswith("P/E") else m[0].lower() + m[1:] for m in labels)
 
 
 def _coverage_note(score: int | None, missing: list[str], not_applicable: list[str] | None = None, left_open: list[str] | None = None) -> str | None:
     """Plain words for a score built on fewer than six metrics. `left_open`: figures out of it because of a one-off gain."""
     if left_open:
-        names = _names_of(left_open)
-        why = f"A one-off gain makes {'one figure' if len(left_open) == 1 else 'some figures'} look better than the ordinary business ({names})"
+        it = "it" if len(left_open) == 1 else "them"
+        why = f"Part of its profit may not come again, which makes {_names_of(left_open)} unclear"
         if score is None:
-            return (f"{why}. Without {'it' if len(left_open) == 1 else 'them'} too few are left for a score" +
-                    (f" (also missing: {_names_of(missing)})." if missing else "."))
+            return (f"{why}. Without {it} too few figures are left for a score" + (f" (also missing: {_names_of(missing)})." if missing else "."))
         rest = _coverage_note(score, missing, not_applicable)
-        return f"{why}, so the score leaves {'it' if len(left_open) == 1 else 'them'} out." + (f" {rest}" if rest else "")
+        return f"{why}, so the score leaves {it} out." + (f" {rest}" if rest else "")
     if not missing:
         return NOT_APPLICABLE_NOTE if not_applicable else None
     names = _names_of(missing)

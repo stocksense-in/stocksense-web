@@ -44,9 +44,9 @@ function Part({ part: p, source }: { part: ScorePart; source?: string | null }) 
       <div className="nx-row nx-row-between"><h3>{p.label}</h3>{missing && !loss ? null : <LevelBadge verdict={p.verdict} />}</div>
       <p className="sp-part-value nx-num">{missing ? <span>{loss ? 'No profit to compare' : 'Not available'}</span> : `${fmtNum(p.value, p.metric === 'de' ? 2 : 1)}${UNIT[p.metric] ?? ''}`}</p>
       <p className="nx-note">{p.measures[0].toUpperCase()}{p.measures.slice(1)}.</p>
+      {p.one_off ? <p className="sp-one-off">{p.note}</p> : null}
       {wide ? beside : null}
       {p.guardrail ? <p>{p.guardrail}</p> : null}
-      {p.one_off ? <p className="sp-one-off">{p.note}</p> : null}
       <Disclosure summary={<>{wide || missing ? 'What the word means and what to watch' : 'What the word means, and similar companies'}<span className="nx-sr"> for {p.label}</span></>}>
         {wide ? null : beside}
         {p.yardstick ? <p>{p.yardstick}</p> : null}
