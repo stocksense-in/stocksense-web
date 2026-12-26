@@ -33,11 +33,12 @@ export function removalWords(removal: Removal[], noPledges: boolean): string[] {
 }
 
 /** Figures so unusual that they say more about the accounts than the business: a reason to read on, not to be impressed. */
-export function lookCloser(s: Pick<Candidate, 'roe' | 'cagr' | 'margin'>, lender: boolean): string[] {
-  const out: string[] = [];
+export function lookCloser(s: Pick<Candidate, 'roe' | 'cagr' | 'margin' | 'one_off_gain'>, lender: boolean): string[] {
+  const out: string[] = [], gain = s.one_off_gain;
+  if (gain) out.push(gain.text.split('. ')[0].replace(/\.$/, ''));
   if (s.cagr !== null && s.cagr >= 100) out.push(`Revenue growth of ${s.cagr.toFixed(0)}% a year often means a tiny start or a merger`);
-  if (!lender && s.margin !== null && s.margin >= 60) out.push(`A ${s.margin.toFixed(0)}% net margin is rare: check for a one-off gain`);
-  if (s.roe !== null && s.roe >= 60) out.push(`Return on equity of ${s.roe.toFixed(0)}% can come from very little equity`);
+  if (!lender && !(gain && 'margin' in gain.figures) && s.margin !== null && s.margin >= 60) out.push(`A ${s.margin.toFixed(0)}% net margin is rare: check for a one-off gain`);
+  if (!(gain && 'roe' in gain.figures) && s.roe !== null && s.roe >= 60) out.push(`Return on equity of ${s.roe.toFixed(0)}% can come from very little equity`);
   return out;
 }
 

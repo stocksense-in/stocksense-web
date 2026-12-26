@@ -73,3 +73,9 @@ test('figures too good to take at face value are pointed out', () => {
   assert.match(odd[0], /845% a year/);
   assert.equal(lookCloser(stock({ margin: 92 }), true).length, 0); // a lender's margin isn't comparable
 });
+
+test('a one-off gain is named in one sentence, in place of the guess about its figures', () => {
+  const gain = { text: 'Its profit over four quarters holds ₹6.0 crore of gains the company files as exceptional, in the quarter to June 2026. That makes its net margin look better than its ordinary business.', figures: { margin: {} } };
+  assert.deepEqual(lookCloser(stock({ margin: 80, one_off_gain: gain }), false), ['Its profit over four quarters holds ₹6.0 crore of gains the company files as exceptional, in the quarter to June 2026']);
+  assert.equal(lookCloser(stock({ margin: 80, roe: 90, one_off_gain: gain }), false).length, 2); // the return on equity is odd for another reason
+});

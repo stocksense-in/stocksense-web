@@ -3,8 +3,6 @@ import { useMemo } from 'react';
 import { lessonHref } from '@/lib/addresses';
 import { LESSONS, nextLesson, numberOf } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
-import { useFirstOrder } from '@/lib/firstOrderStore';
-import { useFirstSip } from '@/lib/firstSipStore';
 import { fundsOnly } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
 import { useHoldings } from '@/lib/holdingsStore';
@@ -16,6 +14,7 @@ import { tradeCount } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { amountGiven } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
+import { useOrderTries, useSipRehearsed } from '@/lib/rehearsed';
 import { useWatchlist } from '@/lib/watchlist';
 
 export const stepHref = (s: Step) => s.href ?? PATHS[s.page];
@@ -45,17 +44,16 @@ export function usePath(): Path {
   const { portfolio } = usePaperPortfolio();
   const { state: holdings } = useHoldings();
   const { list } = useWatchlist();
-  const [order] = useFirstOrder();
-  const [sip] = useFirstSip();
+  const tries = useOrderTries(), sip = useSipRehearsed();
   const lesson = nextLesson(progress);
   const goal = goals?.goals.find(g => g.track) ?? goals?.goals.at(-1);
   const risk = profile?.risk ?? 'moderate'; // as the goals page has it
   const only = useMemo(() => fundsOnly(goals?.goals ?? [], risk), [goals, risk]);
   const usual = steps({
     fundsOnly: goal && only ? { href: pageHref('goals', `?goal=${goal.id}`), followed: !!goal.track } : undefined,
-    fund: goal && { href: pageHref('sip', `?goal=${goal.id}`), been: !!sip?.been || !!goal.track },
+    fund: goal && { href: pageHref('sip', `?goal=${goal.id}`), been: sip || !!goal.track },
     lessonsDone: progress.done.length, lessonsTotal: LESSONS.length, goals: goals?.goals.length ?? 0,
-    profile: profile !== null && amountGiven(profile), paperTrades: tradeCount(portfolio), watched: list.length, rehearsals: order?.tries ?? 0,
+    profile: profile !== null && amountGiven(profile), paperTrades: tradeCount(portfolio), watched: list.length, rehearsals: tries,
     lesson: lesson ? { n: numberOf(lesson), title: lesson.title, minutes: lesson.minutes, href: lessonHref(lesson.id) } : undefined,
   });
   const listed = holdings?.holdings ?? [], shares = listed.filter(h => h.kind === 'stock' && h.from !== 'paper').length;

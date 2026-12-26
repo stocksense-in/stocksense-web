@@ -12,7 +12,7 @@ import { useSavingWorks } from '@/lib/browserStorage';
 import { watchWords } from '@/lib/extraWatch';
 import { useHoldings } from '@/lib/holdingsStore';
 import { warns } from '@/lib/insolvency';
-import { markSeen } from '@/lib/ownerStore';
+import type { Seen } from '@/lib/owner';
 import { due, noteStatus, readNote, review } from '@/lib/notes';
 import { pricesTaken } from '@/lib/indices';
 import { dated, lateDay, onDay } from '@/lib/pricesAsOf';
@@ -58,6 +58,9 @@ function sorted(rs: Row[], by: Sort): Row[] {
   const v = (r: Row) => (by === 'value' ? r.value : r.gainPct) ?? -Infinity;
   return [...rs].sort((a, b) => (v(a) === v(b) ? 0 : v(b) - v(a)));
 }
+
+/** Fetched when there is something to note, so that the page doesn't carry it. Without a connection the step on Home stays open. */
+const markSeen = (what: Seen) => { import('@/lib/ownerStore').then(m => m.markSeen(what)).catch(() => {}); };
 
 /** False in the server's HTML, where the saved list can't be known: someone with holdings shouldn't see "add your first" flash by. */
 const useRead = () => useSyncExternalStore(() => () => {}, () => true, () => false);

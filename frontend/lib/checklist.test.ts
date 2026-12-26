@@ -213,3 +213,16 @@ test('a P/E left out because sources disagree isn\'t put down to a loss', () => 
   assert.match(priceCheck({ stock: { ...stock, pe_from: 'unclear' }, score } as Parameters<typeof priceCheck>[0]).reason, /don.t agree/);
   assert.match(priceCheck({ stock: { ...stock, pe_from: 'loss' }, score } as Parameters<typeof priceCheck>[0]).reason, /without a profit/);
 });
+
+test('the price is set against the profit without a one-off gain', () => {
+  const at = (over: Partial<ScorePart>) => priceCheck(input({ stock: { ...input().stock, pe: 10 }, score: score({ breakdown: [scorePart('pe', 10, 20, over)] }) }));
+  const gain = { one_off: 'Without ₹60 crore of gains, there is less.', note: 'Without ₹60 crore of gains, there is less. The score leaves it out.' };
+  assert.equal(at({}).status, 'pass');
+  const dear = at({ ...gain, verdict: 'weak', without_one_off: [50, 45] });
+  assert.equal(dear.status, 'fail');
+  assert.match(dear.figure, /^P\/E 10 /); // as filed
+  assert.match(dear.reason, /^A P\/E of 50, which is what it is without a one-off gain, is 2\.5 times/);
+  assert.match(at({ ...gain, verdict: 'fair', without_one_off: [18, 16] }).reason, /^Without a one-off gain, you pay 18 times/);
+  assert.deepEqual([at({ ...gain, verdict: 'weak', without_one_off: [0, 0] })].map(c => [c.status, c.reason]), [['watch', gain.one_off]]);
+  assert.deepEqual([at({ ...gain, verdict: 'unclear', without_one_off: [0, 18] })].map(c => [c.status, c.reason]), [['watch', gain.note]]);
+});
