@@ -89,7 +89,7 @@ def test_deals_and_the_alert_about_the_largest():
     acme = one_answer(events.deals_by_company(df)[0] for df in shuffles(pd.DataFrame(rows)))["ACME"]
     assert [(d["client"], d["side"], d["kind"], d["quantity"]) for d in acme[:3]] == [("A Fund", "buy", "block", 2_000_000), ("A Fund", "buy", "block", 2_100_000), ("B Fund", "buy", "block", 2_000_000)]
     [alert] = one_answer(alerts.big_deals(df, TODAY) for df in shuffles(pd.DataFrame(rows)))
-    assert alert["text"].startswith("A Fund bought")
+    assert alert["text"].startswith("A Fund sold")
 
 
 def test_orders_are_told_in_the_order_they_came():

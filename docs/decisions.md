@@ -402,7 +402,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Money is added from the figures as they are written, and a half goes up.** IRB's dividends of the year are ₹0.185, shown as ₹0.18 or ₹0.19 by the order of the rows. It is now ₹0.19 (`stocksense/exact.py`).
 - **Two dividends on one day** are the last dividend together: Nestlé India paid ₹5 and ₹2 on 10 July 2026, so ₹7.
 - **A split and a bonus on one day** (Bosch): either can be the one that Yahoo's share count leaves out, so both are looked for. Before, it was the one that happened to come first.
-- **Elsewhere:** filings of the same minute, the graver first; news under a past event, the most mentioned first and then those that name both sides; of two transcripts of one day, the fuller; of a buyer and a seller in one equal deal, the buyer; of a closed fund's plans that grew alike, the one with the longer record.
+- **Elsewhere:** filings of the same minute, the graver first; news under a past event, the most mentioned first and then those that name both sides; of two transcripts of one day, the fuller; of a buyer and a seller of the same shares, an alert tells of the seller; of a closed fund's plans that grew alike, the one with the longer record.
 - **Other options:** sort by a meaningless key only, which is steady but still shows a small trade and leaves out a large one; list more trades, which makes a long page longer.
 - **Limits:** where NSE lists one dividend twice in different words, it still counts twice, as it did in the yearly figures (Pioneer Embroideries, July 2022, may be one).
 - **Undo:** each part is a commit of its own. `tests/test_steady_order.py` mixes the rows of every table and wants the same files.

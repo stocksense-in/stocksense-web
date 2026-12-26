@@ -187,7 +187,8 @@ def big_deals(deals: pd.DataFrame, day: date) -> list[dict]:
     d["_block"] = d["kind"] == "block"
     d = (d.sort_values("_block", ascending=False)
           .drop_duplicates(["symbol", "client", "side", "quantity", "price"])
-          .sort_values(["value_cr", "side", "client", "kind", "quantity", "price"], ascending=[False] + [True] * 5))
+          # A buyer and a seller of the same shares are equal: the seller is told of, as a large holder leaving is easier to miss
+          .sort_values(["value_cr", "side", "client", "kind", "quantity", "price"], ascending=[False, False] + [True] * 4))
     out = []
     for symbol, g in d.groupby("symbol", sort=False):
         top = g.iloc[0]
