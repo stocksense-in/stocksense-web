@@ -994,6 +994,19 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Checked:** 122 answers before and after are the same to the byte, with the same instructions for keeping them.
 - **Undo:** each part is a commit of its own.
 
+### 82. Education gets no price rise of its own, and a plan in bonds answers "why not a fixed deposit?"
+- **Fees, chosen:** goals for education keep the 6% a year of every other goal. Only the note beside the future cost is longer: official education costs rose about as fast as all prices, one college can be faster, so ask what it charged a few years ago.
+- **Why:** MoSPI's consumer prices (2012 = 100, rural and urban together) stood at 196.0 for education and 198.0 for everything in December 2025, about 5.1% and 5.2% a year. To December 2019 education was ahead (155.7 against 150.4), and since then behind.
+  In the new series (2024 = 100) education services rose 3.86% in the year to November 2026, higher education 2.04% and everything 6.17%. A higher figure for fees would have no official ground.
+- **What the figures don't show:** they average what households pay at every kind of school and college, government ones included. They say nothing about one private college. MoSPI's household survey can't fill that: its 2025 round covers school education only and says it isn't comparable with 2017-18.
+- **Deposits, chosen:** one closed line, "Why not a fixed deposit?", under the split on Money to invest and A goal (planned or followed) when more than half of the money is in bonds or cash. It compares what each is, whether it can fall, insurance, leaving early and tax,
+  and says that a deposit is a fine choice for many. The words are in `lib/deposits.ts` only, and a test holds the tax line to `lib/tax.ts`.
+- **No deposit rate is quoted**, and no bank named. The one rate shown is the plan's own 7% for bonds, called an estimate, with the advice to look up what your bank pays.
+- **More than half** leaves out one short plan: three to five years for someone who would add more in a fall, which is half in shares.
+- **Other options:** a deposit as a part of the split, which would need rates we don't have; a higher yearly rise for fees, for which no official source was found.
+- **Left out, because no official text could be read:** the five-year lock-in of tax-saving deposits (the page says "ordinary deposits"), and in which year interest paid only at the end is taxed.
+- **Undo:** two commits, one for each part.
+
 ### 77. What four beginners would trip over, and the small faults left on phones
 - **How it was read:** a script and I went through the running site at 375px as a student with ₹500 a month, somebody with a tip from WhatsApp, a parent with ₹2 lakh for a fee in four years, and an owner of 12 shares who is down 15%. No real beginner took part.
 - **An emergency fund that fills slowly.** The plan said "about 360 months", and the goal saved from it asked for more a month than the plan put in. Both now count rising prices: the plan says years, the goal gets the years in which the monthly amount fills it

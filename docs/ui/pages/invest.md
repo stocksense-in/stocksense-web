@@ -73,6 +73,7 @@ On desktop the plan updates as answers change; there is no "See my plan" button.
 | Risk | `RISKS`, saved through `useProfile()` | Segmented control |
 | Emergency fund | the emergency goal from `useGoals()`; `EMERGENCY_MONTHS` | Segmented control, two NumberInputs if "Not yet" |
 | Plan sentence and parts | `mix`, `categories`, `directShare`, `allocate`, `effectiveMix` | Meter (stacked), Card rows |
+| "Why not a fixed deposit?", closed, when more than half is in bonds or cash | `lib/deposits.ts` (all its words) | Disclosure, Table |
 | A part, opened | `loadFunds`, `pickFunds`, `choose`, `rule` | Sheet with FundRow |
 | Direct stocks, opened | `queries`, `pick`, `sizing`, `stockRhythm`, `charges`, `practiceHref` | Sheet with StockRow |
 | Growth | `futureValue` with `mixRate(all)` and `mixRate(all, LOWER_BY)` | Stat, InfoTip |
