@@ -54,7 +54,7 @@
   --nx-bar: #C3CAD8;
 
   /* type: size / line height. Nothing is smaller than 13px. */
-  --nx-font: var(--nx-font-face), "Anek Latin", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --nx-font: var(--nx-font-rupee), var(--nx-font-face), "Anek Latin", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --nx-t-xs: 13px;
   --nx-t-sm: 14px;
   --nx-t-md: 16px;

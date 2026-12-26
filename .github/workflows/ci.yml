@@ -22,6 +22,7 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm test
       - run: npm run build
+      - run: npm run sizes
 
   # The finished site, used as people use it (README: Walk through the site as a visitor would). No secrets and no outside data.
   journeys:

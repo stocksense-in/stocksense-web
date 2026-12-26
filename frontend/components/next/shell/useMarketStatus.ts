@@ -5,6 +5,7 @@ import { loadHolidays } from '@/lib/holidays';
 import { marketStatus, parseTime, type MarketStatus } from '@/lib/market';
 import { lateStatus } from '@/lib/pricesAsOf';
 import { onOtherDay, useLate } from '@/lib/pricesAsOfStore';
+import { whileSeen } from '@/lib/whileSeen';
 
 const REFRESH_MS = 5 * 60_000;
 const EVENT = 'stocksense:asof';
@@ -35,8 +36,7 @@ export function useMarketStatus(): MarketStatus | null {
   const key = useSyncExternalStore(subscribe, () => `${Math.floor(Date.now() / 60_000)}|${asOf ?? ''}`, () => '');
   useEffect(() => {
     load();
-    const t = setInterval(load, 60_000);
-    return () => clearInterval(t);
+    return whileSeen(load, 60_000);
   }, []);
   const late = useLate();
   if (!key) return null;

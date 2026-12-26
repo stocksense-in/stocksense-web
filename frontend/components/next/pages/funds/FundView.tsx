@@ -4,8 +4,8 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { fmtRupees } from '@/lib/api';
-import { practiceFundHref } from '@/lib/checklist';
-import { ordinal } from '@/lib/checkup';
+import { ordinal } from '@/lib/inr';
+import { practiceFundHref } from '@/lib/links';
 import { loadFunds } from '@/lib/fundLoader';
 import { pageHref } from '@/lib/nav';
 import { dropOut, type Fund, FUND_QUERIES, MIN_BEAT, MIN_PERIODS, nextInLine, pickFunds, SHOW } from '@/lib/funds';
@@ -26,10 +26,14 @@ import { Segmented } from '../../ui/Tabs';
 import { InfoTip } from '../../ui/Tooltip';
 import { BeforeYouBuy } from './BeforeYouBuy';
 import { BEAT_MEANS, FALL_MEANS } from './FundList';
-import { HeldCard, MySipCard } from './Held';
-import { RegularCard } from '../regular/Regular';
 import { type Loaded, minus, missing, ruleWords } from './shared';
 import { LessonLink } from '../course/LessonLink';
+import { laterPanel } from '../../ui/later';
+
+// Three calculators below the chart, a third of the page's code: they come while the chart is being read.
+const HeldCard = laterPanel('what past starts came to', () => import('./Held').then(m => m.HeldCard));
+const MySipCard = laterPanel('your SIP', () => import('./Held').then(m => m.MySipCard));
+const RegularCard = laterPanel('regular or direct', () => import('../regular/Regular').then(m => m.RegularCard));
 
 const START = 10_000;
 const unit = (v: number) => fmtRupees(v, v >= 1000 ? 0 : 2);

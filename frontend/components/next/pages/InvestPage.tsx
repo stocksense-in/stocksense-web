@@ -28,14 +28,16 @@ import { Icon } from '../ui/Icon';
 import { Segmented } from '../ui/Tabs';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
+import { laterSheet } from '../ui/later';
 import { FirstMark, FUND_RATES } from './plan/FirstMark';
 import { PlanFunds } from './invest/PlanFunds';
-import { PractiseSheet } from './invest/PractiseSheet';
-import { StockSheet } from './invest/StockSheet';
 import { DepositOrFund } from './plan/DepositOrFund';
-import { FundSheet } from './plan/FundSheet';
 import { AimNote, ASSET, Choice, DoItSteps, focusOn, partsOf, percent, RISK_CHOICES, RISK_QUESTION, rupees, SplitList, useSettled, YearsField, yearsText } from './plan/parts';
 import './invest.css';
+
+const PractiseSheet = laterSheet(() => import('./invest/PractiseSheet').then(m => m.PractiseSheet));
+const StockSheet = laterSheet(() => import('./invest/StockSheet').then(m => m.StockSheet));
+const FundSheet = laterSheet(() => import('./plan/FundSheet').then(m => m.FundSheet));
 
 const PRESETS: Record<Mode, number[]> = { once: [25_000, 100_000, 500_000], monthly: [1_000, 5_000, 10_000, 25_000] };
 const STEPS = 5;

@@ -2,7 +2,7 @@
 // "Your next step": the beginner's path (lib/journey.ts) from what this browser has saved.
 import React from 'react';
 import type { Page } from '@/lib/types';
-import { LESSONS } from '@/lib/course';
+import { START_OUTLINE } from '@/lib/courseOutline';
 import { useCourse } from '@/lib/courseStore';
 import { useGoals } from '@/lib/goalsStore';
 import { doneCount, next, steps } from '@/lib/journey';
@@ -18,7 +18,7 @@ export function JourneyCard({ onNav }: { onNav: (p: Page) => void }) {
   const { list } = useWatchlist();
 
   const s = steps({
-    lessonsDone: progress.done.length, lessonsTotal: LESSONS.length, goals: goals?.goals.length ?? 0,
+    lessonsDone: progress.done.length, lessonsTotal: START_OUTLINE.lessons.length, goals: goals?.goals.length ?? 0,
     profile: profile !== null, paperTrades: portfolio?.trades.length ?? 0, watched: list.length,
   });
   const n = next(s);

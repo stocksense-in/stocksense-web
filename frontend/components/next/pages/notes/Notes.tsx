@@ -5,8 +5,8 @@ import { Link } from '../../ui/Link';
 import { useId, useState, type ReactNode } from 'react';
 import { companyHref, type CompanyTab } from '@/lib/company';
 import { lessonHref, metricHref } from '@/lib/addresses';
-import { lessonById } from '@/lib/course';
-import { fmtDate } from '@/lib/mf';
+import { LESSON_NAMES } from '@/lib/lessonNames';
+import { fmtDate } from '@/lib/dates';
 import {
   addSellIf, due, DUE_TEXT, EMPTY_NOTE, honestLine, lookedAgain, makeNote, MAX_WORDS, notSo, offered, reasonWords, review, saleOptions, SELL_IF, writtenWhen,
   type BuyNote, type LineState, type NoteDraft, type Reading, type ReasonId, type SaleWhy, type SellId,
@@ -35,7 +35,7 @@ export function NoteEditor({ draft, onChange, reading, onRetry, asked = true }: 
 }) {
   const late = useLate();
   const id = useId();
-  const tips = lessonById('tips');
+  const { tips } = LESSON_NAMES;
   const chosen = offered(reading ?? null).filter(r => draft.reasons.includes(r.id));
   const started = draft.reasons.length > 0;
   return (

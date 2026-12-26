@@ -1,6 +1,6 @@
 import { fmtRupees } from '@/lib/api';
 import { RULES, SLABS, type Part, type Term } from '@/lib/tax';
-import { fmtDate } from '@/lib/mf';
+import { fmtDate } from '@/lib/dates';
 import { Select } from '../../ui/Field';
 import { Table } from '../../ui/Table';
 import { Gain } from '../practice/money';

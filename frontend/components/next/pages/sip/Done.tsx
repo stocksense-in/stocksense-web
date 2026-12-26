@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useId } from 'react';
 import { fundHref } from '@/lib/addresses';
 import { useSavingWorks } from '@/lib/browserStorage';
-import { practiceFundHref } from '@/lib/checklist';
+import { practiceFundHref } from '@/lib/links';
 import { CHECKS, limitOf, outgrows, paysCommission, planName, sincePay, type Run, type Saved } from '@/lib/firstSip';
 import { useGoals } from '@/lib/goalsStore';
 import { pageHref } from '@/lib/nav';

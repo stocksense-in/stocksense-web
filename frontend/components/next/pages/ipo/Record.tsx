@@ -6,7 +6,7 @@ import type { IpoBoardRecord, IpoRecord } from '@/lib/api';
 import { fmtRupees } from '@/lib/api';
 import { shortDay } from '@/lib/ipo';
 import { bandRows, became, count, headline, inHundred, outcomeOf, skewed, WHEN, type Buyer, type When } from '@/lib/ipoRecord';
-import { tipHref } from '@/lib/tipCheck';
+import { tipHref } from '@/lib/links';
 import { BarList } from '../../ui/BarList';
 import { ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';

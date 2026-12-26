@@ -2,7 +2,7 @@
 // What someone already owns, for the portfolio check-up, lives in this browser (localStorage) until
 // accounts exist (M4.4), kept in step across pages and tabs the same way as goals and the profile.
 import { useCallback, useSyncExternalStore } from 'react';
-import { emptyHoldings, parse, type HoldingsState } from './checkup';
+import { emptyHoldings, parse, type HoldingsState } from './holdings';
 
 const KEY = 'stocksense.holdings';
 const EVENT = 'stocksense:holdings';

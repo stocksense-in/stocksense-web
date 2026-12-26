@@ -8,7 +8,7 @@ import { companyHref } from '@/lib/company';
 import { watchWords } from '@/lib/extraWatch';
 import { caseWords, warns } from '@/lib/insolvency';
 import { fundHref, lessonHref, metricHref } from '@/lib/addresses';
-import { COURSES, courseOf, numberOf } from '@/lib/course';
+import { OUTLINES } from '@/lib/courseOutline';
 import { METRIC_CONTENT } from '@/lib/metricContent';
 import type { FundSummary } from '@/lib/mf';
 import { NAV_BLURBS, pageHref } from '@/lib/nav';
@@ -20,7 +20,10 @@ import { Icon } from '../ui/Icon';
 interface Hit { id: string; group: string; title: string; sub: string; end?: string; href: string }
 interface Found { term: string; stocks: StockOut[]; funds: FundSummary[]; offline: boolean }
 
-/** What is inside the search dialog. Search.tsx loads it: it carries every lesson’s words. */
+/** Every lesson, and where it is. */
+const LESSONS = OUTLINES.flatMap(c => c.lessons.map((l, i) => ({ ...l, at: `${c.title}, lesson ${i + 1}` })));
+
+/** What is inside the search dialog. Search.tsx loads it once the page has settled. */
 export function SearchBox({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const list = useId();
@@ -54,7 +57,7 @@ export function SearchBox({ onClose }: { onClose: () => void }) {
     id: `c-${s.symbol}-${t.tab}`, group: 'Companies', title: s.name ?? s.symbol, sub: [warns(s.insolvency) ? caseWords(s.insolvency)!.tag : watchWords(s.watch)?.tag, s.symbol, wasText(s.was), s.sector_label].filter(Boolean).join(', '), end: t.tab === 'score' ? undefined : t.label, href: companyHref(s.symbol, t.tab),
   })));
   const funds: Hit[] = (live?.funds ?? []).map(f => ({ id: `f-${f.code}`, group: 'Mutual funds', title: f.name, sub: f.category, href: fundHref(f) }));
-  const lessons: Hit[] = matchLessons(text, COURSES.flatMap(c => c.lessons)).slice(0, 4).map(l => ({ id: `l-${l.id}`, group: 'Lessons', title: l.title, sub: `${courseOf(l).title}, lesson ${numberOf(l)}, ${l.minutes} min`, href: lessonHref(l.id) }));
+  const lessons: Hit[] = matchLessons(text, LESSONS).slice(0, 4).map(l => ({ id: `l-${l.id}`, group: 'Lessons', title: l.title, sub: `${l.at}, ${l.minutes} min`, href: lessonHref(l.id) }));
   const metrics: Hit[] = matchMetrics(text).slice(0, 4).map(k => ({ id: `m-${k}`, group: 'Metrics', title: METRIC_CONTENT[k].name, sub: METRIC_CONTENT[k].meaning, href: metricHref(k) }));
   const exactPage = pages.length > 0 && text.trim().length > 1 && matchPages(text)[0].codes.includes(text.trim().toUpperCase());
   const hits = exactPage ? [...pages, ...metrics, ...lessons, ...companies, ...funds] : [...companies, ...funds, ...metrics, ...pages, ...lessons];

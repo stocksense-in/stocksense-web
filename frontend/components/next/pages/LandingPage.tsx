@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { lessonHref } from '@/lib/addresses';
-import { LESSONS, totalMinutes } from '@/lib/course';
+import { START_OUTLINE } from '@/lib/courseOutline';
 import { DESTINATIONS, PATHS } from '@/lib/nav';
 import type { Page } from '@/lib/types';
 import { useUiVersion } from '@/lib/uiStore';
@@ -20,6 +20,7 @@ import { Icon } from '../ui/Icon';
 import { LiveExample } from './landing/LiveExample';
 import './landing.css';
 
+const { lessons: LESSONS, minutes: totalMinutes } = START_OUTLINE;
 const PLACES = DESTINATIONS.filter(d => d.id !== 'home');
 
 /** The questions people arrive with, each opening the one page that answers it. */

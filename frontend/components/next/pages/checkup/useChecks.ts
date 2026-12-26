@@ -9,6 +9,7 @@ import { loadFunds } from '@/lib/fundLoader';
 import { FUND_QUERIES, MIN_PERIODS, pickFunds, SHOW } from '@/lib/funds';
 import { onOtherDay } from '@/lib/pricesAsOfStore';
 import { LENDERS } from '@/lib/profile';
+import { whileSeen } from '@/lib/whileSeen';
 
 const REFRESH_MS = 60_000;
 
@@ -78,8 +79,8 @@ export function useChecks(s: HoldingsState) {
       setQuotes(old => ({ ...old, ...Object.fromEntries(symbols.split(',').map(k => [k, got.get(k) ?? old[k] ?? null])) }));
     };
     load();
-    const t = setInterval(load, REFRESH_MS);
-    return () => { ctl.abort(); clearInterval(t); };
+    const stop = whileSeen(load, REFRESH_MS);
+    return () => { ctl.abort(); stop(); };
   }, [symbols, attempt]);
 
   useEffect(() => {

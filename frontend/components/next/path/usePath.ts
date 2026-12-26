@@ -1,7 +1,7 @@
 'use client';
 import { useMemo } from 'react';
 import { lessonHref } from '@/lib/addresses';
-import { LESSONS, nextLesson, numberOf } from '@/lib/course';
+import { nextLesson, START_OUTLINE } from '@/lib/courseOutline';
 import { useCourse } from '@/lib/courseStore';
 import { fundsOnly } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
@@ -10,7 +10,7 @@ import { ending, next, steps, type Ending, type Step } from '@/lib/journey';
 import { pageHref, PATHS } from '@/lib/nav';
 import { onOwnerPath, ownerSteps } from '@/lib/owner';
 import { useOwner } from '@/lib/ownerStore';
-import { tradeCount } from '@/lib/paper';
+import { tradeCount } from '@/lib/paperBook';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { amountGiven } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
@@ -52,9 +52,9 @@ export function usePath(): Path {
   const usual = steps({
     fundsOnly: goal && only ? { href: pageHref('goals', `?goal=${goal.id}`), followed: !!goal.track } : undefined,
     fund: goal && { href: pageHref('sip', `?goal=${goal.id}`), been: sip || !!goal.track },
-    lessonsDone: progress.done.length, lessonsTotal: LESSONS.length, goals: goals?.goals.length ?? 0,
+    lessonsDone: progress.done.length, lessonsTotal: START_OUTLINE.lessons.length, goals: goals?.goals.length ?? 0,
     profile: profile !== null && amountGiven(profile), paperTrades: tradeCount(portfolio), watched: list.length, rehearsals: tries,
-    lesson: lesson ? { n: numberOf(lesson), title: lesson.title, minutes: lesson.minutes, href: lessonHref(lesson.id) } : undefined,
+    lesson: lesson ? { n: START_OUTLINE.lessons.indexOf(lesson) + 1, title: lesson.title, minutes: lesson.minutes, href: lessonHref(lesson.id) } : undefined,
   });
   const listed = holdings?.holdings ?? [], shares = listed.filter(h => h.kind === 'stock' && h.from !== 'paper').length;
   const owner = onOwnerPath(chosen, shares), later = next(usual);

@@ -39,26 +39,42 @@ export async function launch() {
     child.stdio[3].write(`${JSON.stringify({ id, method, params, sessionId })}\0`);
   });
 
-  /** A tab with storage of its own. `seed` is put in localStorage before the page's scripts run; `fresh` is a first visit, with nothing in it. */
-  async function open({ width, height = 900, theme = 'light', seed = {}, reduced = false, slow = 1, before = '', fresh = false }) {
+  /** A tab with storage of its own. `seed` is put in localStorage before the page's scripts run; `fresh` is a first visit, with nothing in it. `slow` divides the
+   *  processor's speed; `net` is a slower connection, in the words of Network.emulateNetworkConditions. What a service worker
+   *  of the page fetches by itself is listed in `background`, with `workers`. */
+  async function open({ width, height = 900, theme = 'light', seed = {}, reduced = false, slow = 1, net = null, before = '', workers = false, fresh = false }) {
     const { browserContextId } = await send('Target.createBrowserContext');
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, width, height });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const cdp = (m, p) => send(m, p, sessionId);
-    const tab = { cdp, width, console: [], failed: [], refused: [], trail: [], scripts: 0, requests: 0, api: [], busy: new Map(), quietSince: Date.now() };
+    const tab = { cdp, width, console: [], failed: [], refused: [], trail: [], scripts: 0, requests: 0, api: [], loads: [], background: [], busy: new Map(), quietSince: Date.now() };
+    /** The page's service worker is a target of its own. It waits for us, so nothing it asks for is missed. */
+    const listen = async worker => {
+      const asked = new Map();
+      listeners.set(worker, (method, p) => {
+        if (method === 'Network.requestWillBeSent') { asked.set(p.requestId, p.request.url); tab.quietSince = Date.now(); }
+        if ((method === 'Network.loadingFinished' || method === 'Network.loadingFailed') && asked.has(p.requestId)) { tab.background.push({ url: asked.get(p.requestId), bytes: p.encodedDataLength ?? 0 }); asked.delete(p.requestId); tab.quietSince = Date.now(); }
+      });
+      // Sent together: it answers none of them before it has been let go.
+      await Promise.all([send('Network.enable', {}, worker), ...(net ? [send('Network.emulateNetworkConditions', { offline: false, ...net }, worker)] : []), send('Runtime.runIfWaitingForDebugger', {}, worker)]);
+    };
     listeners.set(sessionId, (method, p) => {
+      if (method === 'Target.attachedToTarget') listen(p.sessionId).catch(() => {});
       if (method === 'Runtime.consoleAPICalled' && (p.type === 'error' || p.type === 'warning')) tab.console.push(p.args.map(a => a.value ?? a.description ?? '').join(' ').slice(0, 300));
       if (method === 'Runtime.exceptionThrown') tab.console.push(`exception: ${p.exceptionDetails.exception?.description ?? p.exceptionDetails.text}`.slice(0, 300));
       if (method === 'Log.entryAdded' && p.entry.level !== 'verbose' && p.entry.level !== 'info') tab.console.push(`${p.entry.source}: ${p.entry.text} ${p.entry.url ?? ''}`.slice(0, 300));
       // Where the page went and why (anchorClick, reload, ...), for whoever has to find out what happened.
       if (/^Page\.(frameRequestedNavigation|frameNavigated|navigatedWithinDocument)$/.test(method) && !p.frame?.parentId) tab.trail.push({ at: Date.now(), what: `${method.slice(5)} ${p.reason ?? p.frame?.unreachableUrl ?? ''} ${p.url ?? p.frame?.url ?? ''}` });
       if (method === 'Runtime.bindingCalled' && p.name === '__trail') tab.trail.push({ at: Date.now(), what: p.payload });
-      if (method === 'Network.requestWillBeSent') { tab.busy.set(p.requestId, p); tab.requests++; tab.quietSince = Date.now(); }
+      if (method === 'Network.requestWillBeSent') { p.size = 0; tab.busy.set(p.requestId, p); tab.requests++; tab.quietSince = Date.now(); }
       if (method === 'Network.responseReceived') { const r = tab.busy.get(p.requestId); if (r) { r.type = p.type; r.status = p.response.status; } if (p.response.status >= 400) tab.refused.push({ status: p.response.status, url: p.response.url }); }
+      if (method === 'Network.dataReceived') { const r = tab.busy.get(p.requestId); if (r) r.size += p.dataLength; }
       if (method === 'Network.loadingFinished' || method === 'Network.loadingFailed') {
         const r = tab.busy.get(p.requestId);
         tab.busy.delete(p.requestId); tab.quietSince = Date.now();
         if (method === 'Network.loadingFailed' && !p.canceled) tab.failed.push(`${p.blockedReason ?? p.errorText} ${r?.request.url}`);
+        // `bytes` is what came over the line, `size` what it was once unpacked.
+        if (r && !r.request.url.startsWith('data:')) tab.loads.push({ url: r.request.url, type: r.type, status: r.status, bytes: p.encodedDataLength ?? 0, size: r.size, from: r.timestamp, to: p.timestamp });
         if (r?.type === 'Script') tab.scripts += p.encodedDataLength ?? 0;
         if (r && /Fetch|XHR/.test(r.type)) tab.api.push({ url: r.request.url, status: r.status, bytes: p.encodedDataLength ?? 0 });
       }
@@ -78,7 +94,7 @@ export async function launch() {
       }
       return false;
     };
-    tab.goto = async url => { tab.quietSince = Date.now(); await cdp('Page.navigate', { url }); await sleep(150); return tab.settle(); };
+    tab.goto = async (url, most) => { tab.quietSince = Date.now(); await cdp('Page.navigate', { url }); await sleep(150); return tab.settle(most); };
     tab.key = async (key, { shift = false, text } = {}) => {
       const code = { Tab: 9, Escape: 27, Enter: 13, ArrowDown: 40, ArrowUp: 38, ArrowLeft: 37, ArrowRight: 39, ' ': 32 }[key] ?? 0;
       const p = { key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: code, modifiers: shift ? 8 : 0, text: text ?? (key === 'Enter' ? '\r' : key === ' ' ? ' ' : undefined) };
@@ -102,6 +118,8 @@ export async function launch() {
     await cdp('Emulation.setFocusEmulationEnabled', { enabled: true });
     if (width < 768) await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
     if (reduced) await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    if (workers) await cdp('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
+    if (net) await cdp('Network.emulateNetworkConditions', { offline: false, ...net });
     if (slow > 1) await cdp('Emulation.setCPUThrottlingRate', { rate: slow });
     const store = fresh ? seed : { 'stocksense.theme': theme, 'stocksense.ui': 'next', ...seed };
     await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `try{if(!sessionStorage.getItem('audit')){sessionStorage.setItem('audit','1');for(const[k,v]of Object.entries(${JSON.stringify(store)}))localStorage.setItem(k,v)}}catch{};${before}` });

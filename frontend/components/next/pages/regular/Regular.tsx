@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { RATES } from '@/lib/goals';
 import { fundSplit, type FundQuote } from '@/lib/checkup';
-import { fmtDate } from '@/lib/mf';
+import { fmtDate } from '@/lib/dates';
 import { fmtRupees } from '@/lib/api';
 import { gapPct, gapSentence, measured, outcomes, planningRate, SAME, yearCost } from '@/lib/regular';
 import { fundKind, taxRange } from '@/lib/tax';

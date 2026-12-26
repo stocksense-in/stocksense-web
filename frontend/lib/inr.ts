@@ -23,3 +23,19 @@ export function inWords(n: number): string {
   if (n >= 1e3) return say(n / 1e3, 'thousand');
   return '';
 }
+
+/** Rupees in words people use: "₹1,305 crore", "₹7.4 lakh", "₹10,657". lib/tipCheck.ts has its own, the same: it runs nothing from elsewhere. */
+export function rupees(v: number): string {
+  const num = (x: number, digits = 0) => x.toLocaleString('en-IN', { maximumFractionDigits: digits });
+  const a = Math.abs(v);
+  if (a >= 1e7 - 5e4) return `₹${num(v / 1e7, a >= 1e8 ? 0 : 1)} crore`;
+  if (a >= 1e5 - 50) return `₹${num(v / 1e5, a >= 1e6 ? 0 : 1)} lakh`;
+  return `₹${num(v)}`;
+}
+
+/** 1st, 2nd, 3rd, 4th. */
+export function ordinal(n: number): string {
+  const t = n % 100;
+  const s = t >= 11 && t <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th';
+  return `${n}${s}`;
+}

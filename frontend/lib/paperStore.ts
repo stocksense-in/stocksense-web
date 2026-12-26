@@ -2,7 +2,7 @@
 // The paper portfolio lives in this browser (localStorage) until accounts exist (M4.4), kept in
 // step across components and tabs the same way as the watchlist.
 import { useCallback, useSyncExternalStore } from 'react';
-import { newPortfolio, parse, type Portfolio } from './paper';
+import { newPortfolio, parse, type Portfolio } from './paperBook';
 
 const KEY = 'stocksense.paper';
 const EVENT = 'stocksense:paper';
