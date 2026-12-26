@@ -135,7 +135,7 @@ export interface Answer { stand: Stand; text: string; tail: string }
 export interface Reading { facts: Facts; answers: Partial<Record<FigureReason, Answer>>; /** Ex-dates that changed what one share is. */ resets: string[] }
 
 export interface ReadingInput {
-  stock: Pick<StockOut, 'price' | 'pe' | 'roe' | 'de' | 'sector' | 'sector_label'>;
+  stock: Pick<StockOut, 'price' | 'pe' | 'roe' | 'de' | 'sector' | 'sector_label' | 'one_off_gain'>;
   score: Pick<ScoreDetail, 'breakdown'>;
   fin: Financials | null; holders: Holders | null; dividends: Dividends | null;
   growth: Growth | null;       // growthOf() in lib/compare.ts
@@ -160,6 +160,7 @@ export function reading(i: ReadingInput, now: Date): Reading {
   const loss = losing(fin);
   const sales = lender ? 'income' : 'sales';
   const answers: Reading['answers'] = {};
+  const gain = s.one_off_gain, least = (id: 'roe' | 'pe') => (gain && id in gain.figures ? gain.figures[id].without?.[0] ?? null : undefined);
 
   // Below zero the losses have eaten the owners' money, and the ratio means nothing.
   const de = !lender && s.de != null && s.de >= 0 ? s.de : null;
@@ -180,14 +181,17 @@ export function reading(i: ReadingInput, now: Date): Reading {
     const m = median('roe'), says = `It makes ${rupee(Math.round(s.roe))} a year on each ₹100 of its owners’ money`;
     // Lenders are compared with lenders only (lib/metricContent.ts).
     const line = lender && m !== null && m > 0 ? Math.min(LINES.roe, m) : LINES.roe;
-    answers.roe = s.roe >= LINES.oddRoe ? { stand: 'unsure', text: `${says}. A figure this high can come from the owners having very little money in it, so it says little.`, tail: 'A figure this high can come from the owners having very little money in it.' }
+    const own = least('roe'); // without a one-off gain
+    answers.roe = own !== undefined && s.roe >= line && (own ?? 0) < line ? { stand: 'unsure', text: `${says}. ${gain!.text}`, tail: gain!.text }
+      : s.roe >= LINES.oddRoe ? { stand: 'unsure', text: `${says}. A figure this high can come from the owners having very little money in it, so it says little.`, tail: 'A figure this high can come from the owners having very little money in it.' }
       : s.roe >= line ? answer('yes', says, 'good') : answer('no', says, lender && line < LINES.roe ? 'less than most lenders make' : `less than the ₹${LINES.roe} we’d call good`);
   }
   const peMedian = median('pe');
   if (s.pe != null && s.pe > 0 && peMedian !== null && peMedian > 0 && loss !== true && checks.price.status !== 'na') {
     const says = `The price is ${num(s.pe)} times a year’s profit`, usual = `the ${num(peMedian)} usual in its sector`, r = s.pe / peMedian;
     const low = 'A price this far below its sector’s often means a one-off gain, or that buyers expect trouble, so it doesn’t show the price is reasonable.';
-    answers.price = checks.price.status === 'pass' ? answer('yes', says, `${r < 0.9 ? 'less than' : r <= 1.1 ? 'about' : 'a little above'} ${usual}`)
+    answers.price = least('pe') !== undefined && checks.price.status !== 'pass' && r <= 1.25 ? { stand: 'unsure', text: `${says}, against ${usual}. ${gain!.text}`, tail: gain!.text }
+      : checks.price.status === 'pass' ? answer('yes', says, `${r < 0.9 ? 'less than' : r <= 1.1 ? 'about' : 'a little above'} ${usual}`)
       : r > 1.25 ? answer('no', says, `${r > 2 ? 'more than twice' : 'well above'} ${usual}`)
       : { stand: 'unsure', text: `${says}, against ${usual}. ${low}`, tail: low };
   }

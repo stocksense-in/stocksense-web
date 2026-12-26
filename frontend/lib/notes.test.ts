@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { Dividends, Financials, Holders, ScoreDetail } from './api.ts';
+import type { Dividends, Financials, Holders, ScoreDetail, StockOut } from './api.ts';
 import { debtCheck, priceCheck, promoterCheck } from './checklist.ts';
 import { addStock, emptyHoldings, importPaper, parse as parseHoldings, setNote as setHoldingNote } from './checkup.ts';
 import { growthOf } from './compare.ts';
@@ -19,21 +19,21 @@ const after = (days: number) => new Date(DAY0.getTime() + days * 86_400_000);
 interface Company {
   price?: number | null; pe?: number | null; peMedian?: number | null; roe?: number | null; roeMedian?: number | null; de?: number | null; deMedian?: number | null;
   sales?: number[]; lastYear?: number; profits?: number[]; quarter?: string; basis?: string; promoter?: number | null; pledged?: number | null; ownersAt?: string;
-  dividend?: number | null; lastDividend?: string | null; lender?: boolean; sector?: string; splits?: string[];
+  dividend?: number | null; lastDividend?: string | null; lender?: boolean; sector?: string; splits?: string[]; gain?: StockOut['one_off_gain'];
 }
 const QUARTERS = ['2025-09-30', '2025-12-31', '2026-03-31', '2026-06-30', '2026-09-30', '2026-12-31'];
 
 /** A company as the API gives it, read with the site's own checks. */
 function company(c: Company = {}, now = DAY0) {
   const { price = 1000, pe = 20, peMedian = 22, roe = 22, roeMedian = 13, de = 0.1, deMedian = 0.4, sales = [100, 115, 130, 150], lastYear = 2026, profits = [10, 10, 10, 10], quarter = '2026-06-30',
-    basis = 'consolidated', promoter = 52, pledged = 0, ownersAt = '2026-06-30', dividend = 20, lastDividend = '2026-07-01', lender = false, sector = 'IT Services', splits = [] } = c;
+    basis = 'consolidated', promoter = 52, pledged = 0, ownersAt = '2026-06-30', dividend = 20, lastDividend = '2026-07-01', lender = false, sector = 'IT Services', splits = [], gain = null } = c;
   const part = (metric: string, median: number | null) => ({ metric, verdict: null, note: null, peers: median === null ? null : { median, peers: 40 } });
   const score = { breakdown: [part('pe', peMedian), part('roe', roeMedian), part('de', deMedian)] } as unknown as ScoreDetail;
   const upto = QUARTERS.slice(0, QUARTERS.indexOf(quarter) + 1).slice(-4);
   const fin = { basis, quarters: upto.map((period_end, i) => ({ period_end, net_profit: profits[i] })), years: sales.map((revenue, i) => ({ fiscal_year: lastYear - sales.length + 1 + i, revenue, net_profit: 30 })) } as unknown as Financials;
   const holders = promoter === null ? null : { quarters: [{ quarter_end: ownersAt, promoter_pct: promoter, promoter_pledged_pct: pledged }], pledge: null } as unknown as Holders;
   const dividends = dividend === null ? null : { ttm_per_share: dividend, last_dividend: lastDividend && { ex_date: lastDividend, per_share: 5 }, capital_actions: splits.map(ex_date => ({ ex_date, kind: 'split', subject: '' })) } as unknown as Dividends;
-  const stock = { symbol: 'ACME', market_cap: 1e5, price, pe, roe, de, promoter, sector, sector_label: sector };
+  const stock = { symbol: 'ACME', market_cap: 1e5, price, pe, roe, de, promoter, sector, sector_label: sector, one_off_gain: gain };
   const input = { stock, score, fin, holders, events: null, lender };
   return reading({ stock, score, fin, holders, dividends, lender, growth: growthOf(fin, sales.length > 3 && sales[sales.length - 4] > 0 ? ((sales[sales.length - 1] / sales[sales.length - 4]) ** (1 / 3) - 1) * 100 : null), checks: { debt: debtCheck(input), price: priceCheck(input), promoters: promoterCheck(holders, promoter) } }, now);
 }
@@ -240,4 +240,13 @@ test('the record counts closed sales and rupees, and says how few there are', ()
   assert.deepEqual(r.reasons.map(x => [x.label, x.count]), [['It owes little', 4]]);
   assert.match(r.note, /only 4 sales/);
   assert.equal(ownRecord(bought().trades), null);
+});
+
+test('a return on equity that a one-off gain lifts over the line is unsure', () => {
+  const gain = (least: number | null) => ({ text: 'Its profit holds ₹60 crore of gains.', figures: { roe: { without: least === null ? null : [least, 18], word: null } } });
+  assert.equal(company({ roe: 22 }).answers.roe!.stand, 'yes');
+  assert.deepEqual([company({ roe: 22, gain: gain(9) }).answers.roe!].map(a => [a.stand, a.tail]), [['unsure', 'Its profit holds ₹60 crore of gains.']]);
+  assert.equal(company({ roe: 22, gain: gain(null) }).answers.roe!.stand, 'unsure');
+  assert.equal(company({ roe: 22, gain: gain(16) }).answers.roe!.stand, 'yes'); // good without it too
+  assert.equal(company({ roe: 12, gain: gain(2) }).answers.roe!.stand, 'no');
 });

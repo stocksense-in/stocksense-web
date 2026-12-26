@@ -18,6 +18,8 @@
   .sp-range { margin-top: var(--nx-1); padding-top: var(--nx-3); border-top: 1px solid var(--nx-line); p { margin-bottom: var(--nx-3); font-size: var(--nx-t-sm); color: var(--nx-ink-2); } }
   .sp-score { display: flex; align-items: baseline; gap: var(--nx-2); margin: 0 0 var(--nx-3); strong { font-size: var(--nx-t-3xl); line-height: 1; } > span:not(.nx-badge) { color: var(--nx-ink-3); } .nx-badge { margin-left: auto; align-self: center; } }
   .nx-card > p.sp-score { margin-top: 0; }
+  .sp-one-off { max-width: 72ch; margin-top: var(--nx-2); font-size: var(--nx-t-sm); color: var(--nx-ink-2); text-wrap: pretty; overflow-wrap: anywhere; }
+  .nx-facts dd .nx-one-off, .nx-table .nx-one-off { display: flex; justify-content: flex-end; }
   .sp-top .nx-facts { margin-top: var(--nx-4); border-top: 1px solid var(--nx-line); padding-top: var(--nx-1); }
   .sp-recent li { display: grid; grid-template-columns: 56px 118px minmax(0, 1fr); gap: var(--nx-3); align-items: baseline; padding: var(--nx-2) 0; font-size: var(--nx-t-sm); .nx-badge { justify-self: start; } }
 

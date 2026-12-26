@@ -5,6 +5,7 @@ import type { Check, Status } from '@/lib/checklist';
 import { doubtful, judge, type FigureId } from '@/lib/compare';
 import { METRIC_CONTENT } from '@/lib/metricContent';
 import type { MetricKey } from '@/lib/types';
+import { withoutLine, type OfProfit } from '@/lib/oneOff';
 import { noPe } from '@/lib/pe';
 import { onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
@@ -58,6 +59,8 @@ const fy = (y: number) => `FY${String(y).slice(-2)}`;
 const latest = <T extends { fiscal_year: number }>(ys: T[]) => [...ys].sort((a, b) => b.fiscal_year - a.fiscal_year)[0];
 const median = (c: Company, metric: string) => c.detail.score.breakdown.find(p => p.metric === metric)?.peers?.median ?? null;
 const typical = (c: Company, metric: string, show: (v: number) => string) => { const m = median(c, metric); return m === null ? undefined : `Middle of its sector: ${show(m)}`; };
+/** The same, after what the figure is without a one-off gain. */
+const sub = (c: Company, metric: OfProfit, show: (v: number) => string) => [withoutLine(c.detail.stock, metric), typical(c, metric, show)].filter(Boolean).join('. ') || undefined;
 const quarter = (c: Company) => [...(c.holders?.quarters ?? [])].sort((a, b) => b.quarter_end.localeCompare(a.quarter_end))[0];
 const promoters = (c: Company) => quarter(c)?.promoter_pct ?? c.detail.stock.promoter;
 
@@ -77,8 +80,8 @@ const SECTIONS: { id: string; title: string; sub: string; rows: Row[] }[] = [
   ] },
   { id: 'profit', title: 'Is it making money?', sub: 'A larger company makes a larger profit. The two figures under it are what can be compared.', rows: [
     { id: 'net', label: 'Profit in a year', hint: 'After every cost and tax.', cell: c => (c.side.profit ? <Figure sub={`${fy(c.side.profit.year)}${c.side.profit.value < 0 ? ', a loss' : ''}${doubtful(c.side) ? '. Many times what the company is worth: check the filing' : ''}`}>{money(c.side.profit.value)}</Figure> : <Missing c={c} from="results" />) },
-    { id: 'margin', figure: 'margin', label: term('margin'), hint: METRIC_CONTENT.margin.meaning, cell: c => (c.side.margin === null ? <Missing /> : <Figure sub={typical(c, 'margin', v => fmtPct(v))}>{fmtPct(c.side.margin)}</Figure>) },
-    { id: 'roe', figure: 'roe', label: term('roe'), hint: METRIC_CONTENT.roe.meaning, cell: c => (c.side.roe === null ? <Missing /> : <Figure sub={typical(c, 'roe', v => fmtPct(v))}>{fmtPct(c.side.roe)}</Figure>) },
+    { id: 'margin', figure: 'margin', label: term('margin'), hint: METRIC_CONTENT.margin.meaning, cell: c => (c.side.margin === null ? <Missing /> : <Figure sub={sub(c, 'margin', v => fmtPct(v))}>{fmtPct(c.side.margin)}</Figure>) },
+    { id: 'roe', figure: 'roe', label: term('roe'), hint: METRIC_CONTENT.roe.meaning, cell: c => (c.side.roe === null ? <Missing /> : <Figure sub={sub(c, 'roe', v => fmtPct(v))}>{fmtPct(c.side.roe)}</Figure>) },
   ] },
   { id: 'growth', title: 'Is it growing?', sub: 'Lasting profit growth needs sales growth underneath it.', rows: [
     { id: 'cagr', figure: 'growth', label: term('cagr', 'Sales growth a year'), hint: METRIC_CONTENT.cagr.meaning,
@@ -94,7 +97,7 @@ const SECTIONS: { id: string; title: string; sub: string; rows: Row[] }[] = [
   ] },
   { id: 'price', title: 'Is it expensive for what it earns?', sub: 'A share price says nothing alone: ₹100 can be dear and ₹5,000 cheap.', rows: [
     { id: 'pe', figure: 'pe', label: term('pe'), hint: METRIC_CONTENT.pe.meaning,
-      cell: c => (c.side.pe === null ? <Missing>{noPe(c.detail.stock)}</Missing> : <Figure sub={typical(c, 'pe', v => `${fmtNum(v)}×`)}>{fmtNum(c.side.pe)}×</Figure>) },
+      cell: c => (c.side.pe === null ? <Missing>{noPe(c.detail.stock)}</Missing> : <Figure sub={sub(c, 'pe', v => `${fmtNum(v)}×`)}>{fmtNum(c.side.pe)}×</Figure>) },
   ] },
   { id: 'owners', title: 'Who owns it?', sub: 'A large promoter stake says their money rides on it too. It doesn’t say the business is good.', rows: [
     { id: 'promoters', label: term('promoter', 'Promoters hold'), hint: METRIC_CONTENT.promoter.meaning, cell: c => { const p = promoters(c); return p === null ? <Missing c={c} from="shareholding" /> : p < 1 ? <Figure sub="Run by professional managers">No promoter group</Figure> : <Figure>{fmtPct(p)}</Figure>; } },
