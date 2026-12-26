@@ -91,7 +91,7 @@ test('empty, useless and endless messages are read without an error, and in good
     const r = read(t);
     assert.deepEqual([Object.keys(r.found), r.targets, r.gain, r.number, r.cut], [[], [], null, null, false], JSON.stringify(t));
   }
-  const long = [ALL.map(s => s.text).join('\n').repeat(5), 'a'.repeat(100_000), '9'.repeat(100_000), 'Zq'.repeat(50_000), '1 '.repeat(50_000), '5% daily '.repeat(12_000), 'पैसा डबल '.repeat(12_000), 'a@'.repeat(50_000), '🚀'.repeat(50_000), '\n'.repeat(100_000), 'share your '.repeat(9_000)];
+  const long = [ALL.map(s => s.text).join('\n').repeat(5), 'a'.repeat(100_000), '9'.repeat(100_000), '9,'.repeat(50_000), 'Zq'.repeat(50_000), '1 '.repeat(50_000), '5% daily '.repeat(12_000), 'पैसा डबल '.repeat(12_000), 'a@'.repeat(50_000), '🚀'.repeat(50_000), '\n'.repeat(100_000), 'share your '.repeat(9_000)];
   for (const t of long) {
     const began = performance.now(), r = read(t);
     assert.ok(r.cut, t.slice(0, 20));

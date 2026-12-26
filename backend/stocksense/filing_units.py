@@ -350,8 +350,9 @@ def usable(df: pd.DataFrame) -> pd.DataFrame:
     if "doubtful" not in df:
         return df
     df = df.copy()
+    codes, texts = pd.factorize(df["doubtful"].fillna(""))  # a handful of different ones in the whole table
     for field in ("net_profit", "eps"):
-        df[field] = df[field].mask(df["doubtful"].fillna("").str.split(";").map(lambda names, f=field: f in names))
+        df[field] = df[field].mask(np.array([field in text.split(";") for text in texts], dtype=bool)[codes])
     return df
 
 

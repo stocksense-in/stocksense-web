@@ -129,17 +129,21 @@ def _sound(q: pd.DataFrame, shares: pd.Series) -> bool:
     return bool(gap <= CLOSE * profit.abs().sum() and (pd.isna(after_tax) or after_tax >= total / 2))
 
 
-def entry(rows: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = None, pattern: tuple[date, float] | None = None) -> dict | None:
-    """One company's last four quarters, on the basis and to the date filing_metrics.latest chose."""
+def dated(actions: pd.DataFrame) -> pd.DataFrame:
+    """The actions with `when`, their ex-date as a date. Worked out once for the whole market, not again for each company."""
+    return actions if "when" in actions else actions.assign(when=pd.to_datetime(actions["ex_date"]).dt.date)
+
+
+def entry(quarters: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = None, pattern: tuple[date, float] | None = None) -> dict | None:
+    """One company's last four quarters. `quarters`: filing_metrics.own_quarters, on the basis and to the date filing_metrics.latest chose."""
     if latest.get("ttm_net_profit") is None or pd.isna(latest["ttm_net_profit"]):
         return None
-    q = rows[(rows["consolidated"] == bool(latest["consolidated"])) & (rows["period_end"] <= latest["as_of"])]
-    q = q.sort_values("period_end").drop_duplicates("period_end").tail(4)
+    q = quarters.drop_duplicates("period_end").tail(4)
     # Summed again: the published total is rounded to ₹10 lakh, a large part of a small company's profit
     out = {"to": latest["as_of"].isoformat(), "profit": round(float(q["net_profit"].sum()), 3), "shares": [], "sound": False}
-    if not {"eps", "face_value", "paid_up_capital", "profit_before_tax", "tax"} <= set(rows.columns):
+    if not {"eps", "face_value", "paid_up_capital", "profit_before_tax", "tax"} <= set(q.columns):
         return out
-    acts = actions.assign(when=pd.to_datetime(actions["ex_date"]).dt.date) if actions is not None and len(actions) else None
+    acts = dated(actions) if actions is not None and len(actions) else None
     # A pattern of another date can hold another number of shares
     same_day = pattern[1] if pattern and pattern[0] == latest["as_of"] else None
     shares, counted = _counted(q, _shares(q, acts), same_day)

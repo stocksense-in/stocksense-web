@@ -245,7 +245,7 @@ def client(monkeypatch, k: float, late: dict[str, dict] | None = None) -> TestCl
     monkeypatch.setattr(api, "_load_json", read)
     monkeypatch.setattr(api.chart, "history", yahoo)
     monkeypatch.setattr(rhp, "_evidence_doc", lambda: files["rhp_evidence.json"])
-    monkeypatch.setattr(api.scan_worker, "scan", lambda data: {"pages": 1, "clear": [], "findings": [
+    monkeypatch.setattr(api.scan_worker, "scan", lambda data, stop=None: {"pages": 1, "clear": [], "findings": [
         {"id": "losses", "title": "Losses", "severity": "high", "summary": "s", "why": "w", "evidence": [], "track_record": rhp.track_record("losses")}]})
     live = {"rows": rows(k), "price_rows": [{"symbol": s, "price": 111.0 * k, "change_pct": k, "updated_at": f"{NEW}T09:00:00"} for s in (*SYMBOLS, "NIFTY50", "SENSEX")],
             "charts": files["charts.json"]}
