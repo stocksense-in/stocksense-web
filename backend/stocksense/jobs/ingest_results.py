@@ -249,12 +249,27 @@ def fetch_integrated(c, lake: Lake, symbol: str, pause: float = PAUSE_SECONDS, b
     return new
 
 
+KIND_QUARTERS = 4  # the filings a yearly figure adds up
+
+
 def consistent_kind(df: pd.DataFrame) -> pd.DataFrame:
-    """One statement kind per company: a lender stays a lender even in a quarter NSE tagged
-    as a plain company (Bajaj Finance, Mar 2023) — otherwise that quarter's revenue isn't netted."""
-    special = df[df["kind"] != "company"].sort_values("period_end").groupby("symbol")["kind"].last()
+    """`form`: the form each filing was made on. `kind`: the one its revenue is measured by, the same for all of a company's
+    filings, because a margin adds up four quarters and growth compares years: the form of most filings of its last four
+    quarters, or of the latest where they are even.
+
+    So one quarter on another form changes nothing. TVS Srichakra makes tyres and filed September 2023 on the form for finance
+    companies; Bajaj Finance filed March 2023 on the ordinary one. A company that moves to another form for good (Centrum
+    Capital, March 2026) is measured by it once half of its last year is."""
     df = df.copy()
-    df["kind"] = df["symbol"].map(special).fillna(df["kind"])
+    df["form"] = df["kind"]
+    if df.empty:
+        return df
+    ends = pd.to_datetime(df["period_end"])
+    quarter = ends.groupby(df["symbol"]).rank(method="dense", ascending=False)
+    recent = df[quarter <= KIND_QUARTERS].assign(_end=ends, _n=1).sort_values(["_end", "consolidated"] if "consolidated" in df else ["_end"], kind="stable")
+    recent["_n"] = recent.groupby(["symbol", "kind"])["_n"].transform("sum")
+    latest = recent.sort_values("_n", kind="stable").groupby("symbol")["kind"].last()  # of the most frequent, the one filed last
+    df["kind"] = df["symbol"].map(latest)
     df["bank"] = df["kind"] == "bank"
     if "excise_duty" not in df:
         df["excise_duty"] = None
