@@ -115,7 +115,7 @@ function denied(t: string, from: number, to: number): boolean {
 
 // ── what to look for ────────────────────────────────────────────────────────
 
-const N = '\\d[\\d,]*(?:\\.\\d+)?';
+const N = '\\d[\\d,]{0,19}(?:\\.\\d{1,9})?'; // no figure is longer, and without an end a page of 9,9,9 takes seconds
 /** Not a share of something, and not a company's crores. */
 const SUM = '(?!\\d|[.,]\\d| ?(?:%|percent|crore|cr))';
 const RS = '(?:rs\\.? ?|inr ?|₹ ?)';
