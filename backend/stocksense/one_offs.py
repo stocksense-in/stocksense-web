@@ -367,23 +367,23 @@ def note(stock, metric: str) -> str | None:
         return None
     found, name = stock.one_offs, NAMES[metric]
     if found.get("unfiled"):
-        return "Its profit is at least as large as all of its sales, so it came from something else. No recent filing we have says what, so this has no word."
+        return "Its profit over a year is at least as large as all of its sales, so it came from something else. No recent filing we have says what, so this is marked unclear."
     if j.ends is None:
-        return f"Its filings hold a one-off gain in {_quarter(max(_quarters(found)))}. This figure is from other quarters around it, so it has no word."
+        return f"Its filings hold a one-off gain in {_quarter(max(_quarters(found)))}. This figure is from other quarters around it, so it is marked unclear."
     loss = metric == "pe" and j.ends[0] <= 0
     could, would = (f"there {may} be no P/E, because the rest is a loss" if loss else f"the {name} {may} be {_shown(metric, j.ends[0])}" for may in ("could", "would"))
     if found.get("gain"):
         more = f" {_line(found)}. We can’t tell whether that will come again." if j.word is None and _matters(found) else ""
         if (stock.sources or {}).get(metric, [getattr(stock, "pe_from", None)])[0] == "yahoo":
             return (f"Yahoo Finance’s figure may hold {_gain(found)}. Without it {could}" +
-                    (f", so it has no word.{more}" if j.word is None else "; the word is the same."))
+                    (f", so it is marked unclear.{more}" if j.word is None else "; the word is the same."))
         if j.word is None:
-            return f"Without {_gain(found)}, {_without(metric, j.ends)}, so it has no word.{more}"
+            return f"Without {_gain(found)}, {_without(metric, j.ends)}, so it is marked unclear.{more}"
         one = _shown(metric, j.ends[0]) == _shown(metric, j.ends[1]) or loss
         return f"Without {_gain(found)}, {_without(metric, j.ends)}. The word and the score go by {'that' if one else 'the higher' if metric == 'pe' else 'the lower'}, not by the figure shown."
     if j.word is not None:
         return None
-    return f"{_line(found)}. The filing doesn’t say whether that will come again. Without it {would}, so it has no word."
+    return f"{_line(found)}. The filing doesn’t say whether that will come again. Without {'what is above that' if max(a[3] for a in found['above']) >= 0.01 else 'it'}, {would}, so it is marked unclear."
 
 
 def _matters(found: dict) -> bool:
@@ -398,10 +398,10 @@ def summary(stock) -> dict | None:
     names = " and ".join(NAMES[m] for m in figures) if len(figures) < 3 else "net margin, return on equity and P/E"
     found = stock.one_offs
     if found.get("unfiled"):
-        text = "Its profit is at least as large as all of its sales, so it came from something else. No recent filing we have says what."
+        text = "Its profit over a year is at least as large as all of its sales, so it came from something else. No recent filing we have says what."
     elif found.get("gain"):
         from_yahoo = all((stock.sources or {}).get(m, [getattr(stock, "pe_from", None)])[0] == "yahoo" for m in figures)
-        text = f"Its profit {'may hold' if from_yahoo else 'holds'} {_gain(found)}. That {'would make' if from_yahoo else 'makes'} its {names} look better than its ordinary business."
+        text = f"Its profit over four quarters {'may hold' if from_yahoo else 'holds'} {_gain(found)}. That {'would make' if from_yahoo else 'makes'} its {names} look better than its ordinary business."
     else:
         text = f"{_line(found)}. That may make its {names} look better than its ordinary business."
     return {"text": text, "figures": {m: {"without": value_range(j), "word": j.word} for m, j in figures.items()}}

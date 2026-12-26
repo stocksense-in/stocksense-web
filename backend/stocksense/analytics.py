@@ -248,6 +248,7 @@ def score_breakdown(stock: Stock, benchmarks: bm.Benchmarks | None = None, valua
                 "weight": round(weight, 4),
                 "points": round(sub * weight, 1),
                 "counted": key in counted,
+                "one_off": one_offs.note(stock, key),
                 "without_one_off": one_offs.value_range(one_off) if one_off else None,
                 **reading,
                 "peers": peers,

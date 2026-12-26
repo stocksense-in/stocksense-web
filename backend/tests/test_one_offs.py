@@ -180,7 +180,7 @@ def test_the_source_note_does_not_repeat_it():
 
 def test_for_lists():
     got = one_offs.summary(stock(land(keep=20.0)))
-    assert got["text"].startswith("Its profit holds ₹60 crore of gains") and got["figures"]["pe"] == {"without": [25.0, 16.67], "word": "fair"}
+    assert got["text"].startswith("Its profit over four quarters holds ₹60 crore of gains") and got["figures"]["pe"] == {"without": [25.0, 16.67], "word": "fair"}
     assert one_offs.summary(stock(None)) is None
 
 

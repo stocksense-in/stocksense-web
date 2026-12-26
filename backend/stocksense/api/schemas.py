@@ -178,6 +178,7 @@ class ScorePart(BaseModel):
     weight: float = Field(description="Share of the final score after re-normalising for missing metrics")
     points: float = Field(description="score × weight; parts sum to the composite")
     counted: bool = Field(True, description="false: a one-off gain leaves its word open, so the score leaves it out")
+    one_off: str | None = Field(None, description="What a one-off gain does to this figure and its word, in a sentence or two; `note` holds it too")
     without_one_off: list[float] | None = Field(None, description="The figure without a one-off gain, at the least and the most profit the filing allows; `verdict` and `score` go by it, `value` is as filed")
     label: str = Field(description="Plain name, e.g. 'Return on equity'")
     measures: str = Field(description="What the metric tells a beginner")
