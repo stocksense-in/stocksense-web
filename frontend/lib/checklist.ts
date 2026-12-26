@@ -180,17 +180,21 @@ export function priceCheck(i: ChecklistInput): Check {
   const median = p?.peers?.median ?? null;
   if (median == null || median <= 0) return { ...base, status: 'na', figure: `P/E ${num(pe)}`, reason: 'Too few sector peers to compare its P/E with.' };
   const figure = `P/E ${num(pe)} · sector median ${num(median)}${p?.peers?.peers ? ` (${p.peers.peers} companies)` : ''}`;
-  const r = pe / median;
-  if (p?.verdict === 'unclear' || r < 0.4) {
+  // With a one-off gain in the profit, the price is set against what is left without it, at the least.
+  const least = p?.one_off && p.verdict !== 'unclear' ? p.without_one_off?.[0] ?? null : null;
+  if (least === 0) return { ...base, status: 'watch', figure, reason: p!.one_off! };
+  const own = least ?? pe, r = own / median;
+  const pay = least === null ? `You pay ${num(own)} times a year's profit` : `Without a one-off gain, you pay ${num(own)} times a year's profit`;
+  if (p?.verdict === 'unclear' || (r < 0.4 && least === null)) {
     return { ...base, status: 'watch', figure, reason: p?.note ?? `A P/E far below its sector's often means a one-off gain inflated profits, or the market expects trouble.` };
   }
   if (r <= 1.25) {
-    return { ...base, status: 'pass', figure, reason: `You pay ${num(pe)} times a year's profit, ${r < 0.9 ? 'less than' : 'about'} the ${num(median)} typical in its sector.` };
+    return { ...base, status: 'pass', figure, reason: `${pay}, ${r < 0.9 ? 'less than' : 'about'} the ${num(median)} typical in its sector.` };
   }
   if (r <= 2) {
-    return { ...base, status: 'watch', figure, reason: `You pay ${num(pe)} times a year's profit against ${num(median)} for its sector. Investors expect faster growth; if it doesn't come, the price can fall.` };
+    return { ...base, status: 'watch', figure, reason: `${pay} against ${num(median)} for its sector. Investors expect faster growth; if it doesn't come, the price can fall.` };
   }
-  return { ...base, status: 'fail', figure, reason: `A P/E of ${num(pe)} is ${r.toFixed(1)} times its sector's median: a lot of future growth is already in the price.` };
+  return { ...base, status: 'fail', figure, reason: `A P/E of ${num(own)}${least === null ? '' : ', which is what it is without a one-off gain,'} is ${r.toFixed(1)} times its sector's median: a lot of future growth is already in the price.` };
 }
 
 /** Is it big and liquid enough for a beginner? The market-cap band. */

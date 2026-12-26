@@ -1009,6 +1009,17 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Checked:** 122 answers before and after are the same to the byte, with the same instructions for keeping them.
 - **Undo:** each part is a commit of its own.
 
+### 78. A one-off gain stays in the figure, and out of the word and the score
+- **The problem:** selling land or being let off a debt lifts a year's profit, so margin, return on equity and P/E looked strong. Vodafone Idea's margin read "strong" at 80%, and Alfred Herbert scored 96.
+- **Chosen:** the filed figure stays. The word and the score go by the profit without the gain the company files as exceptional or as a business it left. The tax on it isn't filed, so both possible ends are tried: one word at both stands, two make it "unclear".
+  A gain in another line is only ever "unclear", because the filing doesn't say whether it comes again. A sentence gives the amount and the quarter.
+- **What changed:** 263 words and 150 scores at 230 companies; 31 have no score now. No score rises, and no other company changes. The tables are in [one-off-gains-2026-12.md](one-off-gains-2026-12.md).
+- **A one-off cost changes nothing.** Companies choose what they call exceptional, and taking costs out would make one look better than what it earned. The text still says what the profit was before it.
+- **Other options:** a guessed tax of 25%, which makes up a word where the filing leaves two; no word for every such figure, which hides what the filing settles; an average of three years, which changed 1,325 companies.
+- **Filters and sorting** by P/E and return on equity go by what is left, so selling land doesn't put a company on top of a list.
+- **Limits:** a tenth, twice and 35% are judgements. The filings' notes are in the data for only some companies, and scanned PDFs weren't opened.
+- **Undo:** delete `one_offs` from `backend/data/earnings.json` and the call to `gains()` in `financials.py`; the limits of that are in the document.
+
 ### 77. What four beginners would trip over, and the small faults left on phones
 - **How it was read:** a script and I went through the running site at 375px as a student with ₹500 a month, somebody with a tip from WhatsApp, a parent with ₹2 lakh for a fee in four years, and an owner of 12 shares who is down 15%. No real beginner took part.
 - **An emergency fund that fills slowly.** The plan said "about 360 months", and the goal saved from it asked for more a month than the plan put in. Both now count rising prices: the plan says years, the goal gets the years in which the monthly amount fills it

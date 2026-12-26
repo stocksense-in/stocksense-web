@@ -106,3 +106,16 @@ test('figures that aren’t from filings are named, and only those', () => {
   assert.equal(notFiled(noted({ de: 'From Yahoo Finance, which counts …' })), 'Not from filings, but from Yahoo Finance: debt to equity.');
   assert.equal(notFiled(noted({ de: 'From Yahoo Finance, which counts …', cagr: 'From Yahoo Finance or Screener.in: …' })), 'Not from filings, but from Yahoo Finance or Screener.in: debt to equity and growth in sales.');
 });
+
+test('beside a figure that a one-off gain lifts stands what it is without it', () => {
+  const part = (more: object) => measures({ ...INFY, measures: [{ metric: 'margin', value: 79.9, peers: peers(3), one_off: 'Without ₹59,718 crore…', ...more }] })[0];
+  assert.deepEqual([part({ without_one_off: [-49.2, -49.2] }).value, part({ without_one_off: [-49.2, -49.2] }).place], ['₹79.9', 'Without a one-off gain it could be a loss of ₹49.2']);
+  assert.equal(part({ without_one_off: null }).place, 'It may owe much to a one-off gain');
+});
+
+test('a year with a large exceptional gain in its profit says so', () => {
+  const years = (exceptional: number | null) => ({ ...INFY, results: { ...INFY.results!, years: INFY.results!.years.map(y => ({ ...y, exceptional: y.fiscal_year === 2026 ? exceptional : null })) } });
+  const said = (c: CompanyFacts) => parts(c)[0].text.join(' ');
+  assert.match(said(years(17_888)), /That profit holds ₹17,888 crore of gains, before tax, that the company files as exceptional/);
+  assert.doesNotMatch(said(years(-17_888)) + said(years(null)), /That profit holds/);
+});

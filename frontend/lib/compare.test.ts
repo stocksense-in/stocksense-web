@@ -156,3 +156,12 @@ test('suggestions: the largest others in the sector', () => {
   const s = (symbol: string, market_cap: number | null) => ({ symbol, market_cap }) as StockOut;
   assert.deepEqual(suggest([s('A', 1), s('B', 9), s('C', null), s('D', 5)], ['B'], 2).map(x => x.symbol), ['D', 'A']);
 });
+
+test('a figure that a one-off gain lifts is never ahead', () => {
+  const stock = { symbol: 'X', name: 'X Limited', sector: 'it', sector_label: 'IT Services', market_cap: 10, margin: 20, roe: 30, de: 0.1, pe: 12, cagr: 10, promoter: 50 };
+  const of = (one_off_gain?: StockOut['one_off_gain']) => sideOf({ stock: { ...stock, one_off_gain }, score: { breakdown: [] }, fin: null, holders: null, lender: false, oddFrom: { roe: 60, cagr: 100, margin: 60 } });
+  assert.deepEqual(of().odd, []);
+  const x = of({ text: '', figures: { margin: { without: [4, 6], word: 'weak' }, pe: { without: null, word: null } } });
+  assert.deepEqual(x.odd, ['margin', 'pe']);
+  assert.match(judge('margin', [x, infy]).note!, /^Not compared: X has an unusual figure/);
+});

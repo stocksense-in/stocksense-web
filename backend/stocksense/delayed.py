@@ -34,6 +34,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import earnings
+from . import one_offs
 from .config import DATA_DIR
 from .files import write_atomic
 from .log import get_logger
@@ -285,6 +286,9 @@ def settle(rows: list[dict], doc: dict | None, filed: dict | None, promoters: di
                     **_pe(row, q["price"], value, profits.get(row["symbol"]), day, counts.get(row["symbol"]))}
         if (profits.get(row.get("symbol")) or {}).get("to") != ((filed or {}).get("companies", {}).get(row.get("symbol")) or {}).get("to"):
             new["one_off"] = None  # exceptional items in the newest four quarters, not in the four behind this P/E
+        # The P/E may be on four other quarters than the margin and the return on equity beside it
+        new["one_offs"] = one_offs.lasting(((filed or {}).get("one_offs") or {}).get(row.get("symbol")), new,
+                                           ((filed or {}).get("companies") or {}).get(row.get("symbol")), today or date.today())
         out.append(new)
     if doc and whole_market:  # fewer companies can't be scored against their peers, and the saved scores hold today's P/E
         from .blend import rescore_rows
