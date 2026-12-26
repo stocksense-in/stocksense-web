@@ -10,7 +10,7 @@
     h2 { margin: var(--nx-1) 0; font-size: var(--nx-t-xl); }
     p { max-width: 52ch; color: var(--nx-ink-2); text-wrap: pretty; }
     .hp-next-count { font-size: var(--nx-t-sm); font-weight: 600; color: var(--nx-brass); }
-    .nx-btn { margin-top: var(--nx-4); }
+    .hp-next-do { display: flex; flex-wrap: wrap; gap: var(--nx-2); margin-top: var(--nx-4); }
   }
   .hp-steps {
     a { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: var(--nx-3); align-items: center; padding: 6px 0; font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
