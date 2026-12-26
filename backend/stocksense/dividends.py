@@ -20,11 +20,13 @@ from __future__ import annotations
 import json
 import math
 from datetime import date, datetime, time, timedelta, timezone
+from fractions import Fraction
 from pathlib import Path
 
 import pandas as pd
 
 from .config import DATA_DIR
+from .exact import exact, half_up, total
 from .files import write_atomic
 from .share_actions import SERIES
 
@@ -48,13 +50,13 @@ def large(actions: pd.DataFrame, prices: pd.DataFrame, today: date) -> dict[str,
         a = a[a["series"].isin(SERIES)]
     a = a.assign(date=pd.to_datetime(a["ex_date"])).drop_duplicates(["symbol", "date", "dividend", "subject"])
     a = a[(a["date"] > pd.Timestamp(today) - pd.DateOffset(years=LARGE_YEARS)) & (a["date"] <= pd.Timestamp(today))]
-    paid = a.groupby(["symbol", "date"], as_index=False)["dividend"].sum()
+    paid = a.groupby(["symbol", "date"], as_index=False)["dividend"].agg(lambda d: float(total(d)))
     both = paid.merge(prices.assign(date=pd.to_datetime(prices["date"])), on=["symbol", "date"])
     both = both[both["prev_close"] > 0]
     both["pct"] = 100 * both["dividend"] / both["prev_close"]
     out: dict[str, list[dict]] = {}
     for r in both[both["pct"].between(LARGE_PCT, LARGE_LIMIT)].sort_values(["symbol", "date"]).itertuples():
-        out.setdefault(r.symbol, []).append({"ex_date": r.date.date().isoformat(), "per_share": round(float(r.dividend), 2), "pct": round(float(r.pct), 1)})
+        out.setdefault(r.symbol, []).append({"ex_date": r.date.date().isoformat(), "per_share": half_up(r.dividend), "pct": round(float(r.pct), 1)})
     return out
 
 
@@ -73,9 +75,9 @@ def on_chart(points: list[tuple[int, float]], entry: dict | None) -> tuple[list[
     return [{"t": points[i][0], **d} for d, i, _ in held], round(total, 1)
 
 
-def _since(rows: list, day: date) -> float:
+def _since(rows: list, day: date) -> Fraction:
     """How many shares one share of `day` has become: ₹23 before a 10-for-1 split is ₹2.30 a share now (ANGELONE, 2026)."""
-    return math.prod((float(r.multiplier) for r in rows if r.ex_date > day and r.kind in ("split", "bonus") and pd.notna(r.multiplier)), start=1.0)
+    return math.prod((exact(r.multiplier) for r in rows if r.ex_date > day and r.kind in ("split", "bonus") and pd.notna(r.multiplier)), start=Fraction(1))
 
 
 def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame | None = None) -> dict:
@@ -87,9 +89,9 @@ def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame
     first_fy = _fy(a["ex_date"].min()) + 1 if len(a) else current_fy  # first fiscal year the data fully covers
     big = large(actions, prices, today) if prices is not None else {}
     paid = a[(a["kind"] == "dividend") & a["dividend"].notna()]
-    by_years: dict[str, dict[int, float]] = {}
-    for (symbol, fy), total in paid.assign(fy=paid["ex_date"].map(_fy)).groupby(["symbol", "fy"])["dividend"].sum().items():
-        by_years.setdefault(symbol, {})[fy] = total
+    by_years: dict[str, dict[int, Fraction]] = {}
+    for (symbol, fy), dividends in paid.assign(fy=paid["ex_date"].map(_fy)).groupby(["symbol", "fy"])["dividend"]:
+        by_years.setdefault(symbol, {})[fy] = total(dividends)
     by_symbol: dict[str, list] = {}
     if "multiplier" not in a:
         a["multiplier"] = None
@@ -99,11 +101,11 @@ def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame
     companies = {}
     for symbol, rows in sorted(by_symbol.items()):
         div = [r for r in rows if r.kind == "dividend" and pd.notna(r.dividend)]
-        caps = sorted((r for r in rows if r.kind in CAPITAL_KINDS), key=lambda r: r.ex_date)[-ACTIONS:]
+        caps = sorted((r for r in rows if r.kind in CAPITAL_KINDS), key=lambda r: (r.ex_date, CAPITAL_KINDS.index(r.kind), r.subject or ""))[-ACTIONS:]
         if not div and not caps:
             continue
-        by_year, last = by_years.get(symbol, {}), max(div, key=lambda r: r.ex_date, default=None)
-        years = [{"fiscal_year": int(fy), "per_share": round(float(by_year.get(fy, 0.0)), 2)}
+        by_year, last = by_years.get(symbol, {}), max((r.ex_date for r in div), default=None)
+        years = [{"fiscal_year": int(fy), "per_share": half_up(by_year.get(fy, 0.0))}
                  for fy in range(current_fy - YEARS, current_fy)]
         streak = 0
         for fy in range(current_fy - 1, first_fy - 1, -1):
@@ -111,15 +113,15 @@ def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame
                 streak += 1
             else:
                 break
-        ttm = sum(r.dividend / _since(rows, r.ex_date) for r in div if r.ex_date > today - timedelta(days=365))
+        ttm = sum((exact(r.dividend) / _since(rows, r.ex_date) for r in div if r.ex_date > today - timedelta(days=365)), Fraction(0))
         companies[symbol] = {
             "years": years,
-            "ttm_per_share": round(float(ttm), 2),
+            "ttm_per_share": half_up(ttm),
             "paid_years_in_a_row": streak,
             # The streak runs back to where the data starts, so the real one may be longer.
             "streak_since_data_start": streak > 0 and streak == current_fy - first_fy,
             "data_from_fiscal_year": first_fy,
-            "last_dividend": None if last is None else {"ex_date": last.ex_date.isoformat(), "per_share": round(float(last.dividend), 2)},
+            "last_dividend": None if last is None else {"ex_date": last.isoformat(), "per_share": half_up(total(r.dividend for r in div if r.ex_date == last))},
             "capital_actions": [{"ex_date": r.ex_date.isoformat(), "kind": r.kind, "subject": r.subject} for r in caps],
             **({"large": big[symbol]} if symbol in big else {}),
         }

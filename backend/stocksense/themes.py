@@ -288,9 +288,11 @@ def judge(theme: Theme, sentence: str, industry: str, mask: re.Pattern | None = 
 
 
 def from_announcements(ann: pd.DataFrame, stocks: dict[str, dict], rename: dict[str, str] | None = None) -> dict[tuple[str, str], Found]:
-    """(theme, symbol) -> filings that show the company at work in the theme, one per day."""
+    """(theme, symbol) -> filings that show the company at work in the theme, one per day: of equal ones, the last filed."""
     out: dict[tuple[str, str], Found] = {}
     rename = rename or {}
+    ann = ann.assign(at=pd.to_datetime(ann["broadcast_at" if "broadcast_at" in ann else "date"])).sort_values(
+        ["at", "summary", "attachment"], ascending=[False, True, True])
     masks: dict[tuple, re.Pattern | None] = {}
     any_subject = [(t, t.subject) for t in THEMES]
     for r in ann.itertuples():
@@ -497,7 +499,7 @@ def belongs(theme: Theme, evidence: list[Evidence], industry: str) -> bool:
 
 def show(evidence: list[Evidence]) -> list[Evidence]:
     """The one or two filings shown: the stated share first, then the strongest of the newest."""
-    newest = sorted(evidence, key=lambda e: e.day, reverse=True)
+    newest = sorted(evidence, key=lambda e: (-e.day.toordinal(), -(e.share or 0), e.source, e.quote, e.link or ""))
     share = next((e for e in newest if e.kind == "share"), None)
     rest = sorted((e for e in newest if e is not share and e.kind != "share"), key=lambda e: (-_weight(e), -e.day.toordinal()))
     return ([share] if share else []) + rest[:EVIDENCE_SHOWN - (1 if share else 0)]
@@ -559,9 +561,9 @@ def drop_shared_calls(found: dict[tuple[str, str], Found]) -> None:
 
 
 def _call_evidence(lake, stocks: dict[str, dict], out: dict[tuple[str, str], Found]) -> None:
-    from .jobs.ingest_transcripts import SOURCE, load_pages
+    from .jobs.ingest_transcripts import NEWEST_FIRST, SOURCE, load_pages
     rows = lake.query("select symbol, file, filed, attachment from transcripts where is_call "
-                      f"qualify row_number() over (partition by symbol order by filed desc) <= {CALLS_READ}")
+                      f"qualify row_number() over (partition by symbol order by {NEWEST_FIRST}) <= {CALLS_READ}")
     for r in rows.itertuples():
         if r.symbol in stocks:
             hits = from_call(r.symbol, stocks[r.symbol].get("industry") or "", load_pages(lake.raw / SOURCE / r.file), pd.Timestamp(r.filed).date(), r.attachment)
@@ -573,8 +575,8 @@ def collect(lake, stocks: dict[str, dict], today: date) -> dict[tuple[str, str],
     present = set(lake.datasets())
     since = (today - timedelta(days=WINDOW_DAYS)).isoformat()
     marks = ", ".join("?" for _ in CATEGORIES)
-    ann = lake.query("select symbol, company, category, summary, attachment, date from announcements "
-                     f"where date >= ? and category in ({marks}) order by date desc", [since, *CATEGORIES])
+    ann = lake.query("select symbol, company, category, summary, attachment, date, broadcast_at from announcements "
+                     f"where date >= ? and category in ({marks})", [since, *CATEGORIES])
     renames = lake.query("select traded_symbol, current_symbol from symbol_map") if "symbol_map" in present else pd.DataFrame()
     found = from_announcements(ann, stocks, dict(zip(renames["traded_symbol"], renames["current_symbol"])) if len(renames) else {})
     if "annual_reports" in present:

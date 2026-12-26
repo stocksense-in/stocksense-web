@@ -396,6 +396,34 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 26 December 2026
 
+### 83. Check a tip answers for shares on NSE's SME board, and says plainly that it has nothing on BSE
+- **The problem:** tips in chat groups are often about very small companies, and for those the page said "we don't cover it", which helps nobody who is about to pay.
+- **Chosen:** an SME share is found in a pasted message by symbol, by name or by how its name begins. Tapped, it gets what our own data can answer: that it is an SME share and what that means, its lot in rupees, a day's trading counted
+  in lots, how far the price has moved, its worst fall, and NSE's watch lists. No score, no judging word, no page of its own.
+- **On both boards is a question.** "Buy ARIHANT" could be Arihant Foundations or Arihant Academy, so the page asks. It doesn't ask when the word is the whole name or symbol of one of the 300 largest companies and only the beginning of the small one's.
+  Tried with all 588 SME and 2,670 main-board companies: every SME share is found by its name and by its symbol (26 of those as a question), and 8 messages about main-board companies now ask first. None of the 167 sample messages reads differently.
+- **The lot is NSE's own,** from a column of its daily price file we had never read. On 24 December every SME share's traded amount was a whole number of these lots.
+- **Insolvency is only a mark on NSE's list** (3 SME shares). The announcements we collect are the main board's, so an SME company's own filings aren't in the lake, and the page says that it can't check more. The same goes for results and owners.
+- **BSE only:** we have no data and say so. The page lists what to look at on BSE's own site, by the names used there, and shows a BSE number back without guessing the company.
+- **SEBI decided on 22 December 2026** that single shares will trade and that market makers won't be required, from days it still has to name. The page says both. When the circulars come, change `SME_WORDS` in `lib/tipCheck.ts` and the lot question.
+- **The file:** `backend/data/sme.json`, 256 kB for 587 shares, made in 15 seconds by `sme-export` in the evening run. With delayed prices on, its 30-day-old twin is served, with today's lots and lists. A share listed since then shows no price figures.
+- **Put right on the way:** 24 SME shares had no name in `share_names.json` and now have the one in NSE's price file, which is cut short for long names; 4 rights entitlements were listed as shares and are gone.
+- **Other options:** full pages for SME shares, which need results, owners and filings we don't collect; collecting BSE's data, a source we have no agreement on; the count of past rises for them, which is worked out for the main board only.
+- **Limits:** a misspelt SME name isn't matched to the right one. The usual search still finds main-board companies only; the search box on this page finds both.
+- **To revisit:** collect NSE's SME announcements (the same address with another index), and the insolvency and news answers can become real ones.
+- **Undo:** revert the pull request. `sme_export` is one line in `jobs/engine_daily.py`, and nothing else reads its file.
+
+### 81. The same data gives the same page: what comes first among equals, and how halves round
+- **Why:** with no new data, about 1,900 values changed from one export to the next, because the lake returns ties in no fixed order. A page that changes with no reason costs trust, and hides the changes that have one.
+- **Insider trades:** a page lists six. Of one day's trades the largest now come first; before, it was chance. In one run the page of VIP Industries left out the largest sale of the seven disclosed on 1 January 2026, ₹565 crore by a company of the Piramal family.
+- **Money is added from the figures as they are written, and a half goes up.** IRB's dividends of the year are ₹0.185, shown as ₹0.18 or ₹0.19 by the order of the rows. It is now ₹0.19 (`stocksense/exact.py`).
+- **Two dividends on one day** are the last dividend together: Nestlé India paid ₹5 and ₹2 on 10 July 2026, so ₹7.
+- **A split and a bonus on one day** (Bosch): either can be the one that Yahoo's share count leaves out, so both are looked for. Before, it was the one that happened to come first.
+- **Elsewhere:** filings of the same minute, the graver first; news under a past event, the most mentioned first and then those that name both sides; of two transcripts of one day, the fuller; of a buyer and a seller of the same shares, an alert tells of the seller; of a closed fund's plans that grew alike, the one with the longer record.
+- **Other options:** sort by a meaningless key only, which is steady but still shows a small trade and leaves out a large one; list more trades, which makes a long page longer.
+- **Limits:** where NSE lists one dividend twice in different words, it still counts twice, as it did in the yearly figures (Pioneer Embroideries, July 2022, may be one).
+- **Undo:** each part is a commit of its own. `tests/test_steady_order.py` mixes the rows of every table and wants the same files.
+
 ### 85. The emergency fund shows its first mark, one month of expenses, and a small one-time amount holds some shares
 - **The problem:** ₹1,000 a month against ₹20,000 of expenses puts ₹500 a month in the emergency fund. All six months take about 40 years at that amount, and that was the only date on the page.
 - **Chosen:** one month of expenses is the first mark, shown as the next thing to reach: when it is reached at this amount, what it covers (a late salary, a repair, a doctor's bill, without a card), and that the fund goes on to six. In the example it is 3 years 8 months, or 1 year 9 months if all ₹1,000 goes there first.

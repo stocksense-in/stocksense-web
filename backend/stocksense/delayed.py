@@ -29,6 +29,7 @@ from __future__ import annotations
 import json
 import tempfile
 from datetime import date, datetime, time, timedelta, timezone
+from fractions import Fraction
 from pathlib import Path
 
 import pandas as pd
@@ -36,6 +37,7 @@ import pandas as pd
 from . import earnings
 from . import one_offs
 from .config import DATA_DIR
+from .exact import exact, half_up
 from .files import write_atomic
 from .log import get_logger
 
@@ -56,7 +58,7 @@ UNDATED = "undated"  # why a P/E is missing: only Yahoo has one, and it doesn't 
 
 # Published files with something in them that comes from share or index prices. With the switch on, neither the API nor
 # the published bundle uses them; the engine writes a twin of each (but the snapshot, whose prices are dropped as it is read).
-TWINS = ("charts.json", "trading.json", "alerts.json", "events.json", "financials.json", "dividends.json", "valuation_context.json",
+TWINS = ("charts.json", "trading.json", "sme.json", "alerts.json", "events.json", "financials.json", "dividends.json", "valuation_context.json",
          "sip_history.json", "crash_replay.json", "geo_analogues.json", "rhp_evidence.json", "ipo_pipeline.json", "ipo_record.json")
 PRICED = (*TWINS, "snapshot.json")
 # The rest, each with the reason it needs no delay. A new data file has to go in one of the two (tests/test_delayed_api.py).
@@ -121,24 +123,28 @@ def _quotes(lake, day: date) -> dict[str, dict]:
                       where date > ? group by symbol)
         select m.symbol, m.date, m.close, m.before, y.top, y.bottom from moved m join year y using (symbol)
         where m.date >= ? qualify row_number() over (partition by m.symbol order by m.date desc) = 1
+        order by m.symbol
     """, [day - timedelta(days=400), day - timedelta(days=365), day - timedelta(days=ACTIVE_DAYS)])
     paid = _dividends(lake, day)
     return {r.symbol: {"day": str(r.date)[:10], "price": _r2(r.close), "change_pct": _change(r.close, r.before),
-                       "high": _r2(r.top), "low": _r2(r.bottom), "dividends": _r2(paid.get(r.symbol, 0.0)) if paid is not None else None}
+                       "high": _r2(r.top), "low": _r2(r.bottom), "dividends": half_up(paid.get(r.symbol, 0.0)) if paid is not None else None}
             for r in rows.itertuples()}
 
 
-def _dividends(lake, day: date) -> dict[str, float] | None:
+def _dividends(lake, day: date) -> dict[str, Fraction] | None:
     """₹ a share paid in the year to `day`, in the same shares as the prices: ₹10 before a 1:1 bonus is ₹5 a share now."""
     if "corporate_actions" not in lake.datasets():
         return None
     got = lake.query("""
-        select a.symbol, sum(a.dividend / coalesce(p.factor, 1)) as paid from corporate_actions a
+        select a.symbol, a.dividend, coalesce(p.factor, 1) as factor from corporate_actions a
         left join (select date, symbol, max(adj_factor) as factor from eod_adjusted where date > ? group by date, symbol) p
           on p.symbol = a.symbol and p.date = a.ex_date
-        where a.kind = 'dividend' and a.dividend > 0 and a.ex_date > ? and a.ex_date <= ? group by a.symbol
+        where a.kind = 'dividend' and a.dividend > 0 and a.ex_date > ? and a.ex_date <= ? order by a.symbol
     """, [day - timedelta(days=365), day - timedelta(days=365), day])
-    return dict(zip(got["symbol"], got["paid"]))
+    paid: dict[str, Fraction] = {}
+    for r in got.itertuples():
+        paid[r.symbol] = paid.get(r.symbol, Fraction(0)) + exact(r.dividend) / exact(r.factor)
+    return paid
 
 
 def _indices(lake, day: date) -> dict[str, dict]:
@@ -150,7 +156,8 @@ def _indices(lake, day: date) -> dict[str, dict]:
         where date > ? and close > 0 and index in ({', '.join(repr(n) for n in names)})
         qualify row_number() over (partition by index order by date desc) = 1
     """, [day - timedelta(days=ACTIVE_DAYS)])
-    return {names[r.code]: {"day": str(r.date)[:10], "price": _r2(r.close), "change_pct": _change(r.close, r.before)} for r in rows.itertuples()}
+    found = {names[r.code]: {"day": str(r.date)[:10], "price": _r2(r.close), "change_pct": _change(r.close, r.before)} for r in rows.itertuples()}
+    return {name: found[name] for name in INDICES if name in found}
 
 
 def _filed_by(results: pd.DataFrame, filed: pd.Series, moment: datetime) -> pd.Series:
@@ -202,7 +209,7 @@ def without_new_prices(name: str, doc: dict | None, day: date) -> dict | None:
 
 def write(lake, folder: Path = OUTPUT, live: Path = DATA_DIR, now: datetime | None = None) -> dict:
     """Every price-derived file as it stood on the cut-off day. None is replaced until all have been worked out."""
-    from . import charts, crash_replay, dividends, events, financials, ipo_record, sip_history, trading, valuation
+    from . import charts, crash_replay, dividends, events, financials, ipo_record, sip_history, sme, trading, valuation
     from .jobs import event_study
 
     limit = last_day(now)
@@ -214,6 +221,7 @@ def write(lake, folder: Path = OUTPUT, live: Path = DATA_DIR, now: datetime | No
     builders = {
         "charts.json": lambda out: charts.write(old, out, today=day),
         "trading.json": lambda out: trading.write(old, out),
+        "sme.json": lambda out: sme.write(old, out),  # NSE's lists and the lots in it aren't prices, and stay the newest
         "events.json": lambda out: events.write(old, out, today=today),
         "financials.json": lambda out: financials.write(old, out, with_earnings=False),  # _profits has what had been filed by then
         "dividends.json": lambda out: dividends.write(old, out),  # every dividend, but its share of the price only up to that day

@@ -15,7 +15,13 @@ import { Skeleton } from '../../ui/State';
 import { Picker } from '../checkup/Picker';
 import type { LoadedShare } from './useTip';
 
-const find = (words: string, signal: AbortSignal) => api.search(words, signal).then(l => l && l.slice(0, 6));
+type Row = Pick<StockOut, 'symbol' | 'name' | 'was' | 'sector_label'>;
+/** Companies we cover, and after them those on NSE's SME board, from the list a pasted message is searched with. */
+async function find(words: string, signal: AbortSignal): Promise<Row[] | null> {
+  const [covered, names] = await Promise.all([api.search(words, signal), api.shareNames(signal)]);
+  const w = words.trim().toLowerCase(), small = (names?.sme ?? []).filter(([s, n]) => s.toLowerCase().startsWith(w) || (n ?? '').toLowerCase().includes(w));
+  return covered && [...covered.slice(0, small.length ? 4 : 6), ...small.slice(0, 6 - Math.min(4, covered.length)).map(([symbol, name]) => ({ symbol, name: name ?? symbol, sector_label: 'SME share' }) as Row)];
+}
 const flip = <T,>(xs: T[], x: T): T[] => (xs.includes(x) ? xs.filter(y => y !== x) : [...xs, x]);
 
 export function TipForm({ symbol, got, tip, onTip, onPick, read, folded }: { /** The questions wait behind these words: the message has answered them, or hasn't been pasted yet. */ folded?: string } & { /** A pasted message has filled in the answers. */ read: boolean; symbol: string | null; got: LoadedShare; tip: Tip; onTip: (change: (t: Tip) => Tip) => void; onPick: (symbol: string | null) => void }) {
@@ -24,7 +30,7 @@ export function TipForm({ symbol, got, tip, onTip, onPick, read, folded }: { /**
       <div className="tp-form">
         {symbol ? <Chosen symbol={symbol} got={got} onChange={() => onPick(null)} /> : (
           <div className="tp-find">
-            <Picker<StockOut> label="Which share?" placeholder="Name or symbol, such as Infosys" min={2} load={find} name={s => s.name ?? s.symbol} picked={null} onPick={s => { if (s) onPick(s.symbol); }}
+            <Picker<Row> label="Which share?" placeholder="Name or symbol, such as Infosys" min={2} load={find} name={s => s.name ?? s.symbol} picked={null} onPick={s => { if (s) onPick(s.symbol); }}
               row={s => <><span className="nx-clip">{s.name ?? s.symbol}</span><small>{[s.symbol, wasText(s.was), s.sector_label].filter(Boolean).join(', ')}</small></>} />
             <Chip pressed={tip.unlisted} onClick={() => set({ unlisted: !tip.unlisted })}>I can’t find it here</Chip>
           </div>
@@ -61,7 +67,7 @@ function Question({ label, hint, children }: { label: string; hint?: string; chi
 }
 
 function Chosen({ symbol, got, onChange }: { symbol: string; got: LoadedShare; onChange: () => void }) {
-  const s = typeof got === 'object' ? got.company.detail.stock : null, late = useLate();
+  const s = typeof got !== 'object' ? null : 'sme' in got ? got.sme : got.company.detail.stock, late = useLate();
   return (
     <div className="tp-chosen">
       <div>

@@ -35,11 +35,13 @@ import json
 import re
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
+from fractions import Fraction
 from pathlib import Path
 
 import pandas as pd
 
 from .config import DATA_DIR
+from .exact import exact, half_up, total
 from .files import write_atomic
 
 OUTPUT = DATA_DIR / "events.json"
@@ -51,7 +53,7 @@ INSIDER_DAYS = 365       # insider trades over a year, the window insider_record
 NOT_SHARES = r"(?i)debenture|bond|preference|warrant|rights|government|loan"
 INSIDER_TRADES = 6       # most recent insider trades listed
 TITLE_CHARS = 160
-RUPEES_PER_CRORE = 1e7
+RUPEES_PER_CRORE = 10_000_000
 INSIDERS = ("Promoters", "Promoter Group", "Director", "Key Managerial Personnel")
 SIDES = {"Market Purchase": "buy", "Market Sale": "sell"}
 DEALS = 6                # most recent bulk/block deals listed
@@ -92,6 +94,9 @@ _WRAPPERS = [re.compile(p, re.I) for p in (
     r"Regulations,?\s*2015\s*(?:\(\s*(?:SEBI\s+)?Listing Regulations\s*\)|\(\s*LODR\s*\))?\s*[-–:,]*\s*",
     r"^(?:intimation for submission of\s+)?media release (?:on|for) the subject\s*",
 )]
+
+
+RANK = {name: i for i, name in enumerate(("warning", "legal", "results", "orders", "deals", "capital", "rating", "management", "business", "exchange"))}
 
 
 def group_of(category: str | None, summary: str | None = None) -> str | None:
@@ -142,7 +147,8 @@ def full_link(link: str | None) -> str | None:
 
 
 def _cr(value) -> float | None:
-    return None if value is None or pd.isna(value) else round(float(value) / RUPEES_PER_CRORE, 2)
+    """Rupees, a figure or an exact sum, in crore."""
+    return None if value is None or value != value else half_up((value if isinstance(value, Fraction) else exact(value)) / RUPEES_PER_CRORE)
 
 
 def money(crore: float) -> str:
@@ -180,19 +186,22 @@ def announcements(df: pd.DataFrame, today: date, letters: dict[str, str] | None 
     df["title"] = [title_of(s, c) for s, c in zip(df["summary"], df["category"])]
     # NSE sometimes posts the same filing twice a few minutes apart; keep a copy with the PDF.
     df["has_link"] = df["attachment"].map(lambda u: isinstance(u, str) and bool(u))
-    df = (df.sort_values(["has_link", "at"], ascending=False).drop_duplicates(["symbol", "title"])
-          .sort_values("at", ascending=False))
+    # Many are filed in the same minute, often under two categories: the graver group comes first, then the rest by name
+    df["rank"] = df["group"].map(RANK)
+    same_minute = ["rank", "category", "title", "attachment", "summary"]
+    df = (df.sort_values(["has_link", "at", *same_minute], ascending=[False, False] + [True] * len(same_minute))
+          .drop_duplicates(["symbol", "title"])
+          .sort_values(["at", *same_minute], ascending=[False] + [True] * len(same_minute)))
     by_symbol: dict[str, list] = {}
     for r in df[["symbol", "at", "group", "category", "title", "attachment"]].itertuples(index=False):
         by_symbol.setdefault(r.symbol, []).append(r)
     out = {}
     for symbol, rows in by_symbol.items():
-        warnings = [r for r in rows if r.group == "warning"][:PER_COMPANY // 2]
-        keep = warnings + [r for r in rows if r.group != "warning"][:PER_COMPANY - len(warnings)]
-        newest = pd.Series([r.at for r in keep]).sort_values(ascending=False).index
+        warnings = [i for i, r in enumerate(rows) if r.group == "warning"][:PER_COMPANY // 2]
+        others = [i for i, r in enumerate(rows) if r.group != "warning"][:PER_COMPANY - len(warnings)]
         out[symbol] = {
             "items": [{"at": r.at.isoformat(timespec="minutes"), "group": r.group, "category": r.category,
-                       "title": r.title, "link": short_link(r.attachment)} for r in (keep[i] for i in newest)],
+                       "title": r.title, "link": short_link(r.attachment)} for r in (rows[i] for i in sorted(warnings + others))],
             "counts": dict(Counter(r.group for r in rows).most_common()),
         }
     return out
@@ -210,12 +219,14 @@ def insider_trades(df: pd.DataFrame) -> tuple[dict[str, dict], str | None]:
     if "security_type" in df:
         df = df[~df["security_type"].fillna("").str.contains(NOT_SHARES)]
     df["side"] = df["mode"].map(SIDES)
-    df = df.sort_values("day", ascending=False)
+    df["value"] = pd.to_numeric(df["value"], errors="coerce")
+    # Only a few are listed, and many can share a day: the largest say most. The rest of the order only keeps it the same every time
+    df = df.sort_values(["day", "value", "side", "person", "person_category", "pct_after"], ascending=[False, False, True, True, True, False])
     out = {}
     for symbol, g in df.groupby("symbol", sort=False):
-        value = pd.to_numeric(g["value"], errors="coerce")
+        value = g["value"]
         out[symbol] = {
-            "bought_cr": _cr(value[g["side"] == "buy"].sum()), "sold_cr": _cr(value[g["side"] == "sell"].sum()),
+            "bought_cr": _cr(total(value[g["side"] == "buy"])), "sold_cr": _cr(total(value[g["side"] == "sell"])),
             "buys": int((g["side"] == "buy").sum()), "sells": int((g["side"] == "sell").sum()),
             "trades": [{"date": r.day.date().isoformat(), "person": person_name(r.person), "role": r.person_category,
                         "side": r.side, "value_cr": _cr(r.value),
@@ -276,7 +287,7 @@ def deals_by_company(df: pd.DataFrame | None) -> tuple[dict[str, list[dict]], st
     df["_block"] = df["kind"] == "block"
     df = (df.sort_values("_block", ascending=False)
             .drop_duplicates(["day", "symbol", "client", "side", "quantity", "price"])
-            .sort_values(["day", "value_cr"], ascending=[False, False]))
+            .sort_values(["day", "value_cr", "side", "client", "kind", "quantity", "price"], ascending=[False, False] + [True] * 5))
     out = {}
     for symbol, g in df.groupby("symbol", sort=False):
         out[symbol] = [{"date": r.day.date().isoformat(), "kind": r.kind, "client": client_name(r.client), "side": r.side,

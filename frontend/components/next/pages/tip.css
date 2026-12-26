@@ -25,6 +25,8 @@
   .tp-signs p, .tp-topic li p { max-width: 68ch; margin-top: 2px; color: var(--nx-ink-2); text-wrap: pretty; overflow-wrap: anywhere; }
   .tp-places { margin-top: var(--nx-3); padding-top: var(--nx-4); border-top: 1px solid var(--nx-line-strong); ul { display: grid; gap: var(--nx-3); margin-top: var(--nx-2); } li { display: grid; justify-items: start; } span:not(.nx-sr) { font-size: var(--nx-t-sm); color: var(--nx-ink-2); max-width: 68ch; } }
   .tp-prose p + p { margin-top: var(--nx-3); }
+  .tp-prose h3 { margin: var(--nx-5) 0 var(--nx-2); }
+  .tp-bse { display: grid; gap: var(--nx-3); margin: var(--nx-3) 0; padding-left: var(--nx-5); list-style: disc; strong { display: block; } }
 
   .tp-topic { margin-top: var(--nx-5); > h3 { padding-bottom: var(--nx-2); border-bottom: 1px solid var(--nx-line-strong); color: var(--nx-ink-3); font-size: var(--nx-t-sm); font-weight: 500; } > ul > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--nx-4); align-items: start; padding: var(--nx-4) 0; } }
   .tp .tp-topic > h3 { font-size: var(--nx-t-sm); }
