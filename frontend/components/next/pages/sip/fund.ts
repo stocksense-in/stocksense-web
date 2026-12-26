@@ -2,7 +2,7 @@
 import { api } from '@/lib/api';
 import { fundSplit } from '@/lib/checkup';
 import { MADE_UP, middle, type SipFund } from '@/lib/firstSip';
-import { FUND_QUERIES, pickFunds } from '@/lib/funds';
+import { FUND_QUERIES, picksFor } from '@/lib/funds';
 import { RATES } from '@/lib/goals';
 import { choose } from '@/lib/invest';
 import type { FundSummary } from '@/lib/mf';
@@ -31,12 +31,12 @@ export async function fundByCode(code: number, signal: AbortSignal): Promise<Sip
   return rehearsed(f, measured(f.regular) ? [] : await alike(f.category, f.tracks, signal) ?? []);
 }
 
-/** The first fund of a kind that passes the site's checks and takes the amount. */
+/** The first fund of a kind that passes the site's checks and takes the amount: the one a plan for it shows first. */
 export async function fundOfKind(kind: string, amount: number, signal: AbortSignal): Promise<SipFund | null> {
   const q = FUND_QUERIES[kind];
   const all = (await alike(q.category, q.tracks, signal))?.filter(priced);
   if (!all?.length) return null;
-  const f = all.find(x => x.code === choose(pickFunds(all, q), amount)?.pick.fund.code) ?? all[0];
+  const f = all.find(x => x.code === choose(picksFor(all, q, amount).picks, amount)?.pick.fund.code) ?? all[0];
   return rehearsed(f, all);
 }
 

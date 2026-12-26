@@ -44,7 +44,7 @@ export function MetricView({ k }: { k: MetricKey }) {
 
           <Card aria-labelledby="mp-beside">
             <SectionHeader id="mp-beside" title="What to read beside it" />
-            <ul className="mp-beside">{p.beside.map(b => <li key={b.k}><Link className="nx-text-link" href={metricHref(b.k)}>{METRIC_PAGES[b.k].name}</Link><span>{b.text}</span></li>)}</ul>
+            <ul className="mp-beside nx-alone">{p.beside.map(b => <li key={b.k}><Link className="nx-text-link" href={metricHref(b.k)}>{METRIC_PAGES[b.k].name}</Link><span>{b.text}</span></li>)}</ul>
           </Card>
         </div>
 

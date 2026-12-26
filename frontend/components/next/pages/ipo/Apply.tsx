@@ -29,7 +29,7 @@ export function Apply({ entry: e }: { entry: IpoEntry }) {
     <Card>
       <SectionHeader level={3} title="How applying works" sub={t ? 'The days after closing follow SEBI’s timetable. The company can announce others.' : undefined} />
       <ol className="ip-steps">{steps.map(s => <li key={s.title}><h4>{s.title}</h4><p>{s.text}</p></li>)}</ol>
-      <p className="ip-gap"><Link className="nx-text-link" href="/ipo#past">What happened to past IPOs</Link></p>
+      <p className="ip-gap nx-alone"><Link className="nx-text-link" href="/ipo#past">What happened to past IPOs</Link></p>
       <Gmp />
     </Card>
   );

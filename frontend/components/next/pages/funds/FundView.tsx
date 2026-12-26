@@ -188,7 +188,7 @@ function PlannerCard({ f, planner, peers }: { f: FundDetail; planner: ReturnType
       <Card>
         <SectionHeader title="Planner’s checks" />
         <p>Goals don’t usually need this kind of fund.{f.category === 'Sectoral/Thematic' ? ' It bets on one part of the economy, so it can fall further than the market.' : ''}</p>
-        <p className="fd-gap"><Link href="/funds" className="nx-text-link">Kinds a goal usually needs</Link></p>
+        <p className="fd-gap nx-alone"><Link href="/funds" className="nx-text-link">Kinds a goal usually needs</Link></p>
       </Card>
     );
   }
@@ -212,7 +212,7 @@ function PlannerCard({ f, planner, peers }: { f: FundDetail; planner: ReturnType
             </Disclosure>
           </>
         )}
-      <p className="fd-gap"><Link href="/goals" className="nx-text-link">Open the goal planner</Link></p>
+      <p className="fd-gap nx-alone"><Link href="/goals" className="nx-text-link">Open the goal planner</Link></p>
     </Card>
   );
 }
