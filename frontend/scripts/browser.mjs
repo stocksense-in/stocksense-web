@@ -45,7 +45,7 @@ export async function launch() {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, width, height });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const cdp = (m, p) => send(m, p, sessionId);
-    const tab = { cdp, console: [], failed: [], refused: [], trail: [], scripts: 0, requests: 0, api: [], busy: new Map(), quietSince: Date.now() };
+    const tab = { cdp, width, console: [], failed: [], refused: [], trail: [], scripts: 0, requests: 0, api: [], busy: new Map(), quietSince: Date.now() };
     listeners.set(sessionId, (method, p) => {
       if (method === 'Runtime.consoleAPICalled' && (p.type === 'error' || p.type === 'warning')) tab.console.push(p.args.map(a => a.value ?? a.description ?? '').join(' ').slice(0, 300));
       if (method === 'Runtime.exceptionThrown') tab.console.push(`exception: ${p.exceptionDetails.exception?.description ?? p.exceptionDetails.text}`.slice(0, 300));

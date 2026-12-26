@@ -14,7 +14,7 @@ const fits = (name, want) => (want instanceof RegExp ? want.test(name) : name.to
 const say = w => (typeof w === 'function' ? 'the right address' : w instanceof RegExp ? String(w) : `“${w}”`);
 
 /** Runs in the page: where to press `this`, or why it can't be pressed yet. */
-async function placeOf() {
+async function placeOf(pressing) {
   const seen = this.nodeType === 1 ? this : this.parentElement;
   let el = seen;
   // A radio or a file field is often a hidden box inside the label people press.
@@ -32,6 +32,9 @@ async function placeOf() {
   const top = document.elementFromPoint(b[0], b[1]);
   if (!top) return { why: 'it is off the screen' };
   if (!el.contains(top) && !top.contains(el)) return { why: `it is covered by ${top.tagName.toLowerCase()} “${top.textContent.trim().slice(0, 50)}”` };
+  // A phone can show a part of a page that is laid out larger, and a press counts from the edge of the screen.
+  const v = window.visualViewport, on = { x: (b[0] - v.offsetLeft) * v.scale, y: (b[1] - v.offsetTop) * v.scale };
+  if (!pressing) return on;
   // Whether the press gets there: a page that is still filling up can move between here and the press.
   window.__missed = null;
   window.addEventListener('click', e => {
@@ -39,7 +42,7 @@ async function placeOf() {
     const other = e.target.closest('a[href], button, input, select, textarea, summary, label');
     window.__missed = other ? `“${(other.innerText || other.name || other.tagName).trim().slice(0, 50)}”` : 'nothing';
   }, { capture: true, once: true });
-  return { x: b[0], y: b[1] };
+  return on;
 }
 
 /** Runs in the page: whether `this` can be seen without scrolling. */
@@ -94,7 +97,8 @@ export function person(tab, { site, api, patience = 15000, note = () => {} }) {
   }
 
   async function click(id) {
-    const at = await node(id, placeOf);
+    await noteWidth();
+    const at = await node(id, placeOf, true);
     if (at.why) throw new Error(at.why);
     const p = { x: at.x, y: at.y, button: 'left', clickCount: 1 };
     await tab.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
@@ -106,7 +110,13 @@ export function person(tab, { site, api, patience = 15000, note = () => {} }) {
   }
 
   /** Remembers every link to our own pages, and checks links to a part of this page now. */
+  /** A page wider than the screen has to be dragged about on a phone, and part of it is out of sight. */
+  async function noteWidth() {
+    const { at, wide } = await tab.run(() => ({ at: location.pathname, wide: location.protocol === 'about:' ? 0 : document.documentElement.scrollWidth })).catch(() => ({ wide: 0 }));
+    if (wide > tab.width) me.faults.push(`${at}: the page is ${wide} px wide on a screen of ${tab.width}, while ${me.step}`);
+  }
   async function noteLinks() {
+    await noteWidth();
     const { at, hrefs, lost } = await tab.run(() => {
       const mine = [...document.querySelectorAll('a[href]')].filter(a => a.origin === location.origin);
       const here = a => a.pathname === location.pathname && a.search === location.search && a.hash.length > 1;
