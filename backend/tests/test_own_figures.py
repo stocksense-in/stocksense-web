@@ -141,6 +141,15 @@ def test_a_profit_on_the_wrong_line_is_read_from_the_statement(abc):
     assert abc.find()["profit"] == 65.0
 
 
+def test_a_profit_typed_as_nothing_is_read_from_the_lines_above(abc):
+    """TCPL Packaging, June 2026: ₹0 for the owners where the statement and the EPS say ₹40 crore."""
+    abc.quarters(profits=(10, 11))
+    abc.file(ENDS[2], {QUARTER: {**period(40), "owners": 0, "whole": 40}})
+    abc.file(ENDS[3], {QUARTER: period(13)}, equity=420)
+    abc.rows[2]["net_profit"] = 0.0
+    assert abc.find()["profit"] == 74.0
+
+
 def test_profit_from_joint_ventures_is_on_its_own_line(abc):
     """Hindustan Petroleum: most of it isn't from its own sales, and the filing says where it is from."""
     usual = {"to": "2026-09-30", "profit": 40.0, "shares": [10.0], "sound": False, "revenue": 400.0, "equity": 400.0}
@@ -167,6 +176,20 @@ def test_a_business_that_left_is_taken_out_where_its_profit_is_filed(abc):
 def test_a_business_that_left_without_a_line_of_its_own_leaves_no_figure(abc):
     abc.quarters()
     assert abc.find(acts=ACTS) is None
+
+
+def test_nor_when_an_earlier_quarter_still_counts_it(abc):
+    """Aurum: what it decided to sell in March is still part of December's sales."""
+    for i, end in enumerate(ENDS):
+        apart = {"before": 5, "tax": 1, "gone": 8} if i in (1, 2) else {}
+        abc.file(end, {QUARTER: period(12, **apart)}, equity=400 if end.month in (3, 9) else None)
+    assert abc.find() is None
+
+
+def test_a_growth_that_stood_is_kept_when_the_profit_is_filled(abc):
+    usual = {"to": "2026-09-30", "profit": 46.0, "shares": [10.0], "sound": False, "revenue": 400.0, "equity": 400.0, "growth": {"pct": 12.4, "to": "2026-03-31"}}
+    found = abc.quarters().find(usual)
+    assert found["sound"] and found["growth"] == usual["growth"]
 
 
 def test_the_parent_stands_for_a_group_that_has_only_begun_to_file(abc):

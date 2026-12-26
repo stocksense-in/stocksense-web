@@ -524,7 +524,8 @@ def company(lake, symbol: str, rows: pd.DataFrame, usual: dict | None, group: bo
     out = {**base}
     if not grows or new:
         out.pop("growth", None)
-        if not new and usual.get("growth"):
+        parent = new and {"parent", "alone"} & set(new.get("how", {}).get("profit", ()))
+        if usual and usual.get("growth") and (not new or (grows and not parent)):  # what stood stays, unless there is a newer one
             out["growth"] = usual["growth"]
         for basis, b, how in ((group, first, None), (False, others if alike else None, how_alone)):
             if g := _growth(b, acts, shifted(basis), today):
