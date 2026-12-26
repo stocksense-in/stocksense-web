@@ -25,6 +25,7 @@ function change(to: (s: OwnerState) => OwnerState) {
   try {
     if (isEmpty(next)) localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, JSON.stringify(next));
+    lastRaw = undefined; // read again, even when what was only in memory has just been taken back
   } catch {
     // Storage refused: kept for this page view. A read that works but finds nothing new leaves it alone.
     try { lastRaw = localStorage.getItem(KEY); } catch { lastRaw = undefined; }

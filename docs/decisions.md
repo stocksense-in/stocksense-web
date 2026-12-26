@@ -994,6 +994,21 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Checked:** 122 answers before and after are the same to the byte, with the same instructions for keeping them.
 - **Undo:** each part is a commit of its own.
 
+### 80. Someone who already owns shares gets a short path of their own, and a plan with funds only ends with the plan
+- **The problem:** Home's path was written for a person who has never bought anything. Someone who holds four shares from a tip and is worried was sent to lesson 1. And whoever had a plan of funds only was told, as the last step, to shortlist stocks.
+- **Chosen:**
+  - **One quiet button in the next-step card, "I already own shares".** It gives five steps from pages that were there: list what you own, see what the checks say, check how much is in one company, know what to do when one is down (the lesson on selling), split the rest of the money.
+    The same button then reads "Show the beginner's path", so one press takes it back.
+  - **Without asking** for anyone with a real share on their list. Practice shares and funds don't count: a first index fund makes nobody a worried owner, and practice belongs to the usual path. Whoever goes back to the usual path keeps it.
+  - **A step is done by what the browser holds.** Two had no trace, so the check-up notes that its checks, and the sheet on the biggest company, were on screen. With one or two holdings the step on one company asks for the rest of the list first, because the check-up judges nothing before that.
+  - **At its end** it leads to the usual path's next step. The landing page, the course and the quizzes ask the same place, so they follow. After the lesson on selling, an owner goes on with their path and not to the next lesson.
+  - **A plan with funds only** ends with "Follow your plan", done once the goal is followed. It is funds only when no goal's split shows a part in companies, the rule the goals page uses (`fundsOnly` in `lib/goals.ts`). Whoever watches a company keeps the step they had.
+- **No more words on Home** for someone who presses nothing: the card says "0 of 5 done" without "Your next step" (the page's title says that), and the lines under the steps are shorter. On a phone the card is a line taller.
+- **Kept as** `stocksense.owner`: the choice, only when it differs from what they would get anyway, and the two notes. It is on the privacy page's list, and starts with the name everything of ours starts with, so deleting everything saved takes it along.
+- **Other options:** a question when Home first opens, which everybody would have to answer; a page of its own, which repeats the check-up; owners' steps mixed into the usual path, which makes it longer for everyone.
+- **Limits:** no owner has tried it. "Read" means it was on the screen. The checks need the server, so without it the second and third step wait, and the others open.
+- **Undo:** `lib/owner.ts`, `lib/ownerStore.ts` and what `usePath.ts` does with them; `follow` in `lib/journey.ts`. The saved entry does no harm.
+
 ### 77. What four beginners would trip over, and the small faults left on phones
 - **How it was read:** a script and I went through the running site at 375px as a student with ₹500 a month, somebody with a tip from WhatsApp, a parent with ₹2 lakh for a fee in four years, and an owner of 12 shares who is down 15%. No real beginner took part.
 - **An emergency fund that fills slowly.** The plan said "about 360 months", and the goal saved from it asked for more a month than the plan put in. Both now count rising prices: the plan says years, the goal gets the years in which the monthly amount fills it
