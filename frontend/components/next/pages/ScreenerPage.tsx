@@ -79,7 +79,7 @@ export function ScreenerPage() {
       <div className="nx-stack sc">
         <section aria-labelledby="sc-ideas">
           <h2 id="sc-ideas" className={chosen ? 'nx-sr' : 'sc-ideas-title'}>Start from an idea</h2>
-          <ul className={chosen ? 'sc-strip' : 'sc-ideas'}>
+          <ul className={chosen ? 'sc-strip' : 'sc-ideas'} onFocus={e => e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' }) /* half in view is enough for the browser, and hides the focus ring */}>
             {IDEAS.map(i => (
               <li key={i.id}>{chosen ? <Chip pressed={toQuery(i.screen) === query} onClick={() => open(i.screen)}>{i.label}</Chip>
                 : <button type="button" className="sc-idea" onClick={() => open(i.screen)}><strong>{i.label}</strong><span>{i.hint}</span></button>}</li>

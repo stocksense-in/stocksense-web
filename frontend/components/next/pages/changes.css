@@ -42,5 +42,6 @@
   @media (max-width: 767px) {
     .chg-when { margin-left: 0; flex-basis: 100%; }
     .chg-links a { padding: var(--nx-3) 0; }
+    .chg-card li p { -webkit-line-clamp: 6; }
   }
 }

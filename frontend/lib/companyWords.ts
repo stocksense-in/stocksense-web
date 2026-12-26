@@ -9,7 +9,7 @@ export interface CompanyFacts {
   name: string | null;
   sector: string | null;
   results: Pick<Financials, 'kind' | 'basis' | 'quarters' | 'years' | 'metrics'> | null;
-  holders: Pick<Holders, 'quarters'> | null;
+  holders: (Pick<Holders, 'quarters'> & Partial<Pick<Holders, 'pledge'>>) | null;
   dividends: Pick<Dividends, 'ttm_per_share' | 'paid_years_in_a_row' | 'streak_since_data_start' | 'data_from_fiscal_year' | 'last_dividend'> | null;
   measures: Pick<ScorePart, 'metric' | 'value' | 'peers' | 'source_note'>[];
 }
@@ -101,7 +101,9 @@ function owners(c: CompanyFacts): string[] {
     const change = h.promoter_pct - old.promoter_pct;
     out.push(Math.abs(change) < 0.5 ? 'That has hardly changed in a year.' : `A year before, the promoters held ${pct(old.promoter_pct)}.`);
   }
-  if ((h.promoter_pledged_pct ?? 0) >= 1) out.push(`The promoters have pledged ${pct(h.promoter_pledged_pct!)} of their shares for loans. If the price falls far enough, the lender can sell those shares.`);
+  // The API leaves the pledge position out once a later filing says how much is pledged, so every page gives one figure.
+  const pledged = c.holders!.pledge?.pledged_pct_of_promoter ?? h.promoter_pledged_pct ?? 0;
+  if (pledged >= 1) out.push(`The promoters have pledged ${pct(pledged)} of their shares for loans. If the price falls far enough, the lender can sell those shares.`);
   else if ((h.promoter_encumbered_pct ?? 0) >= 1) out.push(`${pct(h.promoter_encumbered_pct!)} of the promoters’ shares are tied up, for example as security for a loan.`);
   if (h.promoter_pct > 0) out.push('Promoters who own a good part of a company lose money along with you when it does badly. A stake that keeps falling is worth asking about.');
   return out;

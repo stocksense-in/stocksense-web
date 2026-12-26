@@ -5,7 +5,7 @@
 // page, and invest.css shows the one that is wanted.
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
-import { aimFor, badMeans, badOff, futureCost, growthPath, heldMix, inCompanies, INFLATION, KINDS, MAX_GOALS, RATES, reaches, savePlan, SPLIT_RULES, startYears, type Goal, type PlanToSave } from '@/lib/goals';
+import { aimFor, badMeans, badOff, fundYears, futureCost, growthPath, heldMix, inCompanies, INFLATION, KINDS, MAX_GOALS, RATES, reaches, savePlan, SPLIT_RULES, startYears, type Goal, type PlanToSave } from '@/lib/goals';
 import { mainPart, planQuery } from '@/lib/firstSip';
 import { FUND_QUERIES } from '@/lib/funds';
 import { useGoals } from '@/lib/goalsStore';
@@ -98,6 +98,8 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   const sumOf = (a: Asset) => slices.filter(s => s.asset === a).reduce((x, s) => x + s.amount, 0);
   const emergency = sumOf('emergency');
   const invested = amount - emergency;
+  // Prices rise while it fills, so this is longer than the gap divided by the payment, and it is what the saved goal says too.
+  const filled = mode === 'monthly' && emergency > 0 ? fundYears(EMERGENCY_MONTHS * expenses, setAside, emergency, risk) : null;
   const why = invested > 0 ? inCompanies(invested, years, risk, mode === 'monthly').why : null;
   const held = effectiveMix(slices.filter(s => s.asset !== 'emergency'));
   const inShares = held.equity * invested;
@@ -157,7 +159,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
                 onChange={v => set({ ready: v === 'yes' })} onPick={v => { if (v === 'yes') moveOn(); }} />
               {ready === false ? (
                 <div className="iv-pair">
-                  <RupeeInput label="You spend a month" min={LEAST} max={MOST} value={expenses} onChange={v => { if (v && v > 0) set({ expenses: v }); }} />
+                  <RupeeInput label="You spend a month" min={LEAST} max={MOST} value={expenses} onChange={v => { if (v && v > 0) set({ expenses: v }); }} hint="Only what you pay yourself, not what your family pays." />
                   <RupeeInput label="Set aside so far" max={MOST} value={setAside} onChange={v => set({ setAside: v ?? 0 })} />
                 </div>
               ) : null}
@@ -192,7 +194,8 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
             <div className="iv-body" data-stale={badAmount || undefined}>
               <p className="iv-sentence">{sentence}</p>
               {profile === null ? <p className="nx-note iv-assumed">This assumes you’d wait out a fall. Answer that question to fit it to you.</p> : null}
-              {emergencyMonths !== null ? <p className="nx-prose iv-assumed">Your emergency fund is full in about {emergencyMonths} month{emergencyMonths === 1 ? '' : 's'}.{invested > 0 ? ` Then all ${rupees(amount)} a month follows the rest of the plan.` : ' Then you can start investing.'}</p> : null}
+              {emergencyMonths !== null ? <p className="nx-prose iv-assumed">{filled === null ? `At ${rupees(emergency)} a month the emergency fund doesn’t fill, because prices rise faster than it grows.` : `Your emergency fund is full in about ${emergencyMonths <= 12 ? `${emergencyMonths} month${emergencyMonths === 1 ? '' : 's'}` : `${yearsText(filled)}, as prices rise`}.${invested > 0 ? ` Then all ${rupees(amount)} a month follows the rest of the plan.` : ' Then you can start investing.'}`}
+                {filled === null || filled > 5 ? <> Is {rupees(expenses)} a month what you pay yourself? <button type="button" className="nx-text-link" onClick={() => goTo(4)}>Check that figure</button>. Even one month of it set aside is a real start.</> : null}</p> : null}
               <SplitList parts={partsOf(slices)} onOpen={setSheet} />
               {invested > 0 ? <AimNote years={years} target={target} held={held} mode={mode} /> : null}
               {why && (why === 'soon' || held.equity > 0) ? <p className="nx-note">{NO_COMPANIES[why]}{why === 'soon' ? '' : <> Curious about one? <Link className="nx-text-link" href={pageHref('themes')}>Read about a theme</Link>, and <Link className="nx-text-link" href={PATHS.paper}>practise</Link> before using real money.</>}</p> : null}
@@ -213,7 +216,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
           {badAmount ? null : <PlanFunds slices={slices} mode={mode} onOpen={setSheet} />}
           <Card>
             <p className="nx-note">{mode === 'monthly' ? 'Never started a SIP?' : 'Never bought a fund?'} <Link className="nx-text-link" href={pageHref('sip', firstPart ? planQuery(firstPart, years) : '')}>Rehearse the first one</Link>, from KYC to selling, with nothing at stake.</p>
-            <Disclosure summary="What to do next"><DoItSteps mode={mode}><button type="button" className="nx-text-link" onClick={() => setPractising(true)}>Practise the whole plan</button> with virtual money first.</DoItSteps></Disclosure>
+            <Disclosure summary="What to do next"><DoItSteps mode={mode} shares={years > 3 && inShares > 0}><button type="button" className="nx-text-link" onClick={() => setPractising(true)}>Practise the whole plan</button> with virtual money first.</DoItSteps></Disclosure>
             <Disclosure summary="How this works"><HowItWorks mode={mode} /></Disclosure>
           </Card>
         </div>
@@ -225,7 +228,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
       <PractiseSheet open={practising} onClose={() => setPractising(false)} slices={slices} mode={mode} answers={{ risk, years, sectors: profile?.sectors ?? NONE }} />
       <SaveDialog open={saving} onClose={() => setSaving(false)} goals={goals?.goals ?? []} amount={amount} onOpenGoal={id => onNav('goals', `?goal=${id}`)} aim={aimFor(mode === 'once' ? invested : 0, mode === 'monthly' ? invested : 0, years, risk)} years={years}
         plan={{
-          emergency: gap > 0 ? { target: EMERGENCY_MONTHS * expenses, saved: setAside + (mode === 'once' ? emergency : 0), years: Math.max(1, Math.ceil((emergencyMonths ?? 0) / 12)) } : undefined,
+          emergency: gap > 0 ? { target: EMERGENCY_MONTHS * expenses, saved: setAside + (mode === 'once' ? emergency : 0), years: filled ?? Math.max(1, Math.ceil((emergencyMonths ?? 0) / 12)) } : undefined,
           invested: invested > 0 ? { target: 0, saved: mode === 'once' ? invested : 0, years } : undefined,
           budget: mode === 'monthly' ? amount : undefined,
         }}
@@ -303,7 +306,7 @@ const goalName = (g: Goal) => g.name.trim() || (KINDS.find(k => k.id === g.kind)
 function HowItWorks({ mode }: { mode: Mode }) {
   return (
     <>
-      <p><strong>What comes first.</strong> Costly debt, then {EMERGENCY_MONTHS} months of expenses, then investing. {mode === 'monthly' ? 'Until the emergency fund is full, half of each month goes to it.' : ''}</p>
+      <p><strong>What comes first.</strong> Costly debt, then {EMERGENCY_MONTHS} months of expenses, then investing. {mode === 'monthly' ? 'Until the emergency fund is full, half of each month goes to it, or all of it when half is too little for a fund.' : ''}</p>
       <p><strong>The split.</strong> More years and more comfort with falls mean more in shares. Money needed within three years stays out of them. The index fund gets the largest share, small companies the smallest.</p>
       <p><strong>Minimums.</strong> Funds that ask for more than a part has are left out when another passes. The minimums are AMFI’s, for a one-time purchase. We don’t have SIP minimums, which are often lower.</p>
       <p><strong>Few funds.</strong> One fund each for shares, bonds and gold. A part under {rupees(MIN_SLICE[mode])}{mode === 'monthly' ? ' a month' : ''} goes to bonds, never into shares, so folding it doesn’t add risk. A second or third share fund joins once it would hold {rupees(EXTRA_FUND[mode])}{mode === 'monthly' ? ' a month' : ''}. An amount too small for two funds goes into one. Parts are rounded to ₹100 and add up to your amount.</p>

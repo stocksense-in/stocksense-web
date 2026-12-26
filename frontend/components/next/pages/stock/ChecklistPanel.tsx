@@ -31,7 +31,7 @@ export function ChecklistPanel({ stock, score, data, available }: { stock: Stock
     profit: available.financials && data.fin === undefined, promoters: available.holders && data.holders === undefined, filings: !!available.events && data.events === undefined,
   };
   const t = tally(checks.filter(c => !waits[c.id]));
-  const said = [`${t.pass} pass`, t.watch ? `${t.watch} need a closer look` : null, t.fail ? `${t.fail} fail` : null, t.na ? `${t.na} don’t apply` : null].filter(Boolean).join(', ');
+  const said = [`${t.pass} ${t.pass === 1 ? 'passes' : 'pass'}`, t.watch ? `${t.watch} ${t.watch === 1 ? 'needs' : 'need'} a closer look` : null, t.fail ? `${t.fail} ${t.fail === 1 ? 'fails' : 'fail'}` : null, t.na ? `${t.na} ${t.na === 1 ? 'doesn’t' : 'don’t'} apply` : null].filter(Boolean).join(', ');
   return (
     <div className="sp-side">
       <Card>

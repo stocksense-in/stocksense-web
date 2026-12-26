@@ -188,7 +188,7 @@ function Entry({ item: i }: { item: Item }) {
   const fund = i.key.startsWith('fund:');
   return (
     <li>
-      <div className="chg-top">
+      <div className="chg-top nx-alone">
         <h3><Link href={fund ? i.href : companyHref(i.key)}>{i.name}</Link><span className="nx-sr">, {i.when}</span></h3>
         {i.who.map(w => <Badge key={w}>{WHO_LABEL[w]}</Badge>)}
         <span className="chg-when" aria-hidden="true">{i.when}</span>

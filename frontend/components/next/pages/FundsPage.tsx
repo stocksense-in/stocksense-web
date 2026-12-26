@@ -172,7 +172,7 @@ function Funds({ code }: { code?: number }) {
         {got === 'unknown' ? (
           <>
             <PageHeader title="Fund not found" />
-            <Card><EmptyState icon="search" title="We don’t have that fund" actions={<Button size="sm" onClick={() => go(EMPTY_VIEW, 'push')}>Search funds</Button>}>It may be a regular plan or closed. We list direct plans that are still open.</EmptyState></Card>
+            <Card><EmptyState h="h2" icon="search" title="We don’t have that fund" actions={<Button size="sm" onClick={() => go(EMPTY_VIEW, 'push')}>Search funds</Button>}>It may be a regular plan or closed. We list direct plans that are still open.</EmptyState></Card>
           </>
         ) : (
           <>

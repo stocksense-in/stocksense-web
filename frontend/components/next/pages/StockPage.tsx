@@ -151,7 +151,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
         <InsolvencyBanner stock={s} />
         <WatchBanner stock={s} />
         {detail.themes?.length ? <p className="nx-note sp-themes">Part of: {detail.themes.map((t, i) => <span key={t.id}>{i ? ', ' : ''}<Link href={themeHref(t.id)} className="nx-text-link">{t.name}</Link></span>)}</p> : null}
-        {example ? <p className="nx-note sp-example">This is an example company. <button type="button" onClick={openSearch}>Find the one you’re curious about</button></p> : null}
+        {example ? <p className="nx-note sp-example nx-alone">This is an example company. <button type="button" onClick={openSearch}>Find the one you’re curious about</button></p> : null}
         {business?.about ? <BusinessLead about={business.about} /> : null}
         <div className="sp-top">
           <PriceCard symbol={symbol} detail={detail} year={first} />
