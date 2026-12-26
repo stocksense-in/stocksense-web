@@ -27,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
-from .. import alerts, business, calendar_export, charts, concalls, crash_replay, delayed, dividends, eod, events, extra_watch, filed_sector, financials, holders, insolvency, ipo_record, lake_checks, mf, old_symbols, published, share_actions, share_names, sip_history, themes, trading, valuation
+from .. import alerts, business, calendar_export, charts, concalls, crash_replay, delayed, dividends, eod, events, extra_watch, filed_sector, financials, holders, insolvency, ipo_record, lake_checks, mf, old_symbols, published, share_actions, share_names, sip_history, sme, themes, trading, valuation
 from ..config import get_settings
 from ..lake import Lake
 from ..log import get_logger
@@ -92,6 +92,8 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         Step("extra_watch_export", lambda: extra_watch.write(lake)),
         Step("charts_export", lambda: charts.write(lake, today=today)),
         Step("trading_export", lambda: trading.write(lake)),
+        # The same few figures for shares on NSE's SME board, with NSE's watch lists from the step above
+        Step("sme_export", lambda: sme.write(lake)),
         # A few requests to SEBI a day; each new prospectus is downloaded and scanned once
         Step("ipo_pipeline", lambda: ipo_pipeline.run(lake=lake, today=today)),
         # Board meetings, holidays and issue dates: five small requests to NSE. If they fail, the calendar is

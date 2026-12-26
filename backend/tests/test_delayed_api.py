@@ -53,6 +53,7 @@ ROUTES = {
     "/learn/crashes": (PRICED, ["/learn/crashes"]),
     "/stocks/{symbol}/dividends": (PRICED, ["/stocks/TCS/dividends"]),
     "/stocks/{symbol}/trading": (PRICED, ["/stocks/TCS/trading"]),
+    "/stocks/sme/{symbol}": (PRICED, ["/stocks/sme/TINY"]),
     "/stocks/{symbol}/holders": (PLAIN, ["/stocks/TCS/holders"]),
     "/stocks/{symbol}/concall": (PLAIN, ["/stocks/TCS/concall"]),
     "/stocks/{symbol}/events": (PRICED, ["/stocks/TCS/events"]),
@@ -121,6 +122,9 @@ def priced_files(until: str, k: float) -> dict[str, dict]:
             "companies": {"TCS": {"last_day": until, "first_day": None, "series": "EQ", "typical": round(1000 * k), "recent": round(900 * k),
                                   "sessions": 60, "days_traded": 60, "one_price_days": 0, "group": 0, "moves": {"1m": {"pct": k, "market_pct": k}},
                                   "fall": {"pct": -k, "high_date": "2025-01-01", "low_date": until, "back_date": None}}}},
+        "sme.json": {"source": "NSE", "as_of": until, "lots": {"TINY": 1200}, "watch": None, "companies": {"TINY": {
+            "last_day": until, "first_day": None, "series": "SM", "typical": round(1000 * k), "recent": round(900 * k), "sessions": 60, "days_traded": 60,
+            "one_price_days": 0, "moves": {"1m": {"pct": k, "market_pct": k}}, "fall": None, "price": 10 * k}}},
         "alerts.json": {"generated_at": NEW, "days": [NEW, until], "alerts": [
             {"date": until, "symbol": "TCS", "kind": "price_move", "value": 6 * k, "text": f"TCS rose {6 * k}%"},
             {"date": until, "symbol": "TCS", "kind": "big_deal", "value": 60 * k, "text": f"Somebody bought ₹{60 * k} cr"},

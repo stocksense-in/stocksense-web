@@ -190,12 +190,12 @@ def company(rows: pd.DataFrame, sessions: pd.DatetimeIndex, market: pd.Series, f
     }
 
 
-def _daily(lake: Lake) -> pd.DataFrame:
-    """A row a day for each main-board share: funds' units and rights entitlements out, the busiest series when it traded in two."""
-    main = ", ".join(f"'{s}'" for s in MAIN)
+def daily(lake: Lake, series: tuple[str, ...] = MAIN) -> pd.DataFrame:
+    """A row a day for each share in these series: funds' units and rights entitlements out, the busiest series when it traded in two."""
+    wanted = ", ".join(f"'{s}'" for s in series)
     rows = lake.query(f"""
-        select date, symbol, close, high, low, series, sum(turnover) over (partition by symbol, date) as traded
-        from eod_adjusted where series in ({main}) and close > 0 and (isin is null or isin not like 'INF%') and symbol not like '%-RE%'
+        select date, symbol, close, close_traded, high, low, series, sum(turnover) over (partition by symbol, date) as traded
+        from eod_adjusted where series in ({wanted}) and close > 0 and (isin is null or isin not like 'INF%') and symbol not like '%-RE%'
         qualify row_number() over (partition by symbol, date order by turnover desc nulls last) = 1
         order by symbol, date""")
     rows["date"] = pd.to_datetime(rows["date"])
@@ -233,7 +233,7 @@ def write(lake: Lake, output: Path = OUTPUT) -> dict:
     first = lake.query(f"select symbol, min(date) as d from eod_adjusted where series in ({boards}) group by symbol")
     index = lake.query("select date, close from index_prices where index = ? order by date", [MARKET])
     market = pd.Series(index["close"].to_numpy(), index=pd.to_datetime(index["date"]))
-    doc = build(_daily(lake), market, dict(zip(first["symbol"], pd.to_datetime(first["d"]))), known=breaks_by_share(lake))
+    doc = build(daily(lake), market, dict(zip(first["symbol"], pd.to_datetime(first["d"]))), known=breaks_by_share(lake))
     output.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(output, json.dumps(doc, separators=(",", ":")))
     return doc

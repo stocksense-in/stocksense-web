@@ -668,6 +668,16 @@ class Trading(BaseModel):
     alike: SharesAlike | None = Field(None, description="Null while it has traded for under 20 sessions")
 
 
+class SmeShare(BaseModel):
+    """A share on NSE's SME board. Null parts are ones we have nothing on."""
+    symbol: str
+    name: str | None = None
+    price: float | None = Field(None, description="The last close, as traded, on trading.last_day")
+    lot: int | None = Field(None, description="Shares in one lot, the least that can be bought or sold in one order")
+    trading: Trading | None = Field(None, description="Series SM as usual, ST trade for trade, SZ for breaking listing rules. `alike` is always null")
+    watch: Watch | None = Field(None, description="NSE's extra-watch lists; null when we don't know")
+
+
 class Dividends(BaseModel):
     symbol: str
     source: str

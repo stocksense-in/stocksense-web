@@ -45,6 +45,7 @@ Jobs
     share-names-export  earlier symbols, and the shares on the SME board → data/share_names.json  (daily)
     old-symbols-export  what renamed, split and merged companies became → data/old_symbols.json  (daily)
     trading-export     how much of each share is traded, its moves, and how often shares like it rose → data/trading.json  (daily)
+    sme-export         how much of each SME share is traded, its lot, moves and NSE's lists → data/sme.json  (daily)
     ingest-mf          mutual-fund NAVs from AMFI (daily; --backfill-years N: one day a week, N years back) → lake
     mf-export          direct-plan growth funds: returns, risk, category medians, weekly NAVs → data/mf.json  (daily)
     sip-history        what monthly SIPs into NIFTY 50 returned from every start month → data/sip_history.json  (weekly)
@@ -208,6 +209,7 @@ def _build_parser() -> argparse.ArgumentParser:
     jobs.add_parser("share-names-export", help="earlier symbols and SME shares, for reading a pasted tip")
     jobs.add_parser("old-symbols-export", help="what renamed, split and merged companies became")
     jobs.add_parser("trading-export", help="traded value, past moves and how often shares rose, for checking a tip")
+    jobs.add_parser("sme-export", help="lots, traded value, past moves and NSE's lists for shares on the SME board, for checking a tip")
     jobs.add_parser("sip-history", help="what monthly SIPs into NIFTY 50 returned, for the API")
     jobs.add_parser("ipo-record", help="how past IPOs did on the first day and after, for the API")
     jobs.add_parser("crash-replay", help="past market falls, step by step, for the API")
@@ -504,6 +506,14 @@ def main() -> None:
 
         doc = old_symbols.write(Lake.from_settings())
         print(f"Wrote what became of {len(doc['symbols'])} earlier symbols to {old_symbols.OUTPUT}")
+        return
+
+    if args.job == "sme-export":
+        from . import sme
+        from .lake import Lake
+
+        doc = sme.write(Lake.from_settings())
+        print(f"Wrote {len(doc['companies'])} SME shares to {doc['as_of']}, {sme.OUTPUT.stat().st_size / 1000:.0f} kB, to {sme.OUTPUT}")
         return
 
     if args.job == "trading-export":

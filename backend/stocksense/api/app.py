@@ -36,6 +36,7 @@ from .. import own_data
 from .. import published
 from .. import business as business_mod
 from .. import themes as themes_mod
+from .. import sme as sme_mod
 from .. import trading as trading_mod
 from .. import scan_worker
 from .. import valuation as valuation_mod
@@ -77,6 +78,7 @@ OLD_SYMBOLS_PATH = DATA_DIR / "old_symbols.json"  # written daily by `python -m 
 SHARE_NAMES_PATH = DATA_DIR / "share_names.json"  # written daily by `python -m stocksense share-names-export`
 SHARE_ACTIONS_PATH = DATA_DIR / "share_actions.json"  # written daily by `python -m stocksense share-actions-export`
 TRADING_PATH = DATA_DIR / "trading.json"  # written daily by `python -m stocksense trading-export`
+SME_PATH = DATA_DIR / "sme.json"  # written daily by `python -m stocksense sme-export`
 BUSINESS_PATH = DATA_DIR / "business.json"  # written weekly by `python -m stocksense business-export`
 CONCALLS_PATH = DATA_DIR / "concalls.json"  # written weekly by `python -m stocksense concalls-export`
 THEMES_PATH = DATA_DIR / "themes.json"  # written weekly by `python -m stocksense themes-export`
@@ -256,6 +258,11 @@ def load_trading(path: Path = TRADING_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_sme(path: Path = SME_PATH) -> dict | None:
+    """Lots, traded value, past moves and NSE's lists for shares on the SME board (backend/data/sme.json)."""
+    return _load_json(path)
+
+
 def load_dividends(path: Path = DIVIDENDS_PATH) -> dict | None:
     """Dividends and capital actions (backend/data/dividends.json)."""
     return _load_json(path)
@@ -383,6 +390,7 @@ def create_app(
     themes: Callable[[], dict | None] | None = None,
     insolvency: Callable[[], dict | None] | None = None,
     trading: Callable[[], dict | None] | None = None,
+    sme: Callable[[], dict | None] | None = None,
     extra_watch: Callable[[], dict | None] | None = None,
     isins: Callable[[], dict[str, str]] | None = None,
     delayed: bool | None = None,
@@ -474,6 +482,7 @@ def create_app(
     app.state.themes = themes or load_themes
     app.state.insolvency = insolvency or load_insolvency
     app.state.trading = priced("trading.json", trading, load_trading)
+    app.state.sme = priced("sme.json", sme, load_sme)
     app.state.extra_watch = extra_watch or load_extra_watch
     app.state.isins = isins or load_isins
     app.state.health = (0.0, None)
@@ -738,6 +747,19 @@ def create_app(
         rows = sorted((st for st in stocks.values() if st.symbol not in was and st.symbol not in gone), key=lambda st: -(st.market_cap or 0))
         return {"names": [(st.symbol, st.name) for st in rows], "was": was, "old": old,
                 "sme": [(s, n) for s, n in doc["sme"] if s not in stocks]}
+
+    @app.get("/stocks/sme/{symbol}", response_model=schemas.SmeShare, tags=["stocks"])
+    def sme_share(request: Request, symbol: str):
+        """
+        A share on NSE's board for small and medium companies, which isn't covered: its lot, how much of it is traded, how far
+        it moved, and NSE's extra-watch lists. No score and no results. 404 for any other share, those only on BSE included.
+        """
+        if market_of(request).stock(symbol):
+            raise HTTPException(404, f"{symbol.upper()} is on the main board")
+        found = sme_mod.of(request.app.state.sme(), symbol, dict((request.app.state.share_names() or {}).get("sme") or []))
+        if found is None:
+            raise HTTPException(404, f"No SME share {symbol.upper()} on NSE")
+        return found
 
     @app.get("/stocks/actions", response_model=schemas.ShareActions, tags=["stocks"])
     def share_actions_since(request: Request, symbols: str = Query(..., min_length=1, max_length=2000, description="Comma separated"),
