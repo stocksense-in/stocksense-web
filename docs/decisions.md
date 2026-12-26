@@ -396,6 +396,17 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 26 December 2026
 
+### 81. The same data gives the same page: what comes first among equals, and how halves round
+- **Why:** with no new data, about 1,900 values changed from one export to the next, because the lake returns ties in no fixed order. A page that changes with no reason costs trust, and hides the changes that have one.
+- **Insider trades:** a page lists six. Of one day's trades the largest now come first; before, it was chance. The ₹565 crore sale of VIP Industries by a Piramal company on 1 January 2026 could be missing from the page.
+- **Money is added from the figures as they are written, and a half goes up.** IRB's dividends of the year are ₹0.185, shown as ₹0.18 or ₹0.19 by the order of the rows. It is now ₹0.19 (`stocksense/exact.py`).
+- **Two dividends on one day** are the last dividend together: Nestlé India paid ₹5 and ₹2 on 10 July 2026, so ₹7.
+- **A split and a bonus on one day** (Bosch): either can be the one that Yahoo's share count leaves out, so both are looked for. Before, it was the one that happened to come first.
+- **Elsewhere:** filings of the same minute, the graver first; news under a past event, the most mentioned first and then those that name both sides; of two transcripts of one day, the fuller; of a buyer and a seller in one equal deal, the buyer; of a closed fund's plans that grew alike, the one with the longer record.
+- **Other options:** sort by a meaningless key only, which is steady but still shows a small trade and leaves out a large one; list more trades, which makes a long page longer.
+- **Limits:** where NSE lists one dividend twice in different words, it still counts twice, as it did in the yearly figures (Pioneer Embroideries, July 2022, may be one).
+- **Undo:** each part is a commit of its own. `tests/test_steady_order.py` mixes the rows of every table and wants the same files.
+
 ### 74. Strong, fair and weak go by lines with a meaning, and by a kind of business's own ten years where there is none
 - **What was wrong:** the cut-offs came with the first sample interface, without a source. The range called 81% of companies weak on return on equity, and the word beside it followed another rule, so a card could contradict itself.
 - **Chosen:** the word is always the range read out. Return on equity, growth, debt and promoter holding have one pair of lines with a plain meaning (a bank deposit, rising prices, owing more than the owners have, a blocking share). Margin and P/E have lines for each kind of business, from 2017 to 2026,
