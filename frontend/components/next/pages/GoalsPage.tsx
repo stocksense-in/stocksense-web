@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { addGoal, badMeans, directShare, fundInOrder, INFLATION, KINDS, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, withLess, type Goal, type GoalKind, type Risk } from '@/lib/goals';
+import { addGoal, badMeans, directShare, feesNote, fundInOrder, INFLATION, KINDS, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, withLess, type Goal, type GoalKind, type Risk } from '@/lib/goals';
 import { useGoals } from '@/lib/goalsStore';
 import { useFirstSip } from '@/lib/firstSipStore';
 import { inShort, monthsBetween, setAside, today } from '@/lib/goalTrack';
@@ -233,7 +233,7 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
             <InfoTip term="How we work it out">Assumes shares grow {percent(RATES.equity)} a year, bonds {percent(RATES.debt)} and gold {percent(RATES.gold)}, and that some of the shares move to bonds as the date nears. Real returns will differ, and some years will be negative.</InfoTip></p>
         ) : <p className="gl-enough">You’ve already saved enough if returns match our estimate.</p>}
         <p>It will cost about {about(p.cost)} by {byYear(g)}, as prices rise.
-          <InfoTip term="Future cost">Prices rise about {percent(INFLATION)} a year, so ₹100 of things today costs about ₹{Math.round(100 * (1 + INFLATION) ** 10)} in ten years.</InfoTip></p>
+          <InfoTip term="Future cost">Prices rise about {percent(INFLATION)} a year, so ₹100 of things today costs about ₹{Math.round(100 * (1 + INFLATION) ** 10)} in ten years.{g.kind === 'education' ? ` ${feesNote()}` : ''}</InfoTip></p>
         {p.sipIfBad > 0 ? <p>To get there even in a bad stretch: {rupees(monthlySip(p.sipIfBad))} a month. <InfoTip term="A bad stretch">{badMeans(g.years)}</InfoTip></p> : null}
         {money.amount > 0 ? (
           <div className="gl-split">
