@@ -977,6 +977,20 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Checked:** 122 answers before and after are the same to the byte, with the same instructions for keeping them.
 - **Undo:** each part is a commit of its own.
 
+### 77. What four beginners would trip over, and the small faults left on phones
+- **How it was read:** a script and I went through the running site at 375px as a student with ₹500 a month, somebody with a tip from WhatsApp, a parent with ₹2 lakh for a fee in four years, and an owner of 12 shares who is down 15%. No real beginner took part.
+- **An emergency fund that fills slowly.** The plan said "about 360 months", and the goal saved from it asked for more a month than the plan put in. Both now count rising prices: the plan says years, the goal gets the years in which the monthly amount fills it
+  (`fundYears()` in `lib/goals.ts`), and past five years the plan asks whether the spending figure is only what you pay yourself. The split and "emergency fund first" are as before (decision 68).
+- **A date that comes near.** The steps after a plan with shares, and after a goal, now say to move the shares part to bonds by the time three years are left. Before, only a followed goal said so.
+- **Down 15%.** A holding 10% or more below its price says what that does and doesn't mean, warns about buying more only because it is cheaper, and links to the lesson on selling. It doesn't say what to do.
+- **A tip's own price.** "Now at 480" is held against the last price, and a difference of 15% or more is said. "My friend works there" counts as inside news, but only when a share is spoken of.
+- **One figure for pledged shares.** The pledge list and the shareholding filing can differ (19 of 1,418 companies by a point or more). The later of the two is used everywhere; the API leaves the older one out.
+- **"Not found" pages in the classic look** were blank, and lost the dark theme in both looks: React redraws `<html>` there and the theme script doesn't run again. `lib/uiStore.ts` now sets both when the page wakes up.
+- **The audit** also covers every lesson, metric page and "not found" page, and looks for blank pages in the classic look. A link on a line of its own takes the class `nx-alone`: 44px high on a phone.
+- **Other options:** letting ₹500 a month reach an index fund on a long plan, which reopens decision 68 and is left to the owner; telling an owner who is down to hold or sell, which would be advice.
+- **Limits:** 15% and 10% are judgements, not measured. Prices in a message are read by fixed patterns, so some are missed.
+- **Undo:** each part is a commit of its own.
+
 ### 67. Three faults in filed data are put right at their source, and what can't be confirmed is marked, not guessed
 - **Insolvency is read from the letter, not from NSE's short line.** Hundreds of these filings say nothing in that line but the category's name. The letters of the last three years (2,651) are now kept as text, and "in insolvency"
   needs one that names this company as the one in the process, or that its manager signs. 15 marks change on the site: ABAN, AGSTRA and ANKITMETAL are now "in insolvency", ANSALAPI no longer is (only some of its projects are),

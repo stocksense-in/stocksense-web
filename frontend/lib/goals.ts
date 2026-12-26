@@ -367,6 +367,11 @@ export function withLess(goal: Goal, monthly: number, risk: Risk): { aim: number
   return { aim: aimFor(goal.saved, monthly, goal.years, risk, goal.kind), years };
 }
 
+/** Years until `monthly` fills an emergency fund, whose cost rises with prices as any goal's does. Null when it never does. */
+export function fundYears(target: number, saved: number, monthly: number, risk: Risk): number | null {
+  return withLess({ id: 0, kind: 'emergency', name: '', target, saved, years: 1 }, monthly, risk).years;
+}
+
 /** A plan from the "An amount" page, to be kept as goals. */
 export interface PlanToSave {
   emergency?: { target: number; saved: number; years: number };

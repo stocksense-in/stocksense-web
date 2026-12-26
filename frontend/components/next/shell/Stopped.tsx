@@ -8,7 +8,7 @@ export function Stopped({ title, children, action }: { title: string; children: 
     <div className="nx">
       <main id="content" className="nx-main nx-stack">
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- loads the site afresh, which is the point after a failure */}
-        <p><a href="/" className="nx-text-link">StockSense</a></p>
+        <p className="nx-alone"><a href="/" className="nx-text-link">StockSense</a></p>
         <section className="nx-card nx-card-pad">
           <div className="nx-stack">
             <h1>{title}</h1>

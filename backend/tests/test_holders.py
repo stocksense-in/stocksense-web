@@ -121,6 +121,23 @@ def test_pledge_history_and_note(market):
     assert body["quarters"][-1]["promoter_pledged_pct"] == 82.8 and "9% → 83%" in body["pledge_note"]
 
 
+def test_the_newest_pledge_figure_is_the_one_used(market):
+    symbol = ROWS[0]["symbol"]
+    sh = shareholding(symbol, [44.0] * 7)
+    sh["promoter_encumbered_pct"] = sh["promoter_pledged_pct"] = [45.0] * 6 + [0.0]
+    pledge = {"symbol": symbol, "pledged_pct_of_promoter": 45.0, "pledged_pct_of_total": 19.0, "all_pledges_pct_of_total": 19.0}
+
+    def told(fetched):
+        doc = holders.build(sh, pd.DataFrame([{**pledge, "fetched": fetched}]))
+        client = TestClient(create_app(market=market, headlines=lambda: [], history=lambda s, r: [], holders=lambda: doc))
+        body = client.get(f"/stocks/{symbol}/holders").json()
+        return body["pledge"], body["pledge_warning"], holders.pledged_now(doc["companies"][symbol])
+
+    position, warning, now = told(date(2026, 11, 26))  # after the pattern of 30 Sep
+    assert position["pledged_pct_of_promoter"] == now == 45.0 and "45%" in warning
+    assert told(date(2026, 8, 1)) == (None, None, 0.0)  # the pattern came later
+
+
 def test_pledge_note_freed_steady_and_never():
     def entry(values, promoter=44.0):
         return {"quarters": [{"quarter_end": q.isoformat(), "promoter_pct": promoter, "promoter_encumbered_pct": v}

@@ -7,7 +7,7 @@ import { shortName } from '@/lib/compare';
 import { watchLine } from '@/lib/extraWatch';
 import { findShares } from '@/lib/findShare';
 import { caseWords, warns } from '@/lib/insolvency';
-import { ending, facts, FIRST_COUNT, fromMessage, NO_TIP, promised, promiseTarget, signs, stops, target, tipHref, tipSymbol, type Tip } from '@/lib/tipCheck';
+import { ending, facts, FIRST_COUNT, fromMessage, NO_TIP, promised, promiseTarget, signs, statedPrice, stops, target, tipHref, tipSymbol, type Tip } from '@/lib/tipCheck';
 import { lateDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { plain, readMessage, targetFor } from '@/lib/tipMessage';
@@ -43,11 +43,12 @@ export function TipPage() {
   }, [text, names]);
   // The message fills in the answers, and the person's own changes go on top of them.
   const [edits, setEdits] = useState<Partial<Tip>>({});
-  const tip = useMemo(() => {
-    if (!read) return { ...NO_TIP, ...edits };
+  const { tip, says } = useMemo((): { tip: Tip; /** The price it gives for the chosen share. */ says: number | null } => {
+    if (!read) return { tip: { ...NO_TIP, ...edits }, says: null };
     const named = [...(read.shares?.sure ?? []).map(s => ({ from: s.from, symbols: [s.share.symbol] })), ...(read.shares?.ask ?? []).map(a => ({ from: a.from, symbols: a.choices.map(c => c.symbol) }))];
     const me = named.find(n => symbol && n.symbols.includes(symbol)), others = named.filter(n => n !== me).map(n => n.from);
-    return { ...fromMessage(read.reading, me || !named.length ? targetFor(read.reading, me?.from ?? -1, others) : null), ...edits };
+    const its = (list?: typeof read.reading.now) => (me || !named.length ? targetFor(read.reading, me?.from ?? -1, others, list) : null);
+    return { tip: { ...fromMessage(read.reading, its()), ...edits }, says: me ? its(read.reading.now) : null };
   }, [read, edits, symbol]);
   const setTip = (change: (t: Tip) => Tip) => {
     const next = change(tip);
@@ -75,6 +76,7 @@ export function TipPage() {
   }) : [];
   const on = late?.day ? lateDay(late.day) : null;
   const goal = stock && tip.claims.includes('target') ? target(stock.price, tip.target, tip.period, found?.trading?.alike, on) : null;
+  const old = stock ? statedPrice(says, stock.price, on) : null;
   const undated = !!read && !read.reading.period && !edits.period;
   const heard = !read ? '' : [`Warning signs found: ${said.length}.`, read.shares ? `Company names found: ${read.shares.sure.length + read.shares.ask.length}.` : ''].join(' ').trim();
   const promise = stock ? promiseTarget(stock.price, tip, found?.trading?.alike, goal, on) : null, kept = promised(tip);
@@ -88,7 +90,7 @@ export function TipPage() {
       <PageHeader title="Check a tip" sub="Someone told you to buy a share. See what the message and the figures say before you act on it." action={found ? <Button icon="share" onClick={share}>Share</Button> : undefined} />
       <div className="nx-stack tp">
         <Paste message={message} status={heard} onMessage={paste} onNeed={loadNames} />
-        {read ? <WhichShare shares={read.shares} names={names} chosen={symbol} onPick={pick} onRetry={loadNames} /> : null}
+        {read ? <WhichShare shares={read.shares} names={names} chosen={symbol} onPick={pick} onRetry={loadNames} onNone={tip.unlisted ? undefined : () => setTip(t => ({ ...t, unlisted: true }))} /> : null}
         {read ? <Message tip={tip} list={said} read={read.reading} /> : null}
         <TipForm key={symbol ?? 'none'} read={!!read} symbol={symbol} got={got} tip={tip} onTip={setTip} onPick={pick}
           folded={read ? 'Change what we read, or add what we missed' : symbol ? undefined : 'No message? Answer a few questions instead'} />
@@ -99,7 +101,7 @@ export function TipPage() {
         {got === 'failed' || partly ? <Card><ErrorState title={partly ? 'Some figures didn’t load' : 'The share’s figures didn’t load'} onRetry={retry}>The StockSense server isn’t answering{partly ? ' for everything here' : ''}. What this page says about the message doesn’t need it.</ErrorState></Card> : null}
         {found && stock ? <><InsolvencyBanner stock={stock} /><WatchBanner stock={stock} /></> : null}
         {/* The answer first, then the figures behind it. */}
-        {begun && got !== 'loading' ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : [], stock ? watchLine(stock.watch) : undefined)} symbol={found && stock ? stock.symbol : null} loud={stops(tip)} /> : null}
+        {begun && got !== 'loading' ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, [...(stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : []), ...(old ? [old] : [])], stock ? watchLine(stock.watch) : undefined)} symbol={found && stock ? stock.symbol : null} loud={stops(tip)} /> : null}
         {found && stock ? (
           <Fold label={`The figures behind this: ${list.length} questions about ${shortName(stock.name, stock.symbol)}`} less="Hide the figures">
             <div className="nx-stack tp">
