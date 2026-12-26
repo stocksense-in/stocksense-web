@@ -136,7 +136,7 @@ STOCKS = {"JWAGON": {"name": "Jupiter Wagons Limited", "industry": "Railroads"},
 def test_write_from_the_lake(tmp_path):
     lake = Lake(tmp_path / "lake").ensure()
     lake.write_parquet(pd.DataFrame([
-        {"symbol": s, "company": c, "category": cat, "summary": text, "attachment": "https://nsearchives.nseindia.com/corporate/a.pdf", "date": pd.Timestamp(d)}
+        {"symbol": s, "company": c, "category": cat, "summary": text, "attachment": "https://nsearchives.nseindia.com/corporate/a.pdf", "date": pd.Timestamp(d), "broadcast_at": pd.Timestamp(d)}
         for s, c, cat, text, d in [
             ("OLDWAGON", "Jupiter Wagons Limited", "Press Release", "Jupiter Wagons secures order for 2,583 wagons from the Ministry of Railways", "2026-10-29"),
             ("JWAGON", "Jupiter Wagons Limited", "Copy of Newspaper Publication", "Order for wagons from Indian Railways", "2026-10-30"),
@@ -149,7 +149,7 @@ def test_write_from_the_lake(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         with gzip.open(path, "wt", encoding="utf-8") as f:
             json.dump(["Our data center business grew 40% this year."], f)
-        calls.append({"symbol": symbol, "file": f"2026-11-12/{path.name}", "filed": pd.Timestamp("2026-11-12"), "attachment": "u", "is_call": True})
+        calls.append({"symbol": symbol, "file": f"2026-11-12/{path.name}", "filed": pd.Timestamp("2026-11-12"), "attachment": "u", "is_call": True, "words": 9000})
     lake.write_table(pd.DataFrame(calls), "transcripts")
 
     doc = th.write(lake, tmp_path / "themes.json", TODAY, STOCKS)

@@ -132,6 +132,8 @@ def test_alerts_filter_by_watchlist_kind_and_days(market):
     assert body["days"] == ["2026-11-26", "2026-11-25"]
     assert [a["symbol"] for a in c.get("/alerts", params={"kind": "price_move"}).json()["alerts"]] == ["INFY", "TCS"]
     assert [a["symbol"] for a in c.get("/alerts", params={"days": 1}).json()["alerts"]] == ["TCS", "INFY"]
+    doc["alerts"].append({"date": "2026-11-26", "symbol": "LISTEDTODAY", "kind": "big_deal", "value": 90.0, "text": "A fund bought"})
+    assert [(a["symbol"], a["known"]) for a in c.get("/alerts", params={"days": 1}).json()["alerts"]] == [("TCS", True), ("INFY", True), ("LISTEDTODAY", False)]
     empty = TestClient(create_app(market=market, headlines=lambda: [], alerts=lambda: None)).get("/alerts").json()
     assert empty == {"generated_at": None, "days": [], "alerts": []}
 
@@ -156,6 +158,11 @@ def test_calendar_filters_by_watchlist_kinds_and_dates(market):
     assert symbols(symbols="tcs, gail") == ["GAIL", "TCS"]
     assert symbols(kinds="results,rbi_policy") == ["TCS", "INFY", None]
     assert symbols(**{"from": "2027-01-12", "to": "2027-01-13"}) == ["TCS", "INFY"]
+
+
+def test_calendar_says_which_companies_have_a_page(market):
+    events = _calendar(market).json()["events"]
+    assert [(e["symbol"], e["known"]) for e in events] == [("GAIL", False), ("TCS", True), ("INFY", True), (None, False)]
 
 
 def test_calendar_says_when_the_limit_cut_it_short(market):

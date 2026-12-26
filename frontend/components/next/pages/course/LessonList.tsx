@@ -29,13 +29,13 @@ const PROMISE: Record<Course['id'], string> = {
 export function LessonList() {
   const first = useCourse(START.id).progress;
   const second = useCourse(AFTER.id).progress;
-  const { now: step } = usePath();
+  const { now: step, owner } = usePath();
   const saving = useSavingWorks();
   const kept = useLessonsKept();
   const startDone = finished(first, START);
   const afterDone = finished(second, AFTER);
-  // The second course follows a first buy. Until that has been practised, the next step on the path comes before it.
-  const order = startDone && !afterDone && (!step || step.id === 'shortlist' || started(second)) ? [AFTER, START] : COURSES;
+  // The second course follows a first buy, which an owner has behind them. Until it has been practised, the next step on the path comes before it.
+  const order = startDone && !afterDone && (!step || owner || step.id === 'shortlist' || step.id === 'follow' || started(second)) ? [AFTER, START] : COURSES;
 
   const use = step ? { href: stepHref(step), text: step.action } : { href: pageHref('checkup'), text: 'Check what I own' };
   const action = (c: Course) => {
@@ -103,7 +103,7 @@ export function CourseBlock({ course, lead, action, both }: { course: Course; le
               : <p>{t(PROMISE[course.id])}</p>}
           </div>
           {lead ? <ButtonLink variant="primary" href={action.href} className="cp-do cp-wide">{action.text}</ButtonLink>
-            : both ? null : <ButtonLink href={action.href} className="cp-do">{action.text}</ButtonLink>}
+            : both ? null : <ButtonLink href={action.href} className="cp-do">{action.text}<span className="nx-sr">: {course.title}</span></ButtonLink>}
         </Card>
 
         <div className="nx-stack cp-groups">

@@ -2,7 +2,7 @@
 // What someone already owns: what it is worth, the few things worth a look, each holding, and how it is
 // spread. Rules and wording of the findings are in lib/checkup.ts. The list stays in this browser.
 import { useSearchParams } from 'next/navigation';
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   allChecks, assetMix, bringInto, emptyHoldings, type Finding, findings, fundSplit, hasVirtual, type HoldingsState, HORIZON_YEARS, importPaper, judgesSpread, leavingCost, LIMITS, mixGap, removeHolding, type Row, rows, setNote,
   overlaps, sectorShares, setPlan, setComplete, SPREAD_FROM, totals, type WatchResult,
@@ -12,6 +12,7 @@ import { useSavingWorks } from '@/lib/browserStorage';
 import { watchWords } from '@/lib/extraWatch';
 import { useHoldings } from '@/lib/holdingsStore';
 import { warns } from '@/lib/insolvency';
+import type { Seen } from '@/lib/owner';
 import { due, noteStatus, readNote, review } from '@/lib/notes';
 import { pricesTaken } from '@/lib/indices';
 import { dated, lateDay, onDay } from '@/lib/pricesAsOf';
@@ -58,6 +59,9 @@ function sorted(rs: Row[], by: Sort): Row[] {
   return [...rs].sort((a, b) => (v(a) === v(b) ? 0 : v(b) - v(a)));
 }
 
+/** Fetched when there is something to note, so that the page doesn't carry it. Without a connection the step on Home stays open. */
+const markSeen = (what: Seen) => { import('@/lib/ownerStore').then(m => m.markSeen(what)).catch(() => {}); };
+
 /** False in the server's HTML, where the saved list can't be known: someone with holdings shouldn't see "add your first" flash by. */
 const useRead = () => useSyncExternalStore(() => () => {}, () => true, () => false);
 
@@ -72,11 +76,11 @@ export function CheckupPage() {
   const [asking, setAsking] = useState(false);
   const [brought, setBrought] = useState<Brought | null>(null);
   const saving = useSavingWorks();
-  // ?why=INFY, from What changed, opens that holding.
-  const linked = useSearchParams()?.get('why')?.toUpperCase() ?? null;
+  // ?why=INFY, from What changed, opens that holding. ?look=company, from Home, opens how much is in the biggest one.
+  const query = useSearchParams(), why = query?.get('why')?.toUpperCase() ?? null, look = query?.get('look') === 'company';
+  const linked = why ?? (look ? '?company' : null);
   const [left, setLeft] = useState<string | null>(null);
-  const linkedTo = linked && linked !== left ? s.holdings.find(h => h.kind === 'stock' && h.symbol === linked) : undefined;
-  const sheet: Sheet = picked ?? (linkedTo ? { is: 'holding', id: linkedTo.id } : null);
+  const linkedTo = why && linked !== left ? s.holdings.find(h => h.kind === 'stock' && h.symbol === why) : undefined;
   const close = () => { setSheet(null); if (linked) { setLeft(linked); window.history.replaceState(null, '', '/checkup'); } };
 
   const priced = useMemo(() => rows(s, nonNull(c.quotes), nonNull(c.funds)), [s, c.quotes, c.funds]);
@@ -103,6 +107,13 @@ export function CheckupPage() {
   const checks = c.pricing || blind ? [] : allChecks({ rows: rs, whole: t.whole, gaps, complete: s.complete, stocks: c.stocks, funds: c.fundResults, regular: commissions(s, rs, c.funds), watched, overlaps: overlaps(s, c.funds), cost });
   const found = findings(checks);
   const spread = judgesSpread(rs.length, s.complete);
+  const biggest = checks.some(f => f.id === 'company');
+  const sheet: Sheet = picked ?? (linkedTo ? { is: 'holding', id: linkedTo.id } : look && linked !== left && biggest ? { is: 'finding', id: 'company' } : null);
+  // Two steps of an owner's path are done once they have been on screen (lib/owner.ts). A share without a price can't be judged, and must not hold the path up.
+  const settled = s.holdings.some(h => h.kind === 'stock' && h.from !== 'paper') && !c.pricing && !c.checking && !c.failed;
+  const showsChecks = settled && !sheet, showsBiggest = settled && spread && (sheet?.is === 'finding' ? sheet.id === 'company' : look && !biggest);
+  useEffect(() => { if (showsChecks) markSeen('checks'); }, [showsChecks]);
+  useEffect(() => { if (showsBiggest) markSeen('spread'); }, [showsBiggest]);
   const empty = s.holdings.length === 0 && s.cash === 0;
 
   const add = (tab: AddTab = 'shares') => setSheet({ is: 'add', tab });

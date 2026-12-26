@@ -37,8 +37,9 @@ export function Quiz({ lesson, progress, onResult }: { lesson: Lesson; progress:
   const outcome = useRef<HTMLDivElement>(null);
   const tries = useRef(0);
   const correct = score(lesson, answers);
-  const next = nextLesson(progress, courseOf(lesson));
-  const { now: after } = usePath(); // the course is done: on to the next step, not back to a list
+  const { now: after, owner } = usePath(); // the course is done: on to the next step, not back to a list
+  // An owner came for this one lesson, and their path goes on from it.
+  const next = owner && after && lesson.id === 'selling' ? null : nextLesson(progress, courseOf(lesson));
 
   const focusQuestion = (i: number) => root.current?.querySelectorAll('fieldset')[i]?.querySelector('input')?.focus();
   // After checking, on to the result; after "Try again", back to the first question.

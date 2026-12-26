@@ -37,11 +37,13 @@ from the lake; `settle` applies it when MarketData reads the stocks. Supabase is
 from __future__ import annotations
 
 import json
+import math
 from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
 
+from . import balance
 from . import exceptional
 from . import one_offs
 from . import share_count
@@ -135,6 +137,18 @@ def dated(actions: pd.DataFrame) -> pd.DataFrame:
     return actions if "when" in actions else actions.assign(when=pd.to_datetime(actions["ex_date"]).dt.date)
 
 
+def _missed(acts: pd.DataFrame) -> list[float]:
+    """How many times too small a share count is that leaves out the last split or bonus, the last two… Of two on one day either
+    can be the one left out (BOSCHLTD: a split into 5 and a bonus of 3 for 1)."""
+    out, since = [], 1.0
+    for _, day in sorted(acts.groupby("when")["multiplier"], reverse=True):
+        steps = sorted(float(m) for m in day)
+        out += [since * m for m in dict.fromkeys(steps)] if len(steps) > 1 else []
+        since *= math.prod(steps)
+        out.append(since)
+    return [round(m, 6) for m in out]
+
+
 def entry(quarters: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = None, pattern: tuple[date, float] | None = None) -> dict | None:
     """One company's last four quarters. `quarters`: filing_metrics.own_quarters, on the basis and to the date filing_metrics.latest chose."""
     if latest.get("ttm_net_profit") is None or pd.isna(latest["ttm_net_profit"]):
@@ -154,9 +168,9 @@ def entry(quarters: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = N
         # Some filings already give the face value from after the split, so either count may be the right one
         out["shares"] = sorted({round(float(shares.iloc[-1]) * m, 4) for m in (1.0, later)})
         if acts is not None:  # what Yahoo would be out by if it missed the last one, the last two…
-            recent = acts[(acts["when"] > latest["as_of"] - timedelta(days=RECENT_DAYS)) & acts["multiplier"].notna()].sort_values("when", ascending=False)
+            recent = acts[(acts["when"] > latest["as_of"] - timedelta(days=RECENT_DAYS)) & acts["multiplier"].notna()]
             if len(recent):
-                out["changes"] = [round(float(m), 6) for m in recent["multiplier"].cumprod()]
+                out["changes"] = _missed(recent)
         if counted and len(out["shares"]) == 1:
             out["counted"] = True
     out["sound"] = _sound(q, shares)
@@ -257,7 +271,7 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
     from .blend import rescore_rows  # here, so the engine's export doesn't load the scoring
 
     companies = (doc or {}).get("companies")
-    counts, sheets, gains = ((doc or {}).get(k) or {} for k in ("counts", "sheets", "one_offs"))
+    counts, sheets, listed, gains = ((doc or {}).get(k) or {} for k in ("counts", "sheets", "listed", "one_offs"))
     if not companies:
         return rows
     today = today or date.today()
@@ -268,11 +282,14 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
         if "pe_from" not in row:
             symbol = row.get("symbol")
             filed, count = companies.get(symbol), counts.get(symbol)
+            if not row.get("no_yahoo"):  # there the sector is from the filings already (filed_sector.py)
+                row["sector"] = balance.sector(row.get("sector"), sheets.get(symbol), (listed.get(symbol) or (None, None))[1], today)
             row["market_cap"], source = market_value(row, filed, count, today)
             row.update(choose(row, filed, today, count))
             row.update(others.choose(row, filed, (promoters or {}).get("companies"), today, sheets.get(symbol)))
             row["sources"]["market_cap"] = source
             row["one_off"] = (filed or {}).get("one_off")
+            row["how"] = {**(filed or {}).get("how", {}), **({"de": how} if (how := (sheets.get(symbol) or {}).get("how")) else {})} or None
             row["one_offs"] = one_offs.lasting(gains.get(symbol), row, filed, today)
         out.append(row)
     if rescore:
@@ -281,18 +298,33 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
     return out
 
 
+# What a figure rests on when it isn't the group's four quarters, each filed by itself (own_figures.py)
+HOW = {
+    "halves": "Part of that year is filed only as half-year totals, so those are used.",
+    "worked_out": "One of the quarters isn’t filed by itself: it is a longer period the company filed, less the other quarters in it.",
+    "continuing": "The profit leaves out a business the company has sold or separated.",
+    "parent": "These are the parent company’s own figures. Its group results don’t cover the whole time, and where both exist they are nearly the same.",
+    "alone": "These are the company’s own figures: it no longer files results for a group.",
+}
+
+
+def how(stock, part: str) -> str:
+    """What to add to a note about `part`: profit, cagr or de. Empty for the usual kind of figure."""
+    return "".join(f" {HOW[code]}" for code in (getattr(stock, "how", None) or {}).get(part, ()))
+
+
 def note(stock, alone: bool = False) -> str | None:
     """Where this P/E comes from, in a few words, for the page's explanation of it. `alone`: nothing is taken from Yahoo."""
     to = f"{date.fromisoformat(stock.pe_to):%B %Y}" if stock.pe_to else None
     # A one-off gain that touches the word has its own sentence beside it
     inside = f" {text}" if not one_offs.note(stock, "pe") and (text := exceptional.profit_note(stock.one_off)) else ""
     if stock.pe_from == FILINGS:
-        return f"Worked out from the company's own filings: its market value divided by its profit over the four quarters to {to}.{inside}"
+        return f"Worked out from the company's own filings: its market value divided by its profit over the four quarters to {to}.{how(stock, 'profit')}{inside}"
     if stock.pe_from == CONTINUING:
         return (f"Worked out from the company's own filings: its market value divided by its profit over the four quarters to {to}, "
                 + (one_offs.left_out(stock) or "leaving out a gain that didn't come from its continuing business."))
     if stock.pe_from == LOSS:
-        return f"The company's filings add up to a loss over the four quarters to {to}, so there is no P/E.{inside} The score gives it no points here."
+        return f"The company's filings add up to a loss over the four quarters to {to}, so there is no P/E.{how(stock, 'profit')}{inside} The score gives it no points here."
     if stock.pe_from == UNCLEAR and alone:
         return (f"No P/E is shown: the figures in the company's filings to {to} don't agree with each other well enough. "
                 "The score leaves it out.")

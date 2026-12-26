@@ -60,6 +60,32 @@ Full pipeline docs: [`backend/README.md`](backend/README.md).
 From the repo root, `npm run dev` / `npm run build` also work (they `cd frontend` first),
 and `npm test` runs the backend tests.
 
+## Walk through the site as a visitor would
+
+```bash
+cd frontend && npm run journeys        # about two minutes, and about as long again on a slower computer
+```
+
+Builds the site, starts it with an API of its own (ports 3002 and 8003, on this computer only), and does what people come to do in a
+real Chrome at a phone's width: finish a lesson, read the next without a connection, look back at it days later, make a plan and follow the goal, rehearse an order and a SIP, buy, reload and sell in
+Practice, bring in a holdings file, find a company with the keyboard, delete everything saved. Then it does what still should work with
+the API stopped. It fails when a step can't be done, and on any console error, failed request or link to one of our pages that isn't
+there. Nothing outside the computer is asked: the API reads `backend/data`, with made-up news and closes, and no Supabase, lake or account.
+
+It needs Chrome (or `BROWSER_PATH`) and a Python with `backend/requirements-api.txt` (`PYTHON`, or `backend/.venv`). CI runs it on every pull request.
+A failure names the journey and the step, lists what was on the screen, and leaves a picture.
+
+| To | Run |
+|---|---|
+| use the last build | `npm run journeys -- --no-build` |
+| do some of them | `npm run journeys -- --only=plan,search`, with `--phase=up` or `--phase=down` for one half |
+| find one that fails now and then | `npm run journeys -- --times=10` |
+| see how it goes at another moment | `npm run journeys -- --now=2027-03-31T10:00+05:30` |
+| see each step | `npm run journeys -- --only=plan --say` |
+
+The journeys are in `frontend/scripts/journeys/list.mjs`. They go by the words on the screen, so moving things about doesn't break them
+and rewording a button does: change the words there too. A new page that a beginner is meant to finish something on gets a journey.
+
 ## Where things are
 
 ```

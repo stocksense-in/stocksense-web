@@ -21,6 +21,9 @@ async function remove(sw: ServiceWorkerContainer) {
   await Promise.all(names.map(n => caches.delete(n)));
 }
 
+/** For someone who deletes everything: the kept pages say nothing about them, but everything means these too. */
+export const forgetKept = async () => { if (navigator.serviceWorker && 'caches' in window) await remove(navigator.serviceWorker).catch(() => {}); };
+
 /** `pages`: the addresses that work offline, with commas between them. The first visit to one of them starts the worker. */
 export function OfflineWorker({ on, build, pages }: { on: boolean; build: string; pages: string }) {
   const learning = under(pages.split(','), usePathname() ?? '');

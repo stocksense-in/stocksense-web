@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { doneCount, next, steps } from './journey.ts';
+import { doneCount, ending, next, steps } from './journey.ts';
 
 const blank = { lessonsDone: 0, lessonsTotal: 9, goals: 0, profile: false, paperTrades: 0, watched: 0 };
 
@@ -49,7 +49,7 @@ test('the new look plans on one page and asks for no profile by itself; the clas
 test('the first step opens the lesson to go on with', () => {
   const lesson = { n: 3, title: 'Opening an account', minutes: 4, href: '/course/demat' };
   const [s] = steps({ ...blank, lessonsDone: 2, rehearsals: 0, lesson });
-  assert.deepEqual([s.action, s.href, s.why], ['Go on with lesson 3', '/course/demat', 'Next: Opening an account, 4 minutes.']);
+  assert.deepEqual([s.action, s.href, s.why], ['Go on with lesson 3', '/course/demat', 'Opening an account, 4 minutes.']);
   assert.equal(steps({ ...blank, rehearsals: 0, lesson: { ...lesson, n: 1 } })[0].action, 'Start lesson 1');
 });
 
@@ -59,4 +59,24 @@ test('someone with a plan rehearses buying a fund; an order rehearsed already co
   assert.equal(at({ fund: { ...fund, been: true } }).done, true);
   assert.deepEqual([at({ fund, rehearsals: 1 }).page, at({ fund, rehearsals: 1 }).done], ['order', true]);
   assert.equal(at({}).page, 'order');
+});
+
+test('a plan with funds only ends with following it, not with a list of stocks', () => {
+  const last = (f: object) => steps({ ...blank, rehearsals: 0, goals: 1, ...f }).at(-1)!;
+  const fundsOnly = { href: '/goals?goal=1', followed: false };
+  assert.deepEqual([last({ fundsOnly }).id, last({ fundsOnly }).page, last({ fundsOnly }).href, last({ fundsOnly }).done], ['follow', 'goals', '/goals?goal=1', false]);
+  assert.equal(last({ fundsOnly: { ...fundsOnly, followed: true } }).done, true);
+  assert.equal(last({}).id, 'shortlist');
+  // Someone who watches a company already keeps the step they have done.
+  assert.deepEqual([last({ fundsOnly, watched: 2 }).id, last({ fundsOnly, watched: 2 }).done], ['shortlist', true]);
+  assert.equal(steps(blank).length, 5);
+});
+
+test('the end of a path says what fits it, and leads to the list for the kind of thing they buy', () => {
+  const s = (f: object) => steps({ ...blank, rehearsals: 1, ...f });
+  assert.deepEqual([ending(s({ watched: 1 })).page, ending(s({ watched: 1 })).query], ['order', '#before-real']);
+  assert.match(ending(s({ watched: 1 })).why, /seven questions about a company/);
+  const funds = ending(s({ fundsOnly: { href: '/goals?goal=1', followed: true } }));
+  assert.equal(funds.page, 'sip');
+  assert.doesNotMatch(funds.why, /compan/);
 });
