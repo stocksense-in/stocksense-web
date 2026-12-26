@@ -162,5 +162,5 @@ Those without a score now, with the score they had: Alfred Herbert 96, Landmark 
 
 ## Keeping it up to date, and undoing it
 
-`python -m stocksense financials-export` writes `one_offs` in `backend/data/earnings.json` with the rest, every night. It adds about 30 seconds.
+`python -m stocksense financials-export` writes `one_offs` in `backend/data/earnings.json` with the rest, in the weekly part of the engine's run. It adds about 30 seconds.
 To undo, delete `one_offs` from that file, and the call to `gains()` in `financials.py`: every word and score is as before, except for the companies with a profit larger than sales. For those, take the `unfiled` lines out of `lasting()`.
