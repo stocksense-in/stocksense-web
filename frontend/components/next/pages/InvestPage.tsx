@@ -30,6 +30,7 @@ import { InfoTip } from '../ui/Tooltip';
 import { PlanFunds } from './invest/PlanFunds';
 import { PractiseSheet } from './invest/PractiseSheet';
 import { StockSheet } from './invest/StockSheet';
+import { DepositOrFund } from './plan/DepositOrFund';
 import { FundSheet } from './plan/FundSheet';
 import { AimNote, ASSET, Choice, DoItSteps, focusOn, partsOf, percent, RISK_CHOICES, RISK_QUESTION, rupees, SplitList, useSettled, YearsField, yearsText } from './plan/parts';
 import './invest.css';
@@ -196,6 +197,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
                 {filled === null || filled > 5 ? <> Is {rupees(expenses)} a month what you pay yourself? <button type="button" className="nx-text-link" onClick={() => goTo(4)}>Check that figure</button>. Even one month of it set aside is a real start.</> : null}</p> : null}
               <SplitList parts={partsOf(slices)} onOpen={setSheet} />
               {invested > 0 ? <AimNote years={years} target={target} held={held} mode={mode} /> : null}
+              <DepositOrFund held={effectiveMix(slices)} />
               {why && (why === 'soon' || held.equity > 0) ? <p className="nx-note">{NO_COMPANIES[why]}{why === 'soon' ? '' : <> Curious about one? <Link className="nx-text-link" href={pageHref('themes')}>Read about a theme</Link>, and <Link className="nx-text-link" href={PATHS.paper}>practise</Link> before using real money.</>}</p> : null}
               {invested > 0 ? (
                 <div className="iv-grow">
