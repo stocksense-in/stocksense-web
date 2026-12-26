@@ -47,6 +47,7 @@ ADDS_UP = 0.01
 DEAREST = 0.25         # a year's finance cost ÷ debt: hardly any listed company pays more
 LEASE_YEARS = 5.5      # what is owed on a lease ÷ a year of paying it: three in four filed ones are below this (the middle is 3.5)
 HARDLY_ANY = 0.01      # equity this small a part of the assets: a ratio to it says nothing (TIPSFILMS: ₹1 lakh)
+LENDS, LENDS_NOT = 0.5, 0.02  # loans it has given ÷ all it owns: a lender from the first, none up to the second
 MAX_AGE_DAYS = 245     # sheets come twice a year and a yearly one is due after 60 days
 
 _NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
@@ -61,6 +62,7 @@ _LINES = re.compile(r"^DescriptionOf(Other\w*Liabilit\w*)$")
 
 COMPANY = ("BorrowingsNoncurrent", "BorrowingsCurrent", "LongTermBorrowings", "ShortTermBorrowings")
 LENDER = ("Borrowings", "DebtSecurities", "SubordinatedLiabilities", "Deposits")
+LENT = ("Loans", "LoansNoncurrent", "LoansCurrent")
 PAID_BACK, TAKEN = "RepaymentsOfBorrowingsClassifiedAsFinancingActivities", "ProceedsFromBorrowingsClassifiedAsFinancingActivities"
 LEASES_PAID = "PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities"
 
@@ -126,7 +128,7 @@ def read(xml: str, end: date, kind: str = "company") -> dict | None:
         return abs(value) * 365 / days if days >= 80 else 0.0
 
     minority = at.get("NonControllingInterest", at.get("MinorityInterest", 0.0))
-    return {"debt": sum(parts) + loans, "lease": lease, "mixed": mixed, "equity": equity, "owners": at.get("EquityAttributableToOwnersOfParent") or equity - minority,
+    return {"lent": sum(at[n] for n in LENT if n in at), "debt": sum(parts) + loans, "lease": lease, "mixed": mixed, "equity": equity, "owners": at.get("EquityAttributableToOwnersOfParent") or equity - minority,
             "assets": at.get("Assets"), "liabilities": at.get("Liabilities"), "interest": yearly("FinanceCosts"), "rent": yearly(LEASES_PAID),
             "net_repaid": abs(flow.get(PAID_BACK, (0, 0.0))[1]) - abs(flow.get(TAKEN, (0, 0.0))[1])}
 
@@ -163,7 +165,7 @@ def _scaled(sheet: dict, corrections) -> dict:
 def _read_row(lake, r) -> dict | None:
     path = lake.raw / "nse_integrated" / r.period_end.isoformat() / f"{r.symbol}_{r.seq}.json"
     try:
-        found = read(json.loads(path.read_text(encoding="utf-8"))["xml"], r.period_end, r.kind)
+        found = read(json.loads(path.read_text(encoding="utf-8"))["xml"], r.period_end, getattr(r, "form", None) or r.kind)
     except (OSError, ValueError, KeyError, ET.ParseError):
         return None
     return _scaled(found, getattr(r, "corrections", "")) if found else None
@@ -226,10 +228,28 @@ def export(lake, results: pd.DataFrame, group: set[str]) -> dict[str, dict]:
         r, s = now
         earlier = before[1] if before and (r.period_end - before[0].period_end) < timedelta(days=200) else None
         why = doubts(s, earlier)
-        out[symbol] = {"to": r.period_end.isoformat(), "debt": round(s["debt"], 2), "lease": round(s["lease"], 2), "equity": round(s["equity"], 2),
+        lender = lends(s, getattr(r, "form", None) or r.kind)
+        out[symbol] = {"to": r.period_end.isoformat(), **({} if lender is None else {"lends": lender}), "debt": round(s["debt"], 2), "lease": round(s["lease"], 2), "equity": round(s["equity"], 2),
                        "owners": round(s["owners"], 2),
                        **({"used_up": True} if s["equity"] <= HARDLY_ANY * (s["assets"] or 0) else {}), **({"doubts": why} if why else {}), **({"own": True} if r.own else {})}
     return out
+
+
+def lends(sheet: dict, form: str) -> bool | None:
+    """Whether a company is a lender, by its own balance sheet: it files on the form for finance companies and most of what it owns
+    are loans it has given. None in between, and for one that lends but files on the ordinary form."""
+    share = sheet["lent"] / sheet["assets"] if sheet["assets"] else None
+    return None if share is None else True if form == "finance" and share >= LENDS else False if share <= LENDS_NOT else None
+
+
+def sector(shown: str | None, sheet: dict | None, filed: str | None, today: date) -> str | None:
+    """The sector its debt and P/E are judged by. Yahoo calls SG Finserve a broker (95% of what it owns are loans) and Hexa
+    Tradex, which has given none, a lender: where the balance sheet settles that, it goes before the name of the industry.
+    `filed`: its sector by filed_sector.py, which knows that TVS Holdings lends, but sells far more motorcycles."""
+    known = (fresh(sheet, today) or {}).get("lends")
+    if known and filed == "nbfc" and shown not in ("bank", "nbfc"):
+        return "nbfc"
+    return "finance" if known is False and shown == "nbfc" else shown
 
 
 def ratio(sheet: dict) -> float | None:
