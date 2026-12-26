@@ -16,6 +16,7 @@ from . import earnings
 from . import filed
 from . import financials as fin
 from . import holders as own
+from . import one_offs
 from .market import Stock
 from . import scoring
 from .scoring import COLUMN_FOR_METRIC, WEIGHTS, explain, metric_score, verdict_for
@@ -66,9 +67,11 @@ def screen(stocks: list[Stock], f: ScreenFilters) -> list[Stock]:
                 return False
         if f.min_score is not None and (s.score is None or s.score < f.min_score):
             return False
-        if f.max_pe is not None and (s.pe is None or s.pe <= 0 or s.pe > f.max_pe):
+        # Without a one-off gain in them: a filter for good figures isn't passed by selling land
+        pe, roe = one_offs.careful(s, "pe"), one_offs.careful(s, "roe")
+        if f.max_pe is not None and (pe is None or pe <= 0 or pe > f.max_pe):
             return False
-        if f.min_roe is not None and (s.roe is None or s.roe < f.min_roe):
+        if f.min_roe is not None and (roe is None or roe < f.min_roe):
             return False
         if f.max_de is not None and (s.de is None or s.de > f.max_de):
             return False
@@ -80,9 +83,8 @@ def screen(stocks: list[Stock], f: ScreenFilters) -> list[Stock]:
     if f.sort == "name":
         return sorted(rows, key=lambda s: s.name.lower(), reverse=descending)
     # Missing values always sort last, whichever the direction.
-    present = [s for s in rows if getattr(s, f.sort) is not None]
-    missing = [s for s in rows if getattr(s, f.sort) is None]
-    return sorted(present, key=lambda s: getattr(s, f.sort), reverse=descending) + missing
+    by = [(one_offs.careful(s, f.sort) if f.sort in one_offs.OF_PROFIT else getattr(s, f.sort), s) for s in rows]
+    return [s for _, s in sorted((x for x in by if x[0] is not None), key=lambda x: x[0], reverse=descending)] + [s for v, s in by if v is None]
 
 
 # ── Market overview ──────────────────────────────────────────────────────────
@@ -209,32 +211,47 @@ def score_breakdown(stock: Stock, benchmarks: bm.Benchmarks | None = None, valua
     no_profit = blend.scored_as_loss(stock)
     if no_profit:  # it has no P/E, and scores 0 for it: shown as a part without a value
         known = {"pe": 0.0, **known}
-    total_weight = sum(WEIGHTS[k] for k in known) or 1
     blended = blend.metric_parts(stock, benchmarks) if benchmarks else {}
+    held = {k: j for k in known if (j := one_offs.judged(stock, k))}  # figures that hold a one-off gain
+    counted = {k for k in known if blended.get(k, {"counted": k not in held or held[k].word is not None})["counted"]}
+    total_weight = sum(WEIGHTS[k] for k in counted) or 1
     parts = []
-    for key, value in known.items():
+    for key, filed_value in known.items():
+        one_off = held.get(key)
+        value = one_off.value if one_off and one_off.word else filed_value  # what it is judged by
         absolute = round(metric_score(key, value, stock.sector), 1)  # same rounding as scoring.score_stock
         # The published score blends peers and the fixed part (blend.py); without benchmarks
         # (offline / tests) the fixed part alone is shown.
         mix = blended.get(key, {"peer": None, "absolute": absolute, "score": absolute})
         sub = mix["score"]
-        weight = WEIGHTS[key] / total_weight
+        weight = WEIGHTS[key] / total_weight if key in counted else 0.0
         reading = explain(key, value, stock.sector)
         if scoring.CUTOFFS == "curves" and reading["verdict"] in ("strong", "fair", "weak"):
             reading["verdict"] = verdict_for(sub)
+        peers = bm.peer_context(key, value, stock.sector, benchmarks) if benchmarks else None
+        if one_off:
+            reading |= {"verdict": one_off.word or "unclear", "note": one_offs.note(stock, key) or reading["note"]}
+            if one_off.word is None:
+                reading["note"] += " The score leaves it out." if key not in counted else " The score takes it as filed, because leaving it out would raise it."
+            if peers and one_off.word and value != filed_value and peers["standing"]:
+                peers["text"] = f"Without that gain: {peers['text'][0].lower()}{peers['text'][1:]}"
+            elif peers and one_off.word is None:  # its place among them would be the gain's
+                peers |= {"better_than_pct": None, "standing": None, "text": f"Typical for {peers['group']}: {peers['typical_range']}."}
         parts.append(
             {
                 "metric": key,
                 "column": COLUMN_FOR_METRIC[key],
-                "value": None if key == "pe" and no_profit else value,
+                "value": None if key == "pe" and no_profit else filed_value,
                 "score": round(sub, 1),
                 "peer_score": mix["peer"],
                 "absolute_score": absolute,
                 "weight": round(weight, 4),
                 "points": round(sub * weight, 1),
+                "counted": key in counted,
+                "without_one_off": one_offs.value_range(one_off) if one_off else None,
                 **reading,
-                "peers": bm.peer_context(key, value, stock.sector, benchmarks) if benchmarks else None,
-                "stage_note": bm.stage_note(key, stock),
+                "peers": peers,
+                "stage_note": None if one_off and key == "pe" else bm.stage_note(key, stock),
                 "market_note": sector_note(stock.sector, valuation) if key == "pe" else None,
                 "history_note": (own.trend_note(holders) if key == "promoter" else
                                  fin.margin_note(financials) if key == "margin" and _margin_as_filed(stock, financials) else None),

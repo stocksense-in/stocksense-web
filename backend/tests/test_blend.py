@@ -29,7 +29,7 @@ def test_sub_score_is_seventy_thirty(benches):
 
 
 def test_special_pe_cases(benches):
-    assert blend.metric_parts(stock(pe=-8), benches)["pe"] == {"peer": 0.0, "absolute": 0.0, "score": 0.0}
+    assert blend.metric_parts(stock(pe=-8), benches)["pe"] == {"peer": 0.0, "absolute": 0.0, "score": 0.0, "counted": True}
     assert blend.metric_parts(stock(pe=2.5), benches)["pe"]["score"] == 50.0  # one-off profits: neutral
     newage = blend.metric_parts(stock(sector="newage", pe=300), benches)["pe"]
     assert newage["peer"] is None and newage["score"] == newage["absolute"] == 40.0
