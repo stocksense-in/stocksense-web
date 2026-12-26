@@ -69,7 +69,7 @@ export function WhichShare({ shares, names, chosen, onPick, onRetry, onNone }: {
         {shares.sure.filter(s => s.was).map(s => <p key={s.share.symbol} className="nx-note"><Said>{s.words}</Said> {s.merged ? `merged into ${s.share.name}. Its own shares no longer trade.` : `is the share’s old symbol. It is now ${s.share.symbol}.`}</p>)}
         {ask.map(a => (
           <div key={a.from}>
-            <p><Said>{a.words}</Said> {a.split ? 'split up. Which of today’s companies does the message mean?' : a.choices.length > 1 ? `could be ${a.more ? 'many companies. These are some of them' : 'any of these'}:${a.choices.some(c => c.sme) && a.choices.some(c => !c.sme) ? ' Look at the full name in the message. One marked “SME share” is another, much smaller company.' : ''}` : 'is close to this name. Is this the one?'}</p>
+            <p><Said>{a.words}</Said> {a.split ? 'split up. Which of today’s companies does the message mean?' : a.choices.length > 1 ? `could be ${a.more ? 'many companies. These are some of them' : 'any of these'}${a.choices.some(c => c.sme) && a.choices.some(c => !c.sme) ? '. Look for the full name in the message: one marked “SME share” is another company, on NSE’s board for small ones.' : ':'}` : 'is close to this name. Is this the one?'}</p>
             <Choices list={a.choices} chosen={chosen} onPick={onPick} />
           </div>
         ))}
