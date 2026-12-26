@@ -104,6 +104,7 @@ def test_mis_tagged_profit_split_falls_back_to_total_profit():
 
 def test_filing_kind_from_file_name():
     assert ni.kind({"xbrl": "…/INTEGRATED_FILING_NBFC_INDAS_1_WEB.xml"}) == "finance"
+    assert ni.kind({"xbrl": "…/IF_INS_COM_IND_AS_19799_WebXMLFile_20261112_133324847.xml"}) == "insurance"
     assert ni.kind({"xbrl": None}) == "company"
 
 

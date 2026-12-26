@@ -1007,6 +1007,18 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   before their next visit with a connection. Not tried on a real phone. `/first-sip` and `/spot-the-trouble` came later and need a connection.
 - **Undo:** set the off switch, leave it for some months, then remove the files.
 
+### 76. A company is measured by the form it files on, and without Yahoo its filings fill what they soundly can
+- **Why:** one old filing on the finance form gave 28 companies a lender's margin for good, and SG Finserve, which lends, was judged like a factory. And with decision 62's switch on, 633 companies lost their score for want of figures.
+- **The form:** the kind of most of the last four quarters counts, not any filing ever. Whether a company lends is asked of its balance sheet where the sector and the filings disagree. This changes answers today: about 30 companies' figures and a point or so for 70 others.
+- **The filling:** each filing also holds the half-year, nine months or year so far. They complete missing quarters, settle doubtful ones and give insurers' figures. 197 of the 633 have a score again, ICICI Bank, LIC and Hindustan Unilever among them.
+  The parent's own results stand in for a group's only where the two are nearly the same, and never in one figure with them. Anything but the usual four quarters is said in the note under the figure.
+- **Only with the switch on.** The new figures are parts of their own in `earnings.json` (`more_companies`, `more_counts`, `more_sheets`, `more_one_offs`), which nobody reads otherwise.
+- **Checked:** 327 of 362 filled margins and returns agree with a second reader of the raw files, 43 of 44 growth figures and 31 of 32 debts, and all were compared with Yahoo's. The tables with every difference are in [yahoo-figures-2026-12.md](yahoo-figures-2026-12.md) and [sectors-2026-12.md](sectors-2026-12.md).
+- **Growth may run to September** where a quarter of three years ago is missing. It answers a slightly different question, and is over 5 points from Yahoo's in three cases of ten. The note names the two years. Leaving it out would cost 510 companies the figure.
+- **Other options:** last year's full year where this one is incomplete, which would show old figures as today's; the parent for every group, which is wrong for holding companies; Yahoo's figure with a note, which the switch exists to avoid.
+- **Limits:** 436 stay without a score. 203 list only on BSE, whose results we don't fetch; 124 are too new. `financials-export` takes three to four minutes longer.
+- **Undo:** the filling: delete the four `more_` parts from `backend/data/earnings.json`, and the call of `own_figures.export` in `financials.py`. The form: revert its commit, then run `ingest-results --build-only` and `financials-export`.
+
 ### 75. Before the launch: each visitor gets a fair share, and every page has one address
 - **Why:** decision 73 left the counting of requests to Cloudflare. The API should look after itself too, and nobody should have to wait because of somebody else.
 - **The prospectus reader.** Up to 12 files may arrive at once, still one from each connection, and two are read. A file must keep coming: 15 seconds without anything, or less than 32 KB a second on average after the
