@@ -20,7 +20,7 @@ from fastapi import FastAPI, File, HTTPException, Query, Request, Response, Uplo
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from .. import analytics, benchmarks, blend, charts, company_news, earnings, filed, geo, ipo, rhp
+from .. import analytics, benchmarks, blend, charts, company_news, earnings, filed, geo, ipo, one_offs, rhp
 from .. import dividends as dividends_mod
 from .. import events as events_mod
 from .. import extra_watch as watch_mod
@@ -103,7 +103,7 @@ def _stock_out(s: Stock, cases: dict | None = None, watch: dict | None = None) -
     case = ((cases or {}).get("companies") or {}).get(s.symbol)
     if case:
         case = {**case, "link": events_mod.full_link(case.get("link"))}
-    return schemas.StockOut(**_scored(s, cases).to_dict(), sector_label=SECTOR_LABELS.get(s.sector, "Other"), insolvency=case,
+    return schemas.StockOut(**_scored(s, cases).to_dict(), one_off_gain=one_offs.summary(s), sector_label=SECTOR_LABELS.get(s.sector, "Other"), insolvency=case,
                             watch=watch_mod.of(watch, s.symbol))
 
 
@@ -123,11 +123,23 @@ def _no_promoter_group(holders: dict | None) -> bool:
     return bool(quarters) and quarters[-1].get("promoter_pct") is not None and quarters[-1]["promoter_pct"] <= 0
 
 
-def _coverage_note(score: int | None, missing: list[str], not_applicable: list[str] | None = None) -> str | None:
-    """Plain words for a score built on fewer than six metrics."""
+def _names_of(labels: list[str]) -> str:
+    return ", ".join(m[0].lower() + m[1:] if not m.isupper() and not m[:3].isupper() else m for m in labels)
+
+
+def _coverage_note(score: int | None, missing: list[str], not_applicable: list[str] | None = None, left_open: list[str] | None = None) -> str | None:
+    """Plain words for a score built on fewer than six metrics. `left_open`: figures out of it because of a one-off gain."""
+    if left_open:
+        names = _names_of(left_open)
+        why = f"A one-off gain makes {'one figure' if len(left_open) == 1 else 'some figures'} look better than the ordinary business ({names})"
+        if score is None:
+            return (f"{why}. Without {'it' if len(left_open) == 1 else 'them'} too few are left for a score" +
+                    (f" (also missing: {_names_of(missing)})." if missing else "."))
+        rest = _coverage_note(score, missing, not_applicable)
+        return f"{why}, so the score leaves {'it' if len(left_open) == 1 else 'them'} out." + (f" {rest}" if rest else "")
     if not missing:
         return NOT_APPLICABLE_NOTE if not_applicable else None
-    names = ", ".join(m[0].lower() + m[1:] if not m.isupper() and not m[:3].isupper() else m for m in missing)
+    names = _names_of(missing)
     if score is None:
         return f"Not enough data to score this company (missing: {names})."
     total = 6 - len(not_applicable or [])
@@ -1012,6 +1024,8 @@ def create_app(
         missing = [GUIDE[k]["label"] for k, v in metrics.items()
                    if v is None and GUIDE[k]["label"] not in not_applicable and not (k == "pe" and known_loss)]
         breakdown = analytics.score_breakdown(stock, _benchmarks(request), request.app.state.valuation(), holders, financials)
+        left_open = [part["label"] for part in breakdown if not part["counted"]]
+        coverage -= len(left_open)
         if no_group:
             for part in breakdown:
                 if part["metric"] == "promoter":  # what being near a line would mean doesn't apply
@@ -1023,7 +1037,7 @@ def create_app(
                 missing=missing, not_applicable=not_applicable,
                 missing_notes={GUIDE[k]["label"]: why for k, v in metrics.items() if v is None and GUIDE[k]["label"] in missing
                                and (why := earnings.note(stock, no_yahoo) if k == "pe" else filed.note(k, stock, no_yahoo))},
-                coverage_note=WITHHELD_NOTE if held_back else _coverage_note(stock.score, missing, not_applicable),
+                coverage_note=WITHHELD_NOTE if held_back else _coverage_note(stock.score, missing, not_applicable, left_open),
                 stage=stage, stage_text=benchmarks.STAGE_TEXT.get(stage),
                 breakdown=breakdown,
             ),

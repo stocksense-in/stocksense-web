@@ -67,6 +67,18 @@ class Was(BaseModel):
     what: str = Field(description="renamed | split | merged")
 
 
+class WithoutOneOff(BaseModel):
+    without: list[float] | None = Field(description="The figure without the one-off gain: at the least and at the most profit the filing allows "
+                                                    "(they differ when the tax on the gain isn't filed). 0 for a P/E: the rest is a loss. null: it can't be told")
+    word: str | None = Field(description="strong | fair | weak | unclear, going by that; null when the filing leaves it open")
+
+
+class OneOffGain(BaseModel):
+    """A gain that isn't from the ordinary business, inside the four quarters behind `pe`, `roe` or `margin`. Those stay as filed."""
+    text: str = Field(description="What it is, how much and in which quarter, in words")
+    figures: dict[str, WithoutOneOff] = Field(description="By figure: pe, roe, margin. Only those it changes")
+
+
 class StockOut(BaseModel):
     symbol: str
     name: str
@@ -92,6 +104,8 @@ class StockOut(BaseModel):
     stale: bool = Field(description="Data is over a week older than the latest refresh — usually delisted or renamed")
     pe_from: str | None = Field(None, description="filings | continuing (from filings, without a gain from outside its continuing business) | yahoo, or why there is no P/E: loss (four quarters add up to one) | unclear (the figures we have are far apart, and none is backed up) | undated (delayed prices are on and only Yahoo has one)")
     pe_to: str | None = Field(None, description="The last of the four quarters behind the P/E, when it comes from filings")
+    one_off_gain: OneOffGain | None = Field(None, description="Only when a one-off gain makes a figure here look better than the ordinary business. "
+                                                              "The words, the score, and sorting and filtering by a figure go by what is left without it")
     insolvency: InsolvencyCase | None = Field(None, description="Only for companies with an insolvency case of their own to mention")
     was: Was | None = Field(None, description="Only in /stocks/search: the earlier symbol searched for, which led here")
     watch: Watch | None = Field(None, description="NSE's extra-watch lists; null when we don't know, which isn't the same as being on none")
@@ -163,6 +177,8 @@ class ScorePart(BaseModel):
     absolute_score: float = Field(description="The fixed part's 0–100 for this value: 40 where weak ends, 70 where strong begins")
     weight: float = Field(description="Share of the final score after re-normalising for missing metrics")
     points: float = Field(description="score × weight; parts sum to the composite")
+    counted: bool = Field(True, description="false: a one-off gain leaves its word open, so the score leaves it out")
+    without_one_off: list[float] | None = Field(None, description="The figure without a one-off gain, at the least and the most profit the filing allows; `verdict` and `score` go by it, `value` is as filed")
     label: str = Field(description="Plain name, e.g. 'Return on equity'")
     measures: str = Field(description="What the metric tells a beginner")
     verdict: str = Field(description="Where the value falls in healthy_range: strong | fair | weak, or unclear | not judged")
