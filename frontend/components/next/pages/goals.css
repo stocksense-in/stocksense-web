@@ -37,6 +37,7 @@
   .gl-result { display: grid; gap: var(--nx-1); color: var(--nx-ink-2); transition: opacity var(--nx-fast); &[data-stale] { opacity: .5; } }
   .gl-need { color: var(--nx-ink); strong { font-size: var(--nx-t-2xl); line-height: 1.2; } }
   .gl-enough { color: var(--nx-ink); font-size: var(--nx-t-lg); font-weight: 600; }
+  .gl-result > .pl-mark { margin: var(--nx-3) 0 0; color: var(--nx-ink); }
   .gl-split { margin-top: var(--nx-4); color: var(--nx-ink); h3 { font-size: var(--nx-t-md); margin-bottom: var(--nx-3); } .nx-note { margin-bottom: var(--nx-3); } > div + .nx-note { margin: var(--nx-3) 0 0; } }
   .gl-order li { display: flex; align-items: center; justify-content: space-between; gap: var(--nx-4); padding: var(--nx-3) 0; }
 
