@@ -79,11 +79,34 @@ def test_suspect_flags_a_quarter_far_off_its_neighbours():
 def test_a_lender_stays_a_lender():
     import pandas as pd
 
-    df = pd.DataFrame({"symbol": "BAJFINANCE", "period_end": [date(2022, 12, 31), date(2023, 3, 31)],
-                       "kind": ["finance", "company"], "revenue": [100.0, 110.0], "finance_cost": [30.0, 35.0],
-                       "other_income": [1.0, 1.0], "net_revenue": [71.0, 110.0]})
+    df = pd.DataFrame({"symbol": "BAJFINANCE", "period_end": [date(2022, 9, 30), date(2022, 12, 31), date(2023, 3, 31)],
+                       "kind": ["finance", "finance", "company"], "revenue": [90.0, 100.0, 110.0], "finance_cost": [25.0, 30.0, 35.0],
+                       "other_income": [1.0, 1.0, 1.0], "net_revenue": [66.0, 71.0, 110.0]})
     out = ingest_results.consistent_kind(df)
-    assert out["kind"].tolist() == ["finance", "finance"] and out["net_revenue"].tolist() == [71.0, 76.0]
+    assert out["kind"].tolist() == ["finance"] * 3 and out["net_revenue"].tolist() == [66.0, 71.0, 76.0]
+    assert out["form"].tolist() == ["finance", "finance", "company"]  # a balance sheet is read by the form it was filed on
+
+
+def by_form(kinds):
+    """The revenue of one company's quarters, ₹100 crore with ₹10 crore of interest each, filed on these forms."""
+    import pandas as pd
+
+    ends = [d.date() for d in pd.date_range("2023-06-30", periods=len(kinds), freq="QE")]
+    out = ingest_results.consistent_kind(pd.DataFrame({"symbol": "ACME", "consolidated": True, "period_end": ends, "kind": kinds, "revenue": 100.0,
+                                                       "finance_cost": 10.0, "other_income": 0.0}))
+    return out["net_revenue"].tolist()
+
+
+def test_one_filing_on_the_form_for_lenders_doesnt_make_a_tyre_maker_one():
+    assert by_form(["company", "finance", "company", "company", "company"]) == [100.0] * 5  # TVS Srichakra, September 2023
+    assert by_form(["finance", "company", "company", "company", "company", "company"]) == [100.0] * 6
+
+
+def test_a_company_is_measured_by_the_form_most_of_its_last_year_is_on():
+    assert by_form(["finance"] * 4 + ["company"]) == [90.0] * 5
+    assert by_form(["finance"] * 4 + ["company"] * 2) == [100.0] * 6  # Geojit moved to the ordinary form: even, so the latest counts
+    assert by_form(["company"] * 6 + ["finance"] * 2) == [90.0] * 8
+    assert by_form(["company"] * 6 + ["finance"]) == [100.0] * 7
 
 
 def test_fetch_stops_when_nse_stops_responding(tmp_path, monkeypatch):

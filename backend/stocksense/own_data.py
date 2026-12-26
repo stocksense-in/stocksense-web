@@ -30,6 +30,7 @@ from . import share_count
 COLUMNS = ("name", "sector", "industry", "market_cap", "price", "price_change_pct", "week52_high", "week52_low", "pe_ratio", "pb_ratio",
            "roe", "debt_equity", "net_margin", "dividend_yield", "promoter_holding", "revenue_cagr_3yr", "composite_score",
            "score_coverage", "last_updated")
+PARTS = {"companies": "more_companies", "counts": "more_counts", "sheets": "more_sheets", "one_offs": "more_one_offs"}  # of earnings.json, from own_figures.py
 INDICES = ("SENSEX",)  # the one index NSE's files don't have
 
 # NSE's old industry labels, on the announcements of companies listed before it stopped giving them. filed_sector.py reads them
@@ -61,6 +62,13 @@ SECTOR_OF_KIND = {"bank": "bank", "finance": "nbfc", "insurance": "finance"}
 def sector(label: str | None, kind: str | None) -> str | None:
     """Our sector code from the exchange and the filings alone; None when neither says."""
     return SECTOR_OF_KIND.get(kind or "") or SECTOR_OF.get(label or "")
+
+
+def fill(doc: dict | None) -> dict | None:
+    """earnings.json with what own_figures.py found for the companies that have no usual figure. Only for a site without Yahoo."""
+    if not doc:
+        return doc
+    return {**{k: v for k, v in doc.items() if k not in PARTS.values()}, **{k: {**(doc.get(k) or {}), **(doc.get(more) or {})} for k, more in PARTS.items()}}
 
 
 def _round(value: float | None, digits: int = 2) -> float | None:
