@@ -239,7 +239,7 @@ function Editor({ goal: g, risk, wide, budget, onChange, onRemove }: { goal: Goa
           <InfoTip term="Future cost">Prices rise about {percent(INFLATION)} a year, so ₹100 of things today costs about ₹{Math.round(100 * (1 + INFLATION) ** 10)} in ten years.{g.kind === 'education' ? ` ${feesNote()}` : ''}</InfoTip></p>
         {p.sipIfBad > 0 ? <p>To get there even in a bad stretch: {rupees(monthlySip(p.sipIfBad))} a month. <InfoTip term="A bad stretch">{badMeans(g.years)}</InfoTip></p> : null}
         {g.kind === 'emergency' && sip > 0 ? (
-          <FirstMark expenses={Math.round(g.target / EMERGENCY_MONTHS)} saved={g.saved} monthly={Math.min(sip, budget ?? sip)}>
+          <FirstMark expenses={Math.round(g.target / EMERGENCY_MONTHS)} saved={g.saved} monthly={Math.min(sip, budget ?? sip)} budgeted={budget !== null && budget < sip}>
             <p className="nx-note">This takes {rupees(g.target)} as {EMERGENCY_MONTHS} months of what you spend.</p>
           </FirstMark>
         ) : null}
