@@ -41,6 +41,10 @@
   .nx-more-body > p + p { margin-top: var(--nx-2); }
   .nx-more-body > .pl-bullets + p { margin-top: var(--nx-2); }
 
+  /* A fixed deposit beside a bond fund: sentences, so on a phone each cell sits under its label at full width. */
+  .pl-deposit { margin-top: var(--nx-3); .nx-table { margin: var(--nx-3) 0; th, td { vertical-align: top; white-space: normal; } td { min-width: 0; text-wrap: pretty; } td:first-child { width: 22%; } } }
+  @media (max-width: 767px) { .pl-deposit .nx-table-cards { tr { gap: var(--nx-2); } td { grid-column: 1 / -1; display: block; text-align: left; } td:first-child { width: auto; margin: 0; } td:not(:first-child)::before { display: block; font-size: var(--nx-t-sm); } } }
+
   .pl-action { display: none; }
 
   @media (max-width: 1023px) {

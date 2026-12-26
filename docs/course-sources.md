@@ -168,6 +168,38 @@ how they're taxed depends on what they hold. **Not confirmed:** whether the old 
 
 The tax lesson, the selling lesson and the arbitrage note in the goal planner were checked against these. None needed changing.
 
+## Why not a fixed deposit? (`/invest` and `/goals`)
+
+Checked on **26 December 2026**. The words are in `frontend/lib/deposits.ts`.
+
+| What it says | Source | How |
+|---|---|---|
+| ₹5 lakh for each person at each bank, interest included; branches added together, banks counted apart | DICGC, *FAQ*: https://www.dicgc.org.in/FAQs | Read |
+| Deposits with finance companies aren't insured | RBI, *All you wanted to know about NBFCs*, updated 11 Nov 2026: https://www.rbi.org.in/commonman/Upload/English/FAQs/PDFs/ALLNBFC23042025.pdf | Read |
+| Banks must allow leaving early for people's deposits of ₹1 crore and below; the rate is that of the time it stayed; a penalty only if it was made clear at the start | RBI (Commercial Banks – Interest Rate on Deposits) Directions, 2025, updated to 1 Oct 2026, paras 10(3), 11 and 23: https://rbi.org.in/scripts/NotificationUser.aspx?Id=13157&Mode=0 | Read. Small finance, regional and co-operative banks have directions of their own, which we didn't read |
+| Interest on bank deposits is income from other sources, at the rates that apply to the person | Income Tax Department, *Income from other sources*: https://wm.incometaxindia.gov.in/w/income-from-other-sources-2 | Read. The page still cites the sections of the 1961 Act |
+| A bank deducts tax once a year's interest passes ₹50,000, or ₹1,00,000 for a senior citizen (60 or older) | Income-tax Act 2025, s. 393(1), table, serial 5(ii): https://wm.incometaxindia.gov.in/w/section-393-5; age from the department's page for senior citizens | Read |
+| Units of a fund with more than 65% in debt, bought on or after 1 April 2023: always a short-term gain, on transfer or redemption | Income-tax Act 2025, s. 76: https://wm.incometaxindia.gov.in/w/section-76-106 | Read |
+| That gain is taxed at the slab rate | TRUST SAI, as under "What you'd keep after tax" | Read |
+| A fund can lose value when interest rates change or a borrower fails; returns aren't guaranteed | AMFI, *Understanding Mutual Funds*, p. 16 | Read |
+| Money from a fund within 3 working days; some charge an exit load | SEBI Master Circular for Mutual Funds, 20 Mar 2026, 15.3.1; exit loads as under "After your first buy" | Read |
+
+**Left out because no official text could be read:** that a five-year tax-saving deposit can't be taken out early (only copies of the 2006 scheme elsewhere), and whether interest paid at the end is taxed year by year.
+
+**Watch these.** The ₹5 lakh, the ₹50,000 and ₹1 lakh, and s. 76. A Budget can change the last two.
+
+## What education costs (`/goals`)
+
+Checked on **26 December 2026**. India's consumer prices from MoSPI, rural and urban together. Goals for education use the same 6% a year as the rest (decision 82).
+
+| Month | Education | All prices | Source | How |
+|---|---|---|---|---|
+| December 2019 (2012 = 100) | 155.7 | 150.4 | MoSPI press release, 13 Jan 2020: https://www.mospi.gov.in/sites/default/files/press_release/cpi_pr_13jan20.pdf | Read; provisional |
+| December 2025 (2012 = 100), the series' last | 196.0 | 198.0 | MoSPI press release, 12 Jan 2026: https://www.mospi.gov.in/uploads/latestReleases/latest_release_1768213461321_53cd35fd-1bbc-4b43-b92d-8fb67474ee74_Press_Release_of_CPI_for_December_2025.pdf | Read; provisional |
+| Year to November 2026 (2024 = 100) | +3.86% (higher education +2.04%) | +6.17% | MoSPI press release, 14 Dec 2026: https://mospi.gov.in/uploads/latestReleases/latest_release_1797244360891_8394876e-f412-48b4-b0b5-0ebbf643aa45_Press_Release_of_CPI_for_November_2026.pdf | Read; provisional |
+
+From the middle of 2012 to December 2025 that is about 5.1% a year for education and 5.2% for all prices. MoSPI's *Comprehensive Modular Survey: Education, 2025* covers school education only, and its section 1.2 says why it can't be set beside the round of 2017-18, so no yearly rise was taken from it.
+
 ## Check a tip (`/tip-check`)
 
 Checked on **23 December 2026**. Every address the page links to was opened that day.

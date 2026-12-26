@@ -3,11 +3,12 @@
 // lib/invest.ts, the same as on Money to invest. A goal saved before that rule keeps its own split until someone changes it.
 import { useState } from 'react';
 import { categories, SPLIT_RULES, type Goal, type Risk } from '@/lib/goals';
-import { apportion, MIN_SLICE, splitBefore, splitMoney, worthChanging, type Asset, type Mode } from '@/lib/invest';
+import { apportion, effectiveMix, MIN_SLICE, splitBefore, splitMoney, worthChanging, type Asset, type Mode } from '@/lib/invest';
 import { useProfile } from '@/lib/profileStore';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { StockSheet } from '../invest/StockSheet';
+import { DepositOrFund } from './DepositOrFund';
 import { FundSheet } from './FundSheet';
 import { AimNote, ASSET, kindName, partsOf, rupees, SplitList, type Part } from './parts';
 
@@ -33,6 +34,7 @@ export function GoalSplit({ goal: g, amount, mode, years, risk, onUse }: {
     <>
       <SplitList parts={parts} onOpen={setSheet} />
       {newer ? <AimNote years={years} target={now.target} slices={now.slices} mode={mode} /> : null}
+      <DepositOrFund held={newer ? effectiveMix(now.slices) : now.target} />
       {offer ? (
         <div className="pl-heed pl-newer"><Icon name="info" size={18} />
           <div>

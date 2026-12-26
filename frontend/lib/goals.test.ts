@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  badMeans, badOff, BAD_PARTS, BAD_POINTS, FLAT, inCompanies, withLess, addGoal, aimFor, categories, directShare, emptyState, fundInOrder, futureCost, growthPath, heldMix, MAX_GOALS, mix, mixRate,
+  badMeans, badOff, BAD_PARTS, BAD_POINTS, FLAT, inCompanies, withLess, addGoal, feesNote, INFLATION, PRICES, aimFor, categories, directShare, emptyState, fundInOrder, futureCost, growthPath, heldMix, MAX_GOALS, mix, mixRate,
   monthlySip, parse, plan, reaches, removeGoal, savePlan, fundYears, sipFor, updateGoal,
 } from './goals.ts';
 
@@ -202,4 +202,14 @@ test('keeping a plan updates the emergency fund already there, keeps a budget al
   let full = emptyState();
   for (let i = 0; i < MAX_GOALS; i++) full = addGoal(full, 'car');
   assert.equal(savePlan(full, { invested: { target: 1, saved: 1, years: 1 } }), null);
+});
+
+test('education has no yearly rise of its own, because official prices give it none', () => {
+  const yearly = (index: number) => (index / 100) ** (1 / (PRICES.to - PRICES.from + 0.5)) - 1; // 2012 is an average, so from its middle to December
+  const education = yearly(PRICES.education), all = yearly(PRICES.all);
+  assert.ok(Math.abs(education - all) < 0.005 && education < INFLATION && all < INFLATION);
+  assert.equal(Math.round(education * 100), Math.round(all * 100)); // the note gives one figure for both
+  assert.match(feesNote(), /from 2012 to 2025: near 5% a year each/);
+  const goal = { id: 1, name: '', target: 1_000_000, years: 10, saved: 0 };
+  assert.equal(plan({ ...goal, kind: 'education' }, 'moderate').cost, plan({ ...goal, kind: 'other' }, 'moderate').cost);
 });
