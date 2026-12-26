@@ -219,6 +219,7 @@ export function findShares(p: Plain, x: Index): Shares {
     const of = (s: string[], sure: boolean, exact: boolean): Hit => ({ sure: sure && s.length === 1, symbols: [], small: s.map(k => x.sme.by.get(k)!), exact });
     const exact = x.sme.exact.get(phrase);
     if (exact && (plainWords ? ctx && (many || capitals) : many || ctx || capitals)) return of(exact, !plainWords || many, true);
+    if (exact && !plainWords && ws[i].capital && phrase.length >= 6) return of(exact, false, true); // "Medistep sureshot 5x": it may be a surname, so it is a question
     const starts = x.sme.starts.get(phrase);
     if (!starts || plainWords || / (?:of|the)$/.test(phrase)) return null;
     return many ? (phrase.length >= 5 ? of(starts, true, false) : null) : ctx && phrase.length >= 3 ? of(starts, false, false) : null;

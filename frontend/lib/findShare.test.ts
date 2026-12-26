@@ -83,6 +83,8 @@ test('shares on the SME board are found by symbol, whole name and how the name b
   const x = buildIndex({ names, was: {}, sme: [['TINYFIRM', 'Tiny Firm Works Limited'], ['ODDCO', null], ['CKKR', 'C K K Retail Mart Limited'], ['PREMIUM', 'Premium Plast Limited']] });
   const got = (t: string) => { const r = findShares(plain(t), x); return { sme: r.sme.map(s => s.share.symbol), ask: r.ask.map(a => a.choices.map(c => c.symbol)), sure: r.sure.length }; };
   for (const t of ['Buy TINYFIRM target 90', 'tiny firm works ltd is ready to fly', 'buy Tiny Firm, 100% sure', 'Tiny Firm Works Limited: huge order']) assert.deepEqual(got(t), { sme: ['TINYFIRM'], ask: [], sure: 0 }, t);
+  assert.deepEqual(got('Tinyfirm sureshot 5x'), { sme: [], ask: [['TINYFIRM']], sure: 0 }, 'typed plainly, with nothing around it that says share: a question');
+  assert.deepEqual(got('a tinyfirm idea'), { sme: [], ask: [], sure: 0 });
   assert.deepEqual(got('Buy ODDCO at 40').sme, ['ODDCO'], 'one without a name');
   assert.equal(findShares(plain('Buy ODDCO at 40'), x).sme[0].share.name, 'ODDCO');
   assert.deepEqual(got('Buy C K K Retail Mart today').sme, ['CKKR']);
