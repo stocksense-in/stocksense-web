@@ -769,7 +769,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Both old rules went over their own limit for shares:** Money to invest in 1,315 cases, by up to 45 points, because it folded a small part into the largest one; A goal in 686, by up to 10, from rounding. A goal also showed a part that no fund would take in 1,160.
 - **Chosen:** one function, `splitMoney` in `frontend/lib/invest.ts`, for both pages, a followed goal and the first SIP.
   - Shares are never above the rule for those years and that risk, rounded down.
-  - A part under what a fund asks for (₹1,000 once, ₹500 a month) goes to bonds, never into shares. Bonds take whatever is left.
+  - A part under what a fund asks for (₹1,000 once, ₹500 a month) goes to bonds, never into shares. Bonds take whatever is left. (Since decision 79 a monthly part in shares may be ₹100.)
   - When the aim is 70% or more in shares and the money can't be two funds, it goes into one Aggressive Hybrid fund, which by SEBI's rule keeps 65% to 80% in shares.
   - One index fund for shares until a second would hold ₹25,000, or ₹2,500 a month.
 - **What it does to the bad case** (decision 57's figures, a bad first year, then a bad to a normal end):
@@ -790,6 +790,26 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
     80 now. A score compares a company with its sector, so on 25 December’s figures 353 scores moved: 12 by 5 to 10 points, all among the 80, and the rest by less.
 - **Evidence:** `docs/ui/one-split.md`, from `node frontend/scripts/split-grid.mjs`; `frontend/lib/split.test.ts` holds the rule over the grid.
 - **Undo:** `splitMoney`; `split` in saved goals does no harm. `old_symbols_export` in the daily job and `became` in the API. The last eight lines of `_INDUSTRY_CODES` in `backend/stocksense/sectors.py`.
+
+### 79. A small monthly amount holds some shares: a part of ₹100 may stand
+- **The problem:** ₹500 a month for 7 years went into bonds alone, while lesson 7 says that shares suit long goals. Decision 68 let no part be under ₹500. Of 1,320 cases (₹100 to ₹2,000 a month, 4 to 25 years, three risk choices) 302 had nothing in shares.
+  Someone who would sell in a fall had none up to ₹1,200 a month for 7 years, and up to ₹2,400 for 4.
+- **What our data says:** of 16 NIFTY 50 index funds that pass the checks, 3 take ₹100 and 6 take ₹500. Of 10 Banking and PSU funds, 1 takes ₹10 and 2 take ₹500. No corporate bond fund and no aggressive hybrid fund takes less than ₹1,000. These are AMFI's figures for a one-time purchase; we don't have SIP minimums.
+- **Chosen:** a monthly part in shares stands from ₹100, in one index fund. ₹500 for 7 years is ₹200 in shares and ₹300 in bonds. A bond part under ₹500 goes to a Banking and PSU fund, the kind where a fund that takes so little passes.
+- **What stays from decision 68:** shares are rounded down and never above the limit for those years and that risk, so low risk gets no exception. Three years or less, none. The emergency fund and costly debt first. One fund that holds both where the aim is 70% or more. Gold from ₹500.
+- **The result:** 40 cases still have nothing in shares, all of ₹400 a month or less. The distance from the aim falls from 15.1 points to 7.4 on average. ₹500 for 7 years, balanced: ₹49,933 to ₹54,637 before, ₹50,912 to ₹54,958 now. A bad first year goes from +4.5% to +0.1%, against −2.3% for the aim itself.
+- **The page says it in one sentence:** what we'd aim for, what this holds, why, and from what amount it comes close.
+- **Other options, over the same cases:**
+  - One fund, the one nearest the aim: over the limit for shares in 262 cases, by up to 35 points, and by 30 for low risk.
+  - The index fund now and bonds when the amount allows: over in 302, by up to 80.
+  - One fund that holds both for everyone: over in 302, by up to 50. A Balanced Hybrid fund (40% to 60% in shares) would fit better, but there are five, the oldest is three years old and none has the history our checks ask for.
+  - Shares one month and bonds the next: closer (6.0 points) and never over, but two SIPs that take turns are hard to set up and to follow.
+- **Also put right:** with an emergency fund to fill, ₹1,050 a month invested nothing while ₹1,000 invested ₹500. From ₹1,000 a month on, at least ₹500 is invested.
+- **Changes without being asked:** a goal made since decision 68 that needs under ₹2,500 a month shows the new split at once. A goal from before keeps its own and is offered this one.
+- **Limits:** few funds take ₹100 or ₹200, and in bonds only one. If they stop passing, the page shows a fund with its minimum. Two small SIPs are more to look after than one. Rounding to ₹100 leaves ₹500 at 40% where the aim is 55%.
+  A few rupees more can put up to ₹100 less in shares, from rounding. One-time amounts are as before: ₹1,000 once for 7 years is still all bonds.
+- **Evidence:** `docs/ui/one-split.md`, from `node frontend/scripts/small-amounts.mjs --funds`; 120,000 random cases in `frontend/lib/split.test.ts`.
+- **Undo:** `SMALL_PART.monthly` in `frontend/lib/invest.ts` back to 500, with the tests of this decision.
 
 ### 57. The bad case comes from past stretches as long as the money is in, and a retirement goal says what it could pay
 - **The problem:** every lower figure was the planning rate less 2 points a year, so 9% for shares over any time. Since October 2007, with dividends where known, 1 in 10 three-year SIPs in the NIFTY 50 returned under 3.7%, and
@@ -1015,7 +1035,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **One figure for pledged shares.** The pledge list and the shareholding filing can differ (19 of 1,418 companies by a point or more). The later of the two is used everywhere; the API leaves the older one out.
 - **"Not found" pages in the classic look** were blank, and lost the dark theme in both looks: React redraws `<html>` there and the theme script doesn't run again. `lib/uiStore.ts` now sets both when the page wakes up.
 - **The audit** also covers every lesson, metric page and "not found" page, and looks for blank pages in the classic look. A link on a line of its own takes the class `nx-alone`: 44px high on a phone.
-- **Other options:** letting ₹500 a month reach an index fund on a long plan, which reopens decision 68 and is left to the owner; telling an owner who is down to hold or sell, which would be advice.
+- **Other options:** letting ₹500 a month reach an index fund on a long plan, which reopens decision 68 (done since, in decision 79); telling an owner who is down to hold or sell, which would be advice.
 - **Limits:** 15% and 10% are judgements, not measured. Prices in a message are read by fixed patterns, so some are missed.
 - **Undo:** each part is a commit of its own.
 
