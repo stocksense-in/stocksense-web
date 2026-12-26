@@ -37,6 +37,7 @@ from the lake; `settle` applies it when MarketData reads the stocks. Supabase is
 from __future__ import annotations
 
 import json
+import math
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -134,6 +135,18 @@ def dated(actions: pd.DataFrame) -> pd.DataFrame:
     return actions if "when" in actions else actions.assign(when=pd.to_datetime(actions["ex_date"]).dt.date)
 
 
+def _missed(acts: pd.DataFrame) -> list[float]:
+    """How many times too small a share count is that leaves out the last split or bonus, the last two… Of two on one day either
+    can be the one left out (BOSCHLTD: a split into 5 and a bonus of 3 for 1)."""
+    out, since = [], 1.0
+    for _, day in sorted(acts.groupby("when")["multiplier"], reverse=True):
+        steps = sorted(float(m) for m in day)
+        out += [since * m for m in dict.fromkeys(steps)] if len(steps) > 1 else []
+        since *= math.prod(steps)
+        out.append(since)
+    return [round(m, 6) for m in out]
+
+
 def entry(quarters: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = None, pattern: tuple[date, float] | None = None) -> dict | None:
     """One company's last four quarters. `quarters`: filing_metrics.own_quarters, on the basis and to the date filing_metrics.latest chose."""
     if latest.get("ttm_net_profit") is None or pd.isna(latest["ttm_net_profit"]):
@@ -153,9 +166,9 @@ def entry(quarters: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = N
         # Some filings already give the face value from after the split, so either count may be the right one
         out["shares"] = sorted({round(float(shares.iloc[-1]) * m, 4) for m in (1.0, later)})
         if acts is not None:  # what Yahoo would be out by if it missed the last one, the last two…
-            recent = acts[(acts["when"] > latest["as_of"] - timedelta(days=RECENT_DAYS)) & acts["multiplier"].notna()].sort_values("when", ascending=False)
+            recent = acts[(acts["when"] > latest["as_of"] - timedelta(days=RECENT_DAYS)) & acts["multiplier"].notna()]
             if len(recent):
-                out["changes"] = [round(float(m), 6) for m in recent["multiplier"].cumprod()]
+                out["changes"] = _missed(recent)
         if counted and len(out["shares"]) == 1:
             out["counted"] = True
     out["sound"] = _sound(q, shares)
