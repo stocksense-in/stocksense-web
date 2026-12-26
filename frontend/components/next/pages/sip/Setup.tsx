@@ -99,7 +99,7 @@ export function Setup({ query, open, onCarryOn, onStart }: {
           {sources.length > 1 ? <Select label="Whose numbers" options={sources.map(s => ({ id: s.id, label: s.label }))} value={from.id} onChange={v => { setSource(v); setAmount(undefined); setYears(undefined); setPretend(false); }} />
             : <p className="nx-note">You have no goal saved here, so this starts from an example. Change anything, or <Link className="nx-text-link" href={pageHref('goals')}>plan for a goal</Link> first.</p>}
           <RupeeInput label={from.once ? 'Into this fund, once' : 'Into this fund each month'} value={amount} onChange={setAmount} error={tried || (amount ?? 0) > MOST ? bad : null}
-            hint={part && typed === undefined ? `Your goal’s plan is ${rupees(from.whole)}${from.once ? ' at once' : ' a month'}. This much goes into its main kind of fund: ${kindName(from.kind).toLowerCase().replace('nifty', 'NIFTY')}.` : undefined} />
+            hint={part && typed === undefined ? `Your goal’s plan is ${rupees(from.whole)}${from.once ? ' at once' : ' a month'}. This much goes into its main kind of fund: ${kindName(from.kind).toLowerCase().replace('nifty', 'NIFTY').replace('psu', 'PSU')}.` : undefined} />
           <YearsField label="For how long" value={years} max={30} onChange={setYears} />
           {searching ? (
             <Picker<FundSummary> label="Fund" placeholder="Name, such as flexi cap" min={3} load={find} name={f => f.name} picked={picked} onPick={f => { setPicked(f); if (f) setPretend(false); }}
