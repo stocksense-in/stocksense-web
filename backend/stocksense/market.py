@@ -264,6 +264,18 @@ class TTLCache:
         entry = self._items.get(key)
         return entry is not None and entry.value is not _EMPTY
 
+    def fresh(self, key: str, ttl: float) -> bool:
+        """Whether `get` would answer without a load."""
+        entry = self._items.get(key)
+        return entry is not None and entry.value is not _EMPTY and time.monotonic() - entry.loaded_at < ttl
+
+    def last(self, key: str):
+        """The value there is, however old. LookupError without one."""
+        entry = self._items.get(key)
+        if entry is None or entry.value is _EMPTY:
+            raise LookupError(key)
+        return entry.value
+
     def refreshing(self, key: str) -> bool:
         entry = self._items.get(key)
         return entry is not None and entry.refreshing is not None

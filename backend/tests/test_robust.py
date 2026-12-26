@@ -126,10 +126,10 @@ def test_answers_from_the_snapshot_are_kept_briefly(standing_in):
 # ── the prospectus reader ──
 
 def test_a_waiting_upload_stays_on_the_disk(market, monkeypatch):
-    """Up to four arrive at once and two are read: the others must not fill the memory with 60 MB each."""
+    """Up to twelve arrive at once and two are read: the others must not fill the memory with 60 MB each."""
     app = create_app(market=market, headlines=lambda: [])
     read = []
-    app.state.scan_slots = SimpleNamespace(acquire=lambda timeout: False)
+    app.state.scan_slots = SimpleNamespace(acquire=lambda blocking: False)
 
     class Watched(io.BytesIO):
         def read(self, *a):
@@ -137,14 +137,18 @@ def test_a_waiting_upload_stays_on_the_disk(market, monkeypatch):
             return super().read(*a)
 
     route = next(r for r in app.routes if getattr(r, "path", "") == "/prospectus/scan")
+    async def stays():
+        return False
+
+    monkeypatch.setattr(sys.modules["stocksense.api.app"], "SCAN_WAIT_SECONDS", 0.2)
     with pytest.raises(HTTPException) as said:
-        route.endpoint(SimpleNamespace(app=app), SimpleNamespace(file=Watched(b"%PDF-")))
+        asyncio.run(route.endpoint(SimpleNamespace(app=app, is_disconnected=stays), SimpleNamespace(file=Watched(b"%PDF-"))))
     assert said.value.status_code == 503 and read == []
 
 
 def test_nothing_from_a_strangers_file_reaches_the_log(monkeypatch, caplog):
     crashed = subprocess.CompletedProcess([], 1, b"", b"Traceback (most recent call last):\n  File \"x.py\"\npypdf.errors.PdfReadError: near b'Salary slip of A. Person'\n")
-    monkeypatch.setattr(scan_worker.subprocess, "run", lambda *a, **k: crashed)
+    monkeypatch.setattr(scan_worker, "_run", lambda *a: crashed)
     with pytest.raises(rhp.ScanError, match="damaged"):
         scan_worker.scan(b"%PDF-")
     assert "PdfReadError" in caplog.text and "code 1" in caplog.text and "Salary" not in caplog.text

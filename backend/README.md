@@ -111,8 +111,11 @@ docker run -p 8000:8000 -e SUPABASE_URL=… -e SUPABASE_ANON_KEY=… -e API_CORS
 Every step, with costs and checks: `docs/launch-checklist.md`. What protects a public server:
 
 - `market.py` `TTLCache`: old values are served while new ones load, and kept if the database is down.
-- `api/edge.py`: Cache-Control and ETag on every answer, so a CDN takes repeat requests; upload size, time and number.
-- `scan_worker.py`: a prospectus is read in a process of its own, without keys, and stopped after 90 seconds.
+- `api/edge.py`: Cache-Control and ETag on every answer, so a CDN takes repeat requests; requests by visitor (`STOCKSENSE_REQUESTS_PER_SECOND`), a key only the CDN
+  knows (`STOCKSENSE_EDGE_KEY`, off by default); upload size, speed and number, and each visitor's share of the reading.
+- `allowance.py`: so much at once, then as fast as it is given back, in a bounded memory. Also for the charts we ask Yahoo for.
+- `scan_worker.py`: a prospectus is read in a process of its own, without keys, and stopped after 90 seconds, when a page won't end,
+  when it clearly can't be done in time, or when the visitor has left.
 - `published.py`: `STOCKSENSE_DATA_URL` brings each evening's data files; `/health` says `degraded` when one is old.
 
 Without Docker: `pip install -r requirements.txt` then

@@ -165,12 +165,12 @@ def test_a_scan_that_takes_too_long_is_stopped():
 def test_the_scan_process_is_given_no_keys(monkeypatch):
     seen = {}
 
-    def run(*args, **kwargs):
+    def start(*args, **kwargs):
         seen.update(kwargs["env"])
-        raise scan_worker.subprocess.TimeoutExpired("scan", 1)
+        raise rhp.ScanError("not started")
 
     monkeypatch.setenv("SUPABASE_SERVICE_KEY", "not-a-real-key")
-    monkeypatch.setattr(scan_worker.subprocess, "run", run)
+    monkeypatch.setattr(scan_worker.subprocess, "Popen", start)
     with pytest.raises(rhp.ScanError):
         scan_worker.scan(b"%PDF-")
     assert "PATH" in {k.upper() for k in seen} and not [k for k in seen if "SUPABASE" in k]

@@ -587,9 +587,22 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Mutual fund NAVs aren't touched,** on the fund pages, their pictures or `/first-sip`. The circular speaks of securities' price data and names neither funds nor NAVs. Index funds follow the index to the day, so it is on the lawyer's list.
 - **A test asks every route** with every newer price changed, and a second one builds two lakes that differ only after the cut-off. A route or file nobody has classified fails.
 - **Other options:** a cut-off in each page or route, which one forgotten place defeats; keeping only a price history and working figures out in the API, which can't redo the studies; a second Supabase table, which leaves the first one readable.
-- **Limits:** the number of shares is today's, so a value then is off for a company that issued many since. SENSEX has no source of ours and shows none. The export adds about 20 minutes to the evening run, half of them for the results pages of 2,600 companies. What it can't reach is in the launch checklist:
+- **Limits:** the number of shares is today's, so a value then is off for a company that issued many since. SENSEX has no source of ours and shows none. The export adds about 5 minutes to the evening run (decision 70; it was over 20). What it can't reach is in the launch checklist:
   headlines, NAVs, files already in this public repository, and Supabase's own tables. We don't claim it makes the site compliant.
 - **Undo:** set the switch to `off`. To remove it: `stocksense/delayed.py`, `DelayedMarket` in `market.py` and `lib/pricesAsOf.ts`, and what uses them.
+
+### 70. The exports are faster because they stopped doing the same work twice, not because they use more of the PC
+- **Measured on 26 December,** old and new code side by side on the same lake, on a busy PC: results and profits from 12 minutes to 2½, the 30-day-old copy of everything from 23 minutes to 5, the other nine
+  exports from 5 minutes to a little over 3. Memory at its highest is the same as before (1.2, 3.3 and 2.9 GB).
+- **Where the time went:** tables were cut up company by company, 2,600 times, and some of it again for every quarter. Now each is gone through once. On the lake as it stood 30 days ago, every question opened all ten price
+  tables, thousands of files each; now it opens only those it reads. A question that names a view gets every table that view is made of, so a newer price can't come in that way, and a test holds that.
+- **No figure moved.** Every field of every file was compared: live, delayed, and as published without Yahoo. Where the lake gives rows in no fixed order (below), both were given the same order first.
+  A made-up market with the awkward cases in it is kept as a test, with the figures the old code gave.
+- **Other options:** several processes at once, on a PC that others use; or a cache of past answers, which is one more thing that can be out of date. Neither was needed.
+- **Limits:** three things change from one run to the next with no new data, before this and after it. They are left for a change of their own, because putting them right does change what is shown: which insider trades of the same
+  day come first on a company's page (and so which are listed), which of several equally covered news links stands under a past event, and a dividend total that ends on half a paisa (IRB, ₹0.18 or ₹0.19).
+  Reading the balance sheets' XML and the announcements' JSON is as slow as before: about a minute, once a week.
+- **Undo:** each export was made faster in a commit of its own and can be put back alone. `Lake.query` and `_LakeUpTo` in `lake.py` hold the part about the price tables.
 
 ### 49. Faults in filed figures are left out or told in words, and never adjusted quietly
 - **Another company's results.** For June 2022 NSE's feed answers 86 requests (60 companies) with somebody else's figures. Shree Cement's says ₹11,058 crore of sales and an EPS of ₹3.01, where its profit
@@ -948,6 +961,23 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** 30 to 50 more requests on the first visit to a lesson, and about 25 after each update, which count towards the host's limit. An iPhone clears what a site keeps if it isn't opened for some weeks. Nobody can be reached by the off switch
   before their next visit with a connection. Not tried on a real phone. `/first-sip` and `/spot-the-trouble` came later and need a connection.
 - **Undo:** set the off switch, leave it for some months, then remove the files.
+
+### 75. Before the launch: each visitor gets a fair share, and every page has one address
+- **Why:** decision 73 left the counting of requests to Cloudflare. The API should look after itself too, and nobody should have to wait because of somebody else.
+- **The prospectus reader.** Up to 12 files may arrive at once, still one from each connection, and two are read. A file must keep coming: 15 seconds without anything, or less than 32 KB a second on average after the
+  first 20 seconds, and it is cut off with words that say so. A page that takes over 25 seconds, or a file that would clearly need more than twice the 90 seconds, is given up early: of eight real prospectuses the estimate
+  was never more than 1.6 times the real time. Each connection has 270 seconds of reading, three of the longest files, and gets 18 back each minute. When a visitor leaves, the reading stops within a second. "Busy" comes at once, or after five seconds when the file is already here.
+- **Requests.** One visitor may make 600 at once and 30 a second after that. We counted 2 to 17 for a page, 2 for a search and 4 for a company page our own server draws, so a class of 35 behind one address can open the heaviest page together.
+  The address is the one of decision 73. A visitor's mark is forgotten when his share is whole again, and there are never more than 20,000. `/health` has no limit and is worked out every five seconds.
+- **A key for our CDN** (`STOCKSENSE_EDGE_KEY`, off): with it, the API answers only what came through Cloudflare, except `/health`. The steps are in the launch checklist.
+- **One address for each page.** `/stocks/infy`, or a fund's number with an old name or none, now leads to the one true address before anything is drawn, with the rest of the query kept. Until now such pages were drawn under each
+  address, and only the canonical link named the right one. What doesn't exist shows the same "not found" as before, kept once for all. The site reads the API's `/addresses` every half hour for this; without it, pages are drawn as before and nothing is said to be missing.
+- **Charts from Yahoo,** which are the one-day ones and those of the few shares our files don't chart: 60 questions at once and 1,800 an hour for everybody, 20 at once and 12 a minute for one visitor. All share one answer. Without a turn, the last chart is
+  given, or an empty one that isn't kept. The site itself shows no one-day chart.
+- **Other options:** a limiter in Redis, which is one more service to pay for and to fail; stopping the slowest upload when all places are taken, which would hit people on slow phones; a permanent redirect for funds, which browsers would keep after a fund gets an old name back (it is kept for an hour).
+- **Limits:** the counts are kept in each process, so two workers allow twice as much. Many phones behind one address share one allowance. The redirects run on the site's server for each visit to these pages, which counts towards the host's free tier.
+- **Checked:** 122 answers of main and this version are the same to the byte, headers included. On a local copy, five uploads that hardly moved kept main's reader busy; now another visitor's prospectus is read in under half a second. 900 made-up addresses stored no page.
+- **Undo:** each part is a commit of its own. The limit and the key are settings, `proxy.ts` holds the redirects.
 
 ### 73. Before the launch: what a stranger, a crowd or a source that is down can do to the API
 - **Why:** the API is about to be open to anyone. It was tried with 3,000 odd requests, broken and hostile PDFs, slow sources and damaged saves, on a local copy only. No odd request made it fail, and every answer stayed under a quarter of a second. What did need mending:
