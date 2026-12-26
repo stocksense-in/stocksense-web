@@ -74,10 +74,11 @@ def growth(q: pd.DataFrame, acts: pd.DataFrame | None = None, excise_moved: bool
     uneven = any(by_year[y].max() > UNEVEN * np.median(by_year[y]) for y in (first, last))
     totals = [by_year[y].sum() for y in range(first, last + 1) if y in whole]
     left = any(b < a / UNEVEN for a, b in zip(totals, totals[1:]))
+    last_day = f"{ends_in:02d}-{31 if ends_in in (3, 12) else 30}"
     if acts is not None and len(acts):
         when = pd.to_datetime(acts["ex_date"])
-        left = left or bool(((acts["kind"] == "restructuring") & (when > f"{first - 1}-{ends_in:02d}-28")).any())
-    return {"pct": round(float(100 * ((now / then) ** (1 / 3) - 1)), 2), "to": f"{last}-{ends_in:02d}-{31 if ends_in in (3, 12) else 30}",
+        left = left or bool(((acts["kind"] == "restructuring") & (when > f"{first - 1}-{last_day}")).any())
+    return {"pct": round(float(100 * ((now / then) ** (1 / 3) - 1)), 2), "to": f"{last}-{last_day}",
             **({"fault": True} if uneven or left or excise_moved else {})}
 
 
