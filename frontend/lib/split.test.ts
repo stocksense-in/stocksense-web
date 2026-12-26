@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import { fundSplit } from './checkup.ts';
 import { FUND_QUERIES } from './funds.ts';
-import { addGoal, categories, emptyState, inCompanies, mix, parse, PLANNER, SPLIT_RULES, startYears, updateGoal, type Risk } from './goals.ts';
+import { addGoal, categories, emptyState, fundsOnly, inCompanies, mix, monthlySip, parse, plan, PLANNER, SPLIT_RULES, startYears, updateGoal, type Risk } from './goals.ts';
 import { glide, start } from './goalTrack.ts';
 import {
   aimGap, BOTH_KIND, BOTH_SHARES, effectiveMix, EMERGENCY_KIND, EXTRA_FUND, goalMoney, MIN_SLICE, sharesFrom, SMALL_PART, splitBefore, splitMoney, STOCKS, worthChanging, type Mode, type Money, type Slice,
@@ -148,6 +148,20 @@ test('no page of the new look splits money by a rule of its own', () => {
     assert.doesNotMatch(readFileSync(new URL(f.replaceAll('\\', '/'), dir), 'utf8'), /\b(allocate|fullSplitFrom)\(/, `${f} uses the classic look's rule`);
   }
   assert.ok(categories(10, 'aggressive').equity[0].name.startsWith('Index Fund')); // the one share fund of a small plan
+});
+
+test('a plan counts as funds only exactly when no goal’s split shows a part in companies', () => {
+  const seen = { only: 0, not: 0 };
+  for (const kind of ['emergency', 'house', 'retirement', 'wealth'] as const) for (const target of [20_000, 1_000_000, 20_000_000]) for (const years of [1, 4, 7, 20])
+    for (const saved of [0, 150_000, 5_000_000]) for (const risk of ['conservative', 'moderate', 'aggressive'] as const) {
+      const g = { id: 1, kind, name: '', target, years, saved, split: 2 as const };
+      const companies = split(goalMoney(g, monthlySip(plan(g, risk).sip), risk)).slices.some(s => s.asset === 'stocks');
+      assert.equal(fundsOnly([g], risk), !companies, `${kind} ${target} ${years} ${saved} ${risk}`);
+      seen[companies ? 'not' : 'only']++;
+      if (companies) assert.equal(fundsOnly([{ ...g, kind: 'emergency' }, g], risk), false); // one goal with companies is enough
+    }
+  assert.ok(seen.only > 50 && seen.not > 20, JSON.stringify(seen));
+  assert.equal(fundsOnly([], 'moderate'), false); // no plan yet says nothing
 });
 
 // ── decision 79: small monthly amounts ──────────────────────────────────────
