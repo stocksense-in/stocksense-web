@@ -109,6 +109,7 @@ One press places them all with virtual money, or none if one can't be placed. Th
 - **Emergency question unanswered** (desktop): the plan shows with a line above it, "Answer the emergency question: it changes this plan."
 - **Owes costly debt:** the first row becomes "Pay off your card or loan first", and the plan is titled "After that".
 - **Everything goes to the emergency fund:** "All of this goes to your emergency fund for now. That's the right first step." The growth block hides. Monthly mode adds when it will be full (`emergencyMonths`).
+- **Emergency fund not full:** under the sentence, `FirstMark`: "First mark: one month of expenses, ₹20,000", six cells, when it is reached at this amount, what it covers, and that the fund goes on to six months. Then when all six are there, and past five years what raising the amount by 10% a year does. Never says that one month is enough (decision 85).
 - **No stock passes:** "Nothing passes every check today. Leave this part in the index fund."
 - **Small amount** (parts merged down to one or two): say why in one line, with the amount from which every part stands alone.
 
