@@ -9,7 +9,7 @@ import {
   STALE_DAYS, staleFor, sureness, timeLeft, today, verdict, type Glide,
 } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
-import { apportion } from '@/lib/invest';
+import { apportion, EMERGENCY_MONTHS } from '@/lib/invest';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { RULES as TAX, yearOf } from '@/lib/tax';
 import { Button, IconButton } from '../../ui/Button';
@@ -20,6 +20,7 @@ import { Table } from '../../ui/Table';
 import { InfoTip } from '../../ui/Tooltip';
 import { Segmented } from '../../ui/Tabs';
 import { toast } from '../../ui/Toast';
+import { FirstMark } from '../plan/FirstMark';
 import { GoalSplit } from '../plan/GoalSplit';
 import { ASSET, focusOn, percent, rupees, yearsText } from '../plan/parts';
 import { AfterFall, LastYear, MovingOut, PuttingRight, type Moving, type SharesNow } from './Care';
@@ -240,7 +241,7 @@ function MixAhead({ g, now, m, value, actual, fixing, unpriced, onUse }: { g: Fo
         {unpriced ? <p className="nx-note">Some {late ? '' : 'of today’s '}prices didn’t load, so what you hold {actual ? 'is shown in part' : 'isn’t shown'}.</p> : null}
         {m.next ? (
           <p>With {span(monthsBetween(now, t.by))} left, shares have time to recover from a fall. That time runs out as the date nears, so with {yearsText(m.next.yearsLeft)} left the plan moves {m.next.mix.equity > 0 ? 'part of what is in shares' : 'everything still in shares'} to bonds, which go up and down less.{moves >= 100 ? ` On ${rupees(value)}, that is about ${about(moves)}.` : ''}</p>
-        ) : g.kind === 'emergency' ? <p>An emergency fund has to be there on a bad day, so none of it is ever in shares.</p>
+        ) : g.kind === 'emergency' ? <><p>An emergency fund has to be there on a bad day, so none of it is ever in shares.</p><FirstMark expenses={Math.round(t.seen.target / EMERGENCY_MONTHS)} saved={value} monthly={t.sip} /></>
           : <p>The plan now keeps all of this out of shares: a fall this close to the date might not be made up in time.{fixing || actual ? '' : ' If some of yours is still there, enter how much with your next update, and we’ll show how to move it.'}</p>}
       </section>
       {t.sip > 0 ? <section><h3>{fixing && m.now.equity > 0 ? `The plan’s split of ${rupees(t.sip)} a month` : `Where each month’s ${rupees(t.sip)} goes now`}</h3>{fixing && m.now.equity > 0 ? <p className="nx-note">Not for now: until the mix is right, new money goes to one side, as above.</p> : null}<GoalSplit key={g.split} goal={g} amount={t.sip} mode="monthly" years={m.years} risk={t.risk} onUse={onUse} /></section> : null}

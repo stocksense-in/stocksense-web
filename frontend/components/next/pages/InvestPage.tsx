@@ -27,6 +27,7 @@ import { Icon } from '../ui/Icon';
 import { Segmented } from '../ui/Tabs';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
+import { FirstMark } from './plan/FirstMark';
 import { PlanFunds } from './invest/PlanFunds';
 import { PractiseSheet } from './invest/PractiseSheet';
 import { StockSheet } from './invest/StockSheet';
@@ -193,8 +194,12 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
             <div className="iv-body" data-stale={badAmount || undefined}>
               <p className="iv-sentence">{sentence}</p>
               {profile === null ? <p className="nx-note iv-assumed">This assumes you’d wait out a fall. Answer that question to fit it to you.</p> : null}
-              {emergencyMonths !== null ? <p className="nx-prose iv-assumed">{filled === null ? `At ${rupees(emergency)} a month the emergency fund doesn’t fill, because prices rise faster than it grows.` : `Your emergency fund is full in about ${emergencyMonths <= 12 ? `${emergencyMonths} month${emergencyMonths === 1 ? '' : 's'}` : `${yearsText(filled)}, as prices rise`}.${invested > 0 ? ` Then all ${rupees(amount)} a month follows the rest of the plan.` : ' Then you can start investing.'}`}
-                {filled === null || filled > 5 ? <> Is {rupees(expenses)} a month what you pay yourself? <button type="button" className="nx-text-link" onClick={() => goTo(4)}>Check that figure</button>. Even one month of it set aside is a real start.</> : null}</p> : null}
+              {emergency > 0 ? (
+                <FirstMark expenses={expenses} saved={setAside + (mode === 'once' ? emergency : 0)} monthly={mode === 'monthly' ? emergency : undefined} all={invested > 0 ? amount : undefined}>
+                  {emergencyMonths !== null ? <p>{filled === null ? `At ${rupees(emergency)} a month all ${EMERGENCY_MONTHS} months stay out of reach for now, because prices rise faster than the fund grows. That changes once you can put in more.` : `Your emergency fund is full in about ${emergencyMonths <= 12 ? `${emergencyMonths} month${emergencyMonths === 1 ? '' : 's'}` : `${yearsText(filled)}, as prices rise`}.${invested > 0 ? ` Then all ${rupees(amount)} a month follows the rest of the plan.` : ' Then you can start investing.'}`}
+                    {filled === null || filled > 5 ? <>{filled === null ? '' : ' Putting in more as you earn more brings that much closer.'} Is {rupees(expenses)} a month what you pay yourself? <button type="button" className="nx-text-link" onClick={() => goTo(4)}>Check that figure</button>.</> : null}</p> : null}
+                </FirstMark>
+              ) : null}
               <SplitList parts={partsOf(slices)} onOpen={setSheet} />
               {invested > 0 ? <AimNote years={years} target={target} slices={slices} mode={mode} /> : null}
               <DepositOrFund held={effectiveMix(slices)} />
@@ -306,10 +311,10 @@ const goalName = (g: Goal) => g.name.trim() || (KINDS.find(k => k.id === g.kind)
 function HowItWorks({ mode }: { mode: Mode }) {
   return (
     <>
-      <p><strong>What comes first.</strong> Costly debt, then {EMERGENCY_MONTHS} months of expenses, then investing. {mode === 'monthly' ? 'Until the emergency fund is full, half of each month goes to it, or all of it when half is too little for a fund.' : ''}</p>
+      <p><strong>What comes first.</strong> Costly debt, then {EMERGENCY_MONTHS} months of expenses, then investing. {mode === 'monthly' ? 'Until the emergency fund is full, half of each month goes to it, or all of it when half is too little for a fund. One month of expenses is only the first mark: the split stays the same when you pass it, because that is a start and not a full fund.' : 'One month of expenses is only the first mark on the way.'}</p>
       <p><strong>The split.</strong> More years and more comfort with falls mean more in shares. Money needed within three years stays out of them. The index fund gets the largest share, small companies the smallest.</p>
       <p><strong>Minimums.</strong> Funds that ask for more than a part has are left out when another passes. The minimums are AMFI’s, for a one-time purchase. We don’t have SIP minimums, which are often lower.</p>
-      <p><strong>Few funds.</strong> One fund each for shares, bonds and gold. A part in shares under {rupees(SMALL_PART[mode])}{mode === 'monthly' ? ' a month' : ''}, or in gold under {rupees(MIN_SLICE[mode])}, goes to bonds, so folding it doesn’t add risk. A second or third share fund joins once it would hold {rupees(EXTRA_FUND[mode])}{mode === 'monthly' ? ' a month' : ''}. {mode === 'monthly' ? <>Some index funds that pass our checks take ₹100 at a time. A plan that aims for {percent(BOTH_SHARES)} or more in shares starts with one fund that holds both, until bonds can have {rupees(MIN_SLICE.monthly)} of their own.</> : 'An amount too small for two funds goes into one.'} Parts are rounded to ₹100 and add up to your amount.</p>
+      <p><strong>Few funds.</strong> One fund each for shares, bonds and gold. A part in shares under {rupees(SMALL_PART[mode])}{mode === 'monthly' ? ' a month' : ''}, or in gold under {rupees(MIN_SLICE[mode])}, goes to bonds, so folding it doesn’t add risk. A second or third share fund joins once it would hold {rupees(EXTRA_FUND[mode])}{mode === 'monthly' ? ' a month' : ''}. Some index funds that pass our checks take ₹100 at a time. {mode === 'monthly' ? <>A plan that aims for {percent(BOTH_SHARES)} or more in shares starts with one fund that holds both, until bonds can have {rupees(MIN_SLICE.monthly)} of their own.</> : `A plan that aims for ${percent(BOTH_SHARES)} or more in shares starts with one fund that holds both, from ${rupees(MIN_SLICE.once)}, until bonds can have ${rupees(MIN_SLICE.once)} of their own.`} Parts are rounded to ₹100 and add up to your amount.</p>
       <p><strong>A goal gets the same split.</strong> The same amount and years give the same answer on A goal. Two things differ on purpose: here part of the money can fill your emergency fund first, and a goal you follow moves to bonds as its date nears.</p>
       <p><strong>Growth.</strong> The rates are rough long-run figures, not forecasts, before tax and fund costs. Prices are taken to rise {percent(INFLATION)} a year.</p>
       <p>Everyone with the same answers sees the same plan. New to this? <Link className="nx-text-link" href={PATHS.course}>Start the course</Link>, or <Link className="nx-text-link" href={PATHS.goals}>plan for a goal</Link>.</p>
