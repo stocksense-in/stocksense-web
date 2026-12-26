@@ -8,8 +8,10 @@ State lives on app.state so tests can inject fixtures:
 
 from __future__ import annotations
 
+import asyncio
 import json
 import threading
+import time
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
@@ -17,6 +19,7 @@ from pathlib import Path
 from typing import Callable, Literal
 
 from fastapi import FastAPI, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
@@ -36,6 +39,7 @@ from .. import themes as themes_mod
 from .. import trading as trading_mod
 from .. import scan_worker
 from .. import valuation as valuation_mod
+from ..allowance import Allowance
 from ..config import BACKEND_DIR, DATA_DIR, get_settings
 from ..log import get_logger
 from ..market import INDEX_SYMBOLS, DelayedMarket, MarketData, Stock, TTLCache
@@ -43,7 +47,7 @@ from ..scoring import GUIDE, WEIGHTS, healthy_range, score_stock, yardstick
 from ..sectors import SECTOR_LABELS
 from ..sources import chart, news, nse_ipo, sebi_offers
 from . import schemas
-from .edge import NEVER, CacheHeaders, UploadLimits
+from .edge import NEVER, CacheHeaders, OnlyOurCdn, RequestLimits, UploadLimits, visitor
 
 log = get_logger(__name__)
 
@@ -53,8 +57,13 @@ LISTINGS_TTL_SECONDS = 6 * 3600
 CHART_TTL_SECONDS = {"1d": 120, "5d": 600}  # intraday refreshes often; daily ranges hourly
 MAX_UPLOAD_BYTES = 60 * 1024 * 1024  # DRHPs run 10–40 MB
 MAX_CONCURRENT_SCANS = 2  # each keeps a CPU core busy for up to a minute and a half
+SCAN_WAIT_SECONDS = 5  # for one of them to end, before a visitor is told that they are busy
+HEALTH_SECONDS = 5  # no limit holds for /health, so it is worked out once for all who ask in this time
+REQUEST_BURST_SECONDS = 20  # so much of a visitor's allowance may be used at once: a class behind one address opens the same page together
 OLD_SYMBOL_DAYS = 3 * 365  # a list of holdings can carry a symbol that stopped trading this long ago
 MAX_OUTSIDE_REQUESTS = 8  # charts and company news fetched for a visitor; a slow source must not take every thread
+YAHOO_AT_ONCE, YAHOO_A_SECOND = 60, 0.5  # charts we ask Yahoo for, whoever wants them: 1,800 an hour. The rest come from our own files
+YAHOO_EACH_AT_ONCE, YAHOO_EACH_A_SECOND = 20, 0.2  # and for one visitor
 MAX_WAITING = 16  # of the 40 threads, those that may wait for such a source's first answer, whoever fetches it
 ANALOGUES_PATH = DATA_DIR / "geo_analogues.json"  # written by `python -m stocksense event-study`
 VALUATION_PATH = DATA_DIR / "valuation_context.json"  # written by `python -m stocksense valuation-context`
@@ -366,8 +375,11 @@ def create_app(
     extra_watch: Callable[[], dict | None] | None = None,
     isins: Callable[[], dict[str, str]] | None = None,
     delayed: bool | None = None,
+    requests_per_second: float | None = None,
+    edge_keys: tuple[str, ...] | None = None,
 ) -> FastAPI:
-    """`delayed`: only prices at least 30 days old (stocksense/delayed.py). By default, what STOCKSENSE_DELAYED_PRICES says."""
+    """`delayed`: only prices at least 30 days old (stocksense/delayed.py). By default, what STOCKSENSE_DELAYED_PRICES says.
+    `requests_per_second` and `edge_keys`: see RequestLimits and OnlyOurCdn in edge.py, and the settings of the same names."""
     late = get_settings().delayed_prices if delayed is None else delayed
 
     def priced(name: str, given: Callable, load: Callable) -> Callable:
@@ -407,6 +419,13 @@ def create_app(
         app.add_middleware(late_mod.PricesAsOf, as_of=lambda: app.state.market.prices_as_of())
     # Lists of companies and dates shrink to about a sixth: seconds saved on a slow phone connection.
     app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)
+    each = get_settings().requests_per_second if requests_per_second is None else requests_per_second
+    if each:
+        app.add_middleware(RequestLimits, per_second=each, burst=each * REQUEST_BURST_SECONDS)
+    keys = get_settings().edge_keys if edge_keys is None else edge_keys
+    if keys:
+        OnlyOurCdn(app, keys)  # a key that can't be one is told now, and not at the first request
+        app.add_middleware(OnlyOurCdn, keys=keys)
     app.state.market = market or (DelayedMarket(prices=lambda: load_delayed(late_mod.PRICES)) if late else MarketData())
     if late and not isinstance(app.state.market, DelayedMarket):
         raise TypeError("With delayed prices on, the market has to be a DelayedMarket.")
@@ -446,8 +465,11 @@ def create_app(
     app.state.trading = priced("trading.json", trading, load_trading)
     app.state.extra_watch = extra_watch or load_extra_watch
     app.state.isins = isins or load_isins
+    app.state.health = (0.0, None)
     app.state.scan_slots = threading.BoundedSemaphore(MAX_CONCURRENT_SCANS)
     app.state.outside = threading.BoundedSemaphore(MAX_OUTSIDE_REQUESTS)
+    app.state.yahoo = Allowance(YAHOO_AT_ONCE, YAHOO_A_SECOND)
+    app.state.yahoo_each = Allowance(YAHOO_EACH_AT_ONCE, YAHOO_EACH_A_SECOND)
     app.state.waiting = threading.BoundedSemaphore(MAX_WAITING)
 
     def from_outside(load: Callable[[], list]) -> Callable[[], list]:
@@ -512,6 +534,13 @@ def create_app(
     @app.get("/health", response_model=schemas.Health, tags=["meta"])
     def health(request: Request):
         """For an uptime monitor: `degraded` while the database can't be read or a data file hasn't been rewritten in time."""
+        now, (told, answer) = time.monotonic(), request.app.state.health
+        if answer is None or now - told >= HEALTH_SECONDS:
+            answer = how_we_are(request)
+            request.app.state.health = (now, answer)
+        return answer
+
+    def how_we_are(request: Request) -> schemas.Health:
         m = market_of(request)
         stocks = m.stocks()
         quotes = m.quotes()
@@ -1043,6 +1072,19 @@ def create_app(
             became=old_symbols_mod.became(request.app.state.old_symbols(), stock.symbol, _names({s.symbol: s for s in m.stocks()})),
         )
 
+    def from_yahoo(request: Request, sym: str, range_: str, ttl: float) -> list[tuple[int, float]]:
+        """A chart our own files can't give. All visitors share one answer, and only a new question needs a turn. Raises when there is neither."""
+        state, key = request.app.state, f"chart:{sym}:{range_}"
+        # Outside the cache, which remembers a failure for everybody: this one is the visitor's own.
+        if not state.cache.fresh(key, ttl) and state.yahoo_each.take(visitor(request.scope)):
+            return state.cache.last(key)
+
+        def ask():
+            if state.yahoo.take("everybody"):
+                raise LookupError("Yahoo has been asked enough for now")
+            return some(state.history(sym, range_))
+        return kept(key, ttl, from_outside(ask))
+
     @app.get("/stocks/{symbol}/history", response_model=schemas.History, tags=["stocks"])
     def stock_history(request: Request, response: Response, symbol: str, range: Range = "1y"):  # noqa: A002 — public query name
         """Closing prices. Also works for indices: NIFTY50, SENSEX, BANKNIFTY, INDIAVIX."""
@@ -1053,7 +1095,7 @@ def create_app(
         try:
             points = request.app.state.own_history(sym, range) if known else []
             if points is None:
-                points = kept(f"chart:{sym}:{range}", ttl, from_outside(lambda: some(request.app.state.history(sym, range))))
+                points = from_yahoo(request, sym, range, ttl)
             elif known:
                 points = some(points)
         except (LookupError, TimeoutError):
@@ -1269,14 +1311,21 @@ def create_app(
         return [{"id": r.id, "title": r.title, "why": r.why, "track_record": track_record(r.id)} for r in rhp.RULES]
 
     @app.post("/prospectus/scan", response_model=schemas.ScanResult, tags=["prospectus"])
-    def prospectus_scan(request: Request, file: UploadFile = File(..., description="DRHP or RHP as a text PDF")):
+    async def prospectus_scan(request: Request, file: UploadFile = File(..., description="DRHP or RHP as a text PDF")):
         """Upload a prospectus PDF; get its red flags with page-numbered quotes. The file is not stored."""
-        slots = request.app.state.scan_slots
-        if not slots.acquire(timeout=5):
-            raise HTTPException(503, "The scanner is busy with other prospectuses. Try again in a minute.")
+        slots, until = request.app.state.scan_slots, time.monotonic() + SCAN_WAIT_SECONDS
+        while not slots.acquire(blocking=False):  # no thread waits: other pages need them
+            if time.monotonic() >= until or await request.is_disconnected():
+                raise HTTPException(503, "The scanner is busy with other prospectuses. Try again in a minute.", {"Retry-After": "60"})
+            await asyncio.sleep(0.1)
+        left = threading.Event()
         try:
             # Only now into memory: until its turn comes the file waits on the disk. UploadLimits has refused anything over MAX_UPLOAD_BYTES
-            result = scan_worker.scan(file.file.read())
+            reading = asyncio.ensure_future(run_in_threadpool(lambda: scan_worker.scan(file.file.read(), stop=left)))
+            while not (await asyncio.wait({reading}, timeout=0.25))[0]:
+                if await request.is_disconnected():  # nobody waits for the answer any more
+                    left.set()
+            result = reading.result()
             if late:  # the scanner's own process looks the study up by itself
                 for finding in result["findings"]:
                     finding["track_record"] = track_record(finding["id"])
@@ -1284,6 +1333,7 @@ def create_app(
         except rhp.ScanError as exc:
             raise HTTPException(422, str(exc)) from exc
         finally:
+            left.set()
             slots.release()
 
     return app

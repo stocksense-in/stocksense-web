@@ -64,23 +64,22 @@ def _by_eps(row) -> float | None:
 
 def count(quarters: pd.DataFrame, pattern: tuple[date, float] | None) -> tuple[date, float, str] | None:
     """(quarter end, crore shares, which witnesses agree) for one company. `quarters`: its filings, any basis."""
-    q = quarters.sort_values(["period_end", "consolidated"])
-    ends = sorted(q["period_end"].unique())
+    rows = list(quarters.sort_values(["period_end", "consolidated"]).itertuples())
+    ends = sorted({r.period_end for r in rows})
     if not ends:
         return None
     end = ends[-1]
 
     def filed(day) -> list[float]:
-        rows = q[(q["period_end"] == day) & (q["paid_up_capital"] > 0)]
-        return [r.paid_up_capital / f for r in rows.itertuples() if (f := _whole(r.face_value))]
+        return [r.paid_up_capital / f for r in rows if r.period_end == day and r.paid_up_capital > 0 and (f := _whole(r.face_value))]
 
     def made(day) -> list[float]:
-        return [n for r in q[q["period_end"] == day].itertuples() if (n := _by_eps(r))]
+        return [n for r in rows if r.period_end == day and (n := _by_eps(r))]
 
     now, shown = filed(end), made(end)
     held = pattern[1] if pattern and pattern[0] == end else None
     if not now and held:
-        now = [c / f for c in q.loc[(q["period_end"] == end) & (q["paid_up_capital"] > 0), "paid_up_capital"] for f in FACES if _close(c / f, held, SAME)]
+        now = [r.paid_up_capital / f for r in rows if r.period_end == end and r.paid_up_capital > 0 for f in FACES if _close(r.paid_up_capital / f, held, SAME)]
     for n in now:
         if _close(n, held, SAME):
             return end, n, "pattern"
@@ -137,6 +136,7 @@ def export(results: pd.DataFrame, patterns: dict, actions: pd.DataFrame | None, 
     """What earnings.json carries under `counts`: crore shares now, the quarter they start from and what backs them."""
     results = results.assign(period_end=pd.to_datetime(results["period_end"]).dt.date)
     results = results[results["period_end"] >= results["period_end"].max() - pd.Timedelta(days=460)]
+    results = results[["symbol", "consolidated", "period_end", "paid_up_capital", "face_value", "eps", "net_profit"]]  # all that is read below
     acts = dict(list(actions.groupby("symbol"))) if actions is not None and len(actions) else {}
     told = dict(list(notices.assign(date=pd.to_datetime(notices["date"]).dt.date).groupby("symbol"))) if notices is not None and len(notices) else {}
     out = {}

@@ -99,14 +99,24 @@ def first_trades(issues: pd.DataFrame, spans: pd.DataFrame) -> tuple[pd.DataFram
     return pd.DataFrame(rows), dict(left)
 
 
-def lines_of(symbol: str, day: pd.Timestamp, spans: pd.DataFrame) -> pd.DataFrame:
-    """Every (symbol, isin) the same share has traded under since: a new name keeps the ISIN, a split keeps the symbol."""
-    later = spans[spans["last"] >= day]
-    mine = later[later["traded_symbol"] == symbol]
+def numbered(spans: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """The ISIN and the symbol of each row as numbers, which `lines_of` can compare quickly."""
+    return tuple(pd.factorize(spans[c], use_na_sentinel=False)[0] for c in ("isin", "symbol"))
+
+
+def lines_of(symbol: str, day: pd.Timestamp, spans: pd.DataFrame, codes: tuple | None = None) -> pd.DataFrame:
+    """Every (symbol, isin) the same share has traded under since: a new name keeps the ISIN, a split keeps the symbol.
+    `codes`: numbered(spans), from a caller that asks for many."""
+    codes = codes or numbered(spans)
+    later = (spans["last"] >= day).to_numpy()
+    mine = later & (spans["traded_symbol"] == symbol).to_numpy()
     while True:
-        more = later[later["isin"].isin(mine["isin"]) | later["symbol"].isin(mine["symbol"])]
-        if len(more) == len(mine):
-            return more
+        more = np.zeros(len(spans), dtype=bool)
+        for code in codes:
+            more |= np.isin(code, code[mine])
+        more &= later
+        if more.sum() == mine.sum():
+            return spans[more]
         mine = more
 
 
@@ -189,7 +199,8 @@ def rows_from(lake: Lake) -> tuple[list[dict], dict[str, int], pd.Timestamp]:
     until = spans["last"].max()
     found, left = first_trades(issues[issues["closes"].between(SINCE, until, inclusive="left")], spans)
 
-    lines = [lines_of(r.symbol, r.listed, spans).assign(ipo=r.symbol, listed=r.listed)[["ipo", "listed", "traded_symbol", "isin"]]
+    codes = numbered(spans)
+    lines = [lines_of(r.symbol, r.listed, spans, codes).assign(ipo=r.symbol, listed=r.listed)[["ipo", "listed", "traded_symbol", "isin"]]
              for r in found.itertuples()]
     wanted = pd.concat(lines, ignore_index=True).drop_duplicates()
     prices = lake.query(f"select w.ipo, e.date, e.symbol, e.series, e.close, e.close_traded, e.turnover from eod_adjusted e join wanted w "
