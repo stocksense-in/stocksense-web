@@ -68,7 +68,7 @@ def build(traded: pd.DataFrame, renamed: pd.DataFrame, demergers: pd.DataFrame, 
     """
     days = {r.symbol: r for r in traded.itertuples()}
     alive = {s for s, r in days.items() if _day(r.last_day) >= as_of - timedelta(days=QUIET_DAYS)}
-    latest = renamed.sort_values("until").drop_duplicates("traded_symbol", keep="last")
+    latest = renamed.sort_values(["until", "current_symbol"]).drop_duplicates("traded_symbol", keep="last")
     to = {r.traded_symbol: (r.current_symbol, _day(r.until)) for r in latest.itertuples()}
     split_on = {}
     for r in demergers.itertuples():
@@ -101,13 +101,13 @@ def build(traded: pd.DataFrame, renamed: pd.DataFrame, demergers: pd.DataFrame, 
         r = days.get(old)
         entry = {"what": "renamed", "name": names.get(old), "isin": r.isin or None if r else None, "last": _day(r.last_day).isoformat() if r else None,
                  "on": on.isoformat(), "now": now, "new": []}
-        near = [d for d in split_on.get(now, []) if abs((d - on).days) <= AROUND_RENAME]
+        near = sorted(d for d in split_on.get(now, []) if abs((d - on).days) <= AROUND_RENAME)
         if near:
             entry |= {"what": "split", "split_on": near[-1].isoformat(), "new": split_off({old, now}, near[-1])}
         out[old] = entry
 
     about = [(f, _day(f.date), plain(f.summary)) for f in filings.itertuples() if re.search(r"(?i)amalgam|merger|arrangement", f.summary)] if len(stopped) else []
-    for r in stopped.sort_values("date").itertuples():
+    for r in stopped.sort_values(["date", "symbol"]).itertuples():
         old = r.symbol
         if old in alive or old in out or old not in days:
             continue
