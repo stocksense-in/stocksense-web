@@ -424,6 +424,24 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** where NSE lists one dividend twice in different words, it still counts twice, as it did in the yearly figures (Pioneer Embroideries, July 2022, may be one).
 - **Undo:** each part is a commit of its own. `tests/test_steady_order.py` mixes the rows of every table and wants the same files.
 
+### 84. The prospectus reader reads the words of every page, and works out the layout of one page in twenty
+- **Why:** real prospectuses took 40 seconds to over a minute of processor time here, and Lenskart's 1,083 pages up to 195 seconds when the PC was busy. A small server would have refused them after 90, and nobody waits that long.
+- **Where the time went:** not in opening the file or its fonts. pypdf reads every number of every line and drawing on a page (more than half of the time), then works out from the position of each piece of text where a word or a line ends (most of the rest).
+- **Chosen:** `quick_pdf.py` first picks only the text out of each page's instructions, with one regular expression. Which letter a code stands for still comes from pypdf. That gives the page's letters in their order, without spaces. Each rule's pattern is
+  asked of them without its spaces too, so a page it could match can't be missed. Only those pages, about one in twenty, are laid out by pypdf as before, and the rules read them. Whatever is unusual on a page sends it the long way.
+- **No page is skipped,** so the result's "checks of 577 pages" stays true. The site only says "a minute or two" where it said "a few minutes".
+- **Checked on every prospectus on the college PC:** the 498 that can be read, about 255,000 pages, gave the same findings, sentences and page numbers as the whole text
+  saved earlier, and the quick letters were the same as that text on every page. 49 pages needed the long way because of something unusual. The other three files (a scan, two with a password) are refused with the same words. A test asks each pattern of its own sentence, broken over lines in different ways.
+- **Speed, one at a time, middle of three, processor time:** Lenskart 139 seconds before and 14.5 now, RITES (678 pages) 57 and 6, Urban Company (577 pages) 45 and 8. Over all files the middle is 9.4 and the longest
+  about 30, with nine read side by side. Memory is no higher: 236 MB before and 208 now for Lenskart, 97 and 90 for RITES. Hostile files took no more memory than before.
+- **The limits stay:** 90 seconds, 25 for a page, 400 MB, a process of its own. The early "this can't be done in time" now judges each of the two rounds by itself and counts the three slowest pages once, because a cover full of drawings made a good file look
+  hopeless. At a speed at which each of the real files would just take 85 seconds, none is refused. The quick round has bounds of its own for what a hostile page can make it hold.
+- **One page with very many drawings no longer spoils a file.** The pypdf a new container takes refuses such a page, and with it all of CDSL's prospectus. The page, its cover, holds one word that no rule looks for, and is now passed.
+- **Other options:** only the chapters named in the table of contents: a rule may match anywhere, so findings would be lost. Stopping early: the same. pypdf has no setting that leaves out drawings or positions. pypdfium2 (BSD and Apache licences) wasn't tried: it is a
+  compiled reader of several MB to keep safe beside pypdf, and it places spaces by its own rules, so quotes and findings would change. PyMuPDF's licence (AGPL) doesn't suit us. Reading pages side by side gains nothing on a server with one processor.
+- **Limits:** it leans on one inner function of pypdf, for the letters of a font. If a new version moves it, every page goes the long way, slower but right, and a test fails. The nightly job still lays out every page, because other studies use the whole text.
+- **Undo:** `scan_pdf` without `may_matter` lays out every page again. Nothing was added to the container.
+
 ### 85. The emergency fund shows its first mark, one month of expenses, and a small one-time amount holds some shares
 - **The problem:** ₹1,000 a month against ₹20,000 of expenses puts ₹500 a month in the emergency fund. All six months take about 40 years at that amount, and that was the only date on the page.
 - **Chosen:** one month of expenses is the first mark, shown as the next thing to reach: when it is reached at this amount, what it covers (a late salary, a repair, a doctor's bill, without a card), and that the fund goes on to six. In the example it is 3 years 8 months, or 1 year 9 months if all ₹1,000 goes there first.

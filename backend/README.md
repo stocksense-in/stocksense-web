@@ -572,6 +572,7 @@ stocksense/
   geo.py             news → topics → affected sectors → sector exposure
   ipo.py             IPO parsing, demand reading, recent-listing returns
   rhp.py             prospectus (DRHP/RHP) red-flag scanner
+  quick_pdf.py       the letters of a PDF page without its layout, to tell which pages the scanner must read in full
   sources/
     yahoo.py         fundamentals, revenue CAGR, batch prices (yfinance, rate-limited)
     chart.py         price history from Yahoo's chart endpoint

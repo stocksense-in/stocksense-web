@@ -59,7 +59,7 @@ The quote comes straight after the summary: the page number is what makes the re
 
 ## States
 
-- **Reading:** "Reading Company-RHP.pdf. Long documents can take a few minutes. Keep this page open." with an indeterminate bar and **Cancel**. No invented percentage.
+- **Reading:** "Reading Company-RHP.pdf. A long document can take a minute or two. Keep this page open." with an indeterminate bar and **Cancel**. No invented percentage.
 - **Wrong file:** "That isn't a PDF. Choose the prospectus as a PDF file."
 - **Too large:** "That file is over 60 MB. Upload only the prospectus, not the annexures."
 - **Couldn't read:** the API's own message, then "Scanned copies often have no readable text. Try the version on SEBI's site."

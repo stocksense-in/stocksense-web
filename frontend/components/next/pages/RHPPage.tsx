@@ -83,7 +83,7 @@ export function RHPPage() {
               {reading ? (
                 <>
                   <h2 className="rp-name">Reading {view.file.name}</h2>
-                  <p className="nx-prose">Long documents can take a few minutes. Keep this page open.</p>
+                  <p className="nx-prose">A long document can take a minute or two. Keep this page open.</p>
                   <div className="rp-wait" role="progressbar" aria-label={`Reading ${view.file.name}`}><span /></div>
                   <Button onClick={() => backToStart('Cancelled. Nothing was kept.')}>Cancel</Button>
                 </>

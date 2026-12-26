@@ -20,6 +20,7 @@ from functools import lru_cache
 from typing import Callable
 
 from .config import DATA_DIR
+from .quick_pdf import Letters
 
 HIGH, MEDIUM, LOW = "high", "medium", "low"
 # Each rule's record on past IPOs (ml/ipo_flags.py): how flagged issues did after listing.
@@ -66,12 +67,30 @@ class _Hit:
     quote: str
 
 
-def _find(pages: list[str], pattern: str, limit: int = 50) -> list[_Hit]:
+class Sought:
+    """
+    Words that a rule looks for. `loose` is the same pattern for a page's letters without their spaces: where the pattern
+    matches the page, `loose` matches its letters, so a page where no `loose` matches needn't be laid out (`may_matter`).
+    """
+
+    every: list[Sought] = []
+
+    def __init__(self, pattern: str):
+        self.regex = re.compile(pattern, re.IGNORECASE)
+        loose = re.sub(r"\[\\s-\]\+?", "-*", pattern).replace("(?<![a-z])", "")
+        in_a_set = re.search(r"\[[^\]]*\\[sS]", loose)
+        loose = re.sub(r"\\s[+*?]?|\\b", "", loose)
+        if in_a_set or re.search(r"\\[sSB]|\(\?[=!<]|[$ ]", loose):
+            raise ValueError(f"This pattern can't be asked of letters without spaces: {pattern}")
+        self.loose = re.compile(loose, re.IGNORECASE)
+        self.every.append(self)
+
+
+def _find(pages: list[str], sought: Sought, limit: int = 50) -> list[_Hit]:
     """Every match with ~220 characters of context and its page number."""
-    regex = re.compile(pattern, re.IGNORECASE)
     hits: list[_Hit] = []
     for number, text in enumerate(pages, start=1):
-        for match in regex.finditer(text):
+        for match in sought.regex.finditer(text):
             if len(hits) >= limit:
                 return hits
             start, end = max(0, match.start() - 80), min(len(text), match.end() + 140)
@@ -153,7 +172,25 @@ def _unit_crore(text: str) -> float:
     return _crore("1", m.group(1)) if m else 0.1
 
 
-def litigation_table(pages: list[str], search: int = 150) -> dict | None:
+MOST_LETTERS = 50_000  # on a real page: a full one has about 5,000
+TABLE_PAGES = 150  # how far into the document its summary tables are looked for
+_AGAINST = re.compile(r"Against(?:our|the)(?:Company|Director|Promoter|Subsidiar)", re.I)
+
+
+def may_matter(number: int, letters: str) -> bool:
+    """Whether a rule could find anything on this page (0-based), told from its letters without their spaces.
+    When in doubt, yes: the page is then laid out and the rules read it as ever."""
+    if len(letters) > MOST_LETTERS or any(s.loose.search(letters) for s in Sought.every):
+        return True
+    if number >= TABLE_PAGES:
+        return False
+    if "riminal" in letters and "ggregate" in letters and _AGAINST.search(letters):  # litigation_table
+        return True
+    small = letters.lower()  # net_worth_crore
+    return "networth" in small and "summary" in small and ("restated" in small or "financialinformation" in small)
+
+
+def litigation_table(pages: list[str], search: int = TABLE_PAGES) -> dict | None:
     """{page, rows: {company|directors|promoters|subsidiaries: {criminal, tax, regulatory, sebi, civil,
     amount_cr}}, hits} from the summary table of cases against each, or None if it isn't found."""
     for i, page in enumerate(pages[:search]):
@@ -177,7 +214,7 @@ def litigation_table(pages: list[str], search: int = 150) -> dict | None:
     return None
 
 
-def net_worth_crore(pages: list[str], search: int = 150) -> float | None:
+def net_worth_crore(pages: list[str], search: int = TABLE_PAGES) -> float | None:
     """The latest net worth in the offer document's summary of restated financial information."""
     for page in pages[:search]:
         text = re.sub(r"\s+", " ", page)
@@ -219,8 +256,11 @@ _SENTENCE_END = re.compile(r"\.\s")
 RuleResult = tuple[str, str, list[_Hit]] | None
 
 
+_TOP_CUSTOMERS = Sought(r"top\s+(\d+|one|five|ten|twenty)\s+customers?[^.%]{0,220}?(\d{1,3}(?:\.\d+)?)\s?%")
+
+
 def _customer_concentration(pages: list[str]) -> RuleResult:
-    hits = _find(pages, r"top\s+(\d+|one|five|ten|twenty)\s+customers?[^.%]{0,220}?(\d{1,3}(?:\.\d+)?)\s?%")
+    hits = _find(pages, _TOP_CUSTOMERS)
     if not hits:
         return None
     worst = max(hits, key=lambda h: float(h.match.group(2)))
@@ -230,14 +270,20 @@ def _customer_concentration(pages: list[str]) -> RuleResult:
     return severity, f"The top {n} customers account for about {pct:g}% of revenue.", [worst, *[h for h in hits if h is not worst]]
 
 
+_TOP_SUPPLIERS = Sought(r"top\s+(\d+|one|five|ten|twenty)\s+suppliers?[^.%]{0,220}?(\d{1,3}(?:\.\d+)?)\s?%")
+
+
 def _supplier_concentration(pages: list[str]) -> RuleResult:
-    hits = _find(pages, r"top\s+(\d+|one|five|ten|twenty)\s+suppliers?[^.%]{0,220}?(\d{1,3}(?:\.\d+)?)\s?%")
+    hits = _find(pages, _TOP_SUPPLIERS)
     if not hits:
         return None
     pct = max(float(h.match.group(2)) for h in hits)
     if pct < 30:
         return None
     return (HIGH if pct >= 60 else MEDIUM), f"The largest suppliers provide about {pct:g}% of purchases.", hits
+
+
+_CRIMINAL = Sought(r"criminal\s+(?:proceedings?|cases?|complaints?)[^.]{0,160}?(?:against|involving)\s+(?:our\s+)?(?:company|promoters?|directors?)")
 
 
 def _criminal_proceedings(pages: list[str]) -> RuleResult:
@@ -253,9 +299,13 @@ def _criminal_proceedings(pages: list[str]) -> RuleResult:
             return MEDIUM, (f"{directors} criminal case{'s are' if directors > 1 else ' is'} pending against its "
                             f"directors (litigation summary, page {table['page']})."), table["hits"]
         return None  # the table lists none against the company, its promoters or directors
-    hits = _find(pages, r"criminal\s+(?:proceedings?|cases?|complaints?)[^.]{0,160}?(?:against|involving)\s+(?:our\s+)?(?:company|promoters?|directors?)")
+    hits = _find(pages, _CRIMINAL)
     return (LOW, f"Criminal proceedings are mentioned {_places(hits)}; the litigation summary table wasn't found, "
                  "so check the litigation chapter.", hits) if hits else None
+
+
+_PENDING = Sought(r"(?:outstanding|pending)\s+(?:legal\s+)?(?:litigations?|proceedings|tax\s+proceedings)")
+_CASE_AMOUNTS = Sought(rf"(?:litigation|proceedings|claims?)[^.]{{0,120}}?aggregat\w{{0,20}}[^.]{{0,40}}?{MONEY}")
 
 
 def _litigation(pages: list[str]) -> RuleResult:
@@ -276,10 +326,10 @@ def _litigation(pages: list[str]) -> RuleResult:
             size = f"about {_inr(amount)}"
         return severity, (f"{cases} case{'s' if cases != 1 else ''} pending against the company, its promoters, "
                           f"directors or subsidiaries, involving {size} (litigation summary, page {table['page']})."), table["hits"]
-    hits = _find(pages, r"(?:outstanding|pending)\s+(?:legal\s+)?(?:litigations?|proceedings|tax\s+proceedings)")
+    hits = _find(pages, _PENDING)
     if not hits:
         return None
-    amounts = _find(pages, rf"(?:litigation|proceedings|claims?)[^.]{{0,120}}?aggregat\w*[^.]{{0,40}}?{MONEY}")
+    amounts = _find(pages, _CASE_AMOUNTS)
     total = sum(_crore(h.match.group(1), h.match.group(2)) for h in amounts)
     if total > 0:
         return (HIGH if total > 100 else MEDIUM), f"Pending cases are disclosed, with amounts adding up to about {_inr(total)}.", amounts
@@ -287,9 +337,13 @@ def _litigation(pages: list[str]) -> RuleResult:
                  "wasn't found, so check the litigation chapter for amounts."), hits
 
 
+_FRESH_ISSUE = Sought(rf"fresh\s+issue\s+of[^.]{{0,120}}?{MONEY}")
+_FOR_SALE = Sought(rf"offer\s+for\s+sale\s+of[^.]{{0,160}}?{MONEY}")
+
+
 def _offer_for_sale(pages: list[str]) -> RuleResult:
-    fresh = _find(pages, rf"fresh\s+issue\s+of[^.]{{0,120}}?{MONEY}", limit=5)
-    ofs = _find(pages, rf"offer\s+for\s+sale\s+of[^.]{{0,160}}?{MONEY}", limit=5)
+    fresh = _find(pages, _FRESH_ISSUE, limit=5)
+    ofs = _find(pages, _FOR_SALE, limit=5)
     if not ofs:
         return None
     ofs_cr = _crore(ofs[0].match.group(1), ofs[0].match.group(2))
@@ -304,39 +358,53 @@ def _offer_for_sale(pages: list[str]) -> RuleResult:
     )
 
 
+_GENERAL_THEN_SUM = Sought(rf"general\s+corporate\s+purposes[^.]{{0,120}}?{MONEY}")
+_SUM_THEN_GENERAL = Sought(rf"{MONEY}[^.]{{0,60}}?(?:towards|for)\s+general\s+corporate\s+purposes")
+
+
 def _general_corporate_purposes(pages: list[str]) -> RuleResult:
-    hits = _find(pages, rf"general\s+corporate\s+purposes[^.]{{0,120}}?{MONEY}") + _find(
-        pages, rf"{MONEY}[^.]{{0,60}}?(?:towards|for)\s+general\s+corporate\s+purposes"
-    )
+    hits = _find(pages, _GENERAL_THEN_SUM) + _find(pages, _SUM_THEN_GENERAL)
     if not hits:
         return None
     amount = max(_crore(h.match.group(1), h.match.group(2)) for h in hits)
     return LOW, f"Up to about {_inr(amount)} is set aside for general corporate purposes.", hits
 
 
+_LOSSES = Sought(r"(?:have|has)\s+(?:in\s+the\s+past\s+)?incurred\s+(?:net\s+)?losses|restated\s+(?:net\s+)?loss\s+(?:for|of)")
+
+
 def _losses(pages: list[str]) -> RuleResult:
-    hits = _find(pages, r"(?:have|has)\s+(?:in\s+the\s+past\s+)?incurred\s+(?:net\s+)?losses|restated\s+(?:net\s+)?loss\s+(?:for|of)")
+    hits = _find(pages, _LOSSES)
     return (MEDIUM, "The prospectus discloses losses in recent years.", hits) if hits else None
 
 
+_NEGATIVE_CASH_FLOW = Sought(r"negative\s+cash\s+flows?\s+(?:from|in)")
+
+
 def _negative_cash_flow(pages: list[str]) -> RuleResult:
-    hits = _find(pages, r"negative\s+cash\s+flows?\s+(?:from|in)")
+    hits = _find(pages, _NEGATIVE_CASH_FLOW)
     return (MEDIUM, "Periods of negative cash flow are disclosed.", hits) if hits else None
 
 
+_PLEDGED = Sought(r"(?:promoters?|promoter\s+group)[^.]{0,120}?(?:shares?|equity)[^.]{0,60}?(?:are|have\s+been|were)\s+pledged")
+
+
 def _promoter_pledge(pages: list[str]) -> RuleResult:
-    hits = _find(pages, r"(?:promoters?|promoter\s+group)[^.]{0,120}?(?:shares?|equity)[^.]{0,60}?(?:are|have\s+been|were)\s+pledged")
+    hits = _find(pages, _PLEDGED)
     return (HIGH, "Some promoter shareholding is pledged.", hits) if hits else None
 
 
 # The usual Risk Factors sentence: "the percentage of related party transactions to our revenue from
 # operations in Fiscal 2021, 2022 and 2023 was 13.34%, 11.07% and 12.14%, respectively".
-_RPT_SHARE = (r"related[\s-]+party\s+transactions?(?:\s*\([^)]{0,40}\))?\s+(?:to|as\s+(?:a\s+)?percentage\s+of)\s+"
+_RPT_SHARE = Sought(r"related[\s-]+party\s+transactions?(?:\s*\([^)]{0,40}\))?\s+(?:to|as\s+(?:a\s+)?percentage\s+of)\s+"
               r"(?:our\s+)?(?:total\s+)?(?:restated\s+)?(?:consolidated\s+)?"
               r"(?:revenue\s+from\s+oper\s?ations|total\s+income|revenue|income)"
               r"[^%]{0,260}?\b(?:was|were|amounted\s+to|stood\s+at|is|are)\s+"
               r"((?:\d{1,3}(?:\.\d+)?\s?%(?:\s*,\s*|\s+and\s+|\s*)){1,6})")
 _PCT = re.compile(r"(\d{1,3}(?:\.\d+)?)\s?%")
+
+
+_RPT_PART = Sought(r"related\s+party\s+transactions?[^.]{0,200}?(\d{1,3}(?:\.\d+)?)\s?%\s+of\s+(?:our\s+)?(?:total\s+)?(?:revenue|income|expenses)")
 
 
 def _related_party(pages: list[str]) -> RuleResult:
@@ -349,7 +417,7 @@ def _related_party(pages: list[str]) -> RuleResult:
         what = ("Related-party transactions came to " + listed + " of revenue in the periods shown"
                 if len(shares) > 1 else f"Related-party transactions came to {listed} of revenue")
         return level, f"{what} (page {hits[0].page}).", hits
-    hits = _find(pages, r"related\s+party\s+transactions?[^.]{0,200}?(\d{1,3}(?:\.\d+)?)\s?%\s+of\s+(?:our\s+)?(?:total\s+)?(?:revenue|income|expenses)")
+    hits = _find(pages, _RPT_PART)
     if not hits:
         return None
     pct = max(float(h.match.group(1)) for h in hits)
@@ -358,17 +426,24 @@ def _related_party(pages: list[str]) -> RuleResult:
     return (HIGH if pct >= 25 else MEDIUM), f"Related-party transactions reach about {pct:g}% of revenue or expenses.", hits
 
 
+_QUALIFIED = Sought(r"(?<![a-z])qualified\s+opinion|adverse\s+opinion|disclaimer\s+of\s+opinion|"
+                    r"auditors?\s+(?:have\s+)?(?:included|given|made)[^.]{0,60}?qualifications?")
+_EMPHASIS = Sought(r"emphasis\s+of\s+matters?")
+
+
 def _auditor_remarks(pages: list[str]) -> RuleResult:
     # not the bare words "audit qualifications": restatement tables print them as a row label;
     # and not "unqualified opinion", which is the clean sign-off
-    qualified = _stated(pages, r"(?<![a-z])qualified\s+opinion|adverse\s+opinion|disclaimer\s+of\s+opinion|"
-                               r"auditors?\s+(?:have\s+)?(?:included|given|made)[^.]{0,60}?qualifications?")
+    qualified = _stated(pages, _QUALIFIED)
     if qualified:
         return HIGH, f"The auditors qualified or disclaimed part of their reports {_places(qualified)}. Check what about: the accounts themselves, or internal controls and CARO compliance.", qualified
-    emphasis = _stated(pages, r"emphasis\s+of\s+matters?")
+    emphasis = _stated(pages, _EMPHASIS)
     if emphasis:
         return LOW, f"The auditors added emphasis-of-matter notes {_places(emphasis)}: points they want read, not a qualification.", emphasis
     return None
+
+
+_NOTICES = Sought(r"show[\s-]cause\s+notices?|(?:penalty|penalties)\s+(?:was|were|has\s+been|have\s+been)\s+(?:imposed|levied)")
 
 
 def _regulatory_action(pages: list[str]) -> RuleResult:
@@ -385,7 +460,7 @@ def _regulatory_action(pages: list[str]) -> RuleResult:
                 f"{regulatory} statutory or regulatory proceeding{'s are' if regulatory > 1 else ' is'} pending against the "
                 f"company, its promoters, directors or subsidiaries (litigation summary, page {table['page']})."), table["hits"]
         return None
-    hits = _find(pages, r"show[\s-]cause\s+notices?|(?:penalty|penalties)\s+(?:was|were|has\s+been|have\s+been)\s+(?:imposed|levied)")
+    hits = _find(pages, _NOTICES)
     return (LOW, f"Regulatory notices or penalties are mentioned {_places(hits)}.", hits) if hits else None
 
 
@@ -466,8 +541,17 @@ def scan_pages(pages: list[str]) -> ScanResult:
     return result
 
 
-def pdf_pages(data: bytes, page_done: Callable[[int, int], None] = lambda done, pages: None) -> list[str]:
-    """Text of each page. `page_done` hears before each one how many have been read, of how many, and may end it with a ScanError. Raises ScanError with a user-facing message when the PDF can't be read."""
+LEAST_LETTERS = 200  # in a whole document; with fewer it is a scan
+
+
+def pdf_pages(data: bytes, page_done: Callable[[int, int], None] = lambda done, pages: None,
+              wanted: Callable[[int, str], bool] | None = None) -> list[str]:
+    """
+    Text of each page. With `wanted`, the letters of every page are read first (quick_pdf), and a page it turns down comes
+    back empty. `page_done` hears before each page how many have been read, of how many: a second round, of the pages that
+    are laid out, starts again at 0. It may end the reading with a ScanError. Raises ScanError with a user-facing message
+    when the PDF can't be read.
+    """
     from pypdf import PdfReader
 
     if not data.startswith(b"%PDF-"):
@@ -476,19 +560,32 @@ def pdf_pages(data: bytes, page_done: Callable[[int, int], None] = lambda done, 
         reader = PdfReader(io.BytesIO(data))
         if reader.is_encrypted:
             raise ScanError("This PDF is password-protected. Use the public version from the SEBI or exchange website.")
-        pages, count = [], len(reader.pages)
-        for page in reader.pages:
-            page_done(len(pages), count)
-            pages.append(page.extract_text() or "")
+        count, found = len(reader.pages), 0
+        pages, to_lay_out = [""] * count, range(count)
+        if wanted:
+            to_lay_out, quick = [], Letters()
+            for number, page in enumerate(reader.pages):
+                page_done(number, count)
+                letters = quick.of(page)
+                if letters is None or wanted(number, letters):
+                    to_lay_out.append(number)
+                else:
+                    found += len(letters)
+            del quick
+        for done, number in enumerate(to_lay_out):
+            page_done(done, len(to_lay_out))
+            pages[number] = reader.pages[number].extract_text() or ""
+            found += len(pages[number].strip())
         page_done(count, count)
     except ScanError:
         raise
     except Exception as exc:  # noqa: BLE001 — a damaged file fails in many ways; none is the visitor's to read
         raise ScanError("Couldn't read this PDF. It may be damaged.") from exc
-    if sum(len(p.strip()) for p in pages) < 200:
+    if found < LEAST_LETTERS:
         raise ScanError("No text found. This PDF looks scanned; use the text PDF from the SEBI or exchange website.")
     return pages
 
 
 def scan_pdf(data: bytes, page_done: Callable[[int, int], None] = lambda done, pages: None) -> ScanResult:
-    return scan_pages(pdf_pages(data, page_done))
+    """The same result as scan_pages(pdf_pages(data)), without laying out the pages that no rule can match."""
+    return scan_pages(pdf_pages(data, page_done, may_matter))

@@ -118,7 +118,7 @@ def test_auditor_qualification_outranks_emphasis():
 def test_stated_judges_each_match_in_its_own_sentence():
     page = ("There is no emphasis of\nmatter in the audit report for Fiscal 2024. Our Statutory Auditors have included an "
             "emphasis of matter paragraph for Fiscal 2023.")
-    hits = rhp._stated([page], r"emphasis\s+of\s+matters?")
+    hits = rhp._stated([page], rhp._EMPHASIS)
     assert len(hits) == 1 and "2023" in hits[0].quote  # the first (across a line break) is negated, the second stands
 
 
