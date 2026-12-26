@@ -182,3 +182,12 @@ test('no words that tip, blame or decide', () => {
   for (const t of every) assert.doesNotMatch(t, /\b(recommend|best|top pick|must buy|avoid this|scam|manipulated|pump)/i, t);
   for (const t of every) assert.doesNotMatch(t, /undefined|NaN|null/, t);
 });
+
+test('results with a one-off gain in the year say so', () => {
+  const fin = { quarters: ['2025-09-30', '2026-09-30'].map((period_end, i) => ({ period_end, net_profit: 5 + i, revenue: 10 })), years: [] } as unknown as Financials;
+  const text = 'Its profit over four quarters holds ₹60 crore of gains the company files as exceptional, in the quarter to March 2026.';
+  const f = facts(known({ fin, stock: { symbol: 'X', market_cap: 500_000, price: 100, one_off_gain: { text, figures: {} } } })).find(x => x.id === 'results')!;
+  assert.deepEqual([f.tone, f.short], ['look', 'A one-off gain may be behind its profit of the past year']);
+  assert.ok(f.text.includes(text));
+  assert.equal(facts(known({ fin })).find(x => x.id === 'results')!.tone, 'plain');
+});
