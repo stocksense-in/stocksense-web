@@ -121,9 +121,9 @@ We compared every filing's own form, taken from its file's name, with what the l
 | Geojit | 9.82 → 9.89 | 9.89 | | | 41 |
 | GLFL | 7.11 → none | no sales | | | none |
 | HGM | −19.94 → −20.57 | −20.57 | | | 20 |
-| India Nippon | 9.14 → 9.29 | 9.29 | 16.59 → 17.64 | | 72 |
+| India Nippon | 9.14 → 9.29 | 9.29 | 16.59 → 17.64 | | 66 → 67 |
 | Kalyani | 0.48 | 0.48 | 20.92 → 20.94 | none → 4.55 | 57 → 48 |
-| MM Forgings | 11.11 → 10.86 | 10.86 | | 1.18 → 1.02 | 55 → 56 |
+| MM Forgings | 11.11 → 10.86 | 10.86 | | 1.18 → 1.02 | 42 → 43 |
 | NDL Ventures | 15.14 → 10.36 (Yahoo's) | no sales | | | 52 → 50 |
 | PTC Industries | 17.28 → 17.66 | 17.66 | | | 56 |
 | PTL Enterprises | 62.26 → 64.92 | 64.92 | | | 65 |
@@ -143,5 +143,5 @@ We compared every filing's own form, taken from its file's name, with what the l
 | Maha Rashtra Apex | none → −149.99 (Yahoo's) | | | | 46 → 34 |
 | DCM Financial | none → −135.26 (Yahoo's) | | | | none |
 
-For about 20 of them debt now comes from the filing and no longer from Yahoo, with the same value. 72 other scores move, nearly all by one point, because their peers changed.
+For about 20 of them debt now comes from the filing and no longer from Yahoo, with the same value. 70 other scores move, nearly all by one point, because their peers changed.
 TVS Srichakra keeps Yahoo's margin (2.97): in its September filing the owners' profit is typed as −₹0.46 crore, a fault the lake leaves out.
