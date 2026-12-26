@@ -397,12 +397,12 @@ def call(lake, symbol: str) -> dict:
     Raises LookupError without a transcript."""
     from .jobs import ingest_transcripts
 
-    rows = lake.query("select filed, file, attachment from transcripts where symbol = ? and is_call order by filed desc",
+    rows = lake.query(f"select filed, file, attachment from transcripts where symbol = ? and is_call order by {ingest_transcripts.NEWEST_FIRST}",
                       [symbol.upper()]) if "transcripts" in set(lake.datasets()) else None
     if rows is None or rows.empty:
         raise LookupError(f"No call transcript for {symbol.upper()}: run `ingest-transcripts --symbols {symbol.upper()}`")
     calls = []
-    for r in rows.head(2).itertuples():
+    for r in rows.drop_duplicates("filed").head(2).itertuples():
         day = r.filed.date() if hasattr(r.filed, "date") else r.filed
         pages = ingest_transcripts.load_pages(lake.raw / ingest_transcripts.SOURCE / r.file)
         calls.append({"filed": day.isoformat(), "source": r.attachment, "pages": pages, "day": day})

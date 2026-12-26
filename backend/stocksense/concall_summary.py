@@ -352,8 +352,10 @@ def saved(lake, file: str) -> dict | None:
 
 def latest_calls(lake, symbols: list[str] | None = None) -> list[tuple[str, str]]:
     """(symbol, transcript file) for each company's latest call."""
+    from .jobs.ingest_transcripts import NEWEST_FIRST
+
     rows = lake.query("select symbol, file from transcripts where is_call "
-                      "qualify row_number() over (partition by symbol order by filed desc) = 1 order by symbol")
+                      f"qualify row_number() over (partition by symbol order by {NEWEST_FIRST}) = 1 order by symbol")
     found = dict(zip(rows["symbol"], rows["file"]))
     return [(s, found[s]) for s in (symbols or found) if s in found]
 

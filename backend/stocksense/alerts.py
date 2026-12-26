@@ -86,7 +86,7 @@ def results_filed(results: pd.DataFrame, day: date) -> list[dict]:
     df = results.copy()
     df["filed"] = df["filed_at"].map(filed_time)
     df = df.dropna(subset=["filed"])
-    first = df.sort_values("filed").drop_duplicates(["symbol", "period_end"])
+    first = df.sort_values(["filed", "period_end"]).drop_duplicates(["symbol", "period_end"])
     today = first[first["filed"].map(lambda t: t.date()) == day]
     out = []
     for r in today.itertuples():
@@ -101,6 +101,7 @@ def large_orders(announcements: pd.DataFrame, day: date) -> list[dict]:
         return []
     a = announcements[(pd.to_datetime(announcements["date"]).dt.date == day)
                       & announcements["category"].isin(ORDER_CATEGORIES)]
+    a = a.sort_values([c for c in ("broadcast_at", "summary") if c in a])  # in the order the company told of them
     return [_alert(day, r.symbol, "large_order", None,
                    f"{r.symbol} announced an order or contract: {(r.summary or '').strip()[:160]}")
             for r in a.drop_duplicates(["symbol", "summary"]).itertuples()]
@@ -186,7 +187,8 @@ def big_deals(deals: pd.DataFrame, day: date) -> list[dict]:
     d["_block"] = d["kind"] == "block"
     d = (d.sort_values("_block", ascending=False)
           .drop_duplicates(["symbol", "client", "side", "quantity", "price"])
-          .sort_values("value_cr", ascending=False))
+          # A buyer and a seller of the same shares are equal: the seller is told of, as a large holder leaving is easier to miss
+          .sort_values(["value_cr", "side", "client", "kind", "quantity", "price"], ascending=[False, False] + [True] * 4))
     out = []
     for symbol, g in d.groupby("symbol", sort=False):
         top = g.iloc[0]
@@ -220,7 +222,7 @@ def for_day(lake: Lake, day: date, symbols: list[str] | None = None, prices_too:
         alerts += results_filed(lake.query(f"select symbol, period_end, filed_at from financial_results where 1=1{where}",
                                            frames=frames), day)
     if "announcements" in present:
-        alerts += large_orders(lake.query(f"select date, symbol, category, summary from announcements "
+        alerts += large_orders(lake.query(f"select date, broadcast_at, symbol, category, summary from announcements "
                                           f"where date = ?{where}", [day], frames=frames), day)
     pledge_alerts = []
     if "shareholding" in present:
