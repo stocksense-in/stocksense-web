@@ -28,6 +28,7 @@ from . import filed
 from . import filed_sector
 from . import filing_faults
 from . import filing_metrics
+from . import one_offs
 from . import own_data
 from . import results_reaction
 from . import share_count
@@ -237,4 +238,11 @@ def write_earnings(lake, results: pd.DataFrame, output: Path = earnings.OUTPUT) 
     return earnings.write(build_earnings(results, moves, patterns), date.today(), output, {
         "counts": share_count.export(results, patterns or {}, actions, notices, listed),
         "sheets": balance.export(lake, results, filed.group_filers(results)),
+        "one_offs": gains(lake, results),
         "listed": own_data.listed(lake, results, filed_sector.load())})
+
+
+def gains(lake, results: pd.DataFrame) -> dict[str, dict]:
+    """earnings.json's `one_offs` (stocksense/one_offs.py), on the same filings and quarters as the profits."""
+    sound, _ = _sound_rows(results)
+    return one_offs.export(lake, sound, filing_metrics.latest(sound).set_index("symbol").to_dict("index"))
