@@ -10,6 +10,7 @@ import { mainPart, planQuery } from '@/lib/firstSip';
 import { FUND_QUERIES } from '@/lib/funds';
 import { useGoals } from '@/lib/goalsStore';
 import { setAside as asideFor } from '@/lib/goalTrack';
+import { howLong, monthsToFill, RAISE } from '@/lib/firstMark';
 import { inWords } from '@/lib/inr';
 import { BOTH_SHARES, effectiveMix, EMERGENCY_MONTHS, EXTRA_FUND, horizonFor, MIN_SLICE, planSentence, roughly, SMALL_PART, splitMoney, yearsFor, type Asset, type Mode } from '@/lib/invest';
 import { pageHref, PATHS } from '@/lib/nav';
@@ -27,7 +28,7 @@ import { Icon } from '../ui/Icon';
 import { Segmented } from '../ui/Tabs';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
-import { FirstMark } from './plan/FirstMark';
+import { FirstMark, FUND_RATES } from './plan/FirstMark';
 import { PlanFunds } from './invest/PlanFunds';
 import { PractiseSheet } from './invest/PractiseSheet';
 import { StockSheet } from './invest/StockSheet';
@@ -100,6 +101,8 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   const invested = amount - emergency;
   // Prices rise while it fills, so this is longer than the gap divided by the payment, and it is what the saved goal says too.
   const filled = mode === 'monthly' && emergency > 0 ? fundYears(EMERGENCY_MONTHS * expenses, setAside, emergency, risk) : null;
+  const raised = filled === null || filled > 5 ? monthsToFill(EMERGENCY_MONTHS * expenses, setAside, emergency, FUND_RATES, RAISE) : null;
+  const sooner = raised !== null ? ` Raise what you put in by ${percent(RAISE)} a year and it takes about ${howLong(raised)}.` : '';
   const why = invested > 0 ? inCompanies(invested, years, risk, mode === 'monthly').why : null;
   const held = effectiveMix(slices.filter(s => s.asset !== 'emergency'));
   const inShares = held.equity * invested;
@@ -196,8 +199,8 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
               {profile === null ? <p className="nx-note iv-assumed">This assumes you’d wait out a fall. Answer that question to fit it to you.</p> : null}
               {emergency > 0 ? (
                 <FirstMark expenses={expenses} saved={setAside + (mode === 'once' ? emergency : 0)} monthly={mode === 'monthly' ? emergency : undefined} all={invested > 0 ? amount : undefined}>
-                  {emergencyMonths !== null ? <p>{filled === null ? `At ${rupees(emergency)} a month all ${EMERGENCY_MONTHS} months stay out of reach for now, because prices rise faster than the fund grows. That changes once you can put in more.` : `Your emergency fund is full in about ${emergencyMonths <= 12 ? `${emergencyMonths} month${emergencyMonths === 1 ? '' : 's'}` : `${yearsText(filled)}, as prices rise`}.${invested > 0 ? ` Then all ${rupees(amount)} a month follows the rest of the plan.` : ' Then you can start investing.'}`}
-                    {filled === null || filled > 5 ? <>{filled === null ? '' : ' Putting in more as you earn more brings that much closer.'} Is {rupees(expenses)} a month what you pay yourself? <button type="button" className="nx-text-link" onClick={() => goTo(4)}>Check that figure</button>.</> : null}</p> : null}
+                  {emergencyMonths !== null ? <p>{filled === null ? `At ${rupees(emergency)} a month all ${EMERGENCY_MONTHS} months stay out of reach for now, because prices rise faster than the fund grows.${sooner}` : `Your emergency fund is full in about ${emergencyMonths <= 12 ? `${emergencyMonths} month${emergencyMonths === 1 ? '' : 's'}` : `${yearsText(filled)}, as prices rise`}.${sooner}${invested > 0 ? ` Then all ${rupees(amount)} a month follows the rest of the plan.` : ' Then you can start investing.'}`}
+                    {filled === null || filled > 5 ? <> Is {rupees(expenses)} a month what you pay yourself? <button type="button" className="nx-text-link" onClick={() => goTo(4)}>Check that figure</button>.</> : null}</p> : null}
                 </FirstMark>
               ) : null}
               <SplitList parts={partsOf(slices)} onOpen={setSheet} />

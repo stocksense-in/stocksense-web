@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { firstMark, howLong, monthsToFill } from './firstMark.ts';
+import { firstMark, howLong, monthsToFill, RAISE } from './firstMark.ts';
 import { fundYears, INFLATION, RATES, SPLIT_RULES } from './goals.ts';
 import { EMERGENCY_MONTHS, splitMoney } from './invest.ts';
 
@@ -15,6 +15,12 @@ test('₹1,000 a month against ₹20,000 of expenses: the first mark is years ne
   assert.deepEqual([at.need, at.held, at.reached, at.months], [20_000, 0, false, 44]);
   assert.equal(firstMark(20_000, 0, 1_000, rates).months, 21);
   assert.ok(fundYears(120_000, 0, 500, 'moderate')! > 10);
+});
+
+test('raising the amount each year brings a slow fund much closer, and never makes it later', () => {
+  assert.deepEqual([monthsToFill(120_000, 0, 500, rates), monthsToFill(120_000, 0, 500, rates, RAISE)].map(m => Math.ceil(m! / 12)), [40, 15]);
+  assert.equal(monthsToFill(20_000, 0, 5_000, rates, RAISE), monthsToFill(20_000, 0, 5_000, rates), 'the first raise comes after a year');
+  assert.notEqual(monthsToFill(180_000, 0, 500, rates, RAISE), null, 'reached although it never is without raises');
 });
 
 test('what is set aside counts, and is never rounded up to a month that isn’t there', () => {
