@@ -238,6 +238,13 @@ export function inCompanies(amount: number, years: number, risk: Risk, monthly =
   return { rupees: whole(equity * share), why: share > 0 ? null : equity === 0 ? 'soon' : from < 5 ? 'time' : risk === 'conservative' ? 'risk' : 'size' };
 }
 
+/** No goal has a part in companies they pick, so far as each one's split shows (GoalsPage). False without a goal. */
+export const fundsOnly = (goals: Goal[], risk: Risk): boolean => goals.length > 0 && goals.every(g => {
+  if (g.kind === 'emergency') return true;
+  const r = g.track?.risk ?? risk, sip = g.track ? g.track.sip : monthlySip(plan(g, r).sip);
+  return inCompanies(sip > 0 ? sip : g.track?.lump ?? g.saved, g.years, r, sip > 0).rupees === 0;
+});
+
 export function plan(goal: Goal, risk: Risk, off: Off = badOff): Plan {
   const m = mix(goal.years, risk, goal.kind);
   const cost = futureCost(goal.target, goal.years);
