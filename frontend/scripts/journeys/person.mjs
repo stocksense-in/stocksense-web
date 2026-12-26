@@ -32,6 +32,13 @@ async function placeOf() {
   const top = document.elementFromPoint(b[0], b[1]);
   if (!top) return { why: 'it is off the screen' };
   if (!el.contains(top) && !top.contains(el)) return { why: `it is covered by ${top.tagName.toLowerCase()} “${top.textContent.trim().slice(0, 50)}”` };
+  // Whether the press gets there: a page that is still filling up can move between here and the press.
+  window.__missed = null;
+  window.addEventListener('click', e => {
+    if (!el.isConnected || el.contains(e.target) || e.target === top) return;
+    const other = e.target.closest('a[href], button, input, select, textarea, summary, label');
+    window.__missed = other ? `“${(other.innerText || other.name || other.tagName).trim().slice(0, 50)}”` : 'nothing';
+  }, { capture: true, once: true });
   return { x: b[0], y: b[1] };
 }
 
@@ -93,6 +100,9 @@ export function person(tab, { site, api, patience = 15000, note = () => {} }) {
     await tab.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
     await tab.cdp('Input.dispatchMouseEvent', { type: 'mousePressed', ...p });
     await tab.cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...p });
+    const hit = await tab.run(() => { const m = window.__missed; window.__missed = null; return m; }).catch(() => null); // no answer: the press led to another page
+    if (hit && hit !== 'nothing') me.faults.push(`${me.step}: the page moved under the finger, and ${hit} was pressed`);
+    if (hit) throw new Error('the page moved as it was pressed');
   }
 
   /** Remembers every link to our own pages, and checks links to a part of this page now. */
