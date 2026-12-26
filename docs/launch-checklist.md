@@ -102,7 +102,7 @@ the `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` secrets are added to the repositor
 
 ## 6. The API
 
-It needs 1 GB of memory (330 MB, and up to 130 MB for each prospectus being read) and shouldn't sleep.
+It needs 1 GB of memory (330 MB, and mostly under 100 MB for each prospectus being read, 210 MB for the largest we have) and shouldn't sleep.
 
 | Host | Cost a month | Free tier |
 |---|---|---|
@@ -121,8 +121,8 @@ Suggested: Fly.io in Mumbai, near the visitors.
       Check: start a large upload on `/rhp-analyser` from two phones, one of them on mobile data. Both are read.
 - [ ] Check: `/health` says `"status":"ok"`, `"data_source":"supabase"`, about 2,600 stocks, and an empty `old_files`.
       The container was not built here (no Docker on this PC); the API was run with exactly the container's packages and settings.
-- [ ] Upload the largest prospectus you can find on `/rhp-analyser`. A 600-page one took 37 seconds on the college PC; a small
-      shared CPU will be slower, and reading stops at 90 seconds with a message.
+- [ ] Upload the largest prospectus you can find on `/rhp-analyser`. A 600-page one takes about 8 seconds on the college PC, one of
+      1,083 pages about 15; a small shared CPU will be slower, and reading stops at 90 seconds with a message.
 
 ## 7. Cloudflare in front of the API
 
