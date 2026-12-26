@@ -40,7 +40,7 @@ function Choices({ list, chosen, onPick }: { list: Listed[]; chosen: string | nu
   return (
     <ul className="tp-choices">
       {list.map(c => (
-        <li key={c.symbol}><button type="button" className="tp-choice" aria-pressed={c.symbol === chosen} onClick={() => onPick(c.symbol)}><span>{c.name}</span><small>{c.symbol}{c.symbol === chosen ? ', shown below' : ''}</small></button></li>
+        <li key={c.symbol}><button type="button" className="tp-choice" aria-pressed={c.symbol === chosen} onClick={() => onPick(c.symbol)}><span>{c.name}</span><small>{c.symbol}{c.sme ? ', SME share' : ''}{c.symbol === chosen ? ', shown below' : ''}</small></button></li>
       ))}
     </ul>
   );
@@ -59,24 +59,24 @@ export function WhichShare({ shares, names, chosen, onPick, onRetry, onNone }: {
       </Card>
     );
   }
-  const { sure, ask, sme, missing } = shares, many = sure.length + ask.length;
-  const title = many > 1 ? `It names ${sure.length > 1 && !ask.length ? `${sure.length} companies` : 'more than one company'}` : sure.length ? 'It names one company' : ask.length ? 'Which one does it mean?' : sme.length || missing.length ? 'We can’t check the share it names' : 'We found no company’s name in it';
+  const { ask, sme, missing, bse } = shares, sure = [...shares.sure.map(s => s.share), ...sme.map(s => s.share)], many = sure.length + ask.length, unknown = missing.length > 0 || !!bse;
+  const title = many > 1 ? `It names ${sure.length > 1 && !ask.length ? `${sure.length} companies` : 'more than one company'}` : sure.length ? 'It names one company' : ask.length ? 'Which one does it mean?' : unknown ? 'We can’t check the share it names' : 'We found no company’s name in it';
   return (
     <Card aria-labelledby="tip-which">
       <SectionHeader id="tip-which" title={title} sub={many > 1 ? 'Take them one at a time. A list of names is easy to send: a few of them rise in any week, and those are the ones you hear about again.' : many ? 'Tap it to see its figures.' : undefined} />
       <div className="tp-which">
-        {sure.length ? <Choices list={sure.map(s => s.share)} chosen={chosen} onPick={onPick} /> : null}
-        {sure.filter(s => s.was).map(s => <p key={s.share.symbol} className="nx-note"><Said>{s.words}</Said> {s.merged ? `merged into ${s.share.name}. Its own shares no longer trade.` : `is the share’s old symbol. It is now ${s.share.symbol}.`}</p>)}
+        {sure.length ? <Choices list={sure} chosen={chosen} onPick={onPick} /> : null}
+        {shares.sure.filter(s => s.was).map(s => <p key={s.share.symbol} className="nx-note"><Said>{s.words}</Said> {s.merged ? `merged into ${s.share.name}. Its own shares no longer trade.` : `is the share’s old symbol. It is now ${s.share.symbol}.`}</p>)}
         {ask.map(a => (
           <div key={a.from}>
-            <p><Said>{a.words}</Said> {a.split ? 'split up. Which of today’s companies does the message mean?' : a.choices.length > 1 ? `could be ${a.more ? 'many companies. These are the largest' : 'any of these'}:` : 'is close to this name. Is this the one?'}</p>
+            <p><Said>{a.words}</Said> {a.split ? 'split up. Which of today’s companies does the message mean?' : a.choices.length > 1 ? `could be ${a.more ? 'many companies. These are some of them' : 'any of these'}:${a.choices.some(c => c.sme) && a.choices.some(c => !c.sme) ? ' Look at the full name in the message. One marked “SME share” is another, much smaller company.' : ''}` : 'is close to this name. Is this the one?'}</p>
             <Choices list={a.choices} chosen={chosen} onPick={onPick} />
           </div>
         ))}
-        {sme.map(s => <p key={s.symbol}><Said>{s.words}</Said> {s.name ? `(${s.name}) ` : ''}is on NSE’s board for small firms (SME), which we don’t cover. Shares there are sold in large lots and traded little, so getting out can be hard.</p>)}
-        {missing.map(m => <p key={m}>We couldn’t find <Said>{m}</Said> on NSE’s main board.</p>)}
-        {many ? <p className="nx-note">Not the right one? Search for it under “Change what we read”.</p> : <p className="nx-note">{sme.length || missing.length ? 'If we misread the name, search for the share under “Change what we read”.' : 'It may be in a picture, or written in a way we don’t know. If you know the share, search for it under “Change what we read”. We only have companies on NSE’s main board.'}</p>}
-        {many || sme.length || missing.length || chosen || !onNone ? null : <div><Button size="sm" onClick={onNone}>I can’t find it here</Button></div>}
+        {missing.length ? missing.map(m => <p key={m}>We couldn’t find <Said>{m}</Said> on NSE’s main board or its SME board. If it is only on BSE, we have no data for it.</p>) : null}
+        {bse ? <p><Said>{bse}</Said> looks like the number BSE gives a share. We have no data from BSE, so we can’t say which company it is. You can look it up on BSE’s website.</p> : null}
+        {many ? <p className="nx-note">Not the right one? Search for it under “Change what we read”.</p> : <p className="nx-note">{unknown ? 'If we misread the name, search for the share under “Change what we read”.' : 'It may be in a picture, or written in a way we don’t know. If you know the share, search for it under “Change what we read”. We only know companies on NSE.'}</p>}
+        {many || unknown || chosen || !onNone ? null : <div><Button size="sm" onClick={onNone}>I can’t find it here</Button></div>}
       </div>
     </Card>
   );

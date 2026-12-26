@@ -6,7 +6,8 @@ import { practiceHref } from '@/lib/checklist';
 import { companyHref } from '@/lib/company';
 import { lessonHref } from '@/lib/addresses';
 import { pageHref } from '@/lib/nav';
-import { ALSO, day, inHundred, PERIODS, placesFor, PLACES, PLACES_CHECKED, stops, TOPICS, type Claim, type Ending, type Fact, type Period, type PlaceId, type Sign, type Target, type Tip } from '@/lib/tipCheck';
+import type { SmeShare } from '@/lib/api';
+import { ALSO, BSE, day, inHundred, ON_BSE, onSme, PERIODS, placesFor, PLACES, PLACES_CHECKED, SME_WORDS, stops, TOPICS, type Claim, type Ending, type Fact, type Period, type PlaceId, type Sign, type Target, type Tip } from '@/lib/tipCheck';
 import { dated } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import type { Found, Quote, Reading } from '@/lib/tipMessage';
@@ -62,14 +63,33 @@ export function Report({ list, always }: { list: Sign[]; always: boolean }) {
   );
 }
 
+/** A share we have nothing on. For one that is only on BSE, what to look at there: we never guess about it. */
 export function NotOnNse({ symbol }: { symbol?: string }) {
   return (
     <Card tone="alert" aria-labelledby="tip-unlisted">
-      <SectionHeader id="tip-unlisted" title={symbol ? `Nothing here is listed as “${symbol}”` : 'If it isn’t here, we can’t check it'} />
+      <SectionHeader id="tip-unlisted" title={symbol ? `Nothing on NSE is listed as “${symbol}”` : 'If it isn’t here, we can’t check it'} />
       <div className="nx-prose tp-prose">
-        <p>We cover companies on NSE’s main board. Yours may be only on BSE, on NSE’s board for small firms (SME), under a new name, listed only days ago, or not listed anywhere.</p>
-        <p>Look for the company on NSE’s or BSE’s own website, typed in yourself and not opened from the message. If it is on neither, there is no public price and no easy way to sell, and the person offering it may be the only one who says what it is worth.</p>
+        <p>We know the shares on NSE’s main board and on its SME board. <strong>We have no data from BSE.</strong> If the share is only there, or on BSE’s own SME board, nothing on this page is about it, and we can’t say whether it is large or small, busy or quiet.</p>
+        <h3>What to check on BSE’s own site</h3>
+        <p>Type bseindia.com yourself, don’t open it from the message, and search for the company’s full name.</p>
+        <ul className="tp-bse">{ON_BSE.map(b => <li key={b.look}><strong>{b.look}</strong> {b.why}</li>)}</ul>
+        <p><Out href={BSE.list}>BSE’s list of securities</Out> · <Out href={BSE.filings}>What companies told BSE</Out></p>
+        <p>If it is on neither exchange, there is no public price and no easy way to sell, and the person offering it may be the only one who says what it is worth. It can also be under a new name, or listed only days ago.</p>
         <p>If it isn’t a share at all, but a scheme, foreign exchange, crypto or a trading plan, nothing on this page applies to it except the warning signs in the message.</p>
+      </div>
+    </Card>
+  );
+}
+
+/** What it means that a share is on NSE's SME board, before any figure. */
+export function SmeCard({ share: s }: { share: SmeShare }) {
+  return (
+    <Card tone="brass" aria-labelledby="tip-sme">
+      <SectionHeader id="tip-sme" title={onSme(s)} />
+      <div className="nx-prose tp-prose">
+        <p>{SME_WORDS.what}</p>
+        <p className="nx-note">{SME_WORDS.next}</p>
+        <p className="nx-note">We don’t cover these companies, so it has no page or score here. Below is what NSE’s price files and lists can answer.</p>
       </div>
     </Card>
   );
@@ -77,7 +97,7 @@ export function NotOnNse({ symbol }: { symbol?: string }) {
 
 const MARK = { look: { tone: 'brass', icon: 'eye', label: 'Look closer' }, unknown: { tone: 'neutral', icon: 'minus', label: 'Not known' } } as const;
 
-export function Facts({ name, symbol, list, asOf }: { name: string; symbol: string; list: Fact[]; asOf: string | null }) {
+export function Facts({ name, symbol, list, asOf }: { name: string; /** Null when it has no page here. */ symbol: string | null; list: Fact[]; asOf: string | null }) {
   return (
     <Card aria-labelledby="tip-facts">
       <SectionHeader id="tip-facts" title={`What the figures say about ${name}`} sub={asOf ? `Trading figures to ${day(asOf)}. They describe the share and can’t show who sent the tip or why.` : 'They describe the share and can’t show who sent the tip or why.'} />
@@ -101,7 +121,7 @@ export function Facts({ name, symbol, list, asOf }: { name: string; symbol: stri
           </section>
         ) : null;
       })}
-      <p className="nx-note tp-more"><Link href={companyHref(symbol, 'checklist')} className="nx-text-link">All seven questions to ask before buying</Link>, with debt and the score.</p>
+      {symbol ? <p className="nx-note tp-more"><Link href={companyHref(symbol, 'checklist')} className="nx-text-link">All seven questions to ask before buying</Link>, with debt and the score.</p> : null}
     </Card>
   );
 }

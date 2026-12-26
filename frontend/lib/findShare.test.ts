@@ -45,7 +45,7 @@ test('short forms, earlier symbols, Hindi names, small-firm shares and unknown n
   assert.deepEqual(sure('रिलायंस खरीदो'), ['RELIANCE']);
   const was = find('Buy ZOMATO').sure[0];
   assert.deepEqual([was.share.symbol, was.was], ['ETERNAL', 'ZOMATO']);
-  assert.equal(find('Buy TINYFIRM target 90').sme[0]?.symbol, 'TINYFIRM');
+  assert.equal(find('Buy TINYFIRM target 90').sme[0]?.share.symbol, 'TINYFIRM');
   assert.deepEqual(find('Buy XYZ, target 450').missing, ['XYZ']);
   assert.deepEqual(find('Never share your OTP').missing, []);
 });
@@ -77,4 +77,33 @@ test('a company that split up is asked about, and one that merged leads to the c
   for (const t of ['Buy CIGNITITEC now', 'Buy Cigniti Technologies now']) assert.deepEqual(read(t).sure.map(s => [s.share.symbol, s.merged]), [['COFORGE', true]]);
   assert.deepEqual(read('Buy ZOMATO').sure.map(s => [s.share.symbol, s.merged]), [['ETERNAL', undefined]]);
   assert.deepEqual(read('Buy Nowhere Works now').sure, []);
+});
+
+test('shares on the SME board are found by symbol, whole name and how the name begins', () => {
+  const x = buildIndex({ names, was: {}, sme: [['TINYFIRM', 'Tiny Firm Works Limited'], ['ODDCO', null], ['CKKR', 'C K K Retail Mart Limited'], ['PREMIUM', 'Premium Plast Limited']] });
+  const got = (t: string) => { const r = findShares(plain(t), x); return { sme: r.sme.map(s => s.share.symbol), ask: r.ask.map(a => a.choices.map(c => c.symbol)), sure: r.sure.length }; };
+  for (const t of ['Buy TINYFIRM target 90', 'tiny firm works ltd is ready to fly', 'buy Tiny Firm, 100% sure', 'Tiny Firm Works Limited: huge order']) assert.deepEqual(got(t), { sme: ['TINYFIRM'], ask: [], sure: 0 }, t);
+  assert.deepEqual(got('Buy ODDCO at 40').sme, ['ODDCO'], 'one without a name');
+  assert.equal(findShares(plain('Buy ODDCO at 40'), x).sme[0].share.name, 'ODDCO');
+  assert.deepEqual(got('Buy C K K Retail Mart today').sme, ['CKKR']);
+  assert.deepEqual(got('Buy tiny target 90').ask, [['TINYFIRM']], 'the first word alone is a question');
+  for (const t of ['Join our premium group', 'a tiny gain is fine', 'PREMIUM GROUP OPEN NOW']) assert.deepEqual(got(t), { sme: [], ask: [], sure: 0 }, t);
+});
+
+test('a name on both boards is a question, but one of the largest companies’ own name is not', () => {
+  const list: [string, string][] = Array.from({ length: 400 }, (_, i) => [`C${i}X`, `Company${i} Limited`]);
+  list[0] = ['BIGCO', 'Bigco Limited']; list[350] = ['ARIHANT', 'Arihant Foundations & Housing Limited'];
+  const x = buildIndex({ names: list, was: {}, sme: [['ARIHANTACA', 'Arihant Academy Limited'], ['BIGCOSME', 'Bigco Pipes Limited'], ['TWIN', 'Company7 Limited']] });
+  const ask = findShares(plain('Buy ARIHANT target 200'), x);
+  assert.deepEqual([ask.sure, ask.sme], [[], []]);
+  assert.deepEqual(ask.ask[0].choices.map(c => [c.symbol, !!c.sme]), [['ARIHANT', false], ['ARIHANTACA', true]]);
+  assert.deepEqual(findShares(plain('Buy Company7 Ltd target 9'), x).ask[0].choices.map(c => c.symbol), ['C7X', 'TWIN'], 'the same name twice');
+  assert.equal(findShares(plain('Buy BIGCO target 200'), x).sure[0].share.symbol, 'BIGCO');
+  assert.deepEqual(findShares(plain('Buy Bigco Pipes target 200'), x).sme.map(s => s.share.symbol), ['BIGCOSME'], 'the longer name wins');
+  assert.deepEqual(findShares(plain('Buy Arihant Academy target 200'), x).sme.map(s => s.share.symbol), ['ARIHANTACA']);
+});
+
+test('a number BSE gives a share is shown back and never turned into a company', () => {
+  for (const t of ['BSE: 543210 target 90', 'Buy now, BSE code 543210', 'scrip code - 543210', 'BSE SME 543210']) assert.equal(find(t).bse, '543210', t);
+  for (const t of ['Pay 543210 to join', 'Pin code 110001', 'BSE at 85000', 'BSE sensex 5432101']) assert.equal(find(t).bse, null, t);
 });

@@ -354,6 +354,8 @@ export interface Trading {
   fall: { pct: number; high_date: string; low_date: string; back_date: string | null } | null;
   alike: SharesAlike | null;
 }
+/** GET /stocks/sme/{symbol}: a share on NSE's board for small firms, which has no page and no score. A null is a part we have nothing on. */
+export interface SmeShare { symbol: string; name: string | null; /** The last close, of trading.last_day. */ price: number | null; /** Shares in one lot. */ lot: number | null; trading: Trading | null; watch: Watch | null }
 /** What shares traded about as much did from every month-end: in % of `cases`, for each rise in `gains`. */
 export interface SharesAlike {
   since: string | null; gains: number[]; from: number; to: number | null;
@@ -687,6 +689,7 @@ export const api = {
   alerts: (q: { symbols?: string; kind?: string; days?: number; limit?: number } = {}, signal?: AbortSignal) => get<Alerts>(`/alerts${qs(q)}`, signal),
   calendar: (q: { symbols?: string; kinds?: string; from?: string; to?: string; limit?: number } = {}, signal?: AbortSignal) => get<Calendar>(`/calendar${qs(q)}`, signal),
   companyNews: (s: string, limit = 20, signal?: AbortSignal) => get<CompanyHeadline[]>(`/stocks/${sym(s)}/news?limit=${limit}`, signal),
+  sme: (s: string, signal?: AbortSignal) => get<SmeShare>(`/stocks/sme/${sym(s)}`, signal),
   shareNames: (signal?: AbortSignal) => get<ShareNames>('/stocks/names', signal),
   shareActions: (symbols: string[], since: string, signal?: AbortSignal) => get<ShareActions>(`/stocks/actions?symbols=${encodeURIComponent(symbols.join(','))}&since=${since}`, signal),
   history: (s: string, range = '1y', signal?: AbortSignal) => get<History>(`/stocks/${sym(s)}/history?range=${range}`, signal),

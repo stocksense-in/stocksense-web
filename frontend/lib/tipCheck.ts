@@ -3,7 +3,7 @@
 // Nothing here says to buy or not, and nothing says a named company is part of a scam: it says what the figures
 // show and what they can't. The rules quoted (registration, inside information, 1930 and SEBI's addresses) and
 // where each was read are in docs/course-sources.md under "Check a tip".
-import type { CalendarEvent, CompanyEvents, Financials, SharesAlike, StockOut, Trading } from './api';
+import type { CalendarEvent, CompanyEvents, Financials, SharesAlike, SmeShare, StockOut, Trading } from './api';
 import type { Check } from './checklist';
 import type { Gain, Reading } from './tipMessage';
 
@@ -163,7 +163,7 @@ export function inHundred(p: number): string {
 
 /** look: worth a closer look; plain: a fact without a warning in it; unknown: we have nothing on it. */
 export type Tone = 'look' | 'plain' | 'unknown';
-export type FactId = 'size' | 'selling' | 'busy' | 'moved' | 'fall' | 'profit' | 'price' | 'owners' | 'trades' | 'asked' | 'flags' | 'claim' | 'results' | 'dates';
+export type FactId = 'size' | 'selling' | 'busy' | 'moved' | 'fall' | 'profit' | 'price' | 'owners' | 'trades' | 'asked' | 'flags' | 'claim' | 'results' | 'dates' | 'lot' | 'case' | 'unread';
 export type Topic = 'trading' | 'price' | 'business' | 'filings';
 export const TOPICS: { id: Topic; title: string }[] = [
   { id: 'trading', title: 'Can you get in and out?' }, { id: 'price', title: 'What has the price already done?' },
@@ -202,16 +202,21 @@ const cannot = (id: FactId, topic: Topic, title: string, what: string, failed: b
 
 const TOO_NEW = 20; // sessions
 
+/** What makes a share harder to sell than its typical day says: days without a trade, days at one price, its series. */
+function snags(t: Trading): { gaps: string; stuck: string; group: string } {
+  const idle = t.sessions - t.days_traded;
+  const group = t.series === 'ST' || t.series === 'SZ' ? ` NSE has it in series ${t.series}, where every trade is settled by itself, so you can’t sell it on the day you buy it.` : t.series === 'BZ' ? ' NSE keeps it in series BZ, for companies that haven’t followed some listing rules.' : t.series === 'BE' ? ' NSE has it in series BE, where every trade is settled by itself. A share can be there for several reasons.' : '';
+  return { group, gaps: idle > 0 ? ` On ${idle} of the last ${t.sessions} trading days nobody traded it.` : '',
+    stuck: t.one_price_days >= 3 ? ` On ${t.one_price_days} ${idle > 0 ? 'others' : `of the last ${t.sessions} trading days`} every trade was at one price, which can mean that only buyers or only sellers were there.` : '' };
+}
+
 function selling(t: Trading): Fact {
   const base = { id: 'selling' as const, topic: 'trading' as const, title: 'How easily could you sell it?' };
-  const idle = t.sessions - t.days_traded;
-  const group = t.series === 'BZ' ? ' NSE keeps it in series BZ, for companies that haven’t followed some listing rules.' : t.series === 'BE' ? ' NSE has it in series BE, where every trade is settled by itself. A share can be there for several reasons.' : '';
+  const { gaps, stuck, group } = snags(t);
   if (t.typical <= 0) {
     return { ...base, tone: 'look', short: 'On most days nobody trades it', text: `On most days nobody trades it: it changed hands on ${t.days_traded} of the last ${t.sessions} trading days. You may not find a buyer when you want one.${group}` };
   }
   const typical = `On a typical day ${rupees(t.typical)} of it is traded.`;
-  const gaps = idle > 0 ? ` On ${idle} of the last ${t.sessions} trading days nobody traded it.` : '';
-  const stuck = t.one_price_days >= 3 ? ` On ${t.one_price_days} ${idle > 0 ? 'others' : `of the last ${t.sessions} trading days`} every trade was at one price, which can mean that only buyers or only sellers were there.` : '';
   const days = Math.ceil(HOLDING / (t.typical * PART_OF_A_DAY));
   if (days > 1) {
     return { ...base, tone: 'look', short: `Only ${rupees(t.typical)} of it is traded on a typical day`,
@@ -376,6 +381,60 @@ export function facts(k: Known): Fact[] {
     claimed(k), k.events === undefined ? cannot('flags', 'filings', 'Any red flags in its filings?', 'Exchange filings', true) : by('filings'), k.events ? asked(k.events) : null, coming(k),
   ].filter((f): f is Fact => f !== null);
 }
+
+// ── a share on NSE's board for small companies ──────────────────────────────
+
+/** Where the rules said here were read: docs/course-sources.md, "SME shares". */
+export const SME_WORDS = {
+  what: 'It trades on NSE’s SME board, for small and medium companies, and not on the main board. Shares there are bought and sold in fixed lots, there can be few buyers when you want to sell, and the companies have to publish results twice a year instead of four times.',
+  next: 'SEBI decided on 22 December 2026 to let people trade a single share there, and to stop requiring a firm that always quotes a price. Each starts on a day it still has to name.',
+};
+/** What SME shares are, for someone who only wants to know which board a name is on. */
+export const onSme = (s: Pick<SmeShare, 'symbol' | 'name'>): string => `${s.name ?? s.symbol} is an SME share`;
+
+function lotOf(s: SmeShare): Fact | null {
+  if (!s.lot) return null;
+  const one = s.price ? s.lot * s.price : null, base = { id: 'lot' as const, topic: 'trading' as const, title: 'What is the least you can buy?' };
+  if (!one || !s.trading) return { ...base, tone: 'plain', text: `One lot, which is ${num(s.lot)} shares.`, short: `The least you can buy is one lot of ${num(s.lot)} shares` };
+  return { ...base, tone: one > HOLDING ? 'look' : 'plain', short: `The least you can buy is one lot, about ${rupees(one)}`,
+    text: `One lot, which is ${num(s.lot)} shares. At its closing price of ${day(s.trading.last_day)}, ₹${num(s.price!, 2)}, that is about ${rupees(one)}, all in one small company.` };
+}
+
+function smeSelling(s: SmeShare): Fact {
+  const t = s.trading, title = 'How easily could you sell it?', one = s.lot && s.price ? s.lot * s.price : null;
+  if (!t) return cannot('selling', 'trading', title, 'Trading figures', false);
+  if (t.typical <= 0 || !one) return selling(t);
+  const { gaps, stuck, group } = snags(t), lots = t.typical / one, slow = one > t.typical * PART_OF_A_DAY, quiet = t.typical < QUIET;
+  const count = lots < 0.95 ? 'less than one lot' : lots < 1.5 ? 'about one lot' : `about ${num(lots)} lots`;
+  return { id: 'selling', topic: 'trading', title, tone: slow || quiet || stuck || group ? 'look' : 'plain', short: `On a typical day ${rupees(t.typical)} of it is traded, ${count}`,
+    text: `On a typical day ${rupees(t.typical)} of it is traded, ${count}. ${slow ? 'Even one lot is more than a tenth of that, so the price can drop as you sell.' : quiet ? 'One lot can be sold in a day, but it takes only a few large orders to move the price.' : 'Selling one lot wouldn’t be noticed.'}${gaps}${stuck}${group}` };
+}
+
+const NEWS_RULE = 'A listed company has to tell the exchange about important orders, deals and bonuses.';
+/** Everything our data can say about an SME share. It has no score, and none of the checks that need results or filings. */
+export function smeFacts(s: SmeShare, claims: Claim[]): Fact[] {
+  const t = s.trading, w = s.watch, ill = w?.lists.some(l => l.list === 'ibc');
+  const case_ = { id: 'case' as const, topic: 'filings' as const, title: 'Is it in insolvency?' };
+  const news = claims.includes('news') || claims.includes('inside') ? ` ${NEWS_RULE} If your news isn’t there, it is only a claim.` : '';
+  return [
+    lotOf(s), smeSelling(s), t ? busy(t) : null, t ? moved(t) : cannot('moved', 'price', 'How far has it moved already?', 'Price history', false), t ? fall(t) : null,
+    !w ? { ...case_, tone: 'unknown' as const, short: 'Whether it is in insolvency', text: 'We can’t say. We have no recent copy of NSE’s watch lists for it, and we don’t read the filings of SME companies.' }
+      : ill ? { ...case_, tone: 'look' as const, short: 'NSE has it on its list for companies with an insolvency case', text: `NSE has it on its watch list for companies with an insolvency case, by its file of ${day(w.as_of)}. Companies that trade again after one are on it too. In insolvency, lenders are paid before shareholders, who often get little or nothing.` }
+      : { ...case_, tone: 'plain' as const, short: 'It isn’t on NSE’s list for companies with an insolvency case', text: `It isn’t on NSE’s watch list for companies with an insolvency case, by its file of ${day(w.as_of)}. That is all we can check, because we don’t read the filings of SME companies.` },
+    { id: 'unread', topic: 'filings', tone: 'unknown', title: 'What do its results, owners and filings say?', short: 'What its results, owners and filings say. We don’t have them for SME shares',
+      text: `We don’t have them for SME shares. On NSE’s own website, search for ${s.symbol} and read its last two results, who owns it and what it has announced.${news}` },
+  ].filter((f): f is Fact => f !== null);
+}
+
+/** BSE's own pages, each opened on `checked`. We hold no data from BSE. */
+export const BSE = { checked: '2026-12-26', list: 'https://www.bseindia.com/corporates/List_Scrips.html', filings: 'https://www.bseindia.com/corporates/ann.html' };
+/** What to look at on a company's page on BSE's site, by the names it uses there. */
+export const ON_BSE: { look: string; why: string }[] = [
+  { look: 'Is it there, and is it active?', why: 'BSE’s list of securities says Active, Suspended or Delisted. Compare the full name: a tip can use one that is close to a known company’s.' },
+  { look: 'Turnover and “2W Avg Qty”', why: 'How much is traded in a day, and on average over two weeks. If it is little beside what you would buy, selling can be hard.' },
+  { look: '52-week high and low, and the price band', why: 'See how far the price has come already, and how far it may move in a day. A narrow band can leave you waiting for a buyer.' },
+  { look: 'Announcements and financials', why: `${NEWS_RULE} See whether yours is there, and whether the company earns anything.` },
+];
 
 // ── the target price ────────────────────────────────────────────────────────
 
