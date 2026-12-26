@@ -249,7 +249,7 @@ Every page then says which day the prices are from, and practice orders fill at 
 It applies a lag of thirty days. **Whether that makes the site lawful is the lawyer's to say.**
 
 - [ ] College PC, `backend/.env`: `STOCKSENSE_DELAYED_PRICES=on`. The evening run then makes the delayed files and publishes those in place of the newer ones.
-- [ ] In `backend`: `python -m stocksense delayed-export` (about 20 minutes on a busy PC). It prints the day the prices are from.
+- [ ] In `backend`: `python -m stocksense delayed-export` (about 5 minutes on a busy PC). It prints the day the prices are from.
 - [ ] `python -m stocksense data-publish` lists the files. Every file with prices in it must be under `delayed/`. Then add `--apply`.
       The new zip replaces the old one on the release.
 - [ ] The API's host: the same `STOCKSENSE_DELAYED_PRICES=on`, then restart. Any other word than `off`, `0`, `no`, `false` or nothing counts as on.

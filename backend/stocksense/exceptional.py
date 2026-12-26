@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 from datetime import date
 
+import numpy as np
 import pandas as pd
 
 COLUMN = "exceptional_items"
@@ -81,9 +82,19 @@ def _power(corrections) -> int:
 
 def of(rows: pd.DataFrame) -> dict:
     """{"exceptional": item, "before_exceptional": profit before it and tax} over these quarters if it matters, else {}."""
-    if COLUMN not in rows or not len(rows):
+    return of_values(*values(rows)) if COLUMN in rows else {}
+
+
+def values(rows: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """(exceptional items, profit before tax), the two columns `of_values` works from."""
+    return tuple(pd.to_numeric(rows[c]).to_numpy(dtype=float) for c in (COLUMN, "profit_before_tax"))
+
+
+def of_values(items: np.ndarray, profits: np.ndarray) -> dict:
+    """`of`, from the two columns alone: the table is slow to cut into quarters, and there are 27,000 of them."""
+    if not len(items):
         return {}
-    item, after = rows[COLUMN].sum(min_count=len(rows)), rows["profit_before_tax"].sum(min_count=len(rows))
+    item, after = items.sum(), profits.sum()  # NaN if one is missing: half a year's items say nothing about the year
     if pd.isna(item) or pd.isna(after) or not material(item, after - item):
         return {}
     return {"exceptional": round(float(item), 2), "before_exceptional": round(float(after - item), 2)}

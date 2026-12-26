@@ -28,6 +28,7 @@ import json
 from datetime import date, timedelta
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from . import balance
@@ -54,9 +55,13 @@ COLUMNS = {"margin": "net_margin", "roe": "roe", "cagr": "revenue_cagr_3yr", "pr
 def growth(q: pd.DataFrame, acts: pd.DataFrame | None = None, excise_moved: bool = False) -> dict | None:
     """Yearly sales growth over the last three fiscal years, from one basis's quarters (`period_end`, `revenue`
     as filing_metrics._prepare gives them), and whether the filings show a fault in it."""
-    q = q.dropna(subset=["revenue"]).drop_duplicates("period_end")
-    ends = pd.to_datetime(q["period_end"])
-    by_year = {int(y): g for y, g in q["revenue"].groupby((ends.dt.year + (ends.dt.month > 3)).to_numpy())}
+    revenue, ends = q["revenue"].to_numpy(dtype=float), pd.DatetimeIndex(q["period_end"])
+    known = ~np.isnan(revenue)
+    revenue, ends = revenue[known], ends[known]
+    first_filed = ~ends.duplicated()
+    revenue, ends = revenue[first_filed], ends[first_filed]
+    years = (ends.year + (ends.month > 3)).to_numpy()
+    by_year = {int(y): revenue[years == y] for y in np.unique(years)}
     whole = [y for y, g in by_year.items() if len(g) == 4]
     if not whole or max(whole) - 3 not in whole:
         return None
@@ -64,7 +69,7 @@ def growth(q: pd.DataFrame, acts: pd.DataFrame | None = None, excise_moved: bool
     now, then = by_year[last].sum(), by_year[first].sum()
     if not (now > 0 and then > 0):
         return None
-    uneven = any(by_year[y].max() > UNEVEN * by_year[y].median() for y in (first, last))
+    uneven = any(by_year[y].max() > UNEVEN * np.median(by_year[y]) for y in (first, last))
     totals = [by_year[y].sum() for y in range(first, last + 1) if y in whole]
     left = any(b < a / UNEVEN for a, b in zip(totals, totals[1:]))
     if acts is not None and len(acts):
@@ -78,29 +83,32 @@ def _equity(q: pd.DataFrame, end: date) -> float | None:
     """Owners' equity, averaged with a year before, as filing_metrics works out ROE. 0 when it is used up."""
     if "equity" not in q:
         return None
-    s = q.dropna(subset=["equity"]).drop_duplicates("period_end").sort_values("period_end")
-    s = s[s["period_end"] <= end]
-    if not len(s) or (end - s["period_end"].iloc[-1]).days > filing_metrics.BALANCE_SHEET_LAG_DAYS:
+    sheets: dict[date, float] = {}
+    for day, equity in zip(q["period_end"].tolist(), q["equity"].tolist()):
+        if equity == equity and equity is not None:
+            sheets.setdefault(day, float(equity))
+    when = max(sheets, default=None)
+    if when is None or (end - when).days > filing_metrics.BALANCE_SHEET_LAG_DAYS:
         return None
-    when, now = s["period_end"].iloc[-1], float(s["equity"].iloc[-1])
+    now = sheets[when]
     if now <= 0:
         return 0.0
-    before = s[(s["period_end"] >= when - timedelta(days=380)) & (s["period_end"] <= when - timedelta(days=350))]
-    ago = float(before["equity"].iloc[-1]) if len(before) else 0.0
+    before = [day for day in sheets if when - timedelta(days=380) <= day <= when - timedelta(days=350)]
+    ago = sheets[max(before)] if before else 0.0
     return round((now + ago) / 2 if ago > 0 else now, 3)
 
 
-def entry(rows: pd.DataFrame, latest: dict, acts: pd.DataFrame | None = None, group_files: bool = False,
+def entry(q: pd.DataFrame, latest: dict, acts: pd.DataFrame | None = None, group_files: bool = False,
           excise_moved: bool = False) -> dict:
-    """What earnings.json carries for these figures, on the basis filing_metrics.latest chose."""
+    """What earnings.json carries for these figures. `q`: filing_metrics.own_quarters, on the basis filing_metrics.latest chose,
+    with `reported`, the revenue that growth is measured on (filing_metrics._prepare, net=False)."""
     basis, end = bool(latest["consolidated"]), latest["as_of"]
-    q = rows[(rows["consolidated"] == basis) & (rows["period_end"] <= end)].sort_values("period_end")
     out = {"revenue": round(float(q.drop_duplicates("period_end").tail(4)["net_revenue"].sum()), 3)}
     if (equity := _equity(q, end)) is not None:
         out["equity"] = equity
     if group_files and not basis:
         out["own"] = True  # the group reports too, but its four quarters can't be used
-    if (g := growth(filing_metrics._prepare(q, net=False), acts, excise_moved)) is not None:
+    if (g := growth(q[["period_end", "reported"]].rename(columns={"reported": "revenue"}), acts, excise_moved)) is not None:
         out["growth"] = g
     return out
 
