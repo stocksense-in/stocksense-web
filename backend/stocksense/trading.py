@@ -78,16 +78,18 @@ def all_breaks(close: pd.DataFrame, known: dict[str, list[pd.Timestamp]] | None)
 
 def split_at_breaks(close: pd.DataFrame, traded: pd.DataFrame, known: dict[str, list[pd.Timestamp]] | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """The same history with each share cut into separate columns at its breaks."""
-    cut, columns, values = all_breaks(close, known), {}, {}
+    cut, prices, sums = all_breaks(close, known), close.to_numpy(), traded.to_numpy()
+    names, parts = [], []
     for j, symbol in enumerate(close.columns):
         edges = [0, *np.flatnonzero(cut[:, j]), len(close)]
         for k, (a, b) in enumerate(zip(edges[:-1], edges[1:])):
-            keep = np.zeros(len(close), dtype=bool)
-            keep[a:b] = True
-            name = (symbol, k)
-            columns[name] = np.where(keep, close.iloc[:, j], np.nan)
-            values[name] = np.where(keep, traded.iloc[:, j], 0.0)
-    return pd.DataFrame(columns, index=close.index), pd.DataFrame(values, index=close.index)
+            names.append((symbol, k))
+            parts.append((j, a, b))
+    c, t = np.full((len(close), len(parts)), np.nan), np.zeros((len(close), len(parts)))
+    for n, (j, a, b) in enumerate(parts):
+        c[a:b, n], t[a:b, n] = prices[a:b, j], sums[a:b, j]
+    columns = pd.MultiIndex.from_tuples(names)
+    return pd.DataFrame(c, index=close.index, columns=columns), pd.DataFrame(t, index=close.index, columns=columns)
 
 
 def study(close: pd.DataFrame, traded: pd.DataFrame, since: date = STUDY_SINCE, known: dict[str, list[pd.Timestamp]] | None = None) -> dict:
@@ -141,8 +143,8 @@ def study(close: pd.DataFrame, traded: pd.DataFrame, since: date = STUDY_SINCE, 
 
 def _on(prices: pd.Series, day: pd.Timestamp) -> float | None:
     """The last price on or before `day`, unless it is too old to stand for it."""
-    past = prices[prices.index <= day]
-    return None if past.empty or (day - past.index[-1]).days > STALE_DAYS else float(past.iloc[-1])
+    at = prices.index.searchsorted(day, side="right") - 1
+    return None if at < 0 or (day - prices.index[at]).days > STALE_DAYS else float(prices.iat[at])
 
 
 def moves(prices: pd.Series, market: pd.Series) -> dict:
@@ -159,29 +161,30 @@ def moves(prices: pd.Series, market: pd.Series) -> dict:
 
 def worst_fall(prices: pd.Series) -> dict | None:
     """The deepest fall from a high to a later low, by closing prices, and when it was back at that high."""
-    high = prices.cummax()
-    depth = prices / high - 1
-    if prices.empty or depth.min() >= 0:
+    value, days = prices.to_numpy(dtype=float), prices.index
+    if not len(value):
         return None
-    low = depth.idxmin()
-    top = prices[:low].idxmax()
-    after = prices[low:]
-    back = after[after >= prices[top]]
-    return {"pct": round(float(depth[low]) * 100, 1), "high_date": top.date().isoformat(), "low_date": low.date().isoformat(),
-            "back_date": back.index[0].date().isoformat() if len(back) else None}
+    depth = value / np.maximum.accumulate(value) - 1
+    low = int(depth.argmin())
+    if depth[low] >= 0:
+        return None
+    top = int(value[:low + 1].argmax())
+    back = low + np.flatnonzero(value[low:] >= value[top])
+    return {"pct": round(float(depth[low]) * 100, 1), "high_date": days[top].date().isoformat(), "low_date": days[low].date().isoformat(),
+            "back_date": days[back[0]].date().isoformat() if len(back) else None}
 
 
 def company(rows: pd.DataFrame, sessions: pd.DatetimeIndex, market: pd.Series, first_day: pd.Timestamp) -> dict:
     """One share's figures. `rows` is its days (index), with close, high, low, traded and series, since its last break."""
-    window = sessions[sessions >= first_day][-TYPICAL_SESSIONS:]
-    recent = rows.reindex(window)
-    traded = recent["traded"].fillna(0)
-    here = recent[recent["traded"] > 0]
+    window = sessions[sessions.searchsorted(first_day):][-TYPICAL_SESSIONS:]
+    at = rows.index.get_indexer(window)
+    traded = np.nan_to_num(np.where(at >= 0, rows["traded"].to_numpy(dtype=float)[at], 0.0))
+    here = at[traded > 0]
     prices = rows["close"]
     return {
         "last_day": rows.index[-1].date().isoformat(), "series": rows["series"].iloc[-1],
-        "typical": round(float(traded.median())), "recent": round(float(traded.iloc[-RECENT_SESSIONS:].median())),
-        "sessions": len(window), "days_traded": len(here), "one_price_days": int((here["high"] <= here["low"]).sum()),
+        "typical": round(float(np.median(traded))), "recent": round(float(np.median(traded[-RECENT_SESSIONS:]))),
+        "sessions": len(window), "days_traded": len(here), "one_price_days": int((rows["high"].to_numpy()[here] <= rows["low"].to_numpy()[here]).sum()),
         "moves": moves(prices, market),
         "fall": worst_fall(prices[prices.index > prices.index[-1] - pd.DateOffset(years=FALL_YEARS)]),
     }
@@ -202,8 +205,11 @@ def _daily(lake: Lake) -> pd.DataFrame:
 def build(rows: pd.DataFrame, market: pd.Series, first_days: dict[str, pd.Timestamp], since: date = STUDY_SINCE,
           known: dict[str, list[pd.Timestamp]] | None = None) -> dict:
     """The document from daily rows, NIFTY 500 closes and the day each share first traded on any NSE board."""
-    close = rows.pivot(index="date", columns="symbol", values="close").sort_index()
-    traded = rows.pivot(index="date", columns="symbol", values="traded").reindex_like(close).fillna(0.0)
+    day, days = pd.factorize(rows["date"], sort=True)
+    share, symbols = pd.factorize(rows["symbol"], sort=True)
+    close, traded = np.full((len(days), len(symbols)), np.nan), np.zeros((len(days), len(symbols)))
+    close[day, share], traded[day, share] = rows["close"], rows["traded"].fillna(0.0)
+    close, traded = (pd.DataFrame(v, index=pd.DatetimeIndex(days), columns=symbols) for v in (close, traded))
     sessions, as_of = close.index, close.index[-1]
     cut = pd.DataFrame(all_breaks(close, known), index=sessions, columns=close.columns)
     companies = {}

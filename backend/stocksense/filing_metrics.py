@@ -64,22 +64,36 @@ def _prepare(df: pd.DataFrame, net: bool = True) -> pd.DataFrame:
     return df
 
 
+def by_company(df: pd.DataFrame) -> dict[tuple[str, bool], slice]:
+    """Where each company and basis stands in `df`, whose rows have to be sorted by the two."""
+    sizes = df.groupby(["symbol", "consolidated"], sort=False).size()
+    ends = sizes.to_numpy().cumsum()
+    return {key: slice(end - size, end) for key, size, end in zip(sizes.index, sizes.to_numpy(), ends)}
+
+
+def own_quarters(rows: pd.DataFrame, latest: dict) -> pd.DataFrame:
+    """One company's quarters in order, on the basis and up to the date `latest` (a row of the function of that name) chose."""
+    return rows[(rows["consolidated"] == bool(latest["consolidated"])) & (rows["period_end"] <= latest["as_of"])].sort_values("period_end")
+
+
 def trailing_twelve_months(df: pd.DataFrame, net: bool = True) -> pd.DataFrame:
-    """Rolling four-quarter revenue and profit per company and basis (standalone/consolidated);
+    """Rolling four-quarter revenue and profit per company and basis (standalone/consolidated), sorted by them and by date;
     NaN where the four quarters aren't consecutive."""
     df = _prepare(df, net).sort_values(["symbol", "consolidated", "period_end"])
-    out = []
-    for (symbol, consolidated), g in df.groupby(["symbol", "consolidated"], sort=False):
-        g = g.drop_duplicates("period_end").set_index("period_end")
-        span = g.index.to_series().diff(3).dt.days.values
-        ttm = g[["revenue", "net_profit"]].rolling(4, min_periods=4).sum()
-        ok = (span >= FOUR_QUARTERS_DAYS[0]) & (span <= FOUR_QUARTERS_DAYS[1])
-        ttm.loc[~ok] = float("nan")
-        ttm["symbol"], ttm["consolidated"] = symbol, consolidated
-        out.append(ttm.reset_index())
-    if not out:
+    df = df.drop_duplicates(["symbol", "consolidated", "period_end"])[["period_end", "revenue", "net_profit", "symbol", "consolidated"]]
+    if not len(df):
         return pd.DataFrame(columns=["symbol", "consolidated", "period_end", "revenue", "net_profit"])
-    return pd.concat(out, ignore_index=True)
+    df = df.reset_index(drop=True)
+    quarters = df.groupby(["symbol", "consolidated"], sort=False)
+    row, column = quarters.cumcount().to_numpy(), quarters.ngroup().to_numpy()
+    span = quarters["period_end"].diff(3).dt.days
+    consecutive = (span >= FOUR_QUARTERS_DAYS[0]) & (span <= FOUR_QUARTERS_DAYS[1])
+    for name in ("revenue", "net_profit"):
+        # A column for each company and basis, so that one call does them all and each is still summed on its own
+        table = np.full((row.max() + 1, column.max() + 1), np.nan)
+        table[row, column] = df[name].to_numpy(dtype=float)
+        df[name] = pd.Series(pd.DataFrame(table).rolling(4, min_periods=4).sum().to_numpy()[row, column]).where(consecutive)
+    return df
 
 
 def excise_shifts(df: pd.DataFrame) -> dict[tuple[str, bool], float]:
@@ -96,85 +110,101 @@ def excise_shifts(df: pd.DataFrame) -> dict[tuple[str, bool], float]:
     if "consolidated" not in d:
         d = d.assign(consolidated=True)
     d = d.sort_values("period_end").drop_duplicates(["symbol", "consolidated", "period_end"], keep="last")
-    out = {}
-    for key, g in d.groupby(["symbol", "consolidated"]):
-        if len(g) >= 5:
-            share = 1 - g["net_revenue"] / g["revenue"]
-            out[key] = float(share.iloc[-4:].mean() - share.iloc[:4].mean())
-    return out
+    d = d.sort_values(["symbol", "consolidated"], kind="stable")  # still by date within each
+    share = 1 - d["net_revenue"].to_numpy(dtype=float) / d["revenue"].to_numpy(dtype=float)
+    return {key: float(share[s.stop - 4:s.stop].mean() - share[s.start:s.start + 4].mean())
+            for key, s in by_company(d).items() if s.stop - s.start >= 5}
 
 
-def _cagr(g: pd.DataFrame, end: pd.Timestamp) -> float | None:
-    """3-year growth of trailing revenue to `end`, within one basis."""
-    if end not in g.index:
+def _last_between(ends: np.ndarray, first: pd.Timestamp, last: pd.Timestamp) -> int | None:
+    """Where the latest date from `first` to `last` stands in `ends` (sorted), None without one."""
+    at = int(ends.searchsorted(last.to_datetime64(), side="right")) - 1
+    return at if at >= 0 and ends[at] >= first.to_datetime64() else None
+
+
+def _cagr(ends: np.ndarray, revenue: np.ndarray, end: pd.Timestamp) -> float | None:
+    """3-year growth of trailing revenue to `end`, within one basis (`ends` sorted)."""
+    at = _last_between(ends, end, end)
+    if at is None:
         return None
     then = end - pd.DateOffset(years=CAGR_YEARS)
-    earlier = g[(g.index >= then - pd.Timedelta(days=10)) & (g.index <= then + pd.Timedelta(days=10))]
-    now, past = g.at[end, "revenue"], (earlier.iloc[-1]["revenue"] if len(earlier) else None)
-    if past is None or not past > 0 or not now > 0:
+    earlier = _last_between(ends, then - pd.Timedelta(days=10), then + pd.Timedelta(days=10))
+    if earlier is None:
+        return None
+    now, past = revenue[at], revenue[earlier]
+    if not past > 0 or not now > 0:
         return None
     return 100 * ((now / past) ** (1 / CAGR_YEARS) - 1)
 
 
-def _balance_sheet(sheets: pd.DataFrame, end: pd.Timestamp, ttm_profit: float, bank: bool) -> dict:
-    """ROE and D/E from one company-basis's balance sheets, as of P&L date `end`."""
+def _balance_sheet(sheets: tuple | None, end: pd.Timestamp, ttm_profit: float, bank: bool) -> dict:
+    """ROE and D/E from one company-basis's balance sheets (their dates in order, equity, borrowings), as of P&L date `end`."""
     out = {"roe": None, "debt_equity": None}
-    if sheets is None or not len(sheets):
+    if sheets is None:
         return out
-    usable = sheets[(sheets.index <= end) & (sheets.index >= end - pd.Timedelta(days=BALANCE_SHEET_LAG_DAYS))]
-    if not len(usable):
+    ends, equity, borrowings = sheets
+    at = _last_between(ends, end - pd.Timedelta(days=BALANCE_SHEET_LAG_DAYS), end)
+    if at is None:
         return out
-    when, now = usable.index[-1], usable.iloc[-1]
-    if not now["equity"] > 0:
+    when, now = pd.Timestamp(ends[at]), equity[at]
+    if not now > 0:
         return out
-    year_ago = sheets[(sheets.index >= when - pd.Timedelta(days=380)) & (sheets.index <= when - pd.Timedelta(days=350))]
-    average = (now["equity"] + year_ago.iloc[-1]["equity"]) / 2 if len(year_ago) and year_ago.iloc[-1]["equity"] > 0         else now["equity"]
+    ago = _last_between(ends, when - pd.Timedelta(days=380), when - pd.Timedelta(days=350))
+    average = (now + equity[ago]) / 2 if ago is not None and equity[ago] > 0 else now
     if pd.notna(ttm_profit):
         out["roe"] = round(100 * ttm_profit / average, 2)
-    if not bank and pd.notna(now.get("borrowings")):
-        out["debt_equity"] = round(now["borrowings"] / now["equity"], 3)
+    if not bank and borrowings is not None and pd.notna(borrowings[at]):
+        out["debt_equity"] = round(borrowings[at] / now, 3)
     return out
 
 
-def latest(df: pd.DataFrame) -> pd.DataFrame:
+def latest(df: pd.DataFrame, reported: pd.DataFrame | None = None) -> pd.DataFrame:
     """Per company, as of its latest complete four quarters: net_margin and revenue_cagr_3yr (percent).
 
     Consolidated figures where the four quarters all have them, else standalone — never a mix.
-    Growth comes from the same basis, falling back to the other basis at the same date."""
+    Growth comes from the same basis, falling back to the other basis at the same date.
+    `reported`: trailing_twelve_months(df, net=False), from a caller that needs it too."""
     ttm = trailing_twelve_months(df).dropna(subset=["revenue"])
-    reported = trailing_twelve_months(df, net=False).dropna(subset=["revenue"])
-    reported = {key: g.set_index("period_end").sort_index() for key, g in reported.groupby(["symbol", "consolidated"])}
+    reported = (trailing_twelve_months(df, net=False) if reported is None else reported).dropna(subset=["revenue"])
     prepared = _prepare(df)
     sheets = {}
     if "equity" in prepared:
-        bs = prepared.dropna(subset=["equity"])
-        for key, g in bs.groupby(["symbol", "consolidated"]):
-            sheets[key] = g.drop_duplicates("period_end", keep="last").set_index("period_end").sort_index()
+        # Not in the order of the dates' own sort but in the file's, so that of two sheets for a day the later stands
+        bs = prepared.dropna(subset=["equity"]).drop_duplicates(["symbol", "consolidated", "period_end"], keep="last")
+        bs = bs.sort_values(["symbol", "consolidated", "period_end"])
+        ends, equity = bs["period_end"].to_numpy(), bs["equity"].to_numpy(dtype=float)
+        borrowings = bs["borrowings"].to_numpy(dtype=float) if "borrowings" in bs else None
+        sheets = {key: (ends[s], equity[s], borrowings[s] if borrowings is not None else None) for key, s in by_company(bs).items()}
     banks = set(prepared.loc[prepared["bank"].fillna(False).astype(bool), "symbol"]) if "bank" in prepared else set()
     shifts = excise_shifts(df)
+    ends, revenue, profit = ttm["period_end"].to_numpy(), ttm["revenue"].to_numpy(dtype=float), ttm["net_profit"].to_numpy(dtype=float)
+    long_ends, long_revenue = reported["period_end"].to_numpy(), reported["revenue"].to_numpy(dtype=float)
+    long = by_company(reported)
+    companies: dict[str, dict[bool, slice]] = {}
+    for (symbol, consolidated), rows_of in by_company(ttm).items():
+        companies.setdefault(symbol, {})[bool(consolidated)] = rows_of
 
-    def growth(symbol: str, basis: bool, g: pd.DataFrame, end: pd.Timestamp) -> float | None:
+    def growth(symbol: str, basis: bool, own: slice, end: pd.Timestamp) -> float | None:
         if abs(shifts.get((symbol, basis), 0.0)) > EXCISE_SHIFT:
             return None
-        return _cagr(reported.get((symbol, basis), g), end)
+        s = long.get((symbol, basis))
+        return _cagr(ends[own], revenue[own], end) if s is None else _cagr(long_ends[s], long_revenue[s], end)
 
     rows = []
-    for symbol, s in ttm.groupby("symbol"):
-        bases = {c: g.set_index("period_end").sort_index() for c, g in s.groupby("consolidated")}
-        end = max(g.index[-1] for g in bases.values())
-        basis = True if True in bases and end in bases[True].index else False
-        now = bases[basis].loc[end]
-        margin = (100 * now["net_profit"] / now["revenue"]
-                  if now["revenue"] > 0 and pd.notna(now["net_profit"]) else None)
+    for symbol, bases in companies.items():
+        end = max(ends[s.stop - 1] for s in bases.values())
+        basis = True in bases and ends[bases[True].stop - 1] == end
+        at, end = bases[basis].stop - 1, pd.Timestamp(end)
+        margin = 100 * profit[at] / revenue[at] if revenue[at] > 0 and pd.notna(profit[at]) else None
         cagr = growth(symbol, basis, bases[basis], end)
         if cagr is None and (not basis) in bases:
             cagr = growth(symbol, not basis, bases[not basis], end)
         rows.append({"symbol": symbol, "as_of": end.date(), "consolidated": bool(basis),
-                     "ttm_revenue": round(float(now["revenue"]), 1),
-                     "ttm_net_profit": round(float(now["net_profit"]), 1) if pd.notna(now["net_profit"]) else None,
+                     "ttm_revenue": round(float(revenue[at]), 1),
+                     "ttm_net_profit": round(float(profit[at]), 1) if pd.notna(profit[at]) else None,
                      "net_margin": round(margin, 2) if margin is not None else None,
                      "revenue_cagr_3yr": round(cagr, 2) if cagr is not None else None,
-                     **_balance_sheet(sheets.get((symbol, basis)), end, now["net_profit"], symbol in banks)})
+                     **_balance_sheet(sheets.get((symbol, basis)), end, profit[at], symbol in banks)})
     return pd.DataFrame(rows, columns=["symbol", "as_of", "consolidated", "ttm_revenue", "ttm_net_profit",
                                        "net_margin", "revenue_cagr_3yr", "roe", "debt_equity"])
 

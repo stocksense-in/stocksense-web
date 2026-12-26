@@ -150,15 +150,18 @@ def load_inputs(lake: Lake) -> dict[str, pd.Series]:
     return inputs
 
 
-def evidence(lake: Lake, kind: str, day: str, limit: int = 3) -> list[dict]:
-    """The most widely covered matching GDELT events in the 4 days from `day`."""
+def evidence(lake: Lake, kind: str, days: list[str], limit: int = 3) -> list[list[dict]]:
+    """For each of `days`, the most widely covered matching GDELT events in the 4 days from it."""
     if "gdelt_events" not in lake.datasets():
-        return []
-    df = lake.query(f"""
+        return [[] for _ in days]
+    return [_most_covered(found, limit) for found in lake.query_each(f"""
         select actor1, actor2, place, articles, url from gdelt_events
         where date between cast(? as date) and cast(? as date) + interval 3 day and {EVIDENCE_FILTERS[kind]}
         order by articles desc limit 50
-    """, [day, day])
+    """, [[day, day] for day in days])]
+
+
+def _most_covered(df: pd.DataFrame, limit: int) -> list[dict]:
     out, seen = [], set()
     for r in df.itertuples(index=False):
         if r.url in seen or not str(r.url).startswith("http"):
@@ -194,10 +197,9 @@ def build(lake: Lake, recent: int = 5) -> tuple[dict, list[dict], list[dict]]:
         for s in r["sectors"]:
             rows.append({"event": r["code"], **s, "computed_at": now})
         dates += [{"event": r["code"], "base_date": d} for d in r["dates"]]
-        r["recent"] = [
-            {"date": d, "evidence": evidence(lake, kinds[r["code"]], d) if kinds[r["code"]] else []}
-            for d in r["dates"][-recent:][::-1]
-        ]
+        newest = r["dates"][-recent:][::-1]
+        covered = evidence(lake, kinds[r["code"]], newest) if kinds[r["code"]] else [[] for _ in newest]
+        r["recent"] = [{"date": d, "evidence": e} for d, e in zip(newest, covered)]
         del r["dates"]
 
     doc = {

@@ -19,6 +19,7 @@ import json
 from datetime import date
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from . import balance
@@ -39,6 +40,10 @@ QUARTERS = 12
 YEARS = 6
 HISTORY_YEARS = 5   # the company's own range: trailing margins over the last five years
 MIN_HISTORY = 8     # trailing-margin points needed before a range means anything
+COMPANY_COLUMNS = ("symbol", "consolidated", "period_end", "kind", "net_revenue", "net_profit", "eps", "excise_duty", "profit_before_tax",
+                   exceptional.COLUMN)  # what `company` reads
+ENTRY_COLUMNS = ("symbol", "consolidated", "period_end", "net_revenue", "reported", "net_profit", "eps", "face_value", "paid_up_capital",
+                 "profit_before_tax", "tax", "equity", exceptional.COLUMN)  # what earnings.entry and filed.entry read
 
 
 def _num(value, digits: int = 1):
@@ -50,23 +55,24 @@ def _fiscal_year(d: date) -> int:
     return d.year + 1 if d.month > 3 else d.year
 
 
-def margin_history(rows: pd.DataFrame, basis: bool) -> dict | None:
-    """Trailing-twelve-month margin now vs its own range over the last five years."""
-    # Reported revenue throughout, so years before excise could be separated compare like with like.
-    ttm = filing_metrics.trailing_twelve_months(rows[rows["consolidated"] == basis], net=False)
-    ttm = ttm.dropna(subset=["revenue", "net_profit"])
-    ttm = ttm[ttm["revenue"] > 0]
-    if not len(ttm):
+def margin_history(rows: pd.DataFrame, ttm: pd.DataFrame | None) -> dict | None:
+    """Trailing-twelve-month margin now vs its own range over the last five years. `ttm`: the company's own rows, in order, of
+    filing_metrics.trailing_twelve_months. Reported revenue throughout, so years before excise could be separated compare like with like."""
+    if ttm is None:
         return None
-    end = ttm["period_end"].max()
-    window = ttm[ttm["period_end"] > end - pd.DateOffset(years=HISTORY_YEARS)]
-    if len(window) < MIN_HISTORY:
+    ends, revenue, profit = (ttm[c].to_numpy() for c in ("period_end", "revenue", "net_profit"))
+    known = (revenue > 0) & ~np.isnan(profit)
+    if not known.any():
         return None
-    margins = 100 * window["net_profit"] / window["revenue"]
-    now = margins.iloc[-1]
+    ends, revenue, profit = ends[known], revenue[known], profit[known]
+    window = ends > (pd.Timestamp(ends[-1]) - pd.DateOffset(years=HISTORY_YEARS)).to_datetime64()
+    if window.sum() < MIN_HISTORY:
+        return None
+    margins = 100 * profit[window] / revenue[window]
+    now = margins[-1]
     excise = "excise_duty" in rows and (pd.to_numeric(rows["excise_duty"], errors="coerce") > 0).any()
-    return {"now": _num(now), "low": _num(margins.min()), "median": _num(margins.median()), "high": _num(margins.max()),
-            "since": window["period_end"].min().date().isoformat(),
+    return {"now": _num(now), "low": _num(margins.min()), "median": _num(np.median(margins)), "high": _num(margins.max()),
+            "since": pd.Timestamp(ends[window][0]).date().isoformat(),
             "percentile": int(round(100 * (margins < now).mean())),
             "includes_excise": bool(excise)}
 
@@ -95,7 +101,7 @@ WHY = {
 
 def left_out(left: pd.DataFrame, first: date, last: date) -> dict[date, str]:
     """Quarter end → why its filing isn't used, for one company and basis between two dates."""
-    return {r.period_end: WHY[r.why].format(f"{r.period_end:%B %Y}") for r in left.itertuples() if first <= r.period_end <= last}
+    return {end: WHY[why].format(f"{end:%B %Y}") for end, why in zip(left["period_end"].tolist(), left["why"].tolist()) if first <= end <= last}
 
 
 def gap_notes(quarters: list[dict], years: list[dict], left: pd.DataFrame, as_of: date) -> dict[str, list[str]]:
@@ -114,25 +120,40 @@ def gap_notes(quarters: list[dict], years: list[dict], left: pd.DataFrame, as_of
     return out
 
 
-def company(rows: pd.DataFrame, latest: dict, left: pd.DataFrame | None = None) -> dict:
-    """One company's published financials, on the basis its latest metrics use. `left`: its filings that can't be used."""
+def _years(q: pd.DataFrame, one_offs: tuple | None) -> list[dict]:
+    """Each fiscal year with all four quarters, from one basis's quarters in order."""
+    fy = np.array([_fiscal_year(d) for d in q["period_end"]])
+    revenue, profit, ends = q["net_revenue"].to_numpy(dtype=float), q["net_profit"].to_numpy(dtype=float), q["period_end"].to_numpy()
+    out = []
+    for year in np.unique(fy):
+        its = fy == year
+        if len(set(ends[its])) != 4:  # an incomplete year would understate the totals
+            continue
+        sales, made = _whole_sum(revenue[its]), _whole_sum(profit[its])
+        out.append({"fiscal_year": int(year), "revenue": _num(sales), "net_profit": _num(made),
+                    "margin_pct": _num(100 * made / sales) if sales and sales > 0 and pd.notna(made) else None,
+                    **(exceptional.of_values(*(v[its] for v in one_offs)) if one_offs else {})})
+    return out
+
+
+def _whole_sum(values: np.ndarray) -> float:
+    """The sum of the known ones if there are four, a year's worth."""
+    known = values[~np.isnan(values)]
+    return known.sum() if len(known) >= 4 else np.nan
+
+
+def company(rows: pd.DataFrame, latest: dict, left: pd.DataFrame | None = None, ttm: pd.DataFrame | None = None) -> dict:
+    """One company's published financials, on the basis its latest metrics use. `left`: its filings that can't be used.
+    `ttm`: its trailing years on that basis, for margin_history."""
     basis = bool(latest["consolidated"])
     q = rows[rows["consolidated"] == basis].sort_values("period_end")
     shown = q.tail(QUARTERS)
-    quarters = [{"period_end": r.period_end.isoformat(), "revenue": _num(r.net_revenue),
-                 "net_profit": _num(r.net_profit), "eps": _num(r.eps, 2),
-                 "margin_pct": _num(100 * r.net_profit / r.net_revenue) if r.net_revenue and r.net_revenue > 0
-                 and pd.notna(r.net_profit) else None, **exceptional.of(shown.iloc[i:i + 1])}
-                for i, r in enumerate(shown.itertuples())]
-    q = q.assign(fy=q["period_end"].map(_fiscal_year))
-    years = []
-    for fy, g in q.groupby("fy"):
-        if g["period_end"].nunique() != 4:  # an incomplete year would understate the totals
-            continue
-        revenue, profit = g["net_revenue"].sum(min_count=4), g["net_profit"].sum(min_count=4)
-        years.append({"fiscal_year": int(fy), "revenue": _num(revenue), "net_profit": _num(profit),
-                      "margin_pct": _num(100 * profit / revenue) if revenue and revenue > 0 and pd.notna(profit) else None,
-                      **exceptional.of(g)})
+    one_offs = exceptional.values(q) if exceptional.COLUMN in q else None
+    first = len(q) - len(shown)
+    quarters = [{"period_end": end.isoformat(), "revenue": _num(revenue), "net_profit": _num(profit), "eps": _num(eps, 2),
+                 "margin_pct": _num(100 * profit / revenue) if revenue and revenue > 0 and pd.notna(profit) else None, **(exceptional.of_values(*(v[first + i:first + i + 1] for v in one_offs)) if one_offs else {})}
+                for i, (end, revenue, profit, eps) in enumerate(zip(*(shown[c].tolist() for c in ("period_end", "net_revenue", "net_profit", "eps"))))]
+    years = _years(q, one_offs)
     notes = {"quarters": exceptional.notes(quarters, exceptional.quarter_name), "years": exceptional.notes(years[-YEARS:], exceptional.year_name)}
     kind = rows["kind"].iloc[-1] if "kind" in rows else "company"
     years = years[-YEARS:]
@@ -145,20 +166,24 @@ def company(rows: pd.DataFrame, latest: dict, left: pd.DataFrame | None = None) 
         "quarters": quarters,
         "years": years,
         "notes": {view: gaps + notes[view] for view, gaps in gap_notes(quarters, years, unused, latest["as_of"]).items()},
-        "margin_history": margin_history(rows, basis),
+        "margin_history": margin_history(rows, ttm),
         "metrics": {"as_of": latest["as_of"].isoformat(), "net_margin": _num(latest["net_margin"], 2),
                     "revenue_cagr_3yr": _num(latest["revenue_cagr_3yr"], 2), "roe": _num(latest["roe"], 2),
                     "debt_equity": _num(latest["debt_equity"], 3)},
     }
 
 
-def _reaction_rows(reactions: pd.DataFrame | None, symbol: str) -> list[dict]:
+def _reaction_rows(reactions: pd.DataFrame | None) -> dict[str, list[dict]]:
+    """Each company's newest rows of results_reaction.reactions, oldest first, for the file."""
+    out: dict[str, list[dict]] = {}
     if reactions is None or not len(reactions):
-        return []
-    r = reactions[reactions["symbol"] == symbol].sort_values("period_end").tail(results_reaction.SHOWN)
-    return [{k: (v.isoformat() if isinstance(v, date) else None if v is None or (isinstance(v, float) and pd.isna(v))
-                 else round(v, 2) if isinstance(v, float) else v)
-             for k, v in row.items() if k != "symbol"} for row in r.to_dict("records")]
+        return out
+    newest = reactions.sort_values(["symbol", "period_end"]).groupby("symbol").tail(results_reaction.SHOWN)
+    for row in newest.to_dict("records"):
+        out.setdefault(row.pop("symbol"), []).append(
+            {k: (v.isoformat() if isinstance(v, date) else None if v is None or (isinstance(v, float) and pd.isna(v))
+                 else round(v, 2) if isinstance(v, float) else v) for k, v in row.items()})
+    return out
 
 
 def _sound_rows(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -175,26 +200,34 @@ def build_earnings(df: pd.DataFrame, actions: pd.DataFrame | None = None, patter
     group, moved = filed.group_filers(df), filing_metrics.excise_shifts(df)
     df, _ = _sound_rows(df)
     latest = filing_metrics.latest(df).set_index("symbol").to_dict("index")
-    by_symbol = dict(list(actions.groupby("symbol"))) if actions is not None and len(actions) else {}
-    entries = {s: earnings.entry(rows, latest[s], by_symbol.get(s), (patterns or {}).get(s)) for s, rows in df.groupby("symbol") if s in latest}
-    for symbol, rows in df.groupby("symbol"):
-        if entries.get(symbol):
-            basis = bool(latest[symbol]["consolidated"])
-            entries[symbol].update(filed.entry(rows, latest[symbol], by_symbol.get(symbol), symbol in group,
-                                               abs(moved.get((symbol, basis), 0.0)) > filing_metrics.EXCISE_SHIFT))
-    return {s: e for s, e in entries.items() if e}
+    by_symbol = dict(list(earnings.dated(actions).groupby("symbol"))) if actions is not None and len(actions) else {}
+    df = df.assign(reported=filing_metrics._prepare(df, net=False)["revenue"])
+    entries = {}
+    for symbol, rows in df[[c for c in ENTRY_COLUMNS if c in df]].groupby("symbol"):
+        if symbol not in latest:
+            continue
+        chosen = latest[symbol]
+        quarters, acts = filing_metrics.own_quarters(rows, chosen), by_symbol.get(symbol)
+        if entry := earnings.entry(quarters, chosen, acts, (patterns or {}).get(symbol)):
+            excise_moved = abs(moved.get((symbol, bool(chosen["consolidated"])), 0.0)) > filing_metrics.EXCISE_SHIFT
+            entries[symbol] = {**entry, **filed.entry(quarters, chosen, acts, symbol in group, excise_moved)}
+    return entries
 
 
 def build(df: pd.DataFrame, today: date | None = None, reactions: pd.DataFrame | None = None) -> dict:
     df, left = _sound_rows(df)
-    left = dict(list(left.groupby("symbol")))
-    latest = filing_metrics.latest(df).set_index("symbol").to_dict("index")
+    left = dict(list(left[["symbol", "consolidated", "period_end", "why"]].groupby("symbol")))
+    reacted = _reaction_rows(reactions)
+    ttm = filing_metrics.trailing_twelve_months(df, net=False)
+    of_company = filing_metrics.by_company(ttm)
+    latest = filing_metrics.latest(df, ttm).set_index("symbol").to_dict("index")
     companies = {}
-    for symbol, rows in df.groupby("symbol"):
+    for symbol, rows in df[[c for c in COMPANY_COLUMNS if c in df]].groupby("symbol"):  # the fewer columns, the quicker each cut
         if symbol not in latest:
             continue
-        entry = company(rows, latest[symbol], left.get(symbol))
-        entry["reactions"] = _reaction_rows(reactions, symbol)
+        years = of_company.get((symbol, bool(latest[symbol]["consolidated"])))
+        entry = company(rows, latest[symbol], left.get(symbol), ttm.iloc[years] if years else None)
+        entry["reactions"] = reacted.get(symbol, [])
         entry["reaction_note"] = results_reaction.note(entry["reactions"])
         companies[symbol] = entry
     return {"generated": (today or date.today()).isoformat(),
