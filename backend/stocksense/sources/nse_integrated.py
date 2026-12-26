@@ -28,6 +28,7 @@ from .nse_results import BASE, HEADERS, net_revenue
 RUPEES_PER_CRORE = 1e7
 FILING_TYPE = "Integrated Filing- Financials"
 _HAS_ITEM = re.compile(r":ExceptionalItemsBeforeTax\s[^>]*>\s*-?0*\.?0*[1-9]")
+SPANS = {3: (80, 100), 6: (170, 190), 9: (260, 285), 12: (350, 375)}  # months → days
 _NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
 
 
@@ -77,8 +78,15 @@ def kind(filing: dict) -> str:
 
 def facts(xml: str, quarter_end: date) -> tuple[dict, dict]:
     """(quarter figures, balance-sheet figures at quarter end) — plain contexts only, no dimensions."""
+    flows, stock = periods(xml, quarter_end)
+    return flows.get(3, {}), stock
+
+
+def periods(xml: str, quarter_end: date) -> tuple[dict[int, dict], dict]:
+    """The same for every length a filing gives: ({months: figures}, balance sheet). Most give the year so far beside the quarter,
+    and companies that report by the half-year give six months and twelve."""
     root = ET.fromstring(xml)
-    quarter, instant = set(), set()
+    months, instant = {}, set()
     for ctx in root.iter():
         if not ctx.tag.endswith("}context") or any(m.tag.endswith("explicitMember") for m in ctx.iter()):
             continue
@@ -88,31 +96,33 @@ def facts(xml: str, quarter_end: date) -> tuple[dict, dict]:
                 instant.add(ctx.get("id"))
             elif "endDate" in period and date.fromisoformat(period["endDate"]) == quarter_end:
                 days = (quarter_end - date.fromisoformat(period["startDate"])).days
-                if 80 <= days <= 100:
-                    quarter.add(ctx.get("id"))
+                if span := next((m for m, (low, high) in SPANS.items() if low <= days <= high), None):
+                    months[ctx.get("id")] = span
         except (KeyError, TypeError, ValueError):
             continue
-    flow, stock = {}, {}
+    flows, stock = {}, {}
     for el in root:
         ref, text = el.get("contextRef"), (el.text or "").strip()
         if ref is None or not _NUMBER.match(text):
             continue
         name = el.tag.split("}")[-1]
-        if ref in quarter:
-            flow.setdefault(name, float(text))
+        if ref in months:
+            flows.setdefault(months[ref], {}).setdefault(name, float(text))
         elif ref in instant:
             stock.setdefault(name, float(text))
-    return flow, stock
+    return flows, stock
 
 
-def excise_duty(xml: str, quarter_end: date) -> float | None:
+def excise_duty(xml: str, quarter_end: date, months: int = 3) -> float | None:
     """Excise duty in the quarter, ₹ crore. Companies list it among "other expenses" with a
     description (IOC: OtherExpenses1Member = "Excise duty"); revenue from operations
     includes it, and published net revenue figures take it out. Only excise: it is a tax
     passed through in the price. ONGC's "statutory levies" (royalty, cess) are costs of
     producing oil; netting them overshot published revenue (-4%) and would inflate margins."""
+    if "excise" not in xml.lower():  # most filings: no need to read the statement again
+        return None
     root = ET.fromstring(xml)
-    quarter_members = {}
+    quarter_members, (low, high) = {}, SPANS[months]
     for ctx in root.iter():
         if not ctx.tag.endswith("}context"):
             continue
@@ -122,7 +132,7 @@ def excise_duty(xml: str, quarter_end: date) -> float | None:
             end, start = date.fromisoformat(period["endDate"]), date.fromisoformat(period["startDate"])
         except (KeyError, TypeError, ValueError):
             continue
-        if len(members) == 1 and end == quarter_end and 80 <= (end - start).days <= 100:
+        if len(members) == 1 and end == quarter_end and low <= (end - start).days <= high:
             quarter_members[ctx.get("id")] = members[0]
     excise_members, amounts = set(), {}
     for el in root:
@@ -168,12 +178,17 @@ def _first(fields: dict, *names: str) -> float | None:
 
 def normalise(filing: dict, xml: str) -> dict:
     """One integrated filing → the same row shape as nse_results.normalise (₹ crore)."""
-    end = _d(filing.get("qe_Date"))
+    end, k = _d(filing.get("qe_Date")), kind(filing)
     f, b = facts(xml, end) if end else ({}, {})
-    k = kind(filing)
+    return row(filing, f, b, excise_duty(xml, end) if end and k == "company" else None)
+
+
+def row(filing: dict, f: dict, b: dict, excise: float | None = None) -> dict:
+    """The row for one period's figures `f` and the balance sheet `b`."""
+    end, k = _d(filing.get("qe_Date")), kind(filing)
     if k == "insurance":  # no "revenue from operations": premiums + investment income = total income
         f = {**f, "RevenueFromOperations": f["Income"]} if "Income" in f and "RevenueFromOperations" not in f else f
-    row = {
+    out = {
         "symbol": (filing.get("symbol") or "").upper(),
         "period_from": None,
         "period_end": end,
@@ -207,11 +222,11 @@ def normalise(filing: dict, xml: str) -> dict:
                        ((b.get("BorrowingsNoncurrent") or 0) + (b.get("BorrowingsCurrent") or 0)) / RUPEES_PER_CRORE),
         "total_assets": _cr(b, "Assets"),
     }
-    row["net_profit"] = _owners_profit(f, row["net_profit"])
-    row["exceptional_items"] = _exceptional(f)
-    row["excise_duty"] = excise_duty(xml, end) if end and k == "company" else None
-    row["net_revenue"] = net_revenue(row)
-    return row
+    out["net_profit"] = _owners_profit(f, out["net_profit"])
+    out["exceptional_items"] = _exceptional(f)
+    out["excise_duty"] = excise
+    out["net_revenue"] = net_revenue(out)
+    return out
 
 
 def _owners_profit(f: dict, owners: float | None) -> float | None:
