@@ -402,7 +402,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   in lots, how far the price has moved, its worst fall, and NSE's watch lists. No score, no judging word, no page of its own.
 - **On both boards is a question.** "Buy ARIHANT" could be Arihant Foundations or Arihant Academy, so the page asks. It doesn't ask when the word is the whole name or symbol of one of the 300 largest companies and only the beginning of the small one's.
   Tried with all 588 SME and 2,670 main-board companies: every SME share is found by its name and by its symbol (26 of those as a question), and 8 messages about main-board companies now ask first. None of the 167 sample messages reads differently.
-- **The lot is NSE's own,** from a column of its daily price file we had never read. Working it out from the traded amounts gave the same figure for most shares, but a guess isn't needed.
+- **The lot is NSE's own,** from a column of its daily price file we had never read. On 24 December every SME share's traded amount was a whole number of these lots.
 - **Insolvency is only a mark on NSE's list** (3 SME shares). The announcements we collect are the main board's, so an SME company's own filings aren't in the lake, and the page says that it can't check more. The same goes for results and owners.
 - **BSE only:** we have no data and say so. The page lists what to look at on BSE's own site, by the names used there, and shows a BSE number back without guessing the company.
 - **SEBI decided on 22 December 2026** that single shares will trade and that market makers won't be required, from days it still has to name. The page says both. When the circulars come, change `SME_WORDS` in `lib/tipCheck.ts` and the lot question.
