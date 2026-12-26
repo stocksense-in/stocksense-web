@@ -58,7 +58,7 @@ UNDATED = "undated"  # why a P/E is missing: only Yahoo has one, and it doesn't 
 
 # Published files with something in them that comes from share or index prices. With the switch on, neither the API nor
 # the published bundle uses them; the engine writes a twin of each (but the snapshot, whose prices are dropped as it is read).
-TWINS = ("charts.json", "trading.json", "alerts.json", "events.json", "financials.json", "dividends.json", "valuation_context.json",
+TWINS = ("charts.json", "trading.json", "sme.json", "alerts.json", "events.json", "financials.json", "dividends.json", "valuation_context.json",
          "sip_history.json", "crash_replay.json", "geo_analogues.json", "rhp_evidence.json", "ipo_pipeline.json", "ipo_record.json")
 PRICED = (*TWINS, "snapshot.json")
 # The rest, each with the reason it needs no delay. A new data file has to go in one of the two (tests/test_delayed_api.py).
@@ -209,7 +209,7 @@ def without_new_prices(name: str, doc: dict | None, day: date) -> dict | None:
 
 def write(lake, folder: Path = OUTPUT, live: Path = DATA_DIR, now: datetime | None = None) -> dict:
     """Every price-derived file as it stood on the cut-off day. None is replaced until all have been worked out."""
-    from . import charts, crash_replay, dividends, events, financials, ipo_record, sip_history, trading, valuation
+    from . import charts, crash_replay, dividends, events, financials, ipo_record, sip_history, sme, trading, valuation
     from .jobs import event_study
 
     limit = last_day(now)
@@ -221,6 +221,7 @@ def write(lake, folder: Path = OUTPUT, live: Path = DATA_DIR, now: datetime | No
     builders = {
         "charts.json": lambda out: charts.write(old, out, today=day),
         "trading.json": lambda out: trading.write(old, out),
+        "sme.json": lambda out: sme.write(old, out),  # NSE's lists and the lots in it aren't prices, and stay the newest
         "events.json": lambda out: events.write(old, out, today=today),
         "financials.json": lambda out: financials.write(old, out, with_earnings=False),  # _profits has what had been filed by then
         "dividends.json": lambda out: dividends.write(old, out),  # every dividend, but its share of the price only up to that day

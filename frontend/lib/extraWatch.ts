@@ -78,6 +78,7 @@ const RULES: Record<ListId, { name: string; why: string; stages: Record<number, 
 
 const BE = 'NSE has it in series BE, its group for delivery only. The file doesn’t say why: some shares are moved there after big price moves, and some new listings start there.';
 const BZ = 'NSE has it in series BZ, its Z category, for companies that haven’t met some listing rules, such as sending in a report on time.';
+const ST = 'NSE has it in its trade-for-trade group for SME shares, where every trade is settled by itself.';
 
 /** The words for one share, or null when it is on nothing, or we don't know. */
 export function watchWords(w: Watch | null | undefined): WatchWords | null {
@@ -110,6 +111,7 @@ export function watchWords(w: Watch | null | undefined): WatchWords | null {
   const why = w.lists.map(l => RULES[l.list]?.why).filter(Boolean);
   if (w.series === 'BZ') why.push(BZ);
   else if (w.series === 'BE' && !w.lists.length) why.push(BE);
+  else if ((w.series === 'ST' || w.series === 'SZ') && !w.lists.length) why.push(ST);
   const names = w.lists.map(l => `${RULES[l.list]?.name ?? l.list}, now at stage ${l.stage}, on the list since ${watchDay(l.since)}${l.at_least ? ' or earlier' : ''}`);
 
   const [tag, head] = stopped ? ['Suspended', 'Trading in this share is suspended']

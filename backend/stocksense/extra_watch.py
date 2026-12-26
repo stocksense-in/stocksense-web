@@ -72,14 +72,14 @@ def _day(value) -> str | None:
     return None if value is None or pd.isna(value) else pd.Timestamp(value).date().isoformat()
 
 
-def build(frames: dict[date, pd.DataFrame]) -> dict:
-    """`frames`: NSE's file by day, as clean/extra_watch holds it."""
+def build(frames: dict[date, pd.DataFrame], board: tuple[str, ...] = MAIN_BOARD, delivery_only: tuple[str, ...] = DELIVERY_ONLY) -> dict:
+    """`frames`: NSE's file by day, as clean/extra_watch holds it. `board`: the series wanted, and which of them are delivery only."""
     days = sorted(frames)
     if not days:
         raise ValueError("no extra-watch files in the lake")
     by_day = [frames[d].set_index("symbol") for d in days]
     last = by_day[-1]
-    last = last[last["series"].isin(MAIN_BOARD)]
+    last = last[last["series"].isin(board)]
     history = {}
     for name in LISTS:
         on = [f[name].dropna() for f in by_day]
@@ -101,12 +101,12 @@ def build(frames: dict[date, pd.DataFrame]) -> dict:
         if isinstance(row.get("notice_kind"), str):
             notice = {"kind": row["notice_kind"], "effective": _day(row["notice_effective"]), "comply_by": _day(row["notice_comply_by"]),
                       "link": row["notice_link"]}
-        if not (lists or trading or notice or row["series"] in DELIVERY_ONLY):
+        if not (lists or trading or notice or row["series"] in delivery_only):
             clear.append(symbol)
             continue
         band = row.get("band")
         companies[symbol] = {
-            "level": STOP if trading else CAUTION, "lists": lists, "series": row["series"], "delivery_only": row["series"] in DELIVERY_ONLY,
+            "level": STOP if trading else CAUTION, "lists": lists, "series": row["series"], "delivery_only": row["series"] in delivery_only,
             "band": None if band is None or pd.isna(band) else float(band), "trading": trading, "notice": notice,
         }
     return {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "source": "NSE surveillance indicators, price bands and circulars",
@@ -114,10 +114,19 @@ def build(frames: dict[date, pd.DataFrame]) -> dict:
             "companies": companies, "clear": sorted(clear)}
 
 
-def write(lake, output: Path = OUTPUT) -> dict:
+def _frames(lake) -> dict[date, pd.DataFrame]:
     # Read by file, not through the catalogue: the newest day has columns the older ones don't.
-    frames = {d: pd.read_parquet(lake.partition_path(DATASET, d)) for d in days_there(lake)}
-    doc = build(frames)
+    return {d: pd.read_parquet(lake.partition_path(DATASET, d)) for d in days_there(lake)}
+
+
+def on_board(lake, board: tuple[str, ...], delivery_only: tuple[str, ...]) -> dict | None:
+    """The same lists for another board's shares (sme.py), or None when the lake has no files."""
+    frames = _frames(lake)
+    return build(frames, board, delivery_only) if frames else None
+
+
+def write(lake, output: Path = OUTPUT) -> dict:
+    doc = build(_frames(lake))
     output.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     return doc

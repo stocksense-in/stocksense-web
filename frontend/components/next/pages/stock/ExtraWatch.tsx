@@ -17,7 +17,7 @@ const Out = ({ href, children, where }: { href: string; children: string; where:
 );
 
 /** `lesson`: false where the page has its own way to the lessons. */
-export function WatchBanner({ stock: s, lesson = true }: { stock: StockOut; lesson?: boolean }) {
+export function WatchBanner({ stock: s, lesson = true }: { stock: Pick<StockOut, 'watch'>; lesson?: boolean }) {
   const w = watchWords(s.watch);
   if (!w || !s.watch) return null;
   const loud = s.watch.level === 'stop' || s.watch.notice?.kind === 'suspension';
