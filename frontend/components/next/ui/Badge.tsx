@@ -9,7 +9,7 @@ export function Badge({ tone = 'neutral', icon, title, children }: { tone?: Badg
 }
 
 const LEVEL: Record<string, { bars: number; tone: string }> = {
-  strong: { bars: 3, tone: ' nx-badge-ink' }, fair: { bars: 2, tone: ' nx-badge-brass' }, weak: { bars: 1, tone: ' nx-badge-alert' },
+  strong: { bars: 3, tone: ' nx-badge-ink' }, fair: { bars: 2, tone: ' nx-badge-brass' }, weak: { bars: 1, tone: ' nx-badge-alert' }, unclear: { bars: 0, tone: '' },
 };
 
 /** Strong, fair or weak against peers, as bars and a word: never green or red, which mean gain and loss. */

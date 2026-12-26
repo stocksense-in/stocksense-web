@@ -28,7 +28,7 @@ function Part({ part: p, source }: { part: ScorePart; source?: string | null }) 
   const missing = p.value === null || p.value === undefined;
   const loss = missing && !!p.verdict; // a P/E there can't be, scored 0: known, not a gap
   const learn = (METRIC_CONTENT as Record<string, MetricExplainer | undefined>)[p.metric];
-  const notes = [p.note, p.stage_note, p.history_note, p.market_note].filter((n): n is string => !!n && n !== p.guardrail);
+  const notes = [p.note, p.stage_note, p.history_note, p.market_note].filter((n): n is string => !!n && n !== p.guardrail && !(p.one_off && n === p.note));
   const better = p.peers?.better_than_pct;
   // Six of these make a long page on a phone, so there the comparison opens with the rest.
   const wide = useWide();
@@ -46,13 +46,14 @@ function Part({ part: p, source }: { part: ScorePart; source?: string | null }) 
       <p className="nx-note">{p.measures[0].toUpperCase()}{p.measures.slice(1)}.</p>
       {wide ? beside : null}
       {p.guardrail ? <p>{p.guardrail}</p> : null}
+      {p.one_off ? <p className="sp-one-off">{p.note}</p> : null}
       <Disclosure summary={<>{wide || missing ? 'What the word means and what to watch' : 'What the word means, and similar companies'}<span className="nx-sr"> for {p.label}</span></>}>
         {wide ? null : beside}
         {p.yardstick ? <p>{p.yardstick}</p> : null}
         <Facts items={[
           ...(p.healthy_range ? [{ label: 'What the words mean here', value: p.healthy_range }] : []),
           ...(p.peers?.typical_range ? [{ label: `Typical in ${p.peers.group}`, value: p.peers.typical_range }] : []),
-          { label: 'Points in the score', value: missing && !loss ? '—' : `${fmtNum(p.points, 1)} of ${Math.round(p.weight * 100)}` },
+          { label: 'Points in the score', value: p.counted === false ? 'Left out' : missing && !loss ? '—' : `${fmtNum(p.points, 1)} of ${Math.round(p.weight * 100)}` },
         ]} />
         {source ? <p>{source}</p> : null}
         {missing && !loss ? <p>There is no figure for this yet, so the score is built from the others.</p> : null}
