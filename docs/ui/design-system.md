@@ -1,7 +1,7 @@
 # The new interface: design system
 
 The owner asked for a new interface on 22 December 2026. It lives beside the classic one: `data-ui="next"` or
-`"classic"` on `<html>` decides which shows. People switch with "Display settings" (new) or "Switch to the new look"
+`"classic"` on `<html>` decides which shows. People switch with "Settings" (new) or "Switch to the new look"
 (classic sidebar). `NEXT_PUBLIC_UI=classic` makes classic the default for everyone who hasn't chosen.
 
 See every part working, in both themes and on a phone, at `/ui-gallery` (development only, or with

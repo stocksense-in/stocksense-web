@@ -8,7 +8,7 @@
   .cmp [data-n="2"] { --cmp-c: var(--nx-s2); }
   .cmp [data-n="3"] { --cmp-c: var(--nx-s3); }
 
-  .cmp-choose { display: grid; gap: var(--nx-4); }
+  .cmp-choose { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--nx-4); } /* a long fund name in the list is cut short, and doesn't widen the page */
   .cmp-chosen {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--nx-3) var(--nx-5);
     li { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--nx-2); min-width: 0; padding-top: var(--nx-2); border-top: 3px solid var(--cmp-c); > div { min-width: 0; } }

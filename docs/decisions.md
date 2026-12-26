@@ -407,6 +407,31 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** where NSE lists one dividend twice in different words, it still counts twice, as it did in the yearly figures (Pioneer Embroideries, July 2022, may be one).
 - **Undo:** each part is a commit of its own. `tests/test_steady_order.py` mixes the rows of every table and wants the same files.
 
+### 85. The emergency fund shows its first mark, one month of expenses, and a small one-time amount holds some shares
+- **The problem:** ₹1,000 a month against ₹20,000 of expenses puts ₹500 a month in the emergency fund. All six months take about 40 years at that amount, and that was the only date on the page.
+- **Chosen:** one month of expenses is the first mark, shown as the next thing to reach: when it is reached at this amount, what it covers (a late salary, a repair, a doctor's bill, without a card), and that the fund goes on to six. In the example it is 3 years 8 months, or 1 year 9 months if all ₹1,000 goes there first.
+  It is on Money to invest, on an emergency goal, planned or followed, and in "What to do first". Both dates count rising prices.
+- **A slow fund says what a yearly raise does:** 10% more each year brings the 40 years to about 15. Shown when the fund takes over five years or never fills.
+- **The split doesn't change at the mark.** Rules weighed, for ₹1,000 a month and ₹20,000 of expenses (six cases in `docs/ui/one-split.md`):
+
+  | rule | first mark | all six months | invested after 3 years | bad months of the first 60 covered by the fund, and with what is invested |
+  |---|---|---|---|---|
+  | Half to the fund until it is full (kept) | 3 years 8 months | 40 years | ₹18,000 | 17, 38 |
+  | All to the fund until one month, then half | 1 year 9 months | 33 years | ₹7,500 | 40, 40 |
+  | Half until one month, then a quarter | 3 years 8 months | never | ₹18,000 | 17, 38 |
+  | All to the fund until it is full | 1 year 9 months | 14 years | ₹0 | 40, 40 |
+
+  - **All until one month** gets there twice as fast, but nobody with a small amount would invest anything for the first year or two, which is the part that discourages. What is invested can be sold in a bad month too, even after shares fall by a third, so it covers 2 months more of 60, not 23. The page gives that date, so whoever prefers it can choose it.
+  - **A quarter after one month** would say that one month is nearly enough, and the full fund then never fills.
+- **One-time amounts follow decision 79.** That decision went by the least for a one-time purchase, which is the figure our data has: of 16 NIFTY 50 index funds that pass, 3 take ₹100 and 6 take ₹500; of 10 Banking and PSU funds, 1 takes ₹10 and 2 take ₹500. So ₹1,000 once for 7 years is ₹500 in shares and ₹500 in bonds. It was all bonds.
+  - Under ₹1,000 no fund that holds both can be bought at once, so a long plan of ₹900 is two funds, not one that takes no such amount.
+  - Over ₹100 to ₹4,000 once, 4 to 25 years and three risk choices (2,640 cases), those with nothing in shares fall from 626 to 77, and the distance from the aim from 15.2 points to 7.3. None is over the limit.
+- **What stays:** costly debt first; nothing in shares for money needed within three years; shares rounded down; the same split on every page, because all of them ask `splitMoney`.
+- **Changes without being asked:** a goal made since decision 68 whose money is there already, under ₹4,000 or so, shows the new split. A goal from before keeps its own and is offered this one.
+- **Limits:** under ₹1,000 a month all of it still goes to the fund until it is full, because half is too little for most liquid funds. The bad months are worked out at our planning rates, not from history. Selling in a fall makes the loss real. "What it covers" is a judgement: one month won't pay for every repair or bill.
+- **Evidence:** `node frontend/scripts/first-month.mjs`; 240,000 random cases in `frontend/lib/split.test.ts`, half of them one-time, and 20,000 in `frontend/lib/firstMark.test.ts`.
+- **Undo:** `components/next/pages/plan/FirstMark.tsx` and its three uses; `SMALL_PART.once` back to 1,000. Nothing new is saved in the browser.
+
 ### 74. Strong, fair and weak go by lines with a meaning, and by a kind of business's own ten years where there is none
 - **What was wrong:** the cut-offs came with the first sample interface, without a source. The range called 81% of companies weak on return on equity, and the word beside it followed another rule, so a card could contradict itself.
 - **Chosen:** the word is always the range read out. Return on equity, growth, debt and promoter holding have one pair of lines with a plain meaning (a bank deposit, rising prices, owing more than the owners have, a blocking share). Margin and P/E have lines for each kind of business, from 2017 to 2026,
@@ -818,7 +843,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Also put right:** with an emergency fund to fill, ₹1,050 a month invested nothing while ₹1,000 invested ₹500. From ₹1,000 a month on, at least ₹500 is invested.
 - **Changes without being asked:** a goal made since decision 68 that needs under ₹2,500 a month shows the new split at once. A goal from before keeps its own and is offered this one.
 - **Limits:** few funds take ₹100 or ₹200, and in bonds only one. If they stop passing, the page shows a fund with its minimum. Two small SIPs are more to look after than one. Rounding to ₹100 leaves ₹500 at 40% where the aim is 55%.
-  A few rupees more can put up to ₹100 less in shares, from rounding. One-time amounts are as before: ₹1,000 once for 7 years is still all bonds.
+  A few rupees more can put up to ₹100 less in shares, from rounding. One-time amounts were left as before (until decision 85).
 - **Evidence:** `docs/ui/one-split.md`, from `node frontend/scripts/small-amounts.mjs --funds`; 120,000 random cases in `frontend/lib/split.test.ts`.
 - **Undo:** `SMALL_PART.monthly` in `frontend/lib/invest.ts` back to 500, with the tests of this decision.
 
@@ -859,6 +884,23 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** nobody has measured whether people remember more. The questions were written and checked by us, not tried on beginners. **Hindi readers don't get it:** the questions are only in English. In the classic look its address says it is in the new look.
 - **To revisit:** Hindi questions, once the Hindi lessons have been read by somebody who speaks it.
 - **Undo:** remove `RecallCard` from `HomePage.tsx` and `course/LessonList.tsx`, and `app/course/recall`. `stocksense.recall` in a browser does no harm.
+
+### 66. The finished site is walked through in a real browser on every pull request, by what is written on the screen
+- **What was wrong:** many branches are merged in a day, each checked by hand on the pages it touched. The unit tests can't see a button that does nothing, saved work that is lost, or a link to nowhere.
+- **Chosen:** `npm run journeys` (`frontend/scripts/journeys.mjs`): 19 journeys with everything working, one of which loses its connection on the way, and 11 with the API stopped, in a headless Chrome at 375 px, side by side, in about two minutes. Each fails on a step that can't be done, a console error, a failed request, or
+  a link to one of our own pages that doesn't answer 200. It is a job of its own in CI.
+- **By role and name,** as Chrome gives them to a screen reader, never by class. So reordering a page breaks nothing, rewording a button does, and a control with no name can't be used here either. A press is a real one, at the control's place on the screen: it waits until the
+  control is still, has its script, and isn't covered by something else. Nothing waits for a fixed time.
+- **No new package.** It uses the driver the UI audit has (`scripts/browser.mjs`). Playwright would bring its own browsers and a second way of doing the same thing.
+- **An API of its own** (`backend/tests/journeys_api.py`): the real one over `backend/data`, with made-up news, closes and an empty IPO list in place of what it asks other sites for. No secrets, no lake, no network, the same answer every time. It knows the 69 companies of the
+  snapshot, which is also what the site falls back to when the database is down.
+- **What it found and we fixed:** Home and the calendar linked to companies listed in the last days, which have no page yet (404); the API now says which ones it `known`s. The privacy policy said that what is saved can be deleted "on its page", which wasn't so for crash games, rehearsals,
+  companies read, the tax slab and the last visit; Settings now has "Delete everything saved here". Two links in a row said "Start lesson 1" for different courses. A number's own page had an empty table when no kind of business has ten companies, as in the snapshot.
+  Without a connection, pressing Search on a lesson replaced the lesson with "This page stopped working"; and when the connection came back just as someone pressed a link on the page that says it needs one, that page loaded again and took them back.
+  Beside another fund, the list of names made a phone's page 515 px wide. Every journey now fails when a page is wider than the screen.
+- **Other options:** Playwright; comparing pictures of pages, which fails on every intended change; running against the live API, whose figures change daily.
+- **Limits:** one width, the new look only, Chrome only. It doesn't sign in. An error that shows only with all 2,684 companies isn't seen. Words from the daily data (a fund that passes the checks) are matched loosely, but a day when the snapshot loses Infosys would fail it.
+- **Undo:** remove the `journeys` job from `.github/workflows/ci.yml`, the script in `package.json`, `frontend/scripts/journeys*` and `backend/tests/journeys_api.py`. The fixes stand on their own.
 
 ### 64. The first course is also in Hindi, at addresses of its own, and stays out of public builds until somebody who speaks it has read it
 - **Why:** most people in India who have never invested read Hindi more easily than English, and the lessons are the heart of the site.
