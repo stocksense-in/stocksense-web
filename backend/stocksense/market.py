@@ -259,6 +259,23 @@ class TTLCache:
             self._refresh(entry, ttl, load)
         return entry.value
 
+    def has(self, key: str) -> bool:
+        """Whether a value is there, however old: then `get` answers without waiting for a load."""
+        entry = self._items.get(key)
+        return entry is not None and entry.value is not _EMPTY
+
+    def fresh(self, key: str, ttl: float) -> bool:
+        """Whether `get` would answer without a load."""
+        entry = self._items.get(key)
+        return entry is not None and entry.value is not _EMPTY and time.monotonic() - entry.loaded_at < ttl
+
+    def last(self, key: str):
+        """The value there is, however old. LookupError without one."""
+        entry = self._items.get(key)
+        if entry is None or entry.value is _EMPTY:
+            raise LookupError(key)
+        return entry.value
+
     def refreshing(self, key: str) -> bool:
         entry = self._items.get(key)
         return entry is not None and entry.refreshing is not None
@@ -358,7 +375,12 @@ class MarketData:
     @property
     def serving(self) -> str:
         """Where the stocks being served come from: the snapshot, when Supabase hasn't answered since the start."""
-        return "snapshot" if self.source == "supabase" and "stocks" not in self._read else self.source
+        return "snapshot" if self.standing_in else self.source
+
+    @property
+    def standing_in(self) -> bool:
+        """Whether 70 companies stand in for the whole market. Then a company that isn't there may well exist."""
+        return self.source == "supabase" and "stocks" not in self._read
 
     @property
     def healthy(self) -> bool:

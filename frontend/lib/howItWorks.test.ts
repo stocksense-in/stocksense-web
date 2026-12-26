@@ -16,18 +16,21 @@ test('the weights are the score’s own, and add up to 100', () => {
   assert.equal(MEASURES.reduce((a, m) => a + m.weight, 0), 100);
 });
 
-test('the fixed scales run from and to where the backend’s do', () => {
+test('the lines between the words are the backend’s', () => {
   const src = read('backend/stocksense/scoring.py');
+  assert.match(src, /^CUTOFFS = "lines"/m);
+  const table = (name: string) => Object.fromEntries([...src.match(new RegExp(`^${name}: [^{]*\\{([^}]*)\\}`, 'm'))![1].matchAll(/"(\w+)": \(([\d.]+), ([\d.]+)\)/g)].map(([, k, a, b]) => [k, [Number(a), Number(b)]]));
   const by = (k: string) => MEASURES.find(m => m.key === k)!;
-  const [, lender, other] = src.match(/band = (\d+) if sector in BANK_SECTORS else (\d+)/)!;
-  assert.ok(src.includes('100 - (value - 8) / band * 100'));
-  assert.equal(by('pe').low, `${8 + Number(other)} or more`);
-  assert.equal(by('pe').lenders, `${8 + Number(lender)} or more to 8 or less`);
-  assert.ok(src.includes('100 - (value - 3) / 12 * 100') && src.includes('100 - value / 3.5 * 100'));
-  for (const [key, full] of [['roe', 50], ['margin', 38], ['promoter', 80], ['cagr', 55]] as const) {
-    assert.ok(src.includes(`value / ${full} * 100`), key);
-    assert.equal(by(key).high, `${full}%`);
-  }
+  const same = table('SAME_LINES');
+  for (const k of ['roe', 'cagr', 'promoter']) assert.deepEqual([by(k).weak, by(k).strong], [`Below ${same[k][0]}%`, `${same[k][1]}% or more`]);
+  assert.deepEqual([by('de').weak, by('de').strong], [`Above ${same.de[0]}`, `${same.de[1]} or less`]);
+  const { nbfc, utilities } = table('DEBT_LINES');
+  assert.ok(by('de').lines.includes(`Lenders have ${nbfc[0]} and ${nbfc[1]}, power and water companies ${utilities[0]} and ${utilities[1]}`));
+  const span = (rows: number[][], i: number) => [Math.min(...rows.map(r => r[i])), Math.max(...rows.map(r => r[i]))];
+  const pe = Object.values(table('PE_LINES')), margin = Object.values(table('MARGIN_LINES'));
+  assert.ok(pe.length > 10 && margin.length > 10);
+  assert.deepEqual([by('pe').weak, by('pe').strong], [`Above ${span(pe, 0).join(' to ')}`, `${span(pe, 1).join(' to ')}, or less`]);
+  assert.deepEqual([by('margin').weak, by('margin').strong], [`Below ${span(margin, 0).join('% to ')}%`, `${span(margin, 1).join('% to ')}%, or more`]);
 });
 
 test('bands, shares and limits match the backend', () => {

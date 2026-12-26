@@ -18,7 +18,12 @@ const LATE: Record<string, string> = /^(1|true|yes|on)$/i.test(process.env.NEXT_
 
 /** null only when the API says there is no such thing. Anything else that goes wrong is thrown, so that nothing is kept. */
 async function ask<T>(path: string, keep = KEEP): Promise<T | null> {
-  const res = await fetch(`${API_URL}${path}`, { headers: { Accept: 'application/json', ...LATE }, next: { revalidate: keep }, signal: AbortSignal.timeout(GIVE_UP_MS) });
+  const once = () => fetch(`${API_URL}${path}`, { headers: { Accept: 'application/json', ...LATE }, next: { revalidate: keep }, signal: AbortSignal.timeout(GIVE_UP_MS) });
+  let res = await once();
+  if (res.status === 429) { // a search engine is reading many pages at once, and the API counts them all as ours
+    await new Promise(done => setTimeout(done, 1000 * Math.min(5, Number(res.headers.get('retry-after')) || 1)));
+    res = await once();
+  }
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`The API answered ${res.status} for ${path}`);
   return await res.json() as T;

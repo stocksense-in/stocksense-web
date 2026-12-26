@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import StockSensePage from '@/app/page';
 import { JsonLd } from '@/components/JsonLd';
 import { CompanyWords } from '@/components/next/words/CompanyWords';
-import { companyHref, SYMBOL_RE } from '@/lib/company';
+import { companyHref, symbolIn } from '@/lib/company';
 import { companyDescription, companyTitle, enough, type CompanyFacts } from '@/lib/companyWords';
 import { PATHS } from '@/lib/nav';
 import { byName } from '@/lib/addresses';
@@ -18,12 +18,12 @@ export const generateStaticParams = () => [];
 
 type Props = { params: Promise<{ symbol: string }> };
 
-/** The company an address names. /stocks/infy shows the same page, whose canonical address is /stocks/INFY: a redirect from a page
+/** The company an address names. proxy.ts sends /stocks/infy to /stocks/INFY before anything is drawn. Not here: a redirect from a page
  *  kept like this one sends its Location twice the first time (Next 16.4.6), and some readers of links then follow neither. */
 async function named(params: Props['params']): Promise<Company> {
-  const raw = decodeURIComponent((await params).symbol);
-  if (!SYMBOL_RE.test(raw)) notFound();
-  const c = await company(raw.toUpperCase());
+  const symbol = symbolIn((await params).symbol);
+  if (!symbol) notFound();
+  const c = await company(symbol);
   return c ?? notFound();
 }
 

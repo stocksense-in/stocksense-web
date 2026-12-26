@@ -394,6 +394,19 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Why so narrow:** 47 values differ from the filings by more than a third. Most are slips in the filings, and for the rest we can't tell which side is wrong, so they stay as they are.
 - **Undo:** take `true_value` out of `stocksense/earnings.py`.
 
+## 26 December 2026
+
+### 74. Strong, fair and weak go by lines with a meaning, and by a kind of business's own ten years where there is none
+- **What was wrong:** the cut-offs came with the first sample interface, without a source. The range called 81% of companies weak on return on equity, and the word beside it followed another rule, so a card could contradict itself.
+- **Chosen:** the word is always the range read out. Return on equity, growth, debt and promoter holding have one pair of lines with a plain meaning (a bank deposit, rising prices, owing more than the owners have, a blocking share). Margin and P/E have lines for each kind of business, from 2017 to 2026,
+  with limits: under 2% margin, or a P/E over 50, is always weak. NBFCs and utilities have their own debt lines; a bank's debt isn't judged. Each number says what it is compared with, and when it is right beside a line.
+- **What moves:** scores rise by 4 on average (−3 to +12) in nearly the same order. 449 of 2,513 overall words change, almost all upwards: Strong goes from 15% to 26% of companies.
+- **Other options:** every number by its kind's history, which calls loss-makers fair and companies with little debt weak; only today's peers, where a quarter are always strong and a word can change because others did. Tables in `docs/cutoffs-2026-12.md`.
+- **Not better:** words change about as often from quarter to quarter as before.
+- **Limits:** the lines are judgements. No share return was looked at, and nothing says the new score foretells one better than the old, which didn't (decision 31).
+- **Worth the owner's look:** the overall words still begin at 65 and 45. One company in four is now Strong.
+- **To undo:** `CUTOFFS = "curves"` in `backend/stocksense/scoring.py` and a `rescore`. The new sentences then disappear, but `/how-it-works` and `/learn` describe the new lines and would need their old text.
+
 ## 25 December 2026
 
 ### 72. Each of the six numbers has a page of its own, with what is usual from our own data and not from our fixed cut-offs
@@ -412,7 +425,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   | Debt to equity | 88% | 4% | It hardly tells companies apart |
   | Promoter holding | 56% | 9% | |
 
-  They are 30% of a score. **Needs the owner:** changing them moves every company's score, so they are as they were, there and on `/learn`.
+  They are 30% of a score. **Needs the owner:** changing them moves every company's score, so they are as they were, there and on `/learn`. Settled by decision 74.
 - **When the API is down,** the server uses the last answer it had, up to a month old, with its date. If it has none, the page goes out without figures and is kept for a minute, not six hours.
 - **Links lead there** from the score's explanations on a company's page, the notes on what a figure measures, two lessons and the search. `/learn?sector=it#roe` works as before.
 - **Other options:** sections on one long page, which gives a search engine one title for six questions; a "good" range of our own, which would be a tip without a source; the P/E's figures in the page with a date, which would stay in search results and caches after the 30-day rule says they must not be there.
@@ -574,9 +587,22 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Mutual fund NAVs aren't touched,** on the fund pages, their pictures or `/first-sip`. The circular speaks of securities' price data and names neither funds nor NAVs. Index funds follow the index to the day, so it is on the lawyer's list.
 - **A test asks every route** with every newer price changed, and a second one builds two lakes that differ only after the cut-off. A route or file nobody has classified fails.
 - **Other options:** a cut-off in each page or route, which one forgotten place defeats; keeping only a price history and working figures out in the API, which can't redo the studies; a second Supabase table, which leaves the first one readable.
-- **Limits:** the number of shares is today's, so a value then is off for a company that issued many since. SENSEX has no source of ours and shows none. The export adds about 20 minutes to the evening run, half of them for the results pages of 2,600 companies. What it can't reach is in the launch checklist:
+- **Limits:** the number of shares is today's, so a value then is off for a company that issued many since. SENSEX has no source of ours and shows none. The export adds about 5 minutes to the evening run (decision 70; it was over 20). What it can't reach is in the launch checklist:
   headlines, NAVs, files already in this public repository, and Supabase's own tables. We don't claim it makes the site compliant.
 - **Undo:** set the switch to `off`. To remove it: `stocksense/delayed.py`, `DelayedMarket` in `market.py` and `lib/pricesAsOf.ts`, and what uses them.
+
+### 70. The exports are faster because they stopped doing the same work twice, not because they use more of the PC
+- **Measured on 26 December,** old and new code side by side on the same lake, on a busy PC: results and profits from 12 minutes to 2½, the 30-day-old copy of everything from 23 minutes to 5, the other nine
+  exports from 5 minutes to a little over 3. Memory at its highest is the same as before (1.2, 3.3 and 2.9 GB).
+- **Where the time went:** tables were cut up company by company, 2,600 times, and some of it again for every quarter. Now each is gone through once. On the lake as it stood 30 days ago, every question opened all ten price
+  tables, thousands of files each; now it opens only those it reads. A question that names a view gets every table that view is made of, so a newer price can't come in that way, and a test holds that.
+- **No figure moved.** Every field of every file was compared: live, delayed, and as published without Yahoo. Where the lake gives rows in no fixed order (below), both were given the same order first.
+  A made-up market with the awkward cases in it is kept as a test, with the figures the old code gave.
+- **Other options:** several processes at once, on a PC that others use; or a cache of past answers, which is one more thing that can be out of date. Neither was needed.
+- **Limits:** three things change from one run to the next with no new data, before this and after it. They are left for a change of their own, because putting them right does change what is shown: which insider trades of the same
+  day come first on a company's page (and so which are listed), which of several equally covered news links stands under a past event, and a dividend total that ends on half a paisa (IRB, ₹0.18 or ₹0.19).
+  Reading the balance sheets' XML and the announcements' JSON is as slow as before: about a minute, once a week.
+- **Undo:** each export was made faster in a commit of its own and can be put back alone. `Lake.query` and `_LakeUpTo` in `lake.py` hold the part about the price tables.
 
 ### 49. Faults in filed figures are left out or told in words, and never adjusted quietly
 - **Another company's results.** For June 2022 NSE's feed answers 86 requests (60 companies) with somebody else's figures. Shree Cement's says ₹11,058 crore of sales and an EPS of ₹3.01, where its profit
@@ -935,6 +961,52 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** 30 to 50 more requests on the first visit to a lesson, and about 25 after each update, which count towards the host's limit. An iPhone clears what a site keeps if it isn't opened for some weeks. Nobody can be reached by the off switch
   before their next visit with a connection. Not tried on a real phone. `/first-sip` and `/spot-the-trouble` came later and need a connection.
 - **Undo:** set the off switch, leave it for some months, then remove the files.
+
+### 75. Before the launch: each visitor gets a fair share, and every page has one address
+- **Why:** decision 73 left the counting of requests to Cloudflare. The API should look after itself too, and nobody should have to wait because of somebody else.
+- **The prospectus reader.** Up to 12 files may arrive at once, still one from each connection, and two are read. A file must keep coming: 15 seconds without anything, or less than 32 KB a second on average after the
+  first 20 seconds, and it is cut off with words that say so. A page that takes over 25 seconds, or a file that would clearly need more than twice the 90 seconds, is given up early: of eight real prospectuses the estimate
+  was never more than 1.6 times the real time. Each connection has 270 seconds of reading, three of the longest files, and gets 18 back each minute. When a visitor leaves, the reading stops within a second. "Busy" comes at once, or after five seconds when the file is already here.
+- **Requests.** One visitor may make 600 at once and 30 a second after that. We counted 2 to 17 for a page, 2 for a search and 4 for a company page our own server draws, so a class of 35 behind one address can open the heaviest page together.
+  The address is the one of decision 73. A visitor's mark is forgotten when his share is whole again, and there are never more than 20,000. `/health` has no limit and is worked out every five seconds.
+- **A key for our CDN** (`STOCKSENSE_EDGE_KEY`, off): with it, the API answers only what came through Cloudflare, except `/health`. The steps are in the launch checklist.
+- **One address for each page.** `/stocks/infy`, or a fund's number with an old name or none, now leads to the one true address before anything is drawn, with the rest of the query kept. Until now such pages were drawn under each
+  address, and only the canonical link named the right one. What doesn't exist shows the same "not found" as before, kept once for all. The site reads the API's `/addresses` every half hour for this; without it, pages are drawn as before and nothing is said to be missing.
+- **Charts from Yahoo,** which are the one-day ones and those of the few shares our files don't chart: 60 questions at once and 1,800 an hour for everybody, 20 at once and 12 a minute for one visitor. All share one answer. Without a turn, the last chart is
+  given, or an empty one that isn't kept. The site itself shows no one-day chart.
+- **Other options:** a limiter in Redis, which is one more service to pay for and to fail; stopping the slowest upload when all places are taken, which would hit people on slow phones; a permanent redirect for funds, which browsers would keep after a fund gets an old name back (it is kept for an hour).
+- **Limits:** the counts are kept in each process, so two workers allow twice as much. Many phones behind one address share one allowance. The redirects run on the site's server for each visit to these pages, which counts towards the host's free tier.
+- **Checked:** 122 answers of main and this version are the same to the byte, headers included. On a local copy, five uploads that hardly moved kept main's reader busy; now another visitor's prospectus is read in under half a second. 900 made-up addresses stored no page.
+- **Undo:** each part is a commit of its own. The limit and the key are settings, `proxy.ts` holds the redirects.
+
+### 73. Before the launch: what a stranger, a crowd or a source that is down can do to the API
+- **Why:** the API is about to be open to anyone. It was tried with 3,000 odd requests, broken and hostile PDFs, slow sources and damaged saves, on a local copy only. No odd request made it fail, and every answer stayed under a quarter of a second. What did need mending:
+- **Whose upload it is.** One prospectus at a time from each connection. The address is now the one the proxies in front of us saw, read past their known ranges, and never one written into the request. Over IPv6 a whole /64 is one connection.
+- **A slow source.** At most 16 of the 40 threads may wait for the first answer of NSE, Yahoo or Google News. The rest are told within a fifth of a second that it isn't there, so the other pages go on working.
+- **An empty answer because something is down** is marked "don't keep". An answer that is empty for a good reason is kept as before.
+- **The snapshot of 70 companies** stands in when the database hasn't answered since the start. The API then says that it can't tell whether another company exists (503), instead of "not found", which the site and search engines keep. What it does say is kept for a minute at most.
+- **The prospectus reader:** a file waits on the disk until its turn. If memory runs out, Linux ends the reading and not the API. The log gets the kind of a failure and nothing from the file.
+- **Packages:** the web server and the PDF reader have floors without known holes that matter here. `npm audit` finds nothing. pypdf 7, which a new container takes, puts some spaces elsewhere in quotes than the 6 on the college PC: of five prospectuses, the findings were the same
+  in four, and in one the pages that mention legal proceedings were counted as 20 instead of 18.
+- **The site:** a damaged practice portfolio starts fresh, like every other damaged save, where it used to stop the page. A stray `%` in a company's address is "not found".
+- **Other options:** believing the host's own header for the visitor's address (Fly-Client-IP), which names Cloudflare once that is in front; a request limit inside the API, which Cloudflare's rule does before a request costs us anything.
+- **Limits:** the ranges of Cloudflare are written into the `Dockerfile`. If it adds one, visitors through it count as one connection until the list is updated. A host that adds the app's own address needs `APP_ADDRESS` (launch checklist, step 6).
+- **Checked:** 122 answers before and after are the same to the byte, with the same instructions for keeping them.
+- **Undo:** each part is a commit of its own.
+
+### 77. What four beginners would trip over, and the small faults left on phones
+- **How it was read:** a script and I went through the running site at 375px as a student with ₹500 a month, somebody with a tip from WhatsApp, a parent with ₹2 lakh for a fee in four years, and an owner of 12 shares who is down 15%. No real beginner took part.
+- **An emergency fund that fills slowly.** The plan said "about 360 months", and the goal saved from it asked for more a month than the plan put in. Both now count rising prices: the plan says years, the goal gets the years in which the monthly amount fills it
+  (`fundYears()` in `lib/goals.ts`), and past five years the plan asks whether the spending figure is only what you pay yourself. The split and "emergency fund first" are as before (decision 68).
+- **A date that comes near.** The steps after a plan with shares, and after a goal, now say to move the shares part to bonds by the time three years are left. Before, only a followed goal said so.
+- **Down 15%.** A holding 10% or more below its price says what that does and doesn't mean, warns about buying more only because it is cheaper, and links to the lesson on selling. It doesn't say what to do.
+- **A tip's own price.** "Now at 480" is held against the last price, and a difference of 15% or more is said. "My friend works there" counts as inside news, but only when a share is spoken of.
+- **One figure for pledged shares.** The pledge list and the shareholding filing can differ (19 of 1,418 companies by a point or more). The later of the two is used everywhere; the API leaves the older one out.
+- **"Not found" pages in the classic look** were blank, and lost the dark theme in both looks: React redraws `<html>` there and the theme script doesn't run again. `lib/uiStore.ts` now sets both when the page wakes up.
+- **The audit** also covers every lesson, metric page and "not found" page, and looks for blank pages in the classic look. A link on a line of its own takes the class `nx-alone`: 44px high on a phone.
+- **Other options:** letting ₹500 a month reach an index fund on a long plan, which reopens decision 68 and is left to the owner; telling an owner who is down to hold or sell, which would be advice.
+- **Limits:** 15% and 10% are judgements, not measured. Prices in a message are read by fixed patterns, so some are missed.
+- **Undo:** each part is a commit of its own.
 
 ### 67. Three faults in filed data are put right at their source, and what can't be confirmed is marked, not guessed
 - **Insolvency is read from the letter, not from NSE's short line.** Hundreds of these filings say nothing in that line but the category's name. The letters of the last three years (2,651) are now kept as text, and "in insolvency"

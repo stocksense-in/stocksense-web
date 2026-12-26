@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { fundFromPath, fundHref, fundsAddress, fundSlug, lessonFromPath, lessonHref, lessonPartHref, METRIC_SLUGS, metricFromPath, metricHref, movedTo, RECALL_HREF } from './addresses.ts';
+import { fundFromPath, fundHref, fundsAddress, fundSlug, lessonFromPath, lessonHref, lessonPartHref, METRIC_SLUGS, metricFromPath, metricHref, movedTo, RECALL_HREF, settle } from './addresses.ts';
 import { companyFromAddress, companyHref } from './company.ts';
 import { lessonById } from './course.ts';
 import { themeHref, themeId } from './themes.ts';
@@ -58,4 +58,56 @@ test('everything else stays where it is', () => {
   const moved = (address: string) => { const u = new URL(address, 'http://x'); return movedTo(u.pathname, u.searchParams); };
   for (const a of ['/analysis', '/analysis?s=', '/analysis?s=%2F%2Fevil.example', '/analysis?s=..%2Fx', '/funds?category=Liquid', '/funds?code=abc', '/funds?compare=1,2&code=3',
     '/course?from=course&lesson=buying', '/themes?t=%3Cscript%3E', '/paper-trading?s=INFY', '/compare?s=INFY,TCS', '/tip-check?s=INFY']) assert.equal(moved(a), null, a);
+});
+
+const LISTED = {
+  companies: new Set(['INFY', 'M&M', 'BAJAJ-AUTO']), funds: new Map([[122639, 'Parag Parikh Flexi Cap Fund'], [5, 'हिंदी']]),
+  themes: new Set(['railways']), lessons: new Set(['buying']),
+};
+
+test('each page has one address, and every way to write it leads there', () => {
+  const ways: [string, string[]][] = [
+    ['/stocks/INFY', ['/stocks/infy', '/stocks/InFy', '/stocks/%49NFY', '/stocks/%69nfy']],
+    ['/stocks/M%26M', ['/stocks/M&M', '/stocks/m%26m', '/stocks/%4D%26M']],
+    ['/funds/122639-parag-parikh-flexi-cap', ['/funds/122639', '/funds/122639-', '/funds/122639-anything', '/funds/122639-Parag-Parikh-Flexi-Cap', '/funds/122639-parag-parikh-flexi%2Dcap', '/funds/122639-%E0%A4%A']],
+    ['/funds/5', ['/funds/5-x']],
+    ['/themes/railways', ['/themes/Railways']],
+    ['/learn/pe-ratio', ['/learn/PE-Ratio']],
+    ['/course/buying', ['/course/Buying']],
+    ['/course/hi/buying', ['/course/hi/BUYING']],
+  ];
+  for (const [one, others] of ways) {
+    for (const picture of ['', '/opengraph-image', '/opengraph-image-1abc']) {
+      assert.equal(settle(one + picture, LISTED), null, one + picture);
+      for (const o of others) assert.deepEqual(settle(o + picture, LISTED), { go: one + picture }, o + picture);
+    }
+  }
+});
+
+test('a page that doesn’t exist has one address too, however it is asked for', () => {
+  const same = (area: string, asked: string[]) => { assert.equal(settle(`/${area}/${asked[0]}`, LISTED), null); for (const a of asked.slice(1)) assert.deepEqual(settle(`/${area}/${a}`, LISTED), { none: `/${area}/${asked[0]}` }, a); };
+  same('stocks', ['-', 'NOSUCH', 'nosuch', 'A-B_C']);
+  same('stocks', ['~', '%', '%E0%A4%A', 'A'.repeat(21), 'INFY.rsc', 'a%2Fb']);
+  same('funds', ['9999999', '7', '7-anything']);
+  same('funds', ['0', 'abc', '122639x', '12345678']);
+  same('themes', ['none', 'nosuch', 'NoSuch']);
+  same('themes', ['0', '%3Cscript%3E']);
+  same('learn', ['none', 'toString', 'pe', '%']);
+  same('course', ['none', 'nosuch']);
+  same('course', ['0', 'No%20such']);
+  same('course/hi', ['none', 'nosuch']);
+  assert.deepEqual(settle('/stocks/NOSUCH/opengraph-image', LISTED), { none: '/stocks/-/opengraph-image' });
+});
+
+test('while the lists aren’t known nothing is said to be missing, and a fund is still drawn once', () => {
+  const unknown = { lessons: LISTED.lessons };
+  for (const p of ['/stocks/NEWONE', '/funds/7', '/themes/newone']) assert.equal(settle(p, unknown), null, p);
+  assert.deepEqual(settle('/stocks/newone', unknown), { go: '/stocks/NEWONE' });
+  assert.deepEqual(settle('/funds/7-anything', unknown), { draw: '/funds/7' });
+  assert.deepEqual(settle('/funds/7-anything/opengraph-image', unknown), { draw: '/funds/7/opengraph-image' });
+});
+
+test('the lists themselves, the sitemaps and the course’s own pages are left alone', () => {
+  for (const p of ['/stocks', '/funds', '/themes', '/course', '/course/hi', '/course/recall', '/stocks/sitemap.xml', '/funds/sitemap.xml', '/themes/sitemap.xml', '/learn', '/screener', '/stocks/INFY/more/of/it', '/'])
+    assert.equal(settle(p, LISTED), null, p);
 });

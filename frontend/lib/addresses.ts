@@ -83,3 +83,43 @@ export function movedTo(path: string, query: Query): string | null {
     default: return null;
   }
 }
+
+/** What has a page of its own. A list that isn't known, or is empty because the API lost its data, is left out. */
+export interface Listed { companies?: ReadonlySet<string>; funds?: ReadonlyMap<number, string>; themes?: ReadonlySet<string>; lessons: ReadonlySet<string> }
+
+/** What the server does with an address under /stocks, /funds, /themes, /learn or /course before it draws anything:
+ *  `go` to the one true address; `draw` the page of another address here; `none`: there is no such page, and this one address stands for all of them. */
+export type Settled = { go: string } | { draw: string } | { none: string };
+
+const NAMED = /^\/(stocks|funds|themes|learn|course\/hi|course)\/([^/]+)(\/opengraph-image[^/]*)?$/;
+const THEME = /^[a-z][a-z0-9-]{1,40}$/;
+
+/** Every page and picture is drawn and kept once for each address, so each may have only one. null: this is it, or none of ours.
+ *  The addresses in `none` look like the ones they stand for, so that the page the server draws there fits the address the browser shows. */
+export function settle(path: string, listed: Listed): Settled | null {
+  const [, area, part, picture = ''] = NAMED.exec(path) ?? [];
+  if (!area || part === 'sitemap.xml') return null;
+  const at = (name: string): Settled | null => (name === part ? null : { go: `/${area}/${name}${picture}` });
+  const none = (name: string): Settled | null => (name === part ? null : { none: `/${area}/${name}${picture}` }); // that page finds out itself
+  const lower = part.toLowerCase();
+  switch (area) {
+    case 'stocks': {
+      let symbol = '';
+      try { symbol = decodeURIComponent(part).toUpperCase(); } catch { /* a stray % */ }
+      if (!SYMBOL.test(symbol)) return none('~');
+      return listed.companies && !listed.companies.has(symbol) ? none('-') : at(encodeURIComponent(symbol));
+    }
+    case 'funds': {
+      const code = fundFromPath(`/funds/${part}`);
+      if (!code) return none('0');
+      if (!listed.funds) return part === String(code) ? null : { draw: `/funds/${code}${picture}` };
+      const name = listed.funds.get(code);
+      return name === undefined ? none('9999999') : at(fundHref({ code, name }).slice('/funds/'.length));
+    }
+    case 'themes': return !THEME.test(lower) ? none('0') : listed.themes && !listed.themes.has(lower) ? none('none') : at(lower);
+    case 'learn': return Object.values(METRIC_SLUGS).includes(lower) ? at(lower) : none('none');
+    default:
+      if (area === 'course' && (part === 'hi' || part === RECALL_HREF.slice('/course/'.length))) return null;
+      return listed.lessons.has(lower) ? at(lower) : none(/^[a-z][a-z0-9-]*$/.test(part) ? 'none' : '0');
+  }
+}

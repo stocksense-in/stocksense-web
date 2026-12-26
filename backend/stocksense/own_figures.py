@@ -446,8 +446,9 @@ def _entry(books: Books, end: int, acts, pattern, moved: bool) -> dict | None:
     rows, frame = books.year(end), _frame(books, end)
     last = rows[-1]["period_end"]
     latest = {"as_of": last, "consolidated": bool(rows[-1]["consolidated"]), "ttm_net_profit": sum(r["net_profit"] for r in rows)}
-    entry = earnings.entry(frame, latest, acts, pattern)
-    entry.update(filed.entry(frame, latest, acts, False, moved))
+    quarters = filing_metrics.own_quarters(frame.assign(reported=filing_metrics._prepare(frame, net=False)["revenue"]), latest)
+    entry = earnings.entry(quarters, latest, acts, pattern)
+    entry.update(filed.entry(quarters, latest, acts, False, moved))
     entry.pop("growth", None)
     entry.pop("continuing", None)
     entry["sound"], how = books.sound(rows), []

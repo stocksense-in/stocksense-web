@@ -41,6 +41,14 @@ def _strict_switch(name: str) -> bool:
     return os.getenv(name, "").strip().lower() not in ("", "0", "false", "no", "off")
 
 
+def _number(name: str, default: float) -> float:
+    try:
+        value = float(os.getenv(name, ""))
+    except ValueError:
+        return default
+    return value if 0 <= value < 1e9 else default
+
+
 def _first_env(*names: str) -> str:
     for name in names:
         value = os.getenv(name)
@@ -75,6 +83,10 @@ class Settings:
     no_yahoo: bool = False
     # Only prices at least 30 days old, everywhere (stocksense/delayed.py). On the engine, it also makes the files that needs.
     delayed_prices: bool = False
+    # How many requests one visitor may make each second in the long run (stocksense/api/edge.py). 0: no limit of our own.
+    requests_per_second: float = 30
+    # Set: the API answers only requests in which our CDN has written one of these (docs/launch-checklist.md, step 7).
+    edge_keys: tuple[str, ...] = ()
     call_summaries: bool = False   # written call summaries in the export the API serves
 
     @property
@@ -110,5 +122,7 @@ def get_settings() -> Settings:
         publish_data=_switch("STOCKSENSE_PUBLISH_DATA", Settings.publish_data),
         no_yahoo=_strict_switch("STOCKSENSE_NO_YAHOO"),
         delayed_prices=_strict_switch("STOCKSENSE_DELAYED_PRICES"),
+        requests_per_second=_number("STOCKSENSE_REQUESTS_PER_SECOND", Settings.requests_per_second),
+        edge_keys=tuple(k.strip() for k in _first_env("STOCKSENSE_EDGE_KEY").split(",") if k.strip()),
         call_summaries=_switch("STOCKSENSE_CALL_SUMMARIES", Settings.call_summaries),
     )

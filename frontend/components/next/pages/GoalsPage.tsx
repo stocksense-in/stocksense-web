@@ -239,6 +239,7 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
           <div className="gl-split">
             <h3>{sip > 0 ? 'Where it goes each month' : 'How to split what you’ve saved'}</h3>
             {split.equity === 0 ? <p className="nx-note">{g.kind === 'emergency' ? 'An emergency fund has to be there on a bad day, so none of it goes into shares: they can fall by a third and take years to recover.' : 'You need this money soon, so none of it goes into shares: they can fall by a third and take years to recover.'}</p> : null}
+            {sip === 0 && money.amount * split.equity >= MIN_SLICE.once ? <p className="nx-note">In a bad year shares can fall by a third: about {rupees(Math.round(money.amount * split.equity / 300) * 100)} of this. They can take years to recover.</p> : null}
             <GoalSplit key={g.split} goal={g} {...money} onUse={() => { onChange({ split: 2 }); toast('Using the newer split', { label: 'Undo', run: () => onChange({ split: undefined }) }); }} />
             {own > 0 && sip > 0 ? <p className="nx-note">Up to {percent(own)} of the shares part, about {rupees(sip * split.equity * own)} a month, could go into companies you pick yourself. <Link className="nx-text-link" href={PATHS.premium}>See stocks that fit your profile</Link></p> : null}
             {g.split === 2 && split.equity > 0 ? <p className="nx-note"><Link className="nx-text-link" href={PATHS.invest}>Money to invest</Link> gives this same split for the same amount and years, unless part of it fills your emergency fund first.</p> : null}
@@ -249,12 +250,13 @@ function Editor({ goal: g, risk, wide, onChange, onRemove }: { goal: Goal; risk:
       {bad ? null : (
         <div className="gl-follow">
           <div><h3>What to do next</h3><p>{rehearse ? 'Go through your first SIP once with these numbers, from KYC to selling. Then set it up for real, and follow this goal here.' : 'Set it up outside StockSense, then follow this goal here to see each month whether you’re on course.'}</p>
-            <Disclosure summary="How to set it up"><DoItSteps mode={sip > 0 ? 'monthly' : 'once'}><Link className="nx-text-link" href={PATHS.paper}>Practise buying a fund</Link> with virtual money first.</DoItSteps></Disclosure></div>
+            <Disclosure summary="How to set it up"><DoItSteps mode={sip > 0 ? 'monthly' : 'once'} shares={g.years > 3 && split.equity > 0}><Link className="nx-text-link" href={PATHS.paper}>Practise buying a fund</Link> with virtual money first.</DoItSteps></Disclosure></div>
           <div className="gl-follow-do">
             {rehearse ? <ButtonLink variant="primary" href={`${PATHS.sip}?goal=${g.id}`}>Rehearse your first SIP</ButtonLink> : null}
             <Button variant={rehearse ? undefined : 'primary'} icon="target" aria-haspopup="dialog" onClick={() => setStarting(true)}>Follow this goal</Button>
           </div>
           {sip > 0 && !rehearse ? <p className="nx-note">You can <Link className="nx-text-link" href={`${PATHS.sip}?goal=${g.id}`}>rehearse a first SIP</Link> with these numbers again.</p> : null}
+          {sip === 0 && g.saved > 0 ? <p className="nx-note">Never bought a fund? <Link className="nx-text-link" href={`${PATHS.sip}?goal=${g.id}`}>Rehearse the first one</Link>, from KYC to selling, with nothing at stake.</p> : null}
         </div>
       )}
       {g.kind === 'other' ? null : name}
