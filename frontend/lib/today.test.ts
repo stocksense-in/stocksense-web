@@ -33,6 +33,8 @@ test('largest deals of the latest day', () => {
   assert.equal(r?.date, '2026-12-19');
   assert.deepEqual(r?.deals.map(d => [d.symbol, d.investor, d.bought, d.crore, d.block]), [['A', 'Fund One', false, 50, true], ['B', 'Fund Two', true, 20, false]]);
   assert.equal(largestDeals([], 5), null);
+  // Funds buy in on the day a company lists, before we have a page about it. An older API doesn't say.
+  assert.deepEqual(largestDeals([{ ...deal('NEW', '2026-12-19', 90, 'X bought 1'), known: false }, deal('A', '2026-12-19', 50, 'X bought 1')], 5)?.deals.map(d => d.known), [false, true]);
 });
 
 test('both ends of a list, never twice', () => {

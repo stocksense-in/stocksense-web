@@ -42,10 +42,9 @@ export function Usual({ k }: { k: MetricKey }) {
         <div className="nx-stack mp-usual">
           <p>{words}{zero ? ` ${zero}` : ''}</p>
           <div className="lm-range"><RangeRule k={k} low={e.p25} high={e.p75} mid={e.median} /></div>
-          <h3 className="mp-h">By kind of business</h3>
-          <Kinds k={k} groups={u.groups} />
+          {u.groups.length ? <><h3 className="mp-h">By kind of business</h3><Kinds k={k} groups={u.groups} /></> : null}
           {METRIC_PAGES[k].counted ? <p className="nx-note">{METRIC_PAGES[k].counted}</p> : null}
-          <p className="nx-note">{prices}{basis(k, u, priced && !!late)} Kinds of business with fewer than ten companies are left out.</p>
+          <p className="nx-note">{prices}{basis(k, u, priced && !!late)}{u.groups.length ? ' Kinds of business with fewer than ten companies are left out.' : ' No kind of business has ten companies here, too few to say what is usual in one.'}</p>
           <p className="nx-alone"><Link className="nx-text-link" href={pageHref('learn', `#${k}`)}>Try it on three companies of one kind</Link></p>
         </div>
       ) : (

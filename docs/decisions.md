@@ -874,6 +874,23 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **To revisit:** Hindi questions, once the Hindi lessons have been read by somebody who speaks it.
 - **Undo:** remove `RecallCard` from `HomePage.tsx` and `course/LessonList.tsx`, and `app/course/recall`. `stocksense.recall` in a browser does no harm.
 
+### 66. The finished site is walked through in a real browser on every pull request, by what is written on the screen
+- **What was wrong:** many branches are merged in a day, each checked by hand on the pages it touched. The unit tests can't see a button that does nothing, saved work that is lost, or a link to nowhere.
+- **Chosen:** `npm run journeys` (`frontend/scripts/journeys.mjs`): 19 journeys with everything working, one of which loses its connection on the way, and 11 with the API stopped, in a headless Chrome at 375 px, side by side, in about two minutes. Each fails on a step that can't be done, a console error, a failed request, or
+  a link to one of our own pages that doesn't answer 200. It is a job of its own in CI.
+- **By role and name,** as Chrome gives them to a screen reader, never by class. So reordering a page breaks nothing, rewording a button does, and a control with no name can't be used here either. A press is a real one, at the control's place on the screen: it waits until the
+  control is still, has its script, and isn't covered by something else. Nothing waits for a fixed time.
+- **No new package.** It uses the driver the UI audit has (`scripts/browser.mjs`). Playwright would bring its own browsers and a second way of doing the same thing.
+- **An API of its own** (`backend/tests/journeys_api.py`): the real one over `backend/data`, with made-up news, closes and an empty IPO list in place of what it asks other sites for. No secrets, no lake, no network, the same answer every time. It knows the 69 companies of the
+  snapshot, which is also what the site falls back to when the database is down.
+- **What it found and we fixed:** Home and the calendar linked to companies listed in the last days, which have no page yet (404); the API now says which ones it `known`s. The privacy policy said that what is saved can be deleted "on its page", which wasn't so for crash games, rehearsals,
+  companies read, the tax slab and the last visit; Settings now has "Delete everything saved here". Two links in a row said "Start lesson 1" for different courses. A number's own page had an empty table when no kind of business has ten companies, as in the snapshot.
+  Without a connection, pressing Search on a lesson replaced the lesson with "This page stopped working"; and when the connection came back just as someone pressed a link on the page that says it needs one, that page loaded again and took them back.
+  Beside another fund, the list of names made a phone's page 515 px wide. Every journey now fails when a page is wider than the screen.
+- **Other options:** Playwright; comparing pictures of pages, which fails on every intended change; running against the live API, whose figures change daily.
+- **Limits:** one width, the new look only, Chrome only. It doesn't sign in. An error that shows only with all 2,684 companies isn't seen. Words from the daily data (a fund that passes the checks) are matched loosely, but a day when the snapshot loses Infosys would fail it.
+- **Undo:** remove the `journeys` job from `.github/workflows/ci.yml`, the script in `package.json`, `frontend/scripts/journeys*` and `backend/tests/journeys_api.py`. The fixes stand on their own.
+
 ### 64. The first course is also in Hindi, at addresses of its own, and stays out of public builds until somebody who speaks it has read it
 - **Why:** most people in India who have never invested read Hindi more easily than English, and the lessons are the heart of the site.
 - **Chosen:**
