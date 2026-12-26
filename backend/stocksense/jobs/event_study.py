@@ -152,13 +152,13 @@ def load_inputs(lake: Lake) -> dict[str, pd.Series]:
 
 def evidence(lake: Lake, kind: str, days: list[str], limit: int = 3) -> list[list[dict]]:
     """For each of `days`, the most widely covered matching GDELT events in the 4 days from it. Many have as many articles:
-    then the ones mentioned more often come first, then the earlier ones."""
+    then the ones mentioned more often come first, then those that name both sides, then the earlier ones."""
     if "gdelt_events" not in lake.datasets():
         return [[] for _ in days]
     return [_most_covered(found, limit) for found in lake.query_each(f"""
         select actor1, actor2, place, articles, url from gdelt_events
         where date between cast(? as date) and cast(? as date) + interval 3 day and {EVIDENCE_FILTERS[kind]}
-        order by articles desc, mentions desc, date, event_id limit 50
+        order by articles desc, mentions desc, (coalesce(actor1, '') = '' or coalesce(actor2, '') = ''), date, event_id limit 50
     """, [[day, day] for day in days])]
 
 

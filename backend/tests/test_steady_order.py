@@ -156,13 +156,14 @@ def test_of_one_days_filings_on_a_theme_the_last_one_is_quoted():
 def test_the_news_under_a_past_event(tmp_path):
     rows = pd.DataFrame([{"event_id": n, "date": date(2026, 3, 2 + n % 3), "actor1": "IRAN", "actor2": "ISRAEL", "actor1_country": "IRN", "actor2_country": "ISR", "place": f"Place {n}",
                           "country": "IR", "root": "19", "quad": 4, "articles": 10, "mentions": 20 if n % 4 else 30, "url": f"https://news.example/{n // 2}"} for n in range(80)])
+    rows.loc[rows["event_id"] == 0, "actor2"] = ""
     found = []
     for n, df in enumerate(shuffles(rows, 4)):
         lake = Lake(tmp_path / str(n)).ensure()
         lake.write_table(df, "gdelt_events")
         found.append(event_study.evidence(lake, "conflict", ["2026-03-02"]))
     [news] = one_answer(found)
-    assert [e["url"][-2:] for e in news] == ["/0", "/6", "12"]  # the most mentioned, from the first day
+    assert [e["url"][-2:] for e in news] == ["/6", "12", "18"]  # the most mentioned that name both sides, from the first day
 
 
 def test_of_two_transcripts_of_one_day_the_fuller_is_read(tmp_path, monkeypatch):
