@@ -126,7 +126,7 @@ Old range / old word → new word. S strong, F fair, W weak, · not judged, – 
 
 - **Reads right now:** HDFC Bank and SBI at 14% ROE are fair, not weak. DMart's 4.2% margin is fair for a shop. NTPC isn't marked down for loans. IndiGo, Ola Electric and Swiggy stay weak on profit whatever their sales do.
 - **Still needs its note:** HDFC Bank's growth is strong because of its merger. IndiGo's debt is mostly leases. Hindustan Unilever's P/E of 47 is only just fair, as its kind has long been dear.
-- **One-off gains still flatter:** Vodafone Idea's margin of 80% is strong (it has no score), and Alfred Herbert scores 97 on a margin of 100%. That is a fault in the input, not the lines.
+- **One-off gains still flatter:** Vodafone Idea's margin of 80% is strong (it has no score), and Alfred Herbert scores 97 on a margin of 100%. That is a fault in the input, not the lines. Since decision 78 both are judged without such a gain ([one-off-gains-2026-12.md](one-off-gains-2026-12.md)).
 
 ## How often words change
 
