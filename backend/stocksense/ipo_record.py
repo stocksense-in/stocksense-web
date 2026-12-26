@@ -60,11 +60,11 @@ def first_trades(issues: pd.DataFrame, spans: pd.DataFrame) -> tuple[pd.DataFram
     """Each new listing with the symbol and day it first traded under, and why the others are left out.
     `spans` has a row per (traded_symbol, symbol, isin) with the first and last day it traded, and its first series."""
     left: dict[str, int] = defaultdict(int)
-    start = spans.sort_values("first").drop_duplicates("traded_symbol").set_index("traded_symbol")
+    start = spans.sort_values(["first", "last", "isin"]).drop_duplicates("traded_symbol").set_index("traded_symbol")
     first, on_sme = start["first"], start["series"].isin(SME_SERIES)
     known = set(issues["symbol"])
     rows, seen = [], set()
-    for r in issues.sort_values("opens").itertuples():
+    for r in issues.sort_values(["opens", "symbol"]).itertuples():
         if _NOT_NEW.search(r.company):
             left["not a new listing"] += 1
             continue
@@ -227,7 +227,7 @@ def build(lake: Lake) -> dict:
         "boards": {b: board_record([r for r in rows if r["board"] == b]) for b in ("mainboard", "sme") if any(r["board"] == b for r in rows)},
         # symbol: [first day it traded, first day's return %, last close, day of that close]
         "recent": {r["listed_as"]: [r["listed"].date().isoformat(), round(100 * r["day_one"], 1), round(r["last_close"], 2),
-                                    r["last_day"].date().isoformat()] for r in sorted(recent, key=lambda r: r["listed"], reverse=True)},
+                                    r["last_day"].date().isoformat()] for r in sorted(recent, key=lambda r: (-r["listed"].toordinal(), r["listed_as"]))},
     }
 
 
