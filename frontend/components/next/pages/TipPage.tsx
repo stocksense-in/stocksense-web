@@ -106,7 +106,7 @@ export function TipPage() {
         {found && stock ? <><InsolvencyBanner stock={stock} /><WatchBanner stock={stock} /></> : null}
         {sme ? <><SmeCard share={sme} /><WatchBanner stock={sme} /></> : null}
         {/* The answer first, then the figures behind it. */}
-        {begun && got !== 'loading' ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, [...(stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : []), ...(old ? [old] : [])], one ? watchLine((stock ?? sme)?.watch) : undefined)} symbol={found && stock ? stock.symbol : null} loud={stops(tip)} /> : null}
+        {begun && got !== 'loading' ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, [...(stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : []), ...(old ? [old] : [])], one ? watchLine((stock ?? sme)?.watch) : undefined)} symbol={found && stock ? stock.symbol : null} loud={stops(tip)} uncovered={!!sme || unlisted} /> : null}
         {one ? (
           <Fold label={`The figures behind this: ${list.length} questions about ${one.name}`} less="Hide the figures">
             <div className="nx-stack tp">

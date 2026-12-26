@@ -394,7 +394,7 @@ export const onSme = (s: Pick<SmeShare, 'symbol' | 'name'>): string => `${s.name
 
 function lotOf(s: SmeShare): Fact | null {
   if (!s.lot) return null;
-  const one = s.price ? s.lot * s.price : null, base = { id: 'lot' as const, topic: 'trading' as const, title: 'What is the least you can buy?' };
+  const one = s.price ? Math.round(s.lot * s.price / 100) * 100 || s.lot * s.price : null, base = { id: 'lot' as const, topic: 'trading' as const, title: 'What is the least you can buy?' };
   if (!one || !s.trading) return { ...base, tone: 'plain', text: `One lot, which is ${num(s.lot)} shares.`, short: `The least you can buy is one lot of ${num(s.lot)} shares` };
   return { ...base, tone: one > HOLDING ? 'look' : 'plain', short: `The least you can buy is one lot, about ${rupees(one)}`,
     text: `One lot, which is ${num(s.lot)} shares. At its closing price of ${day(s.trading.last_day)}, ₹${num(s.price!, 2)}, that is about ${rupees(one)}, all in one small company.` };

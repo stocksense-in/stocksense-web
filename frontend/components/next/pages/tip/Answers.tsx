@@ -153,7 +153,7 @@ export function TargetCard({ t, period, tooNew, kind = 'target', words, longer, 
 }
 
 /** `loud`: the message itself is reason to stop, so what comes next is the lesson and not the share. */
-export function TheEnd({ end, symbol, loud }: { end: Ending; symbol: string | null; loud: boolean }) {
+export function TheEnd({ end, symbol, loud, uncovered }: { end: Ending; symbol: string | null; loud: boolean; /** A share the rest of the site doesn't know, so What I own can't hold it. */ uncovered?: boolean }) {
   return (
     <Card tone="brass" aria-labelledby="tip-end">
       <SectionHeader id="tip-end" title="Where that leaves you" sub="Knowing what you don’t know is most of it. This page doesn’t say whether to buy." />
@@ -165,7 +165,7 @@ export function TheEnd({ end, symbol, loud }: { end: Ending; symbol: string | nu
       <ul className="tp-next">
         <li><strong>Leave it.</strong> Doing nothing is a full answer, and another share will come along.</li>
         {symbol && !loud ? <li><strong>Read about the company.</strong> If you can’t say in two sentences how it earns money, you have a tip and not a reason.</li> : null}
-        <li><strong>Already bought it?</strong> <Link href={pageHref('checkup')} className="nx-text-link">Add it to What I own</Link> and write down what would make you sell.</li>
+        <li><strong>Already bought it?</strong> {uncovered ? 'Write down today what would make you sell, and at what price.' : <><Link href={pageHref('checkup')} className="nx-text-link">Add it to What I own</Link> and write down what would make you sell.</>}</li>
       </ul>
       <div className="nx-row tp-actions">
         {symbol && !loud ? <><ButtonLink href={companyHref(symbol)} variant="primary">Open the company’s page</ButtonLink><ButtonLink href={practiceHref(symbol, null)}>Practise it</ButtonLink></>
