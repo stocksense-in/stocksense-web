@@ -52,6 +52,33 @@ def test_each_clean_line_of_the_products_table_is_kept_without_its_codes(monkeyp
     assert b.listed("") is None
 
 
+HEAD = "17. Products/Services sold by the entity (accounting for 90% of the entity’s Turnover):\nS. \nNo. Product/Service NIC Code % of total \nTurnover contributed\n"
+
+
+@pytest.mark.parametrize("table, rows", [
+    (HEAD + "1. Bakery Products (includes biscuits, cakes and \nother bakery products)\n107101, 107102 and \n107199\n~97%\n2. Dairy Products\n105001\n~3%\n", [["Bakery Products (includes biscuits, cakes and other bakery products)", 97.0], ["Dairy Products", 3.0]]),
+    (HEAD + "Switch 29304 25.8%\nLighting 27400 74.2%\nNational Total: 48\n5 (including offices)", [["Lighting", 74.2], ["Switch", 25.8]]),  # no line numbers
+    (HEAD + "The Company’s IT services are the predominant services which accounts for more than 90% of the \nentity’s turnover.\n62013, 62020 99.3%\nIII. Operations", [["The Company’s IT services", 99.3]]),
+    ("Product/Service NIC Code % of total turnover contributed\n1 Processing of tea 10791 57.6%\n2 Others: ready to eat food 10616, \n10740\n9.3%\nII. Products/services\n17. Products/Services sold by the entity:\nLocation*", [["Processing of tea", 57.6], ["Others: ready to eat food", 9.3]]),  # above its heading
+    (HEAD + "1 Mining of iron ores 71\n100\n2 Manufacture of basic iron and steel 241\n3 Casting of metals 243", None),  # one share for three lines
+    (HEAD + "1 Natural gas 352004 99.20%\n2 Electric vehicle charging 351303\n3 Compressed biogas 352003", None),
+    (HEAD + "2410 2,19,940.86 95\n", None),
+    ("KIMS offers care across 40", None),
+])
+def test_a_products_table_set_another_way_is_read_or_left_alone(table, rows):
+    assert b.listed_anyhow(table) == rows
+
+
+def test_more_words_only_for_companies_that_gave_none():
+    sectors = {s: {"seen": [{"by": "results", "said": "Steel 73%, Iron Ore 25%, Others 1%", "date": "2026-10-27", "link": "https://x/a.pdf"}, {"by": "label", "said": "Steel And Steel Products"}]} for s in ("NONE", "SALES", "ABOUT")}
+    sectors["OLD"] = {"seen": [{"by": "about", "said": "We run warehouses.", "date": "2017-11-30"}]}
+    got = b.more(sectors, {"SALES": {"sales": {"by": "business"}}, "ABOUT": {"about": {}}}, TODAY)
+    assert got["NONE"]["named"]["rows"] == ["Steel", "Iron Ore"] and got["NONE"]["named"]["source"] == "Results, 27 Oct 2026"
+    both = {"NONE": {"only": {"name": "Mining of iron ores"}}, "ABOUT": {"only": {"name": "Steel"}}}
+    assert b.more(sectors, both, TODAY)["NONE"]["named"]["rows"] == ["Steel"] and b.more(sectors, both, TODAY)["ABOUT"]["named"]["rows"] == ["Iron Ore"]
+    assert got["SALES"] == {"label": "Steel And Steel Products"} and not {"ABOUT", "OLD"} & set(got)
+
+
 def test_the_products_table_is_not_kept_twice():
     table = {"rows": [["Pistons", 62.0]], "source": "Annual report", "date": None, "link": "x.pdf"}
     filed = {"rows": [["Pistons", 62.0], ["Rings", 38.0]], "by": "product", "internal": None, "group": False, "source": "Annual report", "date": None, "link": "x.pdf"}
@@ -156,7 +183,7 @@ def test_the_published_file():
             shares = [v for _, v in c["sales"]["rows"]]
             assert 2 <= len(shares) <= b.MAX_PARTS + 1 and abs(sum(shares) - 100) < .6 and min(shares) >= 0, symbol
         if "listed" in c:
-            assert all(0 < v <= 100 and 4 <= len(n) <= 170 for n, v in c["listed"]["rows"]) and c.get("sales", {}).get("by") != "product", symbol
+            assert all(0 < v <= 100 and 4 <= len(n) <= b.QUOTE_CHARS + 1 for n, v in c["listed"]["rows"]) and c.get("sales", {}).get("by") != "product", symbol
         assert len(c.get("risks", [])) <= 2 and all(len(x["quote"]) <= b.QUOTE_CHARS + 2 for x in bits if "quote" in x), symbol
 
 

@@ -552,6 +552,64 @@ def listed(page: str) -> list[list] | None:
     return sorted(rows, key=lambda r: -r[1]) or None
 
 
+# The same table where a page sets it another way: a name over three lines, several codes, "~97%", no line numbers, or the table above its heading.
+_COLUMNS = re.compile(r"(?:products?\s*/\s*services?(?:\s+sold\s+by\s+the\s+entity)?|name\s+of\s+products?\s*/\s*services?)\s+NIC\b", _I)
+_SOLD = re.compile(r"services?\s+sold\s+by\s+the", _I)
+_AFTER = re.compile(r"\n\W*(?:(?:III|IV)\b[ .-]*)?oper\s?ations\b|number\s+of\s+locations|marke\s?ts\s+served|details\s+of\s+business|names?\s+of\s+(?:the\s+)?holding|II\.?\s+products", _I)
+_HEADING = set("""s sr sl sn no product products service services nic code codes of total turnover contributed contribute contribution the entity entity’s company company’s accounting for by sold percentage
+need to collect fy on a consolidated basis standalone category name ed description business activity main or turnove r contribut total* % 90% 90 26 number in as per""".split())
+_SHARE = re.compile(r"(?:^|(?<=\s))[~≈]?\s*(\d{1,3}(?:\.\d{1,2})?)\s*(%?)\s*[*#]*$")
+_CODE = re.compile(r"\s*(?:\bNIC\b.*|\bAs per (?:the )?National.*|\bGroup\s?\d.*|\b[A-Z]?\s?\d{3,8}\b.*|\b\d{2}\s?(?:\(|&\s?\d{2}\b).*|(?:\s\d{1,2}){2,}|\s\d{2})$", _I | re.S)
+_NUMBER = re.compile(r"^\(?(?:\d{1,2}|[a-h]|[ivx]{1,4})[.)]?\s+(?=[A-Z(•])")
+_NOT_A_PRODUCT = re.compile(r"\b(?:turnover|same as|question|locations?|plants?\b.*\boffices?|segment revenue|total)\b|products?\s*/\s*service|^nos?\.|\b(?:limited|ltd)\.?$|\d,\d|\bNIC\b", _I)
+_SAME_AGAIN = re.compile(r",?\s*(?:are|is) the (?:predominant|main|major)\b.*$|\.\s*This activity accounts\b.*$", _I | re.S)
+
+
+def listed_anyhow(page: str) -> list[list] | None:
+    """The table of products where `listed` can't read it. A page that leaves any numbered line without its own share says nothing here:
+    that share may belong to the line above."""
+    page = re.sub(r"/(zero|one|two|three|four|five|six|seven|eight|nine)\.tf", lambda m: str("zero one two three four five six seven eight nine".split().index(m[1])), page)
+    page = re.sub(r"(?<=\d)\ufffd(?=[\d ])", ".", re.sub(r"[\x00-\x08\x0b-\x1f]", " ", page))
+    for start in (*_COLUMNS.finditer(page), *_SOLD.finditer(page)):
+        text = page[start.end():][:2500]
+        end = _AFTER.search(text)
+        rows, name, good = [], [], True
+        for line in (text[:end.start()] if end else text).split("\n"):
+            line = flat(line)
+            if re.match(r"total\b", line, _I) or sum(p for _, p in rows) >= 99.5:
+                more = _SHARE.search(line)
+                good = not re.match(rf"{len(rows) + 1}[.)]?\s+[A-Z]", line) or bool(more) and float(more[1]) <= 1  # one share for several lines
+                break
+            if (not name or re.search(r"\bNIC\b|turnover", line, _I)) and all(w.strip(" .:/()*'’") in _HEADING for w in re.split(r"[\s/]+", line.lower()) if w.strip(" .:/()*'’")):
+                continue
+            share = _SHARE.search(line)
+            before = flat(" ".join([*name, line[: share.start()] if share else line]))
+            # A bare number is a share only behind a code; "across 40" isn't one
+            if share and (share[2] or "." in share[1] or re.search(r"\d{2,}\*?\)?$|\)$", before)) and 0 < float(share[1]) <= 100:
+                rows.append((before, float(share[1])))
+                name = []
+            else:
+                if name and _NUMBER.match(line) and _NUMBER.match(name[0]) or len(name) > 12:
+                    good = False  # a numbered line began before the one above had its share
+                    break
+                name.append(line)
+        if not good or not rows or name and _NUMBER.match(name[0]) or not 40 <= sum(p for _, p in rows) <= 101.5:
+            continue
+        out = []
+        for said, share in rows:
+            said = label(_SAME_AGAIN.sub("", _CODE.sub("", _NUMBER.sub("", said))))
+            said = said[:1].upper() + said[1:]
+            if _OTHERS.match(said) or re.match(r"others\b(?!\s*:)", said, _I):
+                continue
+            if not re.match(r"[A-Z‘“]", said) or len(said) < 4 or len(said) > 700 or broken(said) or _JUNK.match(said) or _NO_NAME.match(said) or _NOT_A_PRODUCT.search(said):
+                good = False
+                break
+            out.append([cut(said), round(share, 1)])
+        if good and out:
+            return sorted(out, key=lambda r: -r[1])
+    return None
+
+
 # ── risks ────────────────────────────────────────────────────────────────────
 
 # (topic, what the sentence must name as the cause). Things every company says (cyber attacks, key staff) are not here.
@@ -676,6 +734,10 @@ def from_report(pages: list[str], years: str, day: str | None, link: str, symbol
             out["products"] = {"by": "product", "rows": rows, "internal": None, "group": False, "source": f"{name}, page {number if products(text) else number - 1}", "date": day, "link": link}
         if each:
             out["listed"] = {"rows": each, "source": f"{name}, page {number if here else number - 1}", "date": day, "link": link}
+    if "listed" not in out:
+        at, each = next(((n, rows) for n, text in enumerate(pages, 1) if _COLUMNS.search(text) or _SOLD.search(text) if (rows := listed_anyhow(text))), (0, None))
+        if each:
+            out["listed"] = {"rows": each, "source": f"{name}, page {at}", "date": day, "link": link}
     risks = risks_in_report(pages, known)
     if risks:
         out["risks"] = [{"topic": t, **_bit(s, f"{name}, page {n}", day, link)} for n, t, s in risks]
@@ -795,11 +857,48 @@ def _filings(lake, symbol: str, rows: pd.DataFrame) -> Iterable[tuple[str, bool,
         yield quarter, bool(r.consolidated), json.loads(path.read_text(encoding="utf-8"))
 
 
+_SPLIT = re.compile(r"\s*(.+?) (\d{1,3})%(?:, |$)")
+_TOO_LITTLE = re.compile(r"discontinued|unalloca|^others?\b|^corporate\b|^investments?\b|segment is reflected|^products?$|^services?$|^manufactured products$", _I)
+OLD_WORDS_DAYS = 6 * 365  # a prospectus older than this may speak of work since given up; the page shows its date
+REAL_PART = 10  # % of a quarter's sales: a smaller line can't be called a real part of it from one quarter alone
+
+
+def more(sectors: dict[str, dict] | None, companies: dict[str, dict], today: date) -> dict[str, dict]:
+    """What sectors.json holds for a company whose filings gave this file no words of its own: the business its latest results name, or
+    their split, which doesn't cover a whole year so its shares are left out; and NSE's old kind of business for it. Only for finding
+    a company by its work (work.py), never its page."""
+    out = {}
+    for symbol, sector in (sectors or {}).items():
+        entry, seen = companies.get(symbol, {}), {s["by"]: s for s in reversed(sector["seen"])}
+        if any(k in entry for k in ("about", "listed")) or "only" in entry and not ("results" in seen and re.search(r"\d%", seen["results"]["said"])):
+            continue
+        found = {}
+        filed = next((seen[k] for k in ("results", "report", "about") if k in seen), None)
+        if filed and (filed.get("date") or "9") < (today - timedelta(days=OLD_WORDS_DAYS)).isoformat():
+            filed = None
+        if filed and ("sales" not in entry or entry["sales"]["by"] == "region"):
+            rows = [(n, int(p)) for n, p in _SPLIT.findall(filed["said"])] if re.search(r"\d%", filed["said"]) else [(filed["said"], 100)]
+            # Beside a word it gave, only rows that say something new: "Mining" is also "Coal"
+            known = set(re.findall(r"[a-z]{4}", entry.get("only", {}).get("name", "").lower()))
+            rows = [n for n, p in rows if p >= REAL_PART and not _TOO_LITTLE.search(n) and not known & set(re.findall(r"[a-z]{4}", n.lower()))]
+            if rows:
+                day = f", {date.fromisoformat(filed['date']):%d %b %Y}" if filed.get("date") else ""
+                found["named"] = {"rows": rows, "source": ("Its own filing" if filed["by"] == "about" else "Results") + day, "link": short_link(filed.get("link")) or ""}
+        if "label" in seen and "only" not in entry:
+            found["label"] = seen["label"]["said"]
+        if found:
+            out[symbol] = found
+    return out
+
+
 def write(lake, output: Path = OUTPUT, today: date | None = None, symbols: dict[str, dict] | None = None) -> dict:
+    from . import filed_sector  # it reads this module
     today = today or date.today()
-    companies = collect(lake, symbols or stock_index(), today)
+    symbols = symbols or stock_index()
+    companies = collect(lake, symbols, today)
+    extra = {s: m for s, m in more(filed_sector.load(), companies, today).items() if s in symbols}
     doc = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-           "source": "Annual reports, prospectuses and results filed by the companies", "companies": companies}
+           "source": "Annual reports, prospectuses and results filed by the companies", "companies": companies, "more": extra}
     output.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     return doc
