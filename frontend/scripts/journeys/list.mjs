@@ -327,6 +327,39 @@ async function plan(me, { apiDown = false } = {}) {
   await me.press('Stop following');
 }
 
+/** One amount a month and one sum, changed in one place and followed everywhere; a goal that doesn't fit is moved; two amounts that disagree are asked about. */
+async function money(me) {
+  await me.go('/goals');
+  await me.press('Car', button);
+  await me.press('Add what you have', button);
+  await me.type('You can put away each month', '12000');
+  await me.type('You have now, in no goal', '50000');
+  await me.press('Save', { ...button, inside: 'Your money' });
+  await saves(me, 'goals', 'what they have', 'v => v.monthlyBudget === 12000 && v.loose.rest === 50000');
+  await me.press(/See what would fit$/, button);
+  await me.press(/^Move it from 20\d\d to 20\d\d/, button);
+  await saves(me, 'goals', 'the later date', 'v => v.goals[0].years > 4 && v.goals[0].target === 800000');
+  await me.gone('See what would fit');
+  await me.go('/invest');
+  await me.sees(/of the ₹12,000 a month you can put away|all of the ₹12,000 a month/);
+  await me.press('See your money', button);
+  await me.type('You can put away each month', '20000');
+  await me.press('Save', { ...button, inside: 'Your money' });
+  await me.sees('₹20,000 a month you can put away');
+  await me.go('/profile');
+  await me.sees('You can put away ₹20,000 a month');
+  await me.type('How much could go into shares?', '80000');
+  await saves(me, 'profile', 'the other amount', 'v => v.capital === 80000');
+  await me.go('/goals');
+  await me.press(/Which amount is right\?$/, button);
+  await me.press(/^₹50,000, as I said here before/, radio);
+  await me.press('Save', { ...button, inside: 'Your money' });
+  await saves(me, 'profile', 'the amount they chose', 'v => v.capital === 50000');
+  await me.reload();
+  await me.sees(/Not in a goal ?₹50,000/);
+  await me.gone('Which amount is right?');
+}
+
 // ── Practice ──────────────────────────────────────────────────────────────
 
 async function practice(me) {
@@ -580,6 +613,7 @@ export const JOURNEYS = [
   { id: 'look-back', up: lookBack },
   { id: 'metric', up: metric, down: metricDown },
   { id: 'plan', up: plan, down: me => plan(me, { apiDown: true }) },
+  { id: 'money', up: money, down: money },
   { id: 'first-order', up: firstOrder },
   { id: 'sell', up: sell, down: sellDown },
   { id: 'first-sip', up: firstSip, down: sipDown },
