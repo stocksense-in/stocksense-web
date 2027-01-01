@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { lessonHref } from '@/lib/addresses';
 import { BAND, band, inr, lastOf, maxQty, problem, sameDayCharges, screen, shares, SOLD_AT, sweep, tickSize, type Game, type Kind, type Product, type Ticket } from '@/lib/firstOrder';
-import { CHARGES, charges } from '@/lib/paperBook';
+import { charges } from '@/lib/paperBook';
+import { todayInIndia } from '@/lib/rules';
 import Link from 'next/link';
 import { Button, IconButton } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
@@ -30,7 +31,7 @@ export function TicketForm({ game, onBuy, onLeave }: { game: Game; onBuy: (t: Ti
   const priceWrong = kind === 'limit' ? problem(base, { ...ticket, qty: 1 }, most) : null;
   const ready = !qtyWrong && !priceWrong;
   const value = ready ? n * (limit ?? last) : null;
-  const fee = value === null ? null : (product === 'delivery' ? charges('BUY', value) : sameDayCharges('BUY', value, CHARGES)).total;
+  const fee = value === null ? null : (product === 'delivery' ? charges('BUY', value, todayInIndia()) : sameDayCharges('BUY', value, todayInIndia())).total;
   const ask = book.asks[0];
   const nowOnOffer = ready && kind === 'limit' && scene !== 'evening' ? n - sweep(book.asks, n, limit).left : null;
   const step = (by: number) => setQty(String(Math.min(most, Math.max(1, (Number.isNaN(n) ? 0 : n) + by))));

@@ -3,6 +3,7 @@
     display: grid; gap: var(--nx-4);
     h3 { font-size: var(--nx-t-sm); font-weight: 600; color: var(--nx-ink-2); }
   }
+  .cal-budget { margin-block: var(--nx-1) var(--nx-4); }
   .cal-event { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: var(--nx-3); min-width: 0; }
   .cal-name {
     min-width: 0; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere;

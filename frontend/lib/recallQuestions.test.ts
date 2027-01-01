@@ -4,6 +4,7 @@ import { test } from 'node:test';
 
 import { compound, COURSES, rupees } from './course.ts';
 import { partOf, RECALL, type RecallQuestion } from './recallQuestions.ts';
+import { rulesOn, TEXT_DAY } from './rules.ts';
 
 const LESSONS = COURSES.flatMap(c => c.lessons);
 const ALL = LESSONS.flatMap(l => (RECALL[l.id] ?? []).map(q => ({ l, q })));
@@ -57,6 +58,7 @@ test('nobody is told what to buy', () => {
   for (const { q } of ALL) assert.doesNotMatch([q.q, q.why, ...q.options.map(o => o.text)].join(' '), /\b(best|recommend|top pick|must buy)\b/i, q.id);
 });
 
+const R = rulesOn(TEXT_DAY);
 // The answer each case works out to. Whoever changes a figure in a question has to change it here too.
 const worked: Record<string, string> = {
   'why-2': `After ${2 * 72 / 6} years`,
@@ -68,8 +70,8 @@ const worked: Record<string, string> = {
   'sip-2': `Bringing his savings to about ${rupees(6 * 25_000)}`,
   'mis-1': `With nothing left, and ${rupees(80_000 - 100_000 * 0.75)} owed`,
   'mis-2': `The one who traded is ${rupees(12 * 130)} behind`,
-  'tax-1': rupees((225_000 - 125_000) * 0.125),
-  'tax-3': `${rupees(60_000 * 0.2)} less`,
+  'tax-1': rupees((225_000 - R.exempt) * R.long),
+  'tax-3': `${rupees(60_000 * R.short)} less`,
   'res-1': `About ${Math.round(100 * (88 / 80 - 1))}% a year`,
   'res-2': `It earned ₹${40 - (55 - 20)} crore less`,
   'che-1': rupees(70_000 - 50_000),
@@ -94,7 +96,7 @@ test('the figures in the reasons are right too', () => {
   says('dem-2', rupees(4 * 20));
   says('rea-1', `P/E of ${600 / 30}`);
   says('rea-2', `₹${100 * 20 / 200} of every ₹100`, `only ₹${100 * 25 / 500}`);
-  says('tax-1', rupees(225_000 * 0.125));
+  says('tax-1', rupees(225_000 * R.long));
   says('res-1', `${Math.round(100 * (88 / 50 - 1))}%`);
   says('cho-1', rupees(200_000 * 0.003), rupees(200_000 * 0.015));
   says('tip-3', rupees(500 * 30 - 500 * 9));

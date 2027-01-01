@@ -69,6 +69,13 @@
   .cp-charges { display: grid; gap: var(--nx-2); > p { max-width: 68ch; color: var(--nx-ink-2); } tr[data-current] td { font-weight: 600; } }
   .cp-rates { display: grid; gap: var(--nx-2); margin-bottom: var(--nx-4); padding-left: 18px; max-width: 68ch; list-style: disc; line-height: 1.5; color: var(--nx-ink-2); }
   .cp-broker { margin-top: var(--nx-3); max-width: 68ch; }
+  .cp-budget {
+    max-width: 68ch; scroll-margin-top: var(--nx-8);
+    h3 { margin-top: var(--nx-5); font-size: var(--nx-t-md); font-weight: 600; color: var(--nx-ink); }
+    ul { display: grid; gap: var(--nx-2); padding-left: 18px; list-style: disc; }
+    dl { display: grid; gap: var(--nx-3); margin-block: var(--nx-2) var(--nx-3); } dt { font-weight: 600; color: var(--nx-ink); } dd { margin: 0; }
+    a { text-decoration: underline; text-underline-offset: 3px; }
+  }
   .cp-try { display: flex; align-items: center; justify-content: space-between; gap: var(--nx-4); flex-wrap: wrap; p { color: var(--nx-ink-2); } > div { flex: 1 1 240px; } }
 
   .cp-quiz {

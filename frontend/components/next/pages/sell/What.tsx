@@ -2,7 +2,6 @@
 // What is being sold: from What I own, from a search, or typed by hand. Then when it was bought, since tax is counted by purchase.
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
-import { STAMP } from '@/lib/firstSip';
 import { currentKeys, holdingKey, isReal } from '@/lib/goalTrack';
 import { useGoals } from '@/lib/goalsStore';
 import type { Holding } from '@/lib/holdings';
@@ -207,7 +206,7 @@ function Sip({ code, today, onUse }: { code: number; today: string; onUse: (b: B
     if (!f) return setState('failed');
     const navs = [...f.weekly, ...(f.weekly.at(-1)?.date === f.nav_date ? [] : [{ date: f.nav_date, nav: f.nav }])];
     if (!navs.length || navs[0].date > from) return setState('none');
-    const b = sipBuys(navs, { from, to: today, amount: amount!, stamp: STAMP });
+    const b = sipBuys(navs, { from, to: today, amount: amount! });
     if (!b.length) return setState('none');
     onUse(b); setState(b.length);
   };

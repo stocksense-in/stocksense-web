@@ -14,7 +14,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **A message with Undo stays a minute** for somebody using the keyboard, twelve seconds otherwise, and waits while it has the focus or the pointer.
 - **Text in rem.** The words in the header and the tab bar grow only as far as the bar allows, because they stand beside icons and five of them share a phone's width. Charts keep their size.
 - **Tests:** the journeys run a second time in CI with the keyboard only (`journeys:keys`). At 200% text, 320px, in the dark and in high contrast they are run by hand (README), which keeps CI short.
-- **Page weight:** the shared parts grew by about 1 kB on every page, so the limits of `/profile` and `/find-by-work`, which had no room left, went up by 1 kB each.
+- **Page weight:** the shared parts grew by about 1 kB on every page, so the limits of `/profile`, `/find-by-work` and `/analysis`, which had no room left, went up by 1 kB each.
 - **Limits:** the tests read what Chrome tells a screen reader. Nobody has listened to one, and no phone, Safari or Firefox was tried.
 - **Undo:** take `KeepFocus` out of `Shell.tsx`; for the text size, put the px back in `--nx-t-*`.
 
@@ -29,6 +29,18 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Undo:** `useShareMoney` in `frontend/lib/shareMoneyStore.ts` is the one place the pages ask.
 
 ## 1 January 2027
+
+### 99. Tax rules live in one dated table, and the Budget gets a fold, not a page
+- **The problem:** rates, tax-free amounts, holding periods, STT, stamp duty and cess were written in some 40 files, in sentences as well as sums. A Budget can change them overnight, as on 23 July 2024.
+- **Chosen: `frontend/lib/rules.ts`.** Each entry has the day it begins and only what changes. A sale or a trade takes the rules of its own day, so old sales keep theirs. The tax-free amount, cess and slabs go by the last day of the financial year, as the larger exemption did for all of 2024-25.
+- **Sentences take their figures from it,** in the lessons by a name in braces, in both languages. Those that can't ("within a year", a worked example) are listed with what they need, and a test fails when the table says otherwise. Another test fails on any tax figure typed into a page.
+- **Written words follow the day of the build,** sums the day of the sale. Words that changed in the browser at midnight would differ from the page the server sent. So the site is built again on the day a rule begins.
+- **A Hindi lesson isn't out of date because a rate changed.** Its mark is of the English with the rates of the day it was translated.
+- **The Budget is a fold under the lesson on taxes** (`/course/taxes#budget`), linked from the calendar's card and from the rules on `/sell`. The day shows as expected until somebody sets `official`. Until `CHECKED` is after the Budget, the site says its rates are from before it.
+- **The market on past Budget days** is a range and a count, with the sentence that it says nothing about the next one. Interim Budgets are left out, and so is a day younger than 30 days.
+- **Other options:** a page or a menu entry for the Budget, out of place for eleven months a year; the rules in the backend, which every sum in the browser would have to wait for; a warning on each page that shows tax, which alarms without helping; keeping the day in the calendar's nightly file, a second place to correct.
+- **Limits:** a rule of a new kind needs code. Gains typed on `/sell` have no dates. The fold is in English only. Sums years ahead use the last rules known.
+- **Undo:** the fold is `BudgetDay.tsx`, `lib/budget.ts`, `lib/budgetSays.ts` and three links; the table can stay without it.
 
 ### 94. Who may be suggested, and in what order, after reading every suggestion over a grid of people
 - **The problem:** nobody had read the whole output. The lists held companies a year or less on NSE, prices of 100 times a year's profit for the most careful people, two government companies as a whole list, and shares that cost more than their part. Three in four of the companies that fit "Add more" could never be shown. Managed funds were ordered by past returns. The counts are in [suggestions-audit-2027-01.md](suggestions-audit-2027-01.md).

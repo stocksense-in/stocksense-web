@@ -3,6 +3,7 @@
 import { Link } from '../../ui/Link';
 import { useEffect, useMemo, useState } from 'react';
 import { api, type Calendar, type CalendarEvent } from '@/lib/api';
+import { BUDGET_HREF, budgetEvent, budgetLine } from '@/lib/budget';
 import { byDay, CALENDAR_LABEL, dayLabel, forWatchlist, icsFileName, icsFor, nextHoliday, todayIST } from '@/lib/calendar';
 import { companyHref } from '@/lib/company';
 import { useWatchlist } from '@/lib/watchlist';
@@ -50,6 +51,7 @@ function Days({ events, today, one }: { events: CalendarEvent[]; today: string; 
                       <div className="nx-row cal-actions">
                         <Button size="sm" onClick={() => saveFile(e)}>Add to my calendar</Button>
                         {!one && e.symbol && e.known !== false && !e.kind.startsWith('ipo') ? <Link href={companyHref(e.symbol)}>About the company</Link> : null}
+                        {e.kind === 'budget' ? <Link href={BUDGET_HREF}>What a Budget can change</Link> : null}
                         {e.source_url ? <a href={e.source_url} target="_blank" rel="noopener noreferrer">Source<span className="nx-sr"> (opens in a new tab)</span></a> : null}
                       </div>
                     </Disclosure>
@@ -81,7 +83,11 @@ export function ComingUp() {
   const mine = useMemo(() => forWatchlist(doc?.events ?? [], list, false), [doc, list]);
   // Start with the reader's own companies when one of them has a date.
   const scope = picked ?? (mine.length ? 'mine' : 'market');
-  const events = scope === 'mine' ? mine : doc?.events ?? [];
+  const budget = budgetEvent(today), line = budgetLine(today);
+  const all = doc?.events ?? [];
+  // The Budget isn't in the calendar's file: its day, and whether it is official, are kept with the rules it can change.
+  const market = budget && all.length ? [...all.filter(e => e.date < budget.date), budget, ...all.filter(e => e.date >= budget.date)] : all;
+  const events = scope === 'mine' ? mine : market;
   const more = events.length - shown;
   const shut = nextHoliday(doc?.events ?? [], today);
 
@@ -90,6 +96,7 @@ export function ComingUp() {
       <SectionHeader title="Coming up" sub="Results, dividends, IPOs and rate decisions. Open one to see what it means."
         action={list.length ? <Segmented label="Whose dates" value={scope} onChange={s => { setPicked(s); setShown(FIRST); }} options={[{ id: 'mine', label: 'Mine', name: 'Companies on my watchlist' }, { id: 'market', label: 'All', name: 'The whole market' }]} /> : undefined} />
       {shut ? <p className="nx-note">The market is shut {shut.date === today ? 'today' : `on ${dayLabel(shut.date, today)}`} for {shut.company ?? 'a holiday'}.</p> : null}
+      {line ? <p className="nx-note cal-budget">{line} <Link className="nx-text-link" href={BUDGET_HREF}>What it can change, and what to do that day</Link></p> : null}
       {doc === undefined ? <SkeletonRows rows={5} what="the calendar" />
         : doc === null ? <ErrorState title="The calendar didn’t load" onRetry={() => { setDoc(undefined); setAttempt(a => a + 1); }} />
         : !events.length ? (

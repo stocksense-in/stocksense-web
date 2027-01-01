@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { bondTax, moveOut, putRight, saleCost } from './goalMix.ts';
-import { RULES } from './tax.ts';
+import { rulesOn } from './rules.ts';
+
+const RULES = rulesOn('2026-12-22');
 
 const close = (a: number, b: number, tol = 0.5) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
 

@@ -4,7 +4,8 @@ import { isReal } from '@/lib/goalTrack';
 import { useHoldings } from '@/lib/holdingsStore';
 import type { Holding } from '@/lib/holdings';
 import { charges } from '@/lib/paperBook';
-import { bill, billEitherWay, earlierOf, FUND_STT, owned, type Ask, type Bill, type Saved, type What } from '@/lib/sell';
+import { bill, billEitherWay, earlierOf, owned, type Ask, type Bill, type Saved, type What } from '@/lib/sell';
+import { rulesOn } from '@/lib/rules';
 import { dayInIndia } from '@/lib/tax';
 import { useSlab } from '@/lib/taxStore';
 
@@ -29,7 +30,7 @@ export function useAsk(s: SellStep['s'], load: boolean): (qty: number) => Ask {
   const [slab] = useSlab();
   return useMemo(() => {
     const w = s.what, kind = w.tax ?? 'equity';
-    const fee = (v: number) => (w.kind === 'stock' ? charges('SELL', v).total : kind === 'equity' ? v * FUND_STT : 0);
+    const fee = (v: number, day: string) => (w.kind === 'stock' ? charges('SELL', v, day).total : kind === 'equity' ? v * rulesOn(day).sttFund : 0);
     return qty => ({ kind, buys: s.buys, qty, price: w.price, today: dayInIndia(new Date()), slab, earlier: earlierOf(s.others), charges: fee, load: load && w.kind === 'fund' && s.load && s.load !== 'none' ? s.load : null });
   }, [s, slab, load]);
 }

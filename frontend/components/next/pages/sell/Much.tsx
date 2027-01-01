@@ -4,6 +4,8 @@ import { fmtDate } from '@/lib/dates';
 import { holdingKey, ownerOf, setAside } from '@/lib/goalTrack';
 import { useGoals } from '@/lib/goalsStore';
 import { BIG_SHARE, goalLine, newMoneyForPart, owned, partOfAll, qtyForCash, qtyForPart, unlocked } from '@/lib/sell';
+import { rulesOn, TEXT_DAY } from '@/lib/rules';
+import { count } from '@/lib/rulesWords';
 import { dayInIndia } from '@/lib/tax';
 import { Button } from '../../ui/Button';
 import { Input, RupeeInput } from '../../ui/Field';
@@ -60,7 +62,7 @@ export function MuchStep({ s, set, onNext, onBack }: SellStep) {
           </>
         ) : null}
         {need && forNeed === null ? <p className="nx-note">Even all of it leaves less than {rupees(need)} after charges and tax.</p> : null}
-        {locked ? <p className="nx-note">Units of a tax-saving fund can’t be sold for three years. {s.buys.some(b => !b.day) ? 'Add the day you bought them to see which ones can be.' : `Of yours, ${many(w, locked.qty)} can be today.${locked.next ? ` The next ones from ${fmtDate(locked.next)}.` : ''}`}</p> : null}
+        {locked ? <p className="nx-note">Units of a tax-saving fund can’t be sold for {count(rulesOn(TEXT_DAY).elssYears)} years. {s.buys.some(b => !b.day) ? 'Add the day you bought them to see which ones can be.' : `Of yours, ${many(w, locked.qty)} can be today.${locked.next ? ` The next ones from ${fmtDate(locked.next)}.` : ''}`}</p> : null}
       </section>
 
       <section className="fs-ask">

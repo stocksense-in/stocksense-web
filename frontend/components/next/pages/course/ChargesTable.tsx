@@ -1,5 +1,6 @@
 import { fmtRupees } from '@/lib/api';
 import { charges } from '@/lib/paperBook';
+import { TEXT_DAY } from '@/lib/rules';
 import { Disclosure } from '../../ui/Disclosure';
 import { Table } from '../../ui/Table';
 import { useCourseText } from './language';
@@ -9,8 +10,8 @@ const EXAMPLE = 10_000;
 /** Lesson 4: what a delivery trade costs, at the rates practice trading uses. `lines` says each rate in words. */
 export function ChargesTable({ lines }: { lines: string[] }) {
   const { t } = useCourseText();
-  const buy = charges('BUY', EXAMPLE);
-  const sell = charges('SELL', EXAMPLE);
+  const buy = charges('BUY', EXAMPLE, TEXT_DAY);
+  const sell = charges('SELL', EXAMPLE, TEXT_DAY);
   const both = buy.total + sell.total;
   const rows = [
     { name: 'Securities transaction tax (STT)', buy: buy.stt, sell: sell.stt },

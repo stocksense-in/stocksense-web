@@ -4,6 +4,7 @@
 import type { Financials, StockOut, Trading } from './api.ts';
 import type { Reading } from './notes.ts';
 export { fromHash, sellHref } from './sellHref.ts';
+import { rulesOn } from './rules.ts';
 import { deductible, longFrom, partsOf, saleTax, take, termOf, yearOf, yearTax, type Gain, type Lot, type Part, type SaleTax, type TaxKind } from './tax.ts';
 
 // ── what is asked ───────────────────────────────────────────────────────────
@@ -94,8 +95,8 @@ const DAY_MS = 86_400_000;
 const plus = (day: string, n: number) => new Date(Date.parse(day) + n * DAY_MS).toISOString().slice(0, 10);
 
 export const MAX_BUYS = 120; // ten years of a monthly SIP
-/** Before this day an older rule can lower the gain (s. 72); it isn't worked out here. */
-export const OLD_RULE = '2018-02-01';
+/** Bought this long ago, anything there can be a long-term gain on is one. */
+const LONG_AGO = '2018-02-01';
 
 /** The first thing wrong with the purchases, and the field it is about: purchase `i`, or -1 when there is none. Null when all is well. */
 export function buysProblemAt(buys: Buy[], kind: What['kind'], today: string): { i: number; field: keyof Buy; says: string } | null {
@@ -115,13 +116,13 @@ export const owned = (buys: Buy[]): number => r6(buys.reduce((s, b) => s + b.qty
 export const paidFor = (buys: Buy[]): number => r2(buys.reduce((s, b) => s + b.qty * b.price, 0));
 
 /** One purchase a month from a fund's own past values: `amount` each time, at the first value on or after the day. */
-export function sipBuys(navs: { date: string; nav: number }[], o: { from: string; to: string; amount: number; stamp: number }): Buy[] {
+export function sipBuys(navs: { date: string; nav: number }[], o: { from: string; to: string; amount: number }): Buy[] {
   const out: Buy[] = [], [y, m, d] = o.from.split('-').map(Number);
   for (let i = 0; i < MAX_BUYS; i++) {
     const last = new Date(Date.UTC(y, m + i, 0)).getUTCDate(), day = new Date(Date.UTC(y, m - 1 + i, Math.min(d, last))).toISOString().slice(0, 10);
     if (day > o.to) break;
     const at = navs.find(n => n.date >= day && n.date <= o.to);
-    if (at && at.nav > 0) out.push({ day: at.date, qty: Math.round(o.amount / (1 + o.stamp) / at.nav * 1000) / 1000, price: r6(at.nav) });
+    if (at && at.nav > 0) out.push({ day: at.date, qty: Math.round(o.amount / (1 + rulesOn(at.date).stampFund) / at.nav * 1000) / 1000, price: r6(at.nav) });
   }
   return out;
 }
@@ -130,15 +131,13 @@ export function sipBuys(navs: { date: string; nav: number }[], o: { from: string
 
 /** An exit load: `pct` of the value of units sold within `days` of buying them. */
 export interface Load { pct: number; days: number }
-/** Securities transaction tax on units of a share fund sold back to the fund, as a part of their value. It can't be taken off the gain. */
-export const FUND_STT = 0.00001;
 /** SEBI lets a fund charge no more than this (docs/course-sources.md, "Choosing a fund"). */
 export const MAX_LOAD = 3;
 
 export interface Ask {
   kind: TaxKind; buys: Buy[]; qty: number; price: number; today: string; slab: number;
   /** The year's other gains and losses, as typed. */ earlier: Gain[];
-  /** ₹ of charges on selling this much; 0 for a fund. */ charges: (value: number) => number;
+  /** ₹ of charges on selling this much on a day; for a fund, only the small STT on share funds. */ charges: (value: number, day: string) => number;
   load: Load | null;
 }
 
@@ -165,7 +164,7 @@ export function bill(a: Ask): Bill | null {
   if (a.buys.some(b => b.day === null) || !(a.qty > 0)) return null;
   const cut = take(lotsOf(a.buys), a.qty);
   if (cut.short > 1e-6) return null;
-  const value = r2(a.qty * a.price), charges = r2(a.charges(value)), cost = deductible(charges, value);
+  const value = r2(a.qty * a.price), charges = r2(a.charges(value, a.today)), cost = deductible(charges, value, a.today);
   const feeFor = charges > 0 ? cost : 0;
   let spent = 0, done = 0, load = 0, loaded = 0;
   const parts = cut.taken.flatMap(l => {
@@ -179,9 +178,9 @@ export function bill(a: Ask): Bill | null {
   });
   const got = r2(value - charges - load);
   const sale = saleTax(parts, got, a.earlier, a.slab, a.today);
-  const before = yearTax(a.earlier, a.slab), after = yearTax([...a.earlier, ...parts], a.slab);
+  const before = yearTax(a.earlier, a.slab, a.today), after = yearTax([...a.earlier, ...parts], a.slab, a.today);
   const gains = a.earlier.filter(g => g.gain > 0);
-  const offset = Math.max(0, r2((yearTax([...gains, ...parts], a.slab).tax - yearTax(gains, a.slab).tax) - sale.tax));
+  const offset = Math.max(0, r2((yearTax([...gains, ...parts], a.slab, a.today).tax - yearTax(gains, a.slab, a.today).tax) - sale.tax));
   const left = (y: typeof after) => y.carry.short + y.carry.long;
   return {
     value, charges, load, loaded, got, parts, gain: r2(parts.reduce((s, x) => s + x.gain, 0)), sale, tax: Math.max(0, sale.tax), keep: sale.keep,
@@ -193,7 +192,7 @@ export function bill(a: Ask): Bill | null {
 /** The bill when nobody knows the day of the only purchase: once as if held long enough, once as if not. */
 export function billEitherWay(a: Ask): { short: Bill; long: Bill } | null {
   const at = (day: string) => bill({ ...a, buys: a.buys.map(b => ({ ...b, day: b.day ?? day })) });
-  const short = at(plus(a.today, -1)), long = at(OLD_RULE);
+  const short = at(plus(a.today, -1)), long = at(LONG_AGO);
   return short && long ? { short, long } : null;
 }
 
@@ -208,13 +207,13 @@ export function qtyForCash(need: number, most: number, step: number, keep: (qty:
 
 export interface TwoYears { now: number; later: number; from: string; saving: number; /** % drop in the price of what waits that costs as much. */ fall: number }
 
-/** What selling some now and the rest from 1 April would change, at the same price and by this year's rules. Each year has its own
+/** What selling some now and the rest from 1 April would change, at the same price. Each year has its own
  *  tax-free amount. Null when it changes nothing worth a mention. */
 export function acrossYears(a: Ask, step: number): TwoYears | null {
   const whole = bill(a);
   if (!whole || whole.tax < 1) return null;
   const from = plus(yearOf(a.today).end, 1), lots = lotsOf(a.buys);
-  const free = yearTax(a.earlier, a.slab).exemptLeft;
+  const free = yearTax(a.earlier, a.slab, a.today).exemptLeft;
   const tries = new Set<number>([0]);
   let n = 0, used = 0;
   for (const l of take(lots, a.qty).taken) {
@@ -264,9 +263,9 @@ export function lastDay(by: string, today: string, kind: What['kind'], open: Ope
   return null;
 }
 
-/** Units of a tax-saving fund can't be sold for three years. How many of these can be today, and when the next ones can. */
+/** Units of a tax-saving fund can't be sold for some years. How many of these can be today, and when the next ones can. */
 export function unlocked(buys: Buy[], today: string): { qty: number; next: string | null } {
-  const until = (d: string) => new Date(Date.UTC(Number(d.slice(0, 4)) + 3, Number(d.slice(5, 7)) - 1, Number(d.slice(8)))).toISOString().slice(0, 10);
+  const until = (d: string) => new Date(Date.UTC(Number(d.slice(0, 4)) + rulesOn(today).elssYears, Number(d.slice(5, 7)) - 1, Number(d.slice(8)))).toISOString().slice(0, 10);
   const free = buys.filter(b => b.day !== null && until(b.day) <= today), shut = buys.filter(b => b.day !== null && until(b.day) > today).map(b => until(b.day!)).sort();
   return { qty: owned(free), next: shut[0] ?? null };
 }
@@ -421,17 +420,9 @@ export const earlierOf = (o: Saved['others']): Gain[] => [
 ];
 
 /** When each purchase still held counts as long-term, for the table of purchases. */
-export const longFromOf = (b: Buy, kind: TaxKind): string | null => (b.day ? longFrom(b.day, kind) : null);
+export const longFromOf = (b: Buy, kind: TaxKind, today: string): string | null => (b.day ? longFrom(b.day, kind, today) : null);
 
-// ── what can change ─────────────────────────────────────────────────────────
-
-/** The day a Budget that may change these rules is presented, and the day the tax year they were checked for ends. */
-export const NEXT_BUDGET = '2027-02-01', RULES_TO = '2027-03-31';
-export function rulesNote(today: string): string {
-  if (today > RULES_TO) return 'We checked these rules for the tax year that ended on 31 March 2027. A Budget may have changed them since, so check before you rely on the figure.';
-  if (today < NEXT_BUDGET) return 'These are the rules for a sale up to 31 March 2027. The government has said it is reviewing tax on gains, and that the Budget on 1 February 2027 will tell. Nothing for later had been decided when we checked.';
-  return 'These are the rules for a sale up to 31 March 2027. The Budget of February 2027 may have changed what comes after.';
-}
+// ── what the fund did ──
 
 /** A fund beside the average one of its kind and a NIFTY 50 index fund, since a day. Weekly values, so up to a week off. */
 export function fundMoves(f: { weekly: { date: string; nav: number }[]; average?: { name: string; values: (number | null)[] } | null; nifty?: { values: (number | null)[] } | null }, day: string): { fund: number; average: number | null; nifty: number | null } | null {
