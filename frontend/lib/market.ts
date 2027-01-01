@@ -35,7 +35,7 @@ export function addSessions(days: string[]): void {
   for (const d of days) extra.add(d);
 }
 
-const evening = (name: string | null): boolean => /laxmi pujan/i.test(name ?? '');
+const muhurat = (name: string | null): boolean => /laxmi pujan/i.test(name ?? '');
 
 /** The holiday NSE is shut for on this day in India, or null. Weekends aren't holidays. */
 export function holiday(d: Date): string | null {
@@ -76,7 +76,7 @@ export function marketStatus(now: Date, asOf: string | null | undefined): Market
   const label = open ? 'Market open' : shutFor ? 'Market holiday' : 'Market closed';
   const title = [
     open ? 'NSE is in its normal trading hours (09:15–15:30 IST, Monday to Friday).'
-      : evening(shutFor) ? `NSE is shut in the day for ${shutFor}, and opens for about an hour in the evening.`
+      : muhurat(shutFor) ? `No normal trading today: ${shutFor}. NSE opens only for about an hour, called Muhurat trading.`
       : shutFor ? `NSE is shut today: ${shutFor}.`
       : 'NSE trades 09:15–15:30 IST, Monday to Friday, except on exchange holidays.',
     at ? (closed ? `Prices shown are the closing prices of ${fmt(closed, false)}.`

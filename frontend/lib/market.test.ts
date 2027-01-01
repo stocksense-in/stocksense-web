@@ -81,9 +81,9 @@ test('a Sunday or a holiday with a session has a close of its own', () => {
   assert.equal(day(), '2026-11-08');
 });
 
-test('Laxmi Pujan is shut in the day, with an hour in the evening', () => {
+test('Laxmi Pujan has no normal trading, only the Muhurat hour', () => {
   addHolidays([{ date: '2027-10-29', name: 'Diwali Laxmi Pujan' }]);
   const s = marketStatus(new Date('2027-10-29T05:30:00Z'), null);
   assert.equal(s.label, 'Market holiday');
-  assert.match(s.title, /about an hour in the evening/);
+  assert.match(s.title, /only for about an hour/);
 });

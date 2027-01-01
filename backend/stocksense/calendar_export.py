@@ -449,8 +449,8 @@ def holiday_events(named: dict[date, str], days: TradingDays, start: date, end: 
         if day.weekday() >= 5 or not start <= day <= end:
             continue
         opens = days.after(day, 1)
-        # NSE marks Laxmi Pujan with a star: the market opens that evening for about an hour (Muhurat trading)
-        shut = ("The share market is shut in the day and opens for about an hour in the evening, a Diwali custom called Muhurat trading. "
+        # NSE marks Laxmi Pujan with a star: the market opens for about an hour (Muhurat trading), in the afternoon in 2025 and 2026
+        shut = ("There is no normal trading. The share market opens only for about an hour, a Diwali custom called Muhurat trading. "
                 "NSE gives the time nearer the day. " if "*" in name or "laxmi pujan" in name.lower() else
                 "The share market is shut all day, so nothing can be bought or sold and prices don't move. ")
         out.append(_event(day, "holiday", None, name.strip(" *"),

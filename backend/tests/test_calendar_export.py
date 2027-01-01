@@ -373,7 +373,7 @@ def test_holidays_are_weekdays_named_and_say_when_trading_resumes():
     assert "Monday 28 December" in christmas["detail"]
 
 
-def test_laxmi_pujan_has_an_hour_in_the_evening():
+def test_laxmi_pujan_has_only_the_muhurat_hour():
     named = {date(2027, 10, 29): "Diwali Laxmi Pujan*", date(2027, 4, 14): "Dr. Baba Saheb Ambedkar Jayanti", date(2027, 4, 15): "Shri Ram Navami"}
     first, _, diwali = cal.holiday_events(named, cal.TradingDays(named), date(2027, 4, 1), date(2027, 10, 31))
     assert "shut all day" in first["detail"] and "Friday 16 April" in first["detail"]
