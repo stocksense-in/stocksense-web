@@ -7,6 +7,7 @@ import { COURSES, LESSONS } from '@/lib/course'
 import { hindiOn } from '@/lib/courseLang'
 import { PATHS } from '@/lib/nav'
 import { OFFLINE_PAGES, offlineOn, workerConfig, workerSource } from '@/lib/offline'
+import { HOLD_MS, SHARE_TARGET, SHARED } from '@/lib/shared'
 
 export const dynamic = 'force-static'
 
@@ -19,6 +20,7 @@ export function GET() {
     // The Hindi ones only once they are public: a page that isn't found would stop the whole copy from being made.
     lessons: [...COURSES.flatMap(c => c.lessons).map(l => lessonHref(l.id)), RECALL_HREF, ...(hindiOn() ? [hindiHref(), ...LESSONS.map(l => hindiHref(l.id))] : [])],
     api: API_URL,
+    share: { path: SHARE_TARGET.action, to: SHARED, hold: HOLD_MS },
   })
   return new Response(offlineOn() ? workerSource(config, code('worker.js')) : code('remove.js'), { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } })
 }

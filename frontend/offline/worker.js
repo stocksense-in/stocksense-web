@@ -6,7 +6,8 @@
 // Three rules, tested in lib/offline.test.ts and scripts/offline-check.mjs:
 //   1. The network is asked first. What is kept is shown only when it fails or takes too long.
 //   2. No answer of the API is touched, except the finished history in CONFIG.data.
-//   3. When something here goes wrong, the browser does what it would have done without us.
+//   3. When something here goes wrong, the browser does what it would have done without us. There is one exception: a message
+//      shared from another app is never passed on, because that would send it to our server.
 const CACHE = CONFIG.prefix + CONFIG.version;
 const FILE = /\/_next\/static\/[^"'\\\s<>()]+?\.(?:js|css|woff2)(?:\?[^"'\\\s<>()&]*)?/g;
 const LOOSE = { ignoreVary: true };
@@ -107,6 +108,25 @@ async function part(request, path) {
   return (await kept(path)) ? Promise.race([fetch(request), late]) : fetch(request);
 }
 
+/** A message shared with the installed app (lib/shared.ts). It is held in memory only, not in a cache, until the tip check asks for
+ *  it. Waiting keeps this worker alive, and keeps a newer one from taking its place with the message still here. */
+let shared = null, handed = () => {};
+async function takeShare(request) {
+  handed();
+  try {
+    const form = await request.formData();
+    shared = { title: form.get('title'), text: form.get('text'), url: form.get('url') };
+  } catch { shared = null; } // the page then says that nothing came
+  return Response.redirect(CONFIG.share.to, 303);
+}
+const held = () => new Promise(done => { handed = done; setTimeout(() => { if (handed === done) shared = null; done(); }, CONFIG.share.hold); });
+
+self.addEventListener('message', event => {
+  if (event.data?.take !== 'shared') return;
+  event.ports[0]?.postMessage(shared);
+  shared = null; handed();
+});
+
 // Parts that a page loads after it has opened, such as the search box, aren't named in it. The page says which it used.
 self.addEventListener('message', event => {
   if (!Array.isArray(event.data?.used) || !worksOffline(event.data.path)) return;
@@ -115,6 +135,11 @@ self.addEventListener('message', event => {
 
 self.addEventListener('fetch', event => {
   const { request } = event, url = new URL(request.url);
+  if (request.method === 'POST' && url.origin === self.location.origin && url.pathname === CONFIG.share.path) {
+    event.respondWith(takeShare(request));
+    event.waitUntil(held());
+    return;
+  }
   if (request.method !== 'GET') return;
   if (url.origin !== self.location.origin) {
     if (CONFIG.data.includes(url.href)) {

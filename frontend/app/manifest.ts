@@ -1,7 +1,9 @@
 import type { MetadataRoute } from 'next'
 import { ICONS, SHORTCUTS } from '@/lib/appIcons'
 import { PATHS } from '@/lib/nav'
+import { offlineOn } from '@/lib/offline'
 import { DESCRIPTION, SITE_NAME } from '@/lib/seo'
+import { SHARE_TARGET } from '@/lib/shared'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -20,5 +22,7 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ['education', 'finance'],
     icons: ICONS.map(i => ({ src: `/icons/${i.file}`, sizes: `${i.size}x${i.size}`, type: 'image/png', purpose: i.full ? 'maskable' as const : 'any' as const })),
     shortcuts: SHORTCUTS.map(s => ({ name: s.name, url: PATHS[s.page], icons: [{ src: `/icons/${ICONS[0].file}`, sizes: '192x192', type: 'image/png' }] })),
+    // Only the service worker can take a shared message without our server getting it, so without one it isn't offered.
+    ...(offlineOn() && { share_target: SHARE_TARGET }),
   }
 }

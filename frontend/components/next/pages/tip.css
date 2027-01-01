@@ -3,6 +3,8 @@
   .tp { --nx-gap: var(--nx-5); max-width: 860px; }
   .tp-gap { margin-top: var(--nx-3); }
   .tp-paste { display: grid; gap: var(--nx-3); margin-top: var(--nx-4); textarea { min-height: 112px; resize: vertical; overflow-wrap: anywhere; } }
+  .tp-reply { display: grid; gap: var(--nx-3); margin-top: var(--nx-4); textarea { field-sizing: content; min-height: 180px; resize: vertical; overflow-wrap: anywhere; line-height: 1.5; } .nx-row { flex-wrap: wrap; } }
+  .tp-phone { display: grid; gap: var(--nx-3); margin-top: var(--nx-3); > p { max-width: 68ch; text-wrap: pretty; } }
   .tp-which { display: grid; gap: var(--nx-4); margin-top: var(--nx-4); overflow-wrap: anywhere; }
   .tp-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--nx-2); p + & { margin-top: var(--nx-2); } }
   .tp-choice { display: grid; gap: 2px; width: 100%; min-height: 56px; padding: var(--nx-2) var(--nx-4); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-r-sm); background: var(--nx-surface); color: var(--nx-ink); text-align: left; cursor: pointer;
@@ -43,7 +45,7 @@
     .tp { --nx-gap: var(--nx-4); }
     .tp-find, .tp-end { grid-template-columns: minmax(0, 1fr); }
     .tp-find .nx-chip { margin-top: 0; justify-self: start; }
-    .tp-form :is(.nx-chip, .nx-btn) { min-height: 44px; }
+    .tp-form :is(.nx-chip, .nx-btn), :is(.tp-paste, .tp-phone) .nx-btn { min-height: 44px; }
     .tp-form .nx-chip { padding-block: 6px; }
     .tp-topic > ul > li { grid-template-columns: minmax(0, 1fr); gap: var(--nx-2); > .nx-badge { justify-self: start; } }
     .tp-actions .nx-btn { flex: 1 1 100%; }

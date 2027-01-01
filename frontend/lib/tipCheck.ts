@@ -132,8 +132,8 @@ export function fromMessage(r: Reading, price: number | null): Tip {
   };
 }
 
-/** How the rules did on made-up messages they had never seen, before being worked on with them (lib/fixtures/tipSamples.ts). */
-export const FIRST_COUNT = { messages: 90, signs: 125, found: 55 };
+/** How the rules did on made-up messages they had never seen, before being worked on with them (lib/fixtures/tipSamples.ts and tipSamplesHindi.ts). */
+export const FIRST_COUNT = { messages: 225, signs: 250, found: 112 };
 
 // ── wording ─────────────────────────────────────────────────────────────────
 
