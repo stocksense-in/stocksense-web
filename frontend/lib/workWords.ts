@@ -1,0 +1,266 @@
+// The word list behind "Find by work": what people say, and what company filings call it. Written by hand from the filings' own
+// vocabulary, read and corrected with scripts/work-quality.mjs. No model. Loaded only with the page. Used by lib/work.ts.
+//
+// Each line is: [label, everyday words, filing words, more]. Words are separated by "|". Plurals, and "-ize" for "-ise", are
+// handled, so only one form is needed. A filing word that ends in * matches any ending, which also catches filings' typing errors
+// ("Pharmaceuticles"). Everyday words hold Hindi as people type it, and the common ones in Devanagari.
+//   ~     before a filing word: it is wider than what was asked ("personal care" for soap), so no share is claimed for this alone
+//   not   filing phrases that hold the word but mean something else ("capital goods" for "capital")
+//   with  what is usually sold in the same breath ("tyres, tubes and flaps"), so a line with both still counts as this alone
+//   out   companies read and left out by hand: the word in their filing means something else
+//   note  one line people should read with the results
+//   near  labels to offer when no filing names the thing itself
+
+export interface Word { label: string; words: string; find: string; not?: string; with?: string; note?: string; out?: string; near?: string }
+type Row = [label: string, words: string, find: string, more?: Pick<Word, 'not' | 'with' | 'note' | 'out' | 'near'>];
+
+const ROWS: Row[] = [
+  // ── food and drink ──
+  ['Tea', 'tea|chai|chay|chaay|cha|green tea|चाय', 'tea', { with: 'plantation|cultivation' }],
+  ['Coffee', 'coffee|kaapi|kafi|filter coffee|कॉफी', 'coffee|chicory'],
+  ['Milk and dairy', 'milk|dairy|doodh|dudh|dahi|curd|ghee|butter|paneer|cheese|lassi|दूध', 'milk|dairy|ghee|cheese'],
+  ['Ice cream', 'ice cream|icecream|kulfi', 'ice cream|frozen dessert'],
+  ['Sugar', 'sugar|cheeni|chini|shakkar|sugarcane|ganna|चीनी', 'sugar', { with: 'cogeneration|co generation|distillery|ethanol' }],
+  ['Rice', 'rice|chawal|basmati|biryani rice|चावल', 'rice|basmati|paddy', { not: 'price' }],
+  ['Flour and wheat', 'flour|atta|aata|maida|wheat|gehu|gehun|bread flour|आटा', 'flour|wheat|atta'],
+  ['Cooking oil', 'cooking oil|edible oil|sunflower oil|mustard oil|soya oil|soyabean oil|palm oil|tel|khane ka tel|refined oil|vanaspati', 'edible oil|vegetable oil|veg oil|vegetable refined oil|soya|soyabean|palm oil|oil seed|solvent extraction|maize oil|refined oil', { not: 'non edible oil' }],
+  ['Spices', 'spice|masala|masale|haldi|turmeric|chilli|mirch|pepper|मसाला', 'spice|masala|turmeric|oleoresin', { out: 'DIGISPICE' }],
+  ['Salt', 'salt|namak|rock salt|नमक', 'salt', { not: 'salt intermediate' }],
+  ['Biscuits and bread', 'biscuit|bread|bakery|cake|cookie|rusk|pav', 'biscuit|bakery|bread|cake'],
+  ['Snacks', 'snack|namkeen|bhujia|potato chip|papad|chips packet|wafers|kurkure|samosa', 'snack*|namkeen|bhujia|papad'],
+  ['Sweets and chocolate', 'sweet|mithai|chocolate|toffee|candy|confectionery', 'sweet|confectionery|chocolate|cocoa|candy'],
+  ['Soft drinks and water', 'soft drink|cold drink|juice|cola|soda drink|bottled water|mineral water|water bottle|packaged water|beverage', 'beverage|packaged drinking water|packaged water|juice|soft drink|drinking water|railneer', { not: 'alcoholic beverage|spirituous beverage|food and beverage|beverage alcohol' }],
+  ['Beer, wine and spirits', 'alcohol|liquor|beer|wine|whisky|whiskey|rum|vodka|daru|daaru|sharab|brandy|शराब', 'alcohol|alcoholic|liquor|beer|wine|spirit|distiller*|distilliery|brewer*|imfl', { not: 'industrial alcohol|alcohol industrial|motor spirit', with: 'beverage|potable|spirituous' }],
+  ['Cigarettes and tobacco', 'cigarette|tobacco|bidi|beedi|smoking|paan masala|gutkha|tambaku', 'cigarette|tobacco|bidi'],
+  ['Shrimp and fish', 'shrimp|prawn|fish|seafood|jhinga|machli|machhli|aquaculture', 'shrimp|prawn|fish|seafood|aquaculture|marine product', { with: 'feed' }],
+  ['Eggs, chicken and meat', 'egg|chicken|poultry|meat|murgi|anda|buffalo meat|mutton', 'egg|chicken|poultry|meat', { not: 'poultry healthcare' }],
+  ['Fruit and vegetables', 'fruit|vegetable|sabzi|sabji|phal|horticulture|mango|banana|onion|potato', 'fruit|horticulture|vegetable', { not: 'vegetable oil|vegetable refined' }],
+  ['Nuts and dry fruits', 'dry fruit|nut snack|cashew|kaju|badam|almond|mewa', 'dry fruit|cashew|nut and dry|almond'],
+  ['Restaurants', 'restaurant|pizza|burger|fast food|eating out|dhaba|cafe|food chain|khana', 'restaurant|qsr|quick service|food and beverage service|food court|pizza|burger'],
+  ['Food delivery', 'food delivery|food order|order food online|zomato|swiggy', 'food delivery|food ordering|quick commerce'],
+  ['Baby food and health drinks', 'nutrition|protein powder|health drink|supplement|vitamin|baby food|nutraceutical', 'nutrition*|nutraceutical|health supplement|vitamin', { not: 'animal nutrition|crop nutrition' }],
+
+  // ── farm ──
+  ['Pumps', 'pump|water pump|motor pump|borewell pump|submersible|irrigation pump|farm pump|pump farm|pump field|पंप', 'pump|~fluid machinery', { with: 'motor|valve|spare' }],
+  ['Tractors and farm machines', 'tractor|farm machine|harvester|farm equipment|tiller|krishi yantra|ट्रैक्टर', 'tractor|farm equipment|agri machinery|agriculture equipment|agricultural equipment|agricultural machinery|harvester|tiller', { not: 'tractor and automobile part' }],
+  ['Fertiliser', 'fertiliser|khaad|khad|urea|dap|khaad beej|manure|खाद', 'fertiliser|urea|npk|phosphate|nutrient|micronutrient', { not: 'animal nutrient' }],
+  ['Pesticides', 'pesticide|insecticide|weedicide|keetnashak|crop protection|agrochemical|agro chemical|bug spray farm', 'pesticide|crop protection|agrochemical|agro chemical|insecticide|crop care|herbicide'],
+  ['Seeds', 'seed|beej|hybrid seed|बीज', 'seed|bioseed', { not: 'oil seed|seed based|seed extraction' }],
+  ['Drip irrigation', 'irrigation|drip|sprinkler|sinchai', 'irrigation|drip|~hi tech agri input|~precision farming'],
+  ['Animal feed', 'cattle feed|animal feed|poultry feed|chara|pet food|dog food|cat food', 'feed|cattle feed|animal nutrition|petcare|pet food', { not: 'feed stock' }],
+  ['Animal medicines', 'animal medicine|vet|veterinary|cow medicine|animal health', 'animal health*|veterinary|poultry healthcare|animal healthcare'],
+
+  // ── medicine ──
+  ['Medicines', 'medicine|dawai|dawa|dava|davai|tablet medicine|pharma|drug|pill|syrup|capsule|दवाई|दवा', 'pharma*|drug|medicine|medicinal|formulation|active pharmaceutical|api|generic|injectable|oral solid', { not: 'veterinary|pharmacy|pharmacies|api buyer|pharmaceutical capex', with: 'intermediate|nutraceutical|botanical|chemical|bulk' }],
+  ['Vaccines', 'vaccine|injection vaccine|tika|teeka', 'vaccine', { not: 'excluding vaccine' }],
+  ['Hospitals', 'hospital|aspatal|haspatal|clinic|doctor|nursing home|surgery|अस्पताल', 'hospital|clinic|healthcare service|health care service|medical care|healthcare network', { not: 'customers are hospital', with: 'healthcare|medical' }],
+  ['Hospital beds and furniture', 'hospital bed|medical bed|hospital furniture|patient bed|icu bed', 'hospital bed|medical furniture|hospital furniture|medical bed', { near: 'Medical devices|Hospitals|Furniture' }],
+  ['Medical devices', 'medical device|medical equipment|surgical|stent|syringe|needle|x ray|xray|mri|thermometer|bp machine|implant|hospital equipment|medical instrument', 'medical device|cardiovascular device|healthcare equipment|stent|surgical|syringe|ivd|medical equipment|medical instrument|diagnostic equipment|catheter|medical electronics'],
+  ['Blood tests and labs', 'blood test|pathology|diagnostic|lab test|medical test|scan centre|khoon ki jaanch', 'diagnostic|patholog*|laboratory business|labs', { with: 'healthcare|test' }],
+  ['Glasses and eye care', 'spectacles|glasses|chashma|eye|lens|sunglasses|eye hospital|contact lens|aankh|optical|specs', 'eye care|eyewear|prescription glasses|spectacle|optical lens|ophthalm*', { not: 'optical brightening' }],
+  ['Chemist shops', 'chemist|medical store|pharmacy|medicine shop|dawai ki dukan', 'pharmacy|pharmacies|retail health|distribution of pharmaceutical|wholesale of pharmaceutical|wholesale trading of pharmaceutical'],
+  ['Ayurveda', 'ayurveda|ayurvedic|herbal|jadi buti|unani|homeopathy', 'ayurved*|herbal|unani|homeopath*', { with: 'medicine' }],
+  ['Condoms', 'condom|contraceptive|nirodh|family planning', 'condom|contraceptive'],
+  ['Sanitary pads and nappies', 'sanitary pad|sanitary napkin|diaper|nappy|period pad|pads', 'sanitary napkin|women s hygiene|diaper|hygiene product'],
+
+  // ── home and daily use ──
+  ['Soap and shampoo', 'soap|shampoo|sabun|toiletries|body wash|hair oil|face wash|personal care|साबुन', 'soap|shampoo|toiletr*|~personal care|hair oil|hair care|~cosmetic', { with: 'home care|beauty|cosmetic' }],
+  ['Toothpaste', 'toothpaste|toothbrush|tooth paste|dant manjan|oral care', 'toothpaste|toothbrush|oral care|oral hygiene'],
+  ['Make-up and beauty', 'makeup|make up|cosmetic|lipstick|cream|beauty|skin care|skincare|perfume|deo|deodorant|itra', 'beauty|cosmetic|skin|deodorant|perfume|~personal care', { with: 'toiletries' }],
+  ['Washing powder and cleaners', 'detergent|washing powder|surf|floor cleaner|phenyl|home care|dishwash|mosquito', 'detergent|~home care|household insecticide|surfactant|cleaner'],
+  ['Razors', 'razor|blade|shaving|shave', 'razor|~grooming|shaving', { not: 'turbine blade' }],
+  ['Incense sticks', 'agarbatti|incense|dhoop|pooja|puja', 'agarbath*|incense|dhoop|agarbatti'],
+  ['Fans', 'fan|pankha|ceiling fan|पंखा', 'fan|~electric consumer durable|~electrical consumer durable'],
+  ['Air conditioners', 'ac|air conditioner|air conditioning|cooler|air cooler|hvac|thanda', 'air condition*|air cooler|hvac|cooling product|~air solution|~unitary product', { not: 'automotive air conditioning' }],
+  ['Fridges and washing machines', 'fridge|refrigerator|washing machine|home appliance|white goods|microwave|home appliances', 'refrigerator|washing machine|home appliance|white goods|domestic appliance|consumer appliance|household appliance'],
+  ['Kitchen appliances and cookware', 'mixer|grinder|mixie|pressure cooker|cooker|gas stove|chulha|kitchen|cookware|utensil|bartan|tiffin|kadhai|non stick', 'kitchen|cookware|consumerware|pressure cooker|utensil|thermoware|glassware', { with: 'home appliance' }],
+  ['Lights and bulbs', 'light|bulb|led|lamp|tube light|lighting|batti|बल्ब', 'light|lighting|led product|led lamp|led light|luminaire|lamp', { not: 'light commercial|light metal|light alloy', with: 'fixture' }],
+  ['Televisions', 'tv|television|tv set|led tv|smart tv', 'television|~home entertainment|~consumer electronic', { not: 'television broadcasting|content for television|broadcasting|cable television|television and internet|television and other media|television program*|satellite television' }],
+  ['Mobile phones', 'mobile phone|phone|smartphone|handset|mobile|iphone|mobile phone shop|फोन', 'mobile phone|smartphone|handset|retail chain of mobile|mobile and', { with: 'consumer electronic' }],
+  ['Furniture', 'furniture|sofa|chair|table|almirah|cupboard|bed|फर्नीचर', 'furniture|modular kitchen|office furniture', { not: 'home furnishing' }],
+  ['Mattresses and foam', 'mattress|foam|gadda|pillow|takiya|cushion', 'mattress|foam|pu foam', { not: 'foam concrete' }],
+  ['Bedsheets and towels', 'bedsheet|bed sheet|towel|chadar|curtain|home textile|parda|blanket|kambal|carpet', 'home textile|home furnishing|towel|bed linen|bed sheet|carpet'],
+  ['Watches and clocks', 'watch|clock|ghadi|wrist watch|घड़ी', 'watch|clock|horological', { with: 'wearable|accessories' }],
+  ['Pens and stationery', 'pen|pencil|stationery|notebook|copy book|exercise book|school supplies|kalam|eraser|crayon|drawing', 'writing instrutment|writing instrument|stationery|exercise book|scholastic|notebook|greeting card', { not: 'pvc profile' }],
+  ['Toys', 'toy|khilona|khilone|doll|board game|खिलौना', 'toy|games and toy'],
+  ['Bags and suitcases', 'bag|suitcase|luggage|backpack|trolley bag|travel bag|attachi', 'luggage|travel gear|handbag|suitcase'],
+  ['Shoes', 'shoe|footwear|chappal|sandal|joota|joote|juta|slipper|sneaker|जूते', 'footwear|shoe|leather goods'],
+  ['Clothes', 'clothes|cloth|shirt|garment|kapda|kapde|jeans|saree|sari|kurta|apparel|readymade|fashion|t shirt|ladies wear|dress|कपड़े', 'garment|apparel|wear|clothing|fashion|readymade|shirting', { not: 'hard wear|fashion yarn', with: 'accessories|textile|hosiery|footwear|lifestyle' }],
+  ['Underwear and vests', 'underwear|innerwear|vest|bra|lingerie|banian|baniyan|chaddi|kachha|hosiery|socks', 'hosiery|innerwear|undergarment|knitted garment'],
+  ['Wedding wear and ethnic wear', 'wedding|shaadi|shadi|sherwani|lehenga|ethnic wear|marriage', 'ethnic|matchmaking|wedding|marriage'],
+  ['Jewellery', 'jewellery|gold|sona|jewelry|ornament|necklace|ring|gehna|zevar|diamond|heera|silver jewellery|chandi|सोना', 'jewel*|gold|ornament|diamond|bullion|precious metal|gem', { not: 'gold loan', with: 'watch|silver|platinum|stone|accessories', note: 'Lending against gold is another business: search “gold loan” for that.' }],
+  ['Silver', 'silver|silver metal', 'silver'],
+
+  // ── vehicles ──
+  ['Cars', 'car|gaadi|gadi|automobile|suv|motor car|गाड़ी|कार', 'passenger vehicle|car|motor vehicle|~automobile|automotive vehicle|passenger car|~automotive manufacturing', { not: 'system of motor vehicle|part of motor vehicle|car rental|car parking|metro car|car and|accessories for motor vehicle|except of motor vehicle|automobile part|automobile spare|automobile component|automobile product|component for automobile|components for automobile|part and accessories for motor|motor vehicle part|motor vehicle engine|motor vehicle electrical|freight car|automobiles wiring|for automobile|tractor and automobile|electrical automobile', note: 'Parts for vehicles are made by other companies: search “car parts” for those.' }],
+  ['Motorbikes and scooters', 'bike|motorbike|scooter|motorcycle|two wheeler|moped|bullet bike|scooty|बाइक', 'motorcycle|scooter|moped|two wheeler|three wheeler', { not: 'two wheeler finance|two wheeler loan|component for two|motor vehicle and motorcycle', with: 'part', out: 'BELRISE' }],
+  ['Cycles', 'cycle|bicycle|saikil|साइकिल', 'bicycle|cycle', { not: 'life cycle|cycle engine|motor cycle' }],
+  ['Trucks and buses', 'truck|bus|lorry|commercial vehicle|tempo|ट्रक|बस', 'truck|bus|commercial vehicle|mobility vehicle', { not: 'truck operator|dump truck|vehicle financ*|commercial vehicle component', with: 'light|medium|heavy', out: 'IXIGO' }],
+  ['Electric vehicles', 'electric vehicle|ev|electric car|electric scooter|e rickshaw|electric bike|electric bus', 'electric vehicle|ev|e vehicle|electric mobility', { not: 'ev charger' }],
+  ['EV chargers', 'ev charger|charging station|ev charging|charging point', 'ev charg*|charging station|charging infrastructure'],
+  ['Car and bike parts', 'car part|auto part|bike part|spare part|auto component|vehicle part|brake|clutch|gear|silencer|piston|gaadi ke parts|automobile part|automotive part', 'auto part|auto component|automotive component|automobile part|automotive part|automobile component|components for automobile|spare part|motor vehicle part|automotive product|braking|suspension|clutch|piston|powertrain|transmission equipment|camshaft|propeller shaft|automotive gear|automotive equipment|motor vehicle electrical|friction material|accessories for motor|wiring harness|diversified auto|components for four|automobile product|auto electrical|component for automobile|ignition system|automotive forg*|tractor and automobile', { with: 'equipment|accessories|engineering|sintered' }],
+  ['Tyres', 'tyre|tire|tube|truck tyre|टायर', 'tyre|rubber tyre', { not: 'tyre cord|tyre bead', with: 'tube|flap|track|pneumatic|rubber' }],
+  ['Batteries', 'battery|inverter battery|car battery|lithium battery|power bank|बैटरी|ups battery', 'batter*|accumulator', { with: 'accumulator|storage|lead acid' }],
+  ['Engines and generators', 'engine|generator|genset|diesel generator|dg set|diesel engine', 'engine|genset|generator|generating set|engines', { not: 'steam generator|helicopter and engine|search engine|turbine generator|engine valve' }],
+  ['Seats for vehicles', 'car seat|seat|bike seat', 'seat'],
+  ['Helmets', 'helmet|हेलमेट', 'helmet'],
+  ['Car dealers and rentals', 'car dealer|car showroom|car rental|taxi|cab|used car|second hand car|rent a car', 'dealership|car rental|cab service|sale of commercial vehicle|remarketing'],
+  ['Forgings and castings', 'forging|casting|foundry|metal part', 'forg*|cast|casting|foundry|die casting', { not: 'broadcasting|friction|forex', with: 'machining|iron|steel|aluminium' }],
+  ['Bearings', 'bearing|ball bearing|bering', 'bearing'],
+  ['Nuts, bolts and fasteners', 'fastener|nut|bolt|screw|nut bolt|spring', 'fastener|fasterner|screw|bolt|spring'],
+
+  // ── railways, air, sea, transport ──
+  ['Railway wagons and coaches', 'railway wagon|wagon|train coach|rail coach|metro coach|train wagon|railway coach|goods train|मालगाड़ी', 'wagon|freight car|freight rail|passenger rail|metro car|rolling stock|rail coach', { with: 'system' }],
+  ['Railways', 'railway|train|rail|metro|rail line|irctc|vande bharat|रेल|रेलवे', 'railway|rail|wagon|freight car|metro car|train|railneer', { not: 'rail less|train the', with: 'system|defense|defence' }],
+  ['Railway signals and safety', 'railway signal|rail signal|kavach|train safety|railway electronics', 'railway electronic|safety systems for railway|railway signal*|signalling'],
+  ['Train tickets', 'train ticket|ticket booking|rail ticket', 'internet ticketing|train'],
+  ['Airlines and airports', 'airline|flight|plane|hawai jahaz|aeroplane|airport|air travel|helicopter', 'air transport|airport|air services|airline|helicopter service|flight|charter air|incidental to air', { with: 'aero', out: 'TRAVELFOOD IXIGO' }],
+  ['Aircraft and aerospace parts', 'aircraft|aerospace|aircraft part|plane part|aeroplane part|jet engine|drone', 'aircraft|aerospace|airfoil|spacecraft|avionic|drone|aero engine', { not: 'except aircraft', with: 'defence|defense|helicopter|engine' }],
+  ['Space and satellites', 'space|satellite|rocket|isro|chandrayaan|launch vehicle|antariksh|इसरो', 'space|satellite|spacecraft|isro|space research|launch vehicle|rocket', { not: 'satellite television|solar space|capex space|space solution|space on rent|energy space|office space|co working space|working space|serviced office space|logistic space|warehous* space|commercial space|industrial and logistic space', note: 'ISRO is a government body, so it has no shares. These are companies whose filings name space work or space parts.' }],
+  ['Ships and boats', 'ship|boat|shipbuilding|ship building|jahaz|naval ship|shipyard|submarine|जहाज', 'ship building|shipbuilding|ship repair|ship building and repairing|shipyard|warship|vessel', { not: 'petroleum vessel|pressure vessel', with: 'repair|repairing' }],
+  ['Shipping lines and ports', 'shipping|port|cargo ship|sea transport|bandargah|container ship|shipping line', 'shipping|port|offshore support|fleet operating|dredging|tanker|petroleum vessel|water transport|wharfage', { with: 'logistics|sez|dredging', not: 'export|port service transportation' }],
+  ['Dredging', 'dredging|dredge', 'dredging'],
+  ['Trucking, couriers and logistics', 'courier|logistic|transport|trucking|parcel|delivery|cargo|freight|warehouse|godown|packers movers|maal|cold storage', 'logistic|freight|express cargo|courier|warehous*|cargo|third party|supply chain|transport via road|road freight|cold chain|ground transportation|goods transport', { not: 'incidental to water|freight car|freight rail|logistic space|cargo ship', with: 'transportation|storage|distribution|container|shipping|forwarding' }],
+
+  // ── building ──
+  ['Cement', 'cement|siment|simint|सीमेंट', 'cement|clinker|cementitious', { with: 'clinker|ready mix|concrete' }],
+  ['Ready-mix concrete and blocks', 'concrete|ready mix|rmc|brick|block|eent|aac block|sleeper|इंट', 'concrete|ready mix|aac block|brick|autoclaved', { not: 'concrete equipment', with: 'cement' }],
+  ['Steel', 'steel|loha|lohe|ispat|sariya|saria|tmt|tmt bar|iron|iron rod|stainless steel|स्टील|लोहा', 'steel|iron|tmt|stainless|billet|hr coil|wire rod', { not: 'iron ore|steel polishing|steel building|steel roofing|pre engineered|construction', with: 'metal|sponge|alloy|pellet|tube|pipe|flat|bar|rod|wire|hot|cold|rolling|mill|erw|ms|ss' }],
+  ['Iron ore and mining', 'mining|mine|iron ore|coal mine|khadan|mineral|खदान', 'mining|iron ore|mineral|ore', { not: 'mining machiner*|mining equipment|mining and logistics only|non metallic mineral|mineral water', with: 'pellet|exploration' }],
+  ['Coal', 'coal|koyla|lignite|कोयला', 'coal|lignite'],
+  ['Aluminium', 'aluminium|aluminum|almunium', 'alumin*|alluminium', { not: 'aluminium composite', with: 'alumina|alloy|product' }],
+  ['Copper', 'copper|tamba|taamba|copper wire', 'copper', { with: 'alloy' }],
+  ['Zinc and lead', 'zinc|lead metal|jasta', 'zinc|lead', { not: 'lead acid|lead to|lead manager|leading', with: 'silver|other' }],
+  ['Paints', 'paint|colour|rang|wall paint|putty|varnish|distemper|पेंट', 'paint|varnish|enamel|putty|lacquer', { not: 'paint protection|paint chemical', with: 'varnish|enamel|thinner|lacquer|coating|home decor|adhesive' }],
+  ['Tiles and marble', 'tile|marble|granite|flooring|farsh|floor tile|stone|patthar|sanitaryware|bathroom|toilet|tap|nal|टाइल', 'tile|ceramic|granite|marble|quartz|sanitary ware|sanitaryware|bath|faucet|vitrified|flooring', { not: 'precious stone|ceramic insulator|sanitary napkin', with: 'stone|slab|building material|allied' }],
+  ['Plywood and laminates', 'plywood|ply|laminate|sunmica|wood|lakdi|mdf|veneer|board|door|लकड़ी', 'plywood|laminate|mdf|fibre board|fibreboard|particle board|wood|block board|wall panel|veneer', { not: 'wood adhesive|wood pulp|laminate film', with: 'allied|panel' }],
+  ['Glass', 'glass|sheesha|kaanch|mirror|window glass|glass bottle|कांच', 'glass', { not: 'glass lined|glass bead', with: 'glassware' }],
+  ['Pipes', 'pipe|plastic pipe|pvc pipe|paip|water pipe|steel pipe|plumbing|पाइप', 'pipe|plumbing|tube|piping', { not: 'tyre|pipeline|tubes and flaps|tubes flaps|laying of', with: 'fitting|tube|hose|seamless|flange|steel|plastic|erw' }],
+  ['Glue and adhesives', 'glue|adhesive|fevicol|gond|sealant|gum|tape', 'adhesive|sealant|glue', { with: 'sealant' }],
+  ['Flats and houses', 'flat|house|property|real estate|builder|ghar|makaan|makan|plot|apartment|zameen|housing project|घर', 'real estate*|realty|property development|residential|property|housing project|building for sale|estate', { not: 'against property|properties|loan|housing finance|intellectual property|real estate fund', with: 'construction|leasing|rental|infrastructure|development' }],
+  ['Roads and bridges', 'road|highway|bridge|flyover|sadak|expressway|toll|toll road|सड़क', 'road|highway|toll|bridge|bot|hybrid annuity', { not: 'road construction equipment|transport by road|road transportation|road freight|via road|broad|road transport|off road|off highway', with: 'infrastructure|epc|annuity|construction|building|transport|tot' }],
+  ['Construction work', 'construction|contractor|civil work|building contractor|nirman|epc|infrastructure|निर्माण', 'construction|contractor|civil|epc|infrastructure|turnkey', { not: 'construction equipment|construction machiner*|construction chemical|digital infrastructure|it infrastructure|it networking infrastructure|construction material|construction and mining|telecom infrastructure|passive infrastructure|construction funding|construction finance|logistics infrastructure|smart meter infrastructure', with: 'engineering|procurement|infrastructure|project|real estate|development|design|building' }],
+  ['Steel buildings', 'steel building|factory shed|warehouse building|pre engineered building|shed', 'pre engineered|steel building|prefabricated|peb|structural steel'],
+  ['Lifts', 'lift|elevator|escalator|लिफ्ट', 'elevator|lift|escalator', { not: 'lift axle|lifting' }],
+  ['Cranes, excavators and diggers', 'crane|jcb|excavator|digger|bulldozer|construction equipment|forklift|loader|earth mover', 'crane|construction equipment|excavator|dozer|material handling|construction and mining machiner*|loader|concrete equipment|material handeling', { with: 'material handling|agri' }],
+  ['Insulation, roofs and refractories', 'roof|chhat|insulation|roofing|fire brick|refractory|asbestos', 'roof|refractor*|insulation|refactory|monolithic|ramming mass', { not: 'rooftop solar|roof top solar', with: 'ceramic' }],
+
+  // ── power, energy ──
+  ['Electricity', 'electricity|bijli|power plant|power generation|power company|thermal power|electricity board|hydro|nuclear|बिजली', 'power|electricity|generation|electric power|electric energy|power generation|cogeneration|co generation|thermal', { not: 'power tool|power system|power product|power electronic|power solution|power exchange|power transmission|power transition|power evacuation|powertrain|power and fuel|power cable|power telecom|power distribution transformer|power equipment|generation equipment|power transformer|power plant construction|maintenance of power|power generation equipment|power computing|critical power|heat generation|steam generation|next generation|new generation|generation of steam|generation and centralised|lead generation|gas generation|transmission|of power plant|switchgear|power sector|boiler', with: 'sugar|coal|distribution|renewable|wind|solar|related|generation|conventional', out: 'UTLSOLAR GENUSPOWER' }],
+  ['Solar power', 'solar|solar panel|solar plant|rooftop solar|suraj|solar module|सोलर', 'solar|photovolt*|photovaltics|~renewable', { not: 'renewable wind|nbfc renewable', with: 'module|cell|wind|epc|rooftop|power|plant' }],
+  ['Wind power', 'wind|windmill|pawan chakki|wind energy|wind turbine', 'wind|windpower|wind mill', { not: 'winding' }],
+  ['Transformers and switchgear', 'transformer|switchgear|electrical equipment|electric panel|switch|power equipment|substation|mcb|electric meter|smart meter', 'transformer|switchgear|electrification|switchgears|electrical equipment|electrical installation|metering|power system|heavy electrical|electric meter', { not: 'transformer oil|transformer and speciality oil|solar power system|motor vehicle electrical|power solution', with: 'reactor|circuit' }],
+  ['Electric motors', 'electric motor|motor', 'electric motor|motors|rotating machine|ac generator', { not: 'motor vehicle|motor spirit', with: 'pump|generator|drive' }],
+  ['Wires and cables', 'wire|cable|electric wire|taar|tar wire|telephone cable|optical fibre|optical fiber|house wire|तार', 'cable|wire|conductor|winding wire|optical fibre|optical fiber|cablling', { not: 'cable tv|cable television|cable distribution|control lever|wire rod|steel wire|wireless|wiring|stainless steel wire|control cable|bead wire|hb wire|cored wire', with: 'wire|conductor|cable|winding' }],
+  ['Power lines', 'power line|transmission line|bijli ka tower|transmission tower|grid', 'power transmission|transmission of electric|transmission line|transmission and distribution|power evacuation|conductor|transmission tower', { with: 'distribution' }],
+  ['Petrol pumps and refineries', 'petrol|diesel|petrol pump|refinery|fuel|crude oil|kerosene|पेट्रोल', 'downstream petroleum|petroleum|refining|crude oil|oil and gas exploration|oil and natural gas|motor spirit|high speed diesel|oil and gas', { not: 'petroleum coke|speciality petroleum|petroleum product speciality|speciality oil|oil refining|extraction and refining|petroleum vessel|oil and gas offshore|onshore oil|oil and gas pipeline|liquified petroleum|liquefied petroleum|extraction service|gas pipeline|service provider of oil|oil and gas extraction', with: 'gas|marketing|exploration' }],
+  ['Oil and gas drilling', 'oil drilling|drilling|rig|oil rig|oil exploration|oil well', 'drilling|rig|geophysical|offshore|onshore|oil and gas exploration|exploration and production|oil and gas extraction', { not: 'offshore fund|offshore investor|offshore client|offshore investment|offshore scheme', with: 'exploration|related|gas field|e and p' }],
+  ['Cooking gas and CNG', 'cooking gas|lpg|cylinder|cng|png|piped gas|gas connection|rasoi gas|gas cylinder|natural gas|city gas|गैस', 'city gas|lpg|natural gas|gas distribution|gas transmission|gas trading|regasification|cng|distribution of gaseous|gas terminal|liquid hydrocarbon', { not: 'oil and natural gas' }],
+  ['Oxygen and industrial gases', 'oxygen|industrial gas|nitrogen|hydrogen|oxygen cylinder', 'industrial gas|gas related product|speciality gas|refrigerant gas|fluorocarbon gas|oxygen|hydrogen', { not: 'green hydrogen|using hydrogen|hydrogen and|hydrogen generator' }],
+  ['Engine oil and grease', 'engine oil|lubricant|grease|mobil|mobil oil|gear oil', 'lubricant|lube|grease|speciality oil|petroleum product speciality|speciality petroleum', { with: 'specialty' }],
+  ['Ethanol and biofuel', 'ethanol|biofuel|bio diesel|biodiesel|bio fuel|petrol ethanol', 'ethanol|bio fuel|biofuel|biodiesel|bio diesel', { with: 'industrial alcohol|spirit|distillery' }],
+  ['Boilers and furnaces', 'boiler|furnace|bhatti|heater industrial|heat exchanger', 'boiler|combustion equipment|furnace|heat transfer|steam generator|process equipment|flares and process', { not: 'blast furnace|furnace slag' }],
+  ['Compressors and valves', 'air compressor|compressor|valve', 'compressor|valve|compression', { with: 'pump', not: 'engine valve' }],
+
+  // ── materials, factories ──
+  ['Chemicals', 'chemical|acid|rasayan|solvent|speciality chemical|caustic|रसायन', 'chemical|chemicals|acid|soda ash|caustic|chlor alkali|amine|phenolic|fluoro*|organic|solvent|intermediate', { not: 'lead acid|solvent extraction|construction chemical|agro chemical|medicinal chemical|paint chemical|organic food|drug and chemical|lead-acid', with: 'speciality|intermediate|solvent|derivative|fertiliser|performance' }],
+  ['Dyes and pigments', 'dye|pigment|ink|printing ink|dye stuff|colourant', 'dye|dyestuff|pigment|printing ink|toner|food colour', { with: 'intermediate|chemical' }],
+  ['Plastics', 'plastic|plastik|polymer|plastic product|plastic bottle|plastic chair|प्लास्टिक', 'plastic|polymer|pvc|polypropylene|masterbatch*|styrenic|polystyrene|petrochemical|pet bottle|thermoplastic|polyethylene', { with: 'rubber|moulded|compound|film|engineering', not: 'plastic extrusion plant|extrusion machiner*' }],
+  ['Rubber', 'rubber|conveyor belt|rubber product|reclaimed rubber|रबर', 'rubber|conveyor belt|elastomer', { not: 'rubber based glue|rubber tyre|synthetic rubber', with: 'plastic' }],
+  ['Packaging and boxes', 'packaging|packing|box|carton|cardboard|packet|bottle|container plastic|dabba|cardboard box', 'packag*|packing|pacakging|carton|corrugated|container|flexible packaging|fibc|pet bottle', { not: 'container freight|container logistic|inland container|packaged|container depot|modal container|hotel package|hotel and package', with: 'film|paper|paperboard|industrial|flexible|bottle|jar' }],
+  ['Plastic film', 'plastic film|bopp|packing film|polyester film', 'bopp|bopet|polyester film|packaging film|polymeric film|packing film|chips and film|pet film|lamination film|flexible packaging film|film and foil'],
+  ['Paper', 'paper|kagaz|kaagaz|paper mill|newsprint|tissue paper|काग़ज़|कागज', 'paper|pulp|paperboard|kraft', { not: 'flex sheet|newspaper|paper bag', with: 'board|packaging|newsprint|pulp|writing|printing' }],
+  ['Printing and books', 'printing|book|publisher|newspaper|akhbar|news paper|magazine|textbook|अखबार', 'printing|publish*|publication|newspaper|news', { not: 'printing ink|printing paper|variable data printing only|news gathering', with: 'digital|periodical|broadcasting' }],
+  ['Yarn and thread', 'yarn|thread|dhaga|cotton|sut|kapas|cotton yarn|spinning|कपास|धागा', 'yarn|cotton|spinning|thread|ginning', { with: 'blended|synthetic|fabric|textile|bale' }],
+  ['Cloth and textiles', 'textile|fabric|kapda mill|cloth mill|denim|suiting|weaving|silk|resham|wool|oon|polyester|linen', 'textile|fabric|weaving|denim|suiting|polyester|synthetic|nylon|rayon|cellulosic|acrylic fibre|silk|wool', { not: 'non textile|textile machiner*|textile chemical|textile specialty|technical textile|home textile|polyester film|synthetic rubber|synthetic emulsion|tyre cord|synthetic cordage|nonwoven|polyester chips', with: 'yarn|garment|processing|shirting|fibre|apparel' }],
+  ['Jute', 'jute|jute bag|boriya|bori|पटसन', 'jute'],
+  ['Leather', 'leather|chamda|artificial leather|rexine|चमड़ा', 'leather', { with: 'footwear' }],
+  ['Ropes, nets and slings', 'rope|rassi|net|fishing net|wire rope', 'rope|cordage|netting|synthetic cordage|geotextile|~technical textile'],
+  ['Machine tools and factory machines', 'machine tool|cnc|lathe|factory machine|machine|industrial machine|machinery|मशीन', 'machine tool|machinery|cnc|machines|industrial machinery|extrusion machiner*', { not: 'agri machinery|textile machiner* only|construction and mining machiner*|traction machine|rotating machine|fluid machinery|washing machine', with: 'foundry|equipment' }],
+  ['Welding', 'welding|welding rod|weld|electrode', 'welding|graphite electrode|cored wire|electrode'],
+  ['Robots and automation', 'robot|automation|factory automation|ai robot|plc', 'automation|robot*|automatic', { not: 'automatic test' }],
+  ['Explosives', 'explosive|dynamite|detonator|barood|bomb', 'explosive|high energy material|detonator|initiating', { with: 'accessories' }],
+  ['Abrasives and grinding wheels', 'abrasive|sandpaper|grinding wheel|sand paper', 'abrasive|grinding media|electromineral|mill internal'],
+  ['Crackers and matches', 'cracker|firework|patakha|matchbox|machis', 'firework|cracker|matches'],
+
+  // ── defence, electronics, technology ──
+  ['Defence', 'defence|army|navy|weapon|missile|gun|bullet|tank|military|air force|raksha|bullet proof|radar|सेना|रक्षा', 'defence|defense|weapon*|missile|ammunition|radar|armoured|warship|electronic warfare|army|navy|naval|torpedo', { with: 'aerospace|aviation|engineering|homeland|electronics' }],
+  ['Chips and semiconductors', 'semiconductor|chip|computer chip|microchip|silicon chip|ic', 'semiconductor|integrated circuit|chip design', { not: 'polyester chip' }],
+  ['Electronics factories', 'electronics|circuit board|pcb|electronic|electronic component|electronic manufacturing', 'electronic|pcb|circuit|ems|esdm|electronics', { not: 'consumer electronic|consumer durable electronic|railway electronic|power electronic|retail of electronic|electronics retail|integrated circuit|electronic warfare', with: 'manufacturing|design|component|system|electrical' }],
+  ['Computers and laptops', 'computer|laptop|printer|keyboard|pc|कंप्यूटर', 'computer system|laptop|it hardware|ict device|computer', { not: 'computer programming|computer service' }],
+  ['Software and IT services', 'software|it company|it service|computer programming|coding|app|website|saas|cloud|ai|artificial intelligence|machine learning|सॉफ्टवेयर', 'software|information technology|it service|it and ite*|computer programming|it ites|ites|saas|cloud|cloud computing|digital service|technology service|it enabled|er and d|product engineering', { not: 'for software', with: 'consulting|engineering|development|digital|communication|enabled', note: 'Some of the largest, TCS and Infosys among them, split their sales by customer and never write “software” there, so they are missing here.' }],
+  ['Cyber security', 'cyber security|cybersecurity|antivirus|hacking|data security', 'cyber|security software|antivirus'],
+  ['Call centres and outsourcing', 'call centre|call center|bpo|outsourcing|customer support', 'bpo|business process|bpm|ites|bps|benefit management', { with: 'management|service', out: 'DREAMFOLKS' }],
+  ['Data centres', 'data centre|data center|server', 'data centre|data center'],
+  ['CCTV and security guards', 'cctv|camera|security camera|security guard|guard|surveillance|chowkidar', 'surveillance|security service|~security solution|security and surveillance|cctv', { not: 'security in|share and security', with: 'facility', out: 'QUICKHEAL' }],
+  ['Cash vans and ATMs', 'atm|cash van|cash logistics', 'cash logistic|cash management|atm|managed service'],
+  ['Maps', 'map|gps|navigation|naksha|google map', 'map data|geographical information|geospatial|gps', { with: 'engineering|location' }],
+  ['Telecom', 'telecom|mobile network|sim|sim card|internet|broadband|5g|recharge|wifi|tower|mobile tower|इंटरनेट', 'telecom*|mobile service|broadband|internet service|telecommunication|passive infrastructure|network service|wireless|networking', { not: 'power telecom|telecom cable|telecom and industrial|defence and wireless', with: 'networking|data|equipment' }],
+
+  // ── money ──
+  ['Banks', 'bank|banking|bank account|savings account|fd|बैंक', 'bank*', { not: 'non deposit|investment bank*|merchant bank*|non bank*|banking financial service|solution to bank*|other than bank|bank and finance sector', with: 'retail|corporate|wholesale|treasury|digital|other' }],
+  ['Loans', 'loan|lending|nbfc|karz|udhaar|udhar|credit|finance company|personal loan|business loan|finance|लोन|कर्ज़', 'nbfc|lending|loan|non banking financ*|credit|financing|finance|microfinance|micro finance|leasing', { not: 'infrastructure finance only|credit card|credit rating|trade finance', with: 'investment|financial|leasing|investing|activities', out: 'HORIZONIND PHOENIXLTD RENTOMOJO ABREL NPST RITES' }],
+  ['Home loans', 'home loan|housing loan|housing finance|ghar ka loan', 'housing finance|home loan|home finance|house financ*|housing related finance', { with: 'loan against property' }],
+  ['Gold loans', 'gold loan|sona loan|gold pe loan', 'gold loan|loan against gold|gold lending'],
+  ['Small loans for villages', 'microfinance|micro finance|village loan|small loan|mfi', 'micro finance|microfinance|inclusive financial'],
+  ['Vehicle loans', 'car loan|vehicle loan|bike loan|truck loan|vehicle finance', 'vehicle loan|vehicle financ*|two wheeler finance|auto loan'],
+  ['Insurance', 'insurance|bima|life insurance|health insurance|car insurance|lic|term plan|बीमा', 'insurance|reinsurance', { not: 'to insurance company|except insurance|insurance sector|financial service and insurance|banking financial service and insurance', with: 'life|general|health|non|broking|broker' }],
+  ['Mutual fund companies', 'mutual fund|amc|sip company|asset management|fund house', 'mutual fund|asset management|domestic mutual fund', { not: 'gain from mutual', with: 'investment|wealth', out: 'CAMS' }],
+  ['Stockbrokers and exchanges', 'stock broker|broker|share market|demat|stock exchange|share broker|trading app|shares', 'broking|stock broker|brokerage|stock exchange|depository|listing service|power exchange|capital market|facilitating trading in securities|trading service', { not: 'insurance broking', with: 'commodity|equity|securities|investment|related' }],
+  ['Credit ratings', 'credit rating|rating agency|rating company', 'rating'],
+  ['Payments and cards', 'payment|upi|credit card|wallet|debit card|card machine|paytm|phonepe', 'payment|prepaid|credit card|card service|money transfer|financial technology', { with: 'fintech', out: 'MONEYVIEW' }],
+  ['Money exchange and visas', 'forex|money exchange|visa|passport|dollar exchange', 'forex|foreign exchange|visa and consular|visa'],
+
+  // ── services, leisure, media ──
+  ['Hotels', 'hotel|resort|hospitality|room booking|होटल', 'hotel*|hospitality|resort|accommodation', { with: 'hospitality|restaurant|food and beverage|membership' }],
+  ['Travel and holidays', 'travel|tour|tourism|holiday|vacation|trip|yatra|travel agent', 'travel|tourism|tours|vacation|holiday', { not: 'personal accident travel|accident and overseas travel|travel qsr|travel gear|travel accessories|travel and transportation|for travel', with: 'transport*|tour' }],
+  ['Cinemas and films', 'movie|cinema|movie theatre|multiplex|bollywood|picture hall|movie production|सिनेमा|फिल्म', 'motion picture|films|film production|movie|cinema|film exhibition|films production', { not: 'flooring film|film and sheet|chips and film|cpp film|protection film|films and foil|photo films|packaging films|packing films|polymeric films|lamination films|pet films|paint protection films|bopp films|performance film|performance films|polyester films', with: 'distribution|exhibition|production' }],
+  ['TV channels and radio', 'tv channel|news channel|radio|fm|channel|serial|cable tv|dth|dish tv|broadcasting', 'broadcast*|radio|f m radio|television broadcasting|cable tv|digital tv|cable television|multi system operator|content production|production of content|media and entertainment', { with: 'entertainment|media|content' }],
+  ['Music', 'music|song|gaana|gana|गाना', 'music'],
+  ['Gaming', 'game|gaming|video game|mobile game|gambling|lottery', 'gaming|games studio|esport', { not: 'casino gaming|games and toy', out: 'PVRINOX' }],
+  ['Casinos', 'casino|gambling|jua|betting', 'casino', { with: 'gaming' }],
+  ['Advertising and events', 'advertising|advertisement|hoarding|event management|vigyapan|marketing agency', 'advertis*|event management|marketing service|martech|media service'],
+  ['Schools and coaching', 'school|college|coaching|class|coaching class|tuition|education|padhai|exam|edtech|university|शिक्षा', 'education*|coaching|school|edtech|ed tech|learning|training'],
+  ['Online shopping', 'online shopping|ecommerce|e commerce|online store|shopping app|flipkart|amazon', 'e commerce|ecommerce|marketplace|online|via e commerce|internet based delivery', { not: 'online gaming|b2b e commerce' }],
+  ['Supermarkets and shops', 'supermarket|kirana|grocery|shop|store|retail store|dukan|dukaan|mall|department store|दुकान', 'retail|supermarket|grocery|departmental store|hypermarket', { not: 'retail banking|retail broking|retail financ*|retail loan|retail asset|retail asset management|retail health|retail electricity|other retail', with: 'value|organised|apparel' }],
+  ['Shopping malls and offices on rent', 'shopping mall|office space|coworking|co working|office rent|rent building|commercial property|warehouse rent', 'coworking|co working|managed workspace|office space|commercial workspace|lease rental|renting|rental|retail mall', { not: 'car rental|crane rental|equipment rental', with: 'leasing|property|annuity' }],
+  ['Staffing and jobs', 'job|staffing|recruitment|manpower|naukri|hiring|placement|नौकरी', 'staffing|manpower|recruit*|workforce'],
+  ['Cleaning and facility care', 'cleaning|housekeeping|facility management|safai', 'facilit* management|house keeping|housekeeping|facilities management'],
+  ['Waste and recycling', 'waste|garbage|kachra|kooda|recycling|scrap|kabadi|e waste|sewage|कचरा', 'waste|recycl*|msw|sewage|reclaim*|scrap trading', { not: 'including scrap', with: 'water' }],
+  ['Water treatment', 'water treatment|water purifier|ro|sewage treatment|water supply|paani|pani|clean water|water filter|पानी', 'water treatment|waste water|water purifier|water infrastructure|water and waste|water revital*|water', { not: 'drinking water|water transport|hot water boiler|packaged water|water bottle|water sprinkler|solar water|water pump|water purifiers air', with: 'sewage|waste' }],
+  ['Gyms and sport', 'gym|fitness|sport|cricket|sports equipment', 'gym|fitness|sport'],
+  ['Old age homes and care at home', 'old age home|senior living|elder care|nursing at home|home healthcare', 'senior living|assisted care|home healthcare'],
+  ['Fire safety', 'fire extinguisher|fire safety|fire fighting', 'fire fighting|fire safety|fire extinguish*'],
+  ['Labels, cards and security printing', 'label|sticker|barcode|smart card|cheque printing|hologram', 'security printing|label|hologram|coding and marking|variable data printing'],
+  ['Diamonds', 'diamond company|diamond cutting|lab grown diamond|hira', 'diamond'],
+  ['Weighing scales', 'weighing machine|weighing scale|taraju|tarazu', 'weighing'],
+  ['Buttons and zips', 'button|zip|zipper', 'button|zip'],
+  ['Parking systems', 'parking|car parking', 'parking'],
+];
+
+export const WORDS: Word[] = ROWS.map(([label, words, find, more]) => ({ label, words, find, ...more }));
+
+/** Words that mean several things, or nothing by themselves. The choices are labels from the list above. `take`: what is shown meanwhile. */
+export interface Unsure { words: string; say: string; choices: string[]; take?: string }
+/** Companies whose split of sales names their customers' industries, not their own work: "Retail 13%" at a software company is who pays
+ *  it. Read by hand from the filings. Those lines count as customers. */
+export const SERVES = ['BSOFT', 'FSL', 'HEXT', 'INFY', 'LTM', 'PERSISTENT', 'RELIABLE', 'TCS'];
+
+export const UNSURE: Unsure[] = [
+  { words: 'power|energy|urja|पावर', say: 'Filings use this word for many things. We took it as companies that make or sell electricity.', choices: ['Solar power', 'Transformers and switchgear', 'Power lines', 'Engines and generators', 'Batteries'], take: 'Electricity' },
+  { words: 'capital', say: '“Capital” is in the names of many companies, but it says little about what they do. Most of them lend, invest or deal in shares.', choices: ['Loans', 'Stockbrokers and exchanges', 'Mutual fund companies', 'Banks'] },
+  { words: 'apple|seb', say: 'Apple, which makes phones, isn’t among the companies on NSE. If you meant something else, pick one.', choices: ['Mobile phones', 'Electronics factories', 'Fruit and vegetables'] },
+  { words: 'oil|तेल', say: 'This can be oil from the ground, for cooking, or for engines. Pick one.', choices: ['Petrol pumps and refineries', 'Cooking oil', 'Oil and gas drilling', 'Engine oil and grease'] },
+  { words: 'gas', say: 'This can be gas for cooking and vehicles, or gases for factories and hospitals. Pick one.', choices: ['Cooking gas and CNG', 'Oxygen and industrial gases', 'Petrol pumps and refineries'] },
+  { words: 'film', say: 'This can be a film in a cinema or a thin sheet of plastic. Pick one.', choices: ['Cinemas and films', 'Plastic film', 'TV channels and radio'] },
+  { words: 'chip', say: 'This can be a computer chip or a potato chip. Pick one.', choices: ['Chips and semiconductors', 'Snacks'] },
+  { words: 'cell', say: 'This can be a battery, a solar cell or a phone. Pick one.', choices: ['Batteries', 'Solar power', 'Mobile phones'] },
+  { words: 'plant', say: 'In filings, a plant is mostly a factory. Pick what you meant.', choices: ['Seeds', 'Electricity', 'Ayurveda', 'Machine tools and factory machines'] },
+  { words: 'technology|tech|solution|service|digital', say: 'Nearly every company says this about itself, so it finds too much. Pick what you meant.', choices: ['Software and IT services', 'Electronics factories', 'Telecom', 'Call centres and outsourcing'] },
+  { words: 'investment|investing|invest|paisa|money|financial', say: 'Many companies that only hold shares or lend say this. Pick what you meant.', choices: ['Mutual fund companies', 'Stockbrokers and exchanges', 'Banks', 'Loans', 'Insurance'] },
+  { words: 'engineering|engineer|industry|industrial|manufacturing|factory|product', say: 'This is in filings of all kinds and doesn’t say what is made. Pick what you meant.', choices: ['Machine tools and factory machines', 'Construction work', 'Car and bike parts', 'Forgings and castings'] },
+  { words: 'food|khaana', say: 'Pick the food you meant: filings call almost all of it “food products”.', choices: ['Milk and dairy', 'Snacks', 'Biscuits and bread', 'Restaurants', 'Rice', 'Cooking oil'] },
+  { words: 'health|healthcare', say: 'This can be hospitals, medicines, tests or machines. Pick one.', choices: ['Hospitals', 'Medicines', 'Blood tests and labs', 'Medical devices', 'Insurance'] },
+  { words: 'metal', say: 'Pick the metal you meant.', choices: ['Steel', 'Aluminium', 'Copper', 'Zinc and lead', 'Forgings and castings'] },
+  { words: 'trading|trader', say: 'In filings, trading means buying goods to sell them on. Pick what you meant.', choices: ['Stockbrokers and exchanges', 'Supermarkets and shops'] },
+];
