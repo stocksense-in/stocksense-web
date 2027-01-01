@@ -423,7 +423,8 @@ async function search(me) {
   await inSearch(me);
   await me.write('tata consultancy');
   await me.sees('Tata Consultancy Services Limited');
-  await me.key('ArrowDown');
+  await me.key('ArrowDown'); // to “Companies that make or do…”, and back
+  await me.key('ArrowUp');
   await me.key('Enter');
   await me.arrives(/^\/stocks\/TCS/);
   await me.heading('Tata Consultancy Services Limited');
@@ -488,16 +489,16 @@ async function work(me) {
   await me.go('/find-by-work');
   await me.press(/^Railway wagons and coaches/, button);
   await me.heading('Railway wagons and coaches');
-  await me.type('Companies that make or do…', 'who makes the pumps on our farm?');
+  await me.type('Companies that make or do…', 'who sells sona?');
   await me.press('Find', button);
-  await me.heading('Pumps');
+  await me.heading('Jewellery');
   await me.sees('of its sales');
-  await me.press(/^Kirloskar Brothers/, 'a');
-  await me.arrives('/stocks/KIRLOSBROS');
+  await me.press(/^Titan/, link);
+  await me.arrives(/^\/stocks\/TITAN/);
   await me.sees('How it earns its money');
   await me.back();
   await me.arrives('/find-by-work');
-  await me.heading('Pumps');
+  await me.heading('Jewellery');
 }
 const workDown = async me => {
   await me.go('/find-by-work');
