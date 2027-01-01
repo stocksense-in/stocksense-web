@@ -7,6 +7,24 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 1 January 2027
 
+### 87. ETFs get a list and a page each, built round one question: is the price near what it holds?
+- **The problem:** many beginners buy NIFTYBEES or GOLDBEES with their demat account. Search didn't find them, the tip check couldn't name them, and some trade far above their value: on 30 December 2026 MONQ50 stood 72% above, MAFANG and
+  MASPTOP50 37%, MAHKTECH 30% and MON100 10%. Nothing on the site warned of it.
+- **Chosen:** `/etfs` and `/etfs/SYMBOL`, beside Mutual funds under the Funds tab. All 373 ETFs traded on NSE in the last month are in, matched to AMFI's schemes by ISIN. A page says what it follows, its price against its value, how easily it sells, when an
+  index fund is simpler, what it has done with the bad stretches, and how it compares with others on the same index.
+- **A gap needs a price and a NAV of the same date,** never the newest of each. From 2% it is noted, from 5% it is a warning with the number and what it would cost if it closed.
+- **No list by return, and none is called good.** The orders are by traded value, by gap and by name. ETFs on one index are held against each other over the same days, not against the index: our index levels leave dividends out, so every
+  ETF would seem to beat it.
+- **Not a part of `/funds`:** that list holds direct-plan growth funds and sorts by figures that ETFs don't have; the questions here are about a price on an exchange.
+- **The tip check** names an ETF from its symbol or its name and gives the gap. "Gold ETF" alone stays unnamed: about 26 follow gold, so the page asks which. 28 symbols that are ordinary words (IT, ALPHA, SILVER) count only with more of the name.
+- **What I own** names an ETF in a list that is brought in and links to its page, and still doesn't count it. Counting it would touch the mix, the check-up and the tax lines.
+- **Splits** of units are found from the prices, because NSE's feed of corporate actions has none for ETFs. Days near a split don't count in the gap. Symbols that shared an ISIN are one ETF (SETFGOLD became SBIGOLD).
+- **Other options:** NSE's own iNAV, which is live, not in our data and not ours to show; tracking error against the index, which needs index levels with dividends.
+- **Limits:** no expense ratios (AMFI's permission is pending) and no payouts, both said on the page. What it follows is read from its name. Until 10 December 2026 we hold one NAV a week, so a year's gaps rest on about 63 days. AMFI dates
+  LIC's gold ETF a working day ahead, so it shows no gap. The limits of 2%, 5%, ₹1 lakh and ₹1 crore are judgements. What it says about the overseas limit comes from two articles and not from SEBI's text (`docs/course-sources.md`).
+- **Checked:** 22 ETFs by hand against NSE's raw files and AMFI's, all equal.
+- **Undo:** `app/etfs`, `EtfPage.tsx` and `pages/etfs/`, the `etf` lines in `nav.ts`, `proxy.ts` and `findShare.ts`; `etf_export` in `engine_daily.py`.
+
 ### 86. A person's money adds up in one place, and two amounts that disagree are asked about
 - **The problem:** A goal, Money to invest, My profile and the rehearsals each asked for amounts or kept their own. The same ₹5,000 a month could go to a goal and to a new plan, and the plan said nothing. ₹1 lakh in the profile and ₹1 lakh in a goal could be one lakh or two, and no page asked.
 - **Chosen:**

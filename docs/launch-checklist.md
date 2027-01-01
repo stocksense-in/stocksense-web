@@ -24,7 +24,7 @@ We read both, the circular [on SEBI's site](https://www.sebi.gov.in/sebi_data/at
 StockSense calls itself educational and shows today's or yesterday's prices on nearly every page.
 
 1. Does the 30-day rule bind StockSense? If so, which pages may show what? Prices are on the home page, company pages and
-   charts, stocks list, compare, practice portfolio, check-up, first order, tip check, what changed, themes, and IPO listings.
+   charts, stocks list, compare, practice portfolio, check-up, first order, tip check, what changed, themes, ETFs, and IPO listings.
    P/E, market value, the score's valuation part and the price and volume alerts are worked out from them.
 2. Do we need a data licence from NSE for end-of-day prices taken from its public files, with or without the lag? The circular
    speaks of an agreement with whoever shares the data, and we have none.
@@ -201,7 +201,7 @@ holds is `/learn/crashes`, history that ended years ago.
 ## 10. Open slowly
 
 - [ ] Give the address to 20 people for a week, then 200. Watch `/health`, the host's memory and Supabase's traffic.
-- [ ] Google Search Console: add the domain and hand in `/sitemap.xml`, `/stocks/sitemap.xml`, `/funds/sitemap.xml` and `/themes/sitemap.xml`. After two weeks look at Pages:
+- [ ] Google Search Console: add the domain and hand in `/sitemap.xml`, `/stocks/sitemap.xml`, `/funds/sitemap.xml`, `/etfs/sitemap.xml` and `/themes/sitemap.xml`. After two weeks look at Pages:
       companies "crawled, not indexed" in large numbers mean Google finds them too alike.
 - To take the site down in a hurry: Vercel → Deployments → the last good one → Promote; or pause the Cloudflare record.
 
