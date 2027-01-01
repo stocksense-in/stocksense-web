@@ -19,7 +19,7 @@ const WHY = {
   empty: 'There is nothing in this file.',
   big: 'This file is larger than 3 MB. A holdings file is far smaller, so this may be another report.',
   long: 'This has more than 5,000 lines. A holdings file has one line for each share or fund, so this may be a list of trades.',
-  locked: 'This Excel file is locked with a password, or is in the old .xls format. We never ask for passwords. Open it yourself, then save it as CSV, or copy the table and paste it here.',
+  locked: 'This Excel file is locked with a password, or is in the old .xls format. We don’t open other programs’ locked files, so please don’t type its password anywhere here. Open it yourself, then save it as CSV, or copy the table and paste it here.',
   pdf: 'This is a PDF, which we can’t read. Statements such as the CAS come as PDFs with a password; please don’t type that password anywhere here. Use your broker’s Excel or CSV file, or paste the table.',
   html: 'This is a web page saved with a spreadsheet’s name. Open it, copy the table, and paste it here.',
   other: 'We can’t read this kind of file. Use a CSV or Excel (.xlsx) file, or paste the table.',

@@ -6,10 +6,11 @@ import { install, useInstallWay } from '@/lib/installStore';
 import { useTheme, useUiVersion } from '@/lib/uiStore';
 import { THEMES } from '@/lib/uiVersion';
 import { DeleteSaved } from './DeleteSaved';
+import { KeepCopy } from './KeepCopy';
 
 const THEME_ICON = { light: 'sun', dark: 'moon', system: 'monitor' } as const;
 
-/** Theme, the way back to the classic look, and deleting what is saved. Shown in the settings menu, a sheet on phones. */
+/** Theme, the way back to the classic look, and what is saved: a copy of it, and deleting it. Shown in the settings menu, a sheet on phones. */
 export function DisplaySettings() {
   const [theme, setTheme] = useTheme();
   const [, setUi] = useUiVersion();
@@ -30,6 +31,7 @@ export function DisplaySettings() {
         <Icon name="swap" />
         <span><strong>Switch to the classic look</strong><small>The dark and gold design. You can switch back from its sidebar.</small></span>
       </button>
+      <KeepCopy />
       <DeleteSaved />
     </div>
   );
