@@ -232,15 +232,15 @@ test('a held fund is judged by the planner\'s rule for its kind', () => {
 test('fund verdicts reuse pickFunds: rank among those that pass, listed when in the planner\'s top three', () => {
   const kind = fundKind({ group: 'Equity', category: 'Flexi Cap', tracks: null }, FUND_QUERIES)!;
   const peers: Fund[] = [
-    fund(1, { rolling_3y_beat_pct: 90 }), fund(2, { rolling_3y_beat_pct: 80 }), fund(3, { rolling_3y_beat_pct: 70 }),
-    fund(4, { rolling_3y_beat_pct: 60 }), fund(5, { age_years: 2 }), fund(6, { rolling_3y_periods: 10 }),
+    fund(1, { volatility: 12 }), fund(2, { volatility: 13 }), fund(3, { volatility: 14 }),
+    fund(4, { volatility: 15 }), fund(5, { age_years: 2 }), fund(6, { rolling_3y_periods: 10 }),
   ];
   const ranked = pickFunds(peers, kind.query, peers.length);
   assert.equal(ranked.length, 4);
 
   const top = fundVerdict(peers[1], kind, ranked, SHOW, MIN_PERIODS);
   assert.deepEqual([top.passes, top.rank, top.of, top.listed], [true, 2, 4, true]);
-  assert.match(top.why, /^Passes: 2nd of the 4 Flexi Cap funds that pass, so the goal planner lists it\. Beat the typical/);
+  assert.match(top.why, /^Passes: 2nd of the 4 Flexi Cap funds that pass, so the goal planner lists it\. \d+ years in our data and swings of 13% a year/);
 
   const fourth = fundVerdict(peers[3], kind, ranked, SHOW, MIN_PERIODS);
   assert.deepEqual([fourth.passes, fourth.rank, fourth.listed], [true, 4, false]);

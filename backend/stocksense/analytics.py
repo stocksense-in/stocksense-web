@@ -45,6 +45,7 @@ ASCENDING_BY_DEFAULT = {"pe", "de", "name"}
 class ScreenFilters:
     sector: str | None = None
     cap: str | None = None  # "large" | "mid" | "small"
+    min_cap: float | None = None  # ₹ crore
     min_score: float | None = None
     max_pe: float | None = None
     min_roe: float | None = None
@@ -65,6 +66,8 @@ def screen(stocks: list[Stock], f: ScreenFilters) -> list[Stock]:
             lo, hi = CAP_BANDS[f.cap]
             if s.market_cap is None or not lo <= s.market_cap < hi:
                 return False
+        if f.min_cap is not None and (s.market_cap is None or s.market_cap < f.min_cap):
+            return False
         if f.min_score is not None and (s.score is None or s.score < f.min_score):
             return False
         # Without a one-off gain in them: a filter for good figures isn't passed by selling land

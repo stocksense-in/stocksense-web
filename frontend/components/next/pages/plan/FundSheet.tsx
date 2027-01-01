@@ -76,6 +76,7 @@ function Body({ parts, mode, shared }: { parts: FundPart[]; mode?: Mode; shared?
           {parts.map(p => FUND_QUERIES[p.kind] ? <li key={p.kind}><strong>{kindName(p.kind)}.</strong> {rule(FUND_QUERIES[p.kind], picks?.[p.kind]?.[0]?.byCost)}</li> : null)}
         </ul>
         <p>Only direct plans are listed. Past returns don’t promise future ones.</p>
+        <p>We don’t know how large a fund is, or whether it has stopped taking new money or large one-time amounts for now. Its own website says so: look before you pay.</p>
       </Disclosure>
     </div>
   );
@@ -106,6 +107,7 @@ function Fund({ pick: p, kind, money }: { pick: Pick; kind: string; money?: Shar
     <div className="pl-fund">
       <ul><FundRow fund={p.fund} /></ul>
       <p>Passes because: {p.reason}.{p.fund.min_investment == null ? '' : ` Minimum first investment ${rupees(p.fund.min_investment)}.`}</p>
+      <p><strong>What could go wrong:</strong> {FUND_QUERIES[kind].wrong}</p>
       {note ? <p className="pl-heed">{note}</p> : null}
       <Disclosure summary="What would remove it"><p>{dropOut(p, FUND_QUERIES[kind])}</p></Disclosure>
     </div>

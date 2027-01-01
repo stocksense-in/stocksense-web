@@ -3,8 +3,10 @@
 // the sheet that explains them and the one that practises the plan. The checks are in lib/profile.ts.
 import { useEffect, useMemo, useState } from 'react';
 import { api, type ScreenPage, type StockOut } from '@/lib/api';
+import { groupOf } from '@/lib/groups';
+import { useOwned } from '@/lib/holdingsStore';
 import { horizonFor, stockRhythm, type Mode } from '@/lib/invest';
-import { pick, queries, RULES, sizing, watchLeftOut, type Profile, type Risk } from '@/lib/profile';
+import { passedOver, pick, queries, RULES, sizing, watchLeftOut, type Profile, type Risk } from '@/lib/profile';
 
 export interface PlanStocks { amount: number; mode: Mode; risk: Risk; years: number; sectors: string[] }
 
@@ -30,10 +32,10 @@ export function usePlanStocks({ amount, mode, risk, years, sectors }: PlanStocks
     return () => ctl.abort();
   }, [p, attempt, wanted]);
   const retry = () => { setRows(undefined); setAttempt(a => a + 1); };
-  const { holdings, perStock } = sizing(p);
+  const { holdings, perStock } = sizing(p), owned = useOwned();
   return {
     rhythm, holdings, perStock, retry, loading: rows === undefined,
     failed: rows !== undefined && rows.missing === rows.asked, partial: rows !== undefined && rows.missing > 0,
-    matches: rows ? pick(rows.results, p, holdings) : [], leftOut: watchLeftOut<StockOut>(rows?.pages ?? [], p),
+    matches: rows ? pick(rows.results, p, holdings, { groupOf, owned, affordable: true }) : [], over: passedOver(rows?.results ?? [], p, owned), leftOut: watchLeftOut<StockOut>(rows?.pages ?? [], p),
   };
 }

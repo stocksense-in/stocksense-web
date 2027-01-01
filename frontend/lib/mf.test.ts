@@ -133,13 +133,13 @@ test("a fund maps to the planner's kind by category, and by index for trackers",
 test("the planner's verdict comes from pickFunds: listed, passing but not listed, or short of a check", () => {
   const { kind, q } = plannerKind({ category: 'Flexi Cap', tracks: null }, FUND_QUERIES)!;
   const peers = [
-    fund(1, { rolling_3y_beat_pct: 90 }), fund(2, { rolling_3y_beat_pct: 80 }), fund(3, { rolling_3y_beat_pct: 70 }),
-    fund(4, { rolling_3y_beat_pct: 65 }), fund(5, { age_years: 4 }), fund(6, { rolling_3y_periods: 20 }),
+    fund(1, { volatility: 12 }), fund(2, { volatility: 13 }), fund(3, { volatility: 14 }),
+    fund(4, { volatility: 15 }), fund(5, { age_years: 4 }), fund(6, { rolling_3y_periods: 20 }),
   ];
   const picks = pickFunds(peers, q, peers.length);
   const top = verdict(peers[1], kind, q, picks, SHOW, MIN_PERIODS);
   assert.deepEqual([top.passes, top.rank, top.of, top.listed], [true, 2, 4, true]);
-  assert.match(top.reason ?? '', /Beat the typical Flexi Cap fund in 80%/);
+  assert.match(top.reason ?? '', /swings of 13% a year/);
   assert.ok(top.checks.every(c => c.ok));
   const fourth = verdict(peers[3], kind, q, picks, SHOW, MIN_PERIODS);
   assert.deepEqual([fourth.passes, fourth.rank, fourth.listed], [true, 4, false]);

@@ -7,8 +7,10 @@ import { inCompanies } from '@/lib/goals';
 import { yearsFor } from '@/lib/invest';
 import { bySize, checkWords, profileLine, SMALL_RISKS } from '@/lib/matches';
 import { pageHref, PATHS } from '@/lib/nav';
-import { amountGiven, defaultProfile, fits, HORIZONS, LENDERS, notes, pick, type Profile, queries, RULES, sizing, watchLeftOut } from '@/lib/profile';
+import { amountGiven, defaultProfile, fits, HORIZONS, LENDERS, MIN_POSITION, notes, pick, type Profile, passedOver, queries, RULES, sizing, spreadSentence, watchLeftOut } from '@/lib/profile';
 import { dated } from '@/lib/pricesAsOf';
+import { groupOf } from '@/lib/groups';
+import { useOwned } from '@/lib/holdingsStore';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { useProfile } from '@/lib/profileStore';
 import { profileFilters, sizeOf, toQuery } from '@/lib/screens';
@@ -20,6 +22,7 @@ import { Disclosure } from '../ui/Disclosure';
 import { EmptyState, ErrorState, SkeletonRows } from '../ui/State';
 import { LeftOut } from './stock/ExtraWatch';
 import { MatchList } from './premium/MatchList';
+import { LIST_RULES, PassedOver } from './premium/PassedOver';
 import { ProfileSheet } from './profile/ProfileSheet';
 import { useSectors, useSlow } from './screener/data';
 import { LessonLink } from './course/LessonLink';
@@ -63,7 +66,7 @@ export function PremiumPage() {
               <div className="pf-line">
                 <div>
                   <p className="pf-line-main">{profile ? line : `Example: ${line![0].toLowerCase()}${line!.slice(1)}`}</p>
-                  <p>{(({ holdings, perStock }) => (holdings === 1 ? `Enough for one company at ${rs(perStock)}.` : `Spread across ${holdings} companies, that is about ${rs(perStock)} in each.`))(sizing(p))}{!profile ? ' This isn’t about you yet.' : amountGiven(profile) ? '' : ` ${rs(profile.capital)} is our starting figure: change it to yours.`}</p>
+                  <p>{p.capital < MIN_POSITION ? spreadSentence(p) : (({ holdings, perStock }) => (holdings === 1 ? `Enough for one company at ${rs(perStock)}.` : `Spread across ${holdings} companies, that is about ${rs(perStock)} in each.`))(sizing(p))}{!profile ? ' This isn’t about you yet.' : amountGiven(profile) ? '' : ` ${rs(profile.capital)} is our starting figure: change it to yours.`}</p>
                   {whole ? <p className="pf-whole">{whole} <Link className="nx-text-link" href={PATHS.invest}>See that plan</Link></p> : null}
                 </div>
                 <Button variant={profile ? 'secondary' : 'primary'} onClick={() => edit()}>{profile ? 'Change' : 'Answer three questions'}</Button>
@@ -98,19 +101,20 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
     return () => ctl.abort();
   }, [p, attempt]);
 
-  const r = RULES[p.risk];
+  const r = RULES[p.risk], owned = useOwned();
   const { holdings, perStock } = sizing(p);
   const found = useMemo(() => {
     const all = pages?.flatMap(x => x?.results ?? []) ?? [];
     return {
-      matches: pick(all, p, Math.max(holdings, 8)),
+      matches: pick(all, p, Math.max(holdings, 8), { groupOf, owned, affordable: true }),
+      over: passedOver(all, p, owned),
       passing: new Set(all.filter(s => fits(s, p)).map(s => s.symbol)).size,
       more: pages?.some(x => x !== null && x.total > x.results.length) ?? false,
       missed: pages?.filter(x => x === null).length ?? 0,
       left: watchLeftOut(pages ?? [], p),
     };
-  }, [pages, p, holdings]);
-  const { matches, passing, more, missed, left } = found;
+  }, [pages, p, holdings, owned]);
+  const { matches, over, passing, more, missed, left } = found;
   const { rest, title: restTitle, large } = bySize(matches, sizeOf);
   const retry = () => { setPages(null); setAttempt(a => a + 1); };
   const failed = pages !== null && missed === pages.length;
@@ -128,7 +132,7 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
       <section aria-labelledby="pf-title" className="nx-stack pf-found">
         <div>
           <h2 id="pf-title" ref={heading} tabIndex={-1} aria-live="polite">{title}</h2>
-          {passing > count ? <p className="nx-note">Out of {more ? 'more than ' : ''}{passing} that pass {today}, taking turns across sectors so one can’t fill the list.</p> : null}
+          {passing > count ? <p className="nx-note">Out of {more ? 'more than ' : ''}{passing} that pass {today}. Everyone with these answers sees the same list, except for what they own already.</p> : null}
         </div>
         <ul className="pf-passed" aria-label="What we check">{checkWords(r, p.sectors.length > 0 && p.sectors.every(s => LENDERS.has(s))).map(c => <li key={c}><Badge icon="check">{c}</Badge></li>)}</ul>
         <LessonLink id="small-companies" ask="Before you choose one:" />
@@ -140,7 +144,7 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
           <>
             {missed ? <Card><ErrorState title="Some companies couldn’t be checked" onRetry={retry}>The list below may be missing a few.</ErrorState></Card> : null}
             {!count ? (
-              <Card><EmptyState icon="funnel" title={`Nothing passes every check ${today}`} actions={small ? undefined : <ButtonLink size="sm" href={INDEX_FUNDS}>See index funds</ButtonLink>}>That happens. Try more sectors, or look at index funds.</EmptyState></Card>
+              <Card><EmptyState icon="funnel" title={passing ? 'None of those that pass fits this money' : `Nothing passes every check ${today}`} actions={small ? undefined : <ButtonLink size="sm" href={INDEX_FUNDS}>See index funds</ButtonLink>}>{passing ? 'The line below says why. An index fund takes any amount from about ₹100 to ₹1,000.' : 'That happens. Try more sectors, or look at index funds.'}</EmptyState></Card>
             ) : !opened ? (
               <div><Button onClick={() => { setOpened(true); heading.current?.focus({ preventScroll: true }); }}>Show companies anyway</Button></div>
             ) : (
@@ -161,14 +165,16 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
           </>
         )}
 
+      {count && opened && !warnings.some(n => /index fund/i.test(n)) ? <Card as="div" className="pf-heed"><p>Not sure about any of them? You don’t have to choose. An index fund holds 50 large companies at once, and nobody has to pick.</p><ButtonLink href={INDEX_FUNDS}>See index funds</ButtonLink></Card> : null}
+      {pages !== null && !failed && opened ? <PassedOver {...over} perStock={perStock} /> : null}
       {pages !== null && !failed ? <LeftOut asOf={left.asOf} stocks={left.stocks} /> : null}
-      {count && opened ? <p className="nx-note">These pass our checks. They aren’t recommendations.</p> : null}
+      {count && opened ? <p className="nx-note">These pass our checks. They aren’t recommendations, and passing says nothing about what their shares will do next.</p> : null}
       <Card>
         <Disclosure summary="How this works">
           <div className="nx-stack pf-how">
             <div><h3>What we check</h3><p>{r.desc}{r.maxDe === null ? '' : ' Debt isn’t checked for banks and lenders: borrowing is their business.'}</p></div>
             <div><h3>Why the list changes</h3><p>Scores update every evening. A company leaves when it no longer passes, and that is worth knowing if you own it: read why before you decide anything.</p></div>
-            <div><h3>Why we mix sectors</h3><p>We take turns across sectors so one can’t fill the list. If one industry has a bad year, the others may not.</p></div>
+            <div><h3>How the list is put together</h3><p>{LIST_RULES}</p></div>
             <div><h3>How your money is divided</h3><p>Equal amounts, each {perStock >= 10_000 ? 'at least ₹10,000 ' : 'as large as it can be '}so charges stay small beside it.</p></div>
             <div className="nx-row nx-wrap">
               <ButtonLink size="sm" href={pageHref('screener', `?${toQuery({ filters: profileFilters(p, queries(p), r).filters, sort: 'score' })}`)}>Change these checks</ButtonLink>

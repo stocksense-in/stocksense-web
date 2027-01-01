@@ -29,6 +29,7 @@
   .iv-body { transition: opacity var(--nx-fast); &[data-stale] { opacity: .5; } > .nx-note { margin-top: var(--nx-3); } }
   .iv-sentence { margin-bottom: var(--nx-4); font-size: var(--nx-t-xl); font-weight: 600; line-height: 1.35; text-wrap: pretty; overflow-wrap: anywhere; }
   .iv-body > .iv-assumed { margin: calc(-1 * var(--nx-2)) 0 var(--nx-4); }
+  .iv-companies { margin-top: var(--nx-4); padding-top: var(--nx-4); border-top: 1px solid var(--nx-line); h3 { margin-bottom: var(--nx-2); font-size: var(--nx-t-md); &:focus { outline: none; } } > .nx-note { margin-top: var(--nx-2); } }
   .iv-grow { margin-top: var(--nx-4); padding-top: var(--nx-5); border-top: 1px solid var(--nx-line); h3 { display: flex; align-items: center; gap: var(--nx-1); font-size: var(--nx-t-md); } }
   .iv-range { margin: var(--nx-1) 0; font-size: var(--nx-t-2xl); font-weight: 600; line-height: 1.25; }
   .iv-kept { display: flex; gap: var(--nx-2); margin-top: var(--nx-5); font-weight: 500; svg { flex-shrink: 0; margin-top: 3px; } }

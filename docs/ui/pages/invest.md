@@ -85,7 +85,7 @@ The profile keeps the three existing values.
 **A part, opened.** The fund `choose()` picks comes first with "Passes because…", its minimum, and a **Compare with others that pass** link. Funds whose minimum (AMFI's, one-time) is more than the part are left out and counted (`picksFor`). When none that passes takes so little, those asking for the least are shown with `minimumNote`, here and in the list on the page.
 Merged parts say "Includes your small-cap share: too little for a fund of its own."
 
-**Direct stocks** sit in their own row, last: "Shares you pick yourself, ₹X · optional". The Sheet opens with "You can leave this in the index fund instead."
+**Direct stocks** sit in their own row, last: "Shares you pick yourself, ₹X · optional". Under the parts, "pick companies, or not?" puts that money in the index fund with one press (`withoutCompanies`), and the Sheet has the same button. Each company says what could go wrong (`badTimes`) and what asks for a closer look (`lookCloser`); companies they own or whose one share costs more than its part are left out and named (`PassedOver`). Decision 94.
 
 **Save this plan** stores it as a goal through `addGoal` and `updateGoal` (kind `wealth`, the years, and the amount as saved), then opens `/goals` on it.
 Under the amount, `MoneyHint` says when it isn't what they said elsewhere, or when goals ask for it already, with a button for each way out (decision 86). A one-time plan sets `saved` to the invested part; a monthly plan sets `monthlyBudget` if it is empty. **Decided:** `target` is the plan's main growth figure in today's rupees (divide by `(1 + INFLATION) ** years`, since `Goal.target` is in today's rupees). Show it before saving, in a field that can be changed: "Aim for ₹X in today's money".
