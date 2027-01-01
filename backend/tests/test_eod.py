@@ -361,3 +361,13 @@ def test_only_a_fall_the_price_band_forbids_and_nothing_explains_is_a_break():
     paid = pd.DataFrame({"symbol": ["AURUM"], "date": [pd.Timestamp("2020-12-11")], "dividend": [974.0]})
     got = eod.unexplained(rows, futures, paid)
     assert got["symbol"].tolist() == ["DESTINY", "IDLE"] and got["ratio"].tolist() == [0.625, 0.5]
+
+
+def test_a_dividend_worded_twice_is_one_but_an_interim_and_a_final_are_two():
+    row = lambda symbol, subject, record: {"symbol": symbol, "series": "EQ", "exDate": "04-Jul-2022", "recDate": record, "faceVal": "10", "subject": subject}  # noqa: E731
+    df = nc.actions_frame([row("PIONEEREMB", "Annual General Meeting/Dividend - Rs 0.3 Per Share", "-"), row("PIONEEREMB", "Dividend - Rs 0.30 Per Share", "05-Jul-2022"),
+                           row("LALPATHLAB", "Dividend - Rs 6 Per Share", "05-Jul-2022"), row("LALPATHLAB", "Interim Dividend - Rs 6 Per Share", "05-Jul-2022"),
+                           row("MEETS", "Annual General Meeting", "-")])
+    assert df.groupby("symbol")["dividend"].agg(["size", "sum"]).to_dict("index") == {
+        "LALPATHLAB": {"size": 2, "sum": 12.0}, "MEETS": {"size": 1, "sum": 0.0}, "PIONEEREMB": {"size": 1, "sum": 0.3}}
+    assert df.loc[df["symbol"] == "PIONEEREMB", "record_date"].notna().all()  # the fuller row is kept
