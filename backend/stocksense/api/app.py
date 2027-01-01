@@ -1355,8 +1355,8 @@ def create_app(
             await asyncio.sleep(0.1)
         left = threading.Event()
         try:
-            # Only now into memory: until its turn comes the file waits on the disk. UploadLimits has refused anything over MAX_UPLOAD_BYTES
-            reading = asyncio.ensure_future(run_in_threadpool(lambda: scan_worker.scan(file.file.read(), stop=left)))
+            # The file stays on the disk: only the reader's own process loads it. UploadLimits has refused anything over MAX_UPLOAD_BYTES
+            reading = asyncio.ensure_future(run_in_threadpool(lambda: scan_worker.scan(file.file, stop=left)))
             while not (await asyncio.wait({reading}, timeout=0.25))[0]:
                 if await request.is_disconnected():  # nobody waits for the answer any more
                     left.set()
