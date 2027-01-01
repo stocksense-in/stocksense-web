@@ -39,7 +39,7 @@ const LIMITS = {
   '/profile': [179, 15],
   '/rhp-analyser': [177, 14],
   '/screener': [194, 15],
-  '/sell': [230, 24],
+  '/sell': [220, 22],
   '/spot-the-trouble': [190, 16],
   '/terms': [167, 14],
   '/themes': [181, 16],
