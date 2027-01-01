@@ -37,6 +37,7 @@ import { InsolvencyBanner } from './stock/Insolvency';
 import { CallPanel, ChecklistPanel, DividendsPanel, FilingsPanel, FinancialsPanel, HoldersPanel, loadPanels, NewsPanel, PeersPanel } from './stock/Panels';
 import { ScorePanel } from './stock/ScorePanel';
 import { noPe } from '@/lib/pe';
+import { partedInChart } from '@/lib/shareActions';
 import { dated, onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import './stock.css';
@@ -261,7 +262,8 @@ function PriceCard({ symbol, detail, year }: { symbol: string; detail: StockDeta
   const points = got?.history?.points ?? [], paid = got?.history?.dividends ?? [];
   const past = RANGES.find(r => r.id === (got?.range ?? range))!.words;
   const words = dated(late, past, d => past.replace('past ', '') + ` to ${d}`, past);
-  const change = points.length > 1 ? (points[points.length - 1].close / points[0].close - 1) * 100 : null;
+  const parted = partedInChart(points, s.split_up);
+  const change = points.length > 1 && !parted ? (points[points.length - 1].close / points[0].close - 1) * 100 : null;
   const starts = got?.history?.starts, span = starts ? sinceDay(starts) : `over the ${words}`;
   const about = dividendNote(paid, words, change, got?.history?.with_dividends_pct ?? null);
   return (
@@ -280,7 +282,8 @@ function PriceCard({ symbol, detail, year }: { symbol: string; detail: StockDeta
           : <LineChart height={tall} x={points.map(p => p.t)} series={[{ label: 'Closing price', values: points.map(p => p.close) }]} format={rupees} formatAxis={wholeRupees} marks={dividendMarks(points, paid)}
               formatX={got.range === '1y' || got.range === '5y' ? chartDay : chartDayShort} summary={`Closing price ${span}${change === null ? '' : `: ${change < 0 ? 'down' : 'up'} ${Math.abs(change).toFixed(1)}%`}`} />}
       </div>
-      {about ? <p className="nx-note">{about}</p> : null}
+      {parted ? <p className="nx-note">The fall on {chartDay(Date.parse(`${s.split_up}T12:00:00Z`) / 1000, 'tip')} is a part of the company leaving to become one of its own, and taking its value along. Owners usually got shares of it. So we give no change {span}: it would compare two different companies.</p> : null}
+      {about && !parted ? <p className="nx-note">{about}</p> : null}
       {starts ? <p className="nx-note">{startNote(starts)}</p> : null}
     </Card>
   );
