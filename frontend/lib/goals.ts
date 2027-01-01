@@ -42,6 +42,8 @@ export interface GoalsState {
   /** They know the bad case comes from past stretches: their goals began with it, or they closed the note about the change.
    *  Absent in goals saved while it was 2 points a year for everything. */
   toldBad?: boolean;
+  /** What they said is in no goal, and what the profile's amount was then (lib/money.ts). Absent until they say. */
+  loose?: { of: number | null; rest: number };
 }
 
 export const KINDS: { id: GoalKind; label: string; years: number; target: number }[] = [
@@ -313,7 +315,7 @@ export function parse(raw: string | null): GoalsState | null {
     }
     const nextId = Math.max(Number.isInteger(v.nextId) ? v.nextId : 1, ...goals.map(g => g.id + 1));
     const budget = Number.isFinite(v.monthlyBudget) && v.monthlyBudget > 0 ? v.monthlyBudget : null;
-    return { version: 1, goals, nextId, monthlyBudget: budget, ...(v.toldBad === true && { toldBad: true }) };
+    return { version: 1, goals, nextId, monthlyBudget: budget, ...(v.toldBad === true && { toldBad: true }), ...(isLoose(v.loose) && { loose: { of: v.loose.of, rest: v.loose.rest } }) };
   } catch {
     return null;
   }
@@ -321,6 +323,8 @@ export function parse(raw: string | null): GoalsState | null {
 
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
 const isRupees = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1e13;
+
+const isLoose = (v: GoalsState['loose']) => !!v && typeof v === 'object' && isRupees(v.rest) && (v.of === null || isRupees(v.of));
 
 /** Updates in order, one a day (the last entered wins), the oldest dropped when there are too many. */
 export function tidyUpdates(updates: TrackUpdate[]): TrackUpdate[] {
@@ -387,6 +391,9 @@ export function withLess(goal: Goal, monthly: number, risk: Risk): { aim: number
 export function fundYears(target: number, saved: number, monthly: number, risk: Risk): number | null {
   return withLess({ id: 0, kind: 'emergency', name: '', target, saved, years: 1 }, monthly, risk).years;
 }
+
+/** What lib/money.ts adds a person's money up with. */
+export const MONEY_RULES = { plan, monthlySip, fundInOrder, withLess, planner: PLANNER };
 
 /** A plan from the "An amount" page, to be kept as goals. */
 export interface PlanToSave {
