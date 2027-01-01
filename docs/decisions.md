@@ -40,7 +40,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   - **One mistyped EPS no longer hides a profit.** All four quarters must add up line by line, and three of the four EPS must make the profit. Ten more P/Es show.
   - **No margin of 100% or more.** The profit didn't come from selling. A loss larger than the sales stays, because leaving it out would raise the score.
   - **Sales growth over 100% a year needs a filing.** Price to book comes from the filed balance sheet when Yahoo's is 1.5 times off, and the dividend yield from NSE's dividends.
-  - **The list of companies is downloaded on every pipeline run.** 43 had no page.
+  - **The list of companies is not refreshed yet.** 43 companies have no page. The fix is ready in PR 223, and waits because it writes them to the live database.
   - **A merger partner is named from any filing about the merger,** if it leads to one company. A stop for an insolvency plan isn't called a merger.
 - **Other options:** correct each company by hand, which breaks at the next slip; trust Yahoo's EPS sums, which carry the slips; show every margin and growth rate with a warning, which a beginner reads past.
 - **Limits:** 62 scores move by more than 3 points and 13 by more than 10, most of them down, because growth nobody can confirm no longer counts. Some of that growth may be real (NTPC Green, Jio Financial): we have no three years of filings to tell. 100%, 1.5 times and three of four are judgements. The partner of 34 old mergers stays unknown.
