@@ -4,7 +4,7 @@ import { api, type StockDetail, type Trading } from '@/lib/api';
 import { fmtDate } from '@/lib/dates';
 import { watchWords } from '@/lib/extraWatch';
 import { average, band, count, inr, shares, tickSize, worth, type Day, type Kind } from '@/lib/firstOrder';
-import { moneyDays, tradedText } from '@/lib/sell';
+import { moneyDays, openDays, tradedText } from '@/lib/sell';
 import { lastOf, maxQty, navDay, play, problem, SCENES, screen, statusOf, timeline, verdict, ways, type Game, type Scene, type Ticket, type Way } from '@/lib/sellOrder';
 import { dayInIndia } from '@/lib/tax';
 import { Badge } from '../../ui/Badge';
@@ -143,7 +143,7 @@ function Others({ base, scene, day, t }: { base: number; scene: Scene; day: Day;
 }
 
 function FundTry({ s, onNext, onBack }: SellStep) {
-  const w = s.what, shut = useShut(), open = (d: string) => !shut(d), today = dayInIndia(new Date()), qty = qtyOf(s), all = s.qty === null;
+  const w = s.what, shut = useShut(), open = openDays(shut), today = dayInIndia(new Date()), qty = qtyOf(s), all = s.qty === null;
   const [by, setBy] = useState<'units' | 'amount' | 'all' | undefined>(undefined), [when, setWhen] = useState<'early' | 'late' | undefined>(undefined);
   const nav = when ? navDay(today, when === 'early', open) : null, paid = nav ? moneyDays(nav, 'fund', open, abroad(w)).bank : null;
   return (

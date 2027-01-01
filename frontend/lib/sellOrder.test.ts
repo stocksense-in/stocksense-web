@@ -19,6 +19,12 @@ test('in a share that’s hard to sell it walks down the buyers', () => {
   assert.match(verdict('quiet', market(100), o).text[0], /first buyer wanted only 30 shares/);
 });
 
+test('many buyers at once are one line of the day', () => {
+  const t = market(300), lines = timeline(t, play(100, 'quiet', 'up', t), true).filter(x => x.at === '10:00 am');
+  assert.equal(lines.length, 2);
+  assert.match(lines[1].text, /^Sold 300 to buyers at \d+ prices, from ₹99\.60 down to ₹/);
+});
+
 test('at the lower limit nobody buys, whatever the order', () => {
   for (const t of [market(5), limit(5, 400)]) {
     const o = play(500, 'limit', 'down', t);

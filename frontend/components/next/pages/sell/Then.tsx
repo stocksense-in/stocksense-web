@@ -15,8 +15,8 @@ import { billsFor, leastKept, many, qtyOf, useAsk, useHolding, type SellStep } f
 const FOR: Record<Why, string> = {
   need: 'Move what you need to your bank account as soon as it arrives, so that it isn’t put into something else on the way.',
   gone: 'Write down what changed. It is worth more than the money: next time you’ll know what to look for before you buy.',
-  big: 'The point was to spread it, so decide where it goes before you sell. Money with no plan often goes back to the share it came from.',
-  fell: 'There is no hurry to “win it back”. People who lost money often take more risk next, just when it can hurt most.',
+  big: 'The point was to spread it, so decide where it goes before you sell. With no plan, it can end up back in the share it came from.',
+  fell: 'There is no hurry to “win it back”. That is a reason to take your time over the next choice, not to take a bigger risk.',
   rose: 'A gain that stays in your broker’s account is easy to spend on the next idea. Decide now what it is for.',
   said: 'If nothing you could check has changed, it is fine to have come this far and not sell. If something has, you now have your own reason.',
 };

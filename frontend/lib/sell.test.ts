@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { charges } from './paperBook.ts';
 import {
-  acrossYears, bill, billEitherWay, buysProblem, companyFacts, earlierOf, emptySaved, FUND_STT, fromHash, fundMoves, fundMovesText, goalLine, lastDay, LOOK, moneyDays, moveSince, movesText, newMoneyForPart, parseSaved, partOfAll, qtyForCash, qtyForPart,
+  acrossYears, bill, billEitherWay, buysProblem, companyFacts, earlierOf, emptySaved, FUND_STT, fromHash, fundMoves, fundMovesText, goalLine, lastDay, LOOK, lookFor, moneyDays, moveSince, movesText, newMoneyForPart, openDays, parseSaved, partOfAll, qtyForCash, qtyForPart,
   resultsText, rulesNote, sellHref, sipBuys, STEPS, tradedText, unlocked, WHYS, type Ask, type Bill, type Buy, type Saved,
 } from './sell.ts';
 import { RULES, take, type Gain } from './tax.ts';
@@ -182,7 +182,9 @@ test('a monthly SIP becomes its own purchases, at the fund’s values of those d
 
 // ── days ──
 
-const SHUT = new Set(['2027-01-26']), open = (d: string) => { const w = new Date(d).getUTCDay(); return w > 0 && w < 6 && !SHUT.has(d); };
+const SHUT = new Set(['2027-01-26']), open = openDays(d => SHUT.has(d));
+
+test('weekends and holidays aren’t working days', () => assert.deepEqual(['2027-01-22', '2027-01-23', '2027-01-24', '2027-01-25', '2027-01-26'].map(open), [true, false, false, true, false]));
 
 test('when the money arrives', () => {
   assert.deepEqual(moneyDays('2027-01-04', 'stock', open), { sold: '2027-01-04', broker: '2027-01-05', bank: '2027-01-06' });
@@ -251,7 +253,8 @@ test('results, and how much of it changes hands', () => {
 // ── words, saving and links ──
 
 test('neither “sell” nor “hold” is ever the advice', () => {
-  const said = [...WHYS.flatMap(w => [w.label, w.about]), ...Object.values(LOOK).flatMap(l => [l.title, ...l.lines])].join(' ');
+  const said = [...WHYS.flatMap(w => [w.label, w.about]), ...WHYS.flatMap(w => [lookFor(w.id, 'stock'), lookFor(w.id, 'fund')]).flatMap(l => [l.title, ...l.lines])].join(' ');
+  assert.doesNotMatch(lookFor('rose', 'fund').lines.join(' '), /company/);
   assert.doesNotMatch(said, /sell (it|now|some|all)|you should (sell|keep|hold|buy)|don’t sell|keep it|hold on|hold it|stay invested|recommend|best/i);
   assert.deepEqual(Object.keys(LOOK).sort(), WHYS.map(w => w.id).sort());
 });

@@ -8,7 +8,7 @@ import { caseWords } from '@/lib/insolvency';
 import { watchWords } from '@/lib/extraWatch';
 import type { FundDetail } from '@/lib/mf';
 import { readNote } from '@/lib/notes';
-import { companyFacts, fundMoves, fundMovesText, lastDay, LOOK, moneyDays, moveSince, movesText, SECTOR_INDEX, WHYS, type Fact, type Why } from '@/lib/sell';
+import { companyFacts, fundMoves, fundMovesText, lastDay, lookFor, moneyDays, moveSince, movesText, openDays, SECTOR_INDEX, WHYS, type Fact, type Why } from '@/lib/sell';
 import { dayInIndia } from '@/lib/tax';
 import { tipHref } from '@/lib/tipCheck';
 import { Disclosure } from '../../ui/Disclosure';
@@ -25,7 +25,7 @@ import { abroad, useHolding, type SellStep } from './parts';
 const ABOUT_IT: Why[] = ['gone', 'fell', 'rose', 'said'];
 
 export function WhyStep({ s, set, onNext, onBack }: SellStep) {
-  const id = useId(), why = s.why, look = why ? LOOK[why] : null;
+  const id = useId(), why = s.why, look = why ? lookFor(why, s.what.kind) : null;
   const facts = s.what.symbol ? <Company s={s} /> : s.what.code ? <Fund s={s} /> : null;
   return (
     <Step title={`Why are you selling ${s.what.name}?`} sub="Each answer shows what to look at. None of them is wrong." missing={why ? null : 'Choose the one that is closest.'} next="Next: how much" onNext={onNext} onBack={onBack}>
@@ -50,7 +50,7 @@ export function WhyStep({ s, set, onNext, onBack }: SellStep) {
 }
 
 function NeedBy({ s, set }: Pick<SellStep, 's' | 'set'>) {
-  const shut = useShut(), today = dayInIndia(new Date()), w = s.what, open = (d: string) => !shut(d);
+  const shut = useShut(), today = dayInIndia(new Date()), w = s.what, open = openDays(shut);
   const by = s.by, last = by ? lastDay(by, today, w.kind, open, abroad(w)) : null, now = moneyDays(today, w.kind, open, abroad(w));
   const years = by ? (Date.parse(by) - Date.parse(today)) / 86_400_000 / 365 : 0;
   return (

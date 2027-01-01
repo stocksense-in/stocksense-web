@@ -125,7 +125,13 @@ export function verdict(scene: Scene, t: Ticket, o: Outcome): Verdict {
 /** The day as a broker's order history would list it. */
 export function timeline(t: Ticket, o: Outcome, closed: boolean): { at: string; text: string }[] {
   const rows = [{ at: PLACED, text: `You offered ${shares(t.qty)}, ${t.limit === null ? 'at the market price' : `at ${inr(t.limit)} or more`}.` }];
-  for (const f of closed ? o.sold : o.first) rows.push({ at: f.at, text: `Sold ${f.qty.toLocaleString('en-IN')} at ${inr(f.price)}.` });
+  const fills = closed ? o.sold : o.first;
+  for (const at of [...new Set(fills.map(f => f.at))]) {
+    const some = fills.filter(f => f.at === at);
+    // A large order in a quiet share goes to many buyers at once: one line says it.
+    if (some.length > 3) rows.push({ at, text: `Sold ${count(some).toLocaleString('en-IN')} to buyers at ${some.length} prices, from ${inr(some[0].price)} down to ${inr(some[some.length - 1].price)}.` });
+    else for (const f of some) rows.push({ at, text: `Sold ${f.qty.toLocaleString('en-IN')} at ${inr(f.price)}.` });
+  }
   if (!closed) return rows;
   if (o.left > 0) rows.push({ at: 'The close', text: `${o.sold.length ? `The other ${o.left.toLocaleString('en-IN')}` : 'The order'} ${o.sold.length && o.left > 1 ? 'were' : 'was'} cancelled.` });
   rows.push({ at: '3:30 pm', text: `The share ended the day at ${inr(o.close)}.` });

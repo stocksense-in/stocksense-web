@@ -55,6 +55,24 @@ export const LOOK: Record<Why, { title: string; lines: string[] }> = {
   ] },
 };
 
+/** A fund isn't a company: what there is to check is different. */
+const LOOK_FUND: Partial<typeof LOOK> = {
+  gone: { title: 'Compare the fund with the job you chose it for', lines: [
+    'A fund has a job among your money: shares for growth, or bonds for steadiness. Look at whether the fund still does that, and whether you still need it done.',
+    'One poor year happens to most funds. Compare it with others of its kind over several years.',
+  ] },
+  fell: { title: 'Was it the fund, or everything?', lines: [
+    'A fund of shares falls when shares fall. If others of its kind fell as far, this is what the kind does now and then, not something about this one.',
+    'The value you bought at has no pull on where it goes next. “I’ll wait until I get even” and “I can’t bear to see it” are both about that value.',
+    'A question that leaves it out: if you had this money in hand today, for the same purpose and date, would you put it here?',
+  ] },
+  rose: { title: 'A higher value isn’t a sign by itself', lines: [
+    'One unit costs more because what the fund owns is worth more. That makes the fund neither “expensive” nor finished.',
+    'A rise does make it a bigger part of your money, and part of the gain is tax. The next two steps show how much.',
+  ] },
+};
+export const lookFor = (why: Why, kind: What['kind']) => (kind === 'fund' ? LOOK_FUND[why] : undefined) ?? LOOK[why];
+
 // ── what they own ───────────────────────────────────────────────────────────
 
 /** `price` is for one share or unit, `symbol` and `code` are missing for one typed by hand. */
@@ -223,6 +241,8 @@ export function acrossYears(a: Ask, step: number): TwoYears | null {
 // ── the day the money comes ─────────────────────────────────────────────────
 
 type Open = (day: string) => boolean;
+/** Working days: not a weekend, and not one of the exchange's holidays, which only the page knows. */
+export const openDays = (shut: (day: string) => boolean): Open => d => { const w = new Date(d).getUTCDay(); return w !== 0 && w !== 6 && !shut(d); };
 const nextOpen = (day: string, open: Open, n = 1): string => { let d = day; for (let k = 0, i = 0; k < n && i < 60; i++) { d = plus(d, 1); if (open(d)) k++; } return d; };
 
 export interface Money { sold: string; /** In the broker's account (shares only). */ broker: string | null; bank: string }
@@ -301,7 +321,7 @@ export function movesText(m: Moves, since: string): string[] {
   const same = (x: number | null | undefined) => x != null && Math.abs(m.share!) >= 3 && Math.sign(x) === Math.sign(m.share!) && Math.abs(x) >= 0.75 * Math.abs(m.share!);
   if (same(m.market)) out.push('The whole market went about as far the same way, so most of this move wasn’t about the company.');
   else if (same(m.sector?.pct)) out.push('Companies of its kind went about as far the same way, more than the market did. Most of this move was about the kind of company.');
-  else if (others.length && Math.abs(m.share) >= 3) out.push('The others didn’t go as far, so most of this move was the company’s own. The filings and figures below may say why, or may not.');
+  else if (others.length && Math.abs(m.share) >= 3) out.push('The others didn’t go as far the same way, so most of this move was the company’s own. The filings and figures below may say why, or may not.');
   return out;
 }
 

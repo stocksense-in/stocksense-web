@@ -4,7 +4,7 @@ import { lessonHref } from '@/lib/addresses';
 import { fmtDate } from '@/lib/dates';
 import { groupIndian, parseAmount } from '@/lib/inr';
 import { CHARGES } from '@/lib/paperBook';
-import { acrossYears, MAX_LOAD, moneyDays, rulesNote, type Bill, type Saved } from '@/lib/sell';
+import { acrossYears, MAX_LOAD, moneyDays, openDays, rulesNote, type Bill, type Saved } from '@/lib/sell';
 import { RULES, yearOf } from '@/lib/tax';
 import { useSlab } from '@/lib/taxStore';
 import { Disclosure } from '../../ui/Disclosure';
@@ -22,7 +22,7 @@ const span = (a: number, b: number) => (Math.round(a) === Math.round(b) ? rs(a) 
 export function BankStep({ s, set, onNext, onBack }: SellStep) {
   const w = s.what, qty = qtyOf(s), ask = useAsk(s, true)(qty), bills = billsFor(ask);
   const [slab, setSlab] = useSlab();
-  const shut = useShut(), today = ask.today, open = (d: string) => !shut(d), m = moneyDays(today, w.kind, open, abroad(w));
+  const shut = useShut(), today = ask.today, open = openDays(shut), m = moneyDays(today, w.kind, open, abroad(w));
   const fund = w.kind === 'fund';
   if (!bills) return <Step title="What reaches your bank" next="Next" missing="Something in the purchases doesn’t add up." onNext={onNext} onBack={onBack}><ErrorState title="We couldn’t work this out">Go back to the first step and check the purchases.</ErrorState></Step>;
   const b = bills.one ?? bills.two.short, other = bills.two?.long ?? null;
@@ -35,14 +35,14 @@ export function BankStep({ s, set, onNext, onBack }: SellStep) {
         <p className="tx-keep">After tax you’d keep about <strong className="nx-num">{both(x => x.keep)}</strong></p>
         <Facts items={[
           { label: 'Worth at this price', value: rs(b.value) },
-          ...(fund ? [] : [{ label: 'Charges', value: `−\u2060${rs(b.charges)}` }]),
+          ...(b.charges >= 0.5 ? [{ label: fund ? 'STT, a small tax on the sale itself' : 'Charges', value: `−\u2060${rs(b.charges)}` }] : []),
           ...(b.load || other?.load ? [{ label: 'Exit load', value: `−\u2060${both(x => x.load)}` }] : []),
           { label: 'Paid into your bank', value: <strong>{both(x => x.got)}</strong> },
           { label: 'Made or lost, for tax', value: <Gain value={b.gain} /> },
           { label: 'Tax this sale would add', value: both(x => x.tax) },
         ]} />
-        <p className="nx-note">Nobody takes the tax at the sale. The whole amount reaches you, and the tax is yours to pay later, so set it aside.{fund ? '' : ` Charges are government and exchange charges, and ${rs2(CHARGES.dp)} for taking shares out of your demat account. Your broker may add its own.`}</p>
-        {other ? <p>You didn’t give the day you bought it, so this covers both cases. The tax is {rs(other.tax)} if you’ve held it long enough to count as long-term, and {rs(b.tax)} if not.</p> : null}
+        <p className="nx-note">{b.tax >= 1 || (other?.tax ?? 0) >= 1 ? 'Nobody takes the tax at the sale. The whole amount reaches you, and the tax is yours to pay later, so set it aside.' : 'There is no tax to set aside for this sale, as far as we can tell.'}{fund ? '' : ` Charges are government and exchange charges, and ${rs2(CHARGES.dp)} for taking shares out of your demat account. Your broker may add its own.`}</p>
+        {other ? <p>{Math.round(other.tax) === Math.round(b.tax) ? 'You didn’t give the day you bought it. It makes no difference to the tax here.' : `You didn’t give the day you bought it, so this covers both cases. The tax is ${rs(other.tax)} if you’ve held it long enough to count as long-term, and ${rs(b.tax)} if not.`}</p> : null}
       </section>
 
       {ask.kind !== 'equity' ? <SlabSelect value={slab} onChange={setSlab} /> : null}
