@@ -39,7 +39,7 @@ test('the page hands the text only to the rules and to the box it is typed in', 
 
 test('a shared message comes out of the worker and goes only to the page, and an answer to the group leaves only by a press', () => {
   // The page tells the worker one fixed word. What comes back is handed on and kept nowhere.
-  const taken = source('lib/offlineStore.ts').split('export function takeShared')[1];
+  const taken = source('lib/takeShared.ts');
   assert.deepEqual([...taken.matchAll(/postMessage\(([^)]*)\)/g)].map(m => m[1]), ["{ take: 'shared' }, [port2]"]);
   assert.doesNotMatch(taken, /\bfetch\b|localStorage|\bcaches\b|console/);
   assert.deepEqual([...source(SHARED).matchAll(/replaceState\(([^)]*)\)/g)].map(m => m[1]), ["null, '', TIP_PATH"]);
