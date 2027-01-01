@@ -8,7 +8,8 @@ import { groupOf } from '../lib/groups.ts';
 import { KINDS, SPLIT_RULES } from '../lib/goals.ts';
 import { apportion, basket, choose, goalMoney, horizonFor, splitMoney, STOCKS, stockRhythm } from '../lib/invest.ts';
 import { lookCloser } from '../lib/matches.ts';
-import { charges, FUND_STAMP } from '../lib/paperBook.ts';
+import { charges } from '../lib/paperBook.ts';
+import { rulesOn, TEXT_DAY } from '../lib/rules.ts';
 import { reviewPlan } from '../lib/practicePlan.ts';
 import { HORIZONS, LENDERS, MIN_POSITION, pick, queries, RISKS, RULES, sizing } from '../lib/profile.ts';
 
@@ -49,7 +50,7 @@ for (const t of (await get('/themes')).themes) themes.push(await get(`/themes/${
 // ── who is shown ──
 const companies = {}, shownFunds = {}, lists = {}, faults = {};
 const fault = (what, where) => { const f = (faults[what] ??= { times: 0, first: where }); f.times++; };
-const fee = v => charges('BUY', v).total, stamp = v => Math.round(v * FUND_STAMP * 100) / 100;
+const fee = v => charges('BUY', v, TEXT_DAY).total, stamp = v => Math.round(v * rulesOn(TEXT_DAY).stampFund * 100) / 100;
 const tools = { apportion, basket, fee, stamp };
 const cells = { plans: 0, withCompanies: 0, profiles: 0 };
 

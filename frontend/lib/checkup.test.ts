@@ -447,7 +447,7 @@ test('someone with most of it in two companies: one cause is said once, so the r
   const twin = { code: 40, isin: null, nav: 100, nav_date: '2026-12-10', gap_1y: 1, gap_3y: 1, gap_5y: 1 };
   const funds: Record<number, FundQuote> = { 1: fund(1), 2: fund(2), 3: fund(3, { group: 'Index Fund', category: 'Index Fund (Equity)', tracks: 'NIFTY 50' }), 4: fund(4, { category: 'Small Cap', regular: twin }) };
   const rs = rows(s, q, funds), no = { question: 'Is there too much debt?', reason: '' };
-  const cost = (id: number) => { const r = rs.find(x => x.id === id)!; return leavingCost({ holding: r.kind, gain: r.gain, kind: 'equity', range: taxRange(r.gain ?? 0, 'equity') }); };
+  const cost = (id: number) => { const r = rs.find(x => x.id === id)!; return leavingCost({ holding: r.kind, gain: r.gain, kind: 'equity', range: taxRange(r.gain ?? 0, 'equity', '2026-12-22') }); };
   const watched = [{ id: 9, stop: false, head: 'NSE has this share under extra watch', means: ['The whole price has to be in your account before you order.', 'Second.'], why: ['NSE lists shares whose price has moved a lot.'] }];
   const checks = run(s, q, funds, { watched, overlaps: overlaps(s, funds), cost, regular: [{ id: 18, label: 'Fund 4 (Regular)', cost: 500 }],
     stocks: s.holdings.slice(0, 14).map((h, i) => ({ id: h.id, judged: 7, failed: i < 8 ? [no] : [] })) });
@@ -491,13 +491,13 @@ test('funds overlap by index or kind, never by sector, and two plans of one fund
 
 test('what leaving costs at a price shown late names its day, never today', () => {
   for (const gain of [1_000, -5]) {
-    const text = leavingCost({ holding: 'stock', gain, kind: 'equity', range: taxRange(gain, 'equity'), day: '23 Nov' })!;
+    const text = leavingCost({ holding: 'stock', gain, kind: 'equity', range: taxRange(gain, 'equity', '2026-12-22'), day: '23 Nov' })!;
     assert.ok(text.includes('23 Nov') && !text.includes('today'), text);
   }
 });
 
 test('what leaving costs, in words', () => {
-  const say = (o: Partial<Parameters<typeof leavingCost>[0]>) => leavingCost({ holding: 'fund', gain: 1_000, kind: 'equity', range: taxRange(1_000, 'equity'), ...o });
+  const say = (o: Partial<Parameters<typeof leavingCost>[0]>) => leavingCost({ holding: 'fund', gain: 1_000, kind: 'equity', range: taxRange(1_000, 'equity', '2026-12-22'), ...o });
   assert.match(say({ gain: -5, range: null })!, /no gain to tax/);
   assert.match(say({ kind: 'debt', range: null })!, /income-tax slab/);
   assert.match(say({ kind: null, range: null })!, /depends on what the fund holds/);

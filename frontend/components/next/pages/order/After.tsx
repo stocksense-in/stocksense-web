@@ -5,6 +5,8 @@ import { lessonHref } from '@/lib/addresses';
 import { average, breakEven, count, extra, inr, MADE_UP, play, sameDayResult, shares, tickSize, verdict, ways, worth, type Game, type Outcome, type Ticket, type Way } from '@/lib/firstOrder';
 import { pageHref } from '@/lib/nav';
 import { CHARGES, charges, tradeCount, type Charges } from '@/lib/paperBook';
+import { todayInIndia } from '@/lib/rules';
+import { pct } from '@/lib/rulesWords';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
@@ -71,7 +73,7 @@ const LINES: { key: keyof Omit<Charges, 'total'>; label: string; what: string }[
   { key: 'exchange', label: 'Exchange charge', what: 'What the exchange charges for matching the trade.' },
   { key: 'sebi', label: 'SEBI fee', what: 'What the regulator collects.' },
   { key: 'stamp', label: 'Stamp duty', what: 'Paid only when buying.' },
-  { key: 'gst', label: 'GST', what: '18% of the exchange charge and SEBI fee, and of any brokerage.' },
+  { key: 'gst', label: 'GST', what: `${pct(CHARGES.gst)} of the exchange charge and SEBI fee, and of any brokerage.` },
 ];
 
 function Lines({ rows }: { rows: { label: ReactNode; value: string; total?: boolean }[] }) {
@@ -81,9 +83,9 @@ const lineFor = (c: Charges) => LINES.map(l => ({ label: <>{l.label}<InfoTip ter
 const brokerage = { label: <>Brokerage<InfoTip term="Brokerage">The broker’s own charge. We assume none, as in Practice; yours may charge. Its list of charges must be given to you when you open the account.</InfoTip></>, value: '₹0' };
 
 function Delivered({ game, o, got }: { game: Game; o: Outcome; got: number }) {
-  const value = worth(o.bought), c = charges('BUY', value), paid = r2(value + c.total), tick = tickSize(game.base);
-  const even = breakEven(got, paid, x => charges('SELL', x).total, tick), avg = value / got;
-  const sale = charges('SELL', got * even).total;
+  const value = worth(o.bought), c = charges('BUY', value, todayInIndia()), paid = r2(value + c.total), tick = tickSize(game.base);
+  const even = breakEven(got, paid, x => charges('SELL', x, todayInIndia()).total, tick), avg = value / got;
+  const sale = charges('SELL', got * even, todayInIndia()).total;
   return (
     <div className="fo-papers">
       <Card className="nx-stack">
@@ -114,9 +116,9 @@ function Delivered({ game, o, got }: { game: Game; o: Outcome; got: number }) {
 }
 
 function SameDay({ game, o, got }: { game: Game; o: Outcome; got: number }) {
-  const { buy, sell, before, result } = sameDayResult(o, CHARGES);
+  const { buy, sell, before, result } = sameDayResult(o, todayInIndia());
   const both = Object.fromEntries(Object.keys(buy).map(k => [k, r2(buy[k as keyof Charges] + sell[k as keyof Charges])])) as unknown as Charges;
-  const other = sameDayResult(play(game.base, game.scene, game.day === 'up' ? 'down' : 'up', { product: 'intraday', kind: 'market', qty: got, limit: null }), CHARGES).result;
+  const other = sameDayResult(play(game.base, game.scene, game.day === 'up' ? 'down' : 'up', { product: 'intraday', kind: 'market', qty: got, limit: null }), todayInIndia()).result;
   const word = (x: number) => (x >= 0 ? `made ${paise(x)}` : `lost ${paise(-x)}`);
   return (
     <Card className="nx-stack">

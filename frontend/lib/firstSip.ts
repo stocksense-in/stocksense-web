@@ -1,10 +1,10 @@
 // "Your first SIP, rehearsed": the numbers, dates and states behind /first-sip, from the KYC to selling. Pure, tested in
 // lib/firstSip.test.ts. Every rule here has a row in docs/course-sources.md, with its source; when one changes, change both.
-// What a direct or regular plan comes to is lib/regular.ts, tax is lib/tax.ts, the planning rates are lib/goals.ts.
+// What a direct or regular plan comes to is lib/regular.ts, tax is lib/tax.ts, the rates lib/rules.ts, the planning rates are lib/goals.ts.
+
+import { rulesOn } from './rules.ts';
 
 export const LEAST = 100, MOST = 1_000_000;
-/** Stamp duty on units bought, SIPs included: 0.005% of what goes in. */
-export const STAMP = 0.00005;
 /** Failed monthly payments in a row after which the fund house has to cancel the SIP. */
 export const FAILS = 3;
 /** An example, and said to be one: we don't hold each fund's exit load. */
@@ -235,8 +235,8 @@ export function statementBy(day: string): string {
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
 /** What an instalment buys: stamp duty comes out first, and units are counted to three decimals. */
-export function buys(amount: number, nav: number): { stamp: number; units: number } {
-  const stamp = r2(amount * STAMP);
+export function buys(amount: number, nav: number, day: string): { stamp: number; units: number } {
+  const stamp = r2(amount * rulesOn(day).stampFund);
   return { stamp, units: Math.floor(((amount - stamp) / nav) * 1000 + 1e-6) / 1000 };
 }
 

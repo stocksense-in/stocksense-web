@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { answer, ASK, asksDeposit, COMPARED, FACTS } from './deposits.ts';
 import { mix, RATES } from './goals.ts';
-import { RULES } from './tax.ts';
+import { rulesOn, TEXT_DAY } from './rules.ts';
 
 test('it is offered where most of the money is in bonds or cash, and not on a plan for shares', () => {
   for (const risk of ['conservative', 'moderate', 'aggressive'] as const) {
@@ -18,7 +18,7 @@ test('it is offered where most of the money is in bonds or cash, and not on a pl
 });
 
 test('the tax answer is the rule the tax page works with', () => {
-  assert.equal(new Date(RULES.debtFrom).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), FACTS.slabSince);
+  assert.equal(new Date(rulesOn(TEXT_DAY).debtFrom).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), FACTS.slabSince);
   const tax = COMPARED.find(c => c.q === 'Tax')!;
   assert.ok(tax.fund.includes(FACTS.slabSince) && tax.fund.includes('slab rate'));
   assert.ok(tax.deposit.includes('slab rate'));

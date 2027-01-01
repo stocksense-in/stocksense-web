@@ -1,6 +1,7 @@
 // The practice portfolio as it is saved, and what other pages ask of it: how many orders there are, and what one costs. The rules of
 // buying, selling, stops, splits and missions are in lib/paper.ts, which passes all of this on; only the pages that trade load those.
 import type { BuyNote, SaleWhy, Stood } from './notes';
+import { rulesOn, TEXT_DAY } from './rules.ts';
 
 export interface Position {
   symbol: string;
@@ -113,26 +114,18 @@ export const STARTERS = [
 export const FIRST_ORDER = 10_000;
 export const DEFAULT_STOP = 8;
 
-// Rates as of 2026, equity delivery on NSE. STT both sides; stamp duty on buys; GST on the
-// exchange and SEBI fees; the depository charge once per stock sold on a day.
-export const CHARGES = {
-  stt: 0.001,
-  exchange: 0.0000297,
-  sebi: 0.000001,
-  stamp: 0.00015,
-  gst: 0.18,
-  dp: 15.93,
-};
-
-/** Stamp duty on buying mutual fund units, as a share of what buys the units. Selling pays none. */
-export const FUND_STAMP = 0.00005;
+/** The rates the pages quote (lib/rules.ts). Equity delivery on NSE: STT both sides; stamp duty on buys; GST on the
+ *  exchange and SEBI fees; the depository charge once per stock sold on a day. */
+export const CHARGES = rulesOn(TEXT_DAY);
 export const MIN_FUND_ORDER = 100;
 
 export interface Charges { stt: number; exchange: number; sebi: number; stamp: number; gst: number; dp: number; total: number }
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
-export function charges(side: Side, value: number): Charges {
+/** Charges on a delivery trade of this day. */
+export function charges(side: Side, value: number, day: string): Charges {
+  const CHARGES = rulesOn(day);
   const stt = value * CHARGES.stt;
   const exchange = value * CHARGES.exchange;
   const sebi = value * CHARGES.sebi;
@@ -144,10 +137,10 @@ export function charges(side: Side, value: number): Charges {
 }
 
 /** The most whole shares this cash buys at this price, charges included. */
-export function affordable(cash: number, price: number): number {
+export function affordable(cash: number, price: number, day: string): number {
   if (!(price > 0) || !(cash > 0)) return 0;
   let n = Math.floor(cash / price);
-  while (n > 0 && n * price + charges('BUY', n * price).total > cash + 1e-9) n--;
+  while (n > 0 && n * price + charges('BUY', n * price, day).total > cash + 1e-9) n--;
   return n;
 }
 
