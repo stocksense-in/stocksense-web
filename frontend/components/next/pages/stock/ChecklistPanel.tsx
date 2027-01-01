@@ -3,25 +3,23 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { ScoreDetail, StockDetail, StockOut } from '@/lib/api';
 import { fmtRupees } from '@/lib/api';
-import { checklist, notKnown, practiceHref, sharesFor, tally, type Check, type Status } from '@/lib/checklist';
+import { checklist, notKnown, practiceHref, sharesFor, tally, type Check } from '@/lib/checklist';
 import { pageHref, PATHS } from '@/lib/nav';
-import { eachStock, LENDERS, misses, RULES, sizing } from '@/lib/profile';
+import { LENDERS, misses } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
+import { shareWords } from '@/lib/shareMoney';
+import { useShareMoney } from '@/lib/shareMoneyStore';
 import { onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
-import { Badge, type BadgeTone } from '../../ui/Badge';
+import { Badge } from '../../ui/Badge';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
-import type { IconName } from '../../ui/Icon';
 import { Skeleton } from '../../ui/State';
 import { Facts } from '../../ui/Stat';
 import { ProfileSheet } from '../profile/ProfileSheet';
 import type { CompanyData } from '../StockPage';
+import { LOOK } from './look';
 
-export const LOOK: Record<Status, { label: string; tone: BadgeTone; icon: IconName }> = {
-  pass: { label: 'Passes', tone: 'ink', icon: 'check' }, watch: { label: 'Look closer', tone: 'brass', icon: 'eye' },
-  fail: { label: 'Fails', tone: 'alert', icon: 'alert' }, na: { label: 'Doesn’t apply', tone: 'neutral', icon: 'minus' },
-};
 const UNKNOWN = { ...LOOK.na, label: 'Not known' };
 const PAPER_CASH = 100_000; // what a practice portfolio starts with
 
@@ -58,7 +56,7 @@ function HowMuch({ stock }: { stock: StockOut }) {
   const late = useLate();
   const { profile } = useProfile();
   const [asking, setAsking] = useState(false);
-  const size = profile && eachStock(profile) !== null ? sizing(profile) : null;
+  const size = useShareMoney(); // the part of their money a plan puts in companies, as on Fits my profile
   const off = size && profile ? misses(stock, profile) : [];
   const price = stock.price;
   const shares = size ? sharesFor(size.perStock, price) : 0;
@@ -73,15 +71,13 @@ function HowMuch({ stock }: { stock: StockOut }) {
         </>
       ) : (
         <>
-          {size.holdings > 1
-            ? <p>Your profile ({RULES[profile.risk].label.toLowerCase()}, {fmtRupees(profile.capital, 0)}) spreads money over {size.holdings} companies, so that no single one can hurt much.</p>
-            : <p>Your profile has {fmtRupees(profile.capital, 0)} for shares. That is too little to spread, so all of it would ride on one company. <Link href={pageHref('funds', '?category=Index+Fund+(Equity)')}>An index fund</Link> spreads the same money over 50 or more.</p>}
+          <p>{shareWords(size, profile.horizon)}{size.why ? <> <Link href={pageHref('funds', '?category=Index+Fund+(Equity)')}>An index fund</Link> spreads small amounts over 50 companies too.</> : null}</p>
           {off.length ? <p><strong>It doesn’t pass your profile’s checks:</strong> {off.join('; ')}. <Link href={PATHS.premium}>See companies that do</Link></p> : null}
-          <Facts items={[
+          {size.why ? null : <Facts items={[
             { label: size.holdings > 1 ? 'For each company' : 'For one company', value: fmtRupees(size.perStock, 0) },
             ...(price !== null && shares > 0 ? [{ label: `At ${fmtRupees(price)} a share`, value: `${shares} share${shares === 1 ? '' : 's'}, ${fmtRupees(cost, 0)}` }] : []),
-          ]} />
-          {price === null ? <p>There is no {late ? '' : 'current '}price for {stock.symbol}, so the number of shares can’t be worked out.</p>
+          ]} />}
+          {size.why ? null : price === null ? <p>There is no {late ? '' : 'current '}price for {stock.symbol}, so the number of shares can’t be worked out.</p>
             : shares === 0 ? <p>One share costs {fmtRupees(price)}, more than that. Even a single share would be a bigger bet than you planned.</p> : null}
           {cost > PAPER_CASH ? <p>Practice starts with {fmtRupees(PAPER_CASH, 0)}, so practise with fewer shares.</p> : null}
         </>

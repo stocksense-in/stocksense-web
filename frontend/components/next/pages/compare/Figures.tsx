@@ -15,7 +15,7 @@ import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
 import { InfoTip } from '../../ui/Tooltip';
-import { LOOK } from '../stock/ChecklistPanel';
+import { LOOK } from '../stock/look';
 import type { Company, Part } from './useCompare';
 
 const money = (v: number | null) => (v !== null && v < 0 ? `−${fmtCrore(-v)}` : fmtCrore(v));

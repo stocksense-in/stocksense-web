@@ -13,7 +13,7 @@ import type { HindiLesson } from './courseLang';
 
 export const HINDI: Record<string, HindiLesson> = {
   'why-invest': {
-    source: '7j2q76hkr5',
+    source: 'll3rm9mi6k',
     title: 'निवेश करें ही क्यों',
     body: [
       'बचत खाते (savings account) में रखा पैसा सुरक्षित लगता है, पर चुपचाप उसकी कीमत घटती जाती है। चीज़ों के दाम हर साल बढ़ते हैं: इसी को महँगाई कहते हैं। भारत में पिछले दस साल में आम ज़रूरत की चीज़ों के दाम औसतन हर साल करीब 5% बढ़े हैं, जबकि बड़े बैंक बचत खाते पर लगभग 2.5–3% ब्याज देते हैं।',
@@ -52,7 +52,7 @@ export const HINDI: Record<string, HindiLesson> = {
         why: '72 ÷ 8 = 9 होता है। यह एक मोटा हिसाब है, पर करीब 6% से 12% तक के रिटर्न के लिए काफ़ी ठीक बैठता है।',
       },
     ],
-    tryIt: 'My profile में भरें कि आप कितनी रकम लगाएँगे और उसे कितने समय तक छोड़ सकते हैं',
+    tryIt: 'अपने पैसों के बारे में पाँच सवालों के जवाब दें, चाहे रकम एक साथ हो या हर महीने थोड़ी-थोड़ी, और अपनी पहली योजना देखें। इसे बाद में बदल सकते हैं',
     links: [],
   },
 
@@ -475,7 +475,7 @@ export const WORDS: Record<string, string> = {
   'In short': 'थोड़े में',
   'Try it': 'करके देखें',
   '{line}.': '{line}।',
-  'Open My profile': 'My profile खोलें',
+  'Make a plan': 'योजना बनाएँ',
   'Open a company': 'कोई कंपनी खोलें',
   'Open Practice': 'Practice खोलें',
   'Plan a goal': 'लक्ष्य की योजना बनाएँ',

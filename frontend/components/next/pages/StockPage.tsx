@@ -9,8 +9,7 @@ import { sellHref } from '@/lib/sellHref';
 import { compareHref, practiceHref, sharesFor, themeHref, tipHref } from '@/lib/links';
 import { BUSINESS, COMPANY_TABS, companyFromAddress, companyHref, type CompanyTab } from '@/lib/company';
 import { pageHref } from '@/lib/nav';
-import { eachStock } from '@/lib/profile';
-import { useProfile } from '@/lib/profileStore';
+import { useShareMoney } from '@/lib/shareMoneyStore';
 import { useWatchlist } from '@/lib/watchlist';
 import { useKnown } from '../known';
 import { openSearch } from '../shell/Search';
@@ -65,7 +64,7 @@ const crumbs = (name: string) => [{ label: 'Stocks', href: pageHref('screener') 
 
 function Company({ symbol, tab, setTab, example }: { symbol: string; tab: CompanyTab; setTab: (t: CompanyTab) => void; example: boolean }) {
   const known = useKnown();
-  const each = eachStock(useProfile().profile);
+  const each = useShareMoney()?.perStock || null;
   const late = useLate();
   const [detail, setDetail] = useState<StockDetail | 'loading' | 'notfound' | 'offline'>('loading');
   const [data, setData] = useState(NOTHING);

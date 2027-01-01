@@ -9,7 +9,7 @@ import { SectorPicker } from './SectorPicker';
 import '../profile.css';
 
 const [LOW, HIGH, STEP, LEAP] = [10_000, 1_000_000, 5_000, 50_000];
-const AMOUNT = 'How much could go into shares?';
+const AMOUNT = 'How much do you have to invest?';
 const TIME = 'How long can you leave it?';
 
 function Note({ children }: { children: ReactNode }) {
@@ -30,8 +30,8 @@ export function ProfileForm({ value: p, onChange, sectors }: { value: Profile; o
     e.preventDefault();
     setCapital(Math.max(LOW, Math.min(HIGH, p.capital + by)));
   };
-  const notes = notesByAnswer(p);
-  const note = (answer: 'capital' | 'horizon') => notes.filter(n => n.answer === answer).map(n => <Note key={n.text}>{n.text}</Note>);
+  // What an amount comes to is said by the page around the form, in the words of the plan (lib/shareMoney.ts).
+  const notes = notesByAnswer(p).filter(n => n.answer === 'horizon');
   const at = Math.max(LOW, Math.min(HIGH, p.capital));
 
   return (
@@ -43,13 +43,12 @@ export function ProfileForm({ value: p, onChange, sectors }: { value: Profile; o
           min={LOW} max={HIGH} step={STEP} value={at} onChange={e => setCapital(Number(e.target.value))} onKeyDown={onSliderKey}
           style={{ '--nx-at': `${((at - LOW) / (HIGH - LOW)) * 100}%` } as React.CSSProperties} />
         <div className="pf-ends" aria-hidden="true"><span>₹10,000</span><span>₹10 lakh</span></div>
-        {note('capital')}
       </div>
 
       <div className="pf-time">
         <p className="nx-label" aria-hidden="true">{TIME}</p>
         <Segmented label={TIME} options={HORIZONS} value={p.horizon} onChange={horizon => onChange({ horizon })} />
-        {note('horizon')}
+        {notes.map(n => <Note key={n.text}>{n.text}</Note>)}
       </div>
 
       <fieldset className="pf-risk">
