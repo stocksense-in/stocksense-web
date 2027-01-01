@@ -70,7 +70,7 @@ test('files made to do harm stop at a limit', async () => {
 
 test('what can’t be read says what to do instead, and never asks for a password', async () => {
   assert.match(why(await openFile(bytes('%PDF-1.7 …'))), /don’t type that password anywhere here/);
-  assert.match(why(await openFile(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1]))), /We never ask for passwords/);
+  assert.match(why(await openFile(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1]))), /don’t type its password anywhere here/);
   assert.match(why(await openFile(bytes('<html><table><tr><td>Infosys</td></tr></table>'))), /copy the table/);
   assert.match(why(await openFile(zip({ 'readme.txt': 'hello' }))), /CSV or Excel/);
   assert.match(why(await openFile(workbook([{ name: 'A', rows: [['a', 'b']] }]).slice(0, 300))), /damaged/);
