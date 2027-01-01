@@ -38,7 +38,7 @@ export function Paste({ message, status, wrong, onMessage, onNeed }: { message: 
         {wrong && !message ? <p role="alert">{WRONG[wrong]}</p> : null}
         <TextArea label="The message" hideLabel rows={message ? 6 : 4} value={message} onFocus={onNeed} onChange={e => { onNeed(); onMessage(e.target.value); }} className="tp-message"
           placeholder="Press and hold here, then Paste" spellCheck={false} autoComplete="off" autoCorrect="off" autoCapitalize="off" translate="no" data-gramm="false"
-          hint="It is read here in your browser. We never send, save or log it, and it isn’t in this page’s address. If you choose a share below, only its symbol is sent, to load its figures." />
+          hint="What is in this box is read here in your browser. We never send, save or log it, and it isn’t in this page’s address. If you choose a share below, only its symbol is sent, to load its figures." />
         <div className="nx-row">
           {message ? <Button size="sm" onClick={() => onMessage('')}>Clear the message</Button> : <><Button size="sm" onClick={() => void take()}>Paste</Button><Button size="sm" variant="quiet" onClick={() => { onNeed(); onMessage(EXAMPLE); }}>Try it with a made-up message</Button></>}
         </div>

@@ -387,7 +387,7 @@ async function shared(me) {
   await inBox(me, TIP);
   await me.sees('Nobody can promise a return on shares');
   await nowhereElse(me, 'INFY will double');
-  if (await me.has('Add it')) throw new Error('the home screen is offered with the first tip');
+  if (await me.has('Do you get messages like this often?', { role: 'heading' })) throw new Error('the home screen is offered with the first tip');
   await me.press('Infosys Limited', button);
   await me.press('Write an answer');
   await me.holds('waiting for the answer to name the share and the day', () => /^I looked at this message about Infosys on \d+ \w+ \d{4}\./.test([...document.querySelectorAll('textarea')].at(-1)?.value));
