@@ -93,6 +93,8 @@ from .db import Store
 def _add_selection(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--symbols", nargs="+", metavar="SYM", help="only these NSE symbols")
     parser.add_argument("--limit", type=int, metavar="N", help="only the first N symbols")
+    parser.add_argument("--refresh-symbols", action="store_true",
+                        help="re-download the NSE list; the saved one stands if NSE refuses (GitHub Actions needs this: a fresh checkout looks new)")
 
 
 def _add_storage(parser: argparse.ArgumentParser) -> None:
@@ -115,7 +117,6 @@ def _build_parser() -> argparse.ArgumentParser:
     _add_selection(p)
     _add_storage(p)
     p.add_argument("--workers", type=int, default=4)
-    p.add_argument("--refresh-symbols", action="store_true", help="re-download the NSE list")
 
     p = jobs.add_parser("ownership", help="fetch promoter holding and revenue CAGR")
     _add_selection(p)
@@ -921,11 +922,11 @@ def main() -> None:
     elif args.job == "ownership":
         from .jobs import ownership
 
-        ownership.run(store, args.symbols, args.limit, args.workers)
+        ownership.run(store, args.symbols, args.limit, args.workers, refresh_symbols=args.refresh_symbols)
     elif args.job == "prices":
         from .jobs import prices
 
-        prices.run(store, args.symbols, args.limit, source=args.source)
+        prices.run(store, args.symbols, args.limit, source=args.source, refresh_symbols=args.refresh_symbols)
     elif args.job == "realtime":
         from .jobs import realtime
 
