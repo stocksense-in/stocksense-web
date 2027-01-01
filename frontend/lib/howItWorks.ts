@@ -42,7 +42,7 @@ export const SOURCES: Source[] = [
     age: 'Read every evening. An insider trade counts from the day it was disclosed, which is after the trade.', files: ['events.json', 'alerts.json'] },
   { what: 'Warnings: insolvency, NSE’s extra watch', from: 'The companies’ own filings, and NSE’s daily lists.',
     age: 'Read every evening. Lists over 5 days old aren’t used, and pages that suggest companies then say they couldn’t check.', files: ['insolvency.json', 'extra_watch.json'] },
-  { what: 'Mutual fund values and returns', from: 'AMFI’s daily unit values (NAV). Returns, swings and comparisons are our own sums.',
+  { what: 'Mutual fund values and returns', from: 'AMFI’s daily unit values (NAV). Returns, swings and comparisons are our own sums. For an ETF we set NSE’s closing price beside the unit value of the same day.',
     age: 'Read every evening, and usually a day or more behind share prices.', files: ['mf.json'] },
   { what: 'IPOs', from: 'Prospectuses on SEBI’s site, and NSE’s lists of open and past issues. What past IPOs did is our own sum, from the issue price and NSE’s end-of-day files.',
     age: 'Prospectuses are read every evening, and past IPOs counted again. Applications so far are asked for as you look, and kept for 5 minutes.', files: ['ipo_pipeline.json', 'ipo_record.json'] },

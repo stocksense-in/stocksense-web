@@ -46,3 +46,9 @@ test('no answer tells anyone to buy or sell, blames a person, or repeats the mes
     assert.doesNotMatch(text, /[₹@]|https?:|\d{5}/, s.id); // a payment address or a number would travel on with it
   }
 });
+
+test('an ETF is called one, its gap comes first, and nobody asks what the company earns', () => {
+  const text = replyFor({ claims: [], asks: [] }, { ...facts, name: 'MAFANG', etf: { gap: 'On 30 December 2026 its price was 37% above what it holds.' } });
+  assert.match(text.split('\n')[1], /^• It is an ETF\. On 30 December 2026 its price was 37% above what it holds\.$/);
+  assert.doesNotMatch(replyFor({ claims: [], asks: [] }, { ...facts, etf: { gap: null } }), /company/);
+});

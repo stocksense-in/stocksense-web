@@ -1,10 +1,11 @@
-// What the server asks the API for the pages it draws itself (app/stocks, app/funds, app/themes, app/learn, their pictures and sitemaps).
+// What the server asks the API for the pages it draws itself (app/stocks, app/funds, app/etfs, app/themes, app/learn, their pictures and sitemaps).
 // The browser's own client, lib/api.ts, answers null both for "there is no such thing" and for "it isn't working". Here the two
 // must never be mixed up: a page saying that Infosys doesn't exist would be kept for hours, and Google would drop the address.
 import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import { API_URL, type Dividends, type Financials, type Holders, type StockDetail, type ThemeDetail, type UsualMetric } from './api';
 import { movesWithPrices } from './metricPages';
+import type { EtfDetail } from './etf';
 import type { FundDetail } from './mf';
 import type { MetricKey } from './types';
 
@@ -33,6 +34,7 @@ export interface Addresses {
   companies: { symbol: string; enough: boolean }[];
   funds: { code: number; name: string; enough: boolean }[];
   themes: string[];
+  etfs: { symbol: string; was: string[]; enough: boolean }[];
 }
 
 /** Everything with a page of its own. Throws when a list is empty: then the API is up but has lost its data. */
@@ -68,6 +70,9 @@ export const fund = cache(async (code: number): Promise<FundDetail | null> =>
 
 export const theme = cache(async (id: string): Promise<ThemeDetail | null> =>
   (await ask<ThemeDetail>(`/themes/${id}`)) ?? trulyGone('themes', a => a.themes.includes(id)));
+
+export const etf = cache(async (symbol: string): Promise<EtfDetail | null> =>
+  (await ask<EtfDetail>(`/etfs/${encodeURIComponent(symbol)}`)) ?? trulyGone('etfs', a => a.etfs.some(e => e.symbol === symbol)));
 
 const MONTH = 2_592_000;
 /** Asks nobody anything: a page that used it is drawn again a minute later. */
