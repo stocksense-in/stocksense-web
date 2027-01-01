@@ -73,6 +73,21 @@ def engine_folder(into: Path, today: date | None = None) -> Path:
     return into
 
 
+def delayed_twins(engine: Path, names: list[str], day: date) -> None:
+    """What `delayed-export` leaves in delayed/, made from the files beside it: they are `names`, and prices.json. Only their dates are right."""
+    folder = engine / "delayed"
+    folder.mkdir()
+    for name in names:
+        doc = json.loads((engine / name).read_text(encoding="utf-8"))
+        (folder / name).write_text(json.dumps({**doc, "prices_to": day.isoformat()}, ensure_ascii=False), encoding="utf-8")
+    tables, on = database_rows(), day.isoformat()
+    known = {r["symbol"] for r in tables["stocks"]}
+    prices = {"as_of": on, "shares_as_of": date.today().isoformat(), "generated": date.today().isoformat(), "prices_to": on, "lag_days": 30, "source": "made up", "profits": {},
+              "stocks": {r["symbol"]: {"day": on, "price": r["price"], "change_pct": 1.0, "high": r["week52_high"], "low": r["week52_low"], "dividends": 0.0} for r in tables["stocks"] if r["price"]},
+              "indices": {p["symbol"]: {"day": on, "price": p["price"], "change_pct": 1.0} for p in tables["live_prices"] if p["symbol"] not in known}}
+    (folder / "prices.json").write_text(json.dumps(prices), encoding="utf-8")
+
+
 class StandIns(ThreadingHTTPServer):
     """`downloads`: the folder with the zip and its manifest. `asked` lists what was asked for, with the key that came with it."""
 

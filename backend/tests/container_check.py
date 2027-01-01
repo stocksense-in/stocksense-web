@@ -22,6 +22,7 @@ import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Callable
 
@@ -274,13 +275,19 @@ def look_at_image(image: str) -> None:
     expect(set(seen) == {"_nse_symbols_cache.json", "data", "requirements-api.txt", "stocksense"}, f"there is more in it than it needs: {seen}")
 
 
-def pack_tonights_files(image: str, folder: Path) -> Path:
+def pack(image: str, engine: Path, out: Path, delayed: bool = False) -> Path:
     """The zip and manifest that `data-publish` would put on the release, made by the same code, which is in the image."""
-    engine, out = stand_ins.engine_folder(folder / "engine"), folder / "out"
     out.mkdir()
-    code = ("import json; from pathlib import Path; from stocksense import published as p; data, listing = p.pack(Path('/engine'), False); "
-            "Path('/out', p.BUNDLE).write_bytes(data); Path('/out', p.MANIFEST).write_text(json.dumps(listing)); assert set(listing['files']) == set(p.FILES), set(p.FILES) - set(listing['files'])")
+    code = (f"import json; from pathlib import Path; from stocksense import published as p; data, listing = p.pack(Path('/engine'), {delayed}); "
+            "Path('/out', p.BUNDLE).write_bytes(data); Path('/out', p.MANIFEST).write_text(json.dumps(listing)); "
+            f"missing = set(p.bundled({delayed})) - set(listing['files']); assert not missing, missing")
     docker("run", "--rm", "--network", "none", "--user", str(os.getuid()), "-v", f"{engine}:/engine:ro", "-v", f"{out}:/out", image, "python", "-c", code)
+    return out
+
+
+def tonights_files(image: str, folder: Path) -> Path:
+    engine = stand_ins.engine_folder(folder / "engine")
+    out = pack(image, engine, folder / "out")
     note("The evening's files", f"{sum(p.stat().st_size for p in engine.glob('*.json')) / 1e6:.0f} MB, {next(out.glob('*.zip')).stat().st_size / 1e6:.0f} MB as the zip")
     return out
 
@@ -354,6 +361,28 @@ def rehearse(image: str, settings: dict[str, str], outside: stand_ins.StandIns) 
     print(f"--- its log ---\n{log[-3000:]}\n---", flush=True)
 
 
+def with_both_switches(image: str, settings: dict[str, str], outside: stand_ins.StandIns, folder: Path) -> None:
+    """Delayed prices and no figures from Yahoo (the end of the checklist), which a launch may need: does it start, and does it need more room?"""
+    day = date.today() - timedelta(days=33)
+    names = docker("run", "--rm", "--network", "none", image, "python", "-c", "from stocksense.delayed import TWINS; print(*TWINS)").split()
+    stand_ins.delayed_twins(folder / "engine", names, day)
+    outside.downloads = pack(image, folder / "engine", folder / "out-delayed", delayed=True)
+    api = Container(image, **settings, STOCKSENSE_DELAYED_PRICES="on", STOCKSENSE_NO_YAHOO="on")
+    current = api.wait(lambda a: a.json["status"] == "ok", MAX_CURRENT_SECONDS)
+    health = api.ask("/health").json
+    if not expect(current is not None and health["no_yahoo"] and "delayed/prices.json" in health["files"], f"with both switches on, /health says {health}\n{api.log()[-1500:]}"):
+        return
+    for path in ("/market/overview", "/stocks/TCS", "/stocks/TCS/history?range=1y", "/stocks", "/directory", "/mf/funds"):
+        reply = api.ask(path)
+        told = reply.headers.get("x-prices-as-of", "")
+        expect(reply.status == 200 and told.startswith(day.isoformat()), f"with both switches on, {path} answered {reply.status} with prices as of {told or 'no day'}")
+    expect(api.ask("/stocks/TCS").json["stock"]["price"] > 0, "with both switches on, TCS has no price")
+    time.sleep(2)
+    note("With delayed prices and without Yahoo", f"everything in place after {current:.1f} s, {api.holds():.0f} MB, {api.held:.0f} MB at most")
+    expect(api.held < MAX_HELD_MB and api.ended_for_memory() == 0, f"with both switches on it held {api.held:.0f} MB")
+    api.stop()
+
+
 def after_a_deploy(image: str, settings: dict[str, str]) -> None:
     """
     Fly.io's shared processor: a new machine may use 5 seconds of a whole one, and then 5 ms in every 80 until it has been idle for a while
@@ -394,12 +423,13 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as folder:
         try:
             look_at_image(given.image)
-            outside = stand_ins.StandIns((gateway, 0), pack_tonights_files(given.image, Path(folder))).start()
+            outside = stand_ins.StandIns((gateway, 0), tonights_files(given.image, Path(folder))).start()
             settings = at_launch(outside, gateway)
             on_its_own(given.image)
             rehearse(given.image, settings, outside)
             if given.after_deploy:
                 after_a_deploy(given.image, settings)
+            with_both_switches(given.image, settings, outside, Path(folder))
         finally:
             docker("rm", "-f", NAME, check=False)
             docker("network", "rm", NETWORK, check=False)
