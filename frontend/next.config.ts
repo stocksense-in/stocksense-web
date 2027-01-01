@@ -1,10 +1,11 @@
 import type { NextConfig } from "next";
-import { chargesExplained, LESSONS, tryOf } from "./lib/course";
-import { chargesInHindi, HINDI } from "./lib/courseHindi";
+import { chargesExplained, LESSONS, lessonsOn, tryOf } from "./lib/course";
+import { chargesInHindi, HINDI, TRANSLATED_ON } from "./lib/courseHindi";
 import { hindiChecked, hindiNotReady, pairUp } from "./lib/courseLang";
 import { apiOrigin, securityHeaders } from "./lib/headers";
 import { notReady } from "./lib/legal";
 import { CHARGES } from "./lib/paper";
+import { TEXT_DAY } from "./lib/rules";
 import { legalApproved } from "./lib/seo";
 
 const production = process.env.NODE_ENV === "production";
@@ -26,11 +27,12 @@ const missing = legalApproved() ? notReady() : null;
 if (missing) throw new Error(missing);
 
 // Nor can the Hindi lessons as checked, while one of them says something else than its English.
-const untrue = hindiChecked() ? hindiNotReady(pairUp(LESSONS, HINDI, tryOf, { en: chargesExplained(CHARGES), hi: chargesInHindi(CHARGES) })) : null;
+const untrue = hindiChecked() ? hindiNotReady(pairUp(LESSONS, lessonsOn(TRANSLATED_ON), HINDI, tryOf, { en: chargesExplained(CHARGES), hi: chargesInHindi(CHARGES) })) : null;
 if (untrue) throw new Error(untrue);
 
 const nextConfig: NextConfig = {
-  env: { NEXT_PUBLIC_BUILD: process.env.NEXT_PUBLIC_BUILD },
+  // The sentences about tax and charges are written for the day of the build (lib/rules.ts), on the server and in the browser alike.
+  env: { NEXT_PUBLIC_BUILD: process.env.NEXT_PUBLIC_BUILD, NEXT_PUBLIC_RULES_DAY: TEXT_DAY },
   // The repo root AGENTS.md already carries the Next.js notes; don't generate copies in frontend/.
   agentRules: false,
   poweredByHeader: false,
