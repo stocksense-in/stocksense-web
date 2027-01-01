@@ -104,8 +104,8 @@ test('what the regular plans held cost, and the finding it makes', () => {
 });
 
 test('tax on moving, held long and short', () => {
-  assert.deepEqual(taxRange(200_000, 'equity'), { long: 9750, short: 41_600 }); // 75,000 × 12.5% and 2,00,000 × 20%, each with 4% cess
-  assert.equal(taxRange(100_000, 'equity')!.long, 0);
-  assert.equal(taxRange(200_000, 'debt'), null);
-  assert.equal(taxRange(-5, 'equity'), null);
+  assert.deepEqual(taxRange(200_000, 'equity', '2026-12-22'), { long: 9750, short: 41_600 }); // 75,000 × 12.5% and 2,00,000 × 20%, each with 4% cess
+  assert.equal(taxRange(100_000, 'equity', '2026-12-22')!.long, 0);
+  assert.equal(taxRange(200_000, 'debt', '2026-12-22'), null);
+  assert.equal(taxRange(-5, 'equity', '2026-12-22'), null);
 });

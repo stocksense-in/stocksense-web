@@ -4,11 +4,15 @@ import type { ReactNode } from 'react';
 import { fmtRupees } from '@/lib/api';
 import { lotShares, shortDay, timetable, type IpoEntry } from '@/lib/ipo';
 import { holiday } from '@/lib/market';
+import { rulesOn, TEXT_DAY } from '@/lib/rules';
+import { pct, time } from '@/lib/rulesWords';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Disclosure } from '../../ui/Disclosure';
 
 const shut = (date: string) => holiday(new Date(`${date}T06:00:00Z`)) !== null;
 const GMP_ADVICE = 'https://www.sebi.gov.in/media-and-notifications/press-releases/nov-2026/advisory-regarding-unregulated-pre-listing-premium-often-called-as-grey-market-premium-gmp-for-upcoming-initial-public-offers-ipos-_105942.html';
+
+const TAX = rulesOn(TEXT_DAY);
 
 export function Apply({ entry: e }: { entry: IpoEntry }) {
   const closes = e.ipo?.closes ?? e.issue?.closes ?? null;
@@ -23,7 +27,7 @@ export function Apply({ entry: e }: { entry: IpoEntry }) {
     { title: `Approve the UPI request by 5 pm${closes ? ` on ${shortDay(closes)}` : ' on closing day'}`, text: 'Apply in your broker’s app by 4 pm that day. Then a request comes to your UPI app. Without your approval, the application doesn’t count. The money is blocked, not taken: it stays in your account, but you can’t spend it. You can cancel until the issue closes.' },
     { title: `A draw decides${t ? `, about ${shortDay(t.allotted)}` : ', the next working day'}`, text: e.sme ? 'If more people apply than there are shares, a draw decides who gets any.' : 'If more small investors apply than there are lots, a computer draws who gets one lot. Applying early or asking for more doesn’t help.' },
     { title: `Shares or money back${t ? ` by ${shortDay(t.freed)}` : ' the day after that'}`, text: 'If you got shares, they appear in your demat account and the money is taken. If not, the whole amount is free again.' },
-    { title: `Trading starts${t ? ` about ${shortDay(t.trades)}` : ', three working days after closing'}`, text: <>The first price can be above or below what you paid. A gain on shares sold within a year is taxed at 20%. If you got none, you can still buy them on the exchange that day or any later one.</> },
+    { title: `Trading starts${t ? ` about ${shortDay(t.trades)}` : ', three working days after closing'}`, text: <>The first price can be above or below what you paid. A gain on shares sold within {time(TAX.months.equity)} is taxed at {pct(TAX.short)}. If you got none, you can still buy them on the exchange that day or any later one.</> },
   ];
   return (
     <Card>

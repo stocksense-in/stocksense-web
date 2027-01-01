@@ -63,10 +63,10 @@ test('the hash follows the words and the right answer, and not the charge rates'
 test('it is ready only when every lesson is translated from the English of today', () => {
   const { charges, ...rest } = hindi;
   const done: HindiLesson = { ...rest, source: sourceHash(english) };
-  assert.equal(hindiNotReady([{ id: 'x', english, hindi: done, charges }]), null);
-  assert.match(hindiNotReady([{ id: 'x', english }])!, /x: not translated/);
-  assert.match(hindiNotReady([{ id: 'x', english, hindi: { ...done, source: 'old' }, charges }])!, /x: the English has changed/);
-  assert.match(hindiNotReady([{ id: 'x', english, hindi: done }])!, /Charge 1 is missing/);
+  assert.equal(hindiNotReady([{ id: 'x', english, then: english, hindi: done, charges }]), null);
+  assert.match(hindiNotReady([{ id: 'x', english, then: english }])!, /x: not translated/);
+  assert.match(hindiNotReady([{ id: 'x', english, then: english, hindi: { ...done, source: 'old' }, charges }])!, /x: the English has changed/);
+  assert.match(hindiNotReady([{ id: 'x', english, then: english, hindi: done }])!, /Charge 1 is missing/);
 });
 
 test('names in braces are filled, and unknown ones left to be seen', () => {

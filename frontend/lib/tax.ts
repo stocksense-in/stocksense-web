@@ -1,39 +1,31 @@
 // What a sale would leave after capital gains tax: listed shares and mutual funds, for a person living in India,
-// under the Income-tax Act 2025 as it stands in the financial year 2026-27. Pure functions, no imports but types.
-// Every rule here has a row, with its source, in docs/course-sources.md. When one changes, change both.
+// by the rules of the day of each sale and of its financial year. Those are in lib/rules.ts, the one place where a rate, an
+// amount or a holding period is written; here is only how they are applied. Every function that needs them takes the day.
 //
 // Not counted, and said so wherever a figure is shown: surcharge (only on very high incomes), the part of the
 // basic exemption limit someone's other income leaves unused, losses brought from earlier years, fund exit loads,
 // and shares or units bought before 1 February 2018, for which an older rule can lower the gain.
 import type { Portfolio, Trade } from './paper';
+import { dayInIndia, nextFrom, rulesOfYear, rulesOn, TEXT_DAY, yearOf, type TaxYear } from './rules.ts';
 
-export const RULES = {
-  checked: '2027-01-01',
-  short: 0.20,          // listed shares and equity funds, held 12 months or less (s. 196)
-  long: 0.125,          // anything held long enough (s. 197, s. 198)
-  exempt: 125_000,      // ₹ of long-term gains on listed shares and equity funds, each financial year (s. 198)
-  cess: 0.04,           // health and education cess, on the tax
-  stt: 0.001,           // securities transaction tax on delivery trades: the one charge that can't be deducted (s. 72(3))
-  debtFrom: '2023-04-01', // debt fund units bought from this day are always taxed at the slab rate (s. 76)
-};
+export { dayInIndia, yearOf, type TaxYear } from './rules.ts';
 
-export const SLABS = [0, 5, 10, 15, 20, 25, 30];
+/** The income tax rates to choose from, in %, in the financial year of this day. */
+export const slabsOn = (day: string): number[] => rulesOfYear(day).slabs;
 /** The top rate, so that a guess never makes the tax look smaller than it may be. */
-export const DEFAULT_SLAB = 30;
+export const DEFAULT_SLAB = Math.max(...rulesOn(TEXT_DAY).slabs);
 
 /** How something is taxed. `equity`: listed shares, and funds that hold 65% or more in Indian ones. `debt`: funds with
  *  more than 65% in bonds. `other`: the rest, such as gold and overseas funds. */
 export type TaxKind = 'equity' | 'debt' | 'other';
 export type Term = 'short' | 'long';
 
-export interface Gain { kind: TaxKind; term: Term; gain: number }
+/** `day` is the day of the sale; without one, the day the year is looked at. */
+export interface Gain { kind: TaxKind; term: Term; gain: number; day?: string }
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
 const IST_MS = 5.5 * 3_600_000;
-
-/** The day in India at a moment. */
-export const dayInIndia = (at: string | Date): string => new Date(new Date(at).getTime() + IST_MS).toISOString().slice(0, 10);
 
 const ABROAD = /\b(US|U\.S\.|USA|America\w*|NYSE|NASDAQ|FANG|S&P|Global|World|International|Overseas|China|Chinese|Hang Seng|Taiwan|Japan|Asean|Asia\w*|Europe\w*|Brazil|Emerging Markets?|MSCI)\b/i;
 const METAL = /\b(gold|silver)\b/i;
@@ -61,27 +53,31 @@ export function fundKind(category: string | null | undefined, name = ''): TaxKin
 
 const iso = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
 
-/** The first day on which a sale counts as long-term: the day after 12 months (24 for `other`) have passed. Null for
- *  debt funds bought since April 2023, which never become long-term. */
-export function longFrom(bought: string, kind: TaxKind): string | null {
-  if (kind === 'debt' && bought >= RULES.debtFrom) return null;
-  const [y, m, d] = bought.split('-').map(Number);
-  const month = m - 1 + (kind === 'equity' ? 12 : 24);
+/** The day after this many months have passed. */
+function dayAfter(bought: string, months: number): string {
+  const [y, m, d] = bought.split('-').map(Number), month = m - 1 + months;
   const last = new Date(Date.UTC(y, month + 1, 0)).getUTCDate();
   return iso(y, month, Math.min(d, last) + 1);
 }
+/** The same by the rules of one day; null for debt funds bought since April 2023, which never become long-term. */
+function longBy(bought: string, kind: TaxKind, day: string): string | null {
+  const r = rulesOn(day);
+  return kind === 'debt' && bought >= r.debtFrom ? null : dayAfter(bought, kind === 'equity' ? r.months.equity : r.months.other);
+}
 
 export const termOf = (bought: string, sold: string, kind: TaxKind): Term => {
-  const from = longFrom(bought, kind);
+  const from = longBy(bought, kind, sold);
   return from !== null && sold >= from ? 'long' : 'short';
 };
 
-export interface TaxYear { start: string; end: string; label: string }
-
-/** The financial year (April to March) a day falls in: "2026-27". */
-export function yearOf(day: string): TaxYear {
-  const y = Number(day.slice(0, 4)) - (day.slice(5) < '04-01' ? 1 : 0);
-  return { start: `${y}-04-01`, end: `${y + 1}-03-31`, label: `${y}-${String((y + 1) % 100).padStart(2, '0')}` };
+/** The first day on which a sale counts as long-term, as seen from `day`: later rules count once they begin. */
+export function longFrom(bought: string, kind: TaxKind, day: string): string | null {
+  for (let start = day; ;) {
+    const from = longBy(bought, kind, start), next = nextFrom(start);
+    if (from !== null && (next === null || from < next)) return from > start || start === day ? from : start;
+    if (next === null) return null;
+    start = next;
+  }
 }
 
 // ── a year's tax ────────────────────────────────────────────────────────────
@@ -89,43 +85,56 @@ export function yearOf(day: string): TaxYear {
 export interface YearTax {
   short: number;        // ₹ of short-term gains less losses, before losses are set against anything else
   long: number;
-  exemptUsed: number;   // of the yearly ₹1.25 lakh
+  exemptUsed: number;   // of the year's tax-free amount
   exemptLeft: number;
   tax: number;          // with cess
   slabGains: number;    // ₹ taxed at the slab rate
   carry: { short: number; long: number }; // losses left over, which a tax return filed on time can carry forward
 }
 
-/** Tax on a year's gains and losses. A short-term loss is set against any gain, a long-term one only against long-term
- *  gains; each goes first where it saves most. The rebate on small incomes doesn't cover these rates, so it isn't used. */
-export function yearTax(gains: Gain[], slab: number): YearTax {
-  const sum = (f: (g: Gain) => boolean) => gains.filter(f).reduce((s, g) => s + g.gain, 0);
-  let shares = sum(g => g.term === 'short' && g.kind === 'equity'), slabbed = sum(g => g.term === 'short' && g.kind !== 'equity');
-  let longShares = sum(g => g.term === 'long' && g.kind === 'equity'), longOther = sum(g => g.term === 'long' && g.kind !== 'equity');
-  const short = shares + slabbed, long = longShares + longOther;
-  let lostShort = 0, lostLong = 0;
-  if (shares < 0) { lostShort -= shares; shares = 0; }
-  if (slabbed < 0) { lostShort -= slabbed; slabbed = 0; }
-  if (longShares < 0) { lostLong -= longShares; longShares = 0; }
-  if (longOther < 0) { lostLong -= longOther; longOther = 0; }
-  const cut = (gain: number, loss: number): [number, number] => { const x = Math.min(gain, loss); return [gain - x, loss - x]; };
-  [longOther, lostLong] = cut(longOther, lostLong);
-  [longShares, lostLong] = cut(longShares, lostLong);
-  if (slab / 100 > RULES.short) { [slabbed, lostShort] = cut(slabbed, lostShort); [shares, lostShort] = cut(shares, lostShort); }
-  else { [shares, lostShort] = cut(shares, lostShort); [slabbed, lostShort] = cut(slabbed, lostShort); }
-  [longOther, lostShort] = cut(longOther, lostShort);
-  [longShares, lostShort] = cut(longShares, lostShort);
-  const exemptUsed = Math.min(longShares, RULES.exempt);
-  const base = shares * RULES.short + slabbed * slab / 100 + (longOther + longShares - exemptUsed) * RULES.long;
-  return { short: r2(short), long: r2(long), exemptUsed: r2(exemptUsed), exemptLeft: r2(RULES.exempt - exemptUsed), tax: r2(base * (1 + RULES.cess)),
-    slabGains: r2(slabbed), carry: { short: r2(lostShort), long: r2(lostLong) } };
+/** Gains that are taxed at one rate. */
+interface Pot { rate: number; sum: number }
+
+/** Tax on the gains and losses of the financial year `day` is in, each at the rate of the day it was sold. A short-term loss is set
+ *  against any gain, a long-term one only against long-term gains; each goes first where it saves most. The rebate on small incomes
+ *  doesn't cover these rates, so it isn't used. */
+export function yearTax(gains: Gain[], slab: number, day: string): YearTax {
+  const year = rulesOfYear(day);
+  /** The dearest first; most years have one rate for each kind, and so one pot. */
+  const pots = (f: (g: Gain) => boolean, rate: (g: Gain) => number): Pot[] => {
+    const by = new Map<number, number>();
+    for (const g of gains) if (f(g)) by.set(rate(g), (by.get(rate(g)) ?? 0) + g.gain);
+    return [...by].map(([r, sum]) => ({ rate: r, sum })).sort((a, b) => b.rate - a.rate);
+  };
+  const on = (g: Gain) => rulesOn(g.day ?? day);
+  const shares = pots(g => g.term === 'short' && g.kind === 'equity', g => on(g).short), slabbed = pots(g => g.term === 'short' && g.kind !== 'equity', () => slab / 100);
+  const longShares = pots(g => g.term === 'long' && g.kind === 'equity', g => on(g).long), longOther = pots(g => g.term === 'long' && g.kind !== 'equity', g => on(g).longOther);
+  const total = (...ps: Pot[][]) => ps.flat().reduce((s, p) => s + p.sum, 0);
+  const short = total(shares, slabbed), long = total(longShares, longOther);
+  const losses = (ps: Pot[]) => { let lost = 0; for (const p of ps) if (p.sum < 0) { lost -= p.sum; p.sum = 0; } return lost; };
+  let lostShort = losses([...shares, ...slabbed]), lostLong = losses([...longShares, ...longOther]);
+  const cut = (ps: Pot[], loss: number): number => { for (const p of ps) { const x = Math.min(p.sum, loss); p.sum -= x; loss -= x; } return loss; };
+  lostLong = cut([...longOther, ...longShares], lostLong);
+  lostShort = cut([...[...shares, ...slabbed].sort((a, b) => b.rate - a.rate), ...longOther, ...longShares], lostShort);
+  const exemptUsed = Math.min(total(longShares), year.exempt);
+  // Long-term gains at one rate are added up before the rate is applied, whatever they came from. The free part goes where it is highest.
+  const longAt = [...new Set([...longOther, ...longShares].map(p => p.rate))].sort((a, b) => b - a);
+  let free = exemptUsed;
+  const longTax = longAt.reduce((s, rate) => {
+    const at = (ps: Pot[]) => ps.find(p => p.rate === rate)?.sum ?? 0, here = Math.min(at(longShares), free);
+    free -= here;
+    return s + (at(longOther) + at(longShares) - here) * rate;
+  }, 0);
+  const base = shares.reduce((s, p) => s + p.sum * p.rate, 0) + total(slabbed) * slab / 100 + longTax;
+  return { short: r2(short), long: r2(long), exemptUsed: r2(exemptUsed), exemptLeft: r2(year.exempt - exemptUsed), tax: r2(base * (1 + year.cess)),
+    slabGains: r2(total(slabbed)), carry: { short: r2(lostShort), long: r2(lostLong) } };
 }
 
-/** Tax if all of a gain were taken at once, held for the longer and for the shorter time, with no other sales that year.
+/** Tax if all of a gain were taken at once on this day, held for the longer and for the shorter time, with no other sales that year.
  *  Null where the slab rate decides, or there is no gain. */
-export function taxRange(gain: number, kind: TaxKind | null): { long: number; short: number } | null {
+export function taxRange(gain: number, kind: TaxKind | null, day: string): { long: number; short: number } | null {
   if (kind !== 'equity' || !(gain > 0)) return null;
-  const at = (term: Term) => yearTax([{ kind, term, gain }], DEFAULT_SLAB).tax;
+  const at = (term: Term) => yearTax([{ kind, term, gain }], DEFAULT_SLAB, day).tax;
   return { long: at('long'), short: at('short') };
 }
 
@@ -156,12 +165,12 @@ export function partsOf(taken: Lot[], price: number, fees: number, day: string, 
   return taken.map(l => {
     const value = l.qty * price, cost = l.qty * l.cost, paid = l.qty * l.fees + (all ? fees * l.qty / all : 0);
     return { kind, term: termOf(l.day, day, kind), bought: l.day, qty: l.qty, value: r2(value), cost: r2(cost), fees: r2(paid), gain: r2(value - cost - paid),
-      longFrom: longFrom(l.day, kind), ...(l.free && { free: true as const }) };
+      longFrom: longFrom(l.day, kind, day), day, ...(l.free && { free: true as const }) };
   });
 }
 
-/** Charges on a delivery trade that count against the gain: all of them but STT. */
-export const deductible = (charges: number, value: number): number => Math.max(0, r2(charges - r2(value * RULES.stt)));
+/** Charges on a delivery trade of this day that count against the gain: all of them but STT. */
+export const deductible = (charges: number, value: number, day: string): number => Math.max(0, r2(charges - r2(value * rulesOn(day).stt)));
 
 export interface SaleTax {
   tax: number;          // ₹ this sale adds to the year's tax; below 0 when its loss lowers the tax on other gains
@@ -173,13 +182,13 @@ export interface Wait { from: string; qty: number; saving: number; fall: number 
 /** What a sale adds to the year's tax, and what waiting would change if the price stayed the same. `earlier` are the
  *  year's other gains and losses; a wait into a later financial year starts from a fresh exemption and none of them. */
 export function saleTax(parts: Part[], got: number, earlier: Gain[], slab: number, today: string): SaleTax {
-  const adds = (mine: Gain[], others: Gain[]) => r2(yearTax([...others, ...mine], slab).tax - yearTax(others, slab).tax);
-  const tax = adds(parts, earlier);
+  const adds = (mine: Gain[], others: Gain[], day: string) => r2(yearTax([...others, ...mine], slab, day).tax - yearTax(others, slab, day).tax);
+  const tax = adds(parts, earlier, today);
   const value = parts.reduce((s, x) => s + x.value, 0);
   const dates = [...new Set(parts.flatMap(x => (x.term === 'short' && x.gain > 0 && x.longFrom ? [x.longFrom] : [])))].sort();
   const waits = dates.flatMap(from => {
-    const then = parts.map(x => ({ ...x, term: (x.longFrom && x.longFrom <= from ? 'long' : x.term) as Term }));
-    const saving = r2(tax - adds(then, yearOf(from).start === yearOf(today).start ? earlier : []));
+    const then = parts.map(x => ({ ...x, day: from, term: termOf(x.bought, from, x.kind) }));
+    const saving = r2(tax - adds(then, yearOf(from).start === yearOf(today).start ? earlier : [], from));
     const qty = r6(then.reduce((s, x, i) => s + (x.term === 'long' && parts[i].term === 'short' ? x.qty : 0), 0));
     return saving >= 1 && value > 0 ? [{ from, qty, saving, fall: saving / value * 100 }] : [];
   });
@@ -208,12 +217,12 @@ export function practiceHistory(p: Portfolio): History[] {
       ...(p.applied ?? []).filter(a => a.symbol === symbol && a.shares).map(a => ({ day: a.exDate, order: 0, trade: null, action: a })),
     ].sort((a, b) => a.day.localeCompare(b.day) || a.order - b.order);
     for (const { trade: t, action: a } of events) {
-      if (t?.side === 'BUY') lots?.push({ day: dayInIndia(t.at), qty: t.qty, cost: t.price, fees: deductible(t.charges, t.qty * t.price) / t.qty });
+      if (t?.side === 'BUY') lots?.push({ day: dayInIndia(t.at), qty: t.qty, cost: t.price, fees: deductible(t.charges, t.qty * t.price, dayInIndia(t.at)) / t.qty });
       else if (t) {
         const day = dayInIndia(t.at), sold: ReturnType<typeof take> | null = lots && take(lots, t.qty);
         if (sold?.short) lots = null;
         else if (sold) lots = sold.left;
-        h.sales.push({ id: t.id, day, parts: lots && sold ? partsOf(sold.taken, t.price, deductible(t.charges, t.qty * t.price), day, 'equity') : null });
+        h.sales.push({ id: t.id, day, parts: lots && sold ? partsOf(sold.taken, t.price, deductible(t.charges, t.qty * t.price, day), day, 'equity') : null });
       } else if (a && lots) {
         const now = lots.reduce((s, l) => s + l.qty, 0);
         if (a.bonus == null || now < a.before) { lots = null; continue; }
@@ -277,7 +286,7 @@ export function practiceSale(p: Portfolio, key: string, o: { qty: number; price:
   const cut = h?.lots ? take(h.lots, o.qty) : null;
   if (!h?.kind || !cut || cut.short > 0.01) return { ok: false, why: 'history' };
   const fund = key.startsWith('fund:');
-  const parts = partsOf(cut.taken, o.price, fund ? 0 : deductible(o.charges, o.qty * o.price), today, h.kind);
+  const parts = partsOf(cut.taken, o.price, fund ? 0 : deductible(o.charges, o.qty * o.price, today), today, h.kind);
   const year = soldIn(p, history, yearOf(today)), earlier = year.sales.flatMap(s => s.parts);
   return { ok: true, kind: h.kind, parts, sale: saleTax(parts, o.got, earlier, slab, today), partial: year.cut || year.unknown.length > 0, counted: earlier.length > 0 };
 }

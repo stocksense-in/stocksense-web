@@ -155,6 +155,11 @@ A finished lesson comes back as one question. The rules are in `lib/recall.ts`, 
 | Lesson links as small ghost buttons in the body | "Try it" is the one action; other links go at the end as text |
 | Green for right and red for wrong | Those colours mean gain and loss |
 
+## The Budget, under the lesson on taxes
+
+`/course/taxes#budget` is a fold: what the Budget is, what it has done, what the market did, what to do that day. What it says follows the day and `lib/rules.ts`
+(`lib/budgetSays.ts`). Linked from the calendar's card and from the rules on `/sell`. In English only. What to change on the day: [budget-day.md](../../budget-day.md).
+
 ## Acceptance
 
 - [ ] A newcomer starts lesson 1 with one tap and sees the total time before starting.

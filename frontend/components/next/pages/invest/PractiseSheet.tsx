@@ -8,6 +8,7 @@ import type { FundSummary } from '@/lib/mf';
 import { fmtDate } from '@/lib/dates';
 import { PATHS } from '@/lib/nav';
 import { charges, fundStamp, MIN_FUND_ORDER, newPortfolio, placeAll, pricedTotal, START_CASH, tradeCount, type Portfolio } from '@/lib/paper';
+import { todayInIndia } from '@/lib/rules';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { fits, reviewPlan, scaled, totalOf, type Found, type Kept, type PlanLine, type Tools } from '@/lib/practicePlan';
 import { longDay } from '@/lib/pricesAsOf';
@@ -25,7 +26,7 @@ import { FundsLeftOut, units } from '../practice/fundWords';
 import { navText, paise, Virtual } from '../practice/money';
 import { usePlanStocks, type PlanStocks } from './usePlanStocks';
 
-const tools: Tools = { apportion, basket, fee: v => charges('BUY', v).total, stamp: fundStamp };
+const tools: Tools = { apportion, basket, fee: v => charges('BUY', v, todayInIndia()).total, stamp: v => fundStamp(v, todayInIndia()) };
 const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;
 
 export function PractiseSheet({ open, onClose, ...rest }: { open: boolean; onClose: () => void } & Props) {

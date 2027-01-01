@@ -8,7 +8,7 @@ const DAY_MS = 86_400_000;
 export const CALENDAR_LABEL: Record<string, string> = {
   results: 'Results', dividend: 'Dividend (ex-date)', split: 'Share split (ex-date)', bonus: 'Bonus shares (ex-date)',
   rights: 'Rights issue (ex-date)', ipo_open: 'IPO opens', ipo_close: 'IPO closes', ipo_listing: 'Shares list',
-  rbi_policy: 'RBI rate decision', holiday: 'Share market shut',
+  rbi_policy: 'RBI rate decision', holiday: 'Share market shut', budget: 'Tax rules can change',
 };
 
 export type When = 'Earlier' | 'Yesterday' | 'Today' | 'Tomorrow' | 'This week' | 'Next week' | 'Later';
