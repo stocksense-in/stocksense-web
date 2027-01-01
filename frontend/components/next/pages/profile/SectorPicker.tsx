@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api, type SectorOption } from '@/lib/api';
-import { MAX_SECTORS } from '@/lib/profile';
+import { MAX_SECTORS } from '@/lib/profileBook';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Input } from '../../ui/Field';

@@ -18,7 +18,8 @@ import { pricesTaken } from '@/lib/indices';
 import { dated, lateDay, onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { usePaperPortfolio } from '@/lib/paperStore';
-import { HORIZONS, RULES } from '@/lib/profile';
+import { HORIZONS } from '@/lib/profileBook';
+import { RULES } from '@/lib/profileRules';
 import { useProfile } from '@/lib/profileStore';
 import { commissions } from '@/lib/regular';
 import { todayInIndia } from '@/lib/rules';
@@ -36,18 +37,26 @@ import { EmptyState, ErrorState, Skeleton, SkeletonRows } from '../ui/State';
 import { type Column, Table } from '../ui/Table';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
-import { AddSheet, type AddTab } from './checkup/AddSheet';
+import { laterPanel, laterSheet, useLater } from '../ui/later';
+import type { AddTab } from './checkup/AddSheet';
 import type { OnBring } from './checkup/BringIn';
-import { Gain, isVirtual, rupees, share, Status, status, Virtual } from './checkup/shared';
-import { AllBody, FindingBody, FindingRow, HoldingBody } from './checkup/Sheets';
+import { FindingRow, Gain, isVirtual, rupees, share, Status, status, Virtual } from './checkup/shared';
 import { useChecks } from './checkup/useChecks';
 import { InsolvencyNotices } from './stock/Insolvency';
 import { NOTES_CHECKED, useReadings, type Readings } from './notes/useReadings';
 import { focusOn } from '../ui/KeepFocus';
-import { ProfileSheet } from './profile/ProfileSheet';
 import { LessonLink } from './course/LessonLink';
-import { OwnedTaxYear } from './tax/TaxYear';
 import './checkup.css';
+
+// What opens from the page, and the sketch of the tax far down it. Most of this page's code is in there.
+const addSheet = () => import('./checkup/AddSheet'), sheets = () => import('./checkup/Sheets');
+const AddSheet = laterPanel('the form', () => addSheet().then(m => m.AddSheet), true);
+const AllBody = laterPanel('the checks', () => sheets().then(m => m.AllBody), true);
+const FindingBody = laterPanel('what this means', () => sheets().then(m => m.FindingBody), true);
+const HoldingBody = laterPanel('this holding', () => sheets().then(m => m.HoldingBody), true);
+const ProfileSheet = laterSheet(() => import('./profile/ProfileSheet').then(m => m.ProfileSheet));
+const OwnedTaxYear = laterPanel('the tax if you sold', () => import('./tax/TaxYear').then(m => m.OwnedTaxYear));
+const loadSheets = () => Promise.all([addSheet().then(m => m.loadFile()), sheets()]);
 
 type Sheet = { is: 'add'; tab: AddTab } | { is: 'finding'; id: string } | { is: 'all' } | { is: 'holding'; id: number } | { is: 'clear' } | null;
 type Sort = 'value' | 'gain' | 'name' | 'added';
@@ -69,6 +78,7 @@ const useRead = () => useSyncExternalStore(() => () => {}, () => true, () => fal
 
 export function CheckupPage() {
   const read = useRead(), late = useLate();
+  useLater(loadSheets);
   const { state, update, clear, current } = useHoldings();
   const { portfolio } = usePaperPortfolio();
   const { profile } = useProfile();
@@ -186,7 +196,7 @@ export function CheckupPage() {
           </div>
 
           <Holdings rs={rs} c={c} s={s} readings={readings} whole={blind ? 0 : t.whole} open={id => setSheet({ is: 'holding', id })} cash={() => add('cash')} clear={() => setSheet({ is: 'clear' })} />
-          {blind ? null : <OwnedTaxYear s={s} update={update} values={rs} waiting={c.pricing} categories={Object.fromEntries(Object.entries(c.funds).map(([k, f]) => [k, f?.category]))} />}
+          {blind || !s.holdings.some(h => !isVirtual(h)) ? null : <OwnedTaxYear s={s} update={update} values={rs} waiting={c.pricing} categories={Object.fromEntries(Object.entries(c.funds).map(([k, f]) => [k, f?.category]))} />}
           <LessonLink id="checking" ask="How often should you look?" />
 
           <Card>

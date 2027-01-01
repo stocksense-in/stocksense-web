@@ -126,7 +126,7 @@ def test_the_list_takes_turns_across_sectors():
 
 
 def test_the_screens_are_the_ones_on_the_site():
-    ts = (REPO_DIR / "frontend" / "lib" / "profile.ts").read_text(encoding="utf-8")
+    ts = (REPO_DIR / "frontend" / "lib" / "profileRules.ts").read_text(encoding="utf-8")
     found = re.findall(r"(\w+): \{\s*minCap: ([\d_]+), caps: \[([^\]]*)\], minScore: (\d+)", ts)
     assert {n: (int(cap), int(score)) for n, cap, _, score in found} == tr.SCREENS
     assert {n: tuple(re.findall(r"\w+", caps)) for n, _, caps, _ in found} == tr.CAPS

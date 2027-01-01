@@ -13,8 +13,13 @@ import { Input, RupeeInput } from '../../ui/Field';
 import { Icon } from '../../ui/Icon';
 import { Segmented } from '../../ui/Tabs';
 import { WhichPlan } from '../regular/Regular';
-import { BringIn, type OnBring } from './BringIn';
+import { laterPanel } from '../../ui/later';
+import type { OnBring } from './BringIn';
 import { Picker } from './Picker';
+
+/** Reading a broker's file takes as much code as the rest of the page's sheets together. */
+export const loadFile = () => import('./BringIn');
+const BringIn = laterPanel('the way to bring a list in', () => loadFile().then(m => m.BringIn), true);
 
 export type AddTab = 'shares' | 'fund' | 'cash' | 'file';
 type Errors = Partial<Record<'pick' | 'qty' | 'price' | 'put' | 'amount', string>>;

@@ -5,7 +5,7 @@ import { about, addOptions, announce, decisions, elapsed, feel, play, rupees, se
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Gain } from '../practice/money';
-import { focusOn } from '../plan/parts';
+import { focusOn } from '../plan/basics';
 import { Timeline } from './Timeline';
 
 /** One step: what the money is worth, what the time was like, and what to do. No choice is styled as the right one. */

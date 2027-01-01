@@ -1,7 +1,8 @@
 'use client';
 import { lessonHref } from '@/lib/addresses';
 import { useSavingWorks } from '@/lib/browserStorage';
-import { AFTER, finished, nextLesson, numberOf, START, started } from '@/lib/course';
+import { AFTER_LIST as AFTER, placeOf, START_LIST as START } from '@/lib/courseLesson';
+import { finished, nextLesson, started } from '@/lib/courseOutline';
 import { useCourse } from '@/lib/courseStore';
 import { pageHref } from '@/lib/nav';
 import { useLessonsKept } from '@/lib/offlineStore';
@@ -22,7 +23,7 @@ export function HindiList() {
   const next = nextLesson(progress, START);
   const after = lessonHref((nextLesson(second, AFTER) ?? AFTER.lessons[0]).id);
   const action = next
-    ? { href: href(next), text: started(progress) ? t('Continue: lesson {n}', { n: numberOf(next) }) : t('Start lesson {n}', { n: numberOf(next) }) }
+    ? { href: href(next), text: started(progress) ? t('Continue: lesson {n}', { n: placeOf(next.id) }) : t('Start lesson {n}', { n: placeOf(next.id) }) }
     : { href: step ? stepHref(step) : pageHref('dashboard'), text: t('See what to do next') };
   return (
     <>

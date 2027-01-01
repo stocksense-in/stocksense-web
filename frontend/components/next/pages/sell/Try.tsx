@@ -16,7 +16,7 @@ import { Table } from '../../ui/Table';
 import { Segmented } from '../../ui/Tabs';
 import { InfoTip } from '../../ui/Tooltip';
 import { Depth } from '../order/parts';
-import { Choice, focusOn, rupees, useSettled } from '../plan/parts';
+import { Choice, focusOn, rupees, useSettled } from '../plan/basics';
 import { Ask, Rehearsal, Step, useShut } from '../sip/parts';
 import { abroad, many, qtyOf, unit, type SellStep } from './parts';
 

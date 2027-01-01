@@ -14,7 +14,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **A message with Undo stays a minute** for somebody using the keyboard, twelve seconds otherwise, and waits while it has the focus or the pointer.
 - **Text in rem.** The words in the header and the tab bar grow only as far as the bar allows, because they stand beside icons and five of them share a phone's width. Charts keep their size.
 - **Tests:** the journeys run a second time in CI with the keyboard only (`journeys:keys`). At 200% text, 320px, in the dark and in high contrast they are run by hand (README), which keeps CI short.
-- **Page weight:** the shared parts grew by about 1 kB on every page, so the limits of `/profile`, `/find-by-work` and `/analysis`, which had no room left, went up by 1 kB each.
+- **Page weight:** the shared parts grew by about 1 kB on every page, within the limits of decision 95.
 - **Limits:** the tests read what Chrome tells a screen reader. Nobody has listened to one, and no phone, Safari or Firefox was tried.
 - **Undo:** take `KeepFocus` out of `Shell.tsx`; for the text size, put the px back in `--nx-t-*`.
 
@@ -27,6 +27,18 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** ask for a second amount, only for shares, which is one more number to keep in step; size by all the money and explain it in small print, which is what was there; hide the list below the amount, which takes away something to learn from.
 - **Limits:** the amount from which a plan holds companies is our rule, not a tested one. An amount saved under the old question is now read as everything there is. The classic pages keep their own sizes.
 - **Undo:** `useShareMoney` in `frontend/lib/shareMoneyStore.ts` is the one place the pages ask.
+
+### 95. Pages bring only what is seen first, and the rest comes when it is needed
+- **The problem:** every feature added a little to the scripts a page loads before it can be used. Check what you own was at 248 kB and six more were over 210. About 139 kB of each is React, Next and what every page shares, and can't shrink.
+- **Chosen:** sheets, later steps, charts below the fold and rules that read an answer load once the page has settled, with the first touch, or beside the answer they read. What is saved in the browser (a profile, goals, one lesson) is apart from the rules about it. The ten heaviest pages lost 10 to 59 kB each.
+- **Kept in the page on purpose:**
+  - The views of the course and the steps of the first order. Loaded late they weren't in the offline copy, and the course stopped working without a connection.
+  - Check what you own once it is filled. It is what most people open that page for.
+  - The profile's form on Fits my profile: it is the first thing tapped there.
+- **Limits:** every page's is now about 5% above its weight, down from up to 20 kB of room. A new page may weigh as much as the heaviest one.
+- **A late part that can't be had** says so and can be tried again. Before, a lost connection could take the whole page down.
+- **Other options:** a second bundle for old phones, which is twice the testing; loading a part only when tapped, which makes the first tap wait on a slow connection; splitting further for a kB or two a page, which costs more in reading the code than it saves.
+- **Undo:** the commits go page by page. The limits are in `frontend/scripts/page-size.mjs`.
 
 ## 1 January 2027
 

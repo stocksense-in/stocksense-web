@@ -1,7 +1,7 @@
 'use client';
 import { useId, useState } from 'react';
 import { fmtDate } from '@/lib/dates';
-import { holdingKey, ownerOf, setAside } from '@/lib/goalTrack';
+import { holdingKey, ownerOf, setAside } from '@/lib/goalBook';
 import { useGoals } from '@/lib/goalsStore';
 import { BIG_SHARE, goalLine, newMoneyForPart, owned, partOfAll, qtyForCash, qtyForPart, unlocked } from '@/lib/sell';
 import { rulesOn, TEXT_DAY } from '@/lib/rules';
@@ -13,7 +13,7 @@ import { Facts } from '../../ui/Stat';
 import { InfoTip } from '../../ui/Tooltip';
 import { useOwned } from '../goals/useOwned';
 import { goalName } from '../money/parts';
-import { Choice, percent, rupees, useSettled } from '../plan/parts';
+import { Choice, percent, rupees, useSettled } from '../plan/basics';
 import { Step } from '../sip/parts';
 import { billsFor, leastKept, many, qtyOf, stepOf, unit, useAsk, useHolding, type SellStep } from './parts';
 

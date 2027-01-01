@@ -14,7 +14,7 @@ import { readStood } from './lookBack.ts';
 import { readNote, SELL_IF } from './notes.ts';
 import { parseOwner } from './owner.ts';
 import { parse as parsePaper, tradeCount, type Portfolio } from './paperBook.ts';
-import { parse as parseProfile } from './profile.ts';
+import { parse as parseProfile } from './profileBook.ts';
 import { parseRecall, type Recall } from './recall.ts';
 import { MAX_SCREENS, parseScreens, type SavedScreen } from './screens.ts';
 import { parseSaved as parseSale, type Saved as Sale } from './sell.ts';

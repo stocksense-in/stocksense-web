@@ -107,8 +107,14 @@ The measure is a cheap phone on a weak connection. Every page starts with about 
 - **Limits:** `npm run sizes` after a build fails when a page's scripts, styles, fonts or HTML pass the limits in `frontend/scripts/page-size.mjs`. CI runs it.
 - **Measuring:** `frontend/scripts/page-speed.mjs` opens the main pages in a hidden Chrome made slow. `--quick` gives sizes and requests in under a minute; without it, times too. How to run it is at the top of the file.
 - **Import from the light file.** The bundler takes a module whole, even for one small function. Links to other pages are in `links.ts`, lesson names and progress in `courseOutline.ts`, the practice book in `paperBook.ts`,
-  holdings in `holdings.ts`, dates in `dates.ts`. `course.ts`, `paper.ts`, `checkup.ts`, `mf.ts` and `themes.ts` bring their page's rules or texts with them.
-- **What nobody sees at first** loads after the page has opened: `laterSheet` for a sheet behind a button, `laterPanel` for a tab or a part far down (`ui/later.tsx`).
+  holdings in `holdings.ts`, a profile in `profileBook.ts`, goals in `goalsSaved.ts`, one lesson in `courseLesson.ts`, dates in `dates.ts`. `course.ts`, `paper.ts`, `checkup.ts`, `mf.ts`, `themes.ts`, `goals.ts` and `profile.ts` bring
+  their page's rules or texts with them. Where a light file was cut from a heavy one, the heavy one passes it on (`export *`), so either name works and only the light one is light.
+- **What nobody sees at first** loads after the page has opened: `laterSheet` for a sheet behind a button, `laterPanel` for a tab or a part far down, `useLoaded` for rules and data (`ui/later.tsx`). All three fetch once the page has
+  settled, or at once when it is wanted sooner. When the code can't be had they say "This part didn’t load" and offer another try; give code you load by hand the same.
+- **Rules that read an answer from the API** can come beside that answer, so nobody waits longer (`compare/rules.ts`, `checkup/judge.ts`).
+- **What a page shows first is a plain import.** Every page is itself loaded with `dynamic`, and a `dynamic` inside it isn't named in the page's HTML. The part would come late, `npm run sizes` wouldn't count it, and the
+  offline copy wouldn't hold it. So the steps of the first order and the views of the course, which have to open without a connection, are plain imports.
+- **A late part that is kept for offline use** must import nothing that only some pages load, or its file differs from page to page and the kept one doesn't fit. `course/given.tsx` is small for that reason.
 - **The first questions to the API** are asked before the scripts have run: `lib/ahead.ts` lists them by address. When a page's first request changes, change it there too; `page-speed.mjs` fails on one that is wasted.
 - **Asking again and again:** `whileSeen` instead of `setInterval`, so that a page left open in the background asks for nothing.
 

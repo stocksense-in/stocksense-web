@@ -1,4 +1,4 @@
-// How each answer of the checklist is marked. In a file of its own, so that Compare doesn't load the whole panel for it.
+// How the answer to a question before buying is shown.
 import type { Status } from '@/lib/checklist';
 import type { BadgeTone } from '../../ui/Badge';
 import type { IconName } from '../../ui/Icon';

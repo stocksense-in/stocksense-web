@@ -11,11 +11,11 @@ import { LAG_DAYS, longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { pricedBy, soldBy } from '@/lib/practiceActions';
 import {
-  affordable, buy, CHARGES, dayOf, DEFAULT_STOP, FIRST_ORDER, newPortfolio, pricedTotal, sell, STARTERS, stopPrice, type Portfolio, type Side, type Trade,
+  affordable, buy, CHARGES, dayOf, DEFAULT_STOP, FIRST_ORDER, newPortfolio, pricedTotal, sell, STARTERS, stopPrice, type Portfolio, type Trade,
 } from '@/lib/paper';
 import { todayInIndia } from '@/lib/rules';
 import { inr } from '@/lib/rulesWords';
-import { EMPTY_NOTE, makeNote, readNote, withWhy, type NoteDraft, type Reading, type SaleWhy } from '@/lib/notes';
+import { makeNote, readNote, withWhy, type Reading } from '@/lib/notes';
 import { Badge, Chip } from '../../ui/Badge';
 import { Button, ButtonLink, IconButton } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
@@ -31,32 +31,12 @@ import { KeepLine, SellTax } from '../tax/SellTax';
 import { LookBack, lookAtSale, sinceBuying, stoodBy, type Nifty } from '../notes/LookBack';
 import { NoteEditor, NoteRecap, NoteReview, SellNote } from '../notes/Notes';
 import { Gain, pricedAt, shares, signed, Virtual } from './money';
+import type { Draft, Stop } from './draft';
+import { CompanyButton, SafetyTip, Starters } from './Starters';
 import type { Quotes } from './usePractice';
-
-type Stop = 'none' | 'usual' | 'other';
-export interface Draft {
-  side: Side;
-  symbol: string | null;
-  step: 'pick' | 'form' | 'review' | 'done';
-  /** What was typed; null until then, so the starting quantity can wait for the price. */
-  qty: string | null;
-  stop: Stop | null;
-  otherStop: string;
-  trade?: Trade;
-  /** Buying: why, and what would make them sell. Selling: what did. */
-  note: NoteDraft;
-  why: SaleWhy | null;
-}
-
-export const newDraft = (side: Side, symbol: string | null, qty: number | null = null): Draft =>
-  ({ side, symbol, step: symbol ? 'form' : 'pick', qty: qty === null ? null : String(qty), stop: null, otherStop: '', note: EMPTY_NOTE, why: null });
 
 export const PAUSED = 'Prices aren’t loading, so orders and safety sales are paused. Your portfolio is saved.';
 const AMOUNTS = [5_000, 10_000, 20_000];
-
-export function SafetyTip() {
-  return <InfoTip term="Safety sale">Also called a stop loss. If the price drops this far, your shares are sold for you. After a sudden fall the sale can happen lower.</InfoTip>;
-}
 
 /** Works out an order from what is on the form, with the same buy() and sell() that will place it. */
 function plan(d: Draft, quotes: Quotes, portfolio: Portfolio | null, reading: Reading | null | undefined, nifty: Nifty) {
@@ -85,8 +65,8 @@ function plan(d: Draft, quotes: Quotes, portfolio: Portfolio | null, reading: Re
 }
 type Plan = ReturnType<typeof plan>;
 
-export function OrderSheet({ draft, onDraft, onClose, quotes, offline, onRetry, portfolio, onPlace, reading, onReadAgain, nifty }: {
-  draft: Draft | null; onDraft: (d: Draft) => void; onClose: () => void; quotes: Quotes; offline: boolean; onRetry: () => void;
+export function OrderSheet({ open, draft, onDraft, onClose, quotes, offline, onRetry, portfolio, onPlace, reading, onReadAgain, nifty }: {
+  open: boolean; draft: Draft | null; onDraft: (d: Draft) => void; onClose: () => void; quotes: Quotes; offline: boolean; onRetry: () => void;
   portfolio: Portfolio | null; onPlace: (place: Plan['place']) => { trade: Trade } | { error: string };
   /** Today's figures behind the reasons to buy; undefined while they load. */ reading: Reading | null | undefined; onReadAgain: () => void; nifty: Nifty;
 }) {
@@ -117,7 +97,7 @@ export function OrderSheet({ draft, onDraft, onClose, quotes, offline, onRetry, 
     : <>{lesson ? <ButtonLink href={lesson.href}>{lesson.label}</ButtonLink> : null}<Button variant="primary" onClick={onClose}>See my portfolio</Button></>;
 
   return (
-    <Dialog open={!!draft} onClose={onClose} title={title} kind="sheet" foot={foot}>
+    <Dialog open={open && !!draft} onClose={onClose} title={title} kind="sheet" foot={foot}>
       {draft && p ? (
         <div ref={body} tabIndex={-1} className="pt-sheet nx-stack">
           {draft.step === 'pick' ? <Pick onPick={s => set({ symbol: s, step: 'form' })} quotes={quotes} />
@@ -168,28 +148,6 @@ function Pick({ onPick, quotes }: { onPick: (symbol: string) => void; quotes: Qu
           </ul>
         )}
     </>
-  );
-}
-
-function CompanyButton({ symbol, name, sector, price, onPick }: { symbol: string; name: string; sector: string | null; price: number | null | undefined; onPick: (symbol: string) => void }) {
-  return (
-    <li>
-      <button type="button" className="nx-item pt-company" onClick={() => onPick(symbol)}>
-        <span style={{ minWidth: 0 }}><span className="nx-item-name pt-two">{name}</span><span className="nx-item-sub nx-clip">{[symbol, sector].filter(Boolean).join(', ')}</span></span>
-        <span className="nx-item-end">{price === undefined ? <Skeleton w={64} /> : price === null ? <span className="nx-item-sub">No price yet</span> : <Price value={price} />}</span>
-      </button>
-    </li>
-  );
-}
-
-export function Starters({ quotes, onPick, offline }: { quotes: Quotes; onPick: (symbol: string) => void; offline?: boolean }) {
-  return (
-    <ul className="nx-list">
-      {STARTERS.map(s => {
-        const q = quotes[s.symbol];
-        return <CompanyButton key={s.symbol} {...s} price={q === undefined && !offline ? undefined : q?.price ?? null} onPick={onPick} />;
-      })}
-    </ul>
   );
 }
 
