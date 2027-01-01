@@ -12,7 +12,7 @@ import { readNote, type BuyNote, type Reading } from '@/lib/notes';
 import { dated, onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import type { PlanKind } from '@/lib/regular';
-import { fits, LENDERS, type Profile, reasons, RULES } from '@/lib/profile';
+import { carefulPe, fits, LENDERS, type Profile, reasons, RULES } from '@/lib/profile';
 import { Badge } from '../../ui/Badge';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -180,7 +180,7 @@ function StockChecks({ symbol, c, profile, retry }: { symbol: string; c: Checks;
           <h3>{fits(quote, profile) ? 'Fits your profile' : 'Outside your profile’s limits'}</h3>
           <p>
             {r.label}: score {quote.score ?? 'not known'} (needs {r.minScore} or more), size {fmtCrore(quote.market_cap)} (needs {fmtCrore(r.minCap)} or more)
-            {r.maxDe != null && !(quote.sector && LENDERS.has(quote.sector)) ? `, debt to equity ${quote.de?.toFixed(2) ?? 'not known'} (needs ${r.maxDe} or less)` : ''}{profile.sectors.length ? ', in your chosen sectors' : ''}.
+            {r.maxDe != null && !(quote.sector && LENDERS.has(quote.sector)) ? `, debt to equity ${quote.de?.toFixed(2) ?? 'not known'} (needs ${r.maxDe} or less)` : ''}{r.maxPe != null && carefulPe(quote) ? `, price ${Math.round(carefulPe(quote)!)} times a year’s profit (needs ${r.maxPe} or less)` : ''}{profile.sectors.length ? ', in your chosen sectors' : ''}.
           </p>
         </section>
       ) : null}

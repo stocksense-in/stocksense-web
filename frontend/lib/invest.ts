@@ -88,6 +88,12 @@ export interface Divided extends Allocation {
   target: Mix; // what the rule for those years aims for, whatever the amount
 }
 
+/** The same plan for someone who’d rather not pick companies: that part goes to the index fund, and nothing else moves. */
+export function withoutCompanies(slices: Slice[]): Slice[] {
+  const part = sum(slices.filter(s => s.asset === 'stocks')), core = slices.find(s => s.asset === 'equity');
+  return part > 0 && core ? slices.filter(s => s.asset !== 'stocks').map(s => (s === core ? { ...s, amount: s.amount + part } : s)) : slices;
+}
+
 const down = (v: number) => Math.floor((v + 1e-6) / STEP) * STEP;
 
 /** Splits money the same way whichever page asks. The shares part is never above the rule for those years: it is rounded

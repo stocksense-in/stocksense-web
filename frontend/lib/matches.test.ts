@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { buysLine, bySize, checkWords, lookCloser, profileLine, removalWords, SMALL_RISKS } from './matches.ts';
+import { badTimes, buysLine, bySize, checkWords, lookCloser, profileLine, removalWords, SMALL_RISKS } from './matches.ts';
 import { sizeOf } from './screens.ts';
 import { ODD, type Candidate, defaultProfile, HORIZONS, pick, RULES } from './profile.ts';
 
@@ -12,7 +12,7 @@ const stock = (over: Partial<Candidate> = {}): Candidate => ({
 });
 
 test('the checks in words are the ones the rules hold', () => {
-  assert.deepEqual(checkWords(RULES.conservative), ['Large companies', 'Score 60 or more', 'Debt 0.5× equity or less', 'No pledged shares', 'No red flags']);
+  assert.deepEqual(checkWords(RULES.conservative), ['Large companies', 'Score 60 or more', 'Debt 0.5× equity or less', 'Price 50× a year’s profit or less', 'No pledged shares', 'No red flags']);
   assert.ok(!checkWords(RULES.moderate, true).some(w => /debt/i.test(w)));
   assert.equal(checkWords(RULES.moderate)[0], 'Large or mid-sized');
   assert.deepEqual(checkWords(RULES.aggressive), ['Worth ₹5,000 crore or more', 'Score 50 or more', 'No red flags']);
@@ -72,6 +72,25 @@ test('figures too good to take at face value are pointed out', () => {
   assert.equal(odd.length, 3);
   assert.match(odd[0], /845% a year/);
   assert.equal(lookCloser(stock({ margin: 92 }), true).length, 0); // a lender's margin isn't comparable
+});
+
+test('a price, a fall, a rise, a pledge or a large part of the trade asks for a closer look', () => {
+  const at = (over: Parameters<typeof stock>[0], part = 0) => lookCloser(stock(over), false, part);
+  assert.match(at({ pe: 103 })[0], /103 times a year’s profit/);
+  assert.equal(at({ pe: 49.9 }).length, 0);
+  assert.match(at({ price: 54, week52_high: 100, week52_low: 50 })[0], /46% below its highest of the past year/);
+  assert.match(at({ price: 200, week52_high: 210, week52_low: 90 })[0], /more than doubled/);
+  assert.match(at({ cagr: -3 })[0], /shrunk/);
+  const idea = { traded: 2_000_000, fall: { pct: -61.4 }, pledged: 12 };
+  assert.match(at({ idea })[0], /pledged 12% of their shares/);
+  assert.deepEqual(at({ idea: { ...idea, pledged: 9 } }, 20_000), []); // one in a hundred
+  assert.match(at({ idea: { ...idea, pledged: null } }, 50_000)[0], /^3% of what usually changes hands/);
+  assert.match(at({ idea: { ...idea, pledged: null } }, 3_000_000)[0], /^More than all/);
+});
+
+test('every company on a list says what could go wrong, with its own worst fall where we hold it', () => {
+  assert.equal(badTimes({ idea: { traded: null, fall: { pct: -61.4 }, pledged: null } }), 'In the past five years its price once fell 61% from a high');
+  for (const idea of [null, undefined, { traded: 1, fall: null, pledged: null }]) assert.match(badTimes({ idea }), /lose half its value/);
 });
 
 test('a one-off gain is named in one sentence, in place of the guess about its figures', () => {
