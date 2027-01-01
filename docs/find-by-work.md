@@ -7,7 +7,7 @@ matched, and how much of the company it is. Rules and word list are ours and can
 
 1. `GET /stocks/work` (`backend/stocksense/work.py`) gives every covered company's own lines: the split of sales in its results (`part`), the one business it reports (`only`),
    the table of products in its annual report (`listed`), a sentence on what it does (`about`), who buys (`buyers`), and orders it told NSE about (`told`, from the themes).
-   2,633 companies, 190 kB compressed, the same answer for everyone. It is fetched when the page opens, not before.
+   2,633 companies, about 200 kB compressed, the same answer for everyone. It is fetched when the page opens, not before.
    Companies whose filings name no work get two weaker kinds of line: what their latest results call the business, without a share (`named`), and the kind of business we hold for them (`kind`).
 2. The browser searches it (`frontend/lib/work.ts`, up to 0.1 s). **What someone types is never sent, stored or put in an address.** It is kept in memory while the site is open.
 3. `frontend/lib/workWords.ts` connects everyday words, in English and in Hindi as people type it, to filing words: *dawai* to "pharmaceutical". It also says what looks alike and isn't

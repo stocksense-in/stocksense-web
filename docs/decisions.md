@@ -52,7 +52,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **The problem:** someone curious who makes pumps, wagons or tea had no way in. Search knew names, and themes cover a few subjects.
 - **Chosen:**
   - **A page of its own, "Find by work"** (`/find-by-work`), beside "Find by numbers", and a line in the search box: "Companies that make or do “pumps”". Themes link to it. It starts with ten examples.
-  - **The filings come to the browser and are searched there.** 190 kB when the page opens, and no word someone types is sent, saved or put in an address. So a search can't be shared as a link.
+  - **The filings come to the browser and are searched there.** About 200 kB when the page opens, and no word someone types is sent, saved or put in an address. So a search can't be shared as a link.
   - **A word list written by hand** from everyday English and Hindi to filing words, with tests. It can be read and corrected, and the page can say why a company is there.
   - **The order is how much of the company it is.** Not size, score or price. A line that holds other things too never gives its share to one of them.
   - **Every clean line of the annual report's products table is now kept** (`listed` in `business.json`, 312 companies): "sanitary napkins, 65%" where the results say only "hygiene and health care". It shows on the company's page too.
