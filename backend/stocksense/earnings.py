@@ -356,7 +356,7 @@ def note(stock, alone: bool = False) -> str | None:
                 + (one_offs.left_out(stock) or "leaving out a gain that didn't come from its continuing business."))
     if stock.pe_from == LOSS:
         # A young internet company isn't judged on its P/E at all (blend.py)
-        scored = "The score leaves it out." if stock.sector in NEWAGE_SECTORS else "The score gives it no points here."
+        scored = "The score leaves it out." if getattr(stock, "sector", None) in NEWAGE_SECTORS else "The score gives it no points here."
         return f"The company's filings add up to a loss over the four quarters to {to}, so there is no P/E.{how(stock, 'profit')}{inside} {scored}"
     if stock.pe_from == UNCLEAR and alone:
         return (f"No P/E is shown: the figures in the company's filings to {to} don't agree with each other well enough. "

@@ -18,7 +18,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   - **No note says cheap or expensive,** and headlines with price targets or "stocks to buy" are left out.
 - **Other options:** drop Yahoo's figures wherever a quarter is missing, which takes them from about 400 companies, most of them right; correct each company by hand; estimate growth without the part that left, which no filing gives; keep tips in the news with a warning, which still passes them on.
 - **Limits:** about 20 companies have no score now, and a few of them may have earned theirs. 10 points, twice and a quarter are judgements. The tip filter goes by words and will miss some. The classic pages use the same checks and notes, so their words change with these. What was found and not fixed is in the list.
-- **Undo:** each part is a commit of its own. Without `partial` in `backend/data/earnings.json` the first two rules do nothing.
+- **Undo:** each part is a commit of its own. Without `partial` in `backend/data/earnings.json` the first rule does nothing, and the second doubts every P/E under 4.
 
 ### 96. One amount has one meaning, and the plan says how much of it is for single companies
 - **The problem:** two made-up beginners were walked through the main path ([the list](ui/beginner-read-2027-01.md)). With ₹3 lakh, Money to invest put about ₹33,000 in three companies, while Fits my profile and every company's page put all of it in ten, ₹30,000 in each. Someone with ₹500 a month was told what ₹10,000 buys.
