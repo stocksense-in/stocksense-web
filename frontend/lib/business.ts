@@ -49,7 +49,7 @@ export function gaps(b: Business | null): string[] {
   return [
     b.about ? null : 'what it does in one plain sentence',
     b.sales || b.only ? null : 'where its sales come from',
-    b.customers ? null : 'who buys',
+    b.customers || b.sales?.by === 'customer' ? null : 'who buys',
     b.risks.length ? null : 'what could hurt it',
   ].filter((x): x is string => x !== null);
 }

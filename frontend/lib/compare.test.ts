@@ -171,7 +171,7 @@ test('losses that used up the owners’ money are said, and nobody is ahead on a
   for (const id of ['de', 'roe'] as const) {
     const j = judge(id, [infy, spent]);
     assert.equal(j.ahead, null);
-    assert.match(j.note ?? '', /used up the owners’ money at Setco/);
+    assert.match(j.note ?? '', /At Setco, losses have used up the owners’ money/);
   }
   assert.match(difference([infy, spent]).join(' '), /At Setco, losses have used up the money/);
 });

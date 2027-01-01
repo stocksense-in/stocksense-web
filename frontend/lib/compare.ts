@@ -122,7 +122,7 @@ export function judge(id: FigureId, sides: Side[]): Verdict {
   if (id !== 'pledged' && !sameKind(sides)) return none('Not compared: a financial company’s figures work differently.');
   if ((id === 'margin' || id === 'de' || id === 'pe') && !sameSector(sides)) return none('Not compared: what is normal depends on the kind of business.');
   const spent = (id === 'de' || id === 'roe') ? sides.filter(s => s.usedUp) : [];
-  if (spent.length) return none(`Losses have used up the owners’ money at ${and(spent.map(s => s.name))}, which is worse than any figure here.`);
+  if (spent.length) return none(`At ${and(spent.map(s => s.name))}, losses have used up the owners’ money. So there is no figure, and that is worse than a weak one.`);
   const known = sides.map((s, i) => ({ s, i, v: value(s, id) })).filter((x): x is { s: Side; i: number; v: number } => x.v !== null);
   if (known.length < 2) return none(known.length ? 'Nothing to compare it with.' : null);
   const odd = known.filter(k => k.s.odd.includes(id));

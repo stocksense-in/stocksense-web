@@ -87,8 +87,8 @@ def test_coverage_note_names_missing_metrics():
     from stocksense.api.app import _coverage_note
 
     assert _coverage_note(60, []) is None
-    assert _coverage_note(60, ["Promoter holding"]) == ("This score uses 5 of 6 metrics — promoter holding isn't "
-                                                         "available, so the others carry its weight. Treat it as a "
+    assert _coverage_note(60, ["Promoter holding"]) == ("This score uses 5 of 6 measures: promoter holding isn't "
+                                                         "known, so the others carry its weight. Treat it as a "
                                                          "rougher guide.")
     assert "missing: P/E ratio, debt to equity" in _coverage_note(50, ["P/E ratio", "Debt to equity"])
     assert _coverage_note(None, ["P/E ratio"]).startswith("Not enough data")
@@ -226,7 +226,7 @@ def test_no_promoter_group_is_not_applicable_not_missing():
     assert not _no_promoter_group(None) and not _no_promoter_group({"quarters": []})
     assert _coverage_note(66, [], ["Promoter holding"]) == NOT_APPLICABLE_NOTE
     both = _coverage_note(60, ["Debt to equity"], ["Promoter holding"])
-    assert both.startswith("This score uses 4 of 5 metrics — debt to equity isn't available") and both.endswith(NOT_APPLICABLE_NOTE)
+    assert both.startswith("This score uses 4 of 5 measures: debt to equity isn't known") and both.endswith(NOT_APPLICABLE_NOTE)
 
 
 def test_stock_detail_marks_promoter_not_applicable(market):

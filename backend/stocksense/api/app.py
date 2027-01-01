@@ -168,9 +168,9 @@ def _coverage_note(score: int | None, missing: list[str], not_applicable: list[s
     if score is None:
         return f"Not enough data to score this company (missing: {names})."
     total = 6 - len(not_applicable or [])
-    text = (f"This score uses {total - len(missing)} of {total} metrics — {names} isn't available, so the others carry "
+    text = (f"This score uses {total - len(missing)} of {total} measures: {names} isn't known, so the others carry "
             "its weight. Treat it as a rougher guide." if len(missing) == 1 else
-            f"This score uses {total - len(missing)} of {total} metrics — missing: {names}. The others carry their weight, "
+            f"This score uses {total - len(missing)} of {total} measures (missing: {names}). The others carry their weight, "
             "so treat it as a rougher guide.")
     return f"{text} {left_aside}" if left_aside else text
 

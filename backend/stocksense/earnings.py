@@ -50,6 +50,7 @@ from . import share_count
 from .config import DATA_DIR
 from .filing_metrics import MAX_AGE_DAYS
 from .files import write_atomic
+from .scoring import NEWAGE_SECTORS
 
 OUTPUT = DATA_DIR / "earnings.json"
 FAR_APART = 1.5     # beyond this many times apart, the filing's figure must be backed up
@@ -354,7 +355,9 @@ def note(stock, alone: bool = False) -> str | None:
         return (f"Worked out from the company's own filings: its market value divided by its profit over the four quarters to {to}, "
                 + (one_offs.left_out(stock) or "leaving out a gain that didn't come from its continuing business."))
     if stock.pe_from == LOSS:
-        return f"The company's filings add up to a loss over the four quarters to {to}, so there is no P/E.{how(stock, 'profit')}{inside} The score gives it no points here."
+        # A young internet company isn't judged on its P/E at all (blend.py)
+        scored = "The score leaves it out." if stock.sector in NEWAGE_SECTORS else "The score gives it no points here."
+        return f"The company's filings add up to a loss over the four quarters to {to}, so there is no P/E.{how(stock, 'profit')}{inside} {scored}"
     if stock.pe_from == UNCLEAR and alone:
         return (f"No P/E is shown: the figures in the company's filings to {to} don't agree with each other well enough. "
                 "The score leaves it out.")

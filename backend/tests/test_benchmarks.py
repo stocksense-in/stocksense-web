@@ -41,7 +41,7 @@ def test_higher_roe_beats_more_peers(benches):
 
 def test_small_sector_falls_back_to_market(benches):
     ctx = bm.peer_context("pe", 65.0, "fmcg", benches)
-    assert ctx["group"] == "all NSE companies" and ctx["peers"] == 14
+    assert ctx["group"] == "companies on NSE" and ctx["peers"] == 14
 
 
 def test_loss_making_pe_shows_range_but_isnt_ranked(benches):

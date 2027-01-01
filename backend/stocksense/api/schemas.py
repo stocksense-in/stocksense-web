@@ -179,7 +179,7 @@ class ScreenPage(BaseModel):
 
 class PeerContext(BaseModel):
     """Where the company's value sits among its sector peers (layer 1)."""
-    group: str = Field(description="e.g. 'IT Services companies', or 'all NSE companies' for small sectors")
+    group: str = Field(description="e.g. 'IT Services companies', or 'companies on NSE' for small sectors")
     peers: int
     p25: float
     median: float

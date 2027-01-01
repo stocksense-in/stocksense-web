@@ -110,7 +110,7 @@ def _fmt(metric: str, value: float) -> str:
 
 
 def _group_label(group: str) -> str:
-    return "all NSE companies" if group == MARKET else f"{SECTOR_LABELS.get(group, group)} companies"
+    return "companies on NSE" if group == MARKET else f"{SECTOR_LABELS.get(group, group)} companies"
 
 
 def standing(better_than: float) -> str:

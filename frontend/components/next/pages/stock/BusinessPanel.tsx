@@ -48,7 +48,7 @@ export function BusinessCard({ b }: { b: Business | null }) {
       <SectionHeader id="business-title" title="How it earns its money" sub="From its own filings: their words and figures, not ours. Each has its date and a link." />
       <div className="nx-cols sp-business">
         <div>
-          <h3>{sales?.by === 'customer' ? 'Whose money it is, by kind of customer' : `Where its sales come from${sales?.by === 'region' ? ', by region' : ''}`}</h3>
+          <h3>{sales?.by === 'customer' ? 'Who its sales come from, by kind of customer' : `Where its sales come from${sales?.by === 'region' ? ', by region' : ''}`}</h3>
           {sales ? (
             <>
               <p>{mainPart(sales)}</p>
