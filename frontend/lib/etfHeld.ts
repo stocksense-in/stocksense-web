@@ -1,6 +1,7 @@
 // What an ETF counts as for somebody who owns it: shares, bonds or gold, one industry or many, how its gain is taxed, and how far its price
 // is from what it holds. Small on purpose: every page that adds up what someone owns loads it, and lib/etf.ts, with the words of the ETF
 // pages, passes the shared parts on. Pure, tested in lib/etfHeld.test.ts. Sources of the tax rules: docs/course-sources.md, "ETFs you own".
+import type { StockOut } from './api';
 import type { Etf } from './etf';
 import type { Split } from './checkup';
 import type { EtfTag } from './paperBook';
@@ -67,6 +68,23 @@ export const etfTaxKind = (e: Pick<Etf, 'kind' | 'follows'>): Exclude<EtfTag, 'u
 
 /** The same, as a practice order keeps it. */
 export const etfTag = (e: Pick<Etf, 'kind' | 'follows'>): EtfTag => etfTaxKind(e) ?? 'unsure';
+
+// ── practice ────────────────────────────────────────────────────────────────
+
+/** An ETF where a company's price goes: nothing of a company but the symbol, the name and the price at the close. `symbol` is the one it is held by. */
+export const etfAsQuote = (e: EtfQuote, symbol = e.symbol): StockOut & { etf: EtfQuote } => ({
+  symbol, name: e.name, sector: null, sector_label: null, industry: null, market_cap: null, price: e.price, change_pct: null, week52_high: null, week52_low: null,
+  pe: null, pb: null, roe: null, de: null, margin: null, dividend_yield: null, promoter: null, cagr: null, score: null, updated_at: null, stale: false,
+  price_at: e.price_date ? `${e.price_date}T10:00:00Z` : null, etf: e, // 15:30 in India
+});
+
+/** One line beside an order when the price is far from the value; null when it isn't. `value`: what the units in the order cost. */
+export function gapInOrder(gap: EtfQuote['gap'], value: number | null, buying: boolean): string | null {
+  if (!gap || gapLevel(gap.pct) === 'near') return null;
+  const part = value === null ? 0 : Math.abs(value - holds(value, gap.pct)), extra = part >= 1 ? `about ₹${Math.round(part).toLocaleString('en-IN')} of this order` : 'part of the price';
+  return gap.pct > 0 ? `Its price was ${gapWords(gap.pct)} what it holds: ${extra} ${buying ? 'buys' : 'pays you for'} nothing but that gap, which can shrink at any time.`
+    : `Its price was ${gapWords(gap.pct)} what it holds: ${buying ? 'you pay less than that, and may get less when you sell' : 'selling now gives up that difference'}.`;
+}
 
 // ── finding the quote ───────────────────────────────────────────────────────
 

@@ -36,3 +36,5 @@ export function pricedAt(updatedAt: string | null | undefined): string {
 }
 
 export const shares = (n: number) => `${n.toLocaleString('en-IN')} ${n === 1 ? 'share' : 'shares'}`;
+/** The same for what may be an ETF, which comes in units. */
+export const many = (n: number, etf: unknown) => (etf ? `${n.toLocaleString('en-IN')} ${n === 1 ? 'unit' : 'units'}` : shares(n));

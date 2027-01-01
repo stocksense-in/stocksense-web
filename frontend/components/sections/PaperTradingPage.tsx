@@ -10,6 +10,7 @@ import {
 } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { pricedBy, settle, soldBy } from '@/lib/practiceActions';
+import { practiceQuotes } from '@/lib/practiceQuotes';
 import { LAG_DAYS, longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { practiceParams } from '@/lib/checklist';
@@ -70,12 +71,12 @@ export function PaperTradingPage() {
     if (!watched) return;
     const ctl = new AbortController();
     const load = async () => {
-      const page = await api.screen({ symbols: watched, page_size: 100 }, ctl.signal);
+      const page = await practiceQuotes(watched, ctl.signal);
       if (ctl.signal.aborted) return;
       setOffline(page === null);
       if (!page) return;
-      setQuotes(q => ({ ...q, ...Object.fromEntries(page.results.map(s => [s.symbol, s])) }));
-      checkStops(page.results);
+      setQuotes(q => ({ ...q, ...Object.fromEntries(page.map(s => [s.symbol, s])) }));
+      checkStops(page);
     };
     load();
     const t = setInterval(load, REFRESH_MS);

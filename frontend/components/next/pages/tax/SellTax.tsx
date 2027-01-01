@@ -15,7 +15,7 @@ import '../tax.css';
 interface Sale { p: Portfolio; id: string; qty: number; price: number; charges: number; got: number; pnl: number }
 
 const WHY = {
-  kind: 'Funds of this kind can be taxed in different ways, depending on how much they hold in shares, so we can’t work out the tax. The fund’s page says how it is taxed.',
+  kind: 'Funds and ETFs of this kind can be taxed in different ways, depending on what they hold, so we can’t work out the tax. The factsheet says how it is taxed.',
   history: 'We can’t work out the tax: some of the trades or share changes behind this holding are no longer saved here.',
 };
 

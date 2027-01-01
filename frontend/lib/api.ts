@@ -5,6 +5,7 @@
 
 import { sharing } from './flights';
 import type { EtfDetail, EtfList } from './etf';
+import type { EtfQuote } from './etfHeld';
 import type { FundCategories, FundDetail, FundList } from './mf';
 import { parseTime } from './market';
 import type { Directory } from './bringIn';
@@ -56,6 +57,7 @@ export interface StockOut {
   insolvency?: InsolvencyCase | null; // only for companies with a case of their own to mention
   watch?: Watch | null; // NSE's extra-watch lists; missing when we don't know
   was?: Was | null; // only from search: the earlier symbol searched for, which led here
+  etf?: EtfQuote; // not from the API: an ETF in a practice portfolio, see lib/practiceQuotes.ts
   idea?: { traded: number | null; fall: Trading['fall']; pledged: number | null } | null; // only with `ideas`: what could go wrong
 }
 

@@ -8,7 +8,7 @@
 // bought: portfolios saved before they existed load unchanged. `positions` and `trades` hold shares only,
 // so a page that knows nothing of funds lists what it always did, while cash and valuation() count both.
 import type { BuyNote } from './notes';
-import { charges, FUND_STAMP, MAX_TRADES, MIN_FUND_ORDER } from './paperBook.ts';
+import { charges, type EtfTag, FUND_STAMP, MAX_TRADES, MIN_FUND_ORDER } from './paperBook.ts';
 import type { Applied, FundPosition, FundTrade, Portfolio, Position, ShareAction, Trade } from './paperBook.ts';
 
 export * from './paperBook.ts';
@@ -35,6 +35,7 @@ export interface Order extends Priced {
   price: number;
   stopPct?: number | null;
   note?: BuyNote | null; // leaves one already there alone when missing
+  etf?: EtfTag; // only for an ETF: how it is taxed, which decides the STT
 }
 
 /** Both logs with the oldest entries dropped once they hold more than MAX_TRADES between them, so that
@@ -62,8 +63,8 @@ export function buy(p: Portfolio, o: Order, now: Date): Result {
   if (!Number.isInteger(o.qty) || o.qty < 1) return { ok: false, error: 'Quantity must be a whole number of shares, at least 1.' };
   if (!(o.price > 0)) return { ok: false, error: 'No price for this stock yet.' };
   if (o.stopPct != null && !(o.stopPct > 0 && o.stopPct < 100)) return { ok: false, error: 'A stop loss is a % below your cost, between 0 and 100.' };
-  const value = o.qty * o.price;
-  const c = charges('BUY', value);
+  const value = o.qty * o.price, etf = p.positions.find(x => x.symbol === symbol)?.etf ?? o.etf;
+  const c = charges('BUY', value, etf);
   if (value + c.total > p.cash + 1e-9) {
     return { ok: false, error: `Not enough cash: this needs ${inr(value + c.total)} with charges, and you have ${inr(p.cash)}.` };
   }
@@ -72,10 +73,10 @@ export function buy(p: Portfolio, o: Order, now: Date): Result {
     ? { ...held, qty: held.qty + o.qty, avgCost: (held.avgCost * held.qty + value) / (held.qty + o.qty),
         buyCharges: held.buyCharges + c.total, stopPct: o.stopPct === undefined ? held.stopPct : o.stopPct }
     : { symbol, name: o.name ?? null, sector: o.sector ?? null, qty: o.qty, avgCost: o.price, buyCharges: c.total,
-        stopPct: o.stopPct ?? null, openedAt: now.toISOString().slice(0, 10) };
+        stopPct: o.stopPct ?? null, openedAt: now.toISOString().slice(0, 10), ...(etf && { etf }) };
   if (o.note) position.note = o.note;
   const positions = held ? p.positions.map(x => (x.symbol === symbol ? position : x)) : [...p.positions, position];
-  const l = log(p, { at: now.toISOString(), symbol, side: 'BUY', qty: o.qty, price: o.price, charges: c.total, reason: 'order', pnl: null, ...days(o) });
+  const l = log(p, { at: now.toISOString(), symbol, side: 'BUY', qty: o.qty, price: o.price, charges: c.total, reason: 'order', pnl: null, ...days(o), ...(etf && { etf }) });
   return { ok: true, trade: l.trade, portfolio: { ...p, cash: r2(p.cash - value - c.total), positions, ...logged(l) } };
 }
 
@@ -88,14 +89,14 @@ export function sell(p: Portfolio, symbol: string, qty: number, price: number, n
   if (qty > held.qty) return { ok: false, error: `You hold ${held.qty} shares of ${s}.` };
   if (!(price > 0)) return { ok: false, error: 'No price for this stock yet.' };
   const value = qty * price;
-  const c = charges('SELL', value);
+  const c = charges('SELL', value, held.etf);
   const buyShare = held.buyCharges * qty / held.qty;
   const pnl = r2(value - held.avgCost * qty - c.total - buyShare);
   const rest = held.qty - qty;
   const positions = rest === 0
     ? p.positions.filter(x => x.symbol !== s)
     : p.positions.map(x => (x.symbol === s ? { ...x, qty: rest, buyCharges: x.buyCharges - buyShare } : x));
-  const l = log(p, { at: now.toISOString(), symbol: s, side: 'SELL', qty, price, charges: c.total, reason, pnl, ...days(priced), ...(held.note && { note: held.note }) });
+  const l = log(p, { at: now.toISOString(), symbol: s, side: 'SELL', qty, price, charges: c.total, reason, pnl, ...days(priced), ...(held.etf && { etf: held.etf }), ...(held.note && { note: held.note }) });
   return { ok: true, trade: l.trade, portfolio: { ...p, cash: r2(p.cash + value - c.total), positions, ...logged(l) } };
 }
 
@@ -567,28 +568,28 @@ export interface Mission { id: string; title: string; desc: string; done: boolea
 export const HOLD_DAYS = 30;
 export const MAX_WEIGHT = 25; // % of the portfolio in one stock
 
-/** The habits are about owning companies. Funds count only where the words fit them: keeping something for
+/** The habits are about owning companies. Funds and ETFs count only where the words fit them: keeping something for
  *  30 days, selling something, and the portfolio that no one company should fill. */
 export function missions(p: Portfolio, prices: Record<string, number | null | undefined>, now: Date): Mission[] {
   const v = valuation(p, prices);
-  const sectors = new Set(p.positions.map(x => x.sector ?? x.symbol));
+  const companies = p.positions.filter(x => !x.etf), sectors = new Set(companies.map(x => x.sector ?? x.symbol));
   const days = (iso: string) => Math.floor((now.getTime() - Date.parse(iso)) / 86_400_000);
   const funds = p.funds ?? [];
   const longest = [...p.positions, ...funds].reduce((m, x) => Math.max(m, days(x.openedAt)), 0);
-  const weights = v.total ? p.positions.map(x => (x.qty * (prices[x.symbol] ?? x.avgCost)) / (v.total as number) * 100) : [];
+  const weights = v.total ? companies.map(x => (x.qty * (prices[x.symbol] ?? x.avgCost)) / (v.total as number) * 100) : [];
   const heaviest = weights.length ? Math.max(...weights) : 0;
-  const allStopped = p.positions.length > 0 && p.positions.every(x => x.stopPct != null);
+  const allStopped = companies.length > 0 && companies.every(x => x.stopPct != null);
   const sold = [...p.trades, ...(p.fundTrades ?? [])].filter(t => t.side === 'SELL');
   return [
     { id: 'first-trade', title: 'First trade', desc: 'Buy your first shares.', done: p.trades.length > 0,
       progress: p.trades.length ? 'Done' : p.fundTrades?.length ? 'No shares bought yet' : 'No trades yet' },
     { id: 'stops', title: 'Protect every position', desc: 'Hold at least one stock, every one with a stop loss.',
-      done: allStopped, progress: `${p.positions.filter(x => x.stopPct != null).length}/${p.positions.length} with a stop` },
+      done: allStopped, progress: `${companies.filter(x => x.stopPct != null).length}/${companies.length} with a stop` },
     { id: 'diversify', title: 'Spread across sectors', desc: 'Hold stocks from 3 different sectors at once.',
       done: sectors.size >= 3, progress: `${Math.min(sectors.size, 3)}/3 sectors` },
     { id: 'sizing', title: 'No single bet', desc: `Hold 4+ stocks, none over ${MAX_WEIGHT}% of the portfolio.`,
-      done: p.positions.length >= 4 && heaviest <= MAX_WEIGHT,
-      progress: p.positions.length ? `largest ${heaviest.toFixed(0)}%` : funds.length ? 'No shares held' : 'No holdings' },
+      done: companies.length >= 4 && heaviest <= MAX_WEIGHT,
+      progress: companies.length ? `largest ${heaviest.toFixed(0)}%` : funds.length || p.positions.length ? 'No shares held' : 'No holdings' },
     { id: 'patience', title: 'Patience', desc: `Keep a position for ${HOLD_DAYS} days.`, done: longest >= HOLD_DAYS,
       progress: `${Math.min(longest, HOLD_DAYS)}/${HOLD_DAYS} days` },
     { id: 'close', title: 'Close a trade', desc: 'Sell a position and see what it made after charges.',
@@ -601,7 +602,7 @@ export function missions(p: Portfolio, prices: Record<string, number | null | un
  *  change them, are written down. */
 export function habits(p: Portfolio, prices: Record<string, number | null | undefined>, now: Date, noted: (x: Position) => boolean): Mission[] {
   const by = Object.fromEntries(missions(p, prices, now).map(m => [m.id, m]));
-  const n = p.positions.filter(noted).length, of = p.positions.length;
+  const companies = p.positions.filter(x => !x.etf), n = companies.filter(noted).length, of = companies.length;
   const reasons: Mission = { id: 'reasons', title: 'Know your reasons', desc: 'Write down why you own each company, and what would make you sell.', done: of > 0 && n === of, progress: `${n}/${of} written` };
   return [by['first-trade'], by.stops, reasons, by.patience, by.diversify, by.sizing];
 }
