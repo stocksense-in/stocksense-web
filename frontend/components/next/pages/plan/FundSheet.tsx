@@ -5,8 +5,10 @@ import { useEffect, useState } from 'react';
 import { loadFunds } from '@/lib/fundLoader';
 import { dropOut, FUND_QUERIES, nextInLine, overMinimum, picksFor, rule, type Fund as FundData, type Pick } from '@/lib/funds';
 import { choose, type Mode } from '@/lib/invest';
+import { etfHref } from '@/lib/links';
 import { Dialog } from '../../ui/Dialog';
 import { Disclosure } from '../../ui/Disclosure';
+import { Link } from '../../ui/Link';
 import { FundRow } from '../../ui/Rows';
 import { ErrorState, SkeletonRows } from '../../ui/State';
 import { kindName, rupees } from './parts';
@@ -69,6 +71,7 @@ function Body({ parts, mode, shared }: { parts: FundPart[]; mode?: Mode; shared?
           <p>{p.why}</p>
           {p.merged?.length ? <p className="nx-note">Includes your share for {p.merged.map(kindName).join(', ')}: too little for a fund of its own.</p> : null}
           {picks === undefined ? <SkeletonRows rows={mode ? 1 : 3} what={kindName(p.kind)} /> : picks[p.kind] ? <Funds kind={p.kind} picks={picks[p.kind]!} dearer={dearer[p.kind]} amount={p.amount} mode={mode} shared={shared} /> : null}
+          {p.kind === 'Index Fund (NIFTY 50)' ? <p className="nx-note">Have a demat account? An ETF can copy the same index. You buy whole units at the market’s price, which can differ from what they hold, your broker may charge for it, and not every broker can buy them for you each month. <Link className="nx-text-link" href={`${etfHref()}?kind=broad&q=Nifty+50`}>What ETFs are, and how far each is from its value</Link></p> : null}
         </section>
       ))}
       <Disclosure summary="How we choose">
