@@ -10,6 +10,7 @@ import {
   type Mode, type Slice, type Split,
 } from './invest.ts';
 import { MIN_POSITION as PROFILE_MIN_POSITION } from './profile.ts';
+import { withoutCompanies } from './withoutCompanies.ts';
 
 function split(mode: Mode, years: number, risk: Risk, stocksShare = 0): Split {
   return { mode, mix: mix(years, risk), kinds: categories(years, risk), stocksShare };
@@ -79,6 +80,15 @@ test('a stock part too small for two ₹10,000 positions is folded into the equi
 test('short horizons stay out of shares', () => {
   assert.deepEqual(brief(allocate({ ...split('monthly', 2, 'aggressive'), amount: 5_000, emergencyGap: 0 }).slices),
     [['Short Duration Fund', 5_000]]);
+});
+
+test('someone who would rather not pick companies gets that part in the index fund, to the rupee', () => {
+  const { slices } = allocate({ ...split('once', 10, 'aggressive', 0.3), amount: 500_001, emergencyGap: 0 }), without = withoutCompanies(slices);
+  const total = (s: typeof slices) => s.reduce((a, x) => a + x.amount, 0), stocks = slices.find(s => s.asset === 'stocks')!;
+  assert.ok(stocks.amount > 0 && !without.some(s => s.asset === 'stocks'));
+  assert.equal(total(without), 500_001);
+  assert.equal(without.find(s => s.asset === 'equity')!.amount, slices.find(s => s.asset === 'equity')!.amount + stocks.amount);
+  assert.equal(withoutCompanies(without), without);
 });
 
 test('every plan adds up to the amount, with no empty parts', () => {

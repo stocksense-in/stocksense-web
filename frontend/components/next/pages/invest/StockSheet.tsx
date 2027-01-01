@@ -5,28 +5,30 @@ import Link from 'next/link';
 import { practiceHref } from '@/lib/links';
 import { apportion, basket } from '@/lib/invest';
 import { charges } from '@/lib/paperBook';
-import { lookCloser } from '@/lib/matches';
+import { badTimes, lookCloser } from '@/lib/matches';
 import { asShown, dated } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { LENDERS, RULES } from '@/lib/profile';
+import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Disclosure } from '../../ui/Disclosure';
 import { List, StockRow } from '../../ui/Rows';
 import { Facts } from '../../ui/Stat';
 import { EmptyState, ErrorState, SkeletonRows } from '../../ui/State';
 import { rupees } from '../plan/parts';
+import { LIST_RULES, PassedOver } from '../premium/PassedOver';
 import { LeftOut } from '../stock/ExtraWatch';
 import { usePlanStocks, type PlanStocks } from './usePlanStocks';
 
-export function StockSheet({ open, onClose, ...rest }: { open: boolean; onClose: () => void } & PlanStocks) {
-  return <Dialog kind="sheet" open={open} onClose={onClose} title="Shares you pick yourself"><Body {...rest} /></Dialog>;
+export function StockSheet({ open, onClose, onFund, ...rest }: { open: boolean; onClose: () => void; /** Moves this part to the index fund; absent where the plan can’t be changed. */ onFund?: () => void } & PlanStocks) {
+  return <Dialog kind="sheet" open={open} onClose={onClose} title="Shares you pick yourself" foot={onFund && <><Button onClick={onFund}>Put this in the index fund</Button><Button variant="primary" onClick={onClose}>Back to my plan</Button></>}><Body {...rest} /></Dialog>;
 }
 
 const fee = (value: number) => charges('BUY', value).total;
 
 function Body({ amount, mode, risk, years, sectors }: PlanStocks) {
   const late = useLate(), today = dated(late, 'today', d => `at the prices of ${d}`, 'now');
-  const { rhythm, holdings, perStock, matches, leftOut, loading, failed, partial, retry } = usePlanStocks({ amount, mode, risk, years, sectors });
+  const { rhythm, holdings, perStock, matches, over, leftOut, loading, failed, partial, retry } = usePlanStocks({ amount, mode, risk, years, sectors });
   const buys = matches.map(m => ({ price: m.stock.price ?? 0, shares: m.shares }));
   // Once: everything is bought together. Monthly: one company at a time, each with its own budget.
   const together = basket(buys, amount, fee);
@@ -35,7 +37,7 @@ function Body({ amount, mode, risk, years, sectors }: PlanStocks) {
 
   return (
     <div className="nx-stack pl-sheet">
-      <p>You can leave this in the index fund instead. It is here for when you want to learn to pick companies.</p>
+      <p>This part is for learning to pick companies. An index fund holds 50 at once and asks nothing of you: if you’d rather have that, put this part there too. Nobody knows which companies will do better, and our checks don’t either.</p>
       <p className="nx-prose">
         {rhythm
           ? <>Set <strong>{rupees(amount)}</strong> a month aside. {rhythm.every === 1 ? 'Every month' : `Every ${rhythm.every} months`}, put about <strong>{rupees(rhythm.perBuy)}</strong> into the next company on a list like this, until you hold {holdings}. Smaller buys lose too much to charges.</>
@@ -43,7 +45,7 @@ function Body({ amount, mode, risk, years, sectors }: PlanStocks) {
       </p>
       {loading ? <SkeletonRows rows={Math.min(5, holdings)} what="companies that pass the checks" />
         : failed ? <ErrorState title="We couldn’t load the companies" onRetry={retry}>Your plan doesn’t depend on them. Check your connection and try again.</ErrorState>
-        : !matches.length ? <EmptyState icon="funnel" title={`Nothing passes every check ${today}`}>Leave this part in the index fund.</EmptyState>
+        : !matches.length ? <><EmptyState icon="funnel" title={over.dear.length || over.owned.length ? 'None of those that pass fits this money' : `Nothing passes every check ${today}`}>Leave this part in the index fund.</EmptyState><PassedOver {...over} perStock={perStock} /></>
         : (
           <>
             <section>
@@ -56,7 +58,8 @@ function Body({ amount, mode, risk, years, sectors }: PlanStocks) {
                       sub={shares[i] > 0 ? `${shares[i]} share${shares[i] === 1 ? '' : 's'}, ${rupees(shares[i] * (s.price ?? 0))}` : `One share costs more than ${rupees(perStock)}`}
                       note={<>
                         Passes with a score of {s.score} of 100{reasons.length ? `. ${reasons.join(', ')}` : ''}.
-                        {lookCloser(s, !!s.sector && LENDERS.has(s.sector)).map(t => <strong key={t}> Look closer: {t[0].toLowerCase() + t.slice(1)}.</strong>)}
+                        {lookCloser(s, !!s.sector && LENDERS.has(s.sector), perStock).map(t => <strong key={t}> Look closer: {t[0].toLowerCase() + t.slice(1)}.</strong>)}
+                        {' '}What could go wrong: {badTimes(s)[0].toLowerCase() + badTimes(s).slice(1)}.
                         {removal[0] ? ` It would leave if ${asShown(late, removal[0].rule)}.` : ''}{' '}
                         <Link className="nx-text-link" href={practiceHref(s.symbol, shares[i] > 0 ? shares[i] : null)}>Practise this buy<span className="nx-sr"> of {s.name ?? s.symbol}</span></Link>
                       </>} />
@@ -64,9 +67,10 @@ function Body({ amount, mode, risk, years, sectors }: PlanStocks) {
                 </List>
               </div>
             </section>
+            <PassedOver {...over} perStock={perStock} />
             <LeftOut asOf={leftOut.asOf} stocks={leftOut.stocks} />
             {partial ? <p className="pl-heed">Part of the list didn’t load, so some companies may be missing.</p> : null}
-            {rhythm ? <p className="nx-note">Each buy is sized to {rupees(perStock)}, with charges.</p> : (
+            {rhythm ? <p className="nx-note">Each buy is sized to {rupees(perStock)}, with charges.{matches.length < holdings ? ` Only ${matches.length} of ${holdings} companies pass ${today}: put the rest in the index fund.` : ''}</p> : (
               <section>
                 <h3>Where the {rupees(amount)} goes</h3>
                 <Facts items={[
@@ -81,7 +85,7 @@ function Body({ amount, mode, risk, years, sectors }: PlanStocks) {
           </>
         )}
       <Disclosure summary="How we choose">
-        <p>{RULES[risk].desc} The list takes turns across sectors, so one can’t fill it.</p>
+        <p>{RULES[risk].desc} {LIST_RULES}</p>
         <p>Buying shares needs a demat and trading account. Read a company’s page and practise with virtual money first.</p>
       </Disclosure>
     </div>

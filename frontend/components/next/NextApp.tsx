@@ -38,6 +38,7 @@ const PAGES: Record<Page, PageView> = {
   spot: dynamic(() => import('./pages/SpotPage').then(m => m.SpotPage)),
   order: dynamic(() => import('./pages/FirstOrderPage').then(m => m.FirstOrderPage)),
   sip: dynamic(() => import('./pages/FirstSipPage').then(m => m.FirstSipPage)),
+  sell: dynamic(() => import('./pages/SellPage').then(m => m.SellPage)),
   geo: dynamic(() => import('./pages/GeoPage').then(m => m.GeoPage)),
   how: dynamic(() => import('./pages/HowPage').then(m => m.HowPage)),
   about: dynamic(() => import('./pages/AboutPage').then(m => m.AboutPage)),

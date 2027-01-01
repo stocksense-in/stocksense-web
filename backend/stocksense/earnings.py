@@ -91,6 +91,25 @@ def _by_eps(q: pd.DataFrame) -> float | None:
     return float(n.iloc[-1])
 
 
+def eps_range(q: pd.DataFrame) -> tuple[float, float] | None:
+    """The lowest and highest number of shares (crore) that every quarter's profit and its EPS, rounded to the paisa, allow. For small
+    EPS, where one quarter alone says little and four together say enough (VAISHALI: ₹0.03 to ₹0.16, so 12.6 to 13.3 crore)."""
+    eps, profit = pd.to_numeric(q["eps"], errors="coerce").abs(), q["net_profit"].abs()
+    same_sign = (pd.to_numeric(q["eps"], errors="coerce") * q["net_profit"]) > 0
+    use = same_sign & (eps > 2 * EPS_ROUNDING)
+    if use.sum() < 3:
+        return None
+    low, high = float((profit[use] / (eps[use] + EPS_ROUNDING)).max()), float((profit[use] / (eps[use] - EPS_ROUNDING)).min())
+    return (low, high) if low <= high <= low * (1 + CLOSE) else None
+
+
+def typed_count(capital: float | None, now: float, made: tuple[float, float] | None) -> float | None:
+    """The number of shares when a company typed it where its capital belongs, as the EPS shows; else None."""
+    if not capital or made is None or made[0] * (1 - COUNT_NEAR) <= now <= made[1] * (1 + COUNT_NEAR):
+        return None
+    return float(capital) if made[0] * (1 - COUNT_SAME) <= capital <= made[1] * (1 + COUNT_SAME) else None
+
+
 def _counted(q: pd.DataFrame, shares: pd.Series, pattern: float | None) -> tuple[pd.Series, bool]:
     """The share counts, and whether the shareholding pattern (`pattern`, crore shares) gives the same number.
 
@@ -105,6 +124,9 @@ def _counted(q: pd.DataFrame, shares: pd.Series, pattern: float | None) -> tuple
             if other and abs(made / other - 1) <= COUNT_NEAR:
                 shares, now = shares * (other / now), other
                 break
+    elif made is None and (typed := typed_count(q["paid_up_capital"].iloc[-1], now, eps_range(q))):
+        # Of the four quarters some can hold the capital itself (VAISHALI, December 2025)
+        shares, now = pd.Series(typed, index=shares.index), typed
     return shares, bool(pattern and abs(now / pattern - 1) <= COUNT_SAME)
 
 
@@ -149,8 +171,9 @@ def _missed(acts: pd.DataFrame) -> list[float]:
     return [round(m, 6) for m in out]
 
 
-def entry(quarters: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = None, pattern: tuple[date, float] | None = None) -> dict | None:
-    """One company's last four quarters. `quarters`: filing_metrics.own_quarters, on the basis and to the date filing_metrics.latest chose."""
+def entry(quarters: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = None, pattern: tuple[date, float] | None = None, prove=None) -> dict | None:
+    """One company's last four quarters. `quarters`: filing_metrics.own_quarters, on the basis and to the date filing_metrics.latest chose.
+    `prove(quarters, shares)`: asked from the whole statements when these columns don't confirm the profit (profit_proof.py)."""
     if latest.get("ttm_net_profit") is None or pd.isna(latest["ttm_net_profit"]):
         return None
     q = quarters.drop_duplicates("period_end").tail(4)
@@ -174,6 +197,8 @@ def entry(quarters: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = N
         if counted and len(out["shares"]) == 1:
             out["counted"] = True
     out["sound"] = _sound(q, shares)
+    if not out["sound"] and out["profit"] > 0 and prove is not None and (why := prove(quarters, shares)):
+        out["sound"], out["proved"] = True, why
     # A demerger since the four quarters began: they hold the profit of a business the share no longer includes (VEDL)
     began = q["period_end"].iloc[0] - timedelta(days=91)
     if acts is not None and out["profit"] > 0 and ((acts["kind"] == "restructuring") & (acts["when"] > began)).any():
@@ -262,9 +287,10 @@ def choose(row: dict, filed: dict | None, today: date, count: dict | None = None
     return {"pe_ratio": None, "pe_from": UNCLEAR, "pe_to": filed["to"]}
 
 
-def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescore: bool = True, promoters: dict | None = None) -> list[dict]:
+def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescore: bool = True, promoters: dict | None = None,
+           dividends: dict | None = None) -> list[dict]:
     """
-    Copies of the `stocks` rows with the P/E, margin, ROE, growth, promoter holding, debt to equity (filed.py; `promoters` is promoters.json) and market
+    Copies of the `stocks` rows with the P/E, margin, ROE, growth, promoter holding, debt to equity (filed.py; `promoters` is promoters.json, `dividends` dividends.json) and market
     value chosen, and the scores worked out again with them (each depends on its peers' figures too). `rescore=False` when `rows` isn't the whole market.
     """
     from . import filed as others
@@ -288,9 +314,12 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
             row.update(choose(row, filed, today, count))
             row.update(others.choose(row, filed, (promoters or {}).get("companies"), today, sheets.get(symbol)))
             row["sources"]["market_cap"] = source
+            if not row.get("no_yahoo"):  # own_data.py has worked these out the same way
+                row.update(others.of_price(row, filed, sheets.get(symbol), dividends, today))
             row["one_off"] = (filed or {}).get("one_off")
             row["how"] = {**(filed or {}).get("how", {}), **({"de": how} if (how := (sheets.get(symbol) or {}).get("how")) else {})} or None
             row["one_offs"] = one_offs.lasting(gains.get(symbol), row, filed, today)
+            row = others.without_odd_margin(row)
         out.append(row)
     if rescore:
         for row, score in zip(out, rescore_rows(out)):

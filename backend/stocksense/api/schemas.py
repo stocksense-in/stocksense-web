@@ -54,7 +54,7 @@ class BecameCompany(BaseModel):
 class Became(BaseModel):
     """What an earlier symbol turned into, from NSE's symbol changes, corporate actions and the companies' own filings."""
     symbol: str
-    what: str = Field(description="renamed | split (a demerger) | merged")
+    what: str = Field(description="renamed | split (a demerger) | merged | plan (stopped for a rescue plan in an insolvency case)")
     on: str = Field(description="The day of the new symbol, or for a merger the last day it traded")
     last: str | None = Field(description="The last day it traded under this symbol")
     name: str | None
@@ -79,6 +79,20 @@ class OneOffGain(BaseModel):
     filed: bool = Field(description="true: the company files it apart, as exceptional or as a business it left. false: it is in another line, "
                                     "and nothing says whether it comes again")
     figures: dict[str, WithoutOneOff] = Field(description="By figure: pe, roe, margin. Only those it changes")
+
+
+class WorstFall(BaseModel):
+    pct: float
+    high_date: str
+    low_date: str
+    back_date: str | None = Field(None, description="First close back at the earlier high; null if not yet")
+
+
+class IdeaFacts(BaseModel):
+    """What could go wrong with a company on a list that suggests some. Null where we don't know."""
+    traded: int | None = Field(None, description="Rupees traded on a typical day of the last 60")
+    fall: WorstFall | None = Field(None, description="The deepest in five years, by closing prices")
+    pledged: float | None = Field(None, description="% of the promoters' stake that is pledged")
 
 
 class StockOut(BaseModel):
@@ -111,6 +125,7 @@ class StockOut(BaseModel):
     insolvency: InsolvencyCase | None = Field(None, description="Only for companies with an insolvency case of their own to mention")
     was: Was | None = Field(None, description="Only in /stocks/search: the earlier symbol searched for, which led here")
     watch: Watch | None = Field(None, description="NSE's extra-watch lists; null when we don't know, which isn't the same as being on none")
+    idea: IdeaFacts | None = Field(None, description="Only in /stocks with `ideas`")
 
 
 class IndexQuote(BaseModel):
@@ -155,6 +170,7 @@ class ScreenPage(BaseModel):
     results: list[StockOut]
     watch_as_of: str | None = Field(None, description="The day of the extra-watch lists used; null: there are none recent enough, so none were left out")
     left_out: list[StockOut] = Field([], description="With `ideas`: companies that pass but are under extra watch, first page only")
+
 
 
 class PeerContext(BaseModel):
@@ -535,13 +551,6 @@ class ThemeEvidence(BaseModel):
     link: str | None = Field(description="The filing on NSE")
 
 
-class WorstFall(BaseModel):
-    pct: float
-    high_date: str
-    low_date: str
-    back_date: str | None = Field(None, description="First close back at the earlier high; null if not yet")
-
-
 class ThemeOrder(BaseModel):
     value_cr: float = Field(description="The largest order among the quoted filings, ₹ crore")
     date: str
@@ -769,6 +778,7 @@ class Calendar(BaseModel):
     generated_at: str | None
     start: str | None = Field(description="First day the calendar covers")
     end: str | None = Field(description="Last day the calendar covers")
+    sessions: list[str] = Field([], description="Weekend days and holidays of the last weeks on which shares traded all the same")
     total: int = Field(description="Events that match, before `limit`")
     events: list[CalendarEvent]
 

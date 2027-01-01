@@ -23,6 +23,7 @@ import threading
 import zipfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Callable
 
 import httpx
 
@@ -150,12 +151,14 @@ def fetch(base_url: str, folder: Path = DATA_DIR, have: str | None = None, clien
     return manifest["sha256"]
 
 
-def keep_current(base_url: str, stop: threading.Event, folder: Path = DATA_DIR, every: float = CHECK_SECONDS) -> None:
-    """Runs in a thread for as long as the API does. A failed look leaves the files as they are."""
+def keep_current(base_url: str, stop: threading.Event, folder: Path = DATA_DIR, every: float = CHECK_SECONDS, changed: Callable[[], None] = lambda: None) -> None:
+    """Runs in a thread for as long as the API does. A failed look leaves the files as they are. `changed` is called when new ones are in place."""
     have = None
     while not stop.is_set():
         try:
-            have = fetch(base_url.rstrip("/"), folder, have)
+            had, have = have, fetch(base_url.rstrip("/"), folder, have)
+            if have != had:
+                changed()
         except Exception as exc:  # noqa: BLE001 — the files here are still good
             log.warning(f"Couldn't fetch the data files: {type(exc).__name__}: {exc}")
         stop.wait(every)

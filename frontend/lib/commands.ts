@@ -30,6 +30,7 @@ export const PAGE_COMMANDS: PageCommand[] = [
   { page: 'crash', codes: ['CRASH'], label: 'Live through a crash', words: 'fall panic selling simulator market history hold' },
   { page: 'spot', codes: ['SPOT'], label: 'Could you have seen it coming?', words: 'read results spot trouble warning signs debt interest pledge cash loss insolvency exercise' },
   { page: 'order', codes: ['ORDER'], label: 'Your first real order', words: 'broker buy share market limit delivery intraday demat contract note rehearse' },
+  { page: 'sell', codes: ['SELL'], label: 'Before you sell', words: 'sell selling exit redeem redemption withdraw money out profit loss capital gains tax stcg ltcg fifo exit load settlement t+1 dp charge circuit book profit get even' },
   { page: 'sip', codes: ['FIRSTSIP'], label: 'Your first SIP, rehearsed', words: 'sip mutual fund kyc mandate direct regular nav cut-off units statement cas pause stop redeem exit load start buy rehearse' },
   { page: 'geo', codes: ['GEO'], label: 'World news', words: 'geopolitics engine crude oil war rupee' },
   { page: 'rhp', codes: ['RHP'], label: 'Check a prospectus', words: 'scanner drhp rhp red flags upload pdf' },

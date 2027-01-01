@@ -56,6 +56,7 @@ Jobs
     track-record       would the score have helped? rebuilds it on past dates, prints the study's tables (by hand; ~5 min)
     cutoffs            the lines for P/E and margin from ten years of filings, beside the ones in use (by hand; ~5 min)
     spot-export        real companies' figures on a past day, for "Could you have seen it coming?" → frontend/lib/data (by hand; ~3 min)
+    pick-replay        the companies suggested on each of the last evenings, for frontend/scripts/suggestions-churn.mjs (by hand; ~1 min)
     insider-record     did shares do better after promoters and directors bought? prints the study's tables (by hand; ~1 min)
     alerts         what happened to companies on a day: big moves, volume, results, orders, stakes, pledges
     ingest-results quarterly P&L history since 2005 from NSE filings (default: 20 largest companies)
@@ -94,6 +95,8 @@ from .db import Store
 def _add_selection(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--symbols", nargs="+", metavar="SYM", help="only these NSE symbols")
     parser.add_argument("--limit", type=int, metavar="N", help="only the first N symbols")
+    parser.add_argument("--refresh-symbols", action="store_true",
+                        help="re-download the NSE list; the saved one stands if NSE refuses (GitHub Actions needs this: a fresh checkout looks new)")
 
 
 def _add_storage(parser: argparse.ArgumentParser) -> None:
@@ -116,7 +119,6 @@ def _build_parser() -> argparse.ArgumentParser:
     _add_selection(p)
     _add_storage(p)
     p.add_argument("--workers", type=int, default=4)
-    p.add_argument("--refresh-symbols", action="store_true", help="re-download the NSE list")
 
     p = jobs.add_parser("ownership", help="fetch promoter holding and revenue CAGR")
     _add_selection(p)
@@ -222,6 +224,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p = jobs.add_parser("track-record", help="would the score have helped? prints the tables of the study (reads the lake only)")
     p.add_argument("--departed", metavar="DIR", help="also results fetched for companies that have left the exchange")
+    p = jobs.add_parser("pick-replay", help="the companies suggested on each of the last evenings: how much do the lists change? (reads the lake only)")
+    p.add_argument("answers", type=Path, help="what frontend/scripts/suggestions-audit.mjs --save wrote")
+    p.add_argument("out", type=Path, metavar="DIR", help="one file for each evening goes here")
+    p.add_argument("--evenings", type=int, default=11)
     jobs.add_parser("insider-record", help="did shares do better after insiders bought? prints the tables of the study (reads the lake only)")
     p = jobs.add_parser("alerts", help="alerts for a day (any past day replays)")
     p.add_argument("--date", help="YYYY-MM-DD (default: today)")
@@ -688,6 +694,13 @@ def main() -> None:
         print(track_record.run(Lake.from_settings(), extra=Path(args.departed) if args.departed else None))
         return
 
+    if args.job == "pick-replay":
+        from . import pick_replay
+        from .lake import Lake
+
+        print(*pick_replay.run(Lake.from_settings(), args.answers, args.out, args.evenings))
+        return
+
     if args.job == "insider-record":
         from . import insider_record
         from .lake import Lake
@@ -931,11 +944,11 @@ def main() -> None:
     elif args.job == "ownership":
         from .jobs import ownership
 
-        ownership.run(store, args.symbols, args.limit, args.workers)
+        ownership.run(store, args.symbols, args.limit, args.workers, refresh_symbols=args.refresh_symbols)
     elif args.job == "prices":
         from .jobs import prices
 
-        prices.run(store, args.symbols, args.limit, source=args.source)
+        prices.run(store, args.symbols, args.limit, source=args.source, refresh_symbols=args.refresh_symbols)
     elif args.job == "realtime":
         from .jobs import realtime
 

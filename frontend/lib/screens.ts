@@ -136,7 +136,7 @@ export function removeScreen(list: SavedScreen[], name: string): SavedScreen[] {
  *  `qs` is `queries(p)` and `rules` is `RULES[p.risk]` from lib/profile.ts: the same rules the Niche
  *  Stocks page screens with. The screener takes one sector and one size band at a time. */
 export function profileFilters(
-  p: Profile, qs: Query[], rules: { caps: ('large' | 'mid' | 'small')[]; maxDe: number | null },
+  p: Profile, qs: Query[], rules: { caps: ('large' | 'mid' | 'small')[]; maxDe: number | null; maxPe?: number | null },
 ): { filters: Filters; notes: string[] } {
   const q = qs[0];
   const filters: Filters = {
@@ -144,6 +144,7 @@ export function profileFilters(
     sector: q?.sector ?? '',
     cap: rules.caps.length === 1 ? rules.caps[0] : '',
     min_score: q ? String(q.min_score) : '',
+    max_pe: rules.maxPe ? String(rules.maxPe) : '',
     max_de: q?.max_de != null ? String(q.max_de) : '',
     red_flags: q?.red_flags ?? '',
     pledges: q?.pledges ?? '',

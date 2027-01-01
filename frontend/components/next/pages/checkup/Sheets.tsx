@@ -12,7 +12,8 @@ import { readNote, type BuyNote, type Reading } from '@/lib/notes';
 import { dated, onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import type { PlanKind } from '@/lib/regular';
-import { fits, LENDERS, type Profile, reasons, RULES } from '@/lib/profile';
+import { carefulPe, fits, LENDERS, type Profile, reasons, RULES } from '@/lib/profile';
+import { sellHref } from '@/lib/sellHref';
 import { Badge } from '../../ui/Badge';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -117,6 +118,7 @@ export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onRead
           </section>
         ) : null}
       </>}
+      {isVirtual(h) ? null : <section><h3>Thinking of selling it?</h3><p>Go through why, how much, what reaches your bank after tax, and the order itself.</p><ButtonLink size="sm" className="cu-write" href={sellHref({ held: h.id })}>Before you sell</ButtonLink></section>}
       <div><Button size="sm" variant="quiet" icon="close" onClick={() => setAsking(true)}>Remove from this list</Button></div>
     </div>
   );
@@ -180,7 +182,7 @@ function StockChecks({ symbol, c, profile, retry }: { symbol: string; c: Checks;
           <h3>{fits(quote, profile) ? 'Fits your profile' : 'Outside your profile’s limits'}</h3>
           <p>
             {r.label}: score {quote.score ?? 'not known'} (needs {r.minScore} or more), size {fmtCrore(quote.market_cap)} (needs {fmtCrore(r.minCap)} or more)
-            {r.maxDe != null && !(quote.sector && LENDERS.has(quote.sector)) ? `, debt to equity ${quote.de?.toFixed(2) ?? 'not known'} (needs ${r.maxDe} or less)` : ''}{profile.sectors.length ? ', in your chosen sectors' : ''}.
+            {r.maxDe != null && !(quote.sector && LENDERS.has(quote.sector)) ? `, debt to equity ${quote.de?.toFixed(2) ?? 'not known'} (needs ${r.maxDe} or less)` : ''}{r.maxPe != null && carefulPe(quote) ? `, price ${Math.round(carefulPe(quote)!)} times a year’s profit (needs ${r.maxPe} or less)` : ''}{profile.sectors.length ? ', in your chosen sectors' : ''}.
           </p>
         </section>
       ) : null}

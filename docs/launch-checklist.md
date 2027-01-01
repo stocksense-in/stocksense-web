@@ -81,13 +81,15 @@ Cost: none. About an hour.
 
 `backend/data/*.json` is rewritten every evening on the college PC only. The copies in the repository are old (company filings
 stop at 27 November), so an API deployed from it alone would serve old filings, fund returns and charts.
-The way out is built and switched off: the PC uploads all 24 files as one zip (8 MB) to a GitHub release, and the API fetches it
-when it changes. Tried here with a local server: 2 seconds, every file up to date.
+The way out is built and switched off: the PC uploads all 30 files as one zip (10 MB) to a GitHub release, and the API fetches it
+when it changes. Tried in the container on GitHub with a stand-in for the release, which sends it on to another address as GitHub does: the real packing code, all 30 files fetched,
+unpacked by the container's own user and in use within 8 seconds of the start, old files named in `/health` before and none after. With the delayed files too.
+**Not tried:** the upload itself and the real release, because that would publish the files.
 
 | Way | Cost | Why, or why not |
 |---|---|---|
 | **GitHub release, overwritten daily** (chosen) | Free; [no limit on size or traffic, 2 GB a file](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) | No new account, no key on the server, the repository doesn't grow. The files are public, as they are today |
-| Data branch | Free | Every day adds about 8 MB of history until someone cleans it, and each push asks CI and hosts to rebuild |
+| Data branch | Free | Every day adds about 10 MB of history until someone cleans it, and each push asks CI and hosts to rebuild |
 | Cloudflare R2 | Free at this size (**not confirmed**), needs a card | Good later, if files must not be public |
 | Supabase Storage | In the [free plan: 1 GB, 50 MB a file](https://supabase.com/pricing) | Shares the 5 GB of monthly traffic with the database, and goes down with it |
 
@@ -102,7 +104,23 @@ the `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` secrets are added to the repositor
 
 ## 6. The API
 
-It needs 1 GB of memory (330 MB, and mostly under 100 MB for each prospectus being read, 210 MB for the largest we have) and shouldn't sleep.
+It needs 1 GB of memory and shouldn't sleep. Measured in the container on GitHub's computers, 1 January 2027, with 2,600 companies, every data file and a limit of 1 GB and one processor:
+
+| | |
+|---|---|
+| Image | 365 MB, 118 MB to download |
+| Start | `/health` answers after 2 to 3 seconds; the whole market and the evening's files are in place after 7 to 9 |
+| Memory | 360 to 390 MB after the start, 400 after 1,500 requests, **up to 704 MB** with two large prospectuses (600 and 1,000 pages) read at once. So 512 MB is too little, and a second process (`WEB_CONCURRENCY=2`) doesn't fit in 1 GB |
+| Memory with both switches at the end of this page on | 335 MB after the start |
+| A prospectus of 600 pages, 29 MB, made up | 6 to 10 seconds beside one of 1,000 pages, which took 8 to 13. Other visitors' answers took 50 ms meanwhile |
+| 1,500 requests at once from one visitor | about 700 answered, the rest told to wait (429), in 3 to 4 seconds; 4 to 6 ms of processor time each. Another visitor waited 0.3 seconds at most |
+| Told to stop | ended by itself, after it had finished the prospectus being read |
+
+`.github/workflows/container.yml` repeats this on every pull request that can change it. Open a run to see its numbers.
+
+**One shared processor is enough, with one catch.** On Fly.io a shared one may use [a sixteenth of a processor](https://docs.fly.io/machines/cpu-performance) all the time, and more only from credit saved while idle: 5 seconds' worth on a new machine, 500 at most.
+Tried with that limit: the start uses up those 5 seconds, pages then still answer in under half a second, but the made-up prospectus took 45 to 73 seconds, and it is a light one. Real ones need two to three times as much, so they would be **refused at 90 seconds
+in the first few minutes after each deployment**. After about 5 idle minutes there is credit for a large one, after 2 hours for some 50. If people are refused at other times, take two shared processors with 2 GB ($13.39 in the US).
 
 | Host | Cost a month | Free tier |
 |---|---|---|
@@ -113,6 +131,27 @@ It needs 1 GB of memory (330 MB, and mostly under 100 MB for each prospectus bei
 Suggested: Fly.io in Mumbai, near the visitors.
 
 - [ ] Make the account, install its command line, and from `backend/` create the app from the `Dockerfile` (one machine, 1 GB, always on; health check `GET /health`).
+      `fly launch --no-deploy` writes a `fly.toml`. Put this in it ([what it means](https://docs.fly.io/reference/configuration); **not tried on Fly.io**). Without `kill_timeout` a machine gets 5 seconds to stop, and a prospectus being read is lost:
+
+      ```toml
+      kill_timeout = 30
+
+      [[vm]]
+        cpu_kind = "shared"
+        cpus = 1
+        memory = "1gb"
+
+      [http_service]
+        internal_port = 8000
+        force_https = true
+        auto_stop_machines = "off"
+
+        [[http_service.checks]]
+          path = "/health"
+          grace_period = "30s"
+          interval = "30s"
+          timeout = "10s"
+      ```
 - [ ] Settings on the host: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `API_CORS_ORIGINS=https://example.in,https://www.example.in` and
       `STOCKSENSE_DATA_URL=https://github.com/stocksense-in/stocksense-web/releases/download/data`.
       **Never `SUPABASE_SERVICE_KEY`:** it can change the data, and the API only reads.
@@ -120,9 +159,9 @@ Suggested: Fly.io in Mumbai, near the visitors.
       of the header that names the visitor. Without it all visitors count as one: only one prospectus is read at a time, and everybody shares one visitor's requests (step 7).
       Check: start a large upload on `/rhp-analyser` from two phones, one of them on mobile data. Both are read.
 - [ ] Check: `/health` says `"status":"ok"`, `"data_source":"supabase"`, about 2,600 stocks, and an empty `old_files`.
-      The container was not built here (no Docker on this PC); the API was run with exactly the container's packages and settings.
+      The container is built and tried on GitHub (the table above), with a stand-in for Supabase. **Not tried:** the real host, and Supabase from there.
 - [ ] Upload the largest prospectus you can find on `/rhp-analyser`. A 600-page one takes about 8 seconds on the college PC, one of
-      1,083 pages about 15; a small shared CPU will be slower, and reading stops at 90 seconds with a message.
+      1,083 pages about 15. Wait 10 minutes after a deployment first (the catch above); reading stops at 90 seconds with a message.
 
 ## 7. Cloudflare in front of the API
 

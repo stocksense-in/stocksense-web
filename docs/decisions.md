@@ -7,6 +7,60 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 1 January 2027
 
+### 94. Who may be suggested, and in what order, after reading every suggestion over a grid of people
+- **The problem:** nobody had read the whole output. The lists held companies a year or less on NSE, prices of 100 times a year's profit for the most careful people, two government companies as a whole list, and shares that cost more than their part. Three in four of the companies that fit "Add more" could never be shown. Managed funds were ordered by past returns. The counts are in [suggestions-audit-2027-01.md](suggestions-audit-2027-01.md).
+- **Chosen, for companies:**
+  - **Left out for everyone** (`backend/stocksense/ideas.py`): under two years on NSE, no profit we can vouch for, results overdue, a quarter or more of the promoters' stake pledged, under ₹1 crore traded on a typical day. What we don't know leaves nobody out.
+  - **At most 50 times a year's profit** for "Sell to stop the loss" and "Wait it out", without a one-off gain; a warning for "Add more".
+  - **On a list:** one of a business group, the government as one; at most half small; none they own; none whose one share costs more than its part. The page names who was left out for the last two.
+  - **Scores in the same block of five count as equal** and the larger company goes first, so that a point doesn't reshuffle the list.
+  - **Each says what could go wrong,** and the index fund is a button beside them.
+- **Chosen, for funds:** managed share funds are ordered by the longest record, then the smallest swings. How often a fund was ahead said nothing about what came next. It stays as a floor: behind most similar funds more than half the time is still out. Bond funds and index trackers keep their order, which mostly shows cost.
+- **Other options:** a list that differs from person to person for variety, which would pretend to know something; no order at all, which a page can't show; the steadiest fund first whatever its record, which puts four-year-old funds on top; a limit on price for "Add more" too, which would take out about one in five of the companies that fit; dropping the floor for funds, which the evidence allows.
+- **Limits:** the lines are judgements and weren't tested against returns. The classic pages share these rules, so their lists change too; their words don't. "Keep it in the index fund" isn't kept with a saved goal.
+- **Undo:** each part is a commit of its own; `ideas.py` is used in one place in `/stocks`.
+
+### 92. Selling gets a walkthrough of its own, which never says whether to sell
+- **The gap:** buying was taught step by step, selling in one lesson. `/sell` goes through why, how much, what reaches the bank, the order and the money, from a holding, a followed goal or a company's page, or with typed numbers.
+- **No answer, ever.** Each reason changes which question comes first, not the facts: results, debt, promoters and pledges, NSE's lists, the price beside NIFTY 50 and the sector, and the person's own note. A test fails if the words "sell it", "hold it" and the like come in.
+- **A page, not a sheet in What I own.** People also own things they haven't listed here, and the link from a company's page needs somewhere to go. It has no tab: nobody looks for it until they are about to sell.
+- **What someone is selling stays out of the address.** Links carry it after #, which a browser doesn't send.
+- **No day known, two bills.** A lone purchase without a date shows the tax both ways. Guessing would have been wrong for some by all of the tax.
+- **Exit loads are asked for.** We have none on file, and "1% in the first year" is common but not checked, so the page says where to look and doesn't count one until it is typed.
+- **Selling in two tax years** is worked out at this year's rules with the Budget of 1 February 2027 named beside it, and always with the fall in price that would undo the saving.
+- **Sector indices:** eight more of NSE's indices are in the charts file, only where the index fits the kind of company closely. Metals, telecom and industrials have none that does, so the page leaves the line out.
+- **Other options:** a score or a traffic light for "reasons to sell", which would be advice; importing a broker's tax report, which is the better source of purchase dates but another job; the tax of shares given or inherited, which the page says it doesn't work out.
+- **The last step has no amounts of its own.** It places what is left over what they said they need and what the emergency fund lacks, from `lib/money.ts` and the goals (decision 86). Money from a goal's holding stays that goal's: it doesn't fill the emergency fund. It changes no goal. A saved copy carries the sale.
+- **Limits:** one sale at a time. Bank holidays that aren't the exchange's can add a day. A SIP filled in from weekly values can be a few days off. No beginner has tried it.
+- **Undo:** remove the `sell` page from `lib/nav.ts` and the three links (`sellHref`); `SECTOR_INDICES` in `backend/stocksense/charts.py` works alone.
+
+### 93. The known data faults are cleared by rule, and Yahoo's figures need a filing where one can speak
+- **The problem:** a list of faults had grown: blank P/Es, a company without a page, merger partners without a name, margins of millions of percent. Going through every figure found three more classes, all Yahoo's: growth, price to book and dividend yield.
+- **Chosen:** each is traced to the filing first, then fixed for its whole class. The table is in [data-faults-2027-01.md](data-faults-2027-01.md).
+  - **One mistyped EPS no longer hides a profit.** All four quarters must add up line by line, and three of the four EPS must make the profit. Ten more P/Es show.
+  - **No margin of 100% or more.** The profit didn't come from selling. A loss larger than the sales stays, because leaving it out would raise the score.
+  - **Sales growth over 100% a year needs a filing.** Price to book comes from the filed balance sheet when Yahoo's is 1.5 times off, and the dividend yield from NSE's dividends.
+  - **The list of companies is not refreshed yet.** 43 companies have no page. The fix is ready in PR 223, and waits because it writes them to the live database.
+  - **A merger partner is named from any filing about the merger,** if it leads to one company. A stop for an insolvency plan isn't called a merger.
+- **Other options:** correct each company by hand, which breaks at the next slip; trust Yahoo's EPS sums, which carry the slips; show every margin and growth rate with a warning, which a beginner reads past.
+- **Limits:** 62 scores move by more than 3 points and 13 by more than 10, most of them down, because growth nobody can confirm no longer counts. Some of that growth may be real (NTPC Green, Jio Financial): we have no three years of filings to tell. 100%, 1.5 times and three of four are judgements. The partner of 34 old mergers stays unknown.
+- **Undo:** each part is a commit of its own; `profit_proof.py`, `without_odd_margin` and `of_price` in `filed.py` each work alone.
+
+### 91. The API's container is built and tried on GitHub, and two faults that only showed there are mended
+- **Why:** the container had never been built, because this PC has no Docker. All that was known of it came from running the same program on Windows.
+- **Chosen:** a job for pull requests that can change the container. It builds it, runs it with the planned server's 1 GB and one processor, and looks at it from outside. The database and the GitHub release are stand-ins on GitHub's
+  computer, with 2,600 companies and every data file. The container can't reach the internet, so a run doesn't depend on NSE or a news site, and it also shows that the API bears their absence. No secret, no upload, read access only.
+- **Found: on Linux no real prospectus could be read.** Anything that wasn't through to the reader in the first quarter of a second never arrived, and after 90 seconds the visitor was told that the PDF took too long. Python's own library stops sending after its first timeout
+  there, and not on Windows; the tests' PDFs were too small to show it. The reader now gets the file itself, which also keeps a copy of up to 60 MB out of the API's memory.
+- **Found: a new container with delayed prices on showed no prices for 15 minutes.** It reads the market before the evening's files have arrived, and kept what it had made of it. Newly arrived files now count at once. Without the switch, prices and figures from filings followed just as late after each deployment.
+- **Smaller and quicker:** the packages' own tests are left out (410 MB before, 365 now), and Python's library and our code are compiled once in the image, not at every start and every prospectus: half a second less of processor time for a start (1.15 in place of 1.65 to load the program, six tries each) and a fifth of a second for a prospectus.
+- **The server stays at 1 GB and one shared processor.** At most 704 MB were held. The catch is a shared processor's credit after a deployment: see the [launch checklist](launch-checklist.md), step 6.
+- **When it fails:** only far from what was measured (45 seconds for the start, 820 MB, 80 seconds for a prospectus), as GitHub's computers differ in speed by a half.
+- **New packages:** `requirements-api.txt` gives the lowest versions, so a container takes the newest. The kept layers are thrown away every week, so that a run soon meets what a launch would install.
+- **Other options:** a ready-made action for building, one more outsider with access to the code, when the builder is already there; the real Supabase and a real release, which need secrets and publish files; fixed versions of every package, which would make the image the same each time but wants somebody to raise them.
+- **Limits:** the prospectuses are made up and lighter than most real ones. Fly.io itself, Supabase from there, Cloudflare and the upload to a release are still untried.
+- **Undo:** delete `.github/workflows/container.yml`. The two faults were mended in commits of their own.
+
 ### 87. ETFs get a list and a page each, built round one question: is the price near what it holds?
 - **The problem:** many beginners buy NIFTYBEES or GOLDBEES with their demat account. Search didn't find them, the tip check couldn't name them, and some trade far above their value: on 30 December 2026 MONQ50 stood 72% above, MAFANG and
   MASPTOP50 37%, MAHKTECH 30% and MON100 10%. Nothing on the site warned of it.
@@ -37,6 +91,25 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** a page of its own with a new form, which is one more place to keep up to date; one new store for all amounts, which has to rewrite what people have saved; taking the profile's amount and the goals' savings as the same money, or as different, which is wrong for half of them without a word.
 - **Limits:** money moved into a goal by typing "Saved so far" isn't taken from what is in no goal, because we can't know where it came from; the sheet says to lower it. What I own isn't added, for the same reason. Amounts in the rehearsals count for nothing. The classic look shows its own pages as before, over the same saved amounts.
 - **Undo:** `components/next/pages/money/`, `invest/MoneyHint.tsx`, `profile/MoneyLine.tsx` and their uses; `loose` in saved goals does no harm.
+
+### 88. Someone can save a copy of everything in a file of their own, and bring it in on another device
+- **Why:** goals, holdings, practice trades, notes and lessons live in one browser. A lost phone, a cleared browser or a new laptop lost them all, and we have no copy to give back.
+- **Chosen:** "Save a copy" and "Bring a copy in" in Settings, above "Delete everything saved here". The file is made and read in the browser. No account, no server, no upload.
+- **What is in it:** everything that deletion covers, with a format number and the moment it was made. Left out: the look (a copy can only be made in the new one), the no to the home screen (about that device), the note about copies, and the
+  test the browser is given. The names are a fixed list, so a sign-in token or another site's data can't get in. A test compares that list with the one in the privacy policy, so a new saved thing has to be added or left out on purpose.
+- **When something is here already:** each kind is shown side by side, what is in the file and what is here, and the person chooses. *Replace* makes the work here what the file says, and removes the rest. *Keep both* adds only what isn't here; where both
+  have the same thing, the one here stays. So two practice portfolios are never joined (their cash can't be), nor two entries for one share added up (nobody can tell whether it is the same purchase). What someone said is in no goal (decision 86) was said of the goals they had, so it is asked again when goals are added. Nothing is chosen beforehand, and it can be undone until the window is closed.
+- **All or nothing:** every part goes through the reader its own page uses, and is built up again from what that reader knows. If a figure or an entry would come out other than it went in, the whole file is refused and the part is named. Details
+  this page doesn't know are left out and said so. When the browser runs out of room halfway, what was there is put back, and when another tab changed something meanwhile, nothing is done.
+- **Other versions:** a higher format number, or a kind of thing this page doesn't know, asks the person to load the page again. Raise `FORMAT` in `lib/savedCopy.ts` when an older page would misread the file, and go on reading every earlier number: a file of
+  1 January 2027 is kept in the tests for that.
+- **A password, optional and off at first:** the file holds someone's money, and people will send it to themselves by chat or e-mail. The browser does all of it (PBKDF2 with 600,000 rounds, the figure in OWASP's Password Storage Cheat Sheet on
+  1 January 2027, then AES-GCM), in about fifty lines with no package. It can't be recovered, which the page says in bold before the file is made. Off at first because forgetting it loses the copy, which for most is the greater risk.
+- **A .txt file,** because browsers let a page share only some kinds of file and plain text is one of them (whether .json would work wasn't tried on a phone). Phones that can share files get a Share button beside Save.
+- **The reminder:** a card on Home once goals and holdings come to four, on one day only. Answered or not, it doesn't come back.
+- **Other options:** an account (needs a server that holds people's money details, which we don't want yet); a code to scan (too much for one code); joining everything by itself (it would guess); a checksum (it would also refuse a file whose line
+  endings a mail program changed, and every part is checked anyway: a digit altered by hand into another sensible figure isn't noticed without a password).
+- **Undo:** take `KeepCopy` out of `Display.tsx` and `CopyCard` out of `HomePage.tsx`. Files already made stay with their owners.
 
 ## 23 December 2026
 

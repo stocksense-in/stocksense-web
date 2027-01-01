@@ -56,6 +56,7 @@ export interface StockOut {
   insolvency?: InsolvencyCase | null; // only for companies with a case of their own to mention
   watch?: Watch | null; // NSE's extra-watch lists; missing when we don't know
   was?: Was | null; // only from search: the earlier symbol searched for, which led here
+  idea?: { traded: number | null; fall: Trading['fall']; pledged: number | null } | null; // only with `ideas`: what could go wrong
 }
 
 export interface PeerStanding {
@@ -574,8 +575,8 @@ export interface CalendarEvent {
   known?: boolean; // false when we have no page about the company, as in the days after it lists
 }
 
-/** `total` counts every match, before `limit`. */
-export interface Calendar { generated_at: string | null; start: string | null; end: string | null; total: number; events: CalendarEvent[] }
+/** `total` counts every match, before `limit`. `sessions`: weekend days and holidays of the last weeks on which shares traded all the same. */
+export interface Calendar { generated_at: string | null; start: string | null; end: string | null; sessions?: string[]; total: number; events: CalendarEvent[] }
 
 export interface CompanyHeadline { title: string; link: string; source: string; published: string | null }
 
@@ -611,12 +612,12 @@ export interface ScreenPage {
 export interface SectorOption { code: string; label: string; stocks: number }
 
 export interface ScreenQuery {
-  sector?: string; cap?: 'large' | 'mid' | 'small'; min_score?: number; max_pe?: number; min_roe?: number; max_de?: number;
+  sector?: string; cap?: 'large' | 'mid' | 'small'; min_cap?: number; min_score?: number; max_pe?: number; min_roe?: number; max_de?: number;
   sort?: 'score' | 'market_cap' | 'change_pct' | 'pe' | 'roe' | 'de' | 'name'; order?: 'asc' | 'desc'; page?: number; page_size?: number;
   symbols?: string;
   insiders?: 'buying'; red_flags?: 'none'; funds?: 'buying'; pledges?: 'none' | 'rising';
   watch?: 'none'; // leave out shares under extra watch
-  ideas?: boolean; // leave out companies in insolvency or with an open case, and shares under extra watch
+  ideas?: boolean; // leave out companies nobody new to shares should start with (backend/stocksense/ideas.py)
 }
 
 function qs(params: object): string {

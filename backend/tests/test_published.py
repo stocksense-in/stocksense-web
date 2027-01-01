@@ -2,6 +2,8 @@
 import json
 import subprocess
 import sys
+import threading
+import time
 from dataclasses import replace
 from datetime import date
 
@@ -11,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from stocksense import published
 from stocksense.api import create_app
+from stocksense.market import DelayedMarket
 
 
 def _folder(path, **dates):
@@ -117,3 +120,31 @@ def test_gh_gets_no_chance_to_ask_questions(tmp_path):
     seen = []
     published.publish(_folder(tmp_path / "engine", events="2026-12-24"), run=lambda cmd, **kw: seen.append(kw))
     assert all(kw["stdin"] is subprocess.DEVNULL and kw["check"] for kw in seen)
+
+
+def test_the_api_is_told_when_new_files_are_in_place_and_only_then(tmp_path, monkeypatch):
+    stop, answers, told = threading.Event(), ["one", "one", OSError("down"), "two"], []
+
+    def fetch(*_):
+        answer = answers.pop(0)
+        if not answers:
+            stop.set()
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(published, "fetch", fetch)
+    published.keep_current("https://data.example", stop, tmp_path, every=0, changed=lambda: told.append(len(answers)))
+    assert told == [3, 0]
+
+
+def test_delayed_prices_that_arrive_after_the_start_are_shown_at_once():
+    """A new container has no delayed file until it has fetched them, and by then the market has been read without one."""
+    files: dict = {}
+    market = DelayedMarket(rows=[{"symbol": "TCS", "price": 200.0, "market_cap": 1000.0, "last_updated": "2026-12-24T10:00:00"}], prices=lambda: files.get("prices"))
+    assert market.stock("TCS").price is None and market.prices_as_of() is None
+    files["prices"] = {"as_of": "2026-11-23", "stocks": {"TCS": {"day": "2026-11-23", "price": 180.0, "change_pct": 1.0, "high": 210.0, "low": 150.0, "dividends": 0.0}}}
+    time.sleep(0.05)
+    market.files_changed()
+    time.sleep(0.05)
+    assert market.stock("TCS").price == 180.0 and market.prices_as_of() == "2026-11-23"

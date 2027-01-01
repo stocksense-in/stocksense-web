@@ -27,6 +27,7 @@ from .. import analytics, benchmarks, blend, charts, company_news, earnings, fil
 from .. import dividends as dividends_mod
 from .. import events as events_mod
 from .. import extra_watch as watch_mod
+from .. import ideas as ideas_mod
 from .. import insolvency as insolvency_mod
 from .. import holders as own
 from .. import mf as mf_mod
@@ -420,7 +421,7 @@ def create_app(
         threading.Thread(target=_warm, args=(app,), daemon=True).start()
         stop = threading.Event()
         if get_settings().data_url:
-            threading.Thread(target=published.keep_current, args=(get_settings().data_url, stop), daemon=True).start()
+            threading.Thread(target=published.keep_current, args=(get_settings().data_url, stop), kwargs={"changed": app.state.market.files_changed}, daemon=True).start()
         yield
         stop.set()
 
@@ -647,6 +648,7 @@ def create_app(
         request: Request,
         sector: str | None = Query(None, description="Sector code from /sectors"),
         cap: CapBand | None = None,
+        min_cap: float | None = Query(None, ge=0, description="Market value of at least this much, ₹ crore"),
         min_score: float | None = Query(None, ge=0, le=100),
         max_pe: float | None = Query(None, gt=0),
         min_roe: float | None = None,
@@ -666,12 +668,13 @@ def create_app(
                               "rising: promoters pledged or tied up 5+ points more of their stake over the past year"),
         watch: Literal["none"] | None = Query(None, description="none: leave out shares on one of NSE's extra-watch lists. Without a "
                                               "recent list (`watch_as_of` is null) nothing is left out"),
-        ideas: bool = Query(False, description="true: leave out companies in insolvency or with an open case, and shares under extra "
-                                               "watch, for lists that suggest companies. Ignored with `symbols`"),
+        ideas: bool = Query(False, description="true: for lists that suggest companies. Leaves out those in insolvency or with an open case, shares under extra "
+                                               "watch, and those new to NSE, without a profit we can vouch for, with overdue results, largely pledged or "
+                                               "little traded. Ignored with `symbols`"),
     ):
         """The screener: every NSE stock passing the filters, sorted and paginated."""
         filters = analytics.ScreenFilters(
-            sector=sector, cap=cap, min_score=min_score, max_pe=max_pe, min_roe=min_roe, max_de=max_de,
+            sector=sector, cap=cap, min_cap=min_cap, min_score=min_score, max_pe=max_pe, min_roe=min_roe, max_de=max_de,
             sort=sort, descending=None if order is None else order == "desc",
         )
         stocks = market_of(request).fresh_stocks()
@@ -703,10 +706,15 @@ def create_app(
         if watch == "none" or (ideas and not symbols):
             left_out = [st for st in rows if watch_mod.watched(lists, st.symbol)] if ideas and page == 1 else []
             rows = [st for st in rows if not watch_mod.watched(lists, st.symbol)]
+        facts = lambda s: None  # noqa: E731
+        if ideas and not symbols:
+            trading, owners, today = request.app.state.trading(), request.app.state.holders(), datetime.now(timezone.utc).date()
+            rows, left_out = ([st for st in some if ideas_mod.why_not(st, trading, owners, today) is None] for some in (rows, left_out))
+            facts = lambda s: schemas.IdeaFacts(**ideas_mod.facts(s.symbol, trading, owners))  # noqa: E731
         start = (page - 1) * page_size
         return schemas.ScreenPage(
             total=len(rows), page=page, page_size=page_size,
-            results=[out(request, s) for s in rows[start : start + page_size]],
+            results=[out(request, s).model_copy(update={"idea": facts(s)}) for s in rows[start : start + page_size]],
             watch_as_of=lists["as_of"] if lists else None, left_out=[out(request, s) for s in left_out[:page_size]],
         )
 
@@ -1034,7 +1042,7 @@ def create_app(
                 if (wanted is None or e.get("symbol") in wanted) and (kept is None or e.get("kind") in kept)
                 and (start is None or e["date"] >= start.isoformat()) and (end is None or e["date"] <= end.isoformat())]
         rows.sort(key=lambda e: e["date"])  # the export's order is kept within a day
-        return {"generated_at": doc.get("generated_at"), "start": doc.get("start"), "end": doc.get("end"),
+        return {"generated_at": doc.get("generated_at"), "start": doc.get("start"), "end": doc.get("end"), "sessions": doc.get("sessions") or [],
                 "total": len(rows), "events": with_known(request, rows[:limit])}
 
     @app.get("/stocks/{symbol}/news", response_model=list[schemas.CompanyHeadline], tags=["stocks"])
@@ -1389,8 +1397,8 @@ def create_app(
             await asyncio.sleep(0.1)
         left = threading.Event()
         try:
-            # Only now into memory: until its turn comes the file waits on the disk. UploadLimits has refused anything over MAX_UPLOAD_BYTES
-            reading = asyncio.ensure_future(run_in_threadpool(lambda: scan_worker.scan(file.file.read(), stop=left)))
+            # The file stays on the disk: only the reader's own process loads it. UploadLimits has refused anything over MAX_UPLOAD_BYTES
+            reading = asyncio.ensure_future(run_in_threadpool(lambda: scan_worker.scan(file.file, stop=left)))
             while not (await asyncio.wait({reading}, timeout=0.25))[0]:
                 if await request.is_disconnected():  # nobody waits for the answer any more
                     left.set()

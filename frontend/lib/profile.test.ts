@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  amountGiven, type Candidate, checks, confirmed, defaultProfile, fits, fromRisk, misses, notes, notesByAnswer, parse, pick, type Profile, queries, reasons, removal,
+  amountGiven, type Candidate, carefulPe, checks, confirmed, defaultProfile, fits, fromRisk, misses, notes, notesByAnswer, parse, passedOver, pick as pickFrom, type PickOptions, type Profile, queries, reasons, removal,
   RISK_ANSWERS, RISKS, sizing, spreadSentence, watchLeftOut,
 } from './profile.ts';
+import { groupOf } from './groups.ts';
+
+const pick = (rows: Candidate[], p: Profile, limit = 12, o: Partial<PickOptions> = {}) => pickFrom(rows, p, limit, { groupOf, ...o });
 
 const profile = (over: Partial<Profile> = {}): Profile => ({ ...defaultProfile(), ...over });
 const stock = (symbol: string, over: Partial<Candidate> = {}): Candidate => ({
@@ -36,6 +39,8 @@ test('with any sector, one query per size band the risk allows', () => {
   const aggressive = queries(profile({ risk: 'aggressive' }));
   assert.deepEqual(aggressive.map(x => x.cap), ['large', 'mid', 'small']);
   assert.ok(aggressive.every(x => x.pledges === undefined && x.max_de === undefined));
+  // Asked of the server: before, companies too small to show filled the page of small ones, and two in three that fit were never seen.
+  assert.deepEqual(RISKS.map(risk => queries(profile({ risk }))[0].min_cap), [100_000, 30_000, 5_000]);
 });
 
 test('a company off the list says which of the profile’s checks it misses, and one on it says nothing', () => {
@@ -44,7 +49,7 @@ test('a company off the list says which of the profile’s checks it misses, and
     'its score is 16, and yours asks for 55 or more', 'it is worth ₹785 crore, and yours asks for ₹30,000 crore or more', 'it owes 1.62× what its owners have in it, and yours allows 1×',
   ]);
   for (const risk of RISKS) for (const sectors of [[], ['it'], ['bank']]) {
-    for (const over of [{}, { score: null }, { score: 58 }, { market_cap: 20_000 }, { market_cap: null }, { de: 0.7 }, { de: null }, { sector: 'bank', de: 8 }, { sector: null }]) {
+    for (const over of [{}, { score: null }, { score: 58 }, { market_cap: 20_000 }, { market_cap: null }, { de: 0.7 }, { de: null }, { sector: 'bank', de: 8 }, { sector: null }, { pe: 51 }, { pe: null }]) {
       const s = stock('A', over), p = profile({ risk, sectors });
       assert.equal(misses(s, p).length === 0, fits(s, p), JSON.stringify([risk, sectors, over]));
     }
@@ -61,6 +66,52 @@ test('fits checks size, score, debt and sector', () => {
   assert.ok(!fits(stock('F', { price: null }), p));
   assert.ok(!fits(stock('G', { sector: 'auto' }), profile({ sectors: ['it'] })));
   assert.ok(fits(stock('H', { market_cap: 6_000, de: 2 }), profile({ risk: 'aggressive' })));
+});
+
+test('a very high price for its profit fits only someone who would add more after a fall, and a one-off gain can’t hide it', () => {
+  const dear = stock('DEAR', { pe: 103 });
+  assert.deepEqual(RISKS.map(risk => fits(dear, profile({ risk }))), [false, false, true]);
+  assert.deepEqual(misses(dear, profile()), ['its price is 103 times a year’s profit, and yours allows 50']);
+  const flattered = stock('GAIN', { pe: 30, one_off_gain: { text: 'x', figures: { pe: { without: [62, 70] } } } });
+  assert.equal(carefulPe(flattered), 70);
+  assert.ok(!fits(flattered, profile()) && fits(stock('OK', { pe: 50 }), profile()));
+});
+
+const symbols = (m: { stock: Candidate }[]) => m.map(x => x.stock.symbol);
+
+test('a point of score changes nothing: in the same block of five the larger company goes first', () => {
+  const a = stock('BIG', { score: 70.2, market_cap: 300_000 }), b = stock('SMALLER', { score: 74, market_cap: 200_000 }), c = stock('HIGHER', { score: 75, market_cap: 150_000 });
+  assert.deepEqual(symbols(pick([a, b, c], profile(), 3)), ['HIGHER', 'BIG', 'SMALLER']);
+});
+
+test('one company of a group, and the government’s count as one', () => {
+  assert.deepEqual([groupOf({ symbol: 'NMDC', name: 'NMDC' }), groupOf({ symbol: 'MAHABANK', name: 'Bank of Maharashtra' })], ['state', 'state']);
+  assert.deepEqual([groupOf({ symbol: 'TCS', name: 'Tata Consultancy Services' }), groupOf({ symbol: 'TITAN', name: 'Titan Company' })], ['tata', 'titan']);
+  assert.notEqual(groupOf({ symbol: 'A', name: 'Indian Hotels' }), groupOf({ symbol: 'B', name: 'Indian Energy Exchange' }));
+  const rows = [stock('NMDC', { sector: 'metals', score: 90 }), stock('MAHABANK', { sector: 'bank', score: 89 }), stock('ITC', { sector: 'fmcg', score: 70 }), stock('SBIN', { sector: 'bank', score: 65 })];
+  assert.deepEqual(symbols(pick(rows, profile(), 2)), ['NMDC', 'ITC']);
+  assert.deepEqual(symbols(pick(rows, profile(), 3)), ['NMDC', 'MAHABANK', 'ITC']); // too few others: a shorter list would put more in each
+});
+
+test('at most half of a list is small where larger companies pass too', () => {
+  const p = profile({ risk: 'aggressive', capital: 50_000 }), sectors = ['it', 'auto', 'bank', 'fmcg', 'pharma', 'energy'];
+  const rows = sectors.flatMap((sector, i) => [stock(`S${i}`, { sector, market_cap: 8_000, score: 90 - i }), stock(`L${i}`, { sector, score: 60 - i })]);
+  const m = pick(rows, p, 5);
+  assert.equal(m.filter(x => x.stock.market_cap! < 30_000).length, 3);
+  assert.equal(m.length, 5);
+  assert.equal(pick(rows.filter(r => r.market_cap! < 30_000), p, 5).length, 5); // only small ones pass: they fill it
+});
+
+test('a company they own, or whose one share costs more than its part, makes room for another and is named', () => {
+  const p = profile({ capital: 20_000 }), rows = [stock('OWN', { score: 90 }), stock('DEAR', { sector: 'auto', score: 85, price: 27_200 }), stock('A', { sector: 'bank', score: 70 }), stock('B', { sector: 'fmcg', score: 65 })];
+  const owned = new Set(['OWN']);
+  assert.deepEqual(symbols(pick(rows, p, 2, { owned, affordable: true })), ['A', 'B']);
+  assert.deepEqual(symbols(pick(rows, p, 2)), ['OWN', 'DEAR']);
+  const over = passedOver(rows, p, owned);
+  assert.deepEqual([over.owned, over.dear].map(l => l.map(s => s.symbol)), [['OWN'], ['DEAR']]);
+  // Under ₹10,000 no part is meant to buy a company, so the page shows who fits rather than an empty list.
+  assert.deepEqual(passedOver(rows, profile({ capital: 500 }), owned).dear, []);
+  assert.equal(pick(rows, profile({ capital: 500 }), 4, { affordable: true }).length, 4);
 });
 
 test('pick takes turns across sectors, drops duplicates and sizes each position', () => {
@@ -108,11 +159,12 @@ test('removal: the nearest check from RULES that would drop a stock, with its fi
   const p = profile({ risk: 'moderate' });
   const r = removal(stock('A', { score: 62, market_cap: 45_000, de: 0.4 }), p);
   // Score 62 is 13% above 55, market value 50% above ₹30,000 crore, debt 60% under the 1× line.
-  assert.deepEqual(r.map(x => [x.check, x.now, x.threshold]), [['score', 62, 55], ['market_cap', 45_000, 30_000], ['de', 0.4, 1]]);
+  assert.deepEqual(r.map(x => [x.check, x.now, x.threshold]), [['score', 62, 55], ['market_cap', 45_000, 30_000], ['pe', 25, 50], ['de', 0.4, 1]]);
   assert.equal(r[0].rule, 'its score falls below 55 (now 62)');
   assert.equal(r[1].rule, 'its market value falls below ₹30,000 crore (now ₹45,000 crore)');
-  assert.equal(r[2].rule, 'its debt rises above 1× equity (now 0.40×)');
-  assert.deepEqual(removal(stock('B', { sector: 'bank', de: 8 }), p).map(x => x.check), ['score', 'market_cap']); // lenders: no debt line
+  assert.equal(r[2].rule, 'its price rises above 50 times a year’s profit (now 25)');
+  assert.equal(r[3].rule, 'its debt rises above 1× equity (now 0.40×)');
+  assert.deepEqual(removal(stock('B', { sector: 'bank', de: 8 }), p).map(x => x.check), ['score', 'pe', 'market_cap']); // lenders: no debt line
   assert.ok(!removal(stock('C', { de: 3 }), profile({ risk: 'aggressive' })).some(x => x.check === 'de'));
   assert.equal(pick([stock('D', { score: 62, market_cap: 45_000, de: 0.4 })], p)[0].removal[0].check, 'score');
 });
@@ -124,7 +176,7 @@ test('each note names the answer that caused it', () => {
 });
 
 test('checks: one phrase per rule, without the debt rule for lenders', () => {
-  assert.deepEqual(checks(profile()), ['Worth ₹30,000 crore or more', 'Score 55 or more', 'Debt 1× equity or less', 'No pledged shares', 'No red-flag filings']);
+  assert.deepEqual(checks(profile()), ['Worth ₹30,000 crore or more', 'Score 55 or more', 'Debt 1× equity or less', 'Price 50× a year’s profit or less', 'No pledged shares', 'No red-flag filings']);
   assert.equal(checks(profile({ risk: 'conservative' }))[0], 'Worth ₹1 lakh crore or more');
   assert.deepEqual(checks(profile({ risk: 'aggressive' })), ['Worth ₹5,000 crore or more', 'Score 50 or more', 'No red-flag filings']);
   assert.ok(!checks(profile({ sectors: ['bank', 'nbfc'] })).some(c => c.startsWith('Debt')));
