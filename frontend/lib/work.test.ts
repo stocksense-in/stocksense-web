@@ -76,6 +76,10 @@ test('who uses a thing is not who makes it', () => {
 test('what can’t all be met is said, and so is a name without words', () => {
   const a = ask('tea biscuits', company('T', [['only', 'Tea']]), company('OLD', [], 'Old Tea Estates Limited'));
   assert.deepEqual([a.relaxed?.kept, a.silent.map(c => c.symbol)], ['Tea', ['OLD']]);
+  // Of two things the later one is meant, a vague one never is, and a word of a longer phrase is no slip.
+  const ink = company('INK', [['only', 'Printing ink']]), pc = company('PC', [['only', 'Computers']]), it = company('IT', [['only', 'Software']]), bank = company('NBFC', [['only', 'Housing finance']]);
+  assert.deepEqual([order('printer ink', ink, pc), order('loan app', it, bank), order('matrimonial website', it)], [['INK main'], ['NBFC main'], []]);
+  assert.deepEqual([means('packers and movers'), lists.ask('packers and movers').read], [['Trucking, couriers and logistics'], []]);
   assert.equal(ask('elephants', company('T', [['only', 'Tea']])).results.length, 0);
 });
 

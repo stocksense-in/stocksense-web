@@ -29,7 +29,7 @@ const phrases = (list: string | undefined): Phrase[] => (list ?? '').split('|').
 const fits = (p: Phrase, at: number, words: string[]): boolean => at + p.length <= words.length && p.every((x, i) => (x.open ? words[at + i].startsWith(x.word) : words[at + i] === x.word));
 
 /** One thing looked for: everything that counts as saying it. */
-interface Term { label: string; find: Phrase[]; /** Those of `find` that say more than was asked. */ wide: Phrase[]; not: Phrase[]; with: Phrase[]; out: ReadonlySet<string>; /** Labels to offer when nothing says it. */ near: string[] }
+interface Term { label: string; /** In the word list, not just a word someone typed. */ known: boolean; find: Phrase[]; /** Those of `find` that say more than was asked. */ wide: Phrase[]; not: Phrase[]; with: Phrase[]; out: ReadonlySet<string>; /** Labels to offer when nothing says it. */ near: string[] }
 
 /** Which of these words belong to the phrases. One that touches a `not` phrase doesn't count. */
 function marked(words: string[], find: Phrase[], not: Phrase[]): boolean[] {
@@ -108,11 +108,13 @@ export class Lists {
   private doubt = new Map<string, Unsure>();
   private longest = 1;
   readonly vocabulary = new Set<string>();
+  /** Words of longer everyday phrases, which are no slips either. */
+  private inside = new Set<string>();
   constructor(words: Word[], unsure: Unsure[]) {
     this.words = words; this.unsure = unsure;
     for (const w of words) {
       const list = w.find.split('|'), wide = phrases(list.filter(x => x.startsWith('~')).map(x => x.slice(1)).join('|'));
-      this.terms.set(w.label, { label: w.label, find: [...phrases(list.filter(x => !x.startsWith('~')).join('|')), ...wide], wide, not: phrases(w.not), with: phrases(w.with), out: new Set(w.out?.split(' ')), near: w.near?.split('|') ?? [] });
+      this.terms.set(w.label, { label: w.label, known: true, find: [...phrases(list.filter(x => !x.startsWith('~')).join('|')), ...wide], wide, not: phrases(w.not), with: phrases(w.with), out: new Set(w.out?.split(' ')), near: w.near?.split('|') ?? [] });
       this.learn(w.label, this.say, w); // before all other words, so that a button with this label finds it
     }
     for (const w of words) for (const said of w.words.split('|')) this.learn(said, this.say, w);
@@ -123,6 +125,7 @@ export class Lists {
     if (!to.has(key)) to.set(key, what);
     this.longest = Math.max(this.longest, t.length);
     if (t.length === 1) this.vocabulary.add(t[0]);
+    else t.forEach(w => this.inside.add(w));
   }
   term(label: string): Term { const t = this.terms.get(label); if (!t) throw new Error(`No word “${label}”`); return t; }
 
@@ -134,7 +137,7 @@ export class Lists {
     const add = (w: Word) => { const t = this.term(w.label); if (!asked.terms.includes(t)) { asked.terms.push(t); if (w.note) asked.notes.push(w.note); } };
     if (whole) { add(whole); return asked; }
     asked.buyers = buyers;
-    const known = (w: string) => this.vocabulary.has(w) || filed.has(w) || this.doubt.has(w);
+    const known = (w: string) => this.vocabulary.has(w) || this.inside.has(w) || filed.has(w) || this.doubt.has(w);
     const words = all.filter((w, i) => !FILLER.has(w) || this.say.has(`${w} ${all[i + 1]}`)).map(w => {
       if (known(w) || PLACES.has(w)) return w;
       const meant = nearest(w, this.vocabulary);
@@ -149,7 +152,7 @@ export class Lists {
       if (u && words.length === 1) {
         asked.unsure = u;
         if (u.take) asked.terms.push(this.term(u.take));
-      } else asked.terms.push({ label: w, find: [[{ word: w, open: false }]], wide: [], not: [], with: [], out: new Set(), near: [] });
+      } else asked.terms.push({ label: w, known: false, find: [[{ word: w, open: false }]], wide: [], not: [], with: [], out: new Set(), near: [] });
     }
     return asked;
   }
@@ -167,6 +170,8 @@ export interface Answer {
   /** Companies with the word in their name, where the filings we hold don't say it. */ silent: WorkCompany[];
 }
 
+/** Things that say little beside another: a loan app lends, and an X-ray machine is for hospitals. */
+const VAGUE = new Set(['Software and IT services', 'Machine tools and factory machines']);
 const MAIN = 50, PART = 10;
 const STRONG: WorkLine[0][] = ['part', 'only', 'listed', 'about'];
 
@@ -235,11 +240,13 @@ export class Found {
   search(asked: Asked): Answer {
     let results = asked.terms.length ? this.match(asked.terms, asked.buyers) : [], relaxed: Answer['relaxed'] = null, terms = asked.terms;
     if (!results.length && terms.length > 1) {
-      // First without the places ("on our farm"), then the one thing that finds the fewest companies: the most telling word.
+      // First without the places ("on our farm"). Then one thing: one the word list knows, and of two the later ("printer ink" is ink),
+      // and never one that says little by itself ("loan app"). Words it doesn't know come last, the rarest first.
+      const rank = (t: Term[]) => (t.length > 1 ? 0 : t[0].known ? terms.length - terms.indexOf(t[0]) : terms.length + 1);
       const firm = terms.filter(t => !PLACES.has(t.label));
-      const tries = [...(firm.length && firm.length < terms.length ? [firm] : []), ...terms.map(t => [t])]
-        .map((t, i) => ({ t, found: this.match(t, asked.buyers), first: i === 0 && firm.length > 0 && firm.length < terms.length })).filter(x => x.found.length)
-        .sort((a, b) => Number(b.first) - Number(a.first) || a.found.length - b.found.length);
+      const tries = [...(firm.length && firm.length < terms.length ? [firm] : []), ...terms.filter(t => !VAGUE.has(t.label)).map(t => [t])]
+        .map(t => ({ t, found: this.match(t, asked.buyers) })).filter(x => x.found.length)
+        .sort((a, b) => rank(a.t) - rank(b.t) || a.found.length - b.found.length);
       if (tries.length) {
         const kept = tries[0].t;
         relaxed = { kept: kept.map(t => t.label).join(' and '), left: terms.filter(t => !kept.includes(t)).map(t => t.label).join(' and ') };
