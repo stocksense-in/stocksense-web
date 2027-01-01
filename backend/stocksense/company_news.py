@@ -46,6 +46,18 @@ def aliases(name: str, symbol: str) -> tuple[list[str], str | None]:
     return names, exact
 
 
+# Somebody's advice or guess about the price, not news of the company: "Buy Hudco; target of Rs 270", "5 stocks to buy today"
+_TIP = re.compile(r"\b(?:price targets?|target prices?|(?:stocks?|shares?|scrips?) to (?:buy|sell|accumulate|pick)|buy or sell|buy,? sell or hold|buy,? hold or sell|(?:should|must) you (?:buy|sell|hold|invest)|"
+                  r"multi-?baggers?|(?:top|best|stock|technical) picks?|breakout stocks?|stop-?loss|upside (?:of|potential)|(?:buy|sell|accumulate|hold|reduce) (?:rating|call)|"
+                  r"target (?:raised|cut)|(?:raises?|cuts?|hikes?|lowers?|trims?|ups) (?:its |the )?targets?|share price prediction)\b|"
+                  r"\btarget (?:of |at |to )?(?:rs\.?|inr|₹)(?!.*\b(?:crore|cr|lakh|billion|bn|mw|gw)\b)|^(?:buy|sell|accumulate|hold|reduce)\b.*[;:]", re.I)
+
+
+def is_tip(title: str) -> bool:
+    """A page that teaches people not to follow tips doesn't pass them on."""
+    return bool(_TIP.search(title))
+
+
 def mentions(title: str, names: list[str], symbol: str | None) -> bool:
     for n in names:
         if re.search(rf"(?<![\w&]){re.escape(n)}(?![\w&])", title, re.I):
@@ -54,7 +66,7 @@ def mentions(title: str, names: list[str], symbol: str | None) -> bool:
 
 
 def company_news(headlines: list[Headline], name: str, symbol: str, limit: int = 20) -> list[dict]:
-    """Headlines that name the company, de-duplicated, newest first as given."""
+    """Headlines that name the company, without tips and price targets, de-duplicated, newest first as given."""
     names, sym = aliases(name, symbol)
     seen: set[str] = set()
     out = []
@@ -62,7 +74,7 @@ def company_news(headlines: list[Headline], name: str, symbol: str, limit: int =
         title = re.sub(r"\s+-\s+[^-]{2,60}$", "", h.title).strip()  # Google adds " - Publisher"
         key = re.sub(r"[^a-z0-9]", "", title.lower())[:80]
         publisher = h.title[len(title):].strip(" -") or h.source
-        if key in seen or publisher.strip().lower() in _SOCIAL or not mentions(title, names, sym):
+        if key in seen or publisher.strip().lower() in _SOCIAL or not mentions(title, names, sym) or is_tip(title):
             continue
         seen.add(key)
         out.append({"title": title, "link": h.link, "source": publisher,
