@@ -87,11 +87,20 @@ function quote(p: Plain, from: number, to: number): Quote {
 
 /** Whether a sentence or a line ends at character i. "Rs. 500" and "No. 5" don't end one, and nor does "1.5". */
 const endsAt = (t: string, i: number) => '\n!?;|'.includes(t[i]) || (t[i] === '.' && (i + 1 === t.length || /\s/.test(t[i + 1])) && !/(?:^|[^a-z])(?:rs|no|dr|mr|ltd|regn?)$/.test(t.slice(Math.max(0, i - 5), i)));
+let ended: { t: string; at: number[] } = { t: '', at: [] };
+/** Every such place, kept for the text being read: looking again for each match took seconds in a long message without a full stop. */
+function endsOf(t: string): number[] {
+  if (ended.t !== t) { const at: number[] = []; for (let i = 0; i < t.length; i++) if (endsAt(t, i)) at.push(i); ended = { t, at }; }
+  return ended.at;
+}
 /** Where the sentence or line around a match begins and ends. */
 function sentence(t: string, from: number, to: number): [number, number] {
-  let a = from, b = to;
-  while (a > 0 && !endsAt(t, a - 1)) a--;
-  while (b < t.length && !endsAt(t, b)) b++;
+  const ends = endsOf(t);
+  let i = 0;
+  for (let n = ends.length; i < n;) { const mid = (i + n) >> 1; if (ends[mid] < from) i = mid + 1; else n = mid; }
+  let a = i ? ends[i - 1] + 1 : 0;
+  while (i < ends.length && ends[i] < to) i++;
+  const b = ends[i] ?? Math.max(to, t.length);
   while (a < from && /\s/.test(t[a])) a++;
   return [a, b];
 }
@@ -108,10 +117,17 @@ const IF_NOT_BEFORE = /(?:nahi|nahin|nhi|नहीं|नही) (?:hua|hue|hui|
 /** "No risk" is a promise and not a "no". */
 const NO_THAT_PROMISES = /(?:no|zero|without|bina)(?: any)? (?:risk|loss|tension|doubt)/g;
 
+/** Where the first warning of a sentence is, kept for the next match in it. */
+let warned = { t: '', lo: 0, hi: -1, at: Infinity };
+/** A "no" counts only a few words back, so no more than this many characters are looked at. */
+const NO_WITHIN = 300;
+
 function denied(t: string, from: number, to: number): boolean {
   const [lo, hi] = sentence(t, from, to);
-  const before = t.slice(lo, from);
-  if (WARNS.test(before)) return true;
+  if (warned.t !== t || warned.lo !== lo || warned.hi < hi) { const at = t.slice(lo, hi).search(WARNS); warned = { t, lo, hi, at: at < 0 ? Infinity : lo + at }; }
+  if (warned.at < from && WARNS.test(t.slice(lo, from))) return true;
+  let before = t.slice(Math.max(lo, from - NO_WITHIN), from);
+  if (from - lo > NO_WITHIN) before = before.slice(before.indexOf(' ') + 1);
   const near = before.slice(before.lastIndexOf(',') + 1).replace(NO_THAT_PROMISES, ' ').replace(IF_NOT_BEFORE, ' ');
   const after = t.slice(to, hi);
   return NOT_BEFORE.test(near) || (NOT_AFTER.test(after) && !IF_NOT.test(after));
@@ -267,17 +283,19 @@ const A_YEAR = /price targets? 20[2-4]\d$/;
 /** What an unlisted share is said to list at is a promised gain. */
 const LISTING = /listing $/;
 
+const MOST_TARGETS = 20;
 function targetsIn(t: string, about: boolean, named: boolean): { price: number; from: number; to: number }[] {
   const out: { price: number; from: number; to: number }[] = [];
   for (const re of named ? [...TARGETS, ...LOOSE_TARGETS, BY_THEN] : about ? [...TARGETS, ...LOOSE_TARGETS] : TARGETS) {
     re.lastIndex = 0;
-    for (let m = re.exec(t); m; m = re.exec(t)) {
+    let n = 0;
+    for (let m = re.exec(t); m && n < MOST_TARGETS; m = re.exec(t)) {
       const from = m.index + m[1].length, to = from + m[2].length, price = number(m[3]);
       if (/^ ?(?:%|x|percent|days?|months?|years?|weeks?|din|mahine|baje|log|seats?)/.test(t.slice(to)) || Number.parseFloat(m[2].replace(/,/g, '')) > price && /(?:se|से) /.test(m[2]) || !(price > 0) || A_YEAR.test(t.slice(Math.max(0, from - 12), to)) || LISTING.test(t.slice(Math.max(0, from - 8), from)) || denied(t, from, to)) continue;
-      if (!out.some(o => o.from < to && from < o.to)) out.push({ price, from, to });
+      if (!out.some(o => o.from < to && from < o.to)) { out.push({ price, from, to }); n++; }
     }
   }
-  return out.sort((a, b) => a.from - b.from).slice(0, 20);
+  return out.sort((a, b) => a.from - b.from).slice(0, MOST_TARGETS);
 }
 
 /** "Now at 480", "CMP 480", "buy at 480": a figure to hold against the last price. */

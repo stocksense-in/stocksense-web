@@ -106,11 +106,11 @@ test('empty, useless and endless messages are read without an error, and in good
     const r = read(t);
     assert.deepEqual([Object.keys(r.found), r.targets, r.gain, r.number, r.cut], [[], [], null, null, false], JSON.stringify(t));
   }
-  const long = [ALL.map(s => s.text).join('\n').repeat(5), 'a'.repeat(100_000), '9'.repeat(100_000), '9,'.repeat(50_000), 'Zq'.repeat(50_000), '1 '.repeat(50_000), '5% daily '.repeat(12_000), 'पैसा डबल '.repeat(12_000), '1 lakh lagao '.repeat(9_000), '5 se '.repeat(25_000), '50 हजार के '.repeat(10_000), 'otp aaya '.repeat(12_000), 'kal '.repeat(30_000), 'bhai company me '.repeat(8_000), 'khabar abhi '.repeat(10_000), 'se pehle '.repeat(12_000), 'nahi hua to '.repeat(10_000), 'आपकी आईडी हम '.repeat(9_000), '48 pe '.repeat(20_000), 'jaldi call 7 baje tak '.repeat(6_000), 'a@'.repeat(50_000), '🚀'.repeat(50_000), '\n'.repeat(100_000), 'share your '.repeat(9_000)];
+  const long = [ALL.map(s => s.text).join('\n').repeat(5), 'a'.repeat(100_000), '9'.repeat(100_000), '9,'.repeat(50_000), 'Zq'.repeat(50_000), '1 '.repeat(50_000), '5% daily '.repeat(12_000), 'पैसा डबल '.repeat(12_000), 'not 48 भेज '.repeat(12_000), 'not 48 पक्का '.repeat(12_000), '1 lakh lagao '.repeat(9_000), '5 se '.repeat(25_000), '50 हजार के '.repeat(10_000), 'otp aaya '.repeat(12_000), 'kal '.repeat(30_000), 'bhai company me '.repeat(8_000), 'khabar abhi '.repeat(10_000), 'se pehle '.repeat(12_000), 'nahi hua to '.repeat(10_000), 'आपकी आईडी हम '.repeat(9_000), '48 pe '.repeat(20_000), 'jaldi call 7 baje tak '.repeat(6_000), 'a@'.repeat(50_000), '🚀'.repeat(50_000), '\n'.repeat(100_000), 'share your '.repeat(9_000)];
   for (const t of long) {
-    const began = performance.now(), r = read(t);
-    assert.ok(r.cut, t.slice(0, 20));
-    assert.ok(performance.now() - began < 3_000, `${t.slice(0, 20)}: ${performance.now() - began} ms`);
+    const began = performance.now(), r = read(t), again = readMessage(t, true);
+    assert.ok(r.cut && again.cut, t.slice(0, 20));
+    assert.ok(performance.now() - began < 1_500, `${t.slice(0, 20)}: ${performance.now() - began} ms`);
   }
   assert.ok(!read('x '.repeat(MOST / 2)).cut);
 });
