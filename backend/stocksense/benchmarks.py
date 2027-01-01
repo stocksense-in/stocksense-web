@@ -28,6 +28,7 @@ import math
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import date
 
 from .scoring import BANK_SECTORS, GUIDE
 from .sectors import SECTOR_LABELS
@@ -217,6 +218,10 @@ def guardrails(metric: str, stock) -> str | None:
         return f"Debt above {HEAVY_DEBT:.0f}× equity is heavy for a company that isn't a lender, whatever its peers carry."
     if metric == "margin" and value < 0:
         return "The company is losing money on its sales."
+    if metric == "cagr" and value < 0 and (day := getattr(stock, "split_up", None)):
+        when = date.fromisoformat(day)
+        return (f"A part of the company became a company of its own on {when.day} {when:%B %Y}, and its sales left with it. So some of this fall, or all of it, "
+                "isn't lost business. Look at how sales moved since then, under Financials.")
     if metric == "roe" and value < 0:
         return "Negative ROE: the company lost money for its shareholders this year."
     return None
