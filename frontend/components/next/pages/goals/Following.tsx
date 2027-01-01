@@ -13,9 +13,10 @@ import { apportion, EMERGENCY_MONTHS } from '@/lib/invest';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { sellHref } from '@/lib/sellHref';
 import { RULES as TAX, yearOf } from '@/lib/tax';
-import { Button, ButtonLink, IconButton } from '../../ui/Button';
+import { Button, IconButton } from '../../ui/Button';
 import { Disclosure } from '../../ui/Disclosure';
 import { Icon } from '../../ui/Icon';
+import { Link } from '../../ui/Link';
 import { LineChart } from '../../ui/LineChart';
 import { Table } from '../../ui/Table';
 import { InfoTip } from '../../ui/Tooltip';
@@ -122,8 +123,8 @@ export function Following({ goal: g, risk, spare, state, current, update }: { go
         <div className="nx-row gf-do">
           <Button icon="plus" onClick={() => { setThenLook(false); setPanel('update'); }}>Add an update</Button>
           <Button variant="quiet" onClick={() => openChange({})}>{over ? 'Set a new date' : 'Change the plan'}</Button>
-          <ButtonLink variant="quiet" href={sellHref({ goal: g.id })}>Before you sell any of it</ButtonLink>
         </div>
+        <p className="nx-note">Thinking of selling some of it? Go through <Link className="nx-text-link" href={sellHref({ goal: g.id })}>Before you sell</Link>.</p>
       </div>
 
       {fell ? <AfterFall g={g} f={fell} mix={mix} now={now} left={left} later={ways?.later} held={look.move ? null : look.held} about={about} /> : null}

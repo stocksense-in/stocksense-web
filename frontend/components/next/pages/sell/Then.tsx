@@ -48,7 +48,7 @@ export function ThenStep({ s, onBack, onAgain }: SellStep) {
       ) : null}
       <ol className="fo-list">
         {tax >= 1 ? <li><strong>Set {rs(tax)} aside for tax.</strong> Keep it in savings until you file your return for {yearOf(ask.today).label}, or until the next advance-tax date if your tax for the year is ₹10,000 or more.</li> : null}
-        {s.why === 'need' && s.by ? <li><strong>Keep the rest in savings until {fmtDate(s.by)}.</strong> Money with a date close by has no time to recover from a fall.</li> : null}
+        {s.why === 'need' && s.by ? <li><strong>Keep {p.need >= 1 ? rs(p.need) : 'what you need'} in savings until {fmtDate(s.by)}.</strong> Money with a date close by has no time to recover from a fall.</li> : null}
         {fund && !own ? <li><strong>Pay off dearer debt first.</strong> A card or a personal loan usually costs more than money invested can be counted on to earn.</li>
           : <li><strong>Check for dearer debt{own ? '' : ' and a reserve'} first.</strong> A card or a personal loan usually costs more than money invested can be counted on to earn.{own ? '' : ' Three to six months of costs in savings means the next bad month doesn’t force another sale.'}</li>}
         {own ? <li><strong>It belongs to your goal, {goalName(own)}.</strong> If you still want to reach it, the money needs a new place for the same date. Until it has one, the goal counts it as before. <Link className="nx-text-link" href={`/goals?goal=${own.id}`}>Open the goal</Link></li> : null}
