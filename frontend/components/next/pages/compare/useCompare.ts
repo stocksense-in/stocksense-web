@@ -3,11 +3,10 @@
 // histories for one period.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type CompanyEvents, type Financials, type History, type Holders, type StockDetail } from '@/lib/api';
-import { checklist, type Check } from '@/lib/checklist';
-import { sideOf, type Side } from '@/lib/compare';
+import type { Check } from '@/lib/checklist';
+import type { Side } from '@/lib/compare';
 import { onOtherDay } from '@/lib/pricesAsOfStore';
 import { LENDERS } from '@/lib/profileBook';
-import { ODD } from '@/lib/profileRules';
 
 export type Part = 'results' | 'shareholding' | 'filings';
 export interface Company {
@@ -19,8 +18,11 @@ export interface Company {
 /** 'unknown': NSE lists nothing by that symbol. 'failed': it couldn't be loaded. */
 export type Loaded = Company | 'unknown' | 'failed';
 
+/** What reads a company's figures, beside the first answer it reads. Other pages look at companies with this too, often with none to look at. */
+const rules = () => import('./rules');
+
 async function load(symbol: string): Promise<Loaded> {
-  const detail = await api.stock(symbol);
+  const [{ checklist, sideOf, ODD }, detail] = await Promise.all([rules(), api.stock(symbol)]);
   // The API gives null both for an unknown symbol and when it is down; a search tells them apart.
   if (!detail) return (await api.search(symbol)) === null ? 'failed' : 'unknown';
   const { stock, score, available } = detail;
@@ -42,7 +44,7 @@ onOtherDay(() => cache.clear());
 export function loadOnce(symbol: string): Promise<Loaded> {
   const had = cache.get(symbol);
   if (had && Date.now() - had.at < KEEP_MS) return had.got;
-  const got = load(symbol);
+  const got = load(symbol).catch((): Loaded => 'failed');
   cache.set(symbol, { at: Date.now(), got });
   got.then(r => { if (typeof r === 'string' || r.failed.length) cache.delete(symbol); });
   return got;

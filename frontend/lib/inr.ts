@@ -39,3 +39,11 @@ export function ordinal(n: number): string {
   const s = t >= 11 && t <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th';
   return `${n}${s}`;
 }
+
+/** An amount that is in ₹ crore already, as the questions before buying and the work finder show it. */
+export function crore(v: number): string {
+  const sign = v < 0 ? '-' : '';
+  const a = Math.abs(v);
+  if (a >= 100_000) return `${sign}₹${(a / 100_000).toFixed(2)} L Cr`;
+  return `${sign}₹${Math.round(a).toLocaleString('en-IN')} Cr`;
+}

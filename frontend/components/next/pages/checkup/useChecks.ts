@@ -4,15 +4,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
 import type { Check } from '@/lib/checklist';
-import { fundKind, fundVerdict, type FundKind, type FundVerdict } from '@/lib/fundVerdict';
 import type { FundQuote } from '@/lib/worth';
 import type { HoldingsState } from '@/lib/holdings';
 import type { FundResult, StockResult } from '@/lib/checkup';
-import { loadFunds } from '@/lib/fundLoader';
-import { FUND_QUERIES, MIN_PERIODS, pickFunds, SHOW } from '@/lib/funds';
 import { onOtherDay } from '@/lib/pricesAsOfStore';
 import { LENDERS } from '@/lib/profileBook';
 import { whileSeen } from '@/lib/whileSeen';
+import type { FundCheck } from './judge';
 
 const REFRESH_MS = 60_000;
 
@@ -25,15 +23,15 @@ function throttled<T>(fn: () => Promise<T>): Promise<T> {
     if (active < 3) run(); else waiting.push(run);
   });
 }
-/** The seven questions are fetched beside the first answers they judge, so that an empty list doesn't load them. */
-const questions = () => import('@/lib/checklist');
+/** What judges them comes beside the first answers, so that an empty list doesn't load it. */
+const rules = () => import('./judge');
 const cache = new Map<string, Promise<Check[] | null>>();
 onOtherDay(() => cache.clear());
 function loadChecks(symbol: string): Promise<Check[] | null> {
   const had = cache.get(symbol);
   if (had) return had;
   const p = throttled(async () => {
-    const [{ checklist }, d] = await Promise.all([questions(), api.stock(symbol)]);
+    const [{ checklist }, d] = await Promise.all([rules(), api.stock(symbol)]);
     if (!d) return null;
     const [fin, holders, events] = await Promise.all([
       d.available.financials ? api.financials(symbol) : null,
@@ -47,18 +45,8 @@ function loadChecks(symbol: string): Promise<Check[] | null> {
   return p;
 }
 
-/** `kind: null` when there is no like-for-like rule for the fund; `verdict: null` when the others didn't load. */
-export interface FundCheck { kind: FundKind | null; verdict: FundVerdict | null; byCost?: boolean }
-
-export async function checkFund(quote: FundQuote): Promise<FundCheck> {
-  const kind = fundKind(quote, FUND_QUERIES);
-  if (!kind) return { kind, verdict: null };
-  const peers = await loadFunds(kind.query);
-  if (!peers) return { kind, verdict: null };
-  const all = [...peers.filter(f => f.code !== quote.code), quote];
-  const ranked = pickFunds(all, kind.query, all.length);
-  return { kind, verdict: fundVerdict(quote, kind, ranked, SHOW, MIN_PERIODS), byCost: ranked[0]?.byCost };
-}
+/** A fund's check. Its `kind` is undefined when the rules themselves didn't come. */
+export const checkFund = (quote: FundQuote): Promise<FundCheck> => rules().then(m => m.checkFund(quote)).catch((): FundCheck => ({ kind: undefined, verdict: null }));
 
 const unique = (xs: (string | number)[]) => [...new Set(xs)].sort().join(',');
 
@@ -117,7 +105,7 @@ export function useChecks(s: HoldingsState) {
     // Only what failed goes back to loading.
     const clean = <T,>(old: Record<string | number, T | null>) => Object.fromEntries(Object.entries(old).filter(([, v]) => v !== null)) as Record<string | number, T | null>;
     setQuotes(clean); setFunds(clean); setStockChecks(clean);
-    setFundChecks(old => Object.fromEntries(Object.entries(old).filter(([, v]) => !v.kind || v.verdict)));
+    setFundChecks(old => Object.fromEntries(Object.entries(old).filter(([, v]) => v.kind === null || v.verdict)));
     setFailed(false);
     setAttempt(a => a + 1);
   }, []);

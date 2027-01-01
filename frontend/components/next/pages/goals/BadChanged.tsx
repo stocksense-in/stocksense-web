@@ -6,7 +6,7 @@ import { inShort, leads } from '@/lib/goalTrack';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { rupees } from '../plan/basics';
-import { about } from './FollowSheets';
+import { about } from './words';
 
 const flat: Off = () => FLAT;
 

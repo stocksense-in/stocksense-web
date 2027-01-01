@@ -8,7 +8,7 @@ import { Disclosure } from '../../ui/Disclosure';
 import { Table } from '../../ui/Table';
 import { Segmented } from '../../ui/Tabs';
 import { percent, rupees } from '../plan/basics';
-import { about } from './FollowSheets';
+import { about } from './words';
 
 /** `sum` in today's money, so the amounts are too: a rupee on the date and a rupee of spending have lost the same by then. */
 export function Spending({ sum, risk }: { sum: number; risk: Risk }) {

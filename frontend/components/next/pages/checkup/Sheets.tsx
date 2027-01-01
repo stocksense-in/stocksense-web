@@ -190,10 +190,10 @@ function FundChecks({ code, c, retry, regular }: { code: number; c: Checks; retr
     <>
       <section>
         <h3>The goal planner’s rule</h3>
-        {!k.kind ? <p>{f.category === 'Sectoral/Thematic'
+        {k.kind === null ? <p>{f.category === 'Sectoral/Thematic'
           ? 'A sector or theme fund bets on one part of the economy, so comparing it with funds that bet on other parts says little. What matters more is how large a slice it is.'
           : 'There is no like-for-like rule for this kind of fund. Its factsheet shows what it holds.'}</p>
-          : !k.verdict ? <ErrorState title="Checks not available" onRetry={retry}>The other funds of its kind didn’t load.</ErrorState>
+          : !k.kind || !k.verdict ? <ErrorState title="Checks not available" onRetry={retry}>{k.kind ? 'The other funds of its kind didn’t load.' : 'The rule for it didn’t load. Check your connection.'}</ErrorState>
           : <><p>{k.verdict.why}</p><p className="nx-note">{ruleWords(k.kind.query, k.byCost)}{regular ? ' These are the direct plan’s figures. The regular plan holds the same things and earns less, by the commission.' : ''}</p></>}
       </section>
       <section><h3>How it counts in your mix</h3><p>{f.category}.{note ? ` ${note}` : ''}</p></section>

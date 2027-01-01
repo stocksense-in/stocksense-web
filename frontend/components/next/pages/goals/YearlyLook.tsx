@@ -6,7 +6,8 @@ import { inTodaysMoney, leads, monthsBetween, replan, sooner, timeLeft, verdict 
 import { Chip } from '../../ui/Badge';
 import { RupeeInput } from '../../ui/Field';
 import { percent, rupees } from '../plan/basics';
-import { about, monthOf, MOST, range, Sheet, type Followed } from './FollowSheets';
+import { Sheet } from './FollowSheets';
+import { about, monthOf, MOST, range, type Followed } from './words';
 
 const upTo100 = (v: number) => Math.ceil(v / 100 - 1e-9) * 100;
 

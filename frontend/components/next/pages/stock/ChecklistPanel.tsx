@@ -3,25 +3,21 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { ScoreDetail, StockDetail, StockOut } from '@/lib/api';
 import { fmtRupees } from '@/lib/api';
-import { checklist, practiceHref, sharesFor, tally, type Check, type Status } from '@/lib/checklist';
+import { checklist, practiceHref, sharesFor, tally, type Check } from '@/lib/checklist';
 import { pageHref, PATHS } from '@/lib/nav';
 import { eachStock, LENDERS, misses, RULES, sizing } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
-import { Badge, type BadgeTone } from '../../ui/Badge';
+import { Badge } from '../../ui/Badge';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
-import type { IconName } from '../../ui/Icon';
 import { Skeleton } from '../../ui/State';
 import { Facts } from '../../ui/Stat';
 import { ProfileSheet } from '../profile/ProfileSheet';
 import type { CompanyData } from '../StockPage';
+import { LOOK } from './look';
 
-export const LOOK: Record<Status, { label: string; tone: BadgeTone; icon: IconName }> = {
-  pass: { label: 'Passes', tone: 'ink', icon: 'check' }, watch: { label: 'Look closer', tone: 'brass', icon: 'eye' },
-  fail: { label: 'Fails', tone: 'alert', icon: 'alert' }, na: { label: 'Doesn’t apply', tone: 'neutral', icon: 'minus' },
-};
 const PAPER_CASH = 100_000; // what a practice portfolio starts with
 
 /** What a beginner should check before buying any share, answered with this company's figures (lib/checklist.ts). */

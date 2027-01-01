@@ -36,7 +36,7 @@ export function status(r: Row, c: Checks): { text: string; mark: 'ok' | 'look' |
   const f = c.funds[Number(r.key)], k = c.fundChecks[Number(r.key)];
   if (f === null) return { text: 'Checks not available', mark: 'none' };
   if (!k) return { text: 'Checking…', mark: 'none' };
-  if (!k.kind) return { text: 'Not compared', mark: 'none' };
+  if (k.kind === null) return { text: 'Not compared', mark: 'none' };
   if (!k.verdict) return { text: 'Checks not available', mark: 'none' };
   return k.verdict.passes ? { text: 'Passes', mark: 'ok' } : k.verdict.miss === 'behind' ? { text: 'Behind similar funds', mark: 'look' } : { text: 'Too new to judge', mark: 'none' };
 }
