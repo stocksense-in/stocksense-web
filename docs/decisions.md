@@ -19,7 +19,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ### 95. Pages bring only what is seen first, and the rest comes when it is needed
 - **The problem:** every feature added a little to the scripts a page loads before it can be used. Check what you own was at 248 kB and six more were over 210. About 139 kB of each is React, Next and what every page shares, and can't shrink.
-- **Chosen:** sheets, later steps, charts below the fold and rules that read an answer load once the page has settled, with the first touch, or beside the answer they read. What is saved in the browser (a profile, goals, one lesson) is apart from the rules about it. The ten heaviest pages lost 11 to 59 kB each.
+- **Chosen:** sheets, later steps, charts below the fold and rules that read an answer load once the page has settled, with the first touch, or beside the answer they read. What is saved in the browser (a profile, goals, one lesson) is apart from the rules about it. The ten heaviest pages lost 10 to 59 kB each.
 - **Kept in the page on purpose:**
   - The views of the course and the steps of the first order. Loaded late they weren't in the offline copy, and the course stopped working without a connection.
   - Check what you own once it is filled. It is what most people open that page for.
