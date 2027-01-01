@@ -3,7 +3,7 @@
 // the page's first load and fetched once the page has settled, so it is there by the time somebody presses. Pressing sooner fetches it at once.
 // When it can't be had, as when the connection goes, the part says so and can be tried again. The page around it stays.
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Card } from './Card';
 import { Dialog } from './Dialog';
 import { ErrorState, SkeletonRows } from './State';
@@ -54,7 +54,10 @@ export function laterPanel<P extends object>(what: string, load: () => Promise<C
   const boxed = (x: ReactNode) => (bare ? <>{x}</> : <Card>{x}</Card>), waiting = meanwhile ?? boxed(<SkeletonRows rows={5} what={what} />);
   function Again(props: P) {
     const [Found, again] = useLoaded(load, true);
-    return Found ? <Found {...props} /> : Found === null ? boxed(<Lost onRetry={again} />) : waiting;
+    const box = useRef<HTMLDivElement>(null);
+    // The button that was pressed goes away, so the keyboard's place moves to what comes in its stead.
+    const retry = () => { box.current?.focus({ preventScroll: true }); again(); };
+    return <div ref={box} tabIndex={-1}>{Found ? <Found {...props} /> : Found === null ? boxed(<Lost onRetry={retry} />) : waiting}</div>;
   }
   return dynamic(() => load().catch((): ComponentType<P> => Again), { loading: () => waiting }) as ComponentType<P>;
 }
