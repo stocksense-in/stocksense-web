@@ -25,7 +25,7 @@ This file is made from `frontend/lib/courseHindi.ts` by `npm run hindi-review` (
 | Paragraph 3 | Investing means putting money into things that can grow faster than prices: companies (shares), loans to companies or the government (bonds and deposits), or funds that hold many of these. Growth is never guaranteed, and the higher the possible return, the bigger the possible fall along the way. | निवेश का मतलब है पैसा ऐसी जगह लगाना जहाँ वह महँगाई से तेज़ बढ़ सके: कंपनियों में (शेयर), कंपनियों या सरकार को दिए गए कर्ज़ में (बॉन्ड और डिपॉज़िट), या ऐसे फ़ंड में जिसमें ये कई चीज़ें एक साथ होती हैं। पैसा बढ़ेगा ही, इसकी गारंटी कभी नहीं होती। और जितना ज़्यादा रिटर्न (कमाई) मुमकिन है, रास्ते में उतनी ही बड़ी गिरावट भी मुमकिन है। |
 | Paragraph 4 | What makes it work is compounding: your returns earn returns of their own. ₹1,00,000 growing at 10% a year becomes ₹1,10,000 after one year, ₹1,21,000 after two, and ₹6,72,750 after 20 years, more than six times, without adding a rupee. A quick check is the rule of 72: divide 72 by the yearly return to see roughly how many years money takes to double. At 10%, about 7 years. | असली ताकत है कंपाउंडिंग (चक्रवृद्धि): आपकी कमाई पर भी कमाई होने लगती है। ₹1,00,000 हर साल 10% बढ़ें, तो एक साल बाद ₹1,10,000, दो साल बाद ₹1,21,000 और 20 साल बाद ₹6,72,750 हो जाते हैं। यानी छह गुना से भी ज़्यादा, ऊपर से एक रुपया डाले बिना। जल्दी हिसाब लगाना हो, तो 72 का नियम है: 72 को सालाना रिटर्न से भाग दें, तो मोटे तौर पर पता चल जाता है कि पैसा कितने साल में दोगुना होगा। 10% पर करीब 7 साल। |
 | Paragraph 5 | Compounding needs time more than it needs a big amount, so a small sum started early often ends up ahead of a larger sum started late. The rest of this course is about investing steadily and avoiding the mistakes that interrupt it. | कंपाउंडिंग को बड़ी रकम से ज़्यादा लंबा समय चाहिए। इसलिए जल्दी शुरू की गई छोटी रकम अक्सर देर से शुरू की गई बड़ी रकम से आगे निकल जाती है। आगे का कोर्स इसी बारे में है: लगातार निवेश करना, और उन गलतियों से बचना जो इसे बीच में रोक देती हैं। |
-| Try it | Set your amount, and how long you can leave it, in My profile | My profile में भरें कि आप कितनी रकम लगाएँगे और उसे कितने समय तक छोड़ सकते हैं |
+| Try it | Answer five questions about your own money, all at once or a little each month, and see a first plan. You can change it later | अपने पैसों के बारे में पाँच सवालों के जवाब दें, चाहे रकम एक साथ हो या हर महीने थोड़ी-थोड़ी, और अपनी पहली योजना देखें। इसे बाद में बदल सकते हैं |
 | Question 1 | Your savings account pays 3% a year and prices rise 6% a year. What happens to what your money can buy? | आपका बचत खाता साल का 3% ब्याज देता है और दाम साल में 6% बढ़ते हैं। आपके पैसे से जितना सामान आ सकता है, उसका क्या होता है? |
 | Answer 1a | It grows by 3% a year | वह हर साल 3% बढ़ता है |
 | Answer 1b (right) | It shrinks, because prices rise faster than your money | वह घटता है, क्योंकि दाम आपके पैसे से तेज़ बढ़ते हैं |
@@ -343,7 +343,7 @@ What stands in braces is filled in by the page. A line that begins with a comma 
 | In short | थोड़े में |
 | Try it | करके देखें |
 | {line}. | {line}। |
-| Open My profile | My profile खोलें |
+| Make a plan | योजना बनाएँ |
 | Open a company | कोई कंपनी खोलें |
 | Open Practice | Practice खोलें |
 | Plan a goal | लक्ष्य की योजना बनाएँ |
