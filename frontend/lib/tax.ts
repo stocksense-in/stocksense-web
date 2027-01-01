@@ -8,7 +8,7 @@
 import type { Portfolio, Trade } from './paper';
 
 export const RULES = {
-  checked: '2026-12-22',
+  checked: '2027-01-01',
   short: 0.20,          // listed shares and equity funds, held 12 months or less (s. 196)
   long: 0.125,          // anything held long enough (s. 197, s. 198)
   exempt: 125_000,      // ₹ of long-term gains on listed shares and equity funds, each financial year (s. 198)

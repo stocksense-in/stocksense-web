@@ -4,6 +4,7 @@ export type Page =
   | 'spot'
   | 'order'
   | 'sip'
+  | 'sell'
   | 'themes'
   | 'tip'
   | 'analysis'

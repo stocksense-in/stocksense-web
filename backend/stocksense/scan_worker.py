@@ -15,10 +15,12 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
+from contextlib import nullcontext
 from pathlib import Path
-from typing import Callable
+from typing import BinaryIO, Callable
 
 from . import rhp
 from .config import BACKEND_DIR
@@ -34,9 +36,9 @@ TOO_LONG = "This PDF took too long to read. Try the RHP rather than a longer dra
 UNREADABLE = "Couldn't read this PDF. It may be damaged."
 
 
-def scan(data: bytes, seconds: float = SCAN_SECONDS, stop: threading.Event | None = None) -> dict:
-    """The scan's result. Raises rhp.ScanError with words for the visitor when there is none. `stop` ends it early."""
-    done = _run([sys.executable, "-m", "stocksense.scan_worker"], data, seconds, stop)
+def scan(pdf: bytes | BinaryIO, seconds: float = SCAN_SECONDS, stop: threading.Event | None = None) -> dict:
+    """The scan's result; `pdf` may be an open file. Raises rhp.ScanError with words for the visitor when there is none. `stop` ends it early."""
+    done = _run([sys.executable, "-m", "stocksense.scan_worker"], pdf, seconds, stop)
     try:
         answer = json.loads(done.stdout)
     except ValueError as exc:  # it ran out of memory or crashed; the reason is for us, not the visitor
@@ -47,23 +49,31 @@ def scan(data: bytes, seconds: float = SCAN_SECONDS, stop: threading.Event | Non
     return answer
 
 
-def _run(command: list[str], data: bytes, seconds: float, stop: threading.Event | None) -> subprocess.CompletedProcess:
-    """Runs it with `data` on its input until it is done, its time is up or `stop` is set."""
+def _run(command: list[str], pdf: bytes | BinaryIO, seconds: float, stop: threading.Event | None) -> subprocess.CompletedProcess:
+    """
+    Runs it with `pdf` as its input until it is done, its time is up or `stop` is set. It is given the file itself and not a pipe:
+    on Linux, communicate() sends nothing more once it has timed out, so a file that wasn't through in the first quarter of a second never
+    arrived. And this way the API doesn't hold a copy.
+    """
     until = time.monotonic() + seconds
-    pipe = subprocess.PIPE
-    with subprocess.Popen(command, stdin=pipe, stdout=pipe, stderr=pipe, cwd=BACKEND_DIR,
-                          env={k: os.environ[k] for k in KEPT_VARIABLES if k in os.environ}) as process:
-        try:
-            while True:
-                try:
-                    out, err = process.communicate(data, timeout=min(0.25, max(0.0, until - time.monotonic())))
-                    return subprocess.CompletedProcess(command, process.returncode, out, err)
-                except subprocess.TimeoutExpired:
-                    data = None  # it has been sent
-                    if time.monotonic() >= until or (stop is not None and stop.is_set()):
-                        raise rhp.ScanError(TOO_LONG) from None
-        finally:
-            process.kill()  # does nothing to one that has ended
+    with (tempfile.TemporaryFile() if isinstance(pdf, bytes) else nullcontext(pdf)) as file:
+        if isinstance(pdf, bytes):
+            file.write(pdf)
+        number = file.fileno()  # first: a small upload is only now written to the disk
+        file.flush()
+        os.lseek(number, 0, os.SEEK_SET)
+        with subprocess.Popen(command, stdin=number, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=BACKEND_DIR,
+                              env={k: os.environ[k] for k in KEPT_VARIABLES if k in os.environ}) as process:
+            try:
+                while True:
+                    try:
+                        out, err = process.communicate(timeout=min(0.25, max(0.0, until - time.monotonic())))
+                        return subprocess.CompletedProcess(command, process.returncode, out, err)
+                    except subprocess.TimeoutExpired:
+                        if time.monotonic() >= until or (stop is not None and stop.is_set()):
+                            raise rhp.ScanError(TOO_LONG) from None
+            finally:
+                process.kill()  # does nothing to one that has ended
 
 
 class Pace:

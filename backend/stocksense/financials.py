@@ -32,6 +32,7 @@ from . import filing_metrics
 from . import one_offs
 from . import own_data
 from . import own_figures
+from . import profit_proof
 from . import results_reaction
 from . import share_count
 from .config import DATA_DIR
@@ -45,7 +46,7 @@ MIN_HISTORY = 8     # trailing-margin points needed before a range means anythin
 COMPANY_COLUMNS = ("symbol", "consolidated", "period_end", "kind", "net_revenue", "net_profit", "eps", "excise_duty", "profit_before_tax",
                    exceptional.COLUMN)  # what `company` reads
 ENTRY_COLUMNS = ("symbol", "consolidated", "period_end", "net_revenue", "reported", "net_profit", "eps", "face_value", "paid_up_capital",
-                 "profit_before_tax", "tax", "equity", exceptional.COLUMN)  # what earnings.entry and filed.entry read
+                 "profit_before_tax", "tax", "equity", exceptional.COLUMN, "seq", "source", "corrections")  # what earnings.entry and filed.entry read
 
 
 def _num(value, digits: int = 1):
@@ -196,21 +197,41 @@ def _sound_rows(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     return filing_faults.readable(df)
 
 
-def build_earnings(df: pd.DataFrame, actions: pd.DataFrame | None = None, patterns: dict | None = None) -> dict[str, dict]:
+def with_capital(df: pd.DataFrame) -> pd.DataFrame:
+    """A filing that leaves out the capital and the face value takes them from the company's other filing for the same quarter:
+    the group's results and the parent's are about the same shares (Atlanta Electricals and Generic Engineering, September 2026)."""
+    if not {"paid_up_capital", "face_value"} <= set(df.columns):
+        return df
+    blank = ~(df["paid_up_capital"] > 0)
+    if not blank.any():
+        return df
+    given = df[~blank & (pd.to_numeric(df["face_value"], errors="coerce") > 0)].drop_duplicates(["symbol", "period_end"], keep="last")
+    given = given.set_index(["symbol", "period_end"])[["paid_up_capital", "face_value"]]
+    found = given.reindex(pd.MultiIndex.from_frame(df.loc[blank, ["symbol", "period_end"]])).set_index(df.index[blank])
+    found = found.dropna()
+    df = df.copy()
+    for column in found:
+        df.loc[found.index, column] = found[column]
+    return df
+
+
+def build_earnings(df: pd.DataFrame, actions: pd.DataFrame | None = None, patterns: dict | None = None, lake=None) -> dict[str, dict]:
     """Each company's profit over its last four quarters, for the P/E (stocksense/earnings.py), with the revenue,
-    equity and growth behind its margin, ROE and sales growth (stocksense/filed.py)."""
+    equity and growth behind its margin, ROE and sales growth (stocksense/filed.py). `lake`: where the statements are, for the
+    profits the columns alone don't confirm (stocksense/profit_proof.py)."""
     group, moved = filed.group_filers(df), filing_metrics.excise_shifts(df)
     df, _ = _sound_rows(df)
     latest = filing_metrics.latest(df).set_index("symbol").to_dict("index")
     by_symbol = dict(list(earnings.dated(actions).groupby("symbol"))) if actions is not None and len(actions) else {}
-    df = df.assign(reported=filing_metrics._prepare(df, net=False)["revenue"])
+    df = with_capital(df.assign(reported=filing_metrics._prepare(df, net=False)["revenue"]))
     entries = {}
     for symbol, rows in df[[c for c in ENTRY_COLUMNS if c in df]].groupby("symbol"):
         if symbol not in latest:
             continue
         chosen = latest[symbol]
         quarters, acts = filing_metrics.own_quarters(rows, chosen), by_symbol.get(symbol)
-        if entry := earnings.entry(quarters, chosen, acts, (patterns or {}).get(symbol)):
+        prove = None if lake is None else lambda q, n, symbol=symbol: profit_proof.ask(lake, symbol, q, n)
+        if entry := earnings.entry(quarters, chosen, acts, (patterns or {}).get(symbol), prove):
             excise_moved = abs(moved.get((symbol, bool(chosen["consolidated"])), 0.0)) > filing_metrics.EXCISE_SHIFT
             entries[symbol] = {**entry, **filed.entry(quarters, chosen, acts, symbol in group, excise_moved)}
     return entries
@@ -255,11 +276,22 @@ def write(lake, output: Path = OUTPUT, earnings_output: Path | None = None, with
     return doc
 
 
+def share_moves(lake) -> pd.DataFrame:
+    """What changed the number of shares, or what a share stands for: from NSE's list of actions, and the consolidations it leaves
+    out, which NSE's own restated price shows (Mittal Life Style, ten shares into one, December 2026)."""
+    actions = lake.query("select symbol, ex_date, kind, multiplier, face_value from corporate_actions "
+                         "where kind in ('split', 'bonus', 'restructuring', 'rights', 'consolidation')")
+    if "price_adjustments" not in set(lake.datasets()):
+        return actions
+    unlisted = lake.query("select symbol, ex_date, 'consolidation' as kind, multiplier, cast(null as double) as face_value from price_adjustments "
+                          "where status = 'inferred' and multiplier < 1 and not price_only")
+    return pd.concat([actions, unlisted], ignore_index=True) if len(unlisted) else actions
+
+
 def write_earnings(lake, results: pd.DataFrame, output: Path = earnings.OUTPUT) -> dict:
     actions, patterns, notices, listed, present = None, None, None, None, set(lake.datasets())
     if "corporate_actions" in present:
-        actions = lake.query("select symbol, ex_date, kind, multiplier, face_value from corporate_actions "
-                             "where kind in ('split', 'bonus', 'restructuring', 'rights')")
+        actions = share_moves(lake)
     if {"pledges", "shareholding"} <= present:
         patterns = earnings.patterns(lake.query("select symbol, fetched, shp_quarter_end, promoter_pct, promoter_shares from pledges"),
                                      lake.query("select symbol, quarter_end from shareholding"))
@@ -269,7 +301,7 @@ def write_earnings(lake, results: pd.DataFrame, output: Path = earnings.OUTPUT) 
         listed = {r.symbol: pd.Timestamp(r.day).date() for r in lake.query("select symbol, min(date) as day from eod_adjusted group by symbol").itertuples()}
     results = balance.with_bank_equity(results, lake)
     moves = actions[actions["kind"] != "rights"] if actions is not None else None
-    companies = build_earnings(results, moves, patterns)
+    companies = build_earnings(results, moves, patterns, lake)
     parts = {"counts": share_count.export(results, patterns or {}, actions, notices, listed),
              "sheets": balance.export(lake, results, filed.group_filers(results)),
              "one_offs": gains(lake, results)}

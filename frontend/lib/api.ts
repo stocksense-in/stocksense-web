@@ -574,8 +574,8 @@ export interface CalendarEvent {
   known?: boolean; // false when we have no page about the company, as in the days after it lists
 }
 
-/** `total` counts every match, before `limit`. */
-export interface Calendar { generated_at: string | null; start: string | null; end: string | null; total: number; events: CalendarEvent[] }
+/** `total` counts every match, before `limit`. `sessions`: weekend days and holidays of the last weeks on which shares traded all the same. */
+export interface Calendar { generated_at: string | null; start: string | null; end: string | null; sessions?: string[]; total: number; events: CalendarEvent[] }
 
 export interface CompanyHeadline { title: string; link: string; source: string; published: string | null }
 

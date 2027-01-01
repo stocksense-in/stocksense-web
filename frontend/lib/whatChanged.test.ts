@@ -53,6 +53,10 @@ test('a weekend or one holiday is not stale data; three missed weekdays are', ()
   assert.equal(isBehind('2026-12-18', '2026-12-22'), false);
   assert.equal(isBehind('2026-12-17', '2026-12-22'), true);
   assert.equal(isBehind(null, TODAY), false);
+  // 14 and 15 April 2027 are both holidays: Friday morning is one session after Tuesday's file, and today
+  const shut = (d: Date) => ['2027-04-14', '2027-04-15'].includes(d.toISOString().slice(0, 10));
+  assert.equal(isBehind('2027-04-13', '2027-04-16'), true);
+  assert.equal(isBehind('2027-04-13', '2027-04-16', shut), false);
 });
 
 test('the quarter a filing is for', () => {

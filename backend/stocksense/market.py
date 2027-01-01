@@ -15,6 +15,7 @@ import time
 from collections import OrderedDict
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta, timezone
+from itertools import islice
 from pathlib import Path
 from typing import Callable
 
@@ -161,19 +162,21 @@ def _timestamp(iso: str | None) -> float:
 
 
 def official_closes(doc: dict | None) -> dict[str, Quote]:
-    """Each symbol's last close in charts.json, as a quote taken at that day's 15:30 IST close."""
+    """Each symbol's last close in charts.json, as a quote taken at that day's 15:30 IST close. It stands until the session after
+    the file's own last day opens: a share that is suspended, or that nobody traded, has had no newer price. Yahoo goes on stamping
+    the old one with today's date (Hindware Home Innovation, suspended since 11 December 2026)."""
     if not doc or not doc.get("days"):
         return {}
     days, out = doc["days"], {}
+    opens = date.fromisoformat(days[-1]) + timedelta(days=1)
+    while opens.weekday() >= 5:
+        opens += timedelta(days=1)
     for symbol, series in doc["symbols"].items():
-        traded = [(day, close) for day, close in zip(days[-15:], series["d"][-15:]) if close is not None]
-        if not traded:
+        last = list(islice(((day, close) for day, close in zip(reversed(days), reversed(series["d"])) if close is not None), 2))
+        if not last:
             continue
-        day, close = traded[-1]
-        before = traded[-2][1] if len(traded) > 1 else None
-        opens = date.fromisoformat(day) + timedelta(days=1)
-        while opens.weekday() >= 5:
-            opens += timedelta(days=1)
+        day, close = last[0]
+        before = last[1][1] if len(last) > 1 else None
         out[symbol] = Quote(
             symbol=symbol, price=close, change_pct=round((close / before - 1) * 100, 2) if before else None,
             updated_at=f"{day}T10:00:00+00:00",
@@ -220,12 +223,13 @@ _EMPTY = object()
 
 
 class _Entry:
-    __slots__ = ("lock", "value", "error", "loaded_at", "retry_at", "refreshing")
+    __slots__ = ("lock", "value", "error", "began", "loaded_at", "retry_at", "refreshing")
 
     def __init__(self):
         self.lock = threading.Lock()  # held during the first load: a crowd waits for one load instead of starting many
         self.value: object = _EMPTY
         self.error: Exception | None = None
+        self.began = 0.0  # when the load of `value` (or the one that gave `error`) set out
         self.loaded_at = 0.0
         self.retry_at = 0.0
         self.refreshing: threading.Event | None = None
@@ -238,13 +242,15 @@ class TTLCache:
     - a value past its `ttl` is still served while one background thread loads the new one;
     - a refresh that fails keeps the old value, and is tried again after RETRY_SECONDS;
     - a first load happens once however many ask, and its failure is remembered for RETRY_SECONDS;
-    - only the caller that starts the refresh of a long-out-of-date value waits for it, and only briefly.
+    - only the caller that starts the refresh of a long-out-of-date value waits for it, and only briefly;
+    - after `expire` all of this starts at once, also for a load that was under way then.
     """
 
     def __init__(self, max_items: int = 4000):
         self._lock = threading.Lock()
         self._items: OrderedDict[str, _Entry] = OrderedDict()
         self._max_items = max_items
+        self._expired = -1.0
 
     def __len__(self) -> int:
         return len(self._items)
@@ -256,9 +262,9 @@ class TTLCache:
             while len(self._items) > self._max_items:
                 self._items.popitem(last=False)
         if entry.value is _EMPTY:
-            self._first_load(entry, load)
-        elif time.monotonic() - entry.loaded_at >= ttl:
-            self._refresh(entry, ttl, load)
+            self._first_load(entry, load, self._expired)
+        elif time.monotonic() - entry.loaded_at >= ttl or entry.began <= self._expired:
+            self._refresh(entry, ttl, load, self._expired)
         return entry.value
 
     def has(self, key: str) -> bool:
@@ -286,13 +292,18 @@ class TTLCache:
         with self._lock:
             self._items.clear()
 
+    def expire(self) -> None:
+        """What the values were made from has changed. They are still served until the new ones are there."""
+        self._expired = time.monotonic()
+
     @staticmethod
-    def _first_load(entry: _Entry, load: Callable[[], object]) -> None:
+    def _first_load(entry: _Entry, load: Callable[[], object], expired: float) -> None:
         with entry.lock:
             if entry.value is not _EMPTY:
                 return
-            if entry.error is not None and time.monotonic() < entry.retry_at:
+            if entry.error is not None and time.monotonic() < entry.retry_at and entry.began > expired:
                 raise entry.error.with_traceback(None)
+            entry.began = time.monotonic()
             try:
                 value = load()
             except Exception as exc:
@@ -302,18 +313,20 @@ class TTLCache:
             entry.value = value
 
     @staticmethod
-    def _refresh(entry: _Entry, ttl: float, load: Callable[[], object]) -> None:
+    def _refresh(entry: _Entry, ttl: float, load: Callable[[], object], expired: float) -> None:
         with entry.lock:
             now = time.monotonic()
             age = now - entry.loaded_at
-            if entry.refreshing is not None or now < entry.retry_at or age < ttl:
+            outdated = entry.began <= expired
+            if entry.refreshing is not None or now < entry.retry_at or (age < ttl and not outdated):
                 return
             done = entry.refreshing = threading.Event()
 
         def run() -> None:
+            began = time.monotonic()
             try:
                 value = load()
-                entry.loaded_at = time.monotonic()
+                entry.began, entry.loaded_at = began, time.monotonic()
                 entry.value = value
             except Exception as exc:  # noqa: BLE001 — whatever went wrong, the old value stands
                 log.warning(f"Refresh failed, serving the last good data: {type(exc).__name__}: {exc}")
@@ -323,7 +336,7 @@ class TTLCache:
                 done.set()
 
         threading.Thread(target=run, daemon=True).start()
-        if age > LONG_AGO_SECONDS:  # the first visitor of the morning shouldn't get last night's prices
+        if outdated or age > LONG_AGO_SECONDS:  # the first visitor of the morning shouldn't get last night's prices
             done.wait(2)
 
 
@@ -440,12 +453,16 @@ class MarketData:
         filed, promoters = (self._filed, self._promoters) if self._static else (self._filed or _read(earnings.OUTPUT), self._promoters or _read(others.PROMOTERS))
         return own_data.fill(filed) if self.no_yahoo else filed, promoters
 
+    def _paid(self) -> dict | None:
+        """dividends.json: what NSE lists as paid."""
+        return self._dividends or (None if self._static else _read(DIVIDENDS_PATH))
+
     def _load_stocks(self) -> list[dict]:
         """The rows with the figures companies filed in place of Yahoo's, and the scores that follow from them."""
         # A row stored before an industry's sector was put right is read as if it had been: it is rewritten only when Yahoo is asked again
         rows = [r if (code := by_industry(r.get("industry"))) in (None, r.get("sector")) else {**r, "sector": code} for r in self._load("stocks", "*", "stocks")]
         filed, promoters = self._filings()
-        return earnings.settle(rows, filed, promoters=promoters, rescore=len(rows) >= WHOLE_MARKET or self._static)
+        return earnings.settle(rows, filed, promoters=promoters, rescore=len(rows) >= WHOLE_MARKET or self._static, dividends=self._paid())
 
     def fresh_stocks(self) -> list[Stock]:
         return self._listing().fresh
@@ -465,6 +482,10 @@ class MarketData:
         """Drop cached data so the next request reads fresh rows."""
         self._cache.clear()
 
+    def files_changed(self) -> None:
+        """New data files have arrived (stocksense/published.py). Prices and scores rest on some of them, and would otherwise follow up to 15 minutes later."""
+        self._cache.expire()
+
     def _ttl(self, table: str, seconds: float) -> float:
         """How long a table's rows stand; not for long when they are the snapshot's, standing in for Supabase."""
         return seconds if self.source != "supabase" or table in self._read else RETRY_SECONDS
@@ -477,8 +498,7 @@ class MarketData:
         if table != "stocks":  # `live_prices` is Yahoo's: the exchange's closes stand alone
             return []
         # Emptied here, where they come in, so that nothing after this has seen what Yahoo said
-        dividends = self._dividends or (None if self._static else _read(DIVIDENDS_PATH))
-        return own_data.rows(self._load_saved(table, columns, snapshot_key), self._filings()[0], self._load_charts(), dividends)
+        return own_data.rows(self._load_saved(table, columns, snapshot_key), self._filings()[0], self._load_charts(), self._paid())
 
     def _load_saved(self, table: str, columns: str, snapshot_key: str) -> list[dict]:
         if self._static:

@@ -36,6 +36,10 @@ WEEKLY_YEARS = 5
 SERIES = ("EQ", "BE", "BZ")   # main-board equity; SME and debt series are left out
 ACTIVE_DAYS = 30              # a stock must have traded in the last month to be charted
 INDICES = {"NIFTY50": "NIFTY_50", "BANKNIFTY": "NIFTY_BANK", "INDIAVIX": "INDIA_VIX"}
+# NSE's index for a kind of company, to set a share's move beside its own kind's (/sell). Only where the index fits the kind closely:
+# the names are in SECTOR_INDEX in frontend/lib/sell.ts.
+SECTOR_INDICES = {name.replace("_", ""): name for name in (
+    "NIFTY_IT", "NIFTY_FINANCIAL_SERVICES", "NIFTY_AUTO", "NIFTY_PHARMA", "NIFTY_FMCG", "NIFTY_ENERGY", "NIFTY_REALTY", "NIFTY_INDIA_DEFENCE")}
 CLOSE_UTC = time(10, 0)       # 15:30 IST, when the session closes: each point's timestamp
 BACK = {"1mo": pd.DateOffset(months=1), "6mo": pd.DateOffset(months=6), "1y": pd.DateOffset(years=1)}  # as trading.MOVES
 
@@ -51,9 +55,10 @@ def _closes(lake: Lake, since: date) -> pd.DataFrame:
         where date >= ? and series in ({series}) and symbol in (select symbol from active)
         qualify row_number() over (partition by symbol, date order by volume desc nulls last) = 1
     """, [since])
-    names = {v: k for k, v in INDICES.items()}
+    charted = {**INDICES, **SECTOR_INDICES}
+    names = {v: k for k, v in charted.items()}
     idx = lake.query(f"select date, index as symbol, close from index_prices where date >= ? "
-                     f"and index in ({', '.join(repr(v) for v in INDICES.values())})", [since])
+                     f"and index in ({', '.join(repr(v) for v in charted.values())})", [since])
     idx["symbol"] = idx["symbol"].map(names)
     out = pd.concat([stocks, idx], ignore_index=True)
     out["date"] = pd.to_datetime(out["date"])
