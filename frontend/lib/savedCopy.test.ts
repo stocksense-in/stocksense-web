@@ -77,6 +77,7 @@ const FULL: Record<string, unknown> = {
   spot: { v: 1, now: { id: 'c2', picks: ['loss'], step: 'read' }, read: { c1: ['cash', 'pledge'] } },
   firstOrder: { v: 1, now: { symbol: 'INFY', name: 'Infosys', base: 1_100, amount: 10_000, scene: 'busy', day: 'up', stage: 'ticket', ticket: null }, tries: 2, checks: ['broker', 'nominee'], why: 'Because', sell: 'If' },
   firstSip: { v: 1, now: { purpose: 'Car', goal: 1, fund: FUND, amount: 5_000, years: 7, stage: 'kyc', day: 5, payday: 1, raise: 10 }, been: true, checks: ['direct'] },
+  sell: { v: 1, step: 'bank', what: { kind: 'stock', name: 'TCS', price: 3_500, tax: 'equity', symbol: 'TCS', held: 1 }, buys: [{ day: '2025-02-03', qty: 5, price: 3_200 }], why: 'need', by: '2027-03-01', need: 9_000, qty: 3, total: 100_000, others: { short: 0, long: 2_000 }, load: null, days: 1 },
   owner: { version: 1, path: 'owner', seen: ['checks'] },
   changes: { version: 1, now: { at: '2026-12-31T05:00:00.000Z', through: '2026-12-30', snaps: { INFY: { at: '2026-12-31T05:00:00.000Z', quarter: '2026-09-30', checks: { debt: 'pass' } } }, ids: ['x'] }, before: null },
   'tax.slab': 20, theme: 'dark', 'course.lang': 'hi',
@@ -189,7 +190,7 @@ const BAD: [string, unknown][] = [
   ...[null, {}, { ...FULL.profile as object, risk: 'yolo' }, { ...FULL.profile as object, capital: -1 }, { ...FULL.profile as object, sectors: ['x'.repeat(501)] }, { ...FULL.profile as object, sectors: 'it' }].map(v => ['profile', v] as [string, unknown]),
   ...[null, {}, 'INFY', [1], ['INFY', null], ['lower'], ['A/../B'], ['INFY', 'INFY'], Array.from({ length: 51 }, (_, i) => `S${i}`)].map(v => ['watchlist', v] as [string, unknown]),
   ...[null, {}, 5].map(v => ['screens', v] as [string, unknown]),
-  ...['course', 'course.after', 'recall', 'crash', 'spot', 'firstOrder', 'firstSip', 'owner', 'changes'].flatMap(k => [null, 5, 'x', []].map(v => [k, v] as [string, unknown])),
+  ...['course', 'course.after', 'recall', 'crash', 'spot', 'firstOrder', 'firstSip', 'sell', 'owner', 'changes'].flatMap(k => [null, 5, 'x', []].map(v => [k, v] as [string, unknown])),
   ...[7, '20', null, {}].map(v => ['tax.slab', v] as [string, unknown]), ...['neon', null, {}, ['dark']].map(v => ['theme', v] as [string, unknown]), ...['fr', 1, ['hi']].map(v => ['course.lang', v] as [string, unknown]),
 ];
 test(`a copy with one bad part is refused whole, and the part is named (${BAD.length} ways)`, () => {
