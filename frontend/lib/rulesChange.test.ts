@@ -32,10 +32,10 @@ async function site(day: string) {
   const load = <T>(file: string) => import(pathToFileURL(join(lib, file)).href) as Promise<T>;
   try {
     return {
-      rules: await load<typeof import('./rules')>('rules.ts'), words: await load<typeof import('./rulesWords')>('rulesWords.ts'), pins: await load<typeof import('./rulesPins')>('rulesPins.ts'),
+      rules: await load<typeof import('./rules')>('rules.ts'), words: await load<typeof import('./rulesWords')>('rulesWords.ts'), says: await load<typeof import('./rulesChanges')>('rulesChanges.ts'), pins: await load<typeof import('./rulesPins')>('rulesPins.ts'),
       tax: await load<typeof import('./tax')>('tax.ts'), sell: await load<typeof import('./sell')>('sell.ts'), book: await load<typeof import('./paperBook')>('paperBook.ts'), sip: await load<typeof import('./firstSip')>('firstSip.ts'),
       course: await load<typeof import('./course')>('course.ts'), hindi: await load<typeof import('./courseHindi')>('courseHindi.ts'), lang: await load<typeof import('./courseLang')>('courseLang.ts'), recall: await load<typeof import('./recallQuestions')>('recallQuestions.ts'),
-      deposits: await load<typeof import('./deposits')>('deposits.ts'), checkup: await load<typeof import('./checkup')>('checkup.ts'), budget: await load<typeof import('./budget')>('budget.ts'),
+      deposits: await load<typeof import('./deposits')>('deposits.ts'), checkup: await load<typeof import('./checkup')>('checkup.ts'), budget: await load<typeof import('./budgetSays')>('budgetSays.ts'),
     };
   } finally { if (was === undefined) delete process.env.NEXT_PUBLIC_RULES_DAY; else process.env.NEXT_PUBLIC_RULES_DAY = was; }
 }
@@ -120,5 +120,5 @@ test('the change is told before it begins, and in words', () => {
   assert.ok(note.includes(`From 1 February 2099: tax on a gain from shares and share funds, sold early: 25% (${before.words.pct(old.short)} until then)`), note);
   assert.match(note, /From 1 April 2099: held for long means: more than 18 months/);
   assert.match(later.checkup.leavingCost({ holding: 'fund', gain: 1_000, kind: 'debt', range: null })!, new RegExp(`since ${before.words.monthYear(old.debtFrom)}`));
-  assert.equal(before.words.changes('2099-04-01').length, 0);
+  assert.equal(before.says.changes('2099-04-01').length, 0);
 });

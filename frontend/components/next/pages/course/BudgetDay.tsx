@@ -1,8 +1,8 @@
 'use client';
 // Under the lesson on taxes: what the Union Budget is, what it has done to the tax on shares and funds, what the market did on
-// those days, and what someone with a plan does on the next. What is said goes by the day and by lib/rules.ts (lib/budget.ts).
+// those days, and what someone with a plan does on the next. What is said goes by the day and by lib/rules.ts (lib/budgetSays.ts).
 import { useEffect, useRef, useState } from 'react';
-import { PAST, said } from '@/lib/budget';
+import { PAST, said } from '@/lib/budgetSays';
 import days from '@/lib/data/budgetDays.json';
 import { longDay, monthYear } from '@/lib/rulesWords';
 import { TEXT_DAY, todayInIndia } from '@/lib/rules';

@@ -158,7 +158,7 @@ A finished lesson comes back as one question. The rules are in `lib/recall.ts`, 
 ## The Budget, under the lesson on taxes
 
 `/course/taxes#budget` is a fold: what the Budget is, what it has done, what the market did, what to do that day. What it says follows the day and `lib/rules.ts`
-(`lib/budget.ts`). Linked from the calendar's card and from the rules on `/sell`. In English only. What to change on the day: [budget-day.md](../../budget-day.md).
+(`lib/budgetSays.ts`). Linked from the calendar's card and from the rules on `/sell`. In English only. What to change on the day: [budget-day.md](../../budget-day.md).
 
 ## Acceptance
 

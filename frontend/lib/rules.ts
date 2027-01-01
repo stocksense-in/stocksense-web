@@ -1,6 +1,6 @@
 // Every tax rate, tax-free amount, holding period and charge on buying and selling that the site uses, by the day it begins.
 // A change is one new entry at the end of TABLE. A sale keeps the rules of its own day, so nothing older has to be touched.
-// The sentences that quote these figures take them from here too (lib/rulesWords.ts); the few that can't are listed in
+// The sentences that quote these figures take them from here too (lib/rulesWords.ts, lib/rulesLessons.ts); the few that can't are listed in
 // lib/rulesPins.ts, and a test fails when the table no longer bears them out. What to do on a Budget day: docs/budget-day.md.
 // The sources are in docs/course-sources.md. Pure, no imports, tested in lib/rules.test.ts.
 

@@ -3,7 +3,7 @@
 // `from` is a phrase in the paragraph that explains the answer. The page links there, and lib/recallQuestions.test.ts fails
 // when the phrase is gone, so whoever changes a lesson reads its questions again. An `id` is saved in browsers: never reuse one.
 import type { Lesson, Question } from './course';
-import { withRules } from './rulesWords.ts';
+import { withRules } from './rulesLessons.ts';
 
 export interface RecallQuestion extends Question { id: string; from: string }
 

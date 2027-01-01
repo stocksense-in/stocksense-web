@@ -10,7 +10,9 @@ import { HINDI } from './courseHindi.ts';
 import { RECALL } from './recallQuestions.ts';
 import { CHECKED, dayInIndia, EVERY_SLAB, nextFrom, rulesOfYear, rulesOn, TABLE, TEXT_DAY, yearOf } from './rules.ts';
 import { PINS, type Pin } from './rulesPins.ts';
-import { changes, changeText, count, dueDays, inr, pct, time, withRules, wordsOn } from './rulesWords.ts';
+import { changes, changeText } from './rulesChanges.ts';
+import { withRules, wordsOn } from './rulesLessons.ts';
+import { count, dueDays, inr, pct, time } from './rulesWords.ts';
 import { termOf, yearTax, type Gain } from './tax.ts';
 
 const root = new URL('../', import.meta.url);

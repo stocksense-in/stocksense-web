@@ -4,13 +4,13 @@
 //
 // The charges in lesson 4 are not copied here: the page passes CHARGES from lib/paper.ts to
 // chargesExplained(), so the course and the Paper Trading simulator always quote the same rates.
-// Nor are tax rates: {short}, {long} and the like are filled in from lib/rules.ts by lib/rulesWords.ts.
+// Nor are tax rates: {short}, {long} and the like are filled in from lib/rules.ts by lib/rulesLessons.ts.
 //
 // The names of the lessons and the progress through them are in lib/courseOutline.ts, without these texts: a page that only
 // counts lessons or links to one takes them from there, and spares a phone 28 kB. They can be had from here too.
 import type { CourseId } from './courseOutline';
 import { TEXT_DAY } from './rules.ts';
-import { withRules } from './rulesWords.ts';
+import { withRules } from './rulesLessons.ts';
 import type { Page } from './types';
 
 export * from './courseOutline.ts';
@@ -429,7 +429,7 @@ const FIRST_COURSE: Lesson[] = [
   },
 ];
 
-/** The first course with the figures of a day put in. A {name} in a lesson is a figure from lib/rules.ts (lib/rulesWords.ts). */
+/** The first course with the figures of a day put in. A {name} in a lesson is a figure from lib/rules.ts (lib/rulesLessons.ts). */
 export const lessonsOn = (day: string): Lesson[] => withRules(FIRST_COURSE, day);
 export const LESSONS: Lesson[] = lessonsOn(TEXT_DAY);
 

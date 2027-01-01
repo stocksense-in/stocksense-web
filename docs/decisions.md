@@ -29,7 +29,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **The market on past Budget days** is a range and a count, with the sentence that it says nothing about the next one. Interim Budgets are left out, and so is a day younger than 30 days.
 - **Other options:** a page or a menu entry for the Budget, out of place for eleven months a year; the rules in the backend, which every sum in the browser would have to wait for; a warning on each page that shows tax, which alarms without helping; keeping the day in the calendar's nightly file, a second place to correct.
 - **Limits:** a rule of a new kind needs code. Gains typed on `/sell` have no dates. The fold is in English only. Sums years ahead use the last rules known.
-- **Undo:** the fold is `BudgetDay.tsx`, `lib/budget.ts` and three links; the table can stay without it.
+- **Undo:** the fold is `BudgetDay.tsx`, `lib/budget.ts`, `lib/budgetSays.ts` and three links; the table can stay without it.
 
 ### 94. Who may be suggested, and in what order, after reading every suggestion over a grid of people
 - **The problem:** nobody had read the whole output. The lists held companies a year or less on NSE, prices of 100 times a year's profit for the most careful people, two government companies as a whole list, and shares that cost more than their part. Three in four of the companies that fit "Add more" could never be shown. Managed funds were ordered by past returns. The counts are in [suggestions-audit-2027-01.md](suggestions-audit-2027-01.md).

@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { BUDGET, BUDGET_HREF, budgetEvent, budgetLine, PAST, readSince, rulesNote, said } from './budget.ts';
+import { BUDGET, BUDGET_HREF, budgetEvent, budgetLine } from './budget.ts';
+import { PAST, readSince, rulesNote, said } from './budgetSays.ts';
 import { CALENDAR_LABEL, icsFor } from './calendar.ts';
 import { lessonById } from './course.ts';
 import { longDay } from './rulesWords.ts';

@@ -1,6 +1,7 @@
 import { fmtRupees } from '@/lib/api';
 import { CHECKED, rulesOfYear, rulesOn } from '@/lib/rules';
-import { changes, changeText, monthYear, pct } from '@/lib/rulesWords';
+import { changes, changeText } from '@/lib/rulesChanges';
+import { monthYear, pct } from '@/lib/rulesWords';
 import { slabsOn, yearOf, type Part, type Term } from '@/lib/tax';
 import { fmtDate } from '@/lib/dates';
 import { Select } from '../../ui/Field';

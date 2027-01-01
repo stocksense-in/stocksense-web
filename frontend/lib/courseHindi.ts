@@ -11,7 +11,7 @@
 import type { ChargeRates } from './course';
 import type { HindiLesson } from './courseLang';
 import { TEXT_DAY } from './rules.ts';
-import { withRules } from './rulesWords.ts';
+import { withRules } from './rulesLessons.ts';
 
 const WRITTEN: Record<string, HindiLesson> = {
   'why-invest': {
