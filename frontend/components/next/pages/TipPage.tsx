@@ -23,7 +23,7 @@ import { toast } from '../ui/Toast';
 import { WatchBanner } from './stock/ExtraWatch';
 import { InsolvencyBanner } from './stock/Insolvency';
 import { Facts, Message, NotOnNse, Report, SmeCard, TargetCard, TheEnd } from './tip/Answers';
-import { useSettled } from './plan/parts';
+import { useSettled } from '../ui/useSettled';
 import { EtfCard } from './tip/LaterEtf';
 import { OnPhone } from './tip/OnPhone';
 import { EXAMPLE, Paste, WhichShare } from './tip/Paste';

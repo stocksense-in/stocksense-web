@@ -11,11 +11,9 @@ function Body({ id, words, children }: { id: string; words?: boolean; children: 
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const look = () => setLong(el.scrollHeight > el.clientHeight + 1 && !el.querySelector('a[href], button, input, select, textarea, summary, [tabindex="0"]'));
-    const sizes = new ResizeObserver(look), changes = new MutationObserver(look);
+    const sizes = new ResizeObserver(() => setLong(el.scrollHeight > el.clientHeight + 1 && !el.querySelector('a[href], button, input, select, textarea, summary, [tabindex="0"]')));
     sizes.observe(el);
-    changes.observe(el, { childList: true, subtree: true });
-    return () => { sizes.disconnect(); changes.disconnect(); };
+    return () => sizes.disconnect();
   }, []);
   return <div ref={box} className="nx-dialog-body" {...((words || long) && { tabIndex: 0, role: 'group', 'aria-labelledby': id })}>{children}</div>;
 }

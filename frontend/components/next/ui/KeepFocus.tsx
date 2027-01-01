@@ -15,72 +15,64 @@ export const byKeyboard = (): boolean => keys;
  *  Whoever presses something else meanwhile keeps the place they chose. */
 export function focusOn(id: string) {
   const until = Date.now() + 15_000;
-  let timer: ReturnType<typeof setTimeout>;
-  const stop = () => { waiting = false; clearTimeout(timer); for (const n of ['keydown', 'pointerdown']) document.removeEventListener(n, stop, true); };
   const go = () => {
     const el = document.getElementById(id);
-    if (!el && Date.now() < until) { timer = setTimeout(go, 50); return; }
-    stop();
+    if (!waiting) return;
+    if (!el && Date.now() < until) { setTimeout(go, 50); return; }
+    waiting = false;
     el?.focus();
   };
   waiting = true;
-  timer = setTimeout(() => { for (const n of ['keydown', 'pointerdown']) document.addEventListener(n, stop, true); go(); });
+  setTimeout(go);
 }
 
-/** Where a control was: everything around it up to its dialog or the page, with what stood before and after each. */
-interface Place { el: HTMLElement; before: Element | null; after: Element | null }
-const placesOf = (el: Element): Place[] => {
-  const all: Place[] = [];
-  for (let p = el as HTMLElement | null; p; p = p.parentElement) { all.push({ el: p, before: p.previousElementSibling, after: p.nextElementSibling }); if (p.matches('dialog, main')) break; }
-  return all;
-};
-const there = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && el.isConnected && el.checkVisibility();
+/** Where a control was: everything around it up to its dialog or the page, with what stood after and before each. */
+type Place = [el: Element, after: Element | null, before: Element | null];
+const placesOf = (el: Element | null): Place[] => (el ? [[el, el.nextElementSibling, el.previousElementSibling], ...(el.matches('dialog, main') ? [] : placesOf(el.parentElement))] : []);
+const there = (el: Element | null | undefined) => !!el?.isConnected && el.checkVisibility();
 
 /** The nearest part with a name; or else what stood beside the part that went, from its heading. */
-function nearest(places: Place[]): HTMLElement | null {
-  const at = places.findIndex(p => there(p.el));
+function nearest(places: Place[]) {
+  const at = places.findIndex(p => there(p[0]));
   if (at < 0) return null;
-  const named = places.slice(at).find(p => p.el.matches(NAMED));
-  if (named) return named.el;
-  const beside = at > 0 ? [places[at - 1].after, places[at - 1].before].find(there) : undefined;
-  return (beside && (beside.matches(NAMED) ? beside : [...beside.querySelectorAll('h1, h2, h3, h4')].find(there) ?? beside)) ?? places[places.length - 1].el;
+  const beside = places[at - 1]?.slice(1).find(there);
+  return places.slice(at).find(p => p[0].matches(NAMED))?.[0] ?? (beside?.matches(NAMED) ? beside : [...beside?.querySelectorAll('h1, h2, h3, h4') ?? []].find(there) ?? beside) ?? places[places.length - 1][0];
 }
 
 /** Rendered once by the shell. */
 export function KeepFocus() {
   useEffect(() => {
-    let last: Element | null = null, around: Place[] = [], page: Place[] = [], timer: ReturnType<typeof setInterval> | undefined;
-    const at = (e: FocusEvent) => {
-      last = e.target as Element;
-      around = placesOf(last);
-      if (!last.closest('dialog')) page = around; // where a dialog was opened from, for when that button is gone too
-    };
+    let last: Element | null = null, around: Place[] = [], page: Place[] = [], timer: ReturnType<typeof setInterval> | undefined, n = 0;
     const look = () => {
-      if (waiting || !last || (document.activeElement && document.activeElement !== document.body)) return;
+      if (++n > LOOKS) clearInterval(timer);
+      const now = document.activeElement;
+      if (waiting || !last || (now && now !== document.body)) return;
       if (there(last) && !last.matches(':disabled')) return; // it is still there: they pressed beside it
-      const open = [...document.querySelectorAll<HTMLElement>('dialog[open]')].at(-1);
-      const to = (open ? nearest(around) ?? open : last.closest('dialog') || around.at(-1)?.el.matches('dialog') ? nearest(page) : nearest(around)) ?? document.getElementById('content');
-      for (const el of [to, document.getElementById('content')]) {
+      const open = [...document.querySelectorAll('dialog[open]')].at(-1);
+      for (const el of [open ? nearest(around) ?? open : nearest(around.at(-1)?.[0].matches('dialog') ? page : around), document.getElementById('content')] as (HTMLElement | null)[]) {
         if (!el) continue;
         if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
         el.focus({ preventScroll: true });
         if (document.activeElement === el) return;
       }
     };
-    const used = (e: Event) => {
+    const on = (e: Event) => {
+      if (e.type === 'focusin') {
+        last = e.target as Element;
+        around = placesOf(last);
+        if (!last.closest('dialog')) page = around; // where a dialog was opened from, for when that button is gone too
+        return;
+      }
+      clearInterval(timer);
+      if (e.type !== 'click') waiting = false;
+      if (e.type === 'pointerdown') { keys = false; last = null; return; } // a button that takes the press takes the focus next
       if (e.type === 'keydown') keys = true;
-      if (e.type === 'pointerdown') { keys = false; last = null; clearInterval(timer); return; } // a button that takes the press takes the focus next
-      clearInterval(timer);
-      let n = 0;
-      timer = setInterval(() => { look(); if (++n >= LOOKS) clearInterval(timer); }, LOOK_MS);
+      n = 0;
+      timer = setInterval(look, LOOK_MS);
     };
-    document.addEventListener('focusin', at);
-    for (const n of ['keydown', 'pointerdown', 'click']) document.addEventListener(n, used, true);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('focusin', at);
-      for (const n of ['keydown', 'pointerdown', 'click']) document.removeEventListener(n, used, true);
-    };
+    const all = ['focusin', 'keydown', 'pointerdown', 'click'];
+    for (const t of all) document.addEventListener(t, on, true);
+    return () => { clearInterval(timer); for (const t of all) document.removeEventListener(t, on, true); };
   }, []);
   return null;
 }

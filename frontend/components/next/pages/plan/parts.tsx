@@ -1,6 +1,6 @@
 'use client';
 // What the two Plan pages share: choosing by behaviour, a year field, the split of an amount, and small hooks.
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { fmtRupees } from '@/lib/api';
 import type { Mix } from '@/lib/goals';
 import { aimGap, apportion, effectiveMix, MIN_SLICE, sharesFrom, SMALL_PART, type Asset, type Mode, type Slice } from '@/lib/invest';
@@ -27,6 +27,7 @@ export function DoItSteps({ mode, shares, children }: { mode: Mode; /** Part of 
 }
 
 export { focusOn } from '../../ui/KeepFocus';
+export { useSettled } from '../../ui/useSettled';
 
 /** Risk asked as what someone would do, which they know, instead of a label they would have to guess. */
 export const RISK_CHOICES: { id: Risk; label: string }[] = [
@@ -144,18 +145,6 @@ export function AimNote({ years, target, slices, mode }: { years: number; target
     whole: `because each part is in whole hundreds, and we round shares down, never up`,
   }[gap];
   return <p className="nx-note">For {yearsText(Math.max(1, Math.round(years)))} we’d aim for {percent(target.equity)} in shares. This has {held.equity > 0 ? `about ${percent(held.equity)}` : 'none'}, {why}. From about {rupees(sharesFrom(target, mode))}{per} it comes close to {percent(target.equity)}.</p>;
-}
-
-/** Text for a live region: the latest wording once it has stopped changing, and nothing on arrival. */
-export function useSettled(text: string, wait = 500): string {
-  const first = useRef(text);
-  const [said, setSaid] = useState('');
-  useEffect(() => {
-    if (text === first.current && !said) return;
-    const t = setTimeout(() => setSaid(text), wait);
-    return () => clearTimeout(t);
-  }, [text, wait, said]);
-  return said;
 }
 
 export { useWide } from '../../ui/useWide';

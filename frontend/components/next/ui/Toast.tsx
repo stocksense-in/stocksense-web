@@ -19,11 +19,11 @@ const staysFor = (t: ToastItem) => (!t.action ? 5000 : byKeyboard() ? 60_000 : 1
 /** Rendered by the shell, and by every open dialog: what is behind a dialog can't be seen, pressed or read out. Only the one in front shows it. */
 export function Toaster() {
   const [items, setItems] = useState<ToastItem[]>([]);
+  const drop = (id: number) => setItems(xs => xs.filter(x => x.id !== id));
   const box = useRef<HTMLDivElement>(null), now = useRef<ToastItem[]>([]);
   useEffect(() => { now.current = items; }, [items]);
   useEffect(() => {
     const timers = new Set<ReturnType<typeof setTimeout>>();
-    const drop = (id: number) => setItems(xs => xs.filter(x => x.id !== id));
     const mine = () => ([...document.querySelectorAll('dialog[open]')].at(-1) ?? null) === (box.current?.closest('dialog') ?? null);
     const add = (e: Event) => {
       const t = (e as CustomEvent<ToastItem>).detail;
@@ -41,7 +41,7 @@ export function Toaster() {
       {items.map(t => (
         <div key={t.id} className="nx-toast" style={{ paddingRight: t.action ? undefined : 16 }}>
           <span lang={t.lang}>{t.text}</span>
-          {t.action ? <button type="button" onClick={() => { t.action?.run(); setItems(xs => xs.filter(x => x.id !== t.id)); }}>{t.action.label}</button> : null}
+          {t.action ? <button type="button" onClick={() => { t.action?.run(); drop(t.id); }}>{t.action.label}</button> : null}
         </div>
       ))}
     </div>

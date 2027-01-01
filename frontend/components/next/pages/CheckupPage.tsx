@@ -42,7 +42,7 @@ import { AllBody, FindingBody, FindingRow, HoldingBody } from './checkup/Sheets'
 import { useChecks } from './checkup/useChecks';
 import { InsolvencyNotices } from './stock/Insolvency';
 import { NOTES_CHECKED, useReadings, type Readings } from './notes/useReadings';
-import { focusOn } from './plan/parts';
+import { focusOn } from '../ui/KeepFocus';
 import { ProfileSheet } from './profile/ProfileSheet';
 import { LessonLink } from './course/LessonLink';
 import { OwnedTaxYear } from './tax/TaxYear';
