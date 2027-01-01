@@ -12,7 +12,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **A kind of holding of its own** (`etf`), beside shares and funds. Counting it as a share would have called NIFTYBEES "one company is 60% of everything"; counting it as a fund would have priced it at its NAV, which nobody is paid.
 - **Worth = units at the market price.** The gap to the value is said beside it, and from 5% it is a finding, with the rupees that are only gap. Valuing at NAV would hide the gap from the person who has to sell through it.
 - **Its place in the whole goes by what it holds:** shares, bonds or gold. It is never "one company". One industry's ETF adds to that industry, together with shares of it. An ETF by a theme with many industries in it (CPSE, consumption) adds to none, and the page says so.
-- **Tax by kind:** Indian shares as shares; gold, silver and foreign ones 12 months, then 12.5% with no free part; bonds always at the income rate. Two kinds aren't worked out, because what we hold doesn't tell: half shares and half bonds, and REITs. The page asks or says so.
+- **Tax by kind:** Indian shares as shares; gold, silver and foreign ones 12 months, then 12.5% with no free part; bonds always at the income rate. Two kinds aren't worked out, because what we hold doesn't tell: half shares and half bonds, and REITs. The page asks or says so. The holding period and the STT are two lines in the rules table (`lib/rules.ts`).
 - **Old symbols** lead to today's ETF, and a list keeps the symbol it has, so a goal that follows it isn't lost.
 - **Practice** charges STT as on an ETF: none on buying, 0.001% on selling one of Indian shares, none on the rest. It starts without a safety sale and asks for no reasons, as both are about companies; the habits leave ETFs out. We know the day units were split but not into how many, so the safety sale pauses then and the page says why.
 - **In a plan,** one line under the NIFTY 50 index fund says that an ETF can copy the same index, and what differs. It leads to the list by index, never to one ETF.
@@ -32,6 +32,18 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Undo:** `useShareMoney` in `frontend/lib/shareMoneyStore.ts` is the one place the pages ask.
 
 ## 1 January 2027
+
+### 99. Tax rules live in one dated table, and the Budget gets a fold, not a page
+- **The problem:** rates, tax-free amounts, holding periods, STT, stamp duty and cess were written in some 40 files, in sentences as well as sums. A Budget can change them overnight, as on 23 July 2024.
+- **Chosen: `frontend/lib/rules.ts`.** Each entry has the day it begins and only what changes. A sale or a trade takes the rules of its own day, so old sales keep theirs. The tax-free amount, cess and slabs go by the last day of the financial year, as the larger exemption did for all of 2024-25.
+- **Sentences take their figures from it,** in the lessons by a name in braces, in both languages. Those that can't ("within a year", a worked example) are listed with what they need, and a test fails when the table says otherwise. Another test fails on any tax figure typed into a page.
+- **Written words follow the day of the build,** sums the day of the sale. Words that changed in the browser at midnight would differ from the page the server sent. So the site is built again on the day a rule begins.
+- **A Hindi lesson isn't out of date because a rate changed.** Its mark is of the English with the rates of the day it was translated.
+- **The Budget is a fold under the lesson on taxes** (`/course/taxes#budget`), linked from the calendar's card and from the rules on `/sell`. The day shows as expected until somebody sets `official`. Until `CHECKED` is after the Budget, the site says its rates are from before it.
+- **The market on past Budget days** is a range and a count, with the sentence that it says nothing about the next one. Interim Budgets are left out, and so is a day younger than 30 days.
+- **Other options:** a page or a menu entry for the Budget, out of place for eleven months a year; the rules in the backend, which every sum in the browser would have to wait for; a warning on each page that shows tax, which alarms without helping; keeping the day in the calendar's nightly file, a second place to correct.
+- **Limits:** a rule of a new kind needs code. Gains typed on `/sell` have no dates. The fold is in English only. Sums years ahead use the last rules known.
+- **Undo:** the fold is `BudgetDay.tsx`, `lib/budget.ts`, `lib/budgetSays.ts` and three links; the table can stay without it.
 
 ### 94. Who may be suggested, and in what order, after reading every suggestion over a grid of people
 - **The problem:** nobody had read the whole output. The lists held companies a year or less on NSE, prices of 100 times a year's profit for the most careful people, two government companies as a whole list, and shares that cost more than their part. Three in four of the companies that fit "Add more" could never be shown. Managed funds were ordered by past returns. The counts are in [suggestions-audit-2027-01.md](suggestions-audit-2027-01.md).

@@ -5,9 +5,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, fmtPct, fmtRupees, type StockOut } from '@/lib/api';
 import {
-  benchmarkSince, buy, charges, inPriceTime, MAX_TRADES, missions, newPortfolio, sell, stopPrice, tradesCsv, valuation,
+  benchmarkSince, buy, CHARGES, charges, inPriceTime, MAX_TRADES, missions, newPortfolio, sell, stopPrice, tradesCsv, valuation,
   valueHistory, type Close, type Portfolio,
 } from '@/lib/paper';
+import { todayInIndia } from '@/lib/rules';
+import { inr, pct } from '@/lib/rulesWords';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { pricedBy, settle, soldBy } from '@/lib/practiceActions';
 import { practiceQuotes } from '@/lib/practiceQuotes';
@@ -148,7 +150,7 @@ export function PaperTradingPage() {
   const n = Number(qty);
   const stopPct = stop.trim() === '' ? null : Number(stop);
   const value = price && n > 0 ? price * n : 0;
-  const buyCost = value ? charges('BUY', value) : null;
+  const buyCost = value ? charges('BUY', value, todayInIndia()) : null;
   const held = picked ? positions.find(p => p.symbol === picked.symbol) : undefined;
   const shown = query.trim().length >= 2 && !(picked && query.trim() === picked.symbol) ? found : [];
 
@@ -293,7 +295,7 @@ export function PaperTradingPage() {
                 <span>Value</span><strong style={{ color: 'var(--gold)', ...mono }}>{fmtRupees(value)}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span title="Securities transaction tax 0.1%, stamp duty 0.015%, exchange and SEBI fees with GST. Selling also pays STT and a depository charge of about ₹16.">
+                <span title={`Securities transaction tax ${pct(CHARGES.stt)}, stamp duty ${pct(CHARGES.stamp)}, exchange and SEBI fees with GST. Selling also pays STT and a depository charge of about ${inr(CHARGES.dp)}.`}>
                   Charges to buy (STT {fmtRupees(buyCost.stt)}, stamp {fmtRupees(buyCost.stamp)}, fees {fmtRupees(buyCost.exchange + buyCost.sebi + buyCost.gst)})
                 </span>
                 <span style={mono}>{fmtRupees(buyCost.total)}</span>

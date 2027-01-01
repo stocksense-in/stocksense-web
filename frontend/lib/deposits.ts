@@ -1,15 +1,19 @@
 // "Why not a fixed deposit?": the comparison shown under a plan that is mostly bonds or cash, on Money to invest and
 // A goal. The words live here once. Every fact has its source in docs/course-sources.md: change both together.
 import type { Mix } from './goals';
+import { rulesOn, TEXT_DAY } from './rules.ts';
+import { inr, longDay } from './rulesWords.ts';
 
-/** What the answers rest on. The tests hold them to the tax rules in lib/tax.ts. */
+const r = rulesOn(TEXT_DAY);
+
+/** What the answers rest on. Tax comes from lib/rules.ts. */
 export const FACTS = {
   checked: '2026-12-26',
   insured: '₹5 lakh',       // for each person at each bank, interest included (DICGC)
   mustAllow: '₹1 crore',    // banks have to let people out of ordinary deposits up to this (RBI)
-  tdsFrom: '₹50,000',       // a year's interest at one bank, before it deducts tax (s. 393)
-  tdsSenior: '₹1 lakh',     // the same from age 60
-  slabSince: '1 April 2023', // units of bond funds bought from this day are taxed at the slab rate (s. 76)
+  tdsFrom: inr(r.tdsFrom),     // a year's interest at one bank, before it deducts tax (s. 393)
+  tdsSenior: r.tdsSenior === 100_000 ? '₹1 lakh' : inr(r.tdsSenior), // the same from age 60
+  slabSince: longDay(r.debtFrom), // units of bond funds bought from this day are taxed at the slab rate (s. 76)
 };
 
 /** Worth asking when more than half of the money is lent out rather than in shares or gold. */

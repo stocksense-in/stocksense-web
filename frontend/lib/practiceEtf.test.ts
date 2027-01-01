@@ -8,6 +8,7 @@ import { affordable, applyActions, applyStops, buy, charges, habits, missions, n
 import { parse } from './paperBook.ts';
 import { practiceHistory, practiceSale } from './tax.ts';
 
+const D1 = '2026-09-01';
 const T0 = new Date('2026-06-01T05:00:00Z'), T1 = new Date('2026-09-01T05:00:00Z');
 const bought = (etf: EtfTag | undefined, symbol = 'X', qty = 100, on: Portfolio = newPortfolio(T0)) => {
   const r = buy(on, { symbol, qty, price: 100, stopPct: null, etf }, T0);
@@ -16,14 +17,14 @@ const bought = (etf: EtfTag | undefined, symbol = 'X', qty = 100, on: Portfolio 
 };
 
 test('STT: none on buying an ETF, a hundredth of a share’s on selling one of shares, none at all on the others', () => {
-  const at = (side: 'BUY' | 'SELL', etf?: EtfTag) => Math.round(charges(side, 1_00_000, etf).stt * 100) / 100;
+  const at = (side: 'BUY' | 'SELL', etf?: EtfTag) => Math.round(charges(side, 1_00_000, D1, etf).stt * 100) / 100;
   assert.deepEqual([at('BUY'), at('SELL')], [100, 100]);
   assert.deepEqual([at('BUY', 'equity'), at('SELL', 'equity'), at('SELL', 'unsure')], [0, 1, 1]);
   for (const k of ['debt', 'listed'] as const) assert.deepEqual([at('BUY', k), at('SELL', k)], [0, 0]);
   // The rest is as on a share.
-  for (const side of ['BUY', 'SELL'] as const) { const a = charges(side, 50_000), b = charges(side, 50_000, 'listed'); assert.deepEqual([b.stamp, b.exchange, b.sebi, b.gst], [a.stamp, a.exchange, a.sebi, a.gst]); }
-  assert.equal(sttRate('BUY'), 0.001);
-  assert.ok(affordable(10_005, 100, 'equity') >= affordable(10_005, 100));
+  for (const side of ['BUY', 'SELL'] as const) { const a = charges(side, 50_000, D1), b = charges(side, 50_000, D1, 'listed'); assert.deepEqual([b.stamp, b.exchange, b.sebi, b.gst], [a.stamp, a.exchange, a.sebi, a.gst]); }
+  assert.equal(sttRate('BUY', D1), 0.001);
+  assert.ok(affordable(10_005, 100, D1, 'equity') >= affordable(10_005, 100, D1));
 });
 
 test('an order keeps what kind it was, through saving, more buying and the sale', () => {
@@ -33,20 +34,20 @@ test('an order keeps what kind it was, through saving, more buying and the sale'
   const s = sell(more, 'GOLDBEES', 150, 110, T1);
   assert.ok(s.ok);
   assert.equal(s.trade.etf, 'listed');
-  assert.ok(Math.abs(s.portfolio.cash - (1_00_000 - 15_000 - p.positions[0].buyCharges - charges('BUY', 5_000, 'listed').total + 16_500 - charges('SELL', 16_500, 'listed').total)) < 0.02);
+  assert.ok(Math.abs(s.portfolio.cash - (1_00_000 - 15_000 - p.positions[0].buyCharges - charges('BUY', 5_000, D1, 'listed').total + 16_500 - charges('SELL', 16_500, D1, 'listed').total)) < 0.02);
 });
 
 test('tax on a practice sale goes by what it holds, and isn’t worked out where that is unsure', () => {
   const kind = (etf?: EtfTag) => practiceHistory(bought(etf))[0].kind;
   assert.deepEqual([kind(), kind('equity'), kind('listed'), kind('debt'), kind('unsure')], ['equity', 'equity', 'listed', 'debt', null]);
-  const ask = (etf: EtfTag) => practiceSale(bought(etf), 'X', { qty: 100, price: 120, charges: charges('SELL', 12_000, etf).total }, 30, '2026-09-01');
+  const ask = (etf: EtfTag) => practiceSale(bought(etf), 'X', { qty: 100, price: 120, charges: charges('SELL', 12_000, D1, etf).total }, 30, '2026-09-01');
   const gold = ask('listed'), mixed = ask('unsure'), shares = ask('equity');
   assert.ok(gold.ok && shares.ok && !mixed.ok);
   assert.equal(mixed.why, 'kind');
   assert.ok(Math.abs(gold.sale.tax - gold.parts[0].gain * 0.312) < 1); // the income rate and the cess
   assert.ok(Math.abs(shares.sale.tax - shares.parts[0].gain * 0.208) < 1);
   // Every charge comes off the gain but STT, and a gold ETF pays none.
-  assert.ok(Math.abs(gold.parts[0].gain - (2_000 - charges('BUY', 10_000, 'listed').total - charges('SELL', 12_000, 'listed').total)) < 0.02);
+  assert.ok(Math.abs(gold.parts[0].gain - (2_000 - charges('BUY', 10_000, D1, 'listed').total - charges('SELL', 12_000, D1, 'listed').total)) < 0.02);
 });
 
 test('the habits are about companies: an ETF is no bet on one, and doesn’t count as a sector', () => {

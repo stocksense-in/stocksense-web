@@ -16,10 +16,10 @@ New look only: classic shows a note and a switch.
 
 ## The rules (`lib/sell.ts`, `lib/sellOrder.ts`)
 
-- **Tax** is `lib/tax.ts`, charges are `lib/paperBook.ts`, the made-up market is `lib/firstOrder.ts`. Nothing is worked out a second time here.
+- **Tax** is `lib/tax.ts` by the rules of the day in `lib/rules.ts`, charges are `lib/paperBook.ts`, the made-up market is `lib/firstOrder.ts`. Nothing is worked out a second time here.
 - **First in, first out,** by purchase. Charges and exit load are shared among the purchases as a running total, so the parts always add up to the whole.
 - **No day given:** the bill is shown for both cases, long-term and not.
-- **Waiting** is mentioned when it saves ₹100 or more, always with the fall in price that would cost as much. Two tax years are counted by this year's rules.
+- **Waiting** is mentioned when it saves ₹100 or more, always with the fall in price that would cost as much. Two tax years are counted by the rules known for each.
 - **The amount needed** is met after charges and tax, by the smaller of the two bills when no day is known.
 - **A quarter in one company** is the course's upper limit for a beginner.
 - **The sector's index** is shown only for kinds of company an index fits closely: IT, banks, finance, cars, medicines, household goods, energy, property and defence.

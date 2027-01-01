@@ -1,7 +1,8 @@
 'use client';
 // The one thing the tax sketch asks for, someone's income tax slab, lives in this browser like the profile does.
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_SLAB, SLABS } from './tax';
+import { todayInIndia } from './rules';
+import { DEFAULT_SLAB, slabsOn } from './tax';
 
 const KEY = 'stocksense.tax.slab';
 const EVENT = 'stocksense:tax';
@@ -11,7 +12,7 @@ function snapshot(): number {
   if (unsaved !== null) return unsaved;
   try {
     const raw = localStorage.getItem(KEY), v = Number(raw);
-    return raw !== null && SLABS.includes(v) ? v : DEFAULT_SLAB;
+    return raw !== null && slabsOn(todayInIndia()).includes(v) ? v : DEFAULT_SLAB;
   } catch { return DEFAULT_SLAB; }
 }
 

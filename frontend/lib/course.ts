@@ -4,10 +4,13 @@
 //
 // The charges in lesson 4 are not copied here: the page passes CHARGES from lib/paper.ts to
 // chargesExplained(), so the course and the Paper Trading simulator always quote the same rates.
+// Nor are tax rates: {short}, {long} and the like are filled in from lib/rules.ts by lib/rulesLessons.ts.
 //
 // The names of the lessons and the progress through them are in lib/courseOutline.ts, without these texts: a page that only
 // counts lessons or links to one takes them from there, and spares a phone 28 kB. They can be had from here too.
 import type { CourseId } from './courseOutline';
+import { TEXT_DAY } from './rules.ts';
+import { withRules } from './rulesLessons.ts';
 import type { Page } from './types';
 
 export * from './courseOutline.ts';
@@ -30,7 +33,7 @@ export interface Lesson {
   words?: string;             // what else search should find it by
 }
 
-export const LESSONS: Lesson[] = [
+const FIRST_COURSE: Lesson[] = [
   {
     id: 'why-invest',
     title: 'Why invest at all',
@@ -387,44 +390,48 @@ export const LESSONS: Lesson[] = [
     minutes: 4,
     body: [
       'Profit from selling shares is a capital gain, and it is taxed according to how long you held the shares. The rates below are for listed shares and equity mutual funds sold on or after 23 July 2024, when the Union Budget changed them. The new Income-tax Act, in force since 1 April 2026, kept them. Tax rules change with Budgets, so check the current rates before you file.',
-      'Short-term capital gains (STCG): if you sell listed shares within 12 months of buying them, the gain is taxed at 20%. Long-term capital gains (LTCG): if you held them for more than 12 months, the gain is taxed at 12.5%, but the first ₹1.25 lakh of long-term gains in a financial year is tax-free. These rates apply when STT was paid, as it is on normal exchange trades, and cess, an extra 4% of the tax, is added on top.',
-      'An example: you bought shares for ₹1,00,000 and sold them for ₹1,30,000. Sold after 8 months, the ₹30,000 gain is short-term, and the tax is ₹6,000 (20%) plus cess. Sold after 14 months, it is long-term and inside the ₹1.25 lakh yearly exemption, so there is no tax on it if you have no other long-term gains that year.',
-      'Losses count too. A short-term loss can be set against short-term or long-term gains; a long-term loss only against long-term gains. Losses you cannot use this year can be carried forward for up to 8 years, but only if you file your income-tax return on time.',
+      'Short-term capital gains (STCG): if you sell listed shares within {months} months of buying them, the gain is taxed at {short}. Long-term capital gains (LTCG): if you held them for more than {months} months, the gain is taxed at {long}, but the first ₹{freeLakh} lakh of long-term gains in a financial year is tax-free. These rates apply when STT was paid, as it is on normal exchange trades, and cess, an extra {cess} of the tax, is added on top.',
+      'An example: you bought shares for ₹1,00,000 and sold them for ₹1,30,000. Sold after 8 months, the ₹30,000 gain is short-term, and the tax is {short30k} ({short}) plus cess. Sold after 14 months, it is long-term and inside the ₹{freeLakh} lakh yearly exemption, so there is no tax on it if you have no other long-term gains that year.',
+      'Losses count too. A short-term loss can be set against short-term or long-term gains; a long-term loss only against long-term gains. Losses you cannot use this year can be carried forward for up to {carry} years, but only if you file your income-tax return on time.',
       'Dividends are added to your income and taxed at your slab rate. Intraday trading is treated as business income, not as a capital gain. Your broker’s yearly capital-gains statement helps you fill in your return. This lesson is an outline for beginners, not tax advice; for your own situation, ask a chartered accountant.',
     ],
-    takeaway: 'Under the rules from 23 July 2024: listed shares held 12 months or less, 20% on the gain; held longer, 12.5% on long-term gains above ₹1.25 lakh a year. Rules change, so check before you file.',
+    takeaway: 'Under the rules from {since}: listed shares held {months} months or less, {short} on the gain; held longer, {long} on long-term gains above ₹{freeLakh} lakh a year. Rules change, so check before you file.',
     quiz: [
       {
-        q: 'Under the rules from 23 July 2024, you sell listed shares after 10 months at a ₹20,000 gain. How is it taxed?',
+        q: 'Under the rules from {since}, you sell listed shares after 10 months at a ₹20,000 gain. How is it taxed?',
         options: [
-          { text: 'As a short-term gain, at 20%', correct: true },
-          { text: 'As a long-term gain, at 12.5%' },
+          { text: 'As a short-term gain, at {short}', correct: true },
+          { text: 'As a long-term gain, at {long}' },
           { text: 'It is not taxed' },
         ],
-        why: 'Listed shares held 12 months or less give a short-term gain, taxed at 20% (plus cess).',
+        why: 'Listed shares held {months} months or less give a short-term gain, taxed at {short} (plus cess).',
       },
       {
         q: 'Your only long-term gain from shares this financial year is ₹1,00,000. How much tax is due on it?',
         options: [
-          { text: 'None: it is inside the ₹1.25 lakh yearly exemption', correct: true },
-          { text: '12.5% of ₹1,00,000' },
-          { text: '20% of ₹1,00,000' },
+          { text: 'None: it is inside the ₹{freeLakh} lakh yearly exemption', correct: true },
+          { text: '{long} of ₹1,00,000' },
+          { text: '{short} of ₹1,00,000' },
         ],
-        why: 'The first ₹1.25 lakh of long-term gains on listed equity each financial year is tax-free; 12.5% applies only above that.',
+        why: 'The first ₹{freeLakh} lakh of long-term gains on listed equity each financial year is tax-free; {long} applies only above that.',
       },
       {
         q: 'How long must you hold listed shares for the gain to count as long-term?',
         options: [
-          { text: 'More than 12 months', correct: true },
+          { text: 'More than {months} months', correct: true },
           { text: 'More than 3 years' },
           { text: 'More than 1 month' },
         ],
-        why: 'For listed shares and equity funds the line is 12 months. Other assets, such as property, have different rules.',
+        why: 'For listed shares and equity funds the line is {months} months. Other assets, such as property, have different rules.',
       },
     ],
     tryIt: { label: 'Sell a practice trade and see what it made after charges', page: 'paper' },
   },
 ];
+
+/** The first course with the figures of a day put in. A {name} in a lesson is a figure from lib/rules.ts (lib/rulesLessons.ts). */
+export const lessonsOn = (day: string): Lesson[] => withRules(FIRST_COURSE, day);
+export const LESSONS: Lesson[] = lessonsOn(TEXT_DAY);
 
 /** How the new interface groups the list. Display only: nothing is locked. */
 export const GROUPS: LessonGroup[] = [
@@ -438,7 +445,7 @@ export const GROUPS: LessonGroup[] = [
 // The rules and figures here were checked against official sources on 22 December 2026. They are listed, lesson
 // by lesson, in docs/course-sources.md: check them again there when a rule changes.
 
-export const AFTER_LESSONS: Lesson[] = [
+const AFTER_COURSE: Lesson[] = [
   {
     id: 'results',
     title: 'Reading a quarterly result',
@@ -538,7 +545,7 @@ export const AFTER_LESSONS: Lesson[] = [
       'There are three good reasons to sell. The reason you bought has gone: growth has stopped, debt has piled up, or you no longer trust the people running it. One holding has grown so big that a bad year for it would be a bad year for you. Or you need the money: when a goal is about three years away, start moving what it needs into something steady, a part at a time.',
       'Some reasons only feel good. “It has fallen” is not enough when the whole market fell and the business is fine. “It has gone up” is not enough either: companies that do well for ten years pass through many new highs. And “I’ll sell once I get my money back” ties you to a price the market doesn’t know about. Ask instead: if I had this money in cash today, would I buy this share?',
       'Take a failing business seriously while the loss is small, because losses get harder to undo. A share that falls 20% has to rise 25% to get back. One that falls 50%, from ₹10,000 to ₹5,000, has to double. Averaging down, which means buying more as it falls, makes sense only if your reasons still hold and the holding stays a modest size.',
-      'Count tax, but don’t let it decide. Say you have a ₹40,000 gain on listed shares. Sold within 12 months, the tax is 20%, or ₹8,000, plus cess. Sold after more than 12 months, there is none if your long-term gains that year stay within ₹1.25 lakh. For a sound company, waiting a few weeks can be worth it. For a broken one it isn’t: the price can lose more than the tax you save.',
+      'Count tax, but don’t let it decide. Say you have a ₹40,000 gain on listed shares. Sold within {months} months, the tax is {short}, or {short40k}, plus cess. Sold after more than {months} months, there is none if your long-term gains that year stay within ₹{freeLakh} lakh. For a sound company, waiting a few weeks can be worth it. For a broken one it isn’t: the price can lose more than the tax you save.',
     ],
     takeaway: 'Sell when your reason for owning it has gone, when it has grown too big, or when you need the money. The price you paid is not a reason to sell or to stay.',
     quiz: [
@@ -563,11 +570,11 @@ export const AFTER_LESSONS: Lesson[] = [
       {
         q: 'You sell listed shares after 9 months at a gain of ₹15,000. Roughly what is the tax, before cess?',
         options: [
-          { text: '₹3,000', correct: true },
-          { text: '₹1,875' },
-          { text: 'Nothing: it is under ₹1.25 lakh' },
+          { text: '{short15k}', correct: true },
+          { text: '{long15k}' },
+          { text: 'Nothing: it is under ₹{freeLakh} lakh' },
         ],
-        why: 'Held for 12 months or less, the gain is short-term and taxed at 20%. The ₹1.25 lakh exemption is only for long-term gains.',
+        why: 'Held for {months} months or less, the gain is short-term and taxed at {short}. The ₹{freeLakh} lakh exemption is only for long-term gains.',
       },
     ],
     tryIt: { label: 'Read why you bought each company in Practice beside what has happened since, and add what would make you sell it', page: 'paper' },
@@ -795,6 +802,7 @@ export const AFTER_LESSONS: Lesson[] = [
     tryIt: { label: 'Look up a company someone has told you about, and write your own two sentences for or against it', page: 'analysis' },
   },
 ];
+export const AFTER_LESSONS: Lesson[] = withRules(AFTER_COURSE);
 
 export const AFTER_GROUPS: LessonGroup[] = [
   { title: 'Look after what you own', ids: ['results', 'checking', 'selling'] },

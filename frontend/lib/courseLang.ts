@@ -114,21 +114,22 @@ export function sourceHash(english: LessonText): string {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
 
-export interface Pair { id: string; english: LessonText; hindi?: HindiLesson; /** In Hindi. */ charges?: string[] }
+export interface Pair { id: string; english: LessonText; /** The English with the tax figures of the day it was translated. */ then: LessonText; hindi?: HindiLesson; /** In Hindi. */ charges?: string[] }
 
-/** The first course and its translation. The rest is passed in, because this file imports only types. */
-export const pairUp = (lessons: Lesson[], hindi: Record<string, HindiLesson>, taskOf: (l: Lesson) => CourseLink, charges: { en: string[]; hi: string[] }): Pair[] =>
-  lessons.map(l => ({ id: l.id, english: englishText(l, taskOf(l), charges.en), hindi: hindi[l.id], ...(l.charges ? { charges: charges.hi } : {}) }));
+/** The first course and its translation. The rest is passed in, because this file imports only types. `then` is the course with the tax
+ *  figures of the day it was translated: both languages take those from lib/rules.ts, so a new rate is no reason to translate again. */
+export const pairUp = (lessons: Lesson[], then: Lesson[], hindi: Record<string, HindiLesson>, taskOf: (l: Lesson) => CourseLink, charges: { en: string[]; hi: string[] }): Pair[] =>
+  lessons.map((l, i) => ({ id: l.id, english: englishText(l, taskOf(l), charges.en), then: englishText(then[i], taskOf(l), charges.en), hindi: hindi[l.id], ...(l.charges ? { charges: charges.hi } : {}) }));
 
 export const hindiText = ({ hindi, charges }: Pair): LessonText | undefined => (hindi ? { ...hindi, ...(charges ? { charges } : {}) } : undefined);
 
 /** Why the Hindi can't go out as checked, or null when it can. */
 export function hindiNotReady(pairs: Pair[]): string | null {
   const wrong = pairs.flatMap(pair => {
-    const { id, english, hindi } = pair, text = hindiText(pair);
+    const { id, english, then, hindi } = pair, text = hindiText(pair);
     if (!hindi || !text) return [`${id}: not translated`];
     const list = problems(english, text);
-    if (hindi.source !== sourceHash(english)) list.push('the English has changed since it was translated');
+    if (hindi.source !== sourceHash(then)) list.push('the English has changed since it was translated');
     return list.map(p => `${id}: ${p}`);
   });
   return wrong.length ? `The Hindi lessons aren't ready for NEXT_PUBLIC_HINDI=checked (docs/hindi-review.md):\n${wrong.join('\n')}` : null;

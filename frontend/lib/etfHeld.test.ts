@@ -86,11 +86,11 @@ test('tax follows what it holds: shares, listed gold and foreign, bonds; and whe
   assert.deepEqual([etf('A'), gold, { kind: 'silver' as const, follows: 'Silver' }, nasdaq, { kind: 'bonds' as const, follows: 'G-Sec' }, { kind: 'cash' as const, follows: 'Rate' }].map(etfTaxKind), ['equity', 'listed', 'listed', 'listed', 'debt', 'debt']);
   assert.deepEqual([etfTaxKind({ kind: 'mixed', follows: 'x' }), etfTaxKind({ kind: 'shares', follows: 'Nifty REITs & Realty' }), etfTag({ kind: 'mixed', follows: 'x' })], [null, null, 'unsure']);
   // Twelve months on the exchange, not twenty-four; no free part; the income rate before that.
-  assert.equal(longFrom('2026-01-10', 'listed'), '2027-01-11');
-  assert.equal(longFrom('2026-01-10', 'other'), '2028-01-11');
-  assert.equal(yearTax([{ kind: 'listed', term: 'long', gain: 1_000 }], 30).tax, 130);
-  assert.equal(yearTax([{ kind: 'listed', term: 'short', gain: 1_000 }], 30).tax, 312);
-  assert.match(leavingCost({ holding: 'etf', gain: 500, kind: 'listed', range: null })!, /12\.5% if you held it over a year.*no exit load/);
+  assert.equal(longFrom('2026-01-10', 'listed', '2026-12-31'), '2027-01-11');
+  assert.equal(longFrom('2026-01-10', 'other', '2026-12-31'), '2028-01-11');
+  assert.equal(yearTax([{ kind: 'listed', term: 'long', gain: 1_000 }], 30, '2026-12-31').tax, 130);
+  assert.equal(yearTax([{ kind: 'listed', term: 'short', gain: 1_000 }], 30, '2026-12-31').tax, 312);
+  assert.match(leavingCost({ holding: 'etf', gain: 500, kind: 'listed', range: null })!, /12\.5% if you held it over a year\b.*no exit load/);
 });
 
 test('an earlier symbol finds its ETF', () => {

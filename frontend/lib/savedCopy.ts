@@ -19,7 +19,7 @@ import { parseRecall, type Recall } from './recall.ts';
 import { MAX_SCREENS, parseScreens, type SavedScreen } from './screens.ts';
 import { parseSaved as parseSale, type Saved as Sale } from './sell.ts';
 import { parseSaved as parseSpot, type Saved as Spot } from './spot.ts';
-import { SLABS } from './tax.ts';
+import { EVERY_SLAB } from './rules.ts';
 import { parseSaved as parseChanges } from './whatChanged.ts';
 
 /** Raise it when a page from before the change would misread the file. Files of every earlier number must go on being read. */
@@ -185,7 +185,7 @@ export const PARTS: Record<string, Part> = {
   'stocksense.owner': { read: asked(parseOwner), loose: true },
   // A day in the future is for the page to judge by its own clock, which may be behind the one the copy was made by.
   'stocksense.changes': { read: asked(raw => parseChanges(raw, new Date(8.64e15 - 1e9))), loose: true },
-  'stocksense.tax.slab': { read: v => (typeof v === 'number' && SLABS.includes(v) ? v : null) },
+  'stocksense.tax.slab': { read: v => (typeof v === 'number' && EVERY_SLAB.includes(v) ? v : null) },
   'stocksense.theme': { read: pickOne(x => x, ['light', 'dark', 'system']) },
   'stocksense.course.lang': { read: pickOne(parseLang, ['en', 'hi']) },
 };

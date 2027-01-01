@@ -1,7 +1,7 @@
 // Putting a goal's mix right, over the years: with new money first, since selling can cost tax and an exit load; moving
 // out of shares in parts as a step of the plan nears; and what selling, or taking the money out, could cost.
 // Pure, tested in lib/goalMix.test.ts. The mix and its steps come from lib/goals.ts through glide() (lib/goalTrack.ts),
-// the tax rates from RULES in lib/tax.ts; both come in as arguments. Prices are taken to stand still while it is done.
+// the tax rates from lib/rules.ts; both come in as arguments. Prices are taken to stand still while it is done.
 
 /** Fewer points than this between what is held and the plan is ordinary movement. */
 export const DRIFT = 0.05;
@@ -58,17 +58,17 @@ export function moveOut({ value, shares, sip }: Money, to: number, months: numbe
   return { late, newMoney, total, parts: Array.from({ length: count }, (_, i) => ({ after: i * gap, amount: i === count - 1 ? Math.round(total - each * (count - 1)) : each })) };
 }
 
-/** The rates lib/tax.ts keeps, for listed shares and share funds. */
-export interface TaxRules { short: number; long: number; exempt: number; cess: number }
+/** What of lib/rules.ts is used, for listed shares and share funds. */
+export interface TaxRules { short: number; long: number; exempt: number; cess: number; months: { equity: number } }
 export interface SaleCost { gain: number; tax: number; young: number; load: number }
 
 /** The most that selling `amount` of the shares part could cost, from the goal's own figures: as if all of the goal's gain
- *  sat in what is sold. Oldest units go first, so only what is left after older ones are used up is under a year old.
+ *  sat in what is sold. Oldest units go first, so only what is left after older ones are used up is young.
  *  `years` is how many tax years the parts fall in: each has its own tax-free amount. Not counted: other gains that year. */
 export function saleCost(amount: number, m: Money & { put: number }, equity: number, years: number, r: TaxRules): SaleCost {
   const gain = Math.min(amount, Math.max(0, m.value - m.put));
-  const young = Math.min(amount, Math.max(0, amount - Math.max(0, m.shares - YEAR * m.sip * equity)));
-  const quick = Math.min(gain, young), slow = Math.max(0, gain - quick - r.exempt * years);
+  const newerThan = (months: number) => Math.min(amount, Math.max(0, amount - Math.max(0, m.shares - months * m.sip * equity)));
+  const young = newerThan(YEAR), quick = Math.min(gain, newerThan(r.months.equity)), slow = Math.max(0, gain - quick - r.exempt * years);
   return { gain, tax: (quick * r.short + slow * r.long) * (1 + r.cess), young, load: young * EXIT_LOAD };
 }
 

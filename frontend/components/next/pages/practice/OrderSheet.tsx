@@ -12,8 +12,10 @@ import { LAG_DAYS, longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { pricedBy, soldBy } from '@/lib/practiceActions';
 import {
-  affordable, buy, dayOf, DEFAULT_STOP, type EtfTag, FIRST_ORDER, newPortfolio, pricedTotal, sell, STARTERS, stopPrice, type Portfolio, type Side, type Trade,
+  affordable, buy, CHARGES, dayOf, DEFAULT_STOP, type EtfTag, FIRST_ORDER, newPortfolio, pricedTotal, sell, STARTERS, stopPrice, type Portfolio, type Side, type Trade,
 } from '@/lib/paper';
+import { todayInIndia } from '@/lib/rules';
+import { inr, pct } from '@/lib/rulesWords';
 import { EMPTY_NOTE, makeNote, readNote, withWhy, type NoteDraft, type Reading, type SaleWhy } from '@/lib/notes';
 import { Badge, Chip } from '../../ui/Badge';
 import { Button, ButtonLink, IconButton } from '../../ui/Button';
@@ -65,7 +67,7 @@ function plan(d: Draft, quotes: Quotes, portfolio: Portfolio | null, reading: Re
   const base = portfolio ?? newPortfolio(new Date());
   const held = base.positions.find(p => p.symbol === d.symbol);
   const price = stock?.price ?? null, etf = held?.etf ?? (stock?.etf && etfTag(stock.etf));
-  const start = d.side === 'SELL' ? held?.qty ?? 0 : price === null ? 0 : Math.max(1, Math.min(sharesFor(FIRST_ORDER, price), affordable(base.cash, price, etf)));
+  const start = d.side === 'SELL' ? held?.qty ?? 0 : price === null ? 0 : Math.max(1, Math.min(sharesFor(FIRST_ORDER, price), affordable(base.cash, price, todayInIndia(), etf)));
   const text = d.qty ?? (start ? String(start) : '');
   const qty = /^\d+$/.test(text.trim()) ? Number(text) : NaN;
   // Adding to a company already held starts from the limit it has. An ETF starts without one: it isn't one company that can fail.
@@ -79,7 +81,7 @@ function plan(d: Draft, quotes: Quotes, portfolio: Portfolio | null, reading: Re
   const result = place(base, new Date());
   const note = readNote(held?.note);
   const worth = pricedTotal(base, Object.fromEntries(Object.entries(quotes).map(([s, q]) => [s, q?.price]))).total;
-  const can = price === null ? 0 : affordable(base.cash, price, etf);
+  const can = price === null ? 0 : affordable(base.cash, price, todayInIndia(), etf);
   const short = d.side === 'BUY' && price !== null && qty > can;
   const since = held && d.side === 'SELL' ? sinceBuying(base, held, price, dayOf(stock?.price_at ?? stock?.updated_at), nifty) : [];
   return { base, held, price, etf, gap: stock?.etf?.gap ?? null, since, text, qty, stop, otherStop, stopPct, name, place, result, worth, can, short, note, reading, gainPct: held && price !== null ? (price / held.avgCost - 1) * 100 : null };
@@ -279,8 +281,8 @@ function Form({ id, draft, p, stock, set, offline, onRetry, ready, onReadAgain }
 const saleOf = (on: Portfolio, t: Trade) => ({ p: on, id: t.symbol, qty: t.qty, price: t.price, charges: t.charges, got: t.qty * t.price - t.charges, pnl: t.pnl ?? 0 });
 
 function ChargesTip({ etf }: { etf?: EtfTag }) {
-  if (etf) return <InfoTip term="Charges">Stamp duty, exchange and SEBI fees, and GST, as on shares. {etf === 'equity' || etf === 'unsure' ? 'STT is only on the sale, and a hundredth of the one on shares.' : 'There is no STT on an ETF of this kind.'} Selling adds a depository fee of about ₹16. Your broker may charge brokerage too.</InfoTip>;
-  return <InfoTip term="Charges">Taxes and exchange fees you’d pay on a real buy: STT, stamp duty, exchange and SEBI fees, and GST. Selling adds a depository fee of about ₹16.</InfoTip>;
+  if (etf) return <InfoTip term="Charges">Stamp duty, exchange and SEBI fees, and GST, as on shares. {etf === 'equity' || etf === 'unsure' ? `STT is only on the sale, ${pct(CHARGES.sttEtf)} of the value.` : 'There is no STT on an ETF of this kind.'} Selling adds a depository fee of about {inr(CHARGES.dp)}. Your broker may charge brokerage too.</InfoTip>;
+  return <InfoTip term="Charges">Taxes and exchange fees you’d pay on a real buy: STT, stamp duty, exchange and SEBI fees, and GST. Selling adds a depository fee of about {inr(CHARGES.dp)}.</InfoTip>;
 }
 
 function Review({ draft, p, offline, failed }: { draft: Draft; p: Plan; offline: boolean; failed: string | null }) {

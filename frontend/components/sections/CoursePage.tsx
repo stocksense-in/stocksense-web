@@ -11,6 +11,7 @@ import {
 } from '@/lib/course';
 import { useCourse } from '@/lib/courseStore';
 import { CHARGES, charges } from '@/lib/paper';
+import { TEXT_DAY } from '@/lib/rules';
 import { fmtRupees } from '@/lib/api';
 
 const mono: React.CSSProperties = { fontFamily: 'var(--f-mono)' };
@@ -247,8 +248,8 @@ function LessonView({ lesson, n, progress, onResult, onNav, onBack, onPrev, onNe
 const EXAMPLE = 10_000;
 
 function ChargesBlock() {
-  const buy = charges('BUY', EXAMPLE);
-  const sell = charges('SELL', EXAMPLE);
+  const buy = charges('BUY', EXAMPLE, TEXT_DAY);
+  const sell = charges('SELL', EXAMPLE, TEXT_DAY);
   const both = buy.total + sell.total;
   const rows: [string, number, number][] = [
     ['STT', buy.stt, sell.stt],

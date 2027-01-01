@@ -14,6 +14,8 @@ import { addEtf, addFund, addStock, emptyHoldings, finite, isDay, isDemat, MAX_R
 import type { DematHolding, FundHolding, Holding, HoldingsState } from './holdings.ts';
 import { fmtDate } from './dates.ts';
 import { ordinal } from './inr.ts';
+import { rulesOn, TEXT_DAY } from './rules.ts';
+import { count, monthYear, pct as rate, time } from './rulesWords.ts';
 import type { Horizon } from './profile';
 
 export { addEtf, addFund, addStock, emptyHoldings, isDemat, MAX_HOLDINGS, parse } from './holdings.ts';
@@ -497,13 +499,13 @@ export function overlaps(s: HoldingsState, funds: Record<number, FundQuote | nul
  *  that file says it is taxed. `day` ("23 Nov") when the price is an older one, shown late on purpose. */
 export function leavingCost(o: { holding: Holding['kind']; gain: number | null; kind: 'equity' | 'debt' | 'listed' | 'other' | null; range: { long: number; short: number } | null; elss?: boolean; day?: string | null }): string | null {
   if (o.gain == null) return null;
-  const parts: string[] = [];
+  const r = rulesOn(TEXT_DAY), parts: string[] = [];
   if (o.gain <= 0) parts.push(o.day ? `On ${o.day} it was worth no more than was paid for it, so there was no gain to tax.` : 'It is worth no more than was paid for it, so there is no gain to tax.');
-  else if (o.range) parts.push(`Tax falls due only on a sale. If all of it were sold ${o.day ? `at the price of ${o.day}` : 'today'}, the gain of ${money(o.gain)} would bring ${o.range.long < 1 ? 'no tax' : `about ${money(o.range.long)} of tax`} if it was held over a year, or ${money(o.range.short)} if not, with no other sales this year.`);
-  else if (o.kind === 'listed') parts.push(`Tax falls due only on a sale. The gain of ${money(o.gain)} would then be taxed at the rate of your income-tax slab, or at 12.5% if you held it over a year.`);
-  else parts.push(o.kind === 'debt' ? `Tax falls due only on a sale. The gain of ${money(o.gain)} would then be taxed at the rate of your income-tax slab, if you bought it since April 2023.` : `Tax falls due only on a sale. How the gain of ${money(o.gain)} is taxed depends on what ${o.holding === 'etf' ? 'it' : 'the fund'} holds and for how long you held it.`);
+  else if (o.range) parts.push(`Tax falls due only on a sale. If all of it were sold ${o.day ? `at the price of ${o.day}` : 'today'}, the gain of ${money(o.gain)} would bring ${o.range.long < 1 ? 'no tax' : `about ${money(o.range.long)} of tax`} if it was held over ${time(r.months.equity)}, or ${money(o.range.short)} if not, with no other sales this year.`);
+  else if (o.kind === 'listed') parts.push(`Tax falls due only on a sale. The gain of ${money(o.gain)} would then be taxed at the rate of your income-tax slab, or at ${rate(r.longOther)} if you held it over ${time(r.monthsListed)}.`);
+  else parts.push(o.kind === 'debt' ? `Tax falls due only on a sale. The gain of ${money(o.gain)} would then be taxed at the rate of your income-tax slab, if you bought it since ${monthYear(r.debtFrom)}.` : `Tax falls due only on a sale. How the gain of ${money(o.gain)} is taxed depends on what ${o.holding === 'etf' ? 'it' : 'the fund'} holds and for how long you held it.`);
   if (o.holding === 'etf') parts.push('An ETF has no exit load. Brokerage and charges come off, as with shares.');
-  if (o.holding === 'fund') parts.push(o.elss ? 'ELSS units can’t be taken out until three years after each was bought.' : 'Some funds also keep an exit load, up to 3%, from money taken out early. The fund’s own page has its rule.');
+  if (o.holding === 'fund') parts.push(o.elss ? `ELSS units can’t be taken out until ${count(r.elssYears)} years after each was bought.` : 'Some funds also keep an exit load, up to 3%, from money taken out early. The fund’s own page has its rule.');
   return parts.join(' ');
 }
 

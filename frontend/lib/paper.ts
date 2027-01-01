@@ -2,13 +2,14 @@
 // storage), so `node --test` runs lib/paper.test.ts on them directly. What is saved is in lib/paperBook.ts.
 //
 // Orders fill at the latest price the site has. Charges follow a typical discount broker for
-// equity delivery on NSE (zero brokerage); they are an estimate, and the rates live in CHARGES.
+// equity delivery on NSE (zero brokerage); they are an estimate, at the rates lib/rules.ts has for the day.
 //
 // Mutual funds sit beside the shares in `funds` and `fundTrades`, both missing until the first fund is
 // bought: portfolios saved before they existed load unchanged. `positions` and `trades` hold shares only,
 // so a page that knows nothing of funds lists what it always did, while cash and valuation() count both.
 import type { BuyNote } from './notes';
-import { charges, type EtfTag, FUND_STAMP, MAX_TRADES, MIN_FUND_ORDER } from './paperBook.ts';
+import { charges, type EtfTag, MAX_TRADES, MIN_FUND_ORDER } from './paperBook.ts';
+import { dayInIndia, rulesOn } from './rules.ts';
 import type { Applied, FundPosition, FundTrade, Portfolio, Position, ShareAction, Trade } from './paperBook.ts';
 
 export * from './paperBook.ts';
@@ -64,7 +65,7 @@ export function buy(p: Portfolio, o: Order, now: Date): Result {
   if (!(o.price > 0)) return { ok: false, error: 'No price for this stock yet.' };
   if (o.stopPct != null && !(o.stopPct > 0 && o.stopPct < 100)) return { ok: false, error: 'A stop loss is a % below your cost, between 0 and 100.' };
   const value = o.qty * o.price, etf = p.positions.find(x => x.symbol === symbol)?.etf ?? o.etf;
-  const c = charges('BUY', value, etf);
+  const c = charges('BUY', value, dayInIndia(now), etf);
   if (value + c.total > p.cash + 1e-9) {
     return { ok: false, error: `Not enough cash: this needs ${inr(value + c.total)} with charges, and you have ${inr(p.cash)}.` };
   }
@@ -89,7 +90,7 @@ export function sell(p: Portfolio, symbol: string, qty: number, price: number, n
   if (qty > held.qty) return { ok: false, error: `You hold ${held.qty} shares of ${s}.` };
   if (!(price > 0)) return { ok: false, error: 'No price for this stock yet.' };
   const value = qty * price;
-  const c = charges('SELL', value, held.etf);
+  const c = charges('SELL', value, dayInIndia(now), held.etf);
   const buyShare = held.buyCharges * qty / held.qty;
   const pnl = r2(value - held.avgCost * qty - c.total - buyShare);
   const rest = held.qty - qty;
@@ -106,7 +107,7 @@ export interface FundOrder { code: number; name: string; category?: string | nul
 export type FundResult = { ok: true; portfolio: Portfolio; trade: FundTrade } | { ok: false; error: string };
 
 /** Stamp duty inside an amount: the units are bought with what is left. */
-export const fundStamp = (amount: number): number => r2(amount * FUND_STAMP / (1 + FUND_STAMP));
+export const fundStamp = (amount: number, day: string): number => { const rate = rulesOn(day).stampFund; return r2(amount * rate / (1 + rate)); };
 
 export const fundWorth = (f: Pick<FundPosition, 'units' | 'nav'>): number => r2(f.units * f.nav);
 
@@ -127,7 +128,7 @@ export function buyFund(p: Portfolio, o: FundOrder, now: Date): FundResult {
   if (amount > p.cash + 1e-9) return { ok: false, error: `Not enough cash: this needs ${inr(amount)}, and you have ${inr(p.cash)}.` };
   const held = p.funds?.find(f => f.code === o.code);
   const { nav, navDate } = held && held.navDate > o.navDate ? held : o;
-  const stamp = fundStamp(amount);
+  const stamp = fundStamp(amount, dayInIndia(now));
   const cost = r2(amount - stamp);
   const units = r6(cost / nav);
   const next: FundPosition = held
