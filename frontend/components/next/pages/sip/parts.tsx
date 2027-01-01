@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { Run } from '@/lib/firstSip';
 import { loadHolidays } from '@/lib/holidays';
 import { holiday } from '@/lib/market';
@@ -36,14 +36,23 @@ export function Step({ title, sub, missing, next, onNext, onBack, children }: {
   next: string; onNext: () => void; onBack: () => void; children: ReactNode;
 }) {
   const [tried, setTried] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+  /** Says what is missing and goes to it: the field that is wrong, or the first question without an answer. */
+  const ask = () => {
+    setTried(true);
+    setTimeout(() => {
+      const step = top.current?.parentElement, open = [...step?.querySelectorAll('[role="radiogroup"]') ?? []].find(g => !g.querySelector('[aria-checked="true"]'));
+      (step?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? open?.querySelector<HTMLElement>('[tabindex="0"]'))?.focus();
+    });
+  };
   return (
     <Card className="nx-stack fs-step">
-      <div className="fs-title"><h2 id="sip-at" tabIndex={-1}>{title}</h2>{sub ? <p>{sub}</p> : null}</div>
+      <div className="fs-title" ref={top}><h2 id="sip-at" tabIndex={-1}>{title}</h2>{sub ? <p>{sub}</p> : null}</div>
       {children}
       <div className="fs-bar">
         {tried && missing ? <p className="fs-missing" role="alert"><Icon name="alert" size={16} />{missing}</p> : null}
         <Button variant="quiet" onClick={onBack}>Back</Button>
-        <Button variant="primary" onClick={() => (missing ? setTried(true) : onNext())}>{next}</Button>
+        <Button variant="primary" onClick={() => (missing ? ask() : onNext())}>{next}</Button>
       </div>
     </Card>
   );

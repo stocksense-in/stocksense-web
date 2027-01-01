@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { charges } from './paperBook.ts';
 import {
-  acrossYears, bill, billEitherWay, buysProblem, companyFacts, earlierOf, emptySaved, FUND_STT, fromHash, fundMoves, fundMovesText, goalLine, lastDay, LOOK, lookFor, moneyDays, moveSince, movesText, newMoneyForPart, openDays, parseSaved, partOfAll, placeMoney, qtyForCash, qtyForPart,
+  acrossYears, bill, billEitherWay, buysProblem, buysProblemAt, companyFacts, earlierOf, emptySaved, FUND_STT, fromHash, fundMoves, fundMovesText, goalLine, lastDay, LOOK, lookFor, moneyDays, moveSince, movesText, newMoneyForPart, openDays, parseSaved, partOfAll, placeMoney, qtyForCash, qtyForPart,
   resultsText, rulesNote, sellHref, sipBuys, STEPS, tradedText, unlocked, WHYS, type Ask, type Bill, type Buy, type Saved,
 } from './sell.ts';
 import { RULES, take, type Gain } from './tax.ts';
@@ -171,6 +171,11 @@ test('purchases that can’t be right are refused, and a lone one may have no da
   assert.match(buysProblem([buy(1, NaN, '2026-02-03')], 'stock', t)!, /paid/);
   assert.equal(buysProblem([buy(1, 0, '2026-02-03')], 'stock', t), null); // bonus shares
   assert.match(buysProblem([], 'stock', t)!, /one purchase/);
+  // and it says which field, so that the page can go there
+  const at = (b: Parameters<typeof buysProblemAt>[0]) => { const p = buysProblemAt(b, 'stock', t); return p && [p.i, p.field]; };
+  assert.deepEqual(at([buy(1, 1, '2026-01-01'), buy(1, NaN, '2026-02-03')]), [1, 'price']);
+  assert.deepEqual(at([buy(1, 1, '2026-01-01'), { day: null, qty: 1, price: 1 }]), [1, 'day']);
+  assert.equal(at([buy(1, 1, '2026-01-01')]), null);
 });
 
 test('a monthly SIP becomes its own purchases, at the fund’s values of those days', () => {

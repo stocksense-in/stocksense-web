@@ -16,7 +16,7 @@ import { Table } from '../../ui/Table';
 import { Segmented } from '../../ui/Tabs';
 import { InfoTip } from '../../ui/Tooltip';
 import { Depth } from '../order/parts';
-import { Choice, focusOn, rupees } from '../plan/parts';
+import { Choice, focusOn, rupees, useSettled } from '../plan/parts';
 import { Ask, Rehearsal, Step, useShut } from '../sip/parts';
 import { abroad, many, qtyOf, unit, type SellStep } from './parts';
 
@@ -73,6 +73,7 @@ function Ticketed({ s, base, game, onScene, onSell }: { s: SellStep['s']; base: 
   const [price, setPrice] = useState((was?.limit ?? last).toFixed(2));
   const n = /^\d+$/.test(qty.trim()) ? Number(qty) : NaN, limit = kind === 'limit' ? (/^\d+(\.\d+)?$/.test(price.trim().replace(/,/g, '')) ? Number(price.replace(/,/g, '')) : null) : null;
   const t: Ticket = { kind, qty: n, limit }, qtyWrong = problem(base, { ...t, kind: 'market' }, most), priceWrong = kind === 'limit' ? problem(base, { ...t, qty: 1 }, most) : null, ready = !qtyWrong && !priceWrong;
+  const count = useSettled(ready ? shares(n) : '');
   const step = (by: number) => setQty(String(Math.min(most, Math.max(1, (Number.isNaN(n) ? 0 : n) + by))));
   return (
     <form className="nx-stack fo-form" noValidate onSubmit={e => { e.preventDefault(); if (ready) onSell(t); }}>
@@ -95,9 +96,10 @@ function Ticketed({ s, base, game, onScene, onSell }: { s: SellStep['s']; base: 
       <div className="fo-pair">
         <div className="fo-qty">
           <Input label="Shares to sell" inputMode="numeric" maxLength={7} value={qty} onChange={e => setQty(e.target.value)} error={qtyWrong} hint={mine > most ? 'A rehearsal takes up to ₹10 lakh.' : undefined} />
-          <IconButton icon="minus" label="One share fewer" onClick={() => step(-1)} disabled={!(n > 1)} />
-          <IconButton icon="plus" label="One share more" onClick={() => step(1)} disabled={n >= most} />
+          <IconButton icon="minus" label="One share fewer" onClick={() => step(-1)} end={!(n > 1)} />
+          <IconButton icon="plus" label="One share more" onClick={() => step(1)} end={n >= most} />
         </div>
+        <p role="status" className="nx-sr">{count}</p>
         {kind === 'limit' ? <Input label="Least you’ll take for one" inputMode="decimal" maxLength={12} value={price} onChange={e => setPrice(e.target.value)} error={priceWrong}
           tip={<InfoTip term="What you can type">This share’s price moves in steps of {inr(tickSize(base))}. Here the exchange allows between {inr(limits.low)} and {inr(limits.high)} today. Some shares are allowed only 2%, 5% or 10% either way.</InfoTip>}
           hint={bid ? `The highest buyer offers ${inr(bid.price)}.` : 'Nobody is buying at any price.'} /> : null}
