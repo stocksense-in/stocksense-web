@@ -15,9 +15,11 @@ import { Icon } from '../../ui/Icon';
 import { LineChart } from '../../ui/LineChart';
 import { Change } from '../../ui/Price';
 import { ErrorState, Loading, Skeleton } from '../../ui/State';
+import { laterSheet } from '../../ui/later';
 import { Segmented } from '../../ui/Tabs';
-import { ProfileSheet } from '../profile/ProfileSheet';
 import { useHistories, type Company } from './useCompare';
+
+const ProfileSheet = laterSheet(() => import('../profile/ProfileSheet').then(m => m.ProfileSheet));
 
 /** The answer first: what sets them apart, and any figure too unusual to take at face value. */
 export function Difference({ companies }: { companies: Company[] }) {
