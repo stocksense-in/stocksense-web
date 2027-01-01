@@ -12,7 +12,7 @@ import { onOwnerPath, ownerSteps } from '@/lib/owner';
 import { useOwner } from '@/lib/ownerStore';
 import { tradeCount } from '@/lib/paperBook';
 import { usePaperPortfolio } from '@/lib/paperStore';
-import { amountGiven } from '@/lib/profile';
+import { amountGiven } from '@/lib/profileBook';
 import { useProfile } from '@/lib/profileStore';
 import { useOrderTries, useSipRehearsed } from '@/lib/rehearsed';
 import { useWatchlist } from '@/lib/watchlist';

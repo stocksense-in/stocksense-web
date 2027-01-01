@@ -3,8 +3,9 @@
 // (app/course/hi/hindi.ts), and the same components say that instead. A line without Hindi stays English.
 import { createContext, useContext, type ReactNode } from 'react';
 import { hindiHref, lessonHref } from '@/lib/addresses';
-import { chargesExplained, tryOf, type Lesson } from '@/lib/course';
+import { chargesExplained, tryOf, type Lesson } from '@/lib/courseLesson';
 import { englishText, fill, type CourseText, type LessonText } from '@/lib/courseLang';
+import type { LessonName } from '@/lib/courseOutline';
 import { pageHref } from '@/lib/nav';
 import { CHARGES } from '@/lib/paperBook';
 import { inHindi } from './lessonHref';
@@ -25,9 +26,9 @@ export function useCourseText() {
     checked: hi?.checked ?? true,
     /** A line of the page, by its English. lib/courseHindi.test.ts finds these calls by their quoted line, and wants the Hindi of each. */
     t: (line: string, vars?: Record<string, string | number>): string => fill(hi?.words[line] ?? line, vars),
-    title: (l: Lesson): string => hi?.titles[l.id] ?? l.title,
+    title: (l: LessonName): string => hi?.titles[l.id] ?? l.title,
     text: (l: Lesson): LessonText => (hi?.lesson?.id === l.id ? hi.lesson : englishText(l, tryOf(l), chargesExplained(CHARGES))),
-    href: (l: Lesson): string => (hi && inHindi(l) ? hindiHref(l.id) : lessonHref(l.id)),
+    href: (l: LessonName): string => (hi && inHindi(l) ? hindiHref(l.id) : lessonHref(l.id)),
     list: hi ? hindiHref() : pageHref('course'),
   };
 }

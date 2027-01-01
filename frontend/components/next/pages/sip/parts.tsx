@@ -8,7 +8,7 @@ import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Icon } from '../../ui/Icon';
-import { Choice, rupees } from '../plan/parts';
+import { Choice, rupees } from '../plan/basics';
 
 /** What every step gets: the rehearsal, a way to answer, and the way on and back. */
 export interface StepProps { run: Run; set: (r: Partial<Run>) => void; onNext: () => void; onBack: () => void }

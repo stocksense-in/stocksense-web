@@ -1,5 +1,6 @@
 'use client';
 import { Link } from '../ui/Link';
+import dynamic from 'next/dynamic';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import type { Alert, Business, CompanyEvents, CompanyHeadline, Concall, Dividends, Financials, History, Holders, StockDetail } from '@/lib/api';
@@ -9,7 +10,6 @@ import { sellHref } from '@/lib/sellHref';
 import { compareHref, practiceHref, sharesFor, themeHref, tipHref } from '@/lib/links';
 import { BUSINESS, COMPANY_TABS, companyFromAddress, companyHref, type CompanyTab } from '@/lib/company';
 import { pageHref } from '@/lib/nav';
-import { useShareMoney } from '@/lib/shareMoneyStore';
 import { useWatchlist } from '@/lib/watchlist';
 import { useKnown } from '../known';
 import { openSearch } from '../shell/Search';
@@ -42,6 +42,8 @@ import { dated, onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import './stock.css';
 
+const PerStock = dynamic(() => import('./stock/PerStock').then(m => m.PerStock, () => function NoAmount() { return null; }));
+
 /** undefined while loading, null when it couldn't be loaded. */
 type Loaded<T> = T | null | undefined;
 
@@ -57,15 +59,15 @@ export function StockPage() {
 function Opened() {
   const { symbol, tab, example } = companyFromAddress(usePathname(), useSearchParams());
   const setTab = useCallback((t: CompanyTab) => window.history.replaceState(null, '', companyHref(symbol, t)), [symbol]);
+  const [each, setEach] = useState<number | null>(null);
   // Everything below belongs to one company: a new symbol starts afresh.
-  return <Company key={symbol} symbol={symbol} tab={tab} setTab={setTab} example={example} />;
+  return <><PerStock onEach={setEach} /><Company key={symbol} symbol={symbol} tab={tab} setTab={setTab} example={example} each={each} /></>;
 }
 
 const crumbs = (name: string) => [{ label: 'Stocks', href: pageHref('screener') }, { label: name }];
 
-function Company({ symbol, tab, setTab, example }: { symbol: string; tab: CompanyTab; setTab: (t: CompanyTab) => void; example: boolean }) {
+function Company({ symbol, tab, setTab, example, each }: { symbol: string; tab: CompanyTab; setTab: (t: CompanyTab) => void; example: boolean; /** What a plan puts in one company, once that is known. */ each: number | null }) {
   const known = useKnown();
-  const each = useShareMoney()?.perStock || null;
   const late = useLate();
   const [detail, setDetail] = useState<StockDetail | 'loading' | 'notfound' | 'offline'>('loading');
   const [data, setData] = useState(NOTHING);

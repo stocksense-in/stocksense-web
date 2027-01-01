@@ -8,7 +8,7 @@ import { useSpot } from '@/lib/spotStore';
 import { PageHeader } from '../shell/Shell';
 import { Card } from '../ui/Card';
 import { ErrorState, Loading, Skeleton } from '../ui/State';
-import { focusOn } from './plan/parts';
+import { focusOn } from './plan/basics';
 import { Reading } from './spot/Reading';
 import { RevealView } from './spot/Reveal';
 import { Start } from './spot/Start';

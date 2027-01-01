@@ -6,11 +6,13 @@ import { categories, SPLIT_RULES, type Goal, type Risk } from '@/lib/goals';
 import { apportion, effectiveMix, goalMoney, MIN_SLICE, splitBefore, splitMoney, worthChanging, type Asset, type Mode } from '@/lib/invest';
 import { useProfile } from '@/lib/profileStore';
 import { Button } from '../../ui/Button';
+import { laterSheet } from '../../ui/later';
 import { Icon } from '../../ui/Icon';
-import { StockSheet } from '../invest/StockSheet';
 import { DepositOrFund } from './DepositOrFund';
-import { FundSheet } from './FundSheet';
 import { AimNote, ASSET, kindName, partsOf, rupees, SplitList, type Part } from './parts';
+
+const StockSheet = laterSheet(() => import('../invest/StockSheet').then(m => m.StockSheet));
+const FundSheet = laterSheet(() => import('./FundSheet').then(m => m.FundSheet));
 
 const SAY: Record<Asset, string> = { emergency: 'the emergency fund', equity: 'shares', both: 'one fund that holds shares and bonds', stocks: 'shares you pick yourself', debt: 'bonds', gold: 'gold' };
 const listed = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] ?? '');

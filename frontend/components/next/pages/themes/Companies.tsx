@@ -7,7 +7,7 @@ import { companyHref } from '@/lib/company';
 import { buysLine, lookCloser } from '@/lib/matches';
 import { lateDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
-import { LENDERS } from '@/lib/profile';
+import { LENDERS } from '@/lib/profileBook';
 import { filedOn, KIND_WORDS, oldNews, orderWords, shareWords } from '@/lib/themes';
 import { Button } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';

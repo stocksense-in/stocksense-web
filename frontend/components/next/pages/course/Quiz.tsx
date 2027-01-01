@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { courseOf, nextLesson, PASS, passed, score, type Lesson, type Progress, type QuizOption } from '@/lib/course';
+import { listOf, score, type Lesson, type QuizOption } from '@/lib/courseLesson';
+import { nextLesson, PASS, passed, type Progress } from '@/lib/courseOutline';
 import { pageHref } from '@/lib/nav';
 import { stepHref, usePath } from '../../path/usePath';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -39,7 +40,7 @@ export function Quiz({ lesson, progress, onResult }: { lesson: Lesson; progress:
   const correct = score(lesson, answers);
   const { now: after, owner } = usePath(); // the course is done: on to the next step, not back to a list
   // An owner came for this one lesson, and their path goes on from it.
-  const next = owner && after && lesson.id === 'selling' ? null : nextLesson(progress, courseOf(lesson));
+  const next = owner && after && lesson.id === 'selling' ? null : nextLesson(progress, listOf(lesson.id));
 
   const focusQuestion = (i: number) => root.current?.querySelectorAll('fieldset')[i]?.querySelector('input')?.focus();
   // After checking, on to the result; after "Try again", back to the first question.

@@ -5,8 +5,8 @@ import { choose, type Asset, type Mode, type Slice } from '@/lib/invest';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Icon } from '../../ui/Icon';
 import { ErrorState, Skeleton } from '../../ui/State';
-import { minimumNote, usePicks } from '../plan/FundSheet';
-import { kindName, rupees } from '../plan/parts';
+import { minimumNote, usePicks } from '../plan/usePicks';
+import { kindName, rupees } from '../plan/basics';
 
 export function PlanFunds({ slices, mode, onOpen }: { slices: Slice[]; mode: Mode; onOpen: (asset: Asset) => void }) {
   const inFunds = slices.filter(s => s.asset !== 'stocks');

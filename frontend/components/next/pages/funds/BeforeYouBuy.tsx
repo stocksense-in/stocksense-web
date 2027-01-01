@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { type FundDetail, kindOf, type Kind, lockIn, sidesHref } from '@/lib/mf';
 import { Card, SectionHeader } from '../../ui/Card';
-import { minimumNote } from '../plan/FundSheet';
+import { minimumNote } from '../plan/usePicks';
 
 const WAIT: Record<Kind, string> = {
   equity: 'Shares can stay down for years. This kind is for money you won’t need for five years or more.',

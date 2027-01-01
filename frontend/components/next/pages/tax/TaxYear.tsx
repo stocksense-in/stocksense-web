@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { setBought, type HoldingsState } from '@/lib/checkup';
+import { setBought, type HoldingsState } from '@/lib/holdings';
 import { fmtDate } from '@/lib/dates';
 import type { Portfolio } from '@/lib/paper';
 import { useLate } from '@/lib/pricesAsOfStore';

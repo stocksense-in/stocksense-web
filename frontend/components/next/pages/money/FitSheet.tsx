@@ -12,7 +12,7 @@ import { Dialog } from '../../ui/Dialog';
 import { Disclosure } from '../../ui/Disclosure';
 import { toast } from '../../ui/Toast';
 import { FUND_RATES } from '../plan/FirstMark';
-import { rupees } from '../plan/parts';
+import { rupees } from '../plan/basics';
 import { goalName } from './parts';
 
 const SHOW = 3;

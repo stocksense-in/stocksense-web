@@ -2,7 +2,7 @@
 // behind it. Pure functions with only type imports, so `npm test` runs them (lib/checklist.test.ts).
 // They describe the company; they never say whether to buy it.
 import type { CompanyEvents, Financials, Holders, ScoreDetail, StockOut } from './api';
-import { crore } from './crore.ts';
+import { crore } from './inr.ts';
 import { inARow, newestFullYear, oneQuarter } from './results.ts';
 
 export { crore };
@@ -31,7 +31,6 @@ export interface ChecklistInput {
 }
 
 const RANK: Record<Status, number> = { fail: 3, watch: 2, pass: 1, na: 0 };
-
 
 const fy = (y: number) => `FY${String(y).slice(-2)}`;
 const num = (v: number, digits = 1) => v.toLocaleString('en-IN', { maximumFractionDigits: digits });
