@@ -10,6 +10,7 @@
   }
   .mo-key { display: flex; flex-wrap: wrap; gap: var(--nx-1) var(--nx-4); font-size: var(--nx-t-sm); color: var(--nx-ink-2); li { display: inline-flex; align-items: center; gap: var(--nx-2); } }
   .mo-dot { width: 10px; height: 10px; border-radius: var(--nx-r-xs); flex-shrink: 0; }
+  #mo-ask { margin-bottom: var(--nx-3); }
   .mo-free { background: var(--nx-sunken); box-shadow: inset 0 0 0 1px var(--nx-line-strong); }
   .mo-heed { width: 100%; text-align: left; color: var(--nx-ink); strong { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; } }
 
