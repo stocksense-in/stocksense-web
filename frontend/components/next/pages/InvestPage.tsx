@@ -15,7 +15,8 @@ import { BOTH_SHARES, effectiveMix, EMERGENCY_MONTHS, EXTRA_FUND, horizonFor, MI
 import { placed, type Month } from '@/lib/money';
 import { useMoney } from '@/lib/moneyStore';
 import { pageHref, PATHS } from '@/lib/nav';
-import { amountGiven, confirmed, fromRisk, RULES, type Risk } from '@/lib/profile';
+import { amountGiven, confirmed, fromRisk, type Risk } from '@/lib/profileBook';
+import { RULES } from '@/lib/profileRules';
 import { useProfile } from '@/lib/profileStore';
 import { withoutCompanies } from '@/lib/withoutCompanies';
 import type { OnNav } from '../NextApp';

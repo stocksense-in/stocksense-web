@@ -8,7 +8,7 @@ import { fundKind, fundVerdict, type FundKind, type FundQuote, type FundResult, 
 import { loadFunds } from '@/lib/fundLoader';
 import { FUND_QUERIES, MIN_PERIODS, pickFunds, SHOW } from '@/lib/funds';
 import { onOtherDay } from '@/lib/pricesAsOfStore';
-import { LENDERS } from '@/lib/profile';
+import { LENDERS } from '@/lib/profileBook';
 import { whileSeen } from '@/lib/whileSeen';
 
 const REFRESH_MS = 60_000;

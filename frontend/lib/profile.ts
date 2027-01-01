@@ -1,19 +1,12 @@
-// An investment profile and the stocks that fit it. Pure functions with no imports, so the rules
+// The stocks that fit an investment profile. The profile itself is in lib/profileBook.ts and its limits in lib/profileRules.ts,
+// and both can be had from here too. Pure functions, so the rules
 // can be tested with `npm test` (lib/profile.test.ts); the page fetches with the queries made here
 // and passes the results back to `pick`.
+import { amountGiven, LENDERS, MAX_SECTORS, MIN_POSITION, type Horizon, type Profile, type Risk } from './profileBook.ts';
+import { ODD, RULES } from './profileRules.ts';
 
-export type Horizon = '3m' | '1y' | '3y' | '5y';
-export type Risk = 'conservative' | 'moderate' | 'aggressive';
-
-export interface Profile {
-  version: 1;
-  capital: number;
-  horizon: Horizon;
-  risk: Risk;
-  sectors: string[]; // sector codes from /sectors; empty means any
-  /** Our starting amount, when a page asked for something else and saved the profile. Counts only while `capital` is still that. */
-  assumed?: number;
-}
+export * from './profileBook.ts';
+export * from './profileRules.ts';
 
 /** The fields of a stock from the API that the rules read. */
 export interface Candidate {
@@ -42,52 +35,6 @@ export interface Query {
   sector?: string; cap?: 'large' | 'mid' | 'small'; min_cap: number; min_score: number; max_de?: number;
   red_flags: 'none'; pledges?: 'none'; sort: 'score'; page_size: number; ideas: true;
 }
-
-export const HORIZONS: { id: Horizon; label: string }[] = [
-  { id: '3m', label: '3 months' }, { id: '1y', label: '1 year' }, { id: '3y', label: '3 years' }, { id: '5y', label: '5+ years' },
-];
-export const RISKS: Risk[] = ['conservative', 'moderate', 'aggressive'];
-export const MAX_SECTORS = 5;
-export const MIN_POSITION = 10_000; // below this the ₹16 depository charge on a sale is over 0.15%
-// Banks and lenders borrow to lend, so debt to equity says nothing about their risk.
-export const LENDERS = new Set(['bank', 'finance', 'nbfc']);
-
-export function defaultProfile(): Profile {
-  return { version: 1, capital: 100_000, horizon: '3y', risk: 'moderate', sectors: [] };
-}
-
-/** A profile saved from one answer about risk: the amount in it is ours until they give one. */
-export const fromRisk = (risk: Risk, horizon: Horizon): Profile => ({ ...defaultProfile(), risk, horizon, assumed: defaultProfile().capital });
-/** Whether the amount is theirs, so that no page tells them what to do with money they never mentioned. */
-export const amountGiven = (p: Profile): boolean => p.assumed !== p.capital;
-/** The profile once they have seen the amount and saved it. */
-export const confirmed = ({ version, capital, horizon, risk, sectors }: Profile): Profile => ({ version, capital, horizon, risk, sectors });
-
-interface Rules {
-  minCap: number; caps: ('large' | 'mid' | 'small')[]; minScore: number; maxDe: number | null; maxPe: number | null;
-  noPledges: boolean; holdings: number; label: string; desc: string;
-}
-
-export const RULES: Record<Risk, Rules> = {
-  conservative: {
-    minCap: 100_000, caps: ['large'], minScore: 60, maxDe: 0.5, maxPe: 50, noPledges: true, holdings: 12,
-    label: 'Capital first',
-    desc: 'Large companies only, with little debt, a strong score, a price of at most 50 times a year’s profit, no pledged promoter shares and no red-flag filings. '
-      + 'Spread over more stocks so no single one can hurt much.',
-  },
-  moderate: {
-    minCap: 30_000, caps: ['large', 'mid'], minScore: 55, maxDe: 1, maxPe: 50, noPledges: true, holdings: 10,
-    label: 'Balanced growth',
-    desc: 'Large and mid-sized companies with a good score, manageable debt, a price of at most 50 times a year’s profit, no pledged promoter shares and no '
-      + 'red-flag filings.',
-  },
-  aggressive: {
-    minCap: 5_000, caps: ['large', 'mid', 'small'], minScore: 50, maxDe: null, maxPe: null, noPledges: false, holdings: 7,
-    label: 'Growth seeker',
-    desc: 'Includes mid-sized and small companies (worth ₹5,000 crore or more, so shares trade easily) with a fair score and no '
-      + 'red-flag filings. Fewer, larger positions: bigger swings both ways.',
-  },
-};
 
 /** The screener requests to make: one per chosen sector, or one per size band when any sector will do. */
 export function queries(p: Profile): Query[] {
@@ -248,9 +195,6 @@ export function passedOver<T extends Candidate>(results: T[], p: Profile, owned:
   return { owned: all.filter(s => owned.has(s.symbol)), dear: all.filter(s => !owned.has(s.symbol) && tooDear(s, perStock)) };
 }
 
-/** Past these a figure says more about the accounts than the business: lookCloser (lib/matches.ts) warns about it. */
-export const ODD = { roe: 60, cagr: 100, margin: 60 };
-
 /** From here a figure is a strength (% return on equity, % sales growth a year). */
 export const GOOD = { roe: 15, cagr: 10 };
 
@@ -317,17 +261,4 @@ export function spreadSentence(p: Profile): string {
   const { holdings, perStock } = sizing(p);
   const each = `₹${perStock.toLocaleString('en-IN')}`;
   return holdings === 1 ? `One company, about ${each}.` : `${holdings} companies, about ${each} in each.`;
-}
-
-export function parse(raw: string | null): Profile | null {
-  if (!raw) return null;
-  try {
-    const v = JSON.parse(raw);
-    if (v?.version !== 1 || !RISKS.includes(v.risk) || !HORIZONS.some(h => h.id === v.horizon)) return null;
-    if (!Number.isFinite(v.capital) || v.capital <= 0 || !Array.isArray(v.sectors)) return null;
-    return { version: 1, capital: v.capital, horizon: v.horizon, risk: v.risk,
-      sectors: v.sectors.filter((s: unknown) => typeof s === 'string').slice(0, MAX_SECTORS), ...(Number.isFinite(v.assumed) && { assumed: v.assumed }) };
-  } catch {
-    return null;
-  }
 }

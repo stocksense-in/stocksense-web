@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { fromRisk, RULES, type Horizon, type Risk } from '@/lib/profile';
+import { fromRisk, type Horizon, type Risk } from '@/lib/profileBook';
+import { RULES } from '@/lib/profileRules';
 import { useProfile } from '@/lib/profileStore';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';

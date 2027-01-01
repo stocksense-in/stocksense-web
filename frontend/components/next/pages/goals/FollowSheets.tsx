@@ -7,7 +7,7 @@ import { inWords } from '@/lib/inr';
 import { PATHS } from '@/lib/nav';
 import { longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
-import { RULES } from '@/lib/profile';
+import { RULES } from '@/lib/profileRules';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Input, RupeeInput, Switch } from '../../ui/Field';

@@ -7,7 +7,7 @@ import { MONEY_RULES, type GoalsState } from './goals';
 import { useGoals } from './goalsStore';
 import { inTodaysMoney, monthsBetween, setAside, today } from './goalTrack';
 import { month, now as adds, settle, type Rules } from './money';
-import { amountGiven, confirmed } from './profile';
+import { amountGiven, confirmed } from './profileBook';
 import { useProfile } from './profileStore';
 
 export const RULES: Rules = { ...MONEY_RULES, setAside, monthsBetween, inTodaysMoney };

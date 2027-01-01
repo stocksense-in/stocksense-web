@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { confirmed, defaultProfile, type Profile } from '@/lib/profile';
+import { confirmed, defaultProfile, type Profile } from '@/lib/profileBook';
 import { useProfile } from '@/lib/profileStore';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';

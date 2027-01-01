@@ -6,7 +6,7 @@ import { debtCheck, priceCheck, promoterCheck } from '@/lib/checklist';
 import { growthOf } from '@/lib/compare';
 import { reading, type Reading } from '@/lib/notes';
 import { onOtherDay } from '@/lib/pricesAsOfStore';
-import { LENDERS } from '@/lib/profile';
+import { LENDERS } from '@/lib/profileBook';
 
 /** How many holdings with a note are looked up without being opened. */
 export const NOTES_CHECKED = 20;

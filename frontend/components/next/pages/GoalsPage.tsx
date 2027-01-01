@@ -12,7 +12,7 @@ import { EMERGENCY_MONTHS, EXTRA_FUND, goalMoney, horizonFor, MIN_SLICE, SMALL_P
 import { unsettle } from '@/lib/money';
 import { useMoney } from '@/lib/moneyStore';
 import { PATHS } from '@/lib/nav';
-import { RULES } from '@/lib/profile';
+import { RULES } from '@/lib/profileRules';
 import { useProfile } from '@/lib/profileStore';
 import { PageHeader } from '../shell/Shell';
 import { Button, ButtonLink } from '../ui/Button';

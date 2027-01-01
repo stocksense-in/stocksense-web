@@ -3,7 +3,7 @@
 // the page's first load and fetched once the page has settled, so it is there by the time somebody presses. Pressing sooner fetches it at once.
 // When it can't be had, as when the connection goes, the part says so and can be tried again. The page around it stays.
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { Card } from './Card';
 import { Dialog } from './Dialog';
 import { ErrorState, SkeletonRows } from './State';
@@ -48,12 +48,13 @@ export function laterSheet<P extends { open: boolean; onClose: () => void }>(loa
   };
 }
 
-/** What a tab shows, in place of the usual rows until its code has come. The page fetches it ahead with useLater. */
-export function laterPanel<P extends object>(what: string, load: () => Promise<ComponentType<P>>): ComponentType<P> {
-  const waiting = <Card><SkeletonRows rows={5} what={what} /></Card>;
+/** What a tab shows, in place of the usual rows until its code has come. The page fetches it ahead with useLater. `bare`: without a card, for what
+ *  goes inside a sheet. */
+export function laterPanel<P extends object>(what: string, load: () => Promise<ComponentType<P>>, bare = false): ComponentType<P> {
+  const boxed = (x: ReactNode) => (bare ? <>{x}</> : <Card>{x}</Card>), waiting = boxed(<SkeletonRows rows={5} what={what} />);
   function Again(props: P) {
     const [Found, again] = useLoaded(load, true);
-    return Found ? <Found {...props} /> : Found === null ? <Card><Lost onRetry={again} /></Card> : waiting;
+    return Found ? <Found {...props} /> : Found === null ? boxed(<Lost onRetry={again} />) : waiting;
   }
   return dynamic(() => load().catch((): ComponentType<P> => Again), { loading: () => waiting }) as ComponentType<P>;
 }

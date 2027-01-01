@@ -6,7 +6,8 @@ import { api, type CompanyEvents, type Financials, type History, type Holders, t
 import { checklist, type Check } from '@/lib/checklist';
 import { sideOf, type Side } from '@/lib/compare';
 import { onOtherDay } from '@/lib/pricesAsOfStore';
-import { LENDERS, ODD } from '@/lib/profile';
+import { LENDERS } from '@/lib/profileBook';
+import { ODD } from '@/lib/profileRules';
 
 export type Part = 'results' | 'shareholding' | 'filings';
 export interface Company {
