@@ -373,6 +373,18 @@ def test_holidays_are_weekdays_named_and_say_when_trading_resumes():
     assert "Monday 28 December" in christmas["detail"]
 
 
+def test_laxmi_pujan_has_an_hour_in_the_evening():
+    named = {date(2027, 10, 29): "Diwali Laxmi Pujan*", date(2027, 4, 14): "Dr. Baba Saheb Ambedkar Jayanti", date(2027, 4, 15): "Shri Ram Navami"}
+    first, _, diwali = cal.holiday_events(named, cal.TradingDays(named), date(2027, 4, 1), date(2027, 10, 31))
+    assert "shut all day" in first["detail"] and "Friday 16 April" in first["detail"]
+    assert "Muhurat" in diwali["detail"] and "all day" not in diwali["detail"] and "Monday 1 November" in diwali["detail"]
+
+
+def test_a_sunday_or_a_holiday_that_traded_counts_as_a_session():
+    days = cal.TradingDays({date(2026, 11, 10)}, sessions={date(2026, 11, 8)})
+    assert days.before(date(2026, 11, 9)) == date(2026, 11, 8) and not days.is_open(date(2026, 11, 7))
+
+
 def test_a_year_nse_hasnt_listed_gets_the_fixed_holidays_as_expected():
     named = {date(2026, 12, 25): "Christmas"}
     events = cal.holiday_events(named, cal.TradingDays(named), date(2026, 12, 20), date(2027, 2, 20))

@@ -1022,7 +1022,7 @@ def create_app(
                 if (wanted is None or e.get("symbol") in wanted) and (kept is None or e.get("kind") in kept)
                 and (start is None or e["date"] >= start.isoformat()) and (end is None or e["date"] <= end.isoformat())]
         rows.sort(key=lambda e: e["date"])  # the export's order is kept within a day
-        return {"generated_at": doc.get("generated_at"), "start": doc.get("start"), "end": doc.get("end"),
+        return {"generated_at": doc.get("generated_at"), "start": doc.get("start"), "end": doc.get("end"), "sessions": doc.get("sessions") or [],
                 "total": len(rows), "events": with_known(request, rows[:limit])}
 
     @app.get("/stocks/{symbol}/news", response_model=list[schemas.CompanyHeadline], tags=["stocks"])
