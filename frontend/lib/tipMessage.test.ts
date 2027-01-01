@@ -133,3 +133,13 @@ test('no message is called safe and nobody is called a fraudster', () => {
   }
   assert.match(page, /That doesn’t make it safe/);
 });
+
+test('money to a number, quiet buying and an order with its size, in everyday words', () => {
+  const found = (m: string) => Object.keys(read(m).found);
+  for (const [id, m] of [
+    ['money', 'Paise is number pe bhejo, main aapke liye trade karunga'], ['money', 'पैसे इस नंबर पर भेजो, शेयर मैं खरीद दूंगा'],
+    ['operator', 'Big FII buying going on silently in this smallcap'],
+    ['news', 'Company got 500 crore order from railways'], ['news', 'Company ko ₹1,200 crore ka order mila'],
+  ]) assert.ok(found(m).includes(id), m);
+  for (const m of ['Paise Ramesh ke number pe bhej dena, dinner ka', 'I placed an order for 2 chairs', 'paise kisi number pe mat bhejo shares ke liye']) assert.deepEqual(found(m), [], m);
+});
