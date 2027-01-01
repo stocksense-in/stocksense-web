@@ -15,6 +15,7 @@ import time
 from collections import OrderedDict
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta, timezone
+from itertools import islice
 from pathlib import Path
 from typing import Callable
 
@@ -161,19 +162,21 @@ def _timestamp(iso: str | None) -> float:
 
 
 def official_closes(doc: dict | None) -> dict[str, Quote]:
-    """Each symbol's last close in charts.json, as a quote taken at that day's 15:30 IST close."""
+    """Each symbol's last close in charts.json, as a quote taken at that day's 15:30 IST close. It stands until the session after
+    the file's own last day opens: a share that is suspended, or that nobody traded, has had no newer price. Yahoo goes on stamping
+    the old one with today's date (Hindware Home Innovation, suspended since 11 December 2026)."""
     if not doc or not doc.get("days"):
         return {}
     days, out = doc["days"], {}
+    opens = date.fromisoformat(days[-1]) + timedelta(days=1)
+    while opens.weekday() >= 5:
+        opens += timedelta(days=1)
     for symbol, series in doc["symbols"].items():
-        traded = [(day, close) for day, close in zip(days[-15:], series["d"][-15:]) if close is not None]
-        if not traded:
+        last = list(islice(((day, close) for day, close in zip(reversed(days), reversed(series["d"])) if close is not None), 2))
+        if not last:
             continue
-        day, close = traded[-1]
-        before = traded[-2][1] if len(traded) > 1 else None
-        opens = date.fromisoformat(day) + timedelta(days=1)
-        while opens.weekday() >= 5:
-            opens += timedelta(days=1)
+        day, close = last[0]
+        before = last[1][1] if len(last) > 1 else None
         out[symbol] = Quote(
             symbol=symbol, price=close, change_pct=round((close / before - 1) * 100, 2) if before else None,
             updated_at=f"{day}T10:00:00+00:00",
