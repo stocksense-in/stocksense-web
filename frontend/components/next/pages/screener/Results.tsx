@@ -1,5 +1,6 @@
 'use client';
 import { Link } from '../../ui/Link';
+import { Sideways } from '../../ui/Sideways';
 import type { ReactNode } from 'react';
 import { fmtCrore, fmtNum, fmtPct, type StockOut } from '@/lib/api';
 import { companyHref } from '@/lib/company';
@@ -73,7 +74,7 @@ export function CompanyTable({ rows, screen, caption, typical, onSort }: Props) 
   );
   const usual = (v?: string) => (v ? ` Typical for ${typical?.group}: ${v}.` : '');
   return (
-    <div className="nx-table-scroll nx-table-flush">
+    <Sideways label={caption} className="nx-table-scroll nx-table-flush">
       <table className="nx-table sc-table">
         <caption className="nx-sr">{caption}</caption>
         <thead>
@@ -102,6 +103,6 @@ export function CompanyTable({ rows, screen, caption, typical, onSort }: Props) 
           })}
         </tbody>
       </table>
-    </div>
+    </Sideways>
   );
 }
