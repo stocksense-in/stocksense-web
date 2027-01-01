@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { charges } from './paperBook.ts';
 import {
-  acrossYears, bill, billEitherWay, buysProblem, companyFacts, earlierOf, emptySaved, FUND_STT, fromHash, fundMoves, fundMovesText, lastDay, LOOK, moneyDays, moveSince, movesText, newMoneyForPart, parseSaved, partOfAll, qtyForCash, qtyForPart,
+  acrossYears, bill, billEitherWay, buysProblem, companyFacts, earlierOf, emptySaved, FUND_STT, fromHash, fundMoves, fundMovesText, goalLine, lastDay, LOOK, moneyDays, moveSince, movesText, newMoneyForPart, parseSaved, partOfAll, qtyForCash, qtyForPart,
   resultsText, rulesNote, sellHref, sipBuys, STEPS, tradedText, unlocked, WHYS, type Ask, type Bill, type Buy, type Saved,
 } from './sell.ts';
 import { RULES, take, type Gain } from './tax.ts';
@@ -45,6 +45,7 @@ const BY_HAND: [string, Partial<Ask> & Pick<Ask, 'buys' | 'qty' | 'price'>, Part
   ['an exit load of 1% of 12,000, which also lowers the gain: 1,880 × 20.8%', { buys: [buy(1000, 10, '2026-06-01')], qty: 1000, price: 12, load: { pct: 1, days: 365 } }, { load: 120, loaded: 1000, got: 11_880, gain: 1880, tax: 391.04, keep: 11_488.96 }],
   ['a load only on the 300 newer units', { buys: [buy(500, 10, '2025-06-01'), buy(500, 11, '2026-06-01')], qty: 800, price: 12, load: { pct: 1, days: 365 } }, { load: 36, loaded: 300, got: 9564, gain: 1264, tax: 54.91 }],
   ['365 days held: no load', { buys: [buy(1000, 10, '2026-01-05')], qty: 1000, price: 12, load: { pct: 1, days: 365 } }, { load: 0, loaded: 0, tax: 416 }],
+  ['bonus shares cost nothing: 7,500 × 20.8%', { buys: [buy(50, 100, '2024-01-10'), buy(50, 0, '2026-06-01')], qty: 100, price: 150 }, { gain: 10_000, tax: 1560, used: 2500 }],
   // STT 15, exchange 0.4455, SEBI 0.015, GST 0.08289, depository 15.93: 31.47 in all, of which 16.47 lowers the gain
   ['a share with its charges: 4,983.53 × 20.8%', { buys: [buy(100, 100, '2026-06-01')], qty: 100, price: 150, charges: real }, { charges: 31.47, got: 14_968.53, gain: 4983.53, tax: 1036.57, keep: 13_931.96 }],
   ['a share fund’s STT of ₹1 on a lakh, which doesn’t lower the gain', { buys: [buy(1000, 10, '2026-06-01')], qty: 1000, price: 12, charges: v => v * FUND_STT }, { charges: 0.12, got: 11_999.88, gain: 2000, tax: 416 }],
@@ -167,7 +168,8 @@ test('purchases that can’t be right are refused, and a lone one may have no da
   assert.equal(buysProblem([buy(1.5, 1, '2026-01-01')], 'fund', t), null);
   assert.match(buysProblem([buy(1, 1, '2027-01-06')], 'stock', t)!, /later than today/);
   assert.match(buysProblem([buy(1, 1, '2026-02-30')], 'stock', t)!, /real day/);
-  assert.match(buysProblem([buy(1, 0, '2026-02-03')], 'stock', t)!, /paid/);
+  assert.match(buysProblem([buy(1, NaN, '2026-02-03')], 'stock', t)!, /paid/);
+  assert.equal(buysProblem([buy(1, 0, '2026-02-03')], 'stock', t), null); // bonus shares
   assert.match(buysProblem([], 'stock', t)!, /one purchase/);
 });
 
@@ -290,4 +292,10 @@ test('a fund beside its kind', () => {
   assert.equal(fundMoves({ weekly }, '2025-12-01'), null);
   assert.equal(fundMoves({ weekly }, '2026-01-16'), null);
   assert.deepEqual(fundMovesText(null, ''), []);
+});
+
+test('a goal, before and after', () => {
+  assert.equal(goalLine({ name: 'College', has: 200_000, cost: 800_000 }, 50_000, v => `₹${v}`),
+    'It belongs to your goal, College. By your last update that has ₹200000, or 25% of what it will cost. If you take ₹50000 out of it, it has ₹150000, or 19%.');
+  assert.match(goalLine({ name: 'x', has: 10, cost: 100 }, 50, String), /it has 0, or 0%\.$/);
 });

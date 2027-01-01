@@ -170,6 +170,7 @@ What StockSense keeps, what it sends, and to whom.
 | Companies read on “Could you have seen it coming?”, and the lines marked in each | `stocksense.spot` | `frontend/lib/spotStore.ts` |
 | Order rehearsals, and the ticks on the list for real money | `stocksense.firstOrder` | `frontend/lib/firstOrderStore.ts` |
 | The SIP rehearsal, and the ticks on the list for real money | `stocksense.firstSip` | `frontend/lib/firstSipStore.ts` |
+| The sale being thought through on “Before you sell”: what it is, each purchase, why, how much, and other gains this year | `stocksense.sell` | `frontend/lib/sellStore.ts` |
 | The chosen look: new or classic | `stocksense.ui` | `frontend/lib/uiVersion.ts` |
 | Light, dark or the device’s own setting | `stocksense.theme` | `frontend/lib/uiVersion.ts` |
 | That you said no to putting StockSense on the home screen, so that it isn’t offered again | `stocksense.install` | `frontend/lib/install.ts` |

@@ -11,8 +11,9 @@ import {
 import { inWords } from '@/lib/inr';
 import { apportion, EMERGENCY_MONTHS } from '@/lib/invest';
 import { useLate } from '@/lib/pricesAsOfStore';
+import { sellHref } from '@/lib/sellHref';
 import { RULES as TAX, yearOf } from '@/lib/tax';
-import { Button, IconButton } from '../../ui/Button';
+import { Button, ButtonLink, IconButton } from '../../ui/Button';
 import { Disclosure } from '../../ui/Disclosure';
 import { Icon } from '../../ui/Icon';
 import { LineChart } from '../../ui/LineChart';
@@ -121,6 +122,7 @@ export function Following({ goal: g, risk, spare, state, current, update }: { go
         <div className="nx-row gf-do">
           <Button icon="plus" onClick={() => { setThenLook(false); setPanel('update'); }}>Add an update</Button>
           <Button variant="quiet" onClick={() => openChange({})}>{over ? 'Set a new date' : 'Change the plan'}</Button>
+          <ButtonLink variant="quiet" href={sellHref({ goal: g.id })}>Before you sell any of it</ButtonLink>
         </div>
       </div>
 

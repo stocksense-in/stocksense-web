@@ -12,6 +12,7 @@ import { readNote, type BuyNote, type Reading } from '@/lib/notes';
 import { dated, onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import type { PlanKind } from '@/lib/regular';
+import { sellHref } from '@/lib/sellHref';
 import { fits, LENDERS, type Profile, reasons, RULES } from '@/lib/profile';
 import { Badge } from '../../ui/Badge';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -117,6 +118,7 @@ export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onRead
           </section>
         ) : null}
       </>}
+      {isVirtual(h) ? null : <section><h3>Thinking of selling it?</h3><p>Go through why, how much, what reaches your bank after tax, and the order itself.</p><ButtonLink size="sm" className="cu-write" href={sellHref({ held: h.id })}>Before you sell</ButtonLink></section>}
       <div><Button size="sm" variant="quiet" icon="close" onClick={() => setAsking(true)}>Remove from this list</Button></div>
     </div>
   );

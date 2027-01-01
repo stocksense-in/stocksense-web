@@ -3,6 +3,7 @@
 // both with their sources in docs/course-sources.md. Pure, tested in lib/sell.test.ts. Nothing here ever says to sell or to keep.
 import type { Financials, StockOut, Trading } from './api.ts';
 import type { Reading } from './notes.ts';
+export { fromHash, sellHref } from './sellHref.ts';
 import { deductible, longFrom, partsOf, saleTax, take, termOf, yearOf, yearTax, type Gain, type Lot, type Part, type SaleTax, type TaxKind } from './tax.ts';
 
 // ── what is asked ───────────────────────────────────────────────────────────
@@ -83,7 +84,7 @@ export function buysProblem(buys: Buy[], kind: What['kind'], today: string): str
   if (!buys.length) return 'Add at least one purchase.';
   for (const b of buys) {
     if (!above0(b.qty) || (kind === 'stock' && !Number.isInteger(b.qty))) return kind === 'stock' ? 'Type a whole number of shares for each purchase.' : 'Type the units for each purchase.';
-    if (!above0(b.price)) return `Type what you paid for one ${kind === 'stock' ? 'share' : 'unit'} each time.`;
+    if (!(b.price >= 0 && Number.isFinite(b.price))) return `Type what you paid for one ${kind === 'stock' ? 'share' : 'unit'} each time.`;
     if (b.day !== null && !isDay(b.day)) return 'One of the dates isn’t a real day.';
     if (b.day !== null && b.day > today) return 'A purchase can’t be later than today.';
   }
@@ -376,7 +377,7 @@ export function parseSaved(raw: string | null): Saved {
     const s = JSON.parse(raw ?? 'null') as Partial<Saved> | null;
     if (!s || typeof s !== 'object') return emptySaved();
     const what = whatOf(s.what);
-    const buys = Array.isArray(s.buys) ? s.buys.slice(0, MAX_BUYS).flatMap(b => (b && num(b.qty, 1e-6) && num(b.price, 1e-6) && (b.day === null || (typeof b.day === 'string' && isDay(b.day))) ? [{ day: b.day, qty: b.qty, price: b.price }] : [])) : [];
+    const buys = Array.isArray(s.buys) ? s.buys.slice(0, MAX_BUYS).flatMap(b => (b && num(b.qty, 1e-6) && num(b.price, 0) && (b.day === null || (typeof b.day === 'string' && isDay(b.day))) ? [{ day: b.day, qty: b.qty, price: b.price }] : [])) : [];
     const ready = what !== null && buys.length > 0;
     const load = s.load && typeof s.load === 'object' ? s.load : null;
     return {
@@ -399,16 +400,6 @@ export const earlierOf = (o: Saved['others']): Gain[] => [
 
 /** When each purchase still held counts as long-term, for the table of purchases. */
 export const longFromOf = (b: Buy, kind: TaxKind): string | null => (b.day ? longFrom(b.day, kind) : null);
-
-// ── a link that carries nothing ─────────────────────────────────────────────
-
-// What follows # never leaves the browser, so a server can't see that someone is thinking of selling.
-export const sellHref = (o: { held?: number; symbol?: string; goal?: number } = {}): string =>
-  `/sell${o.held !== undefined ? `#own=${o.held}` : o.symbol ? `#s=${encodeURIComponent(o.symbol.toUpperCase())}` : o.goal !== undefined ? `#goal=${o.goal}` : ''}`;
-export function fromHash(hash: string): { held?: number; symbol?: string; goal?: number } {
-  const p = new URLSearchParams(hash.replace(/^#/, '')), id = (k: string) => (/^[1-9]\d{0,8}$/.test(p.get(k) ?? '') ? Number(p.get(k)) : undefined), s = p.get('s') ?? '';
-  return { ...(id('own') !== undefined && { held: id('own') }), ...(/^[A-Za-z0-9&_-]{1,20}$/.test(s) && { symbol: s.toUpperCase() }), ...(id('goal') !== undefined && { goal: id('goal') }) };
-}
 
 // ── what can change ─────────────────────────────────────────────────────────
 
@@ -435,4 +426,10 @@ export function fundMovesText(m: { fund: number; average: number | null; nifty: 
   if (m.average !== null) out.push(`The average fund of its kind ${went(m.average)} over the same weeks. ${Math.abs(m.fund - m.average) < 2 ? 'So this is mostly what funds of this kind did.' : `So this one did ${pct(m.fund - m.average).replace('%', '')} points ${m.fund > m.average ? 'better' : 'worse'} than its kind.`}`);
   else if (m.nifty !== null) out.push(`A fund that copies the NIFTY 50 ${went(m.nifty)} over the same weeks.`);
   return out;
+}
+
+/** What a goal it was for would have, if the money is spent: now and after, out of what it will cost. */
+export function goalLine(g: { name: string; has: number; cost: number }, sold: number, money: (v: number) => string): string {
+  const pctOf = (v: number) => `${Math.round(Math.max(0, v) / g.cost * 100)}%`;
+  return `It belongs to your goal, ${g.name}. By your last update that has ${money(g.has)}, or ${pctOf(g.has)} of what it will cost. If you take ${money(sold)} out of it, it has ${money(Math.max(0, g.has - sold))}, or ${pctOf(g.has - sold)}.`;
 }
