@@ -9,7 +9,7 @@ import type { Mode } from '@/lib/invest';
 import { rupees } from '../plan/parts';
 import '../money.css';
 
-const LEAST = 100;
+const LEAST = 100, WORTH = 500; // a month: less than this is a rounding left over from the goals, not a plan
 
 export function MoneyHint({ money, mode, amount, saved, onUse, onSee }: {
   money: Money; mode: Mode; amount: number; /** The goal this plan was saved as: its own money isn't somebody else's. */ saved?: number; onUse: (v: number) => void; onSee: () => void;
@@ -28,9 +28,9 @@ export function MoneyHint({ money, mode, amount, saved, onUse, onSee }: {
   if (budget === null) return null;
   const free = unpromised(m, saved)!;
   if (amount <= budget && amount > free) {
-    return note(free >= LEAST ? `Your goals ask for ${rupees(budget - free)} of the ${rupees(budget)} a month you can put away. ${rupees(free)} is left for a new plan.`
-      : `Your goals already ask for all of the ${rupees(budget)} a month you can put away. A new plan would need more than that, or less for one of them.`,
-      free >= LEAST ? <Button key="use" size="sm" onClick={() => onUse(Math.floor(free))}>Plan {rupees(free)}</Button> : null, see);
+    return note(free >= WORTH ? `Your goals ask for ${rupees(budget - free)} of the ${rupees(budget)} a month you can put away. ${rupees(free)} is left for a new plan.`
+      : `Your goals already ask for ${free > 0 ? 'nearly ' : ''}all of the ${rupees(budget)} a month you can put away. A new plan would need more than that, or less for one of them.`,
+      free >= WORTH ? <Button key="use" size="sm" onClick={() => onUse(Math.floor(free))}>Plan {rupees(free)}</Button> : null, see);
   }
   if (amount === budget || saved !== undefined) return null;
   return note(`You said before that you can put away ${rupees(budget)} a month.${amount < budget ? ' If this plan is only for a part of it, leave it as it is.' : ''}`,
