@@ -7,6 +7,47 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 1 January 2027
 
+### 92. Selling gets a walkthrough of its own, which never says whether to sell
+- **The gap:** buying was taught step by step, selling in one lesson. `/sell` goes through why, how much, what reaches the bank, the order and the money, from a holding, a followed goal or a company's page, or with typed numbers.
+- **No answer, ever.** Each reason changes which question comes first, not the facts: results, debt, promoters and pledges, NSE's lists, the price beside NIFTY 50 and the sector, and the person's own note. A test fails if the words "sell it", "hold it" and the like come in.
+- **A page, not a sheet in What I own.** People also own things they haven't listed here, and the link from a company's page needs somewhere to go. It has no tab: nobody looks for it until they are about to sell.
+- **What someone is selling stays out of the address.** Links carry it after #, which a browser doesn't send.
+- **No day known, two bills.** A lone purchase without a date shows the tax both ways. Guessing would have been wrong for some by all of the tax.
+- **Exit loads are asked for.** We have none on file, and "1% in the first year" is common but not checked, so the page says where to look and doesn't count one until it is typed.
+- **Selling in two tax years** is worked out at this year's rules with the Budget of 1 February 2027 named beside it, and always with the fall in price that would undo the saving.
+- **Sector indices:** eight more of NSE's indices are in the charts file, only where the index fits the kind of company closely. Metals, telecom and industrials have none that does, so the page leaves the line out.
+- **Other options:** a score or a traffic light for "reasons to sell", which would be advice; importing a broker's tax report, which is the better source of purchase dates but another job; the tax of shares given or inherited, which the page says it doesn't work out.
+- **The last step has no amounts of its own.** It places what is left over what they said they need and what the emergency fund lacks, from `lib/money.ts` and the goals (decision 86). Money from a goal's holding stays that goal's: it doesn't fill the emergency fund. It changes no goal. A saved copy carries the sale.
+- **Limits:** one sale at a time. Bank holidays that aren't the exchange's can add a day. A SIP filled in from weekly values can be a few days off. No beginner has tried it.
+- **Undo:** remove the `sell` page from `lib/nav.ts` and the three links (`sellHref`); `SECTOR_INDICES` in `backend/stocksense/charts.py` works alone.
+
+### 93. The known data faults are cleared by rule, and Yahoo's figures need a filing where one can speak
+- **The problem:** a list of faults had grown: blank P/Es, a company without a page, merger partners without a name, margins of millions of percent. Going through every figure found three more classes, all Yahoo's: growth, price to book and dividend yield.
+- **Chosen:** each is traced to the filing first, then fixed for its whole class. The table is in [data-faults-2027-01.md](data-faults-2027-01.md).
+  - **One mistyped EPS no longer hides a profit.** All four quarters must add up line by line, and three of the four EPS must make the profit. Ten more P/Es show.
+  - **No margin of 100% or more.** The profit didn't come from selling. A loss larger than the sales stays, because leaving it out would raise the score.
+  - **Sales growth over 100% a year needs a filing.** Price to book comes from the filed balance sheet when Yahoo's is 1.5 times off, and the dividend yield from NSE's dividends.
+  - **The list of companies is downloaded on every pipeline run.** 43 had no page.
+  - **A merger partner is named from any filing about the merger,** if it leads to one company. A stop for an insolvency plan isn't called a merger.
+- **Other options:** correct each company by hand, which breaks at the next slip; trust Yahoo's EPS sums, which carry the slips; show every margin and growth rate with a warning, which a beginner reads past.
+- **Limits:** 62 scores move by more than 3 points and 13 by more than 10, most of them down, because growth nobody can confirm no longer counts. Some of that growth may be real (NTPC Green, Jio Financial): we have no three years of filings to tell. 100%, 1.5 times and three of four are judgements. The partner of 34 old mergers stays unknown.
+- **Undo:** each part is a commit of its own; `profit_proof.py`, `without_odd_margin` and `of_price` in `filed.py` each work alone.
+
+### 91. The API's container is built and tried on GitHub, and two faults that only showed there are mended
+- **Why:** the container had never been built, because this PC has no Docker. All that was known of it came from running the same program on Windows.
+- **Chosen:** a job for pull requests that can change the container. It builds it, runs it with the planned server's 1 GB and one processor, and looks at it from outside. The database and the GitHub release are stand-ins on GitHub's
+  computer, with 2,600 companies and every data file. The container can't reach the internet, so a run doesn't depend on NSE or a news site, and it also shows that the API bears their absence. No secret, no upload, read access only.
+- **Found: on Linux no real prospectus could be read.** Anything that wasn't through to the reader in the first quarter of a second never arrived, and after 90 seconds the visitor was told that the PDF took too long. Python's own library stops sending after its first timeout
+  there, and not on Windows; the tests' PDFs were too small to show it. The reader now gets the file itself, which also keeps a copy of up to 60 MB out of the API's memory.
+- **Found: a new container with delayed prices on showed no prices for 15 minutes.** It reads the market before the evening's files have arrived, and kept what it had made of it. Newly arrived files now count at once. Without the switch, prices and figures from filings followed just as late after each deployment.
+- **Smaller and quicker:** the packages' own tests are left out (410 MB before, 365 now), and Python's library and our code are compiled once in the image, not at every start and every prospectus: half a second less of processor time for a start (1.15 in place of 1.65 to load the program, six tries each) and a fifth of a second for a prospectus.
+- **The server stays at 1 GB and one shared processor.** At most 704 MB were held. The catch is a shared processor's credit after a deployment: see the [launch checklist](launch-checklist.md), step 6.
+- **When it fails:** only far from what was measured (45 seconds for the start, 820 MB, 80 seconds for a prospectus), as GitHub's computers differ in speed by a half.
+- **New packages:** `requirements-api.txt` gives the lowest versions, so a container takes the newest. The kept layers are thrown away every week, so that a run soon meets what a launch would install.
+- **Other options:** a ready-made action for building, one more outsider with access to the code, when the builder is already there; the real Supabase and a real release, which need secrets and publish files; fixed versions of every package, which would make the image the same each time but wants somebody to raise them.
+- **Limits:** the prospectuses are made up and lighter than most real ones. Fly.io itself, Supabase from there, Cloudflare and the upload to a release are still untried.
+- **Undo:** delete `.github/workflows/container.yml`. The two faults were mended in commits of their own.
+
 ### 86. A person's money adds up in one place, and two amounts that disagree are asked about
 - **The problem:** A goal, Money to invest, My profile and the rehearsals each asked for amounts or kept their own. The same ₹5,000 a month could go to a goal and to a new plan, and the plan said nothing. ₹1 lakh in the profile and ₹1 lakh in a goal could be one lakh or two, and no page asked.
 - **Chosen:**

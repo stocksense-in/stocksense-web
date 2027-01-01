@@ -11,6 +11,7 @@ Decision 86. Before it, five pages asked for amounts on their own. This is where
 | What is in no goal | `loose` in `stocksense.goals`: the amount, and the profile's amount when it was said | Your money, a saved one-time plan | the same pages as `capital` |
 | The amount typed on Money to invest | not kept | | that page, until the site is closed |
 | Amounts in the two rehearsals | `stocksense.firstSip`, `stocksense.firstOrder`, as part of the rehearsal | the rehearsals | the rehearsals: a made-up purchase is no promise |
+| A sale being thought through | `stocksense.sell` | Before you sell | that page. Its last step reads the goals, the emergency fund and what is in no goal from here, and changes none of them |
 | What I own | `stocksense.holdings` | What I own | not added: it may be the same money as a goal's |
 
 `loose` is the only new thing. Goals saved without it load as they were, and older code ignores it.

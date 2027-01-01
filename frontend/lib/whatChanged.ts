@@ -51,14 +51,18 @@ export function quarterIn(title: string): string | null {
   return i % 3 === 2 && Number(day) >= 30 ? `${year}-${String(i + 1).padStart(2, '0')}-${day}` : null;
 }
 
-/** Weekdays from the day after `from` to `to`: how many trading days the data may be behind, holidays aside. */
-export function weekdaysBehind(from: string, to: string): number {
+/** Trading days from the day after `from` to `to`: how many the data may be behind. `shut` says which weekdays are holidays (lib/market.ts). */
+export function weekdaysBehind(from: string, to: string, shut: (d: Date) => unknown = () => false): number {
   let n = 0;
-  for (let d = addDays(from, 1); d <= to; d = addDays(d, 1)) if (![0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay())) n++;
+  for (let d = addDays(from, 1); d <= to; d = addDays(d, 1)) {
+    const at = new Date(`${d}T00:00:00Z`);
+    if (![0, 6].includes(at.getUTCDay()) && !shut(at)) n++;
+  }
   return n;
 }
-/** Yesterday's file is normal, and one market holiday in between is too. */
-export const isBehind = (through: string | null, today: string): boolean => through !== null && weekdaysBehind(through, today) > 2;
+/** Yesterday's file is normal, and one day missed is too. */
+export const isBehind = (through: string | null, today: string, shut?: (d: Date) => unknown): boolean =>
+  through !== null && weekdaysBehind(through, today, shut) > 2;
 
 // ── what someone holds ──────────────────────────────────────────────────────
 

@@ -183,3 +183,51 @@ def test_every_page_gets_the_same_figure_and_where_it_came_from(client):
 def test_a_missing_figure_says_why(client):
     d = client.get("/stocks/BARE").json()
     assert d["stock"]["promoter"] is None and "shareholding filing" in d["score"]["missing_notes"]["Promoter holding"]
+
+
+# ── profit that didn't come from selling ─────────────────────────────────────
+
+def _settled(**over):
+    from stocksense import one_offs
+    r = {**row(net_margin=None), "one_offs": None, "sources": {"margin": ["filings", "2026-09-30"], "roe": ["filings", "2026-09-30"]}, **over}
+    return filed.without_odd_margin({**r, "one_offs": one_offs.lasting(r["one_offs"], r, None, TODAY)})
+
+
+def test_a_profit_larger_than_all_the_sales_gives_no_margin():
+    r = _settled(net_margin=949.0)  # Bajaj Holdings: its share in Bajaj Auto's profit
+    assert (r["net_margin"], r["sources"]["margin"]) == (None, ["not_from_sales", "2026-09-30"]) and r["roe"] == 15.0
+    from types import SimpleNamespace
+    said = filed.note("margin", SimpleNamespace(sources=r["sources"], one_offs=r["one_offs"], one_off=None, how=None, sector="nbfc"))
+    assert "September 2026" in said and "something other than selling" in said
+    assert _settled(net_margin=99.9)["net_margin"] == 99.9
+    assert _settled(net_margin=-7675.0)["net_margin"] == -7675.0, "a loss stays: it is weak by any measure"
+
+
+def test_yahoos_margin_over_100_leaves_the_other_figures_unclear_as_before():
+    r = _settled(net_margin=15_474_338.0, pe_from="yahoo", sources={"margin": ["yahoo", None], "roe": ["yahoo", None]})
+    assert r["net_margin"] is None and r["sources"]["margin"] == ["not_from_sales", None]
+    assert r["one_offs"] == {"unfiled": True, "of": {"roe": None, "pe": None}}
+    from stocksense import one_offs  # and again for prices 30 days late, from the row without the margin
+    assert set(one_offs.lasting(None, r, None, TODAY)["of"]) == {"roe", "pe"}
+
+
+# ── Yahoo's figures that nothing confirms ────────────────────────────────────
+
+def test_sales_eight_times_as_large_need_a_filing():
+    assert pick("cagr", row(revenue_cagr_3yr=92885.7)) == (None, "unconfirmed")
+    assert pick("cagr", row(revenue_cagr_3yr=99.0)) == (99.0, "yahoo")
+    grown = entry(growth={"pct": 374.0, "to": "2026-03-31"})
+    assert pick("cagr", row(revenue_cagr_3yr=373.0), grown) == (374.0, "filings")
+
+
+def test_price_to_book_and_yield_are_checked_against_filings():
+    sheet = {"to": "2026-09-30", "owners": 400.0}
+    paid = {"generated": "2026-12-24", "companies": {"ACME": {"ttm_per_share": 8.0}, "NONE": {"ttm_per_share": 0.0}}}
+    of = lambda r, s=sheet, d=paid, n=10.0: filed.of_price(r, {"shares": [n]}, s, d, TODAY)  # noqa: E731
+    assert of(row(pb_ratio=0.5, dividend_yield=10.7)) == {"pb_ratio": 5.0, "dividend_yield": 4.0}
+    assert "pb_ratio" not in of(row(pb_ratio=4.0)), "near: Yahoo's stands"
+    assert "pb_ratio" not in of(row(pb_ratio=0.5), {**sheet, "doubts": ["x"]}) and "pb_ratio" not in of(row(pb_ratio=0.5), None)
+    assert of(row(pb_ratio=0.5), n=1.0)["pb_ratio"] == 5.0, "a ten for one split since"
+    assert "pb_ratio" not in of(row(pb_ratio=0.5), n=6.4), "new shares were sold since"
+    assert of(row(symbol="NONE", pb_ratio=5.0, dividend_yield=3.0)) == {"dividend_yield": 0.0}
+    assert of(row(symbol="OTHER", pb_ratio=5.0)) == {} == of(row(pb_ratio=5.0), d={**paid, "generated": "2026-10-01"})

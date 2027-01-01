@@ -177,14 +177,14 @@ def _profits(lake, day: date) -> dict[str, dict]:
     results = lake.query("select * from financial_results")
     results = results[_filed_by(results, results["filed_at"].map(filed_time), datetime.combine(day, time(15, 30)))]
     # Splits, bonuses and demergers since then stay in: the prices are in today's shares too
-    actions = lake.query("select symbol, ex_date, kind, multiplier, face_value from corporate_actions "
-                         "where kind in ('split', 'bonus', 'restructuring')")
+    actions = financials.share_moves(lake)
+    actions = actions[actions["kind"] != "rights"]
     patterns = None  # a second source for how many shares there are, as in financials.write_earnings
     if {"pledges", "shareholding"} <= set(lake.datasets()):
         patterns = earnings.patterns(lake.query("select symbol, fetched, shp_quarter_end, promoter_pct, promoter_shares from pledges"),
                                      lake.query("select symbol, quarter_end from shareholding"))
     keep = ("to", "profit", "shares", "sound", "demerged", "continuing", "own")
-    return {s: {k: e[k] for k in keep if k in e} for s, e in financials.build_earnings(results, actions, patterns).items()}
+    return {s: {k: e[k] for k in keep if k in e} for s, e in financials.build_earnings(results, actions, patterns, lake).items()}
 
 
 def _on_its_day(alert: dict) -> str:

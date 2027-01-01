@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addHolidays, closeDay, holiday, inSession, ist, marketStatus, parseTime } from './market.ts';
+import { addHolidays, addSessions, closeDay, holiday, inSession, ist, marketStatus, parseTime } from './market.ts';
 
 test('timestamps without a zone are UTC; ones with a zone keep it', () => {
   assert.equal(parseTime('2026-12-11T04:37:12')?.toISOString(), '2026-12-11T04:37:12.000Z');
@@ -71,4 +71,19 @@ test('holidays that move each year come from the calendar', () => {
   addHolidays([{ date: '2027-03-22', name: 'Holi' }]);
   assert.ok(!inSession(holi));
   assert.equal(holiday(holi), 'Holi');
+});
+
+test('a Sunday or a holiday with a session has a close of its own', () => {
+  const monday = new Date('2026-11-09T03:00:00Z'); // before the open, after the Muhurat hour on Sunday 8 November
+  const day = () => { const d = closeDay(monday); return d && ist(d).date; };
+  assert.equal(day(), '2026-11-06');
+  addSessions(['2026-11-08']);
+  assert.equal(day(), '2026-11-08');
+});
+
+test('Laxmi Pujan has no normal trading, only the Muhurat hour', () => {
+  addHolidays([{ date: '2027-10-29', name: 'Diwali Laxmi Pujan' }]);
+  const s = marketStatus(new Date('2027-10-29T05:30:00Z'), null);
+  assert.equal(s.label, 'Market holiday');
+  assert.match(s.title, /only for about an hour/);
 });

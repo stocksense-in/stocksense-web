@@ -36,6 +36,7 @@ export const STORED: { key: string; what: string; file: string }[] = [
   { key: 'stocksense.spot', what: 'Companies read on “Could you have seen it coming?”, and the lines marked in each', file: 'frontend/lib/spotStore.ts' },
   { key: 'stocksense.firstOrder', what: 'Order rehearsals, and the ticks on the list for real money', file: 'frontend/lib/firstOrderStore.ts' },
   { key: 'stocksense.firstSip', what: 'The SIP rehearsal, and the ticks on the list for real money', file: 'frontend/lib/firstSipStore.ts' },
+  { key: 'stocksense.sell', what: 'The sale being thought through on “Before you sell”: what it is, each purchase, why, how much, and other gains this year', file: 'frontend/lib/sellStore.ts' },
   { key: 'stocksense.ui', what: 'The chosen look: new or classic', file: 'frontend/lib/uiVersion.ts' },
   { key: 'stocksense.theme', what: 'Light, dark or the device’s own setting', file: 'frontend/lib/uiVersion.ts' },
   { key: 'stocksense.install', what: 'That you said no to putting StockSense on the home screen, so that it isn’t offered again', file: 'frontend/lib/install.ts' },

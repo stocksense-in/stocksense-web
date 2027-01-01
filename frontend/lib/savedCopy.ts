@@ -17,6 +17,7 @@ import { parse as parsePaper, tradeCount, type Portfolio } from './paperBook.ts'
 import { parse as parseProfile } from './profile.ts';
 import { parseRecall, type Recall } from './recall.ts';
 import { MAX_SCREENS, parseScreens, type SavedScreen } from './screens.ts';
+import { parseSaved as parseSale, type Saved as Sale } from './sell.ts';
 import { parseSaved as parseSpot, type Saved as Spot } from './spot.ts';
 import { SLABS } from './tax.ts';
 import { parseSaved as parseChanges } from './whatChanged.ts';
@@ -178,6 +179,8 @@ export const PARTS: Record<string, Part> = {
   'stocksense.spot': { read: asked(parseSpot), loose: true, join: joinSpot },
   'stocksense.firstOrder': { read: asked(parseOrder), loose: true, join: joinOrder },
   'stocksense.firstSip': { read: asked(parseSip), loose: true, join: joinSip },
+  // One sale at a time, so the one here stays. Its holding is looked up by number and by company or fund, so a new number only loses the link.
+  'stocksense.sell': { read: asked(parseSale), loose: true },
   'stocksense.owner': { read: asked(parseOwner), loose: true },
   // A day in the future is for the page to judge by its own clock, which may be behind the one the copy was made by.
   'stocksense.changes': { read: asked(raw => parseChanges(raw, new Date(8.64e15 - 1e9))), loose: true },
@@ -326,6 +329,7 @@ const ROWS: Row[] = [
     const h = v['stocksense.holdings'] as HoldingsState | undefined, stocks = h?.holdings.filter(x => x.kind === 'stock').length ?? 0, funds = (h?.holdings.length ?? 0) - stocks;
     return list([stocks && many(stocks, 'company', 'companies'), funds && many(funds, 'fund'), !!h?.cash && 'cash']);
   } },
+  { label: 'A sale you’re thinking through', mine: true, keys: ['stocksense.sell'], says: v => (v['stocksense.sell'] as Sale | undefined)?.what?.name ?? null },
   { label: 'Practice portfolio', mine: true, keys: ['stocksense.paper'], says: v => { const p = v['stocksense.paper'] as Portfolio | undefined; return p ? (tradeCount(p) ? many(tradeCount(p), 'practice trade') : 'begun') : null; } },
   { label: 'Lessons', mine: true, keys: ['stocksense.course', 'stocksense.course.after', 'stocksense.recall'], says: v => {
     const ps = [v['stocksense.course'], v['stocksense.course.after']] as (Progress | undefined)[], n = ps.reduce((s, p) => s + (p?.done.length ?? 0), 0);
@@ -361,6 +365,7 @@ const STAYS: Record<string, string> = {
   'stocksense.goals': 'If you changed a goal on one of the two, it will be here twice. Remove the one you don’t want.',
   'stocksense.paper': 'Two practice portfolios can’t be joined. The one here stays.',
   'stocksense.profile': 'The one here stays.',
+  'stocksense.sell': 'The one here stays.',
 };
 
 export function planOf(here: Here, copy: Copy, how: How): Plan {
