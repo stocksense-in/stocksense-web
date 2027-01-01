@@ -1,7 +1,7 @@
 'use client';
 import { useId, useState } from 'react';
 import { fmtDate } from '@/lib/dates';
-import { holdingKey, latest, ownerOf } from '@/lib/goalTrack';
+import { holdingKey, ownerOf, setAside } from '@/lib/goalTrack';
 import { useGoals } from '@/lib/goalsStore';
 import { BIG_SHARE, goalLine, newMoneyForPart, owned, partOfAll, qtyForCash, qtyForPart, unlocked } from '@/lib/sell';
 import { dayInIndia } from '@/lib/tax';
@@ -10,6 +10,7 @@ import { Input, RupeeInput } from '../../ui/Field';
 import { Facts } from '../../ui/Stat';
 import { InfoTip } from '../../ui/Tooltip';
 import { useOwned } from '../goals/useOwned';
+import { goalName } from '../money/parts';
 import { Choice, percent, rupees } from '../plan/parts';
 import { Step } from '../sip/parts';
 import { billsFor, leastKept, many, qtyOf, stepOf, unit, useAsk, useHolding, type SellStep } from './parts';
@@ -77,7 +78,7 @@ export function MuchStep({ s, set, onNext, onBack }: SellStep) {
               : <p>A fund is spread over many companies or bonds, so a large part in one fund is a different thing from a large part in one company.</p>}
           </div>
         ) : null}
-        {goal && t && !wrong ? <p>{goalLine({ name: goal.name, has: latest(t)?.value ?? t.lump, cost: t.cost }, sold, rupees)} You need it by {fmtDate(t.by)}. Moving it to something else for the same goal takes only the tax and charges out.</p> : null}
+        {goal && t && !wrong ? <p>{goalLine({ name: goalName(goal), has: setAside(goal), cost: t.cost }, sold, rupees)} You need it by {fmtDate(t.by)}. Moving it to something else for the same goal takes only the tax and charges out.</p> : null}
       </section>
     </Step>
   );

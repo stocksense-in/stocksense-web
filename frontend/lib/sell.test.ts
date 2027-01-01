@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { charges } from './paperBook.ts';
 import {
-  acrossYears, bill, billEitherWay, buysProblem, companyFacts, earlierOf, emptySaved, FUND_STT, fromHash, fundMoves, fundMovesText, goalLine, lastDay, LOOK, lookFor, moneyDays, moveSince, movesText, newMoneyForPart, openDays, parseSaved, partOfAll, qtyForCash, qtyForPart,
+  acrossYears, bill, billEitherWay, buysProblem, companyFacts, earlierOf, emptySaved, FUND_STT, fromHash, fundMoves, fundMovesText, goalLine, lastDay, LOOK, lookFor, moneyDays, moveSince, movesText, newMoneyForPart, openDays, parseSaved, partOfAll, placeMoney, qtyForCash, qtyForPart,
   resultsText, rulesNote, sellHref, sipBuys, STEPS, tradedText, unlocked, WHYS, type Ask, type Bill, type Buy, type Saved,
 } from './sell.ts';
 import { RULES, take, type Gain } from './tax.ts';
@@ -301,4 +301,16 @@ test('a goal, before and after', () => {
   assert.equal(goalLine({ name: 'College', has: 200_000, cost: 800_000 }, 50_000, v => `₹${v}`),
     'It belongs to your goal, College. By your last update that has ₹200000, or 25% of what it will cost. If you take ₹50000 out of it, it has ₹150000, or 19%.');
   assert.match(goalLine({ name: 'x', has: 10, cost: 100 }, 50, String), /it has 0, or 0%\.$/);
+});
+
+test('what is left is placed once: what they need, the emergency fund, the rest', () => {
+  assert.deepEqual(placeMoney(100_000, 30_000, 50_000), { need: 30_000, fund: 50_000, rest: 20_000 });
+  assert.deepEqual(placeMoney(100_000, null, 0), { need: 0, fund: 0, rest: 100_000 });
+  assert.deepEqual(placeMoney(20_000, 30_000, 50_000), { need: 20_000, fund: 0, rest: 0 });
+  const r = dice(17);
+  for (let i = 0; i < 2000; i++) {
+    const keep = Math.round(r() * 1e8) / 100, p = placeMoney(keep, r() < 0.3 ? null : r() * 1e6, r() * 5e5 - 1e5);
+    close(p.need + p.fund + p.rest, keep, 0.011);
+    assert.ok(p.need >= 0 && p.fund >= 0 && p.rest >= 0);
+  }
 });

@@ -12,7 +12,7 @@ New look only: classic shows a note and a switch.
 3. **How much:** all or part, its share of all their money before and after, the goal it belongs to, and the least that leaves the amount they need.
 4. **What you'd get:** charges, exit load, tax for each purchase, the yearly tax-free part, losses, the days the money arrives, and what waiting would change.
 5. **The order:** for a share, the broker's screen in a busy share, one that is hard to sell, and one at its lower limit. For a fund, units, amount or all, and before or after 3 pm.
-6. **The money:** the tax to set aside, then debt and a reserve, the goal, the plan, and bringing What I own up to date.
+6. **The money:** what is left, each rupee in one place: what they need, what the emergency fund lacks, the rest. Then the tax to set aside, dearer debt, the goal, the plan, Your money ([one-money.md](../one-money.md)) and bringing What I own up to date.
 
 ## The rules (`lib/sell.ts`, `lib/sellOrder.ts`)
 

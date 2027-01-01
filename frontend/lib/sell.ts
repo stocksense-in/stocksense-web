@@ -453,3 +453,9 @@ export function goalLine(g: { name: string; has: number; cost: number }, sold: n
   const pctOf = (v: number) => `${Math.round(Math.max(0, v) / g.cost * 100)}%`;
   return `It belongs to your goal, ${g.name}. By your last update that has ${money(g.has)}, or ${pctOf(g.has)} of what it will cost. If you take ${money(sold)} out of it, it has ${money(Math.max(0, g.has - sold))}, or ${pctOf(g.has - sold)}.`;
 }
+
+/** Where what is left would go, each rupee in one place: first what they said they need, then what the emergency fund lacks, as in any plan here. */
+export function placeMoney(keep: number, need: number | null, fundLacks: number): { need: number; fund: number; rest: number } {
+  const a = Math.min(keep, Math.max(0, need ?? 0)), b = Math.min(r2(keep - a), Math.max(0, fundLacks));
+  return { need: r2(a), fund: r2(b), rest: r2(keep - a - b) };
+}

@@ -1,13 +1,16 @@
 'use client';
 import { useState } from 'react';
 import { fmtDate } from '@/lib/dates';
-import { holdingKey, ownerOf } from '@/lib/goalTrack';
-import { useGoals } from '@/lib/goalsStore';
+import { holdingKey, ownerOf, setAside } from '@/lib/goalTrack';
+import { asToday } from '@/lib/money';
+import { RULES, useMoney } from '@/lib/moneyStore';
 import { pageHref } from '@/lib/nav';
-import type { Why } from '@/lib/sell';
+import { placeMoney, type Why } from '@/lib/sell';
 import { yearOf } from '@/lib/tax';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Link } from '../../ui/Link';
+import { Facts } from '../../ui/Stat';
+import { goalName } from '../money/parts';
 import { Step } from '../sip/parts';
 import { rs } from '../tax/parts';
 import { billsFor, leastKept, many, qtyOf, useAsk, useHolding, type SellStep } from './parts';
@@ -24,18 +27,33 @@ const FOR: Record<Why, string> = {
 /** After the sale: the tax, then what the money is for. */
 export function ThenStep({ s, onBack, onAgain }: SellStep) {
   const ask = useAsk(s, true)(qtyOf(s)), bills = billsFor(ask), tax = !bills ? 0 : bills.one ? bills.one.tax : Math.max(bills.two.short.tax, bills.two.long.tax);
-  const h = useHolding(s.what), { state: goals } = useGoals(), goal = h && goals ? ownerOf(goals.goals, holdingKey(h)) : goals?.goals.find(g => g.track) ?? null;
-  const mine = !!h && !!goal?.track?.holds.includes(holdingKey(h));
+  // Their amounts are the ones on Your money (lib/money.ts). Nothing is asked for again or kept here.
+  const { goals, month, now, day } = useMoney(), h = useHolding(s.what);
+  const own = h ? ownerOf(goals, holdingKey(h)) : null, fund = goals.find(g => g.kind === 'emergency') ?? null;
+  // Money that belongs to a goal stays that goal's: it doesn't fill the emergency fund.
+  const has = fund ? setAside(fund) : 0, lacks = fund && !own ? Math.max(0, asToday(fund, day, RULES).target - has) : 0;
+  const keep = leastKept(bills), p = placeMoney(keep, s.why === 'need' ? s.need : null, lacks);
+  const others = goals.filter(g => g.kind !== 'emergency' && g.id !== own?.id);
   const [sure, setSure] = useState(false);
   return (
-    <Step title="What the money is for" sub={`About ${rs(leastKept(bills))} after tax, from ${many(s.what, qtyOf(s))} of ${s.what.name}.`} next="Done" onNext={() => setSure(true)} onBack={onBack}>
+    <Step title="What the money is for" sub={`About ${rs(keep)} after tax, from ${many(s.what, qtyOf(s))} of ${s.what.name}.`} next="Done" onNext={() => setSure(true)} onBack={onBack}>
       {s.why ? <p className="fo-say">{FOR[s.why]}</p> : null}
+      {p.need >= 1 || p.fund >= 1 ? (
+        <Facts items={[
+          { label: 'What you’d keep', value: rs(keep) },
+          ...(p.need >= 1 ? [{ label: s.by ? `What you need by ${fmtDate(s.by)}` : 'What you need', value: rs(p.need) }] : []),
+          ...(p.fund >= 1 ? [{ label: p.fund < lacks - 1 ? `Your emergency fund, which lacks ${rs(lacks)}` : 'What your emergency fund lacks', value: rs(p.fund) }] : []),
+          { label: own ? `Left for ${goalName(own)}` : 'Left to find a place for', value: <strong>{rs(p.rest)}</strong> },
+        ]} />
+      ) : null}
       <ol className="fo-list">
         {tax >= 1 ? <li><strong>Set {rs(tax)} aside for tax.</strong> Keep it in savings until you file your return for {yearOf(ask.today).label}, or until the next advance-tax date if your tax for the year is ₹10,000 or more.</li> : null}
         {s.why === 'need' && s.by ? <li><strong>Keep the rest in savings until {fmtDate(s.by)}.</strong> Money with a date close by has no time to recover from a fall.</li> : null}
-        <li><strong>Check for dearer debt and a reserve first.</strong> Paying off a card or a loan is a sure saving. Three to six months of costs in savings means the next bad month doesn’t force another sale.</li>
-        {goal ? <li><strong>{mine ? `It belongs to your goal, ${goal.name}.` : `You are following a goal, ${goal.name}.`}</strong> {mine ? 'If you still want to reach it, the money needs a new place for the same date.' : 'See whether part of this moves it forward.'} <Link className="nx-text-link" href={`/goals?goal=${goal.id}`}>Open the goal</Link></li> : null}
+        {fund && !own ? <li><strong>Pay off dearer debt first.</strong> A card or a personal loan usually costs more than money invested can be counted on to earn.</li>
+          : <li><strong>Check for dearer debt{own ? '' : ' and a reserve'} first.</strong> A card or a personal loan usually costs more than money invested can be counted on to earn.{own ? '' : ' Three to six months of costs in savings means the next bad month doesn’t force another sale.'}</li>}
+        {own ? <li><strong>It belongs to your goal, {goalName(own)}.</strong> If you still want to reach it, the money needs a new place for the same date. Until it has one, the goal counts it as before. <Link className="nx-text-link" href={`/goals?goal=${own.id}`}>Open the goal</Link></li> : null}
         <li><strong>Split what you’ll invest again.</strong> The plan shows how much goes into shares, bonds and gold for the time you have. <Link className="nx-text-link" href={pageHref('invest')}>Plan where it goes</Link></li>
+        {goals.length ? <li><strong>See it beside the rest of your money.</strong> {now.rest !== null && now.rest >= 1 && !own ? `Your money has ${rs(now.rest)} in no goal. If this holding is part of that, leave it as it is, or it would count twice. ` : ''}{month.short > 0 && others.length ? `Your goals ask for ${rs(month.short)} a month more than you can put away, and an amount put into one of them lowers what it asks for. ` : ''}<Link className="nx-text-link" href={pageHref('goals')}>Open Your money</Link></li> : null}
         <li><strong>After the real sale, bring What I own up to date.</strong> Your check-up and goals count from it. <Link className="nx-text-link" href={pageHref('checkup')}>Open What I own</Link></li>
       </ol>
       <p className="nx-prose">Nothing has been sold. To do it for real, open your broker’s or fund house’s own app yourself. To leave everything as it is, close this page.</p>
