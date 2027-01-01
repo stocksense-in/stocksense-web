@@ -22,6 +22,7 @@ import { HORIZONS } from '@/lib/profileBook';
 import { RULES } from '@/lib/profileRules';
 import { useProfile } from '@/lib/profileStore';
 import { commissions } from '@/lib/regular';
+import { todayInIndia } from '@/lib/rules';
 import { fundKind as taxKind, taxRange } from '@/lib/tax';
 import { PageHeader } from '../shell/Shell';
 import { Badge } from '../ui/Badge';
@@ -107,7 +108,7 @@ export function CheckupPage() {
     const r = rs.find(x => x.id === id), f = r?.kind === 'fund' ? c.funds[Number(r.key)] : null;
     if (!r) return null;
     const kind = r.kind === 'stock' ? 'equity' as const : taxKind(f?.category, f?.name);
-    return leavingCost({ holding: r.kind, gain: r.gain, kind, range: taxRange(r.gain ?? 0, kind), elss: /^ELSS/i.test(f?.category ?? ''), day: r.kind === 'stock' && late?.day ? lateDay(late.day) : null });
+    return leavingCost({ holding: r.kind, gain: r.gain, kind, range: taxRange(r.gain ?? 0, kind, todayInIndia()), elss: /^ELSS/i.test(f?.category ?? ''), day: r.kind === 'stock' && late?.day ? lateDay(late.day) : null });
   };
   const watched: WatchResult[] = s.holdings.flatMap(h => {
     const q = h.kind === 'stock' ? c.quotes[h.symbol] : null, w = watchWords(q?.watch), stop = q?.watch?.level === 'stop' || q?.watch?.notice?.kind === 'suspension';

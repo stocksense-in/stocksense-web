@@ -6,7 +6,8 @@ import { LAST_MONTHS, addMonths, monthsBetween, nextLook, timeLeft, type Course,
 import type { MoveOut, Right, SaleCost } from '@/lib/goalMix';
 import { bondTax } from '@/lib/goalMix';
 import { PATHS } from '@/lib/nav';
-import { DEFAULT_SLAB, RULES as TAX } from '@/lib/tax';
+import { rulesOfYear, rulesOn, TEXT_DAY } from '@/lib/rules';
+import { DEFAULT_SLAB } from '@/lib/tax';
 import { rupees } from '../plan/basics';
 import { monthOf, nice, type Followed } from './words';
 
@@ -48,6 +49,7 @@ export function AfterFall({ g, f, mix, now, left, later, held, about }: { g: Fol
 }
 
 function Cost({ cost, amount, twoYears, about }: { cost: SaleCost; amount: number; twoYears: boolean; about: Money }) {
+  const TAX = rulesOn(TEXT_DAY);
   const tax = cost.gain < 1 ? 'This goal has no gain in it just now, so there is little or nothing to tax.'
     : cost.tax < 1 ? `Probably no tax: the gain is under the ${rupees(TAX.exempt)} a year that is tax-free. Other gains on shares count towards it too.`
       : `Up to about ${about(cost.tax)}, if all of the goal’s gain is in what you sell and you have no other gains.${twoYears ? ` The parts fall in two tax years, so ${rupees(TAX.exempt)} is tax-free twice.` : ''}`;
@@ -108,7 +110,7 @@ export function LastYear({ g, c, about }: { g: Followed; c: Course; about: Money
       <h3>The last year</h3>
       <ul className="pl-bullets gf-notes">
         <li><strong>Leave time to take it out.</strong> Money from a fund takes a few working days to reach your bank. Selling about two weeks before {nice(t.by)} leaves room for a holiday or a mistake.</li>
-        {gain >= 1000 ? <li><strong>Keep some for tax.</strong> Gains on bond funds are taxed as income. If all of a gain of about {about(gain)} came from them, that is up to about {about(bondTax(c.finish, paid, slab, TAX.cess))} at the {DEFAULT_SLAB}% rate, and less at lower ones. The figures above leave it out.</li> : null}
+        {gain >= 1000 ? <li><strong>Keep some for tax.</strong> Gains on bond funds are taxed as income. If all of a gain of about {about(gain)} came from them, that is up to about {about(bondTax(c.finish, paid, slab, rulesOfYear(t.by).cess))} at the {DEFAULT_SLAB}% rate, and less at lower ones. The figures above leave it out.</li> : null}
       </ul>
     </section>
   );

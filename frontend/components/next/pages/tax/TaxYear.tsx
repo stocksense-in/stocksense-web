@@ -3,7 +3,9 @@ import { setBought, type HoldingsState } from '@/lib/holdings';
 import { fmtDate } from '@/lib/dates';
 import type { Portfolio } from '@/lib/paper';
 import { useLate } from '@/lib/pricesAsOfStore';
-import { dayInIndia, fundKey, fundKind, heldNow, practiceHistory, RULES, soldIn, yearOf, yearTax, type History, type Holding } from '@/lib/tax';
+import { dayInIndia, fundKey, fundKind, heldNow, practiceHistory, soldIn, yearOf, yearTax, type History, type Holding } from '@/lib/tax';
+import { rulesOfYear, rulesOn } from '@/lib/rules';
+import { count, monthYear } from '@/lib/rulesWords';
 import { useSlab } from '@/lib/taxStore';
 import { Button } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
@@ -26,11 +28,11 @@ const names = (list: string[]) => list.length > 3 ? `${list.slice(0, 3).join(', 
 function Sketch({ title, sold, now, waiting, children }: { title: string; sold?: Sold; now: Now; waiting?: boolean; children?: ReactNode }) {
   const [slab, setSlab] = useSlab();
   const late = useLate();
-  const year = yearOf(dayInIndia(new Date()));
+  const today = dayInIndia(new Date()), year = yearOf(today), rules = rulesOfYear(today);
   const done = (sold?.sales ?? []).flatMap(s => s.parts), held = now.holdings.flatMap(h => h.parts);
-  const soFar = yearTax(done, slab), all = yearTax([...done, ...held], slab);
+  const soFar = yearTax(done, slab, today), all = yearTax([...done, ...held], slab, today);
   const free = sold ? soFar : all; // real sales aren't known here, only what selling now would use
-  const unrealised = yearTax(held, slab), shown = [...done, ...held];
+  const unrealised = yearTax(held, slab, today), shown = [...done, ...held];
   const why = (w: string) => now.unknown.filter(u => u.why === w).map(u => u.name);
   const kind = why('kind'), history = [...new Set([...why('history'), ...(sold?.unknown ?? [])])].filter(n => !kind.includes(n)), price = why('price');
   const rows = [
@@ -48,12 +50,12 @@ function Sketch({ title, sold, now, waiting, children }: { title: string; sold?:
           </StatGrid>
           <div className="tx-free">
             {sold ? <p>Free long-term gains this year: <strong className="nx-num">{rs(soFar.exemptUsed)}</strong> used, <strong className="nx-num">{rs(soFar.exemptLeft)}</strong> left.</p>
-              : <p>Selling it all would use <strong className="nx-num">{rs(free.exemptUsed)}</strong> of this year’s {rs(RULES.exempt)} of free long-term gains, if you’ve sold nothing else.</p>}
-            <ProgressBar value={free.exemptUsed} max={RULES.exempt} label="Free long-term gains used this year" />
+              : <p>Selling it all would use <strong className="nx-num">{rs(free.exemptUsed)}</strong> of this year’s {rs(rules.exempt)} of free long-term gains, if you’ve sold nothing else.</p>}
+            <ProgressBar value={free.exemptUsed} max={rules.exempt} label="Free long-term gains used this year" />
             <p className="nx-note">Only for listed shares and share funds. What isn’t used by 31 March doesn’t carry over.</p>
           </div>
-          {soFar.carry.short + soFar.carry.long >= 1 ? <p>Losses not yet set against a gain: {rs(soFar.carry.short + soFar.carry.long)}. With a return filed on time, they can be used in the next eight years.</p> : null}
-          {shown.some(x => x.kind !== 'equity') ? <div className="tx-free"><SlabSelect value={slab} onChange={setSlab} /></div> : null}
+          {soFar.carry.short + soFar.carry.long >= 1 ? <p>Losses not yet set against a gain: {rs(soFar.carry.short + soFar.carry.long)}. With a return filed on time, they can be used in the next {count(rules.carryYears)} years.</p> : null}
+          {shown.some(x => x.kind !== 'equity') ? <div className="tx-free"><SlabSelect value={slab} onChange={setSlab} day={today} /></div> : null}
         </>
       )}
       {kind.length ? <p className="nx-note">Left out: {names(kind)}. Funds of this kind can be taxed in different ways, so the category alone doesn’t tell.</p> : null}
@@ -65,7 +67,7 @@ function Sketch({ title, sold, now, waiting, children }: { title: string; sold?:
         <Disclosure summary="How this is worked out">
           <LotTable caption="Gains by purchase" rows={rows} />
           <div className="nx-stack nx-prose tx-rules">
-            <Rates parts={shown} slab={slab} />
+            <Rates parts={shown} slab={slab} day={today} />
             <p>What’s on paper leaves out the charges of selling. {sold ? 'Practice never takes tax from your cash: in real life you’d set it aside and pay it yourself.' : ''}</p>
           </div>
         </Disclosure>
@@ -105,12 +107,12 @@ export function OwnedTaxYear({ s, update, values, categories, waiting }: {
   const got = heldNow(history, k => price.get(k) ?? null, today);
   const now: Now = { ...got, holdings: got.holdings.map(h => ({ ...h, whole: real.some(x => String(x.id) === h.key && x.kind === 'fund' && x.units === null) })) };
   const undated = real.length - history.length;
-  const old = now.holdings.some((h: Holding) => h.parts.some(x => x.bought < '2018-02-01'));
+  const old = now.holdings.some((h: Holding) => h.parts.some(x => x.bought < rulesOn(today).oldCostBefore));
   return (
     <>
       <Sketch title="Tax if you sold" now={now} waiting={waiting && history.length > 0}>
         {undated ? <p>{history.length ? `${undated} of your ${real.length} holdings ${undated === 1 ? 'has' : 'have'} no purchase date, so ${undated === 1 ? 'it isn’t' : 'they aren’t'} counted.` : 'Tax depends on how long you’ve held something. Add the day you bought it to see what a sale would leave.'}</p> : null}
-        {old ? <p className="nx-note">For what you bought before February 2018, an older rule can lower the gain. It isn’t counted.</p> : null}
+        {old ? <p className="nx-note">For what you bought before {monthYear(rulesOn(today).oldCostBefore)}, an older rule can lower the gain. It isn’t counted.</p> : null}
         <div><Button size="sm" onClick={() => setOpen(true)}>{history.length ? 'Change purchase dates' : 'Add purchase dates'}</Button></div>
       </Sketch>
       <Dialog open={open} onClose={() => setOpen(false)} title="When did you buy?" kind="sheet" foot={<Button variant="primary" onClick={() => setOpen(false)}>Done</Button>}>

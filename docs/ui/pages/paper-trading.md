@@ -80,7 +80,7 @@ Trades ▸                                              How this works ▸
 
 **What you'd keep** (added after this spec). The sell sheet leads with "You'd keep about ₹X after charges and tax", opens into the tax by purchase, and says from which
 date part of it turns long-term, what waiting would change, and the fall in price that would cost as much. **Tax this year** follows the holdings: tax on sales so far, tax if
-everything were sold, and the free ₹1.25 lakh used. Tax is never taken from the practice cash. Rules: `lib/tax.ts`.
+everything were sold, and the free ₹1.25 lakh used. Tax is never taken from the practice cash. Rules: `lib/rules.ts`, applied in `lib/tax.ts`.
 
 **Mutual funds** (added after this spec). **Buy a fund** sits beside the main button, and `/paper-trading?fund=120716` opens that fund; a fund's own page links there.
 A fund is bought by amount at its latest NAV, and every value says which day it is from. Stamp duty of 0.005% comes out of the amount. Exit load, tax and the 0.001% tax on selling equity funds aren't counted, and the order says so.

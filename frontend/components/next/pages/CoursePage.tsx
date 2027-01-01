@@ -38,10 +38,11 @@ export function CoursePage() {
   // there is no connection (offline/worker.js keeps what a course page loads).
   useEffect(() => { if (finished) loadBank().catch(() => {}); }, [finished]);
 
-  // Opening a lesson starts at its title, or at the part an address names (#part-3); coming back to the list keeps the place the browser restores.
+  // Opening a lesson starts at its title, or at the part an address names (#part-3, or #budget, which opens itself); coming back to the list keeps the place the browser restores.
   useEffect(() => {
     if (shown.current === id) return;
     shown.current = id;
+    if (id === 'taxes' && window.location.hash === '#budget') return;
     const part = /^#part-\d+$/.test(window.location.hash) ? document.getElementById(window.location.hash.slice(1)) : null;
     if (part) { part.focus({ preventScroll: true }); part.scrollIntoView({ block: 'center', behavior: 'instant' }); return; }
     root.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });

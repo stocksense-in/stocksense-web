@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { practiceHref } from '@/lib/links';
 import { apportion, basket } from '@/lib/invest';
 import { charges } from '@/lib/paperBook';
+import { todayInIndia } from '@/lib/rules';
 import { badTimes, lookCloser } from '@/lib/matches';
 import { asShown, dated } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
@@ -25,7 +26,7 @@ export function StockSheet({ open, onClose, onFund, ...rest }: { open: boolean; 
   return <Dialog kind="sheet" open={open} onClose={onClose} title="Shares you pick yourself" foot={onFund && <><Button onClick={onFund}>Put this in the index fund</Button><Button variant="primary" onClick={onClose}>Back to my plan</Button></>}><Body {...rest} /></Dialog>;
 }
 
-const fee = (value: number) => charges('BUY', value).total;
+const fee = (value: number) => charges('BUY', value, todayInIndia()).total;
 
 function Body({ amount, mode, risk, years, sectors }: PlanStocks) {
   const late = useLate(), today = dated(late, 'today', d => `at the prices of ${d}`, 'now');

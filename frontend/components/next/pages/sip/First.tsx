@@ -2,6 +2,8 @@
 import { dayLabel } from '@/lib/calendar';
 import { buys, firstDate, isLiquid, paysCommission, planName, pricing, statementBy, workingAfter, workingFrom, type When } from '@/lib/firstSip';
 import { today } from '@/lib/goalBook';
+import { rulesOn, TEXT_DAY } from '@/lib/rules';
+import { pct } from '@/lib/rulesWords';
 import { fundKind } from '@/lib/tax';
 import { Disclosure } from '../../ui/Disclosure';
 import { Facts } from '../../ui/Stat';
@@ -12,7 +14,7 @@ import { Ask, nth, Rehearsal, Step, useShut, type StepProps } from './parts';
 export function FirstStep({ run, set, onNext, onBack }: StepProps) {
   const shut = useShut(), now = today(), liquid = isLiquid(run.fund.category), cut = liquid ? '1:30 pm' : '3 pm';
   const p = run.when && pricing(run.when, now, liquid, shut);
-  const commission = !!run.pick && paysCommission(run.pick), nav = commission ? run.fund.regularNav ?? run.fund.nav : run.fund.nav, b = buys(run.amount, nav);
+  const commission = !!run.pick && paysCommission(run.pick), nav = commission ? run.fund.regularNav ?? run.fund.nav : run.fund.nav, b = buys(run.amount, nav, TEXT_DAY);
   // Funds of funds, and those mostly abroad, have until 10 am the next working day.
   const late = /^FoF/.test(run.fund.category) || fundKind(run.fund.category, run.fund.name) === 'other';
   const day = (d: string) => dayLabel(d, now), order = workingFrom(now, shut);
@@ -44,7 +46,7 @@ export function FirstStep({ run, set, onNext, onBack }: StepProps) {
           <h3 id="sip-paper">The account statement</h3>
           <Facts items={[
             { label: 'Folio', value: '1234567 / 89, made up' }, { label: 'Scheme', value: planName(run.fund.name, run.pick ?? 'direct') }, { label: 'You paid', value: paise(run.amount) },
-            { label: 'Stamp duty, 0.005%', value: paise(b.stamp) }, { label: 'NAV', value: navText(nav) }, { label: 'Units', value: b.units.toLocaleString('en-IN', { minimumFractionDigits: 3 }) },
+            { label: `Stamp duty, ${pct(rulesOn(TEXT_DAY).stampFund)}`, value: paise(b.stamp) }, { label: 'NAV', value: navText(nav) }, { label: 'Units', value: b.units.toLocaleString('en-IN', { minimumFractionDigits: 3 }) },
           ]} />
           <p className="nx-note">{run.fund.navDate ? `Worked out at the last ${commission && !run.fund.regularNav ? 'direct plan ' : ''}NAV we hold, from ${day(run.fund.navDate)}. Yours would be the one for ${day(p.navDay)}.` : 'The NAV is made up.'}</p>
           <div>

@@ -1,8 +1,6 @@
-// What other pages need of /first-sip: how to open it on a plan, and the duty on units bought. lib/firstSip.ts passes this on.
+// What other pages need of /first-sip: how to open it on a plan. lib/firstSip.ts passes this on.
 
 export const LEAST = 100, MOST = 1_000_000;
-/** Stamp duty on units bought, SIPs included: 0.005% of what goes in. */
-export const STAMP = 0.00005;
 
 /** The part of a plan a first SIP goes into: one fund, of the largest kind in whatever most of the money goes into. */
 export function mainPart<P extends { asset: string; kind: string; amount: number }>(parts: P[], known: (kind: string) => boolean): P | null {

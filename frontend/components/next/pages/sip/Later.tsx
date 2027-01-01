@@ -3,7 +3,10 @@ import { useEffect, useState } from 'react';
 import { api, type SipHistory } from '@/lib/api';
 import { EXAMPLE_LOAD, FAILS, missed, raisedTo, limitOf, outgrows, sale, sellAfter, YEAR_ONE, type Fall, type Run, type Sell } from '@/lib/firstSip';
 import { badOff, RATES } from '@/lib/goals';
-import { DEFAULT_SLAB, fundKind, RULES, yearTax } from '@/lib/tax';
+import { addMonths } from '@/lib/goalTrack';
+import { rulesOn, TEXT_DAY } from '@/lib/rules';
+import { pct, time } from '@/lib/rulesWords';
+import { DEFAULT_SLAB, fundKind, yearTax } from '@/lib/tax';
 import { Disclosure } from '../../ui/Disclosure';
 import { Facts } from '../../ui/Stat';
 import { percent, rupees, yearsText } from '../plan/basics';
@@ -90,8 +93,9 @@ function Raise({ run }: { run: Run }) {
 
 function Selling({ run, set, sip }: Part & { sip: boolean }) {
   const kind = fundKind(run.fund.category, run.fund.name), s = run.sell;
-  const months = s ? sellAfter(s, run.years) : 0, x = sale(run.amount, months, run.fund.rate, kind === 'equity' ? 12 : kind === 'other' ? 24 : null, !sip);
-  const tax = kind ? yearTax([{ kind, term: 'short', gain: x.short }, { kind, term: 'long', gain: x.long }], DEFAULT_SLAB) : null;
+  const months = s ? sellAfter(s, run.years) : 0, sold = addMonths(TEXT_DAY, months), RULES = rulesOn(sold); // by what is known today of the rules of that day
+  const x = sale(run.amount, months, run.fund.rate, kind === 'equity' ? RULES.months.equity : kind === 'other' ? RULES.months.other : null, !sip);
+  const tax = kind ? yearTax([{ kind, term: 'short', gain: x.short }, { kind, term: 'long', gain: x.long }], DEFAULT_SLAB, sold) : null;
   const options: { id: Sell; label: string }[] = [{ id: 'early', label: 'After 8 months' }, ...(run.years > 2 ? [{ id: 'two', label: 'After 2 years' }] as const : []), { id: 'end', label: `After ${yearsText(run.years)}, as planned` }];
   return (
     <Ask title="Selling: when do you take it out?" sub={`If it grew ${percent(run.fund.rate)} a year. Selling is also called redeeming.`} options={options} value={s} onChange={sell => set({ sell })}>
@@ -105,9 +109,9 @@ function Selling({ run, set, sip }: Part & { sip: boolean }) {
         <p>{!sip ? (x.load ? 'It hasn’t been there for a year, so the whole amount pays the load.' : 'It has been there for over a year, so there’s no load.')
           : x.loaded === months ? 'Every instalment is under a year old, so each one pays the load.'
             : `Each instalment has its own clock. The last ${x.loaded} are under a year old and pay the load; the older ones don’t.`}</p>
-        {kind === 'equity' ? <p>{x.long > 0 ? `Gains on units held over a year are long-term: the first ${rupees(RULES.exempt)} of them in a financial year is free of tax, and the rest is taxed at ${RULES.long * 100}%. ` : ''}{x.short > 0 ? `Gains on units held up to a year are taxed at ${RULES.short * 100}%. ` : ''}Both have {RULES.cess * 100}% cess on top.</p>
+        {kind === 'equity' ? <p>{x.long > 0 ? `Gains on units held over ${time(RULES.months.equity)} are long-term: the first ${rupees(RULES.exempt)} of them in a financial year is free of tax, and the rest is taxed at ${pct(RULES.long)}. ` : ''}{x.short > 0 ? `Gains on units held up to ${time(RULES.months.equity)} are taxed at ${pct(RULES.short)}. ` : ''}Both have {pct(RULES.cess)} cess on top.</p>
           : kind === 'debt' ? <p>Gains on a bond fund are taxed at your income tax slab rate, however long you hold it. If your slab is lower than {DEFAULT_SLAB}%, so is this.</p>
-            : kind === 'other' ? <p>For a fund like this, gains are long-term after two years, at {RULES.long * 100}%. Before that they’re taxed at your slab rate.</p>
+            : kind === 'other' ? <p>For a fund like this, gains are long-term after {time(RULES.months.other)}, at {pct(RULES.longOther)}. Before that they’re taxed at your slab rate.</p>
               : <p>How it’s taxed depends on how much of it is in Indian shares, and that can change. The fund house says which rule applies.</p>}
         <p>The load above is an example. We don’t hold each fund’s own, and some charge none. It’s in the scheme information document. SEBI’s ceiling is 3%.</p>
       </> : null}

@@ -16,7 +16,11 @@ import { loadLessonBar } from './BackToLesson';
 import { ChargesTable } from './ChargesTable';
 import { LanguageChoice } from './LanguageChoice';
 import { useCourseText } from './language';
+import { laterPanel } from '../../ui/later';
 import { Quiz } from './Quiz';
+
+/** Only the lesson on taxes has it, so the others don't fetch it. Without a connection it may be missing: then it says so, and the lesson stays. */
+const BudgetDay = laterPanel('the Budget', () => import('./BudgetDay').then(m => m.BudgetDay), true, <></>);
 
 export function LessonView({ lesson }: { lesson: Lesson }) {
   const { hindi, t, text, title, href, list } = useCourseText();
@@ -84,6 +88,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
           })}
         </div>
         {says.charges ? <ChargesTable lines={says.charges} /> : null}
+        {lesson.id === 'taxes' && !hindi ? <BudgetDay /> : null}
 
         <Quiz lesson={lesson} progress={progress} onResult={c => result(lesson.id, c)} />
 

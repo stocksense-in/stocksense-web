@@ -1,8 +1,9 @@
 // "Your first SIP, rehearsed": the numbers, dates and states behind /first-sip, from the KYC to selling. Pure, tested in
 // lib/firstSip.test.ts. Every rule here has a row in docs/course-sources.md, with its source; when one changes, change both.
-// What a direct or regular plan comes to is lib/regular.ts, tax is lib/tax.ts, the planning rates are lib/goals.ts.
+// What a direct or regular plan comes to is lib/regular.ts, tax is lib/tax.ts, the rates lib/rules.ts, the planning rates are lib/goals.ts.
 
-import { LEAST, MOST, STAMP } from './sipStart.ts';
+import { rulesOn } from './rules.ts';
+import { LEAST, MOST } from './sipStart.ts';
 
 export * from './sipStart.ts';
 
@@ -227,8 +228,8 @@ export function statementBy(day: string): string {
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
 /** What an instalment buys: stamp duty comes out first, and units are counted to three decimals. */
-export function buys(amount: number, nav: number): { stamp: number; units: number } {
-  const stamp = r2(amount * STAMP);
+export function buys(amount: number, nav: number, day: string): { stamp: number; units: number } {
+  const stamp = r2(amount * rulesOn(day).stampFund);
   return { stamp, units: Math.floor(((amount - stamp) / nav) * 1000 + 1e-6) / 1000 };
 }
 

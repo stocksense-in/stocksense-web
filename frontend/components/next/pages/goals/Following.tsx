@@ -12,7 +12,8 @@ import { inWords } from '@/lib/inr';
 import { apportion, EMERGENCY_MONTHS } from '@/lib/invest';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { sellHref } from '@/lib/sellHref';
-import { RULES as TAX, yearOf } from '@/lib/tax';
+import { rulesOn } from '@/lib/rules';
+import { yearOf } from '@/lib/tax';
 import { Button, IconButton } from '../../ui/Button';
 import { Disclosure } from '../../ui/Disclosure';
 import { Icon } from '../../ui/Icon';
@@ -56,12 +57,14 @@ function care(g: Followed, now: string, mix: Glide, actual: Mix | null): { held:
   const to = near ? mix.next!.mix.equity : mix.now.equity;
   const plan = near || mix.now.equity === 0 ? moveOut(m, to, near ? toStep : -(step ? monthsBetween(step.on, now) : 12), left) : null;
   if (plan) {
-    const years = new Set(plan.parts.map(p => yearOf(addMonths(now, p.after)).label)).size;
-    return { held: h, right: null, cost: null, move: { plan, on: near ? mix.next!.on : step?.on ?? now, to, twoYears: years > 1, cost: plan.total > 0 ? saleCost(plan.total, { ...m, put }, step?.equity ?? mix.now.equity, years, TAX) : null } };
+    const days = plan.parts.map(p => addMonths(now, p.after)), years = new Set(days.map(d => yearOf(d).label)).size;
+    // By the rules known for the days of the parts: the dearest, since it says "up to".
+    const costs = [now, ...days].map(d => saleCost(plan.total, { ...m, put }, step?.equity ?? mix.now.equity, years, rulesOn(d))).sort((a, b) => b.tax - a.tax);
+    return { held: h, right: null, cost: null, move: { plan, on: near ? mix.next!.on : step?.on ?? now, to, twoYears: years > 1, cost: plan.total > 0 ? costs[0] : null } };
   }
   // With a step out of shares less than a year away, buying more of them would only have to be undone.
   const right = near ? null : putRight(m, mix.now.equity);
-  return { held: h, move: null, right, cost: right?.over && right.months === null ? saleCost(right.rest, { ...m, put }, mix.now.equity, 1, TAX) : null };
+  return { held: h, move: null, right, cost: right?.over && right.months === null ? saleCost(right.rest, { ...m, put }, mix.now.equity, 1, rulesOn(now)) : null };
 }
 
 export function Following({ goal: g, risk, spare, state, current, update }: { goal: Followed; risk: Risk; spare: number; state: GoalsState; current: () => GoalsState; update: (s: GoalsState) => void }) {

@@ -7,6 +7,8 @@ import { fundSplit, type FundQuote } from '@/lib/worth';
 import { fmtDate } from '@/lib/dates';
 import { fmtRupees } from '@/lib/api';
 import { gapPct, gapSentence, measured, outcomes, planningRate, SAME, yearCost } from '@/lib/regular';
+import { rulesOn, TEXT_DAY, todayInIndia } from '@/lib/rules';
+import { count, monthYear, pct, time } from '@/lib/rulesWords';
 import { fundKind, taxRange } from '@/lib/tax';
 import { BarList } from '../../ui/BarList';
 import { Card, SectionHeader } from '../../ui/Card';
@@ -34,19 +36,19 @@ export function WhichPlan() {
 
 /** What moving from the regular plan to the direct one involves, for a fund of this category. `gain` is what is on paper now. */
 export function Switching({ category, name, gain }: { category: string; name: string; gain?: number | null }) {
-  const kind = fundKind(category, name), tax = gain == null ? null : taxRange(gain, kind);
+  const kind = fundKind(category, name), tax = gain == null ? null : taxRange(gain, kind, todayInIndia()), r = rulesOn(TEXT_DAY);
   return (
     <Disclosure summary="If you want to move to the direct plan">
       <p><strong>New money first.</strong> A new SIP can go into the direct plan while your old units stay where they are. Nothing is sold, so there is no tax. The old SIP carries on until you stop it.</p>
       <p><strong>Moving old units is a sale for tax,</strong> even though it’s the same fund and no money reaches your bank.{' '}
-        {tax ? <>On your gain of {rupees(gain!)}, that is about {rupees(tax.long)} if you’ve held all of it for over a year and about {rupees(tax.short)} if for less, with no other sales this year. </>
+        {tax ? <>On your gain of {rupees(gain!)}, that is about {rupees(tax.long)} if you’ve held all of it for over {time(r.months.equity)} and about {rupees(tax.short)} if for less, with no other sales this year. </>
           : gain != null && gain <= 0 ? 'You have no gain on it now, so there is nothing to tax today. '
-          : kind === 'equity' ? 'After more than a year, gains above ₹1.25 lakh a year are taxed at 12.5%. Before that, all of the gain is taxed at 20%. '
-          : kind === 'debt' ? 'For a fund like this, gains on units bought since April 2023 are added to your income and taxed at your own rate. '
+          : kind === 'equity' ? `After more than ${time(r.months.equity)}, gains above ₹${r.exempt / 100_000} lakh a year are taxed at ${pct(r.long)}. Before that, all of the gain is taxed at ${pct(r.short)}. `
+          : kind === 'debt' ? `For a fund like this, gains on units bought since ${monthYear(r.debtFrom)} are added to your income and taxed at your own rate. `
           : 'How much depends on what the fund holds and how long you’ve had it. '}
         The new units then start their own year.</p>
       <p><strong>Exit load.</strong> Funds stopped charging it for a move from regular to direct within the same fund in April 2025. Moving to a different fund can still cost one.</p>
-      {/\belss\b|tax saver/i.test(`${category} ${name}`) ? <p><strong>This is an ELSS fund.</strong> Units can’t be moved until three years after you bought them, and each SIP payment has its own three years. Units you move start a new three years.</p> : null}
+      {/\belss\b|tax saver/i.test(`${category} ${name}`) ? <p><strong>This is an ELSS fund.</strong> Units can’t be moved until {count(r.elssYears)} years after you bought them, and each SIP payment has its own {count(r.elssYears)} years. Units you move start a new {count(r.elssYears)} years.</p> : null}
       <p><strong>What you’d give up.</strong> The commission pays for someone. If they planned with you, handle your paperwork and keep you from selling in a fall, that can be worth more than it costs. If you haven’t heard from them in years, it is hard to say what it pays for.</p>
     </Disclosure>
   );
