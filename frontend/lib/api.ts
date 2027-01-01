@@ -377,6 +377,8 @@ export interface Business {
   about: (FiledSource & { quote: string }) | null;
   sales: SalesSplit | null;
   only: (FiledSource & { name: string }) | null;
+  /** Lines of its annual report's table of products, when `sales` isn't that table. Missing from an older API. */
+  listed?: (FiledSource & { parts: { name: string; share: number }[] }) | null;
   exports: (FiledSource & { share: number }) | null;
   customers: (FiledSource & { quote: string }) | null;
   risks: (FiledSource & { quote: string; topic: string })[];
@@ -422,6 +424,13 @@ export interface Dividends {
   capital_actions: { ex_date: string; kind: string; subject: string }[];
   note: string | null;
 }
+
+/** [kind, the filing's words, % of sales, index in `sources`, link]. `part`, `only` and `listed` are rows of a table; `about`, `buyers` and `told` are sentences. */
+export type WorkLine = ['part' | 'only' | 'listed' | 'about' | 'named' | 'buyers' | 'told' | 'kind', string, number | null, number, string | null];
+/** A field the API has nothing for is left out. */
+export interface WorkCompany { symbol: string; name: string; /** ₹ crore */ cap?: number | null; /** Rupees traded on a typical day. */ typical?: number | null; says?: WorkLine[]; watch?: Watch | null; insolvency?: InsolvencyCase | null }
+/** GET /stocks/work: what every company says it does, for lib/work.ts to search in the browser. */
+export interface Work { generated_at: string | null; watch_as_of: string | null; sources: string[]; companies: WorkCompany[] }
 
 /** Splits, bonuses and dividends by ex-date, for each company asked for. */
 /** GET /stocks/names: every covered company as [symbol, name], the largest first; earlier symbols; and [symbol, name] on the SME board. */
@@ -693,6 +702,7 @@ export const api = {
   calendar: (q: { symbols?: string; kinds?: string; from?: string; to?: string; limit?: number } = {}, signal?: AbortSignal) => get<Calendar>(`/calendar${qs(q)}`, signal),
   companyNews: (s: string, limit = 20, signal?: AbortSignal) => get<CompanyHeadline[]>(`/stocks/${sym(s)}/news?limit=${limit}`, signal),
   sme: (s: string, signal?: AbortSignal) => get<SmeShare>(`/stocks/sme/${sym(s)}`, signal),
+  work: (signal?: AbortSignal) => get<Work>('/stocks/work', signal),
   shareNames: (signal?: AbortSignal) => get<ShareNames>('/stocks/names', signal),
   shareActions: (symbols: string[], since: string, signal?: AbortSignal) => get<ShareActions>(`/stocks/actions?symbols=${encodeURIComponent(symbols.join(','))}&since=${since}`, signal),
   history: (s: string, range = '1y', signal?: AbortSignal) => get<History>(`/stocks/${sym(s)}/history?range=${range}`, signal),

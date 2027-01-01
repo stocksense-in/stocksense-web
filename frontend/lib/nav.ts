@@ -6,7 +6,7 @@ import type { Page } from './types';
 export const PATHS: Record<Page, string> = {
   dashboard: '/dashboard', analysis: '/analysis', ipo: '/ipo', paper: '/paper-trading', rhp: '/rhp-analyser',
   geo: '/geopolitics-engine', screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals',
-  funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', spot: '/spot-the-trouble', order: '/first-order', sip: '/first-sip', sell: '/sell', changes: '/what-changed', themes: '/themes', tip: '/tip-check',
+  funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', spot: '/spot-the-trouble', order: '/first-order', sip: '/first-sip', sell: '/sell', changes: '/what-changed', themes: '/themes', work: '/find-by-work', tip: '/tip-check',
   how: '/how-it-works', about: '/about',
 };
 
@@ -37,6 +37,7 @@ export const NAV_BLURBS: Record<Page, string> = {
   sell: 'Why, how much, what reaches the bank, and the order itself',
   changes: 'What happened to what you own, practise with or watch',
   themes: 'Defence, water, railways: who really works in them',
+  work: 'Pumps, tea, wagons: who makes them, in their own words',
   tip: 'Someone told you to buy a share? Look at this first',
   paper: 'Practise with a virtual ₹1,00,000 at real prices',
   how: 'Where each figure comes from, and what we couldn’t show',
@@ -60,7 +61,7 @@ export const DESTINATIONS: Destination[] = [
   ] },
   { id: 'plan', label: 'Plan', question: 'What do I do with my money?', opens: 'invest', tabs: [one('My money', 'invest'), one('A goal', 'goals'), one('My profile', 'profile')] },
   { id: 'explore', label: 'Explore', question: 'Is this any good?', opens: 'screener', tabs: [
-    { label: 'Stocks', pages: [{ page: 'screener', label: 'Find by numbers' }, { page: 'premium', label: 'Fits my profile' }, { page: 'themes', label: 'Themes' }, { page: 'compare', label: 'Compare' }], also: ['analysis'] },
+    { label: 'Stocks', pages: [{ page: 'screener', label: 'Find by numbers' }, { page: 'work', label: 'Find by work' }, { page: 'premium', label: 'Fits my profile' }, { page: 'themes', label: 'Themes' }, { page: 'compare', label: 'Compare' }], also: ['analysis'] },
     one('Funds', 'funds'),
     { label: 'IPOs', pages: [{ page: 'ipo', label: 'Open and coming' }, { page: 'rhp', label: 'Check a prospectus' }] },
     one('Tip check', 'tip'),

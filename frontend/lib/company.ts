@@ -28,3 +28,6 @@ export function companyFromAddress(path: string | null, params: { get(name: stri
 export function companyHref(symbol: string, tab: CompanyTab = 'score'): string {
   return `/stocks/${encodeURIComponent(symbol.toUpperCase())}${tab === 'score' ? '' : `?tab=${tab}`}`;
 }
+
+/** The card on how it earns its money, where its own words on what it sells are. */
+export const BUSINESS = '#business-title';

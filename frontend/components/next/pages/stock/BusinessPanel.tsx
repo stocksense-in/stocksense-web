@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import type { Business, FiledSource } from '@/lib/api';
 import { NSE_REPORTS, covers, exportsWords, filedDay, gaps, internalNote, listed, mainPart, shareShown } from '@/lib/business';
+import { BUSINESS } from '@/lib/company';
 import { BarList } from '../../ui/BarList';
 import { Card, SectionHeader } from '../../ui/Card';
 import { InfoTip } from '../../ui/Tooltip';
@@ -24,8 +25,12 @@ export function BusinessLead({ about }: { about: NonNullable<Business['about']> 
   );
 }
 
+/** "Find by work" links here, and this card comes after the page has opened. */
+const useArrive = () => useEffect(() => { if (window.location.hash === BUSINESS) document.getElementById(BUSINESS.slice(1))?.scrollIntoView(); }, []);
+
 /** Where the money comes from, who buys and what could hurt it. `b` is null when the filings gave nothing reliable. */
 export function BusinessCard({ b }: { b: Business | null }) {
+  useArrive();
   const missing = gaps(b);
   const report = b?.report ? <Out href={b.report.link} link="nx-text-link">annual report for {b.report.years}</Out> : <Out href={NSE_REPORTS} link="nx-text-link">annual report on NSE’s site</Out>;
   if (!b || missing.length === 4) {
@@ -37,7 +42,7 @@ export function BusinessCard({ b }: { b: Business | null }) {
       </Card>
     );
   }
-  const { sales, only, exports: abroad, customers, risks } = b;
+  const { sales, only, listed: lines, exports: abroad, customers, risks } = b;
   return (
     <Card aria-labelledby="business-title">
       <SectionHeader id="business-title" title="How it earns its money" sub="From its own filings: their words and figures, not ours. Each has its date and a link." />
@@ -56,6 +61,13 @@ export function BusinessCard({ b }: { b: Business | null }) {
               <p className="nx-note"><Source from={only} /></p>
             </>
           ) : <p>We found no split of its sales that adds up.</p>}
+          {lines ? (
+            <>
+              <h3>What its annual report says it sells<InfoTip term="Products and services">Lines from the table of products and services every large company files. They are for the company alone, without those it controls, so they needn’t match the split above. A line we couldn’t read cleanly is left out, so they needn’t add up.</InfoTip></h3>
+              <ul className="sp-lines">{lines.parts.map(p => <li key={p.name}><span>{p.name}</span><strong className="nx-num">{shareShown(p.share)}</strong></li>)}</ul>
+              <p className="nx-note"><Source from={lines} /></p>
+            </>
+          ) : null}
           {abroad ? (
             <>
               <h3>Sold outside India<InfoTip term="Exports">The share its annual report gives for the Indian company. Sales made by companies it owns abroad may not be in it.</InfoTip></h3>

@@ -42,6 +42,7 @@ ROUTES = {
     "/stocks": (PRICED, ["/stocks", "/stocks?sort=market_cap&cap=large", "/stocks?sort=change_pct", "/stocks?sort=pe&max_pe=20",
                          "/stocks?insiders=buying", "/stocks?symbols=TCS,FRESH", "/stocks?ideas=true"]),
     "/stocks/search": (PRICED, ["/stocks/search?q=limited"]),
+    "/stocks/work": (PRICED, ["/stocks/work"]),  # what each company is worth, and how much of it is traded
     "/stocks/names": (PRICED, ["/stocks/names"]),  # the largest first, by market value
     "/directory": (PLAIN, ["/directory"]),
     "/addresses": (PLAIN, ["/addresses"]),
