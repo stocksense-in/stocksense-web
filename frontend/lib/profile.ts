@@ -162,9 +162,6 @@ export function sizing(p: Profile): { holdings: number; perStock: number } {
   return { holdings, perStock: Math.floor(p.capital / holdings) };
 }
 
-/** What the profile puts in one company, or null while it holds no amount of theirs. */
-export const eachStock = (p: Profile | null): number | null => (p && amountGiven(p) ? sizing(p).perStock : null);
-
 export interface Match<T extends Candidate> { stock: T; reasons: string[]; shares: number; removal: Removal[] }
 
 /** A check from RULES that would take a listed stock off: its figure now, the line, and how close
