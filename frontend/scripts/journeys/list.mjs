@@ -388,15 +388,15 @@ async function holdings(me) {
   await me.go('/checkup');
   await me.press('Bring in a whole list');
   await me.give(sample('zerodha-kite.csv'));
-  await me.press('Bring in 5 holdings');
-  await me.sees('5 holdings are in your list');
+  await me.press('Bring in 6 holdings');
+  await me.sees('6 holdings are in your list');
   await me.press('Keep them');
   await me.reload();
-  await me.heading('Holdings (5)');
+  await me.heading('Holdings (6)');
   await me.press('ITC Limited', button);
   await me.press('Remove from this list');
   await me.press('Remove', button);
-  await me.heading('Holdings (4)');
+  await me.heading('Holdings (5)');
   await me.press('Remove everything');
   await me.press('Remove all');
   await me.heading('See how your investments hold together');
@@ -424,7 +424,6 @@ async function ownEtf(me) {
   await me.press('Before you sell', link);
   await me.arrives(/^\/sell/);
   await me.sees('SBI Gold ETF');
-  await me.type('Day (leave empty if you don’t know)', '2026-10-01');
   await me.press('Next: why');
   await me.press(/^It has risen/, radio);
   await me.sees('It holds gold');
