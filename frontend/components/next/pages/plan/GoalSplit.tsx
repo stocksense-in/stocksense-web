@@ -3,7 +3,7 @@
 // lib/invest.ts, the same as on Money to invest. A goal saved before that rule keeps its own split until someone changes it.
 import { useState } from 'react';
 import { categories, SPLIT_RULES, type Goal, type Risk } from '@/lib/goals';
-import { apportion, effectiveMix, MIN_SLICE, splitBefore, splitMoney, worthChanging, type Asset, type Mode } from '@/lib/invest';
+import { apportion, effectiveMix, goalMoney, MIN_SLICE, splitBefore, splitMoney, worthChanging, type Asset, type Mode } from '@/lib/invest';
 import { useProfile } from '@/lib/profileStore';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -18,17 +18,20 @@ const listed = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')}
 export function GoalSplit({ goal: g, amount, mode, years, risk, onUse }: {
   goal: Pick<Goal, 'kind' | 'split'>; amount: number; mode: Mode; /** Until the money is needed. */ years: number; risk: Risk; /** Takes the newer split. */ onUse: () => void;
 }) {
-  const [sheet, setSheet] = useState<Asset | null>(null);
+  const [shown, setSheet] = useState<Asset | null>(null);
   const { profile } = useProfile();
   const now = splitMoney({ amount, mode, years, risk, kind: g.kind }, SPLIT_RULES);
   const newer = g.split === 2, per = mode === 'monthly' ? ' a month' : '';
 
   const cats = categories(SPLIT_RULES.startYears(years, risk, g.kind), risk, g.kind), was = splitBefore(amount, now.target);
   const old = (['equity', 'debt', 'gold'] as const).filter(a => was[a] > 0), pcts = apportion(old.map(a => now.target[a]), 100);
-  const parts: Part[] = newer ? partsOf(now.slices) : old.map((asset, i) => ({ asset, amount: was[asset], pct: pcts[i], sub: cats[asset].map(c => kindName(c.name)).join(', ') }));
+  const all: Part[] = newer ? partsOf(now.slices) : old.map((asset, i) => ({ asset, amount: was[asset], pct: pcts[i], sub: cats[asset].map(c => kindName(c.name)).join(', ') }));
+  // An emergency fund goes by that name here too, as on Money to invest: what holds it is in the line below.
+  const safe = g.kind === 'emergency', parts = safe ? all.map(p => ({ ...p, asset: p.asset === 'debt' ? 'emergency' as const : p.asset })) : all;
+  const sheet = safe && shown === 'emergency' ? 'debt' : shown;
   const offer = !newer && worthChanging(amount, mode, now.target, now.slices);
   const small = old.filter(a => was[a] < MIN_SLICE[mode] && !now.slices.some(s => s.asset === a)); // the newer split may keep a small part
-  const money = parts.find(p => p.asset === sheet)?.amount ?? 0;
+  const money = all.find(p => p.asset === sheet)?.amount ?? 0;
 
   return (
     <>
@@ -44,8 +47,14 @@ export function GoalSplit({ goal: g, amount, mode, years, risk, onUse }: {
         </div>
       ) : null}
       {sheet === 'stocks' ? <StockSheet open onClose={() => setSheet(null)} amount={money} mode={mode} risk={risk} years={Math.max(1, Math.floor(years))} sectors={profile?.sectors ?? []} />
-        : newer ? <FundSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet ? ASSET[sheet].name : ''} mode={mode} parts={now.slices.filter(s => s.asset === sheet)} />
-        : <FundSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet ? ASSET[sheet].name : ''} shared={{ amount: money, mode }} parts={sheet && sheet in cats ? cats[sheet as keyof typeof cats].map(c => ({ kind: c.name, why: c.why })) : []} />}
+        : newer ? <FundSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet ? ASSET[shown!].name : ''} mode={mode} parts={now.slices.filter(s => s.asset === sheet)} />
+        : <FundSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet ? ASSET[shown!].name : ''} shared={{ amount: money, mode }} parts={sheet && sheet in cats ? cats[sheet as keyof typeof cats].map(c => ({ kind: c.name, why: c.why })) : []} />}
     </>
   );
+}
+
+/** What is saved already counts as invested too. People read that as the monthly amount only, and leave it in the bank. */
+export function SavedSplit({ goal: g, risk }: { goal: Pick<Goal, 'kind' | 'years' | 'saved'>; risk: Risk }) {
+  const { slices } = splitMoney(goalMoney(g, 0, risk), SPLIT_RULES);
+  return <p>The sums count your {rupees(g.saved)} as invested too, not as lying in a bank account. By the same years and risk: {listed(partsOf(slices).map(p => `${rupees(p.amount)} in ${SAY[p.asset]}`))}.</p>;
 }
