@@ -123,6 +123,7 @@ export const placed = (s: GoalsState, before: Now, capital: number | null, amoun
 
 /** A goal taken away may have held some of it, so the answer no longer holds. */
 export function unsettle(s: GoalsState): GoalsState {
-  const { loose: _, ...rest } = s;
-  return rest;
+  const out = { ...s };
+  delete out.loose;
+  return out;
 }

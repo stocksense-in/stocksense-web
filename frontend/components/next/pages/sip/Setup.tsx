@@ -6,8 +6,8 @@ import { useSavingWorks } from '@/lib/browserStorage';
 import { asked, LEAST, MADE_UP, mainPart, MOST, type Run, type SipFund } from '@/lib/firstSip';
 import { FUND_QUERIES } from '@/lib/funds';
 import { categories, KINDS, monthlySip, plan, SPLIT_RULES, startYears, type Goal, type Risk } from '@/lib/goals';
-import { useGoals } from '@/lib/goalsStore';
 import { monthsBetween, today } from '@/lib/goalTrack';
+import { useMoney } from '@/lib/moneyStore';
 import { goalMoney, splitBefore, splitMoney } from '@/lib/invest';
 import type { FundSummary } from '@/lib/mf';
 import { pageHref } from '@/lib/nav';
@@ -50,7 +50,7 @@ export function Setup({ query, open, onCarryOn, onStart }: {
 }) {
   const id = useId();
   const saving = useSavingWorks();
-  const { state } = useGoals();
+  const { state, month } = useMoney();
   const { profile } = useProfile();
   const risk: Risk = profile?.risk ?? 'moderate';
 
@@ -58,7 +58,9 @@ export function Setup({ query, open, onCarryOn, onStart }: {
   const linked: Source[] = query.amount && query.years ? [{
     id: 'plan', label: 'The plan you just made', purpose: 'My plan', goal: null, amount: query.amount, years: query.years, whole: query.amount, kind: query.kind && FUND_QUERIES[query.kind] ? query.kind : EXAMPLE.kind,
   }] : [];
-  const sources = [...linked, ...goals, EXAMPLE];
+  // What they said they can put away, while no goal has asked for it.
+  const mine: Source[] = !goals.length && month.budget !== null && month.budget >= LEAST ? [{ ...EXAMPLE, id: 'mine', label: `What you can put away: ${rupees(month.budget)} a month for 10 years`, purpose: 'My monthly amount', amount: fits(month.budget), whole: month.budget }] : [];
+  const sources = [...linked, ...goals, ...mine, EXAMPLE];
   const [source, setSource] = useState(query.goal ? `goal-${query.goal}` : '');
   const from = sources.find(s => s.id === source) ?? sources[0];
 
@@ -83,6 +85,7 @@ export function Setup({ query, open, onCarryOn, onStart }: {
   const fund = pretend ? madeUp() : loaded?.key === key ? loaded.fund : undefined;
 
   const bad = amount === null || amount < LEAST ? `Enter ${rupees(LEAST)} or more.` : amount > MOST ? `Enter ${rupees(MOST)} or less.` : null;
+  const over = !from.once && from.id !== 'example' && month.budget !== null && amount !== null && amount > month.budget;
   const part = from.goal !== null && from.whole > from.amount;
 
   return (
@@ -99,7 +102,7 @@ export function Setup({ query, open, onCarryOn, onStart }: {
           {sources.length > 1 ? <Select label="Whose numbers" options={sources.map(s => ({ id: s.id, label: s.label }))} value={from.id} onChange={v => { setSource(v); setAmount(undefined); setYears(undefined); setPretend(false); }} />
             : <p className="nx-note">You have no goal saved here, so this starts from an example. Change anything, or <Link className="nx-text-link" href={pageHref('goals')}>plan for a goal</Link> first.</p>}
           <RupeeInput label={from.once ? 'Into this fund, once' : 'Into this fund each month'} value={amount} onChange={setAmount} error={tried || (amount ?? 0) > MOST ? bad : null}
-            hint={part && typed === undefined ? `Your goal’s plan is ${rupees(from.whole)}${from.once ? ' at once' : ' a month'}. This much goes into its main kind of fund: ${kindName(from.kind).toLowerCase().replace('nifty', 'NIFTY').replace('psu', 'PSU')}.` : undefined} />
+            hint={over ? `More than the ${rupees(month.budget!)} a month you said you can put away. It’s only a rehearsal, so you can go on.` : part && typed === undefined ? `Your goal’s plan is ${rupees(from.whole)}${from.once ? ' at once' : ' a month'}. This much goes into its main kind of fund: ${kindName(from.kind).toLowerCase().replace('nifty', 'NIFTY').replace('psu', 'PSU')}.` : undefined} />
           <YearsField label="For how long" value={years} max={30} onChange={setYears} />
           {searching ? (
             <Picker<FundSummary> label="Fund" placeholder="Name, such as flexi cap" min={3} load={find} name={f => f.name} picked={picked} onPick={f => { setPicked(f); if (f) setPretend(false); }}
