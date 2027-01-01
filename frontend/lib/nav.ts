@@ -59,7 +59,7 @@ export const DESTINATIONS: Destination[] = [
     { label: 'Exercises', pages: [{ page: 'sip', label: 'A SIP' }, { page: 'order', label: 'An order' }, { page: 'crash', label: 'A crash' }, { page: 'spot', label: 'A company' }] },
     one('Metrics', 'learn'),
   ] },
-  { id: 'plan', label: 'Plan', question: 'What do I do with my money?', opens: 'invest', tabs: [one('My money', 'invest'), one('A goal', 'goals'), one('My profile', 'profile')] },
+  { id: 'plan', label: 'Plan', question: 'What do I do with my money?', opens: 'invest', tabs: [one('A plan', 'invest'), one('A goal', 'goals'), one('My profile', 'profile')] },
   { id: 'explore', label: 'Explore', question: 'Is this any good?', opens: 'screener', tabs: [
     { label: 'Stocks', pages: [{ page: 'screener', label: 'Find by numbers' }, { page: 'work', label: 'Find by work' }, { page: 'premium', label: 'Fits my profile' }, { page: 'themes', label: 'Themes' }, { page: 'compare', label: 'Compare' }], also: ['analysis'] },
     one('Funds', 'funds'),

@@ -11,7 +11,7 @@ Is this company or fund any good? How am I doing?** Navigation should read like 
 |---|---|---|---|
 | **Home** | What should I do next? | `/dashboard` | none |
 | **Learn** | How does this work? | `/course` | Course · Exercises · Metrics |
-| **Plan** | What do I do with my money? | `/invest` | My money · A goal · My profile |
+| **Plan** | What do I do with my money? | `/invest` | A plan · A goal · My profile |
 | **Explore** | Is this any good? | `/screener` | Stocks · Funds · IPOs · Tip check · World news |
 | **Portfolio** | How am I doing? | `/paper-trading` | Practice · What I own · Changes |
 
@@ -47,7 +47,7 @@ No other address changes, and every other query string keeps working (`/funds?�
 | `/first-order` | none (new look only) | Your first real order | Learn › Exercises |
 | `/first-sip` | none (new look only) | Your first SIP, rehearsed | Learn › Exercises |
 | `/sell` | none (new look only) | Before you sell | Portfolio › What I own (no tab; a holding, a followed goal and a company's page lead to it) |
-| `/invest` | Invest an Amount | Money to invest (tab: My money) | Plan |
+| `/invest` | Invest an Amount | Money to invest (tab: A plan) | Plan |
 | `/goals` | Goals & Mutual Funds | A goal | Plan |
 | `/profile` | Investment Profile | My profile | Plan |
 | `/screener` | Screener | Stocks: Find by numbers | Explore › Stocks |
