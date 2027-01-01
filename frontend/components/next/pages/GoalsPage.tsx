@@ -32,7 +32,7 @@ import { Spending } from './goals/Spending';
 import { MoneyCard } from './money/MoneyCard';
 import { goalName as nameOf, MOST } from './money/parts';
 import { FirstMark } from './plan/FirstMark';
-import { GoalSplit } from './plan/GoalSplit';
+import { GoalSplit, SavedSplit } from './plan/GoalSplit';
 import { RiskSheet } from './plan/RiskSheet';
 import { DoItSteps, focusOn, percent, rupees, useSettled, useWide, YearsField, yearsText } from './plan/parts';
 import './goals.css';
@@ -207,7 +207,7 @@ function Editor({ goal: g, risk, wide, budget, onChange, onRemove }: { goal: Goa
             {sip === 0 && money.amount * split.equity >= MIN_SLICE.once ? <p className="nx-note">In a bad year shares can fall by a third: about {rupees(Math.round(money.amount * split.equity / 300) * 100)} of this. They can take years to recover.</p> : null}
             <GoalSplit key={g.split} goal={g} {...money} onUse={() => { onChange({ split: 2 }); toast('Using the newer split', { label: 'Undo', run: () => onChange({ split: undefined }) }); }} />
             {own > 0 && sip > 0 ? <p className="nx-note">Up to {percent(own)} of the shares part, about {rupees(sip * split.equity * own)} a month, could go into companies you pick yourself. <Link className="nx-text-link" href={PATHS.premium}>See stocks that fit your profile</Link></p> : null}
-            {g.split === 2 && split.equity > 0 ? <p className="nx-note"><Link className="nx-text-link" href={PATHS.invest}>Money to invest</Link> gives this same split for the same amount and years, unless part of it fills your emergency fund first.</p> : null}
+            {sip > 0 && g.saved >= MIN_SLICE.once && g.kind !== 'emergency' ? <SavedSplit goal={g} risk={risk} /> : null}
           </div>
         ) : null}
       </div>

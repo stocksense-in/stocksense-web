@@ -335,7 +335,7 @@ async function plan(me, { apiDown = false } = {}) {
 async function money(me) {
   await me.go('/goals');
   await me.press('Car', button);
-  await me.press('Add what you have', button);
+  await me.press('Say what you can put away', button);
   await me.type('You can put away each month', '12000');
   await me.type('You have now, in no goal', '50000');
   await me.press('Save', { ...button, inside: 'Your money' });
@@ -352,7 +352,7 @@ async function money(me) {
   await me.sees('₹20,000 a month you can put away');
   await me.go('/profile');
   await me.sees('You can put away ₹20,000 a month');
-  await me.type('How much could go into shares?', '80000');
+  await me.type('How much do you have to invest?', '80000');
   await saves(me, 'profile', 'the other amount', 'v => v.capital === 80000');
   await me.go('/goals');
   await me.press(/Which amount is right\?$/, button);

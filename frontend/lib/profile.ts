@@ -56,6 +56,9 @@ export function defaultProfile(): Profile {
   return { version: 1, capital: 100_000, horizon: '3y', risk: 'moderate', sectors: [] };
 }
 
+/** What the new look starts a profile from. "5+ years" is what Money to invest starts from too; for three years our own plan holds no shares at all. */
+export const startProfile = (): Profile => ({ ...defaultProfile(), horizon: '5y' });
+
 /** A profile saved from one answer about risk: the amount in it is ours until they give one. */
 export const fromRisk = (risk: Risk, horizon: Horizon): Profile => ({ ...defaultProfile(), risk, horizon, assumed: defaultProfile().capital });
 /** Whether the amount is theirs, so that no page tells them what to do with money they never mentioned. */
@@ -158,9 +161,6 @@ export function sizing(p: Profile): { holdings: number; perStock: number } {
   const holdings = Math.max(1, Math.min(RULES[p.risk].holdings, Math.floor(p.capital / MIN_POSITION)));
   return { holdings, perStock: Math.floor(p.capital / holdings) };
 }
-
-/** What the profile puts in one company, or null while it holds no amount of theirs. */
-export const eachStock = (p: Profile | null): number | null => (p && amountGiven(p) ? sizing(p).perStock : null);
 
 export interface Match<T extends Candidate> { stock: T; reasons: string[]; shares: number; removal: Removal[] }
 

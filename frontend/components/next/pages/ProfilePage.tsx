@@ -7,15 +7,16 @@ import { useEffect, useRef, useState } from 'react';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { pageHref } from '@/lib/nav';
 import { useGoals } from '@/lib/goalsStore';
-import { amountGiven, checks, confirmed, defaultProfile, MIN_POSITION, RULES, spreadSentence, type Profile } from '@/lib/profile';
+import { amountGiven, checks, confirmed, RULES, startProfile, type Profile } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
+import { shareMoney, shareWords } from '@/lib/shareMoney';
+import { SHARE_RULES, useShareMoney } from '@/lib/shareMoneyStore';
 import type { OnNav } from '../NextApp';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Card, SectionHeader } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
 import { Icon } from '../ui/Icon';
-import { InfoTip } from '../ui/Tooltip';
 import { ProfileForm } from './profile/ProfileForm';
 import './profile.css';
 
@@ -36,8 +37,9 @@ export function ProfilePage({ onNav }: { onNav: OnNav }) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const p = profile ?? defaultProfile();
-  const short = p.horizon === '3m';
+  const p = profile ?? startProfile();
+  const money = useShareMoney(p), means = money ? shareWords(money, p.horizon) : '';
+  const short = p.horizon === '3m', none = !money || money.why !== null; // nothing for companies they pick: the plan says where it goes
 
   // Said once the hand has stopped, so dragging the slider isn't a stream of announcements.
   const say = (text: string) => {
@@ -50,14 +52,15 @@ export function ProfilePage({ onNav }: { onNav: OnNav }) {
   const change = (patch: Partial<Profile>) => {
     const next = confirmed({ ...p, ...patch });
     update(next);
-    say(`${saving ? 'Saved. ' : ''}${spreadSentence(next)}`);
+    const m = shareMoney(next, next.capital, null, SHARE_RULES);
+    say(`${saving ? 'Saved. ' : ''}${m ? shareWords(m, next.horizon) : ''}`);
   };
   const go = () => {
-    if (!profile || !amountGiven(profile)) update(confirmed(p));
+    if (!profile) update(confirmed(p)); // an amount that is still ours stays marked as ours
     if (short) onNav('funds', '?category=Liquid');
-    else onNav('premium');
+    else onNav(none ? 'invest' : 'premium');
   };
-  const goText = short ? 'See safer places for short-term money' : profile ? 'See companies that fit' : 'Save and see what fits';
+  const goText = short ? 'See safer places for short-term money' : none ? (profile ? 'See your plan' : 'Save and see your plan') : profile ? 'See companies that fit' : 'Save and see what fits';
 
   return (
     <>
@@ -78,11 +81,8 @@ export function ProfilePage({ onNav }: { onNav: OnNav }) {
           <Card tone="brass" aria-labelledby="pf-means">
             <SectionHeader id="pf-means" title="What this means" />
             <p className="pf-name">{RULES[p.risk].label}</p>
-            <p className="pf-spread">
-              {p.capital >= MIN_POSITION ? 'Spread over ' : ''}{p.capital >= MIN_POSITION ? lower(spreadSentence(p)) : spreadSentence(p)}
-              <InfoTip term="Spreading out">At least ₹10,000 in each company, so charges stay small. Spreading out matters more than any single choice.</InfoTip>
-            </p>
-            {profile && !amountGiven(profile) ? <p className="nx-note">₹{p.capital.toLocaleString('en-IN')} is our starting figure, not something you told us: change it to yours.</p> : null}
+            <p className="pf-spread">{means}</p>
+            {profile && !amountGiven(profile) ? <p className="nx-note">The ₹{p.capital.toLocaleString('en-IN')} {money ? 'on this page is our starting figure. Change it if you have something to invest at once.' : 'is our starting figure, not something you told us: change it to yours.'}</p> : null}
             <h3>We’ll check</h3>
             <ul className="pf-checks">{checks(p).map(c => <li key={c}><Badge>{c}</Badge></li>)}</ul>
             <div className="pf-go"><Button variant="primary" onClick={go}>{goText}</Button></div>
@@ -107,5 +107,3 @@ export function ProfilePage({ onNav }: { onNav: OnNav }) {
     </>
   );
 }
-
-const lower = (s: string) => s[0].toLowerCase() + s.slice(1);
