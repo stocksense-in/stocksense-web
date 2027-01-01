@@ -21,6 +21,12 @@ export const longDay = (day: string, lang: 'en' | 'hi' = 'en'): string => `${Num
 /** "April 2023". */
 export const monthYear = (day: string, lang: 'en' | 'hi' = 'en'): string => `${MONTHS[lang][Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
 
+/** "15 June, September, December and March". */
+export function dueDays(days: string[]): string {
+  const same = days.every(d => d.slice(3) === days[0].slice(3)), words = days.map((d, i) => `${!same || i === 0 ? `${Number(d.slice(3))} ` : ''}${MONTHS.en[Number(d.slice(0, 2)) - 1]}`);
+  return words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
+}
+
 /** The day the rates on gains from shares last changed, as of a day. */
 export function ratesSince(day: string): string {
   const now = rulesOn(day);
@@ -74,6 +80,7 @@ const SAY: { [K in keyof Rules]?: (r: Rules) => [what: string, value: string] } 
   slabs: r => ['Income tax rates', r.slabs.map(s => `${s}%`).join(', ')],
   carryYears: r => ['A loss can be carried forward for', `${count(r.carryYears)} years`],
   advanceFrom: r => ['Tax is paid in parts during the year from', inr(r.advanceFrom)],
+  advanceBy: r => ['The parts are due by', dueDays(r.advanceBy)],
   elssYears: r => ['Tax-saving funds lock money in for', `${count(r.elssYears)} years`],
   tdsFrom: r => ['A bank deducts tax from a year’s interest of', inr(r.tdsFrom)],
   tdsSenior: r => ['A bank deducts tax, from age 60, from a year’s interest of', inr(r.tdsSenior)],

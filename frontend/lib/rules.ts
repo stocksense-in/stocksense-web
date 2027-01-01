@@ -18,6 +18,7 @@ export interface Rules {
   slabs: number[];        // income tax rates, in %, lowest first
   carryYears: number;     // how long a loss can be carried forward (s. 111)
   advanceFrom: number;    // ₹ of tax in a year from which it is paid in parts during the year (s. 404)
+  advanceBy: string[];    // the days by which a part of it is due, as MM-DD from June on
   elssYears: number;      // how long units of a tax-saving fund are locked in
   tdsFrom: number;        // ₹ of a year's interest at one bank from which it deducts tax (s. 393)
   tdsSenior: number;      // the same from age 60
@@ -42,7 +43,7 @@ export interface Entry {
 
 const FIRST: Rules = {
   short: 0.20, long: 0.125, longOther: 0.125, months: { equity: 12, other: 24 }, debtFrom: '2023-04-01', oldCostBefore: '2018-02-01',
-  exempt: 125_000, cess: 0.04, slabs: [0, 5, 10, 15, 20, 25, 30], carryYears: 8, advanceFrom: 10_000, elssYears: 3, tdsFrom: 50_000, tdsSenior: 100_000,
+  exempt: 125_000, cess: 0.04, slabs: [0, 5, 10, 15, 20, 25, 30], carryYears: 8, advanceFrom: 10_000, advanceBy: ['06-15', '09-15', '12-15', '03-15'], elssYears: 3, tdsFrom: 50_000, tdsSenior: 100_000,
   stt: 0.001, sttSameDay: 0.00025, sttFund: 0.00001, stamp: 0.00015, stampSameDay: 0.00003, stampFund: 0.00005,
   gst: 0.18, exchange: 0.0000297, sebi: 0.000001, dp: 15.93,
 };

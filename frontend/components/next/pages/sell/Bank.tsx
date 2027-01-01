@@ -4,9 +4,9 @@ import { lessonHref } from '@/lib/addresses';
 import { fmtDate } from '@/lib/dates';
 import { groupIndian, parseAmount } from '@/lib/inr';
 import { acrossYears, MAX_LOAD, moneyDays, openDays, type Bill, type Saved } from '@/lib/sell';
-import { rulesNote } from '@/lib/budget';
+import { BUDGET_HREF, rulesNote } from '@/lib/budget';
 import { rulesOfYear, rulesOn } from '@/lib/rules';
-import { count } from '@/lib/rulesWords';
+import { count, dueDays } from '@/lib/rulesWords';
 import { yearOf } from '@/lib/tax';
 import { useSlab } from '@/lib/taxStore';
 import { Disclosure } from '../../ui/Disclosure';
@@ -76,9 +76,9 @@ export function BankStep({ s, set, onNext, onBack }: SellStep) {
         ) : null}
         <Disclosure summary="The rules, and what we can’t know">
           <div className="nx-stack nx-prose">
-            <p>{rulesNote(today)}</p>
+            <p>{rulesNote(today)} <Link className="nx-text-link" href={BUDGET_HREF}>What a Budget can change</Link></p>
             <Rates parts={b.parts} slab={slab} day={today} load />
-            <p><strong>If your tax for the year comes to {rs(rulesOfYear(today).advanceFrom)} or more,</strong> beyond what is taken from your salary, it is paid in parts during the year, by 15 June, September, December and March. Tax on a sale goes into the parts still to come.</p>
+            <p><strong>If your tax for the year comes to {rs(rulesOfYear(today).advanceFrom)} or more,</strong> beyond what is taken from your salary, it is paid in parts during the year, by {dueDays(rulesOfYear(today).advanceBy)}. Tax on a sale goes into the parts still to come.</p>
             <p>We can’t see your other sales, your income or your return. <Link className="nx-text-link" href={lessonHref('taxes')}>The lesson on taxes</Link> explains each part. For a large sale, ask a tax adviser.</p>
           </div>
         </Disclosure>

@@ -6,7 +6,7 @@ import { asToday } from '@/lib/money';
 import { RULES, useMoney } from '@/lib/moneyStore';
 import { pageHref } from '@/lib/nav';
 import { placeMoney, type Why } from '@/lib/sell';
-import { rulesOn } from '@/lib/rules';
+import { rulesOfYear } from '@/lib/rules';
 import { yearOf } from '@/lib/tax';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Link } from '../../ui/Link';
@@ -48,7 +48,7 @@ export function ThenStep({ s, onBack, onAgain }: SellStep) {
         ]} />
       ) : null}
       <ol className="fo-list">
-        {tax >= 1 ? <li><strong>Set {rs(tax)} aside for tax.</strong> Keep it in savings until you file your return for {yearOf(ask.today).label}, or until the next advance-tax date if your tax for the year is {rs(rulesOn(ask.today).advanceFrom)} or more.</li> : null}
+        {tax >= 1 ? <li><strong>Set {rs(tax)} aside for tax.</strong> Keep it in savings until you file your return for {yearOf(ask.today).label}, or until the next advance-tax date if your tax for the year is {rs(rulesOfYear(ask.today).advanceFrom)} or more.</li> : null}
         {s.why === 'need' && s.by ? <li><strong>Keep {p.need >= 1 ? rs(p.need) : 'what you need'} in savings until {fmtDate(s.by)}.</strong> Money with a date close by has no time to recover from a fall.</li> : null}
         {fund && !own ? <li><strong>Pay off dearer debt first.</strong> A card or a personal loan usually costs more than money invested can be counted on to earn.</li>
           : <li><strong>Check for dearer debt{own ? '' : ' and a reserve'} first.</strong> A card or a personal loan usually costs more than money invested can be counted on to earn.{own ? '' : ' Three to six months of costs in savings means the next bad month doesn’t force another sale.'}</li>}

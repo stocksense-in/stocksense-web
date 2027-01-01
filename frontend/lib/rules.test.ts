@@ -10,7 +10,7 @@ import { HINDI } from './courseHindi.ts';
 import { RECALL } from './recallQuestions.ts';
 import { CHECKED, dayInIndia, EVERY_SLAB, nextFrom, rulesOfYear, rulesOn, TABLE, TEXT_DAY, yearOf } from './rules.ts';
 import { PINS, type Pin } from './rulesPins.ts';
-import { changes, changeText, count, inr, pct, time, withRules, wordsOn } from './rulesWords.ts';
+import { changes, changeText, count, dueDays, inr, pct, time, withRules, wordsOn } from './rulesWords.ts';
 import { termOf, yearTax, type Gain } from './tax.ts';
 
 const root = new URL('../', import.meta.url);
@@ -41,6 +41,7 @@ test('which rules hold on a day', () => {
 test('figures in words', () => {
   assert.deepEqual([0.125, 0.2, 0.00005, 0.0000297, 0.00001, 0.04].map(pct), ['12.5%', '20%', '0.005%', '0.00297%', '0.001%', '4%']);
   assert.deepEqual([12, 24, 18, 36].map(time), ['a year', 'two years', '18 months', 'three years']);
+  assert.equal(dueDays(['06-15', '09-15', '12-15', '03-15']), '15 June, September, December and March'); assert.equal(dueDays(['06-15', '03-31']), '15 June and 31 March');
   assert.equal(inr(125_000), '₹1,25,000'); assert.equal(count(8), 'eight');
 });
 
