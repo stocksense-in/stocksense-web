@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import type { Dividends, FinancialQuarter, Financials, FinancialYear, StockOut } from '@/lib/api';
 import { withoutLine } from '@/lib/oneOff';
+import { marginShown } from '@/lib/results';
+import { actionLabel, actionsNote } from '@/lib/shareActions';
 import { fmtCrore, fmtFY, fmtNum, fmtPct, fmtQuarter, fmtRupees } from '@/lib/api';
 import { quarterEnd, quarterNo, withGaps } from '@/lib/chartNotes';
 import { BarChart } from '../../ui/BarChart';
@@ -21,16 +23,17 @@ const pct = (v: number) => fmtPct(v);
 
 /** The lines under a bar's figures: its margin, and an exceptional cost or gain the profit holds. */
 const inside = (r: FinancialQuarter | FinancialYear | null) => [
-  ...(typeof r?.margin_pct === 'number' ? [`Margin ${fmtPct(r.margin_pct)}`] : []),
+  ...(typeof r?.margin_pct === 'number' ? [r.margin_pct < -100 ? marginShown(r.margin_pct, pct) : `Margin ${fmtPct(r.margin_pct)}`] : []),
   ...(r?.exceptional ? [`${crore(Math.abs(r.exceptional))} exceptional ${r.exceptional < 0 ? 'cost' : 'gain'}`] : []),
 ];
 
-export function FinancialsPanel({ fin, name, stock }: { fin: Financials; name: string; stock: Pick<StockOut, 'one_off_gain'> }) {
+export function FinancialsPanel({ fin, name, stock }: { fin: Financials; name: string; stock: Pick<StockOut, 'one_off_gain' | 'used_up' | 'margin'> }) {
   const [view, setView] = useState<'quarters' | 'years'>('quarters');
   const rows = view === 'quarters' ? withGaps(fin.quarters, q => quarterNo(q.period_end)).map(({ key, row }) => ({ label: fmtQuarter(quarterEnd(key)), row }))
     : withGaps(fin.years, y => y.fiscal_year).map(({ key, row }) => ({ label: fmtFY(key), row }));
   const notes = fin.notes?.[view] ?? [];
-  const m = fin.margin_history;
+  // Only when it ends with the margin shown everywhere else: with excise duty or a gain in it, "higher than in 0% of quarters" stood beside "strong"
+  const past = fin.margin_history, m = past && past.now !== null && stock.margin !== null && past.low >= -100 && Math.abs(past.now - stock.margin) <= 1 ? past : null;
   const x = fin.metrics;
   const usual = (id: 'roe' | 'margin', note: string) => { const without = withoutLine(stock, id); return without ? `${note}. ${without}` : note; };
   return (
@@ -43,10 +46,10 @@ export function FinancialsPanel({ fin, name, stock }: { fin: Financials; name: s
             detail={i => inside(rows[i].row)} summary={`${name}: revenue and net profit by ${view === 'quarters' ? 'quarter' : 'year'}`} />
           {notes.length ? <ul className="sp-notes" aria-label="About these bars">{notes.map(n => <li key={n}>{n}</li>)}</ul> : null}
           <StatGrid>
-            <Stat label="Net margin" value={fmtPct(x.net_margin)} note={usual('margin', 'Profit kept from ₹100 of sales')} />
+            <Stat label="Net margin" value={x.net_margin === null ? '—' : marginShown(x.net_margin, pct)} note={usual('margin', 'Profit kept from ₹100 of sales')} />
             <Stat label="Revenue growth" value={x.revenue_cagr_3yr === null ? '—' : `${fmtNum(x.revenue_cagr_3yr)}% a year`} note="Over three fiscal years" />
-            <Stat label="Return on equity" value={fmtPct(x.roe)} note={usual('roe', 'Profit on shareholders’ money')} />
-            <Stat label="Debt to equity" value={x.debt_equity === null ? '—' : `${fmtNum(x.debt_equity, 2)}×`} note="Borrowed against owned" />
+            <Stat label="Return on equity" value={fmtPct(x.roe)} note={x.roe === null && stock.used_up ? 'Losses have used up the owners’ money' : usual('roe', 'Profit on shareholders’ money')} />
+            <Stat label="Debt to equity" value={x.debt_equity === null ? '—' : `${fmtNum(x.debt_equity, 2)}×`} note={x.debt_equity === null && stock.used_up ? 'Losses have used up the owners’ money' : 'Borrowed against owned'} />
           </StatGrid>
           <p className="nx-note">From the company’s own filings ({fin.source}), figures to {fmtQuarter(x.as_of)}. Revenue means {fin.revenue_means}. The four figures above are the ones in the score; its tab says where each comes from.</p>
         </div>
@@ -55,7 +58,7 @@ export function FinancialsPanel({ fin, name, stock }: { fin: Financials; name: s
         <Card>
           <SectionHeader title="Margin against its own past" sub={`${fmtPct(m.now)} over the last twelve months, higher than in ${m.percentile}% of quarters since ${fmtQuarter(m.since)}.`} />
           {m.high > m.low ? <Meter label="Net margin" value={m.now} min={m.low} max={m.high} mid={m.median} format={pct} ends={[`Lowest ${fmtPct(m.low)}`, `Highest ${fmtPct(m.high)}`]} /> : null}
-          <p className="nx-note">The small tick is the median, {fmtPct(m.median)}. Near its low, costs may be rising or prices under pressure; near its high, business is as profitable as it has been.{m.includes_excise ? ' Earlier years count excise duty as revenue, which makes those margins look lower.' : ''}{x.net_margin !== null && m.now !== null && Math.abs(m.now - x.net_margin) > 1 ? ' This card counts all the profit filed, one-off gains and duty included, so its latest margin differs from the one above.' : ''}</p>
+          <p className="nx-note">The small tick is the median, {fmtPct(m.median)}. Near its low, costs may be rising or prices under pressure; near its high, business is as profitable as it has been.{m.includes_excise ? ' Earlier years count excise duty as revenue, which makes those margins look lower.' : ''}</p>
         </Card>
       ) : null}
       {fin.reactions.length ? (
@@ -80,7 +83,7 @@ export function DividendsPanel({ d, name }: { d: Dividends; name: string }) {
   return (
     <div className="sp-side">
       <Card>
-        <SectionHeader title="Dividend per share" sub="Cash the company paid out for each share you held." />
+        <SectionHeader title="Dividend per share" sub="Cash paid out for each share, counted in today’s shares: after a split or a bonus one old share is several, so the older amounts are smaller here than what was announced." />
         {d.years.length ? <BarChart values height={220} name="Dividend" bars={d.years.map(y => ({ label: fmtFY(y.fiscal_year), value: y.per_share }))} format={v => fmtRupees(v)} summary={`${name}: dividend per share by year`} />
           : <EmptyState icon="rupee" title="None in the past five years">Many growing companies keep their profits to expand instead.</EmptyState>}
         {d.note ? <p>{d.note}</p> : null}
@@ -95,9 +98,9 @@ export function DividendsPanel({ d, name }: { d: Dividends; name: string }) {
         ]} />
         {d.capital_actions.length ? (
           <>
-            <h3 className="sp-sub">Splits and bonus issues</h3>
-            <Facts items={d.capital_actions.slice(-5).reverse().map(a => ({ label: `${a.kind[0].toUpperCase()}${a.kind.slice(1)} ${a.subject.match(/\d+\s*:\s*\d+/)?.[0] ?? ''}`, value: date(a.ex_date) }))} />
-            <p className="nx-note">These add shares without changing what the company is worth. Past prices are adjusted for them.</p>
+            <h3 className="sp-sub">What changed the shares</h3>
+            <Facts items={d.capital_actions.slice(-5).reverse().map(a => ({ label: actionLabel(a), value: date(a.ex_date) }))} />
+            {actionsNote(d.capital_actions.slice(-5)) ? <p className="nx-note">{actionsNote(d.capital_actions.slice(-5))}</p> : null}
           </>
         ) : null}
         <p className="nx-note">{d.source}{d.data_from_fiscal_year ? `, from ${fmtFY(d.data_from_fiscal_year)}` : ''}.</p>

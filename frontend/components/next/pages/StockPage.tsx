@@ -159,7 +159,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
           <PriceCard symbol={symbol} detail={detail} year={first} />
           <Card aria-labelledby="score-title">
             <SectionHeader id="score-title" title="StockSense score" tip={<InfoTip term="StockSense score">How the company’s fundamentals compare with others in its sector (70%) and with fixed lines, such as whether it earns more than a bank deposit pays (30%). It describes the business; it doesn’t say whether to buy.</InfoTip>} />
-            {score.value === null ? <EmptyState title={s.insolvency?.level === 'stop' ? 'No score while it is in insolvency' : 'Not scored yet'}>{score.coverage_note ?? 'Too few of its figures are available.'}</EmptyState> : (
+            {score.value === null ? <EmptyState title={s.insolvency?.level === 'stop' ? 'No score while it is in insolvency' : 'No score'}>{score.coverage_note ?? 'Too few of its figures are available.'}</EmptyState> : (
               <>
                 <p className="sp-score"><strong className="nx-num">{score.value}</strong><span>of 100</span><LevelBadge verdict={score.verdict} suffix=" fundamentals" /></p>
                 <Meter label="Score" value={score.value} min={0} max={100} low={65} high={100} band="Strong, 65 and up" />
@@ -173,6 +173,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
               { label: <>P/E<InfoTip term="P/E">What investors pay for each rupee of a year’s profit.{detail.pe_note ? ` ${detail.pe_note}` : ''}</InfoTip></>, value: s.pe === null ? noPe(s) : <>{fmtNum(s.pe)}×<OneOffMark stock={s} figure="pe" /></> },
               { label: <>Dividend yield<InfoTip term="Dividend yield">A year’s dividends as a share of {dated(late, 'today’s price', d => `the price on ${d}`, 'the price')}.</InfoTip></>, value: s.dividend_yield === null ? '—' : fmtPct(s.dividend_yield) },
             ]} />
+            {s.split_up && s.week52_low === null ? <p className="nx-note">A part of it became a company of its own on {chartDay(Date.parse(`${s.split_up}T12:00:00Z`) / 1000, 'tip')}. Prices and dividends from before that day are of the larger company, so we don’t show the year’s range or a yield.</p> : null}
             {s.price !== null && s.week52_low !== null && s.week52_high !== null && s.week52_high > s.week52_low ? (
               <div className="sp-range">
                 <p>Between its lowest and highest price of the {dated(late, 'past year', d => `year to ${d}`, 'past year')}</p>
