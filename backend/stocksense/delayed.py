@@ -298,7 +298,8 @@ def settle(rows: list[dict], doc: dict | None, filed: dict | None, promoters: di
             new["one_off"] = None  # exceptional items in the newest four quarters, not in the four behind this P/E
         # The P/E may be on four other quarters than the margin and the return on equity beside it
         new["one_offs"] = one_offs.lasting(((filed or {}).get("one_offs") or {}).get(row.get("symbol")), new,
-                                           ((filed or {}).get("companies") or {}).get(row.get("symbol")), today or date.today())
+                                           ((filed or {}).get("companies") or {}).get(row.get("symbol")), today or date.today(),
+                                           ((filed or {}).get("partial") or {}).get(row.get("symbol")))
         out.append(new)
     if doc and whole_market:  # fewer companies can't be scored against their peers, and the saved scores hold today's P/E
         from .blend import rescore_rows

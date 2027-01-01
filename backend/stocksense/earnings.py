@@ -212,7 +212,7 @@ def entry(quarters: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = N
 
 
 def write(companies: dict[str, dict], today: date, output: Path = OUTPUT, extra: dict[str, dict] | None = None) -> dict:
-    """`extra`: more parts keyed by symbol: `counts` (share_count.py), `sheets` (balance.py), `listed` (own_data.py), `one_offs` (one_offs.py)."""
+    """`extra`: more parts keyed by symbol: `counts` (share_count.py), `sheets` (balance.py), `listed` (own_data.py), `one_offs` (one_offs.py), `partial` (partial.py)."""
     doc = {"generated": today.isoformat(), "unit": "₹ crore; shares in crore",
            "source": "Owners' profit over the last four quarters, from company filings with NSE", "companies": companies, **(extra or {})}
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -297,7 +297,7 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
     from .blend import rescore_rows  # here, so the engine's export doesn't load the scoring
 
     companies = (doc or {}).get("companies")
-    counts, sheets, listed, gains = ((doc or {}).get(k) or {} for k in ("counts", "sheets", "listed", "one_offs"))
+    counts, sheets, listed, gains, parts = ((doc or {}).get(k) or {} for k in ("counts", "sheets", "listed", "one_offs", "partial"))
     if not companies:
         return rows
     today = today or date.today()
@@ -318,7 +318,7 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
                 row.update(others.of_price(row, filed, sheets.get(symbol), dividends, today))
             row["one_off"] = (filed or {}).get("one_off")
             row["how"] = {**(filed or {}).get("how", {}), **({"de": how} if (how := (sheets.get(symbol) or {}).get("how")) else {})} or None
-            row["one_offs"] = one_offs.lasting(gains.get(symbol), row, filed, today)
+            row["one_offs"] = one_offs.lasting(gains.get(symbol), row, filed, today, parts.get(symbol))
             row = others.without_odd_margin(row)
         out.append(row)
     if rescore:

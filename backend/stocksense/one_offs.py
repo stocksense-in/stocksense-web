@@ -14,6 +14,9 @@ The figures the company filed stay as they are. The word beside each, and the sc
   • a gain in another line (other income, tax given back, the profits of companies it partly owns): the filing doesn't
     say whether it comes again. If one or two quarters stand out from every other of the last four years, and the word
     would be another without what is above those, there is no word either. No figure is worked out from such a guess.
+  • a P/E under SUSPICIOUS_PE, with no gain filed, on a profit over twice its best of the years before: a year's profit of more than a quarter of
+    what the whole company is worth. Its margin and return are that same profit, so none of the three has a word (Setco: P/E 0.7, a return of 806%; decision 97).
+  • a figure from Yahoo that can only be true if a quarter we don't have was better than any the company filed (partial.py): no word.
   • a one-off cost changes nothing. The word goes by the profit as filed, and the text says what it was before the cost.
     A company chooses what it calls exceptional, and a cost taken out would let it look better than what it earned.
 
@@ -33,7 +36,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 
-from . import exceptional
+from . import exceptional, partial
 from .exceptional import MATERIAL
 from .filing_metrics import FOUR_QUARTERS_DAYS
 from .scoring import NEWAGE_SECTORS, SUSPICIOUS_PE, word_for
@@ -44,6 +47,7 @@ ENOUGH_PAST = 10     # quarters known, of those and the last four
 FAR = 2.0            # times the highest of all its other quarters: it stands out
 YAHOO_DAYS = 400     # a quarter that ended longer ago has left Yahoo's last four by now
 ALL_OF_SALES = 100   # % margin
+USUAL_TIMES = 2.0    # a year's profit over its best of the years before: more isn't what it usually earns
 SMALL_PART = 0.1     # of the gain: a quarter or a kind not worth naming
 ADDS_UP = 0.02
 LENDERS = ("bank", "insurance")  # file none of these lines, or give them another meaning
@@ -199,8 +203,8 @@ def export(lake, results: pd.DataFrame, latest: dict[str, dict]) -> dict[str, di
 
 # ── reading, in the API ─────────────────────────────────────────────────────
 
-def lasting(found: dict | None, row: dict, filed: dict | None, today: date) -> dict | None:
-    """What a stock carries: the entry, and in `of` what part of each figure worked out from profit (`row`, settled) is left without
+def lasting(found: dict | None, row: dict, filed: dict | None, today: date, rest: dict | None = None) -> dict | None:
+    """`rest`: this company's entry of partial.py. What a stock carries: the entry, and in `of` what part of each figure worked out from profit (`row`, settled) is left without
     the one-offs, [at least, for the score, at most], or None when that can't be told. None when no figure shown can hold one."""
     sources = {"pe": [row.get("pe_from"), row.get("pe_to")], **(row.get("sources") or {})}
     found = found or {}
@@ -218,11 +222,28 @@ def lasting(found: dict | None, row: dict, filed: dict | None, today: date) -> d
     if not of and above and not (
             filed and _recent(filed["to"], YAHOO_DAYS, today)):
         return {"unfiled": True, "of": {m: None for m in OF_PROFIT if (sources.get(m) or [None])[0] == "yahoo"}}
+    if not of and (odd := _unfounded(row, sources, rest, today)):
+        return odd
     pe = sources["pe"]
     if found.get("gain") and pe[0] == "continuing" and pe[1] == found["to"] and (filed or {}).get("continuing"):
         # The P/E shown leaves the gain out already (earnings.py): what it is times this holds the gain, as filed
         return {**found, "of": of, "pe_as_filed": round(filed["continuing"] / found["profit"], 4)}
     return {**found, "of": of} if of else None
+
+
+def _unfounded(row: dict, sources: dict, rest: dict | None, today: date) -> dict | None:
+    """When nothing filed says what the gain is, but the figures themselves say there is one."""
+    shown = {"margin": row.get("net_margin"), "roe": row.get("roe"), "pe": row.get("pe_ratio")}
+    if partial.rests_on_the_missing(rest, shown["margin"] if (sources.get("margin") or [None])[0] == "yahoo" else None, today):
+        return {"missing": {"to": rest["to"], "have": rest["have"], "profit": rest["profit"]},
+                "of": {m: None for m, v in shown.items() if v is not None and (sources.get(m) or [None])[0] == "yahoo"}}
+    value = row.get("market_cap")
+    if row.get("sector") in NEWAGE_SECTORS or not value or not 0 < (shown["pe"] or 0) < SUSPICIOUS_PE:
+        return None
+    # A lender or a refinery can be this cheap on what it earns every year (PFC). Then the P/E alone has no word, as before
+    if value / shown["pe"] > USUAL_TIMES * max((rest or {}).get("before") or 0.0, 0.0):
+        return {"low_pe": shown["pe"], "before": (rest or {}).get("before"), "of": {m: None for m, v in shown.items() if v is not None and v > 0}}
+    return None
 
 
 def _recent(day: str, days: int, today: date) -> bool:
@@ -363,11 +384,25 @@ def _without(metric: str, ends: tuple[float, float]) -> str:
     return f"the {NAMES[metric]} would be between {a} and {b}"
 
 
+def _no_filing(found: dict) -> str | None:
+    """Why its figures can't be taken at their word, when no filing we have names the gain. Without its full stop."""
+    if m := found.get("missing"):
+        made = f"{'a loss' if m['profit'] < 0 else 'a profit'} of {exceptional._rupees(abs(m['profit']))}"
+        return (f"This is Yahoo Finance’s. The {('two', 'three')[m['have'] - 2]} quarters we have of the last four, to {date.fromisoformat(m['to']):%B %Y}, add up to {made}, "
+                "and it can only be true if what is missing was far better than any quarter the company has filed. That is usually a one-off gain")
+    if found.get("low_pe"):
+        return (f"In one year it earned more than a quarter of what the whole company is worth{', and far more than in any year before that we have' if found.get('before') is not None else ''}. That usually comes from a one-off gain, such as land sold or a "
+                "debt forgiven, and the filings we have don’t name one")
+    return None
+
+
 def note(stock, metric: str) -> str | None:
     """What a one-off gain does to this figure and its word, for the page. None when it changes nothing."""
     if (j := judged(stock, metric)) is None:
         return None
     found, name = stock.one_offs, NAMES[metric]
+    if why := _no_filing(found):
+        return f"{why}, so this is marked unclear."
     if found.get("unfiled"):
         return "Its profit over a year is at least as large as all of its sales, so it came from something else. No recent filing we have says what, so this is marked unclear."
     if j.ends is None:
@@ -399,7 +434,9 @@ def summary(stock) -> dict | None:
         return None
     names = " and ".join(NAMES[m] for m in figures) if len(figures) < 3 else "net margin, return on equity and P/E"
     found = stock.one_offs
-    if found.get("unfiled"):
+    if why := _no_filing(found):
+        text = f"{why}."
+    elif found.get("unfiled"):
         text = "Its profit over a year is at least as large as all of its sales, so it came from something else. No recent filing we have says what."
     elif found.get("gain"):
         from_yahoo = all((stock.sources or {}).get(m, [getattr(stock, "pe_from", None)])[0] == "yahoo" for m in figures)
