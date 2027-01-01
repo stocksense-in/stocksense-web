@@ -8,11 +8,12 @@ import { useRef, useState, type ReactNode } from 'react';
 import { aimFor, badMeans, badOff, fundYears, futureCost, growthPath, heldMix, inCompanies, INFLATION, KINDS, MAX_GOALS, RATES, reaches, savePlan, SPLIT_RULES, startYears, type Goal, type PlanToSave } from '@/lib/goals';
 import { mainPart, planQuery } from '@/lib/firstSip';
 import { FUND_QUERIES } from '@/lib/funds';
-import { useGoals } from '@/lib/goalsStore';
 import { setAside as asideFor } from '@/lib/goalTrack';
 import { howLong, monthsToFill, RAISE } from '@/lib/firstMark';
 import { inWords } from '@/lib/inr';
 import { BOTH_SHARES, effectiveMix, EMERGENCY_MONTHS, EXTRA_FUND, horizonFor, MIN_SLICE, planSentence, roughly, SMALL_PART, splitMoney, yearsFor, type Asset, type Mode } from '@/lib/invest';
+import { placed, type Month } from '@/lib/money';
+import { useMoney } from '@/lib/moneyStore';
 import { pageHref, PATHS } from '@/lib/nav';
 import { amountGiven, confirmed, fromRisk, RULES, type Risk } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
@@ -30,6 +31,7 @@ import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
 import { laterSheet } from '../ui/later';
 import { FirstMark, FUND_RATES } from './plan/FirstMark';
+import { MoneyHint } from './invest/MoneyHint';
 import { PlanFunds } from './invest/PlanFunds';
 import { DepositOrFund } from './plan/DepositOrFund';
 import { AimNote, ASSET, Choice, DoItSteps, focusOn, partsOf, percent, RISK_CHOICES, RISK_QUESTION, rupees, SplitList, useSettled, YearsField, yearsText } from './plan/parts';
@@ -37,6 +39,7 @@ import './invest.css';
 
 const PractiseSheet = laterSheet(() => import('./invest/PractiseSheet').then(m => m.PractiseSheet));
 const StockSheet = laterSheet(() => import('./invest/StockSheet').then(m => m.StockSheet));
+const MoneySheet = laterSheet(() => import('./money/MoneySheet').then(m => m.MoneySheet));
 const FundSheet = laterSheet(() => import('./plan/FundSheet').then(m => m.FundSheet));
 
 const PRESETS: Record<Mode, number[]> = { once: [25_000, 100_000, 500_000], monthly: [1_000, 5_000, 10_000, 25_000] };
@@ -65,12 +68,14 @@ const yesNo = (v: boolean | undefined) => (v === undefined ? undefined : v ? 'ye
 
 export function InvestPage({ onNav }: { onNav: OnNav }) {
   const { profile, update: setProfile } = useProfile();
-  const { state: goals, current: currentGoals, update: setGoals } = useGoals();
+  const money = useMoney();
+  const { state: goals, current: currentGoals, update: setGoals } = money;
   const [form, setForm] = useState<Form>(() => kept);
   const [badAmount, setBadAmount] = useState(false);
   const [sheet, setSheet] = useState<Asset | null>(null);
   const [saving, setSaving] = useState(false);
   const [practising, setPractising] = useState(false);
+  const [seeing, setSeeing] = useState(false);
   const nextButton = useRef<HTMLButtonElement>(null);
   const set = (patch: Partial<Form>) => setForm(keep(patch));
 
@@ -79,7 +84,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   // Starts from what they have told us: an amount, or what they can put in each month.
   const given = profile !== null && amountGiven(profile);
   const mode: Mode = form.mode ?? (!given && goals?.monthlyBudget ? 'monthly' : 'once');
-  const amount = form.amount ?? (mode === 'once' ? Math.floor(profile?.capital ?? 100_000) : goals?.monthlyBudget ?? 10_000);
+  const amount = form.amount ?? (mode === 'once' ? Math.floor((money.now.rest ?? 0) >= LEAST ? money.now.rest! : profile?.capital ?? 100_000) : goals?.monthlyBudget ?? 10_000);
   const years = form.years ?? (profile ? yearsFor(profile.horizon) : 7);
   const risk: Risk = profile?.risk ?? 'moderate';
   const ready = form.ready ?? (fund ? fund.saved >= fund.target : undefined);
@@ -149,6 +154,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
               <div className="nx-row nx-wrap iv-presets">
                 {PRESETS[mode].map(v => <Chip key={v} pressed={!badAmount && v === amount} onClick={() => { setBadAmount(false); set({ amount: v }); }}>₹{v < 100_000 ? v.toLocaleString('en-IN') : inWords(v)}</Chip>)}
               </div>
+              {badAmount ? null : <MoneyHint money={money} mode={mode} amount={amount} saved={filed?.id} onUse={v => set({ amount: v })} onSee={() => setSeeing(true)} />}
               <p className="nx-note">Saving for one thing, such as a house? <Link className="nx-text-link" href={PATHS.goals}>Plan a goal</Link> instead.</p>
             </Question>
             <Question n={2} title="When might you need it?">
@@ -236,7 +242,8 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
       <FundSheet open={sheet !== null && sheet !== 'stocks'} onClose={() => setSheet(null)} title={sheet ? ASSET[sheet].name : ''} mode={mode} parts={slices.filter(s => s.asset === sheet)} />
       <StockSheet open={sheet === 'stocks'} onClose={() => setSheet(null)} amount={sumOf('stocks')} mode={mode} risk={risk} years={years} sectors={profile?.sectors ?? []} />
       <PractiseSheet open={practising} onClose={() => setPractising(false)} slices={slices} mode={mode} answers={{ risk, years, sectors: profile?.sectors ?? NONE }} />
-      <SaveDialog open={saving} onClose={() => setSaving(false)} goals={goals?.goals ?? []} amount={amount} onOpenGoal={id => onNav('goals', `?goal=${id}`)} aim={aimFor(mode === 'once' ? invested : 0, mode === 'monthly' ? invested : 0, years, risk)} years={years}
+      <MoneySheet open={seeing} onClose={() => setSeeing(false)} />
+      <SaveDialog open={saving} promised={p => { const s = savePlan(currentGoals(), p)?.state; return s ? money.monthOf(s) : null; }} onClose={() => setSaving(false)} goals={goals?.goals ?? []} amount={amount} onOpenGoal={id => onNav('goals', `?goal=${id}`)} aim={aimFor(mode === 'once' ? invested : 0, mode === 'monthly' ? invested : 0, years, risk)} years={years}
         plan={{
           emergency: gap > 0 ? { target: EMERGENCY_MONTHS * expenses, saved: setAside + (mode === 'once' ? emergency : 0), years: filled ?? Math.max(1, Math.ceil((emergencyMonths ?? 0) / 12)) } : undefined,
           invested: invested > 0 ? { target: 0, saved: mode === 'once' ? invested : 0, years } : undefined,
@@ -245,10 +252,10 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
         onSave={p => {
           const done = savePlan(currentGoals(), p);
           if (!done) return false;
-          setGoals(done.state);
+          setGoals(mode === 'once' ? placed(done.state, money.now, money.capital, amount) : done.state);
           toast('Plan saved in this browser');
           // Pinned: saving may have filled an emergency fund, and the plan on screen shouldn't then count that money as extra.
-          set({ ready, expenses, setAside, saved: { id: done.id, as: answers } });
+          set({ mode, amount, ready, expenses, setAside, saved: { id: done.id, as: answers } });
           return true;
         }} />
     </>
@@ -264,8 +271,8 @@ function Ask({ children, onAnswer }: { children: ReactNode; onAnswer: () => void
 }
 
 /** Says exactly what will be kept, with the target open to change. */
-function SaveDialog({ open, onClose, plan, aim, years, amount, goals, onOpenGoal, onSave }: {
-  open: boolean; onClose: () => void; plan: PlanToSave; aim: number; years: number; amount: number; goals: Goal[]; onOpenGoal: (id: number) => void; onSave: (p: PlanToSave) => boolean;
+function SaveDialog({ open, onClose, promised, plan, aim, years, amount, goals, onOpenGoal, onSave }: {
+  open: boolean; onClose: () => void; /** How a month would stand with the plan saved. */ promised: (p: PlanToSave) => Month | null; plan: PlanToSave; aim: number; years: number; amount: number; goals: Goal[]; onOpenGoal: (id: number) => void; onSave: (p: PlanToSave) => boolean;
 }) {
   const [part, setPart] = useState<string | undefined>(undefined);
   const [typed, setTyped] = useState<number | null | undefined>(undefined);
@@ -279,6 +286,7 @@ function SaveDialog({ open, onClose, plan, aim, years, amount, goals, onOpenGoal
   const same = others.find(g => String(g.id) === part);
   const asked = others.length > 0 && part === undefined;
   const monthly = plan.budget !== undefined;
+  const then = open && monthly && !same && !asked ? promised({ ...plan, invested: i && { ...i, target: target ?? 0 } }) : null;
   const save = () => {
     if (asked || (i && !target)) return;
     if (onSave({ ...plan, invested: i && { ...i, target: target ?? 0 } })) close(); else setFull(true);
@@ -304,6 +312,7 @@ function SaveDialog({ open, onClose, plan, aim, years, amount, goals, onOpenGoal
               hint={typed === undefined ? 'What this plan would buy at today’s prices, if returns match our estimate. Change it if you have a figure in mind.' : undefined} />
           </>
         ) : null}
+        {then && then.short > 0 ? <p className="pl-heed"><Icon name="alert" size={18} /><span>With this, your goals ask for {rupees(then.asked)} a month. You said you can put away {rupees(then.budget!)}. You can save it, and A goal then shows what would fit.</span></p> : null}
         {full ? <p className="nx-error" role="alert"><Icon name="alert" size={16} />There’s no room for this: we keep up to {MAX_GOALS} goals. Remove one on the A goal page to add another.</p> : null}
         </>}
       </div>

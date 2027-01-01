@@ -2,18 +2,19 @@
 // Home's look at the goals being followed. Nothing until one has been started.
 import Link from 'next/link';
 import { KINDS, PLANNER } from '@/lib/goals';
-import { useGoals } from '@/lib/goalsStore';
 import { inShort, lookDue, staleFor, today } from '@/lib/goalTrack';
 import { PATHS } from '@/lib/nav';
+import { useMoney } from '@/lib/moneyStore';
 import { ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Icon } from '../../ui/Icon';
+import { rupees } from '../plan/parts';
 import '../goals.css';
 
 const SHOW = 3;
 
 export function GoalsCard() {
-  const { state } = useGoals();
+  const { state, month: m } = useMoney();
   const now = today();
   const all = (state?.goals ?? []).filter(g => g.track).map(g => ({ g, stale: staleFor(g.track!, now), due: lookDue(g.track!, now) }));
   if (!all.length) return null;
@@ -30,6 +31,7 @@ export function GoalsCard() {
           </li>
         ))}
       </ul>
+      {m.short > 0 ? <p className="nx-note">Your goals ask for {rupees(m.short)} more a month than you can put away. <Link className="nx-text-link" href={PATHS.goals}>See what would fit</Link></p> : null}
       {all.length > SHOW ? <ButtonLink href={PATHS.goals} variant="quiet" size="sm" iconEnd="arrow-right">See all {all.length}</ButtonLink> : null}
     </Card>
   );
