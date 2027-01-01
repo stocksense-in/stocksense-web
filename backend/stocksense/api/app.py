@@ -36,6 +36,7 @@ from .. import delayed as late_mod
 from .. import own_data
 from .. import published
 from .. import business as business_mod
+from .. import concalls as concalls_mod
 from .. import themes as themes_mod
 from .. import etf as etf_mod
 from .. import sme as sme_mod
@@ -117,7 +118,7 @@ def _stock_out(s: Stock, cases: dict | None = None, watch: dict | None = None) -
     extra_watch.json when it is recent."""
     case = ((cases or {}).get("companies") or {}).get(s.symbol)
     if case:
-        case = {**case, "link": events_mod.full_link(case.get("link"))}
+        case = {**case, "link": events_mod.full_link(case.get("link")), "quote": "" if insolvency_mod.letterhead(case["quote"]) else case["quote"]}
     return schemas.StockOut(**_scored(s, cases).to_dict(), one_off_gain=one_offs.summary(s), used_up=filed.used_up(s), sector_label=SECTOR_LABELS.get(s.sector, "Other"), insolvency=case,
                             watch=watch_mod.of(watch, s.symbol))
 
@@ -962,7 +963,7 @@ def create_app(
         entry = _concall_of(request, symbol)
         if entry is None:
             raise HTTPException(404, f"No earnings-call transcript for {symbol.upper()} yet")
-        return {"symbol": symbol.upper(), "source_note": request.app.state.concalls().get("source", ""), **entry}
+        return {"symbol": symbol.upper(), "source_note": request.app.state.concalls().get("source", ""), **concalls_mod.lettered(entry)}
 
     def _business_of(request: Request, symbol: str) -> dict | None:
         return ((request.app.state.business() or {}).get("companies") or {}).get(symbol.upper())
