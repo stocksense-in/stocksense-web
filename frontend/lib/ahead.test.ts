@@ -18,6 +18,8 @@ test('a page’s first answers are asked for before its scripts have run', () =>
   assert.deepEqual(asks('/stocks/INFY', '?tab=news'), ['/stocks/INFY', '/stocks/INFY/history?range=1y']);
   assert.deepEqual(asks('/funds/122639-parag-parikh-flexi-cap'), ['/mf/funds/122639']);
   assert.deepEqual(asks('/funds/122639'), ['/mf/funds/122639']);
+  assert.deepEqual(asks('/etfs'), ['/etfs']);
+  assert.deepEqual(asks('/etfs/NIFTYBEES'), ['/etfs/NIFTYBEES']);
   assert.deepEqual(asks('/themes'), ['/themes']);
   assert.deepEqual(asks('/themes/data-centres'), ['/themes/data-centres']);
 });

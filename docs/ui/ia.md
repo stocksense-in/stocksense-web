@@ -11,7 +11,7 @@ Is this company or fund any good? How am I doing?** Navigation should read like 
 |---|---|---|---|
 | **Home** | What should I do next? | `/dashboard` | none |
 | **Learn** | How does this work? | `/course` | Course · Exercises · Metrics |
-| **Plan** | What do I do with my money? | `/invest` | My money · A goal · My profile |
+| **Plan** | What do I do with my money? | `/invest` | A plan · A goal · My profile |
 | **Explore** | Is this any good? | `/screener` | Stocks · Funds · IPOs · Tip check · World news |
 | **Portfolio** | How am I doing? | `/paper-trading` | Practice · What I own · Changes |
 
@@ -29,8 +29,8 @@ virtual with real money, so Practice always carries a "Virtual money" Badge besi
 
 ## Where every page lives
 
-**One company, fund, lesson or theme has an address of its own** (decision 58): `/stocks/INFY` (`?tab=holders` for a tab), `/funds/122639-parag-parikh-flexi-cap`,
-`/course/buying` (in Hindi `/course/hi/buying`, with `hindiHref`; decision 64), `/themes/railways`. Make them with `companyHref`, `fundHref`, `lessonHref` and `themeHref`, never by hand. The older `/analysis?s=&tab=`, `/funds?code=`,
+**One company, fund, ETF, lesson or theme has an address of its own** (decision 58): `/stocks/INFY` (`?tab=holders` for a tab), `/funds/122639-parag-parikh-flexi-cap`,
+`/course/buying` (in Hindi `/course/hi/buying`, with `hindiHref`; decision 64), `/themes/railways`, `/etfs/NIFTYBEES` (decision 87; a symbol it had before leads to today's). Make them with `companyHref`, `fundHref`, `etfHref`, `lessonHref` and `themeHref`, never by hand. The older `/analysis?s=&tab=`, `/funds?code=`,
 `/course?lesson=` and `/themes?t=` lead there for good (`frontend/proxy.ts`). `/analysis` alone shows the example company.
 
 No other address changes, and every other query string keeps working (`/funds?…` for a list, `/screener?…`, `/paper-trading?s=&q=`, `/compare?s=INFY,TCS`). Only names and places change. The classic look keeps its sidebar and its names.
@@ -47,7 +47,7 @@ No other address changes, and every other query string keeps working (`/funds?�
 | `/first-order` | none (new look only) | Your first real order | Learn › Exercises |
 | `/first-sip` | none (new look only) | Your first SIP, rehearsed | Learn › Exercises |
 | `/sell` | none (new look only) | Before you sell | Portfolio › What I own (no tab; a holding, a followed goal and a company's page lead to it) |
-| `/invest` | Invest an Amount | Money to invest (tab: My money) | Plan |
+| `/invest` | Invest an Amount | Money to invest (tab: A plan) | Plan |
 | `/goals` | Goals & Mutual Funds | A goal | Plan |
 | `/profile` | Investment Profile | My profile | Plan |
 | `/screener` | Screener | Stocks: Find by numbers | Explore › Stocks |
@@ -56,7 +56,8 @@ No other address changes, and every other query string keeps working (`/funds?�
 | `/themes` | none (new look only) | Stocks: Themes | Explore › Stocks |
 | `/compare` | (new) | Stocks: Compare | Explore › Stocks |
 | `/analysis` | Stock Analysis | the company's name | Explore › Stocks |
-| `/funds` | Mutual Funds | Funds | Explore › Funds |
+| `/funds` | Mutual Funds | Funds: Mutual funds | Explore › Funds |
+| `/etfs`, `/etfs/NIFTYBEES` | none (new look only) | Funds: ETFs | Explore › Funds |
 | `/ipo` | IPO Analyser | IPOs: Open and coming | Explore › IPOs |
 | `/rhp-analyser` | RHP Scanner | IPOs: Check a prospectus | Explore › IPOs |
 | `/tip-check` | none (new look only) | Tip check | Explore › Tip check |
@@ -69,7 +70,7 @@ No other address changes, and every other query string keeps working (`/funds?�
 | `/terms`, `/privacy`, `/disclaimer` | the same text, plainly set | Terms, Privacy, Disclaimer | the footer, once approved (decision 52) |
 | `/login` | Sign in | Sign in | Settings menu, once accounts exist |
 
-Stocks holds four pages, Exercises four (a new exercise goes there) and IPOs two: a `Segmented control` under the tabs switches between them. It is a link to the other
+Stocks holds four pages, Exercises four (a new exercise goes there), Funds two and IPOs two: a `Segmented control` under the tabs switches between them. It is a link to the other
 address, not a state change, so back and sharing work.
 
 **Drop:** the PRO tag (nothing is paid), the words Engine, Analyser and Scanner, and the section names Core and Intelligence.

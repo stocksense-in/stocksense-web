@@ -2,7 +2,7 @@
 
 **Question:** "I have ₹X. What should I do with it?"
 **Primary action:** **See my plan**, then **Save this plan**, then **Practise this plan**.
-**Lives in:** Plan › My money. This is the page Plan opens on, so it is most people's first real result.
+**Lives in:** Plan › A plan. This is the page Plan opens on, so it is most people's first real result.
 
 ## Content order
 

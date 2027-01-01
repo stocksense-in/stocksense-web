@@ -37,12 +37,12 @@ export function TipPage() {
   const read = useMemo(() => {
     if (!rules || !text.trim()) return null;
     const p = rules.plain(text), shares = index ? rules.findShares(p, index) : null;
-    return { shares, reading: rules.readMessage(p, !!shares && shares.sure.length + shares.ask.length + shares.sme.length > 0) };
+    return { shares, reading: rules.readMessage(p, !!shares && shares.sure.length + shares.ask.length + shares.sme.length + shares.etfs.length > 0) };
   }, [rules, text, index]);
   // The message fills in the answers, and the person's own changes go on top of them.
   const { tip, says } = useMemo((): { tip: Tip; /** The price it gives for the chosen share. */ says: number | null } => {
     if (!rules || !read) return { tip: { ...NO_TIP, ...edits }, says: null };
-    const named = [...[...(read.shares?.sure ?? []), ...(read.shares?.sme ?? [])].map(s => ({ from: s.from, symbols: [s.share.symbol] })), ...(read.shares?.ask ?? []).map(a => ({ from: a.from, symbols: a.choices.map(c => c.symbol) }))];
+    const named = [...[...(read.shares?.sure ?? []), ...(read.shares?.sme ?? []), ...(read.shares?.etfs ?? [])].map(s => ({ from: s.from, symbols: [s.share.symbol] })), ...(read.shares?.ask ?? []).map(a => ({ from: a.from, symbols: a.choices.map(c => c.symbol) }))];
     const me = named.find(n => symbol && n.symbols.includes(symbol)), others = named.filter(n => n !== me).map(n => n.from);
     const its = (list?: typeof read.reading.now) => (me || !named.length ? rules.targetFor(read.reading, me?.from ?? -1, others, list) : null);
     return { tip: { ...rules.fromMessage(read.reading, its()), ...edits }, says: me ? its(read.reading.now) : null };
@@ -66,7 +66,7 @@ export function TipPage() {
   };
 
   const said = rules ? rules.signs(tip) : [];
-  const heard = !read ? '' : [`Warning signs found: ${said.length}.`, read.shares ? `Company names found: ${read.shares.sure.length + read.shares.ask.length + read.shares.sme.length}.` : ''].join(' ').trim();
+  const heard = !read ? '' : [`Warning signs found: ${said.length}.`, read.shares ? `Names found: ${read.shares.sure.length + read.shares.ask.length + read.shares.sme.length + read.shares.etfs.length}.` : ''].join(' ').trim();
   const before = useTipsBefore(!!read && message !== EXAMPLE && said.length > 0);
 
   return (

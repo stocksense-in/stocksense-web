@@ -2,13 +2,17 @@
 // What "Check a tip" loads about one share: the company as Compare loads it, its trading figures and its dates.
 import { useCallback, useEffect, useState } from 'react';
 import type { CalendarEvent, SmeShare, Trading } from '@/lib/api';
+import type { EtfDetail, etfReply } from '@/lib/etf';
+import type { Fact } from '@/lib/tipCheck';
 import type { Company } from '../compare/useCompare';
 
 export interface Share { company: Company; /** Null when there are none, undefined when they didn't load. */ trading: Trading | null | undefined; dates: CalendarEvent[] | null }
 /** A share on NSE's SME board: a few figures, and no company page. */
 export interface Small { sme: SmeShare }
-export type Got = Share | Small | 'unknown' | 'failed';
-export type LoadedShare = Share | Small | 'unknown' | 'failed' | 'loading';
+/** An exchange-traded fund: no company behind it, and a page of its own. */
+export interface Traded { etf: EtfDetail; facts: Fact[]; reply: ReturnType<typeof etfReply> }
+export type Got = Share | Small | Traded | 'unknown' | 'failed';
+export type LoadedShare = Share | Small | Traded | 'unknown' | 'failed' | 'loading';
 
 export function useTip(symbol: string | null): { got: LoadedShare; retry: () => void } {
   const [state, setState] = useState<{ symbol: string; got: Got } | null>(null);

@@ -10,16 +10,18 @@ const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').rep
 const MINUTE = 60_000;
 const lessons: ReadonlySet<string> = new Set(LESSON_IDS);
 
-/** Companies, funds and themes are added once an evening at most. */
+/** Companies, funds, ETFs and themes are added once an evening at most. */
 const lists = keeping(async (): Promise<Listed> => {
   const res = await fetch(`${API_URL}/addresses`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(3_000) });
   if (!res.ok) throw new Error(`The API answered ${res.status}`);
-  const all = await res.json() as { companies: { symbol: string }[]; funds: { code: number; name: string }[]; themes: string[] };
+  const all = await res.json() as { companies: { symbol: string }[]; funds: { code: number; name: string }[]; themes: string[]; etfs?: { symbol: string; was: string[] }[] };
   return {
     lessons, // an empty list means that the API has lost its data, not that nothing exists
     companies: all.companies.length ? new Set(all.companies.map(c => c.symbol)) : undefined,
     funds: all.funds.length ? new Map(all.funds.map(f => [f.code, f.name])) : undefined,
     themes: all.themes.length ? new Set(all.themes) : undefined,
+    // an earlier symbol first, so that one which is somebody's today leads to them
+    etfs: all.etfs?.length ? new Map([...all.etfs.flatMap(e => e.was.map(w => [w, e.symbol] as const)), ...all.etfs.map(e => [e.symbol, e.symbol] as const)]) : undefined,
   };
 }, { fresh: 30 * MINUTE, again: MINUTE });
 
@@ -28,7 +30,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const moved = movedTo(pathname, searchParams);
   if (moved) return NextResponse.redirect(new URL(moved, request.nextUrl), 308);
 
-  const asks = /^\/(stocks|funds|themes)\/./.test(pathname);
+  const asks = /^\/(stocks|funds|etfs|themes)\/./.test(pathname);
   let to = settle(pathname, (asks ? await lists.get(p => event.waitUntil(p)) : null) ?? { lessons });
   if (to && 'none' in to && asks) to = settle(pathname, await lists.newer() ?? { lessons }); // it may be new
   if (!to) return NextResponse.next();
@@ -50,6 +52,6 @@ export const config = {
     { source: '/funds', has: [{ type: 'query', key: 'code' }] },
     { source: '/course', has: [{ type: 'query', key: 'lesson' }] },
     { source: '/themes', has: [{ type: 'query', key: 't' }] },
-    '/stocks/:path+', '/funds/:path+', '/themes/:path+', '/learn/:path+', '/course/:path+',
+    '/stocks/:path+', '/funds/:path+', '/etfs/:path+', '/themes/:path+', '/learn/:path+', '/course/:path+',
   ],
 };

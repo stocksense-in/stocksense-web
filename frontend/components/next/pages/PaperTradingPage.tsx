@@ -14,6 +14,7 @@ import {
   boughtAfter, dividendsOf, fundsAsOf, fundWorth, habits, HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, pricedTotal, setNote, START_CASH, STARTERS, stopPrice, tradeCount,
   tradesCsv, valuation, type FundPosition, type FundTrade, type Mission, type Portfolio, type Position, type Trade, type Applied,
 } from '@/lib/paper';
+import { useGoals } from '@/lib/goalsStore';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { dated, LAG_DAYS, longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
@@ -174,6 +175,7 @@ const { lessons: LESSONS } = START_OUTLINE;
 const buying = LESSONS.findIndex(l => l.id === 'buying');
 
 function FirstTime({ quotes, offline, onPick, onSearch, onFund }: { quotes: Parameters<typeof Starters>[0]['quotes']; offline: boolean; onPick: (s: string) => void; onSearch: () => void; onFund: () => void }) {
+  const planned = !!useGoals().state?.goals.length;
   return (
     <div className="pt-first">
       <Card tone="brass">
@@ -186,7 +188,7 @@ function FirstTime({ quotes, offline, onPick, onSearch, onFund }: { quotes: Para
         <SectionHeader title="Try one of these" sub="Well-known names to learn on, not picks." />
         <Starters quotes={quotes} offline={offline} onPick={onPick} />
         <div className="pt-search nx-stack"><Button icon="search" block onClick={onSearch}>Search any company</Button><Button icon="search" block onClick={onFund}>Choose a mutual fund instead</Button></div>
-        <p className="pt-lesson">Have an amount in mind? <Link href="/invest" className="nx-text-link">Make a plan</Link> and practise all of it at once.</p>
+        <p className="pt-lesson">{planned ? <>You have a plan. <Link href="/invest" className="nx-text-link">Open it</Link> to practise all of it at once.</> : <>Have an amount in mind? <Link href="/invest" className="nx-text-link">Make a plan</Link> and practise all of it at once.</>}</p>
       </Card>
       <HowItWorks />
     </div>

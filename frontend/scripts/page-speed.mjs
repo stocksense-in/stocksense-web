@@ -19,6 +19,7 @@ const SLOW_4G = { latency: 562.5, downloadThroughput: 1.6e6 / 8 * 0.9, uploadThr
 const PAGES = {
   landing: '/', home: '/dashboard', lesson: '/course/buying', stock: '/stocks/INFY', fund: '/funds/122639', plan: '/invest',
   themes: '/themes', theme: '/themes/defence', screener: '/screener', spot: '/spot-the-trouble', metric: '/learn/return-on-equity', practice: '/paper-trading',
+  etfs: '/etfs', etf: '/etfs/NIFTYBEES',
 };
 const pages = Object.entries(PAGES).filter(([, url]) => !args.page || url === args.page);
 

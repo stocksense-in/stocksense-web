@@ -2,7 +2,7 @@
 // and both can be had from here too. Pure functions, so the rules
 // can be tested with `npm test` (lib/profile.test.ts); the page fetches with the queries made here
 // and passes the results back to `pick`.
-import { amountGiven, LENDERS, MAX_SECTORS, MIN_POSITION, type Profile, type Risk } from './profileBook.ts';
+import { LENDERS, MAX_SECTORS, MIN_POSITION, type Profile, type Risk } from './profileBook.ts';
 import { ODD, RULES } from './profileRules.ts';
 
 export * from './profileBook.ts';
@@ -105,9 +105,6 @@ export function sizing(p: Profile): { holdings: number; perStock: number } {
   const holdings = Math.max(1, Math.min(RULES[p.risk].holdings, Math.floor(p.capital / MIN_POSITION)));
   return { holdings, perStock: Math.floor(p.capital / holdings) };
 }
-
-/** What the profile puts in one company, or null while it holds no amount of theirs. */
-export const eachStock = (p: Profile | null): number | null => (p && amountGiven(p) ? sizing(p).perStock : null);
 
 export interface Match<T extends Candidate> { stock: T; reasons: string[]; shares: number; removal: Removal[] }
 

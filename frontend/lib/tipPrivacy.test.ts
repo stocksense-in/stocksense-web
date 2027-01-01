@@ -48,7 +48,7 @@ test('a shared message comes out of the worker and goes only to the page, and an
   // What the page loads later is the rules and what they find, and nothing that could send.
   assert.deepEqual([...source('components/next/pages/tip/rules.ts').matchAll(/from '([^']+)'/g)].map(m => m[1]), ['@/lib/findShare', '@/lib/tipCheck', '@/lib/tipMessage', './Answers', './Checked', './WhichShare']);
   // The answer is made from what the page found. The message itself isn't given to it.
-  assert.match(source(CHECKED), /<Reply tip=\{tip\} about=\{\{ name: one\?\.name \?\? null, on: day\(todayIST\(\)\), price: old, noFiling: list\.some\(f => f\.id === 'claim' && f\.tone === 'look'\) \}\} \/>/);
+  assert.match(source(CHECKED), /<Reply tip=\{tip\} about=\{\{ name: one\?\.name \?\? null, on: day\(todayIST\(\)\), price: old, noFiling: list\.some\(f => f\.id === 'claim' && f\.tone === 'look'\), etf: traded && traded\.reply \}\} \/>/); // traded.reply is made in tip/loadShare.ts from our own figures of the ETF
   assert.match(source(REPLY), /const made = replyFor\(tip, about\);/);
   assert.equal(source(REPLY).match(/navigator\.share\(|writeText\(/g)!.length, 2);
   assert.doesNotMatch(source(REPLY), /href|<form|useEffect/);

@@ -11,6 +11,7 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { Link } from '../../ui/Link';
 import { Facts } from '../../ui/Stat';
 import { goalName } from '../money/parts';
+import { keep as planNext } from '../invest/form';
 import { Step } from '../sip/parts';
 import { rs } from '../tax/parts';
 import { billsFor, leastKept, many, qtyOf, useAsk, useHolding, type SellStep } from './parts';
@@ -50,9 +51,9 @@ export function ThenStep({ s, onBack, onAgain }: SellStep) {
         {tax >= 1 ? <li><strong>Set {rs(tax)} aside for tax.</strong> Keep it in savings until you file your return for {yearOf(ask.today).label}, or until the next advance-tax date if your tax for the year is ₹10,000 or more.</li> : null}
         {s.why === 'need' && s.by ? <li><strong>Keep {p.need >= 1 ? rs(p.need) : 'what you need'} in savings until {fmtDate(s.by)}.</strong> Money with a date close by has no time to recover from a fall.</li> : null}
         {fund && !own ? <li><strong>Pay off dearer debt first.</strong> A card or a personal loan usually costs more than money invested can be counted on to earn.</li>
-          : <li><strong>Check for dearer debt{own ? '' : ' and a reserve'} first.</strong> A card or a personal loan usually costs more than money invested can be counted on to earn.{own ? '' : ' Three to six months of costs in savings means the next bad month doesn’t force another sale.'}</li>}
+          : <li><strong>Check for dearer debt{own ? '' : ' and an emergency fund'} first.</strong> A card or a personal loan usually costs more than money invested can be counted on to earn.{own ? '' : ' Six months of what you spend, in savings, means a bad month doesn’t force another sale.'}</li>}
         {own ? <li><strong>It belongs to your goal, {goalName(own)}.</strong> If you still want to reach it, the money needs a new place for the same date. The goal goes on counting it until you bring What I own up to date. <Link className="nx-text-link" href={`/goals?goal=${own.id}`}>Open the goal</Link></li> : null}
-        <li><strong>Split what you’ll invest again.</strong> The plan shows how much goes into shares, bonds and gold for the time you have. <Link className="nx-text-link" href={pageHref('invest')}>Plan where it goes</Link></li>
+        <li><strong>Split what you’ll invest again.</strong> The plan shows how much goes into shares, bonds and gold for the time you have. <Link className="nx-text-link" href={pageHref('invest')} onClick={() => { if (p.rest >= 100) planNext({ mode: 'once', amount: Math.floor(p.rest), view: 'ask', step: 1 }); }}>Plan where it goes</Link></li>
         {goals.length ? <li><strong>See it beside the rest of your money.</strong> {now.rest !== null && now.rest >= 1 && !own ? `Your money has ${rs(now.rest)} in no goal. If this holding is part of that, leave it as it is, or it would count twice. ` : ''}{month.short > 0 && others.length ? `Your goals ask for ${rs(month.short)} a month more than you can put away, and an amount put into one of them lowers what it asks for. ` : ''}<Link className="nx-text-link" href={pageHref('goals')}>Open Your money</Link></li> : null}
         <li><strong>After the real sale, bring What I own up to date.</strong> Your check-up and goals count from it. <Link className="nx-text-link" href={pageHref('checkup')}>Open What I own</Link></li>
       </ol>

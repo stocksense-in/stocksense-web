@@ -6,8 +6,9 @@ import { difference, sameDates } from '@/lib/compare';
 import { buysLine, lookCloser } from '@/lib/matches';
 import { lateDay, onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
-import { eachStock, RULES } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
+import { shareWords } from '@/lib/shareMoney';
+import { useShareMoney } from '@/lib/shareMoneyStore';
 import { ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Icon } from '../../ui/Icon';
@@ -74,15 +75,16 @@ export function PriceTogether({ companies }: { companies: Company[] }) {
 /** What the amount the profile sets for one stock buys of each. */
 export function WithYourMoney({ companies }: { companies: Company[] }) {
   const { profile } = useProfile();
-  const each = eachStock(profile);
+  const money = useShareMoney(), each = money?.perStock || null;
   const late = useLate();
   const [asking, setAsking] = useState(false);
   const ask = (words: string) => <button type="button" className="nx-text-link" aria-haspopup="dialog" onClick={() => setAsking(true)}>{words}</button>;
   return (
     <Card aria-labelledby="cmp-money">
       <SectionHeader id="cmp-money" title="With your money" sub={profile && each !== null
-        ? <>Your profile ({RULES[profile.risk].label.toLowerCase()}, {fmtRupees(profile.capital, 0)}) puts about {fmtRupees(each, 0)} in one company. {ask('Change')}</>
-        : <>{ask('Say how much you could put into shares')} and this shows how many shares of each your amount buys.</>} />
+        ? <>Of your {fmtRupees(money!.of, 0)}{money!.monthly ? ' a month' : ''}, a plan puts about {fmtRupees(each, 0)} in one company. {ask('Change')}</>
+        : profile && money ? <>{shareWords(money, profile.horizon)} {ask('Change')}</>
+        : <>{ask('Say how much you have to invest')} and this shows how many shares of each your amount buys.</>} />
       <ul className="cmp-money">
         {companies.map((c, i) => {
           const { symbol, price } = c.detail.stock;
