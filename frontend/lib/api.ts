@@ -697,6 +697,8 @@ export const api = {
   trading: (s: string, signal?: AbortSignal) => get<Trading>(`/stocks/${sym(s)}/trading`, signal),
   etfs: (signal?: AbortSignal) => get<EtfList>('/etfs', signal),
   etfSearch: (q: string, limit: number, signal?: AbortSignal) => get<EtfList>(`/etfs?q=${encodeURIComponent(q)}&limit=${limit}`, signal),
+  /** The ETFs somebody owns. An earlier symbol finds its ETF, and one that has gone is in `closed`. */
+  etfsOf: (symbols: string, signal?: AbortSignal) => get<EtfList>(`/etfs?symbols=${encodeURIComponent(symbols)}`, signal),
   etf: (s: string, signal?: AbortSignal) => get<EtfDetail>(`/etfs/${sym(s)}`, signal),
   themes: (signal?: AbortSignal) => get<Themes>('/themes', signal),
   theme: (id: string, signal?: AbortSignal) => get<ThemeDetail>(`/themes/${encodeURIComponent(id)}`, signal),

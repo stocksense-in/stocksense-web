@@ -12,7 +12,11 @@ export interface Position {
   stopPct: number | null;
   openedAt: string;     // ISO date of the first buy
   note?: BuyNote;       // why it was bought (lib/notes.ts); read it with readNote()
+  etf?: EtfTag;         // only for units of an ETF
 }
+
+/** How an ETF's gain is taxed, kept with the order because the charges follow it too. `unsure` where it can't be told (lib/etfHeld.ts). */
+export type EtfTag = 'equity' | 'debt' | 'listed' | 'unsure';
 
 export type Side = 'BUY' | 'SELL';
 
@@ -31,6 +35,7 @@ export interface Trade {
   note?: BuyNote;       // SELL only: the note the shares had, kept because the position may be gone
   why?: SaleWhy;        // SELL only: what led to it, when the person said
   stood?: Stood;        // SELL only: how each reason stood that day, so that it can be looked back on
+  etf?: EtfTag;         // only for units of an ETF
 }
 
 /** What each share held became or received on an ex-date, from the API. */
@@ -115,6 +120,8 @@ export const DEFAULT_STOP = 8;
 
 // Rates as of 2026, equity delivery on NSE. STT both sides; stamp duty on buys; GST on the
 // exchange and SEBI fees; the depository charge once per stock sold on a day.
+/** STT on an ETF, as a part of the value: on the sale alone, and only for one of Indian shares. Gold, silver, bond and foreign ones pay none. */
+export const ETF_STT = 0.00001;
 export const CHARGES = {
   stt: 0.001,
   exchange: 0.0000297,
@@ -132,8 +139,12 @@ export interface Charges { stt: number; exchange: number; sebi: number; stamp: n
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
-export function charges(side: Side, value: number): Charges {
-  const stt = value * CHARGES.stt;
+/** The rate of STT on shares, or on an ETF of this kind. Where the kind can't be told, as if it were one of shares: it is ₹1 in a lakh. */
+export const sttRate = (side: Side, etf?: EtfTag): number => (!etf ? CHARGES.stt : side === 'SELL' && (etf === 'equity' || etf === 'unsure') ? ETF_STT : 0);
+
+/** `etf` only for units of one: the rest of the charges are the same as on shares. */
+export function charges(side: Side, value: number, etf?: EtfTag): Charges {
+  const stt = value * sttRate(side, etf);
   const exchange = value * CHARGES.exchange;
   const sebi = value * CHARGES.sebi;
   const stamp = side === 'BUY' ? value * CHARGES.stamp : 0;
@@ -144,10 +155,10 @@ export function charges(side: Side, value: number): Charges {
 }
 
 /** The most whole shares this cash buys at this price, charges included. */
-export function affordable(cash: number, price: number): number {
+export function affordable(cash: number, price: number, etf?: EtfTag): number {
   if (!(price > 0) || !(cash > 0)) return 0;
   let n = Math.floor(cash / price);
-  while (n > 0 && n * price + charges('BUY', n * price).total > cash + 1e-9) n--;
+  while (n > 0 && n * price + charges('BUY', n * price, etf).total > cash + 1e-9) n--;
   return n;
 }
 
