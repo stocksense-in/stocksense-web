@@ -54,6 +54,7 @@ python -m stocksense api --reload        # http://localhost:8000/docs — intera
 | `GET /market/indices` | NIFTY 50, SENSEX, BANK NIFTY, India VIX |
 | `GET /market/overview` | Indices, breadth, cap-weighted sector moves, gainers/losers, top-scored stocks |
 | `GET /stocks/{symbol}/business` | What the company does, who buys, where a full year's sales came from and up to two risks: quotes and filed figures with date and link (`data/business.json`, from `business-export`) |
+| `GET /stocks/work` | Every company's own lines on what it does, with share of sales, size, trading and NSE's lists, for the browser to search (`docs/find-by-work.md`) |
 | `GET /themes`, `GET /themes/{id}` | Niche areas of the market explained, and the companies whose own filings show they work in them: quote, date, link, stated share of sales, today's figures and typical P/E (`data/themes.json`, from `themes-export`) |
 | `GET /sectors` | Sector codes and labels with stock counts (for filter menus) |
 | `GET /stocks` | Screener: `sector`, `cap` (large/mid/small), `min_score`, `max_pe`, `min_roe`, `max_de`, `sort`, `order`, `page`, `page_size` |

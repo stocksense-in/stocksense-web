@@ -753,7 +753,7 @@ def create_app(
         return {"names": [(st.symbol, st.name) for st in rows], "was": was, "old": old,
                 "sme": [(s, n) for s, n in doc["sme"] if s not in stocks]}
 
-    @app.get("/stocks/work", response_model=schemas.Work, response_model_exclude_defaults=True, tags=["stocks"])
+    @app.get("/stocks/work", response_model=schemas.Work, tags=["stocks"])
     def stocks_by_work(request: Request):
         """
         Every covered company's own words on what it does, with the share of sales where a filing gives one: its size, how much of it

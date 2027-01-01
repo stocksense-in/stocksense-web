@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_serializer
 
 
 class InsolvencyCase(BaseModel):
@@ -642,6 +642,11 @@ class WorkCompany(BaseModel):
         "what it does) | buyers (who buys) | told (an order or a product it told NSE of; only these have a link here). Empty: nothing in the filings we hold")
     watch: Watch | None = Field(None, description="Only when it is on a list or under a notice")
     insolvency: InsolvencyCase | None = None
+
+    @model_serializer(mode="wrap")
+    def _only_what_there_is(self, whole):
+        # Thousands of these go in one answer. What is inside `watch` and `insolvency` stays whole, as on a company's own page.
+        return {k: v for k, v in whole(self).items() if v not in (None, [])}
 
 
 class Work(BaseModel):

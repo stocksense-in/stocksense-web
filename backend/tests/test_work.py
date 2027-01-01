@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 from conftest import PRICES, ROWS
 from stocksense import work
-from stocksense.api import create_app
+from stocksense.api import create_app, schemas
 from stocksense.market import MarketData
 
 ENTRY = {
@@ -44,6 +44,13 @@ def test_api_gives_every_company_even_one_with_no_words():
     assert list(by) == sorted(by) and by["INFY"]["typical"] == 1235 and len(by["INFY"]["says"]) == 6
     assert got["sources"][by["INFY"]["says"][0][3]] == "Results"
     assert not by["TCS"].get("says") and "score" not in r.text and got.get("watch_as_of") is None
+
+
+def test_a_share_on_a_watch_list_comes_whole_as_on_its_own_page():
+    # The words made from it need every field, the empty ones too; only what a company has nothing for is left out.
+    watch = schemas.Watch(as_of="2026-12-31", level="caution", notices_read=True, delivery_only=True)
+    shown = schemas.WorkCompany(symbol="A", name="A", cap=None, typical=0, says=[], watch=watch).model_dump()
+    assert shown == {"symbol": "A", "name": "A", "typical": 0, "watch": watch.model_dump()}
 
 
 def test_api_says_so_when_it_has_no_filings():
