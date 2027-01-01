@@ -1,7 +1,7 @@
 import type { ScoreDetail, ScorePart } from '@/lib/api';
 import { fmtNum } from '@/lib/api';
 import { metricHref } from '@/lib/addresses';
-import { marginShown } from '@/lib/results';
+import { marginShown } from '@/lib/pe';
 import { METRIC_CONTENT, type MetricExplainer } from '@/lib/metricContent';
 import type { MetricKey } from '@/lib/types';
 import { LevelBadge } from '../../ui/Badge';

@@ -1,4 +1,4 @@
-// What a year's figures can hide: which year it is, whether one quarter made it, and a loss larger than the sales.
+// What a year's figures can hide: which year it is, and whether one quarter made it.
 // Pure, with only type imports, tested in lib/results.test.ts.
 import type { FinancialQuarter, Financials, FinancialYear } from './api';
 
@@ -34,6 +34,3 @@ export function oneQuarter(fin: Pick<Financials, 'years' | 'quarters'> | null, f
   if (before?.net_profit && before.net_profit >= 0.5 * big.net_profit!) return null;
   return { period_end: big.period_end, amount: big.net_profit!, carried };
 }
-
-/** A net margin as a page shows it. Below −100% the number says how small the sales are, not how the business does (Neclife: −2,55,107.7%). */
-export const marginShown = (v: number, format: (v: number) => string): string => (v < -100 ? 'Lost more than it sold' : format(v));

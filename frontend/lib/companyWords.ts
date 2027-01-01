@@ -3,7 +3,8 @@
 // these words are kept for hours in a page's HTML, where the rule on delayed prices couldn't reach them (docs/decisions.md 47, 58).
 // Pure, tested in lib/companyWords.test.ts.
 import type { Dividends, Financials, Holders, ScorePart } from './api';
-import { marginShown, newestFullYear, oneQuarter, type OneQuarter } from './results.ts';
+import { marginShown } from './pe.ts';
+import { newestFullYear, oneQuarter, type OneQuarter } from './results.ts';
 
 export interface CompanyFacts {
   symbol: string;

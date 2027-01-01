@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { Dividends, FinancialQuarter, Financials, FinancialYear, StockOut } from '@/lib/api';
 import { withoutLine } from '@/lib/oneOff';
-import { marginShown } from '@/lib/results';
+import { marginShown } from '@/lib/pe';
 import { actionLabel, actionsNote } from '@/lib/shareActions';
 import { fmtCrore, fmtFY, fmtNum, fmtPct, fmtQuarter, fmtRupees } from '@/lib/api';
 import { quarterEnd, quarterNo, withGaps } from '@/lib/chartNotes';

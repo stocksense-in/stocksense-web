@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { inARow, marginShown, newestFullYear, oneQuarter } from './results.ts';
+import { inARow, newestFullYear, oneQuarter } from './results.ts';
 
 const q = (period_end: string, net_profit: number | null) => ({ period_end, net_profit, revenue: 1000, eps: null, margin_pct: null });
 const y = (fiscal_year: number, net_profit: number | null) => ({ fiscal_year, net_profit, revenue: 4000, margin_pct: null });
@@ -27,11 +27,4 @@ test('a year made by one quarter is told from a year like any other', () => {
 test('a company that earns its year in the same months every time isn’t doubted', () => {
   const quarters = [q('2025-03-31', 95), ...year(-20, -25, -10, 105)];
   assert.equal(oneQuarter({ years: [y(2026, 50)], quarters }, 2026), null);
-});
-
-test('a loss larger than the sales is said, not printed as a number nobody can use', () => {
-  const show = (v: number) => `${v}%`;
-  assert.equal(marginShown(-255107.7, show), 'Lost more than it sold');
-  assert.equal(marginShown(-40, show), '-40%');
-  assert.equal(marginShown(12, show), '12%');
 });

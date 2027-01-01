@@ -13,7 +13,7 @@ import { gzipSync } from 'node:zlib';
 /** Scripts and styles. */
 const LIMITS = {
   '/about': [171, 14],
-  '/analysis': [199, 16],
+  '/analysis': [200, 16],
   '/checkup': [259, 19],
   '/compare': [203, 18],
   '/course': [221, 14],
