@@ -233,7 +233,7 @@ function Form({ id, draft, p, stock, set, offline, onRetry, ready, onReadAgain }
         <div className="pt-qty">
           <Input label="How many shares?" inputMode="numeric" value={p.text} maxLength={6} onChange={e => set({ qty: e.target.value })}
             error={qtyError} hint={value === null ? undefined : `${fmtRupees(value, 0)}${buying && share !== null ? `, ${share < 1 ? 'under 1' : Math.round(share)}% of your money` : ''}`} />
-          <IconButton icon="minus" label="One share fewer" onClick={() => step(-1)} disabled={!(p.qty > 1)} />
+          <IconButton icon="minus" label="One share fewer" onClick={() => step(-1)} end={!(p.qty > 1)} />
           <IconButton icon="plus" label="One share more" onClick={() => step(1)} />
         </div>
         {p.short && p.can ? <div><Button size="sm" onClick={() => set({ qty: String(p.can) })}>{buying ? 'Buy' : 'Sell'} {p.can.toLocaleString('en-IN')} instead</Button></div> : null}

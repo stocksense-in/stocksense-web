@@ -61,8 +61,8 @@ export function TicketForm({ game, onBuy, onLeave }: { game: Game; onBuy: (t: Ti
           <div className="fo-pair">
             <div className="fo-qty">
               <Input label="Shares" inputMode="numeric" maxLength={7} value={qty} onChange={e => setQty(e.target.value)} error={qtyWrong} />
-              <IconButton icon="minus" label="One share fewer" onClick={() => step(-1)} disabled={!(n > 1)} />
-              <IconButton icon="plus" label="One share more" onClick={() => step(1)} disabled={n >= most} />
+              <IconButton icon="minus" label="One share fewer" onClick={() => step(-1)} end={!(n > 1)} />
+              <IconButton icon="plus" label="One share more" onClick={() => step(1)} end={n >= most} />
             </div>
             {kind === 'limit' ? (
               <Input label="Most you’ll pay for one" inputMode="decimal" maxLength={12} value={price} onChange={e => setPrice(e.target.value)} error={priceWrong}
