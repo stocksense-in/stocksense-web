@@ -974,7 +974,10 @@ def create_app(
         entry = _business_of(request, symbol)
         if entry is None:
             raise HTTPException(404, f"Nothing reliable in the filings we read for {symbol.upper()}")
-        return {"symbol": symbol.upper(), "source_note": request.app.state.business().get("source", ""), **business_mod.unpack(entry)}
+        about = business_mod.unpack(entry)
+        if about.get("sales") and symbol.upper() in work_mod.BY_CUSTOMER and about["sales"]["by"] != "region":
+            about["sales"] = {**about["sales"], "by": "customer"}
+        return {"symbol": symbol.upper(), "source_note": request.app.state.business().get("source", ""), **about}
 
     @app.get("/stocks/{symbol}/events", response_model=schemas.Events, tags=["stocks"])
     def stock_events(request: Request, symbol: str):

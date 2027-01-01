@@ -12,6 +12,7 @@ const isRest = (name: string) => /^others?\b/i.test(name);
 
 /** The biggest part, and how much hangs on it. */
 export function mainPart(s: SalesSplit): string {
+  if (s.by === 'customer') return 'These are the kinds of customers that pay it, not what it does for them.';
   const named = s.parts.filter(p => !isRest(p.name));
   const top = named[0];
   if (!top) return '';
@@ -35,9 +36,11 @@ export function internalNote(s: SalesSplit): string | null {
   return s.internal ? `These include what its parts sold to each other, ${shareShown(s.internal)} of the total.` : null;
 }
 
-export function exportsWords(pct: number): string {
-  if (pct <= 0) return 'None of its sales are exports.';
-  return pct < 1 ? 'Under 1% of its sales are exports.' : `${shareShown(pct)} of its sales are exports.`;
+/** `group`: the split above covers the companies it controls too, and this doesn't (Tata Motors: Jaguar Land Rover, and under 1% exports). */
+export function exportsWords(pct: number, group = false): string {
+  const whose = group ? 'of what the Indian company itself sells' : 'of its sales';
+  const said = pct <= 0 ? `None ${whose} is exported.` : `${pct < 1 ? 'Under 1%' : shareShown(pct)} ${whose} is exported.`;
+  return group ? `${said} What the companies it controls sell abroad isn’t in this.` : said;
 }
 
 /** The questions its filings gave no reliable answer to, so the page can say so. */

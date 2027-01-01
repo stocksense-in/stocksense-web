@@ -48,7 +48,7 @@ export function BusinessCard({ b }: { b: Business | null }) {
       <SectionHeader id="business-title" title="How it earns its money" sub="From its own filings: their words and figures, not ours. Each has its date and a link." />
       <div className="nx-cols sp-business">
         <div>
-          <h3>Where its sales come from{sales?.by === 'region' ? ', by region' : ''}</h3>
+          <h3>{sales?.by === 'customer' ? 'Whose money it is, by kind of customer' : `Where its sales come from${sales?.by === 'region' ? ', by region' : ''}`}</h3>
           {sales ? (
             <>
               <p>{mainPart(sales)}</p>
@@ -71,7 +71,7 @@ export function BusinessCard({ b }: { b: Business | null }) {
           {abroad ? (
             <>
               <h3>Sold outside India<InfoTip term="Exports">The share its annual report gives for the Indian company. Sales made by companies it owns abroad may not be in it.</InfoTip></h3>
-              <p>{exportsWords(abroad.share)}</p>
+              <p>{exportsWords(abroad.share, !!sales?.group)}</p>
               <p className="nx-note"><Source from={abroad} /></p>
             </>
           ) : null}

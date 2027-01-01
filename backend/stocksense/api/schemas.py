@@ -453,7 +453,7 @@ class SalesPart(BaseModel):
 
 
 class SalesSplit(FiledSource):
-    by: str = Field(description="business, region or product")
+    by: str = Field(description="business, region, product or customer (the parts name who pays it, not what it does)")
     group: bool = Field(description="True when the figures cover the company and its subsidiaries")
     to: str | None = Field(None, description="Last day of the year they cover; null for an annual report's table")
     parts: list[SalesPart]
