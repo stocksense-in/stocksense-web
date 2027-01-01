@@ -144,10 +144,10 @@ class Container(Server):
         done = subprocess.run(["docker", "logs", self.id], capture_output=True, text=True)
         return done.stdout + done.stderr
 
-    def stop(self) -> tuple[float, int]:
+    def stop(self, signal: str = "SIGTERM") -> tuple[float, int]:
         """(seconds, exit code). Docker ends it by force after GRACE_SECONDS, and the code is then 137."""
         began = time.monotonic()
-        docker("stop", "-t", str(GRACE_SECONDS), self.id)
+        docker("stop", "--signal", signal, "-t", str(GRACE_SECONDS), self.id)
         took = time.monotonic() - began
         self.over.set()
         return took, json.loads(docker("inspect", self.id))[0]["State"]["ExitCode"]
@@ -301,7 +301,7 @@ def on_its_own(image: str) -> None:
     health = api.ask("/health").json
     expect(health["data_source"] == "snapshot" and health["status"] == "degraded" and health["stocks"] > 50, f"with no settings, /health says {health}")
     expect(api.ask("/stocks/TCS").status == 200, "with no settings, TCS can't be read from the files in the image")
-    stopped, code = api.stop()
+    stopped, code = api.stop("SIGINT")  # what Fly.io sends unless told otherwise
     expect(code == 0 and stopped < 10, f"with nothing to do, it took {stopped:.0f} s to stop and ended with {code}")
     note("With no settings and no network", f"/health after {took:.1f} s, stopped in {stopped:.1f} s")
 

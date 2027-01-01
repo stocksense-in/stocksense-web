@@ -55,4 +55,6 @@ jobs:
           if [ "$KEPT" = true ]; then use=(--cache-from "type=local,src=$LAYERS"); else use=(--cache-to "type=local,dest=$LAYERS"); fi
           docker buildx build "${use[@]}" -t stocksense-api .
       - name: Run it as at the launch
-        run: python3 tests/container_check.py stocksense-api --after-deploy
+        env:
+          ALSO: ${{ github.event_name != 'pull_request' && '--after-deploy' || '' }} # another minute, and only told
+        run: python3 tests/container_check.py stocksense-api $ALSO

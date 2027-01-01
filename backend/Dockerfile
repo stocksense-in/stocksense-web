@@ -27,6 +27,6 @@ USER app
 EXPOSE 8000
 # Hosts set $PORT. They also sit in front as a proxy, so the visitor's address comes in a header; the one-upload-
 # from-each-address limit needs it. Some hosts (Fly.io) add the app's own public address at the end: give that in APP_ADDRESS, or every visitor
-# counts as one. More than one worker: 330 MB each.
+# counts as one. More than one worker: nearly 400 MB each, so not on a machine of 1 GB. Give it 30 seconds to stop.
 # No request log: a request for prices names the shares someone owns, and the line would hold their address too.
 CMD ["sh", "-c", "exec uvicorn stocksense.api:app --host 0.0.0.0 --port ${PORT} --workers ${WEB_CONCURRENCY:-1} --timeout-graceful-shutdown 20 --no-server-header --no-access-log --forwarded-allow-ips \"$FORWARDED_ALLOW_IPS${APP_ADDRESS:+,$APP_ADDRESS}\""]
