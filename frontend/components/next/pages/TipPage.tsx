@@ -1,5 +1,6 @@
 'use client';
 // Check a tip: what the message says about itself, what the figures say about the share, and what stays unanswered.
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { todayIST } from '@/lib/calendar';
@@ -7,9 +8,10 @@ import { shortName } from '@/lib/compare';
 import { watchLine } from '@/lib/extraWatch';
 import { findShares } from '@/lib/findShare';
 import { caseWords, warns } from '@/lib/insolvency';
-import { ending, facts, FIRST_COUNT, fromMessage, NO_TIP, promised, promiseTarget, signs, smeFacts, statedPrice, stops, target, tipHref, tipSymbol, type Tip } from '@/lib/tipCheck';
+import { day, ending, facts, FIRST_COUNT, fromMessage, NO_TIP, promised, promiseTarget, signs, smeFacts, statedPrice, stops, target, tipHref, tipSymbol, type Tip } from '@/lib/tipCheck';
 import { lateDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
+import { useTipsBefore } from '@/lib/tipCountStore';
 import { plain, readMessage, targetFor } from '@/lib/tipMessage';
 import { PageHeader } from '../shell/Shell';
 import { Button } from '../ui/Button';
@@ -21,12 +23,17 @@ import { toast } from '../ui/Toast';
 import { WatchBanner } from './stock/ExtraWatch';
 import { InsolvencyBanner } from './stock/Insolvency';
 import { Facts, Message, NotOnNse, Report, SmeCard, TargetCard, TheEnd } from './tip/Answers';
-import { Paste, WhichShare } from './tip/Paste';
+import { OnPhone } from './tip/OnPhone';
+import { EXAMPLE, Paste, WhichShare } from './tip/Paste';
 import { TipForm } from './tip/TipForm';
+import { useShared } from './tip/useShared';
 import { useShareNames } from './tip/useShareNames';
 import { useTip } from './tip/useTip';
 import './checkup.css'; // the search box's list
 import './tip.css';
+
+/** Loaded with the first message, which keeps the page light on a cheap phone. Without a connection by then, the rest of the page still works. */
+const Reply = dynamic(() => import('./tip/Reply').then(m => m.Reply, () => function NoReply() { return <p className="nx-note">The answer for the group didn’t load. Check your connection, then open this page again.</p>; }), { ssr: false });
 
 export function TipPage() {
   const late = useLate();
@@ -55,6 +62,7 @@ export function TipPage() {
     setEdits(e => ({ ...e, ...Object.fromEntries((Object.keys(next) as (keyof Tip)[]).filter(k => next[k] !== tip[k]).map(k => [k, next[k]])) }));
   };
   const paste = (text: string) => { setMessage(text); setEdits(e => (e.source ? { source: e.source } : {})); };
+  const wrong = useShared(text => { loadNames(); paste(text); });
   // A target belongs to one share, so it goes when the share changes, but not when the first one is chosen after it.
   const pick = (s: string | null) => {
     if (s && s === symbol) return;
@@ -87,13 +95,15 @@ export function TipPage() {
   const elsewhere = !!read?.shares && !(read.shares.sure.length + read.shares.ask.length + read.shares.sme.length) && (read.shares.missing.length > 0 || !!read.shares.bse);
   const unlisted = (!symbol && (tip.unlisted || elsewhere)) || got === 'unknown';
   const partly = !!found && (found.company.failed.length > 0 || found.trading === undefined);
+  const before = useTipsBefore(!!read && message !== EXAMPLE && said.length > 0);
+  const waiting = !!symbol && got === 'loading'; // without a share there is nothing to wait for
   const begun = said.length > 0 || unlisted || !!one || !!read;
 
   return (
     <>
       <PageHeader title="Check a tip" sub="Someone told you to buy a share. See what the message and the figures say before you act on it." action={one ? <Button icon="share" onClick={share}>Share</Button> : undefined} />
       <div className="nx-stack tp">
-        <Paste message={message} status={heard} onMessage={paste} onNeed={loadNames} />
+        <Paste message={message} status={heard} wrong={wrong} onMessage={paste} onNeed={loadNames} />
         {read ? <WhichShare shares={read.shares} names={names} chosen={symbol} onPick={pick} onRetry={loadNames} onNone={tip.unlisted ? undefined : () => setTip(t => ({ ...t, unlisted: true }))} /> : null}
         {read ? <Message tip={tip} list={said} read={read.reading} /> : null}
         <TipForm key={symbol ?? 'none'} read={!!read} symbol={symbol} got={got} tip={tip} onTip={setTip} onPick={pick}
@@ -106,7 +116,9 @@ export function TipPage() {
         {found && stock ? <><InsolvencyBanner stock={stock} /><WatchBanner stock={stock} /></> : null}
         {sme ? <><SmeCard share={sme} /><WatchBanner stock={sme} /></> : null}
         {/* The answer first, then the figures behind it. */}
-        {begun && got !== 'loading' ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, [...(stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : []), ...(old ? [old] : [])], one ? watchLine((stock ?? sme)?.watch) : undefined)} symbol={found && stock ? stock.symbol : null} loud={stops(tip)} uncovered={!!sme || unlisted} /> : null}
+        {begun && !waiting ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, [...(stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : []), ...(old ? [old] : [])], one ? watchLine((stock ?? sme)?.watch) : undefined)} symbol={found && stock ? stock.symbol : null} loud={stops(tip)} uncovered={!!sme || unlisted} /> : null}
+        {(read || said.length > 0) && !waiting ? <Reply tip={tip} about={{ name: one?.name ?? null, on: day(todayIST()), price: old, noFiling: list.some(f => f.id === 'claim' && f.tone === 'look') }} /> : null}
+        {read ? <OnPhone before={before} /> : null}
         {one ? (
           <Fold label={`The figures behind this: ${list.length} questions about ${one.name}`} less="Hide the figures">
             <div className="nx-stack tp">

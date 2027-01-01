@@ -176,6 +176,7 @@ What StockSense keeps, what it sends, and to whom.
 | The chosen look: new or classic | `stocksense.ui` | `frontend/lib/uiVersion.ts` |
 | Light, dark or the device’s own setting | `stocksense.theme` | `frontend/lib/uiVersion.ts` |
 | That you said no to putting StockSense on the home screen, so that it isn’t offered again | `stocksense.install` | `frontend/lib/install.ts` |
+| How many messages you have had checked on “Check a tip”, up to four, to offer the home screen to people who do it often. Nothing of the messages | `stocksense.tips` | `frontend/lib/tipCountStore.ts` |
 | When you last saved a copy of all this, or that you don’t want to be reminded to | `stocksense.copy` | `frontend/lib/copyStore.ts` |
 | Written and removed at once, to see whether the browser allows saving | `stocksense.check` | `frontend/lib/browserStorage.ts` |
 
@@ -185,6 +186,7 @@ What StockSense keeps, what it sends, and to whom.
 |---|---|
 | The companies and funds you look at. A page about what you own, practise with or watch asks for all of them, so one request can hold your whole list. It holds names only: never quantities, amounts, prices paid or notes. | `frontend/components/next/pages/checkup/useChecks.ts`<br>`frontend/components/next/pages/HomePage.tsx`<br>`frontend/components/next/pages/changes/useChanges.ts` |
 | A broker’s file or a table you bring into “What I own” is read in your browser, and isn’t sent. We skip people’s names and account numbers. The shares and funds you then add are asked about by name, as above. | `frontend/lib/sheetFile.ts`<br>`frontend/lib/bringIn.ts`<br>`frontend/components/next/pages/checkup/BringIn.tsx` |
+| A message you paste on “Check a tip” is read in your browser, and isn’t sent. The same goes for one you share with StockSense from another app, as long as the site’s own helper is running in your browser. If it isn’t, as on a first start, the message reaches our server once, which drops it without opening, keeping or logging it, and the page tells you. | `frontend/lib/tipMessage.ts`<br>`frontend/offline/worker.js`<br>`frontend/app/tip-check/shared/route.ts` |
 | In Practice, also the date you first bought one of the shares you still hold there. It is used to look up splits, bonuses and dividends since. | `frontend/lib/practiceActions.ts` |
 | What you type in a search box, while you type. | `frontend/components/next/shell/SearchBox.tsx`<br>`frontend/components/next/pages/checkup/AddSheet.tsx` |
 | In “Fits my profile”, the sectors you chose and the limits that follow from your risk level. The amount isn’t sent. | `frontend/lib/profile.ts`<br>`frontend/components/next/pages/PremiumPage.tsx` |

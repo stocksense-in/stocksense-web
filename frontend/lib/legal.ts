@@ -40,6 +40,7 @@ export const STORED: { key: string; what: string; file: string }[] = [
   { key: 'stocksense.ui', what: 'The chosen look: new or classic', file: 'frontend/lib/uiVersion.ts' },
   { key: 'stocksense.theme', what: 'Light, dark or the device’s own setting', file: 'frontend/lib/uiVersion.ts' },
   { key: 'stocksense.install', what: 'That you said no to putting StockSense on the home screen, so that it isn’t offered again', file: 'frontend/lib/install.ts' },
+  { key: 'stocksense.tips', what: 'How many messages you have had checked on “Check a tip”, up to four, to offer the home screen to people who do it often. Nothing of the messages', file: 'frontend/lib/tipCountStore.ts' },
   { key: 'stocksense.copy', what: 'When you last saved a copy of all this, or that you don’t want to be reminded to', file: 'frontend/lib/copyStore.ts' },
   { key: 'stocksense.check', what: 'Written and removed at once, to see whether the browser allows saving', file: 'frontend/lib/browserStorage.ts' },
 ];
@@ -68,6 +69,7 @@ export const PRIVACY: LegalDoc = {
     { title: 'What is sent to our server', clauses: [
       fact('The companies and funds you look at. A page about what you own, practise with or watch asks for all of them, so one request can hold your whole list. It holds names only: never quantities, amounts, prices paid or notes.', 'frontend/components/next/pages/checkup/useChecks.ts', 'frontend/components/next/pages/HomePage.tsx', 'frontend/components/next/pages/changes/useChanges.ts'),
       fact('A broker’s file or a table you bring into “What I own” is read in your browser, and isn’t sent. We skip people’s names and account numbers. The shares and funds you then add are asked about by name, as above.', 'frontend/lib/sheetFile.ts', 'frontend/lib/bringIn.ts', 'frontend/components/next/pages/checkup/BringIn.tsx'),
+      fact('A message you paste on “Check a tip” is read in your browser, and isn’t sent. The same goes for one you share with StockSense from another app, as long as the site’s own helper is running in your browser. If it isn’t, as on a first start, the message reaches our server once, which drops it without opening, keeping or logging it, and the page tells you.', 'frontend/lib/tipMessage.ts', 'frontend/offline/worker.js', 'frontend/app/tip-check/shared/route.ts'),
       fact('In Practice, also the date you first bought one of the shares you still hold there. It is used to look up splits, bonuses and dividends since.', 'frontend/lib/practiceActions.ts'),
       fact('What you type in a search box, while you type.', 'frontend/components/next/shell/SearchBox.tsx', 'frontend/components/next/pages/checkup/AddSheet.tsx'),
       fact('In “Fits my profile”, the sectors you chose and the limits that follow from your risk level. The amount isn’t sent.', 'frontend/lib/profile.ts', 'frontend/components/next/pages/PremiumPage.tsx'),

@@ -33,6 +33,7 @@ const ABOUT = 'A copy of what you saved on StockSense. To use it, open StockSens
 export const NOT_COPIED: Record<string, string> = {
   'stocksense.check': 'written and removed at once',
   'stocksense.install': 'about this device’s home screen',
+  'stocksense.tips': 'only decides whether this device’s home screen is offered',
   'stocksense.ui': 'a copy can only be made in the new look, so the choice says nothing',
   'stocksense.copy': 'about copies made from this browser',
 };

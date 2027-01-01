@@ -34,14 +34,15 @@ export function declineInstall() {
   tell();
 }
 
-/** Shows the browser's own dialog. It can be shown once, and "no" there is a no here. */
-export async function install() {
+/** Shows the browser's own dialog, and gives whether they said yes. It can be shown once, and "no" there is a no here. */
+export async function install(): Promise<boolean> {
   const offer = window.__install;
-  if (!offer) return;
+  if (!offer) return false;
   await offer.prompt();
   const { outcome } = await offer.userChoice;
   window.__install = null;
   if (outcome === 'dismissed') declineInstall(); else tell();
+  return outcome === 'accepted';
 }
 
 /** How this browser can do it, or null. With `unlessRefused`, also null after a no. */
