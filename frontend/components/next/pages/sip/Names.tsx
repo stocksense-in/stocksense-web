@@ -5,7 +5,7 @@ import { NAMES, paysCommission, planName, type PlanPick, type Run } from '@/lib/
 import { gapPct, SAME } from '@/lib/regular';
 import { BarList } from '../../ui/BarList';
 import { Disclosure } from '../../ui/Disclosure';
-import { percent, rupees, yearsText } from '../plan/parts';
+import { percent, rupees, yearsText } from '../plan/basics';
 import { about, Ask, Rehearsal, Step, type StepProps } from './parts';
 import { lessOf } from './Where';
 

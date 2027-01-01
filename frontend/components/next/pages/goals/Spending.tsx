@@ -7,7 +7,7 @@ import { LASTS, payFrom, spending } from '@/lib/spending';
 import { Disclosure } from '../../ui/Disclosure';
 import { Table } from '../../ui/Table';
 import { Segmented } from '../../ui/Tabs';
-import { percent, rupees } from '../plan/parts';
+import { percent, rupees } from '../plan/basics';
 import { about } from './FollowSheets';
 
 /** `sum` in today's money, so the amounts are too: a rupee on the date and a rupee of spending have lost the same by then. */

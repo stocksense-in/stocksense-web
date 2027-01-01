@@ -21,12 +21,12 @@ import { Dialog } from '../ui/Dialog';
 import { Disclosure } from '../ui/Disclosure';
 import { Input, RupeeInput } from '../ui/Field';
 import { Icon } from '../ui/Icon';
+import { Loading, Skeleton } from '../ui/State';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
-import { laterSheet } from '../ui/later';
-import { StartSheet, type Followed } from './goals/FollowSheets';
+import { laterPanel, laterSheet, useLater } from '../ui/later';
+import type { Followed } from './goals/FollowSheets';
 import { BadChanged } from './goals/BadChanged';
-import { Following } from './goals/Following';
 import { SipOutcomes } from './goals/SipOutcomes';
 import { Spending } from './goals/Spending';
 import { MoneyCard } from './money/MoneyCard';
@@ -37,6 +37,10 @@ import { RiskSheet } from './plan/RiskSheet';
 import { DoItSteps, focusOn, percent, rupees, useSettled, useWide, YearsField, yearsText } from './plan/parts';
 import './goals.css';
 
+// A goal being followed has as much to it as the rest of the page, and nobody has one on the first visit.
+const following = () => import('./goals/Following'), followSheets = () => import('./goals/FollowSheets');
+const Following = laterPanel('how this goal is doing', () => following().then(m => m.Following), true, <Loading what="how this goal is doing"><Skeleton w="60%" h={28} /><Skeleton h={380} /></Loading>);
+const StartSheet = laterSheet(() => followSheets().then(m => m.StartSheet));
 const MoneySheet = laterSheet(() => import('./money/MoneySheet').then(m => m.MoneySheet));
 const FitSheet = laterSheet(() => import('./money/FitSheet').then(m => m.FitSheet));
 
@@ -50,6 +54,7 @@ export function GoalsPage() {
   const money = useMoney();
   const { state, update, current, goals, risk, day, month } = money, budget = month.budget;
   const { profile } = useProfile();
+  useLater(following); // the sheets come with it
   const asked = Number(useSearchParams().get('goal'));
   const wide = useWide();
   const [picked, setPicked] = useState<number | null | undefined>(undefined);
@@ -225,7 +230,7 @@ function Editor({ goal: g, risk, wide, budget, onChange, onRemove }: { goal: Goa
         </div>
       )}
       {g.kind === 'other' ? null : name}
-      {starting ? <StartSheet goal={g} risk={risk} onClose={() => setStarting(false)} onSave={track => { onChange({ track }); toast('Following this goal'); focusOn(`gf-${g.id}`); }} /> : null}
+      {starting ? <StartSheet open goal={g} risk={risk} onClose={() => setStarting(false)} onSave={track => { onChange({ track }); toast('Following this goal'); focusOn(`gf-${g.id}`); }} /> : null}
       <div><Button variant="quiet" size="sm" icon="close" onClick={onRemove}>Remove this goal</Button></div>
       <p className="nx-sr" role="status">{said}</p>
     </div>

@@ -10,7 +10,7 @@ import { Card } from '../ui/Card';
 import { ErrorState, Loading, Skeleton } from '../ui/State';
 import { Choose } from './crash/Choose';
 import { Ending } from './crash/Ending';
-import { focusOn } from './plan/parts';
+import { focusOn } from './plan/basics';
 import { Playing } from './crash/Playing';
 import './plan.css';
 import './crash.css';

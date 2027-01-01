@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { fmtDate } from '@/lib/dates';
-import { holdingKey, ownerOf, setAside } from '@/lib/goalTrack';
+import { holdingKey, ownerOf, setAside } from '@/lib/goalBook';
 import { asToday } from '@/lib/money';
 import { RULES, useMoney } from '@/lib/moneyStore';
 import { pageHref } from '@/lib/nav';

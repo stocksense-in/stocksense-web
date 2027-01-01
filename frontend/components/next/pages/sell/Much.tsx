@@ -1,7 +1,7 @@
 'use client';
 import { useId, useState } from 'react';
 import { fmtDate } from '@/lib/dates';
-import { holdingKey, ownerOf, setAside } from '@/lib/goalTrack';
+import { holdingKey, ownerOf, setAside } from '@/lib/goalBook';
 import { useGoals } from '@/lib/goalsStore';
 import { BIG_SHARE, goalLine, newMoneyForPart, owned, partOfAll, qtyForCash, qtyForPart, unlocked } from '@/lib/sell';
 import { dayInIndia } from '@/lib/tax';

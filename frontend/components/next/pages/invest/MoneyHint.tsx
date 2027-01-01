@@ -6,7 +6,7 @@ import type { Money } from '@/lib/moneyStore';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import type { Mode } from '@/lib/invest';
-import { rupees } from '../plan/parts';
+import { rupees } from '../plan/basics';
 import '../money.css';
 
 const LEAST = 100;

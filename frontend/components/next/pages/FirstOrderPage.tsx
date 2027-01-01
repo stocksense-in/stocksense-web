@@ -7,22 +7,28 @@ import { useFirstOrder } from '@/lib/firstOrderStore';
 import { PageHeader } from '../shell/Shell';
 import { Card } from '../ui/Card';
 import { Disclosure } from '../ui/Disclosure';
+import { laterPanel, useLater } from '../ui/later';
 import { Loading, Skeleton } from '../ui/State';
-import { After } from './order/After';
 import { Checks } from './order/Checks';
-import { DayView } from './order/DayView';
 import { Setup } from './order/Setup';
-import { TicketForm } from './order/TicketForm';
-import { focusOn } from './plan/parts';
+import { focusOn } from './plan/basics';
 import './checkup.css';
 import './plan.css';
 import './order.css';
+
+// The steps after the first. They come once the page has settled, which is also in time to be kept for reading offline (OfflineWorker.tsx).
+const ticket = () => import('./order/TicketForm'), theDay = () => import('./order/DayView'), after = () => import('./order/After');
+const TicketForm = laterPanel('the order', () => ticket().then(m => m.TicketForm));
+const DayView = laterPanel('the day', () => theDay().then(m => m.DayView));
+const After = laterPanel('what it cost', () => after().then(m => m.After));
+const loadSteps = () => Promise.all([ticket(), theDay(), after()]);
 
 const STEPS = ['Choose', 'Order', 'The day', 'What it cost'];
 const stepOf = (g: Game | null) => (!g ? 0 : g.stage === 'ticket' ? 1 : g.stage === 'after' ? 3 : 2);
 
 export function FirstOrderPage() {
   const [saved, update] = useFirstOrder();
+  useLater(loadSteps);
   const game = saved?.now ?? null;
   const at = stepOf(game);
   // A link to the list for real money (#before-real) arrives before the list is on the page.

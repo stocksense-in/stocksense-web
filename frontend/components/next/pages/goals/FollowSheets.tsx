@@ -12,7 +12,7 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Input, RupeeInput, Switch } from '../../ui/Field';
 import { ErrorState, SkeletonRows } from '../../ui/State';
-import { rupees, YearsField } from '../plan/parts';
+import { rupees, YearsField } from '../plan/basics';
 import type { Owned } from './useOwned';
 
 export type Followed = Goal & { track: Track };
@@ -41,7 +41,7 @@ export function Sheet({ title, action, onClose, onSave, children }: { title: str
 }
 
 /** When they started, and, for a start in the past, where it stands today. */
-export function StartSheet({ goal: g, risk, onClose, onSave }: { goal: Goal; risk: Risk; onClose: () => void; onSave: (t: Track) => void }) {
+export function StartSheet({ goal: g, risk, onClose, onSave }: { /** It is on the page only while it is open. */ open: boolean; goal: Goal; risk: Risk; onClose: () => void; onSave: (t: Track) => void }) {
   const now = today();
   const [from, setFrom] = useState(now);
   const [lumpTyped, setLump] = useState<number | null | undefined>(undefined);

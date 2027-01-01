@@ -6,9 +6,9 @@
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
 import { aimFor, badMeans, badOff, fundYears, futureCost, growthPath, heldMix, inCompanies, INFLATION, KINDS, MAX_GOALS, RATES, reaches, savePlan, SPLIT_RULES, startYears, type Goal, type PlanToSave } from '@/lib/goals';
-import { mainPart, planQuery } from '@/lib/firstSip';
+import { mainPart, planQuery } from '@/lib/sipStart';
 import { FUND_QUERIES } from '@/lib/funds';
-import { setAside as asideFor } from '@/lib/goalTrack';
+import { setAside as asideFor } from '@/lib/goalBook';
 import { howLong, monthsToFill, RAISE } from '@/lib/firstMark';
 import { inWords } from '@/lib/inr';
 import { BOTH_SHARES, effectiveMix, EMERGENCY_MONTHS, EXTRA_FUND, horizonFor, MIN_SLICE, planSentence, roughly, SMALL_PART, splitMoney, yearsFor, type Asset, type Mode } from '@/lib/invest';

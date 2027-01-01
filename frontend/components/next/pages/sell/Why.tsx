@@ -17,7 +17,7 @@ import { Link } from '../../ui/Link';
 import { ErrorState, Loading, Skeleton } from '../../ui/State';
 import { Mark, NoteReview } from '../notes/Notes';
 import { useReadings } from '../notes/useReadings';
-import { Choice } from '../plan/parts';
+import { Choice } from '../plan/basics';
 import { Step, useShut } from '../sip/parts';
 import { abroad, useHolding, type SellStep } from './parts';
 

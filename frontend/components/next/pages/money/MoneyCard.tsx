@@ -3,12 +3,12 @@
 // can be seen to add up. The sums are in lib/money.ts.
 import { groupOf, type Group } from '@/lib/money';
 import type { Money } from '@/lib/moneyStore';
-import { setAside } from '@/lib/goalTrack';
+import { setAside } from '@/lib/goalBook';
 import type { Goal } from '@/lib/goals';
 import { Button } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Icon } from '../../ui/Icon';
-import { rupees } from '../plan/parts';
+import { rupees } from '../plan/basics';
 import { ORDER, WHERE } from './parts';
 
 type Sums = Record<Group | 'free', number>;

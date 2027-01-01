@@ -5,7 +5,7 @@
 import { useMemo } from 'react';
 import { MONEY_RULES, type GoalsState } from './goals';
 import { useGoals } from './goalsStore';
-import { inTodaysMoney, monthsBetween, setAside, today } from './goalTrack';
+import { inTodaysMoney, monthsBetween, setAside, today } from './goalBook';
 import { month, now as adds, settle, type Rules } from './money';
 import { amountGiven, confirmed } from './profileBook';
 import { useProfile } from './profileStore';

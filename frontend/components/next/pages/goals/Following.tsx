@@ -24,7 +24,7 @@ import { Segmented } from '../../ui/Tabs';
 import { toast } from '../../ui/Toast';
 import { FirstMark } from '../plan/FirstMark';
 import { GoalSplit } from '../plan/GoalSplit';
-import { ASSET, focusOn, percent, rupees, yearsText } from '../plan/parts';
+import { ASSET, focusOn, percent, rupees, yearsText } from '../plan/basics';
 import { AfterFall, LastYear, MovingOut, PuttingRight, type Moving, type SharesNow } from './Care';
 import { about, ChangeSheet, monthOf, nice, range, UpdateSheet, withUpdate, type Change, type Followed } from './FollowSheets';
 import { Spending } from './Spending';

@@ -2,8 +2,8 @@
 // What is being sold: from What I own, from a search, or typed by hand. Then when it was bought, since tax is counted by purchase.
 import { useEffect, useId, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
-import { STAMP } from '@/lib/firstSip';
-import { currentKeys, holdingKey, isReal } from '@/lib/goalTrack';
+import { STAMP } from '@/lib/sipStart';
+import { currentKeys, holdingKey, isReal } from '@/lib/goalBook';
 import { useGoals } from '@/lib/goalsStore';
 import type { Holding } from '@/lib/holdings';
 import type { FundDetail, FundSummary } from '@/lib/mf';
@@ -20,7 +20,7 @@ import { Loading, Skeleton } from '../../ui/State';
 import { Segmented } from '../../ui/Tabs';
 import { Picker } from '../checkup/Picker';
 import { useOwned } from '../goals/useOwned';
-import { focusOn, rupees } from '../plan/parts';
+import { focusOn, rupees } from '../plan/basics';
 import { pricedAt } from '../practice/money';
 import { many } from './parts';
 

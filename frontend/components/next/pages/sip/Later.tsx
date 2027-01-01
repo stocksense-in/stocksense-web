@@ -6,7 +6,7 @@ import { badOff, RATES } from '@/lib/goals';
 import { DEFAULT_SLAB, fundKind, RULES, yearTax } from '@/lib/tax';
 import { Disclosure } from '../../ui/Disclosure';
 import { Facts } from '../../ui/Stat';
-import { percent, rupees, yearsText } from '../plan/parts';
+import { percent, rupees, yearsText } from '../plan/basics';
 import { about, Ask, less, Step, type StepProps } from './parts';
 
 /** Yearly return of a bad first year: what about 1 in 10 did worse than, for what the fund holds. */

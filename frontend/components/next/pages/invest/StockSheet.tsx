@@ -16,7 +16,7 @@ import { Disclosure } from '../../ui/Disclosure';
 import { List, StockRow } from '../../ui/Rows';
 import { Facts } from '../../ui/Stat';
 import { EmptyState, ErrorState, SkeletonRows } from '../../ui/State';
-import { rupees } from '../plan/parts';
+import { rupees } from '../plan/basics';
 import { LIST_RULES, PassedOver } from '../premium/PassedOver';
 import { LeftOut } from '../stock/ExtraWatch';
 import { usePlanStocks, type PlanStocks } from './usePlanStocks';

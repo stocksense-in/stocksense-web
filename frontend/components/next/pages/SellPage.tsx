@@ -6,9 +6,9 @@ import { emptySaved, fromHash, STEPS, type Saved, type Step } from '@/lib/sell';
 import { useSell } from '@/lib/sellStore';
 import { PageHeader } from '../shell/Shell';
 import { Card } from '../ui/Card';
-import { laterPanel } from '../ui/later';
+import { laterPanel, useLater } from '../ui/later';
 import { Loading, Skeleton } from '../ui/State';
-import { focusOn } from './plan/parts';
+import { focusOn } from './plan/basics';
 import type { SellStep } from './sell/parts';
 import { WhatStep } from './sell/What';
 import './checkup.css';
@@ -18,15 +18,18 @@ import './sip.css';
 import './tax.css';
 import './sell.css';
 
-const VIEWS: Record<Exclude<Step, 'what'>, React.ComponentType<SellStep>> = {
-  why: laterPanel('what to look at', () => import('./sell/Why').then(m => m.WhyStep)),
-  much: laterPanel('how much', () => import('./sell/Much').then(m => m.MuchStep)),
-  bank: laterPanel('what you’d get', () => import('./sell/Bank').then(m => m.BankStep)),
-  try: laterPanel('the order', () => import('./sell/Try').then(m => m.TryStep)),
-  then: laterPanel('what comes next', () => import('./sell/Then').then(m => m.ThenStep)),
+const LOAD = {
+  why: () => import('./sell/Why').then(m => m.WhyStep), much: () => import('./sell/Much').then(m => m.MuchStep), bank: () => import('./sell/Bank').then(m => m.BankStep),
+  try: () => import('./sell/Try').then(m => m.TryStep), then: () => import('./sell/Then').then(m => m.ThenStep),
 };
+const VIEWS: Record<Exclude<Step, 'what'>, React.ComponentType<SellStep>> = {
+  why: laterPanel('what to look at', LOAD.why), much: laterPanel('how much', LOAD.much), bank: laterPanel('what you’d get', LOAD.bank),
+  try: laterPanel('the order', LOAD.try), then: laterPanel('what comes next', LOAD.then),
+};
+const loadSteps = () => Promise.all(Object.values(LOAD).map(load => load()));
 
 export function SellPage() {
+  useLater(loadSteps);
   const [saved, update] = useSell();
   // A link from a holding, a company or a goal starts there, even with another sale half thought through. It is read from after the #,
   // which no server sees, once the page is in the browser.

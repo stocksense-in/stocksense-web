@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
 import { rows, type FundQuote, type Row } from '@/lib/worth';
 import type { HoldingsState } from '@/lib/holdings';
-import { isReal } from '@/lib/goalTrack';
+import { isReal } from '@/lib/goalBook';
 import { useHoldings } from '@/lib/holdingsStore';
 
 type Got = { key: string; stocks: Record<string, StockOut>; funds: Record<number, FundQuote>; failed: boolean };

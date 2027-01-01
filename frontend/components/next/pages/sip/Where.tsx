@@ -3,7 +3,7 @@ import type { Place, Run } from '@/lib/firstSip';
 import { outcomes } from '@/lib/regular';
 import { Disclosure } from '../../ui/Disclosure';
 import { Facts } from '../../ui/Stat';
-import { yearsText } from '../plan/parts';
+import { yearsText } from '../plan/basics';
 import { about, Ask, Step, type StepProps } from './parts';
 
 export const PLACES: Record<Place, { label: string; about: string; plan: string; cost: (less: string) => string; text: string[] }> = {

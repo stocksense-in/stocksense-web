@@ -10,7 +10,7 @@ import { pageHref } from '@/lib/nav';
 import { SAME } from '@/lib/regular';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
-import { rupees, yearsText } from '../plan/parts';
+import { rupees, yearsText } from '../plan/basics';
 import { about, nth } from './parts';
 import { lessOf, PLACES } from './Where';
 
