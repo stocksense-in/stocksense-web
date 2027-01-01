@@ -30,7 +30,6 @@ function door(port, to) {
   const d = { to, hang: false, cut: false, quiet: null, day: null, asked: [], bodies: [] };
   const server = http.createServer(async (req, res) => {
     d.asked.push(req.url);
-    if (req.method === 'POST') { const b = { url: req.url, text: '' }; d.bodies.push(b); req.on('data', c => { b.text += c; }); }
     if (d.hang || req.url === d.quiet) return;
     if (d.cut) { req.socket.destroy(); return; }
     await sleep(line.rtt);
@@ -41,6 +40,8 @@ function door(port, to) {
       res.end();
     });
     up.on('error', () => res.destroy());
+    // Not before this line: what is read before it is passed on would be missing there.
+    if (req.method === 'POST') { const b = { url: req.url, text: '' }; d.bodies.push(b); req.on('data', c => { b.text += c; }); }
     req.pipe(up);
   });
   d.open = () => new Promise(r => server.listen(port, '127.0.0.1', r));
@@ -258,8 +259,9 @@ async function shared() {
   await shareWith(tab, SAYS);
   check('with it the message is in the box', await inBox(tab));
   check('the address holds nothing of it', await at(tab) === '/tip-check' && await tab.run(() => location.hash === ''));
-  await says(tab, 'Nobody can promise a return'); await press(tab, 'Infosys'); await tab.settle(); await sleep(1000);
-  check('nothing of it left the browser, and nothing was posted', !left().length && !site.bodies.length && !api.bodies.length && api.asked.some(u => u.includes('INFY')), left().join('\n'));
+  await says(tab, 'Infosys Limited'); await press(tab, 'Infosys'); await says(tab, 'The figures behind this'); await sleep(1000);
+  check('nothing of it left the browser, and nothing was posted', !left().length && !site.bodies.length && !api.bodies.length, [...left(), ...[...site.bodies, ...api.bodies].map(b => b.url)].join('\n'));
+  check('only the symbol of the share that was tapped did', api.asked.some(u => u.includes('INFY')), api.asked.join('\n'));
   check('nor is it kept', await tab.run(async mark => {
     const caught = []; for (const n of await caches.keys()) { const c = await caches.open(n); for (const r of await c.keys()) if (r.url.includes('shared') || (await (await c.match(r)).text()).includes(mark)) caught.push(r.url); }
     return !caught.length && !JSON.stringify({ ...localStorage, ...sessionStorage }).includes(mark) && !(await indexedDB.databases()).length;
