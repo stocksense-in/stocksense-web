@@ -8,8 +8,7 @@ import { FIRST_ORDER, STARTERS } from '@/lib/paperBook';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
-import { amountGiven } from '@/lib/profile';
-import { useProfile } from '@/lib/profileStore';
+import { useMoney } from '@/lib/moneyStore';
 import { useWatchlist } from '@/lib/watchlist';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
@@ -39,10 +38,11 @@ export function Setup({ onStart }: { onStart: (g: Pick<Game, 'symbol' | 'name' |
   const [picked, setPicked] = useState<StockOut | null>(null);
   const [searching, setSearching] = useState(false);
   const [madeUp, setMadeUp] = useState(false);
-  const { profile } = useProfile();
+  const { now, capital } = useMoney();
+  const have = now.rest !== null && now.rest >= MIN_AMOUNT ? now.rest : capital; // what is in no goal, when that is known
   const [typed, setAmount] = useState<number | null | undefined>(undefined);
   // The usual first order, or what they have when that is less.
-  const amount = typed !== undefined ? typed : profile && amountGiven(profile) ? Math.max(MIN_AMOUNT, Math.min(FIRST_ORDER, Math.floor(profile.capital))) : FIRST_ORDER;
+  const amount = typed !== undefined ? typed : have !== null ? Math.max(MIN_AMOUNT, Math.min(FIRST_ORDER, Math.floor(have))) : FIRST_ORDER;
   const [scene, setScene] = useState<Scene>('busy');
   const [tried, setTried] = useState(false);
   useEffect(() => {
