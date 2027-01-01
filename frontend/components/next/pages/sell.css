@@ -1,0 +1,16 @@
+/* Before you sell. Steps, lists and papers shared with the rehearsals are in order.css and sip.css, the tax parts in tax.css. */
+[data-ui="next"] {
+  .se-price { max-width: 380px; }
+  .se-other, .se-buys { --nx-gap: var(--nx-4); }
+  .se-facts { --nx-gap: var(--nx-5); h3 { margin-bottom: var(--nx-1); } section > p { max-width: 68ch; text-wrap: pretty; overflow-wrap: anywhere; } section > p + p { margin-top: var(--nx-2); } }
+  .se-more { margin-top: var(--nx-2); }
+  .se-buy {
+    display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 4fr) minmax(0, 4fr) 46px; gap: var(--nx-3); align-items: end;
+    + .se-buy { padding-top: var(--nx-4); border-top: 1px solid var(--nx-line); }
+    .nx-iconbtn { width: 46px; height: 46px; }
+  }
+  .se h3[tabindex]:focus { outline: none; }
+  .se #sell-order { scroll-margin-top: 96px; }
+  .se .fs-step .fo-list { max-width: none; }
+  @media (max-width: 767px) { .se-buy { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 46px; > :first-child { grid-column: 1 / -1; } > :nth-child(3):nth-last-child(1) { grid-column: 2 / -1; } } }
+}

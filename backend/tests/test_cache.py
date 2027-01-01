@@ -157,3 +157,46 @@ def test_the_merged_market_is_made_once_and_again_when_prices_change(market, clo
     market.stocks()
     _settled(market._cache, "prices")
     assert market.stocks() is not first
+
+
+def test_when_the_files_change_the_next_to_ask_gets_what_follows_from_the_new_ones(clock):
+    cache = TTLCache()
+    assert cache.get("k", 900, lambda: "old") == "old"
+    clock[0] += 1
+    cache.expire()
+    clock[0] += 1
+    assert cache.get("k", 900, lambda: "new") == "new"
+    assert cache.get("k", 900, lambda: pytest.fail("it is new")) == "new"
+
+
+def test_a_failure_or_a_load_from_before_the_files_changed_does_not_stand(clock):
+    cache = TTLCache()
+
+    def missing():
+        raise LookupError("not there yet")
+
+    with pytest.raises(LookupError):
+        cache.get("a", 900, missing)
+
+    def under_way():
+        clock[0] += 1
+        cache.expire()  # the files change while it reads them
+        clock[0] += 1
+        return "old"
+
+    cache.get("b", 900, under_way)
+    assert cache.get("a", 900, lambda: "new") == "new" and cache.get("b", 900, lambda: "new") == "new"
+
+
+def test_if_the_new_files_cannot_be_read_the_old_values_go_on_being_served(clock):
+    cache, tries = TTLCache(), []
+    cache.get("k", 900, lambda: "old")
+    clock[0] += 1
+    cache.expire()
+    clock[0] += 1
+
+    def fails():
+        tries.append(1)
+        raise OSError("down")
+
+    assert [cache.get("k", 900, fails) for _ in range(3)] == ["old"] * 3 and len(tries) == 1

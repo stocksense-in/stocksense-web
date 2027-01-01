@@ -25,6 +25,7 @@ export const PAGE_TITLES: Record<Page, string> = {
   spot: 'Could You Have Seen It Coming?',
   order: 'Your First Real Order',
   sip: 'Your First SIP',
+  sell: 'Before You Sell',
   how: 'How It Works',
   about: 'About',
 };

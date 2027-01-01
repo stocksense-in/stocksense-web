@@ -6,7 +6,7 @@ import type { Page } from './types';
 export const PATHS: Record<Page, string> = {
   dashboard: '/dashboard', analysis: '/analysis', ipo: '/ipo', paper: '/paper-trading', rhp: '/rhp-analyser',
   geo: '/geopolitics-engine', screener: '/screener', premium: '/premium', profile: '/profile', goals: '/goals',
-  funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', spot: '/spot-the-trouble', order: '/first-order', sip: '/first-sip', changes: '/what-changed', themes: '/themes', work: '/find-by-work', tip: '/tip-check',
+  funds: '/funds', learn: '/learn', course: '/course', invest: '/invest', checkup: '/checkup', compare: '/compare', crash: '/crash', spot: '/spot-the-trouble', order: '/first-order', sip: '/first-sip', sell: '/sell', changes: '/what-changed', themes: '/themes', work: '/find-by-work', tip: '/tip-check',
   how: '/how-it-works', about: '/about',
 };
 
@@ -34,6 +34,7 @@ export const NAV_BLURBS: Record<Page, string> = {
   spot: 'Read a real company’s figures before you’re told its name',
   order: 'A broker’s order screen, rehearsed before it’s real',
   sip: 'A first fund purchase, rehearsed from KYC to selling',
+  sell: 'Why, how much, what reaches the bank, and the order itself',
   changes: 'What happened to what you own, practise with or watch',
   themes: 'Defence, water, railways: who really works in them',
   work: 'Pumps, tea, wagons: who makes them, in their own words',
@@ -66,7 +67,7 @@ export const DESTINATIONS: Destination[] = [
     one('Tip check', 'tip'),
     one('World news', 'geo'),
   ] },
-  { id: 'portfolio', label: 'Portfolio', question: 'How am I doing?', opens: 'paper', tabs: [one('Practice', 'paper'), one('What I own', 'checkup'), one('Changes', 'changes')] },
+  { id: 'portfolio', label: 'Portfolio', question: 'How am I doing?', opens: 'paper', tabs: [one('Practice', 'paper'), { label: 'What I own', pages: [{ page: 'checkup', label: 'What I own' }], also: ['sell'] }, one('Changes', 'changes')] },
 ];
 
 /** Pages about the site itself. They answer no beginner's question, so they are in the footer and search, not the tabs. */

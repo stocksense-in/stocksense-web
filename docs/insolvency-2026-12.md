@@ -63,7 +63,8 @@ don't use. What changed on the site, with the filing that decides it:
 On the site: "stop" 24 to 26, "caution" 7 and 7, notes 23 to 21. In the whole file: 41 to 43, 16 to 24, 92 to 83.
 
 **Still uncertain.** DPSCLTD stays "in insolvency", but the Supreme Court ordered status quo on 18 December 2026. GOLDENTOBC, ORTEL, LAKPRE and SANWARIA have
-old cases with no end filed. RELINFRA and VHLTD are on NSE's list, but nothing they filed here speaks of a case of their own, so they have no mark.
+old cases with no end filed. RELINFRA is on NSE's list, and its page says so, but nothing it filed speaks of a case of its own.
+VHLTD left the list on 31 December 2026 (checked 1 January 2027).
 The rules for letters were written while reading these same companies, so new ones may surprise them.
 
 ## The short lines, read by hand (22 December)

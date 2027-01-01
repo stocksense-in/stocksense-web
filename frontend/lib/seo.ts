@@ -72,6 +72,8 @@ export const ROUTES: Route[] = [
     description: 'Practise on a broker’s order screen: market or limit, delivery or intraday. See what each choice costs in rupees, when the shares arrive and what the contract note says.', priority: 0.8 },
   { path: '/first-sip', title: 'Your first SIP, rehearsed: from KYC to selling',
     description: 'Practise starting a mutual fund SIP with your own numbers: KYC, direct or regular, the date, the bank mandate, which day’s NAV you get, a bounced payment, exit load and tax.', priority: 0.8 },
+  { path: '/sell', title: 'Before you sell a share or a fund',
+    description: 'Thinking of selling? Look at why, how much, and what reaches your bank after charges, exit load and capital gains tax by purchase date. Then rehearse the order. Nothing you type leaves your browser.', priority: 0.8 },
   { path: '/geopolitics-engine', title: 'Geopolitics and Indian sectors',
     description: 'Which sectors today’s world news touches, and what those sectors did after similar events since 2012, with ranges and sample sizes.', priority: 0.5 },
   { path: '/dashboard', title: 'Market dashboard', description: 'Indices, sector moves, market breadth, the economy and your next step.', priority: 0.5 },

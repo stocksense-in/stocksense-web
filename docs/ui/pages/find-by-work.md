@@ -9,8 +9,8 @@ New look only: the classic look shows `NewLookOnly`. Lives under Explore › Sto
 
 1. **The question.** One field and Find. Under it, until something is asked, ten examples with how many companies do each. After that they move to the end.
 2. **What we looked for**, as the heading, and how many companies do it. Then, when they apply: the spelling we read, the part we left out, which meanings a word has (as buttons), a note.
-3. **Five groups**, the most of a company first: most or all, a real part, no figure given, a small part, and those that only sell to such customers or told NSE of an order (folded, unless that was the question).
-   Each row: name, size, how easily it is sold, NSE's lists and insolvency; how much of it this is; the filing's words with the matched ones marked, and the filing. Eight a group, then "Show all".
+3. **The order in one line**, then **six groups**, the most of a company first: most or all, a real part, no figure given, our class for it, a small part, and those that only sell to such customers or told NSE of an order (folded, unless that was the question).
+   Each row: name, size, how easily it is sold, NSE's lists and insolvency; how much of it this is; the filing's words with the matched ones marked, and the filing. Our class is a plain sentence without quotation marks. Inside a group the shares traded most come first, and watch-list or insolvent ones last. Eight a group, then "Show all".
 4. **The word is in their name**, when the filings don't say it.
 5. **How this works, and what it misses**, closed.
 

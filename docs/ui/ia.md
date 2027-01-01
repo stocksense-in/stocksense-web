@@ -46,6 +46,7 @@ No other address changes, and every other query string keeps working (`/funds?�
 | `/spot-the-trouble` | none (new look only) | Could you have seen it coming? | Learn › Exercises |
 | `/first-order` | none (new look only) | Your first real order | Learn › Exercises |
 | `/first-sip` | none (new look only) | Your first SIP, rehearsed | Learn › Exercises |
+| `/sell` | none (new look only) | Before you sell | Portfolio › What I own (no tab; a holding, a followed goal and a company's page lead to it) |
 | `/invest` | Invest an Amount | Money to invest (tab: My money) | Plan |
 | `/goals` | Goals & Mutual Funds | A goal | Plan |
 | `/profile` | Investment Profile | My profile | Plan |

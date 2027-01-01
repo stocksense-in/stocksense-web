@@ -27,3 +27,9 @@ test('it never says how many shares someone got', () => {
   assert.equal(wasText(null), null);
   assert.deepEqual(['renamed', 'split', 'merged'].map(what => wasText({ symbol: 'OLD', what })), ['was OLD', 'from the split of OLD', 'OLD merged into it']);
 });
+
+test('shares stopped for a rescue plan are not called a merger', () => {
+  const b = { ...base, symbol: 'SANCO', name: 'Sanco Industries Limited', what: 'plan', on: '2026-06-04', into: [] };
+  assert.match(becameText(b), /^Sanco Industries Limited’s shares last traded on 4 June 2026: a rescue plan/);
+  assert.ok(!/merg/i.test(becameText(b) + heldText(b)));
+});

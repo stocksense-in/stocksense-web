@@ -1,5 +1,7 @@
 import importlib
+import re
 from datetime import date, datetime, timezone
+from pathlib import Path
 
 import pandas as pd
 
@@ -76,11 +78,17 @@ def test_write_reads_stocks_and_indices_from_the_lake(tmp_path):
                         for i, d in enumerate(days) for s, series in (("ACME", "EQ"), ("SMEX", "SM"))])
     lake.write_table(eod, "eod_adjusted")
     idx = pd.DataFrame([{"date": d.date(), "index": name, "close": 20000.0 + i}
-                        for i, d in enumerate(days) for name in ("NIFTY_50", "SOMETHING_ELSE")])
+                        for i, d in enumerate(days) for name in ("NIFTY_50", "NIFTY_IT", "NIFTY_FINANCIAL_SERVICES", "SOMETHING_ELSE")])
     lake.write_table(idx, "index_prices")
     doc = charts.write(lake, tmp_path / "charts.json", today=date(2026, 11, 30))
-    assert sorted(doc["symbols"]) == ["ACME", "NIFTY50"]  # SME series and other indices left out
+    assert sorted(doc["symbols"]) == ["ACME", "NIFTY50", "NIFTYFINANCIALSERVICES", "NIFTYIT"]  # SME series and other indices left out
     assert (tmp_path / "charts.json").exists() and not (tmp_path / "charts.tmp").exists()
+
+
+def test_a_kind_of_company_is_named_as_the_site_asks_for_it():
+    site = (Path(__file__).parents[2] / "frontend/lib/sell.ts").read_text(encoding="utf-8").split("SECTOR_INDEX:")[1].split("};")[0]
+    asked = set(re.findall(r"symbol: '([A-Z]+)'", site))
+    assert asked == {*charts.SECTOR_INDICES, "BANKNIFTY"}
 
 
 def test_a_chart_starts_at_a_fall_nothing_explains():

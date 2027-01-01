@@ -5,6 +5,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import type { Alert, Business, CompanyEvents, CompanyHeadline, Concall, Dividends, Financials, History, Holders, StockDetail } from '@/lib/api';
 import { ALERT_LABEL, api, fmtCrore, fmtNum, fmtPct, fmtRupees } from '@/lib/api';
 import { dividendMarks, dividendNote, sinceDay, startNote } from '@/lib/chartNotes';
+import { sellHref } from '@/lib/sellHref';
 import { compareHref, practiceHref, sharesFor, themeHref, tipHref } from '@/lib/links';
 import { BUSINESS, COMPANY_TABS, companyFromAddress, companyHref, type CompanyTab } from '@/lib/company';
 import { pageHref } from '@/lib/nav';
@@ -188,7 +189,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
         <div className="sp-next">
           <Button block onClick={() => { setTab('checklist'); document.getElementById('sp-more')?.scrollIntoView(); }}>Before you buy: seven questions</Button>
           {known ? <p>New to this company? <a href="#words" className="nx-text-link">Read about it in plain words</a>.</p> : null}
-          <p className="nx-note">Did someone tell you to buy it? <Link href={tipHref(symbol)} className="nx-text-link">Check the tip</Link> first.</p>
+          <p className="nx-note">Did someone tell you to buy it? <Link href={tipHref(symbol)} className="nx-text-link">Check the tip</Link> first. Own it, and thinking of selling? Go through <Link href={sellHref({ symbol })} className="nx-text-link">Before you sell</Link>.</p>
         </div>
         <div id="sp-more"><Tabs name="company" label={`More about ${name}`} tabs={COMPANY_TABS.filter(t => has[t.id])} value={shown} onChange={setTab} /></div>
         <TabPanel name="company" value={shown}>
