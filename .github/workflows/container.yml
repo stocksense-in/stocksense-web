@@ -1,0 +1,61 @@
+name: Container
+
+# Builds the API's container (backend/Dockerfile), runs it with the memory and processor of the planned server, and looks at it from
+# outside (backend/tests/container_check.py). Nothing is published, no secret is used, and the container can't reach the internet.
+on:
+  pull_request:
+    paths: &what_matters
+      - backend/Dockerfile
+      - backend/.dockerignore
+      - backend/requirements-api.txt
+      - backend/_nse_symbols_cache.json
+      - backend/data/**
+      - backend/stocksense/**
+      - "!backend/stocksense/jobs/**" # the college PC's own work: the API doesn't load it
+      - backend/tests/container_check.py
+      - backend/tests/launch_stand_ins.py
+      - backend/tests/pdf_fixture.py
+      - .github/workflows/container.yml
+  push:
+    branches: [main] # so that pull requests find the packages already downloaded
+    paths: *what_matters
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # New versions of the packages come in by themselves when it is built for the launch, so each week starts without the kept ones.
+      - id: week
+        run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+      - id: layers
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/layers
+          key: container-${{ steps.week.outputs.week }}-${{ hashFiles('backend/Dockerfile', 'backend/requirements-api.txt') }}
+      - name: Build
+        env:
+          LAYERS: ${{ runner.temp }}/layers
+          KEPT: ${{ steps.layers.outputs.cache-hit }}
+        run: |
+          docker buildx create --use --name kept-layers
+          if [ "$KEPT" = true ]; then use=(--cache-from "type=local,src=$LAYERS"); else use=(--cache-to "type=local,dest=$LAYERS"); fi
+          docker buildx build "${use[@]}" --load -t stocksense-api .
+          docker image ls stocksense-api
+          docker history --format '{{.Size}}\t{{.CreatedBy}}' stocksense-api | cut -c1-120
+      - name: Run it as at the launch
+        run: python3 tests/container_check.py stocksense-api --after-deploy
