@@ -29,7 +29,7 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from .scoring import BANK_SECTORS, GUIDE, NEWAGE_SECTORS
+from .scoring import BANK_SECTORS, GUIDE
 from .sectors import SECTOR_LABELS
 
 METRICS = ("pe", "roe", "de", "margin", "promoter", "cagr")
@@ -192,27 +192,15 @@ STAGE_TEXT = {
 }
 
 
-def growth_adjusted_pe(stock) -> dict | None:
-    """P/E ÷ yearly revenue growth (PEG-style): ~1 or less is cheap for the growth, above 2 is expensive."""
-    if stock.pe is None or stock.cagr is None or stock.pe <= 0 or stock.cagr <= 0 or stock.sector in NEWAGE_SECTORS:
-        return None
-    ratio = stock.pe / stock.cagr
-    reading = "cheap for its growth" if ratio <= 1 else "reasonable for its growth" if ratio <= 2 else "expensive for its growth"
-    return {"ratio": round(ratio, 2), "reading": reading,
-            "text": (f"P/E {stock.pe:.0f} ÷ {stock.cagr:.0f}% yearly sales growth = {ratio:.1f}: {reading} "
-                     "(around 1 or less is cheap, above 2 is expensive).")}
-
-
 def stage_note(metric: str, stock) -> str | None:
     """What the company's stage means for reading this metric."""
     st = stage(stock)
     if metric == "pe":
         if st == "loss-making":
             return STAGE_TEXT[st]
-        peg = growth_adjusted_pe(stock)
-        if peg and st == "high growth":
-            return f"{STAGE_TEXT[st]} {peg['text']}"
-        return peg["text"] if peg else None
+        # No P/E set against growth here: the growth is often a merger, one large order or a start from next to nothing, and
+        # "cheap for its growth" was then said of companies in insolvency (docs/decisions.md 97)
+        return STAGE_TEXT[st] if st == "high growth" else None
     if metric == "cagr" and st == "high growth":
         return "Fast growth — check that margins and debt keep up."
     return None

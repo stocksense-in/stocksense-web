@@ -61,12 +61,11 @@ def test_stage():
     assert bm.stage(stock(cagr=None)) == "unknown"
 
 
-def test_growth_adjusted_pe():
-    assert bm.growth_adjusted_pe(stock(pe=30, cagr=30))["reading"] == "cheap for its growth"
-    assert bm.growth_adjusted_pe(stock(pe=45, cagr=30))["reading"] == "reasonable for its growth"
-    assert bm.growth_adjusted_pe(stock(pe=60, cagr=10))["reading"] == "expensive for its growth"
-    assert bm.growth_adjusted_pe(stock(pe=-10, cagr=30)) is None
-    assert bm.growth_adjusted_pe(stock(sector="newage", pe=200, cagr=40)) is None
+def test_no_note_calls_a_share_cheap_or_expensive():
+    for pe in (5, 30, 45, 200):
+        for cagr in (2, 30, 374):
+            note = bm.stage_note("pe", stock(pe=pe, cagr=cagr)) or ""
+            assert "cheap" not in note and "expensive" not in note
 
 
 def test_stage_note_for_pe():
