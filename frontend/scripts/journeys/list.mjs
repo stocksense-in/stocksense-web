@@ -561,7 +561,8 @@ async function search(me) {
   await inSearch(me);
   await me.write('tata consultancy');
   await me.sees('Tata Consultancy Services Limited');
-  await me.key('ArrowDown');
+  await me.key('ArrowDown'); // to “Companies that make or do…”, and back
+  await me.key('ArrowUp');
   await me.key('Enter');
   await me.arrives(/^\/stocks\/TCS/);
   await me.heading('Tata Consultancy Services Limited');
@@ -715,6 +716,29 @@ async function lookRound(me) {
 }
 
 /** The connection goes and comes back: "Try again" has to bring what was missing. */
+/** From an everyday word to a company's own words. What was typed stays out of the address, and Back finds it again. */
+async function work(me) {
+  await me.go('/find-by-work');
+  await me.press(/^Railway wagons and coaches/, button);
+  await me.heading('Railway wagons and coaches');
+  await me.type('Companies that make or do…', 'who sells sona?');
+  await me.press('Find', button);
+  await me.heading('Jewellery');
+  await me.sees('of its sales');
+  await me.press(/^Titan/, link);
+  await me.arrives(/^\/stocks\/TITAN/);
+  await me.sees('How it earns its money');
+  await me.back();
+  await me.arrives('/find-by-work');
+  await me.heading('Jewellery');
+}
+const workDown = async me => {
+  await me.go('/find-by-work');
+  await me.sees("We couldn't load what companies do");
+  await me.press('Try again', button);
+  await me.sees("We couldn't load what companies do");
+};
+
 async function tryAgain(me) {
   for (const [path, wrong, right] of [
     ['/screener', "We couldn't load the companies", /Limited$/], ['/crash', "We couldn't load the market history", /^Start with ₹/],
@@ -804,6 +828,7 @@ export const JOURNEYS = [
   { id: 'practice', up: practice, down: orderDown },
   { id: 'holdings', up: holdings, down: holdingsDown },
   { id: 'screener', up: screener },
+  { id: 'work', up: work, down: workDown },
   { id: 'fund', up: fund },
   { id: 'etf', up: etf },
   { id: 'old-addresses', up: oldAddresses },

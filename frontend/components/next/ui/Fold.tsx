@@ -5,11 +5,12 @@ import { useWide } from './useWide';
 
 /**
  * Folds away on phones and tablets what a wide screen has room for. The button says what is inside. For detail that is folded
- * everywhere, use Disclosure. `lazy`: what is inside fetches, so it isn't started until it is wanted.
+ * everywhere, use Disclosure. `lazy`: what is inside fetches, so it isn't started until it is wanted. `start`: opens unfolded, for a
+ * link that leads inside.
  */
-export function Fold({ label, less = 'Show less', lazy, children }: { label: string; less?: string; lazy?: boolean; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const [wanted, setWanted] = useState(false);
+export function Fold({ label, less = 'Show less', lazy, start = false, children }: { label: string; less?: string; lazy?: boolean; start?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(start);
+  const [wanted, setWanted] = useState(start);
   const wide = useWide(), id = useId();
   return (
     <div className="nx-fold" data-open={open || undefined}>

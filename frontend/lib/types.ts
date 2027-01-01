@@ -7,6 +7,7 @@ export type Page =
   | 'sell'
   | 'themes'
   | 'etf'
+  | 'work'
   | 'tip'
   | 'analysis'
   | 'ipo'

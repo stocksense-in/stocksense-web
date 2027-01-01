@@ -44,6 +44,48 @@ def test_a_parent_does_not_speak_for_its_group():
     assert b.covers("The Company runs airports and integrated resources.", table)
 
 
+def test_each_clean_line_of_the_products_table_is_kept_without_its_codes(monkeypatch):
+    lines = [("Pistons and piston rings 2811", 62.0), ("Others", 20.0), ("Sanitary napkins ITC HS Code: 9619", 10.0), ("Sale to Example Limited", 8.0)]
+    monkeypatch.setattr(b, "product_table", lambda page: lines)
+    assert b.listed("") == [["Pistons and piston rings", 62.0], ["Sanitary napkins", 10.0]]
+    monkeypatch.setattr(b, "product_table", lambda page: [("Others", 100.0)])
+    assert b.listed("") is None
+
+
+HEAD = "17. Products/Services sold by the entity (accounting for 90% of the entity’s Turnover):\nS. \nNo. Product/Service NIC Code % of total \nTurnover contributed\n"
+
+
+@pytest.mark.parametrize("table, rows", [
+    (HEAD + "1. Bakery Products (includes biscuits, cakes and \nother bakery products)\n107101, 107102 and \n107199\n~97%\n2. Dairy Products\n105001\n~3%\n", [["Bakery Products (includes biscuits, cakes and other bakery products)", 97.0], ["Dairy Products", 3.0]]),
+    (HEAD + "Switch 29304 25.8%\nLighting 27400 74.2%\nNational Total: 48\n5 (including offices)", [["Lighting", 74.2], ["Switch", 25.8]]),  # no line numbers
+    (HEAD + "The Company’s IT services are the predominant services which accounts for more than 90% of the \nentity’s turnover.\n62013, 62020 99.3%\nIII. Operations", [["The Company’s IT services", 99.3]]),
+    ("Product/Service NIC Code % of total turnover contributed\n1 Processing of tea 10791 57.6%\n2 Others: ready to eat food 10616, \n10740\n9.3%\nII. Products/services\n17. Products/Services sold by the entity:\nLocation*", [["Processing of tea", 57.6], ["Others: ready to eat food", 9.3]]),  # above its heading
+    (HEAD + "1 Mining of iron ores 71\n100\n2 Manufacture of basic iron and steel 241\n3 Casting of metals 243", None),  # one share for three lines
+    (HEAD + "1 Natural gas 352004 99.20%\n2 Electric vehicle charging 351303\n3 Compressed biogas 352003", None),
+    (HEAD + "2410 2,19,940.86 95\n", None),
+    ("KIMS offers care across 40", None),
+])
+def test_a_products_table_set_another_way_is_read_or_left_alone(table, rows):
+    assert b.listed_anyhow(table) == rows
+
+
+def test_more_words_only_for_companies_that_gave_none():
+    sectors = {s: {"seen": [{"by": "results", "said": "Steel 73%, Iron Ore 25%, Others 1%", "date": "2026-10-27", "link": "https://x/a.pdf"}, {"by": "label", "said": "Steel And Steel Products"}]} for s in ("NONE", "SALES", "ABOUT")}
+    sectors["OLD"] = {"seen": [{"by": "about", "said": "We run warehouses.", "date": "2017-11-30"}]}
+    got = b.more(sectors, {"SALES": {"sales": {"by": "business"}}, "ABOUT": {"about": {}}}, TODAY)
+    assert got["NONE"]["named"]["rows"] == ["Steel", "Iron Ore"] and got["NONE"]["named"]["source"] == "Results, 27 Oct 2026"
+    both = {"NONE": {"only": {"name": "Mining of iron ores"}}, "ABOUT": {"only": {"name": "Steel"}}}
+    assert b.more(sectors, both, TODAY)["NONE"]["named"]["rows"] == ["Steel"] and b.more(sectors, both, TODAY)["ABOUT"]["named"]["rows"] == ["Iron Ore"]
+    assert got["SALES"] == {"label": "Steel And Steel Products"} and not {"ABOUT", "OLD"} & set(got)
+
+
+def test_the_products_table_is_not_kept_twice():
+    table = {"rows": [["Pistons", 62.0]], "source": "Annual report", "date": None, "link": "x.pdf"}
+    filed = {"rows": [["Pistons", 62.0], ["Rings", 38.0]], "by": "product", "internal": None, "group": False, "source": "Annual report", "date": None, "link": "x.pdf"}
+    assert b.merge({"listed": table}, {}, {"only": {"name": "Auto parts", "source": "Results", "date": None, "link": "y"}}, TODAY)["listed"] == table
+    assert "listed" not in b.merge({"listed": table, "products": filed}, {}, {}, TODAY)
+
+
 def test_the_best_source_is_picked_and_the_rest_left_out():
     bit = {"source": "s", "date": "2026-08-01", "link": "l"}
     said = {"quote": "The Company is primarily engaged in growing business investments.", **bit}
@@ -133,13 +175,15 @@ def test_the_published_file():
     doc = json.loads(b.OUTPUT.read_text(encoding="utf-8"))
     assert b.OUTPUT.stat().st_size < 1_500_000 and len(doc["companies"]) > 1500
     for symbol, c in doc["companies"].items():
-        bits = [c[k] for k in ("about", "sales", "only", "exports", "customers") if k in c] + c.get("risks", [])
+        bits = [c[k] for k in ("about", "sales", "only", "listed", "exports", "customers") if k in c] + c.get("risks", [])
         assert all(x["source"] and x["link"] for x in bits), symbol
         assert not b.PRAISE.search(c.get("about", {}).get("quote", "")), symbol
         assert not b.PRAISE.search(b._LEADING_BUYERS.sub("", c.get("customers", {}).get("quote", ""))), symbol  # praise of its buyers is fine
         if "sales" in c:
             shares = [v for _, v in c["sales"]["rows"]]
             assert 2 <= len(shares) <= b.MAX_PARTS + 1 and abs(sum(shares) - 100) < .6 and min(shares) >= 0, symbol
+        if "listed" in c:
+            assert all(0 < v <= 100 and 4 <= len(n) <= b.QUOTE_CHARS + 1 for n, v in c["listed"]["rows"]) and c.get("sales", {}).get("by") != "product", symbol
         assert len(c.get("risks", [])) <= 2 and all(len(x["quote"]) <= b.QUOTE_CHARS + 2 for x in bits if "quote" in x), symbol
 
 

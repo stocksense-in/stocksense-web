@@ -61,6 +61,22 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** the prospectuses are made up and lighter than most real ones. Fly.io itself, Supabase from there, Cloudflare and the upload to a release are still untried.
 - **Undo:** delete `.github/workflows/container.yml`. The two faults were mended in commits of their own.
 
+### 90. Companies can be found by what they do, in their own words, with how much of the company it is
+- **The problem:** someone curious who makes pumps, wagons or tea had no way in. Search knew names, and themes cover a few subjects.
+- **Chosen:**
+  - **A page of its own, "Find by work"** (`/find-by-work`), beside "Find by numbers", and a line in the search box: "Companies that make or do “pumps”". Themes link to it. It starts with ten examples.
+  - **The filings come to the browser and are searched there.** About 200 kB when the page opens, and no word someone types is sent, saved or put in an address. So a search can't be shared as a link.
+  - **A word list written by hand** from everyday English and Hindi to filing words, with tests. It can be read and corrected, and the page can say why a company is there.
+  - **The order is how much of the company it is.** Not size, score or price. A line that holds other things too never gives its share to one of them.
+  - **Every clean line of the annual report's products table is now kept** (`listed` in `business.json`, 312 companies): "sanitary napkins, 65%" where the results say only "hygiene and health care". It shows on the company's page too.
+  - **Nothing found is said as that:** no filing we hold names hospital beds, which doesn't mean nobody makes them.
+  - **Inside a group, the shares with the most trading come first,** and those on NSE's watch lists or in insolvency last. A to Z opened "software" with tiny shares that hardly trade. Size would read as a ranking; how easily a share is sold is a fact a beginner needs.
+  - **A company whose filing names its customers or countries is found by the kind of business we hold for it,** in a group of its own and in our words ("We class it as..."). Of 446 companies with nothing to search, 85 now come by their own words and 143 by our class.
+  - **In "batteries for cars" the battery is the thing.** A word as general as "test" is never what is left: finding nothing is better.
+- **Other options:** searching on the server, which would send what people look for; a language model or embeddings, which can't say why and would need a download; more themes, each of which takes a day to check; a list ordered by size, which puts a giant with 2% in pumps above a pump maker.
+- **Limits:** about one new question in five was answered wrongly on 40 fresh ones, and again on 30 more after the fixes ([find-by-work.md](find-by-work.md)). The word list needs a person when new kinds of business list.
+- **Undo:** take `work` out of `lib/nav.ts`, `lib/commands.ts`, `SearchBox.tsx` and `NextApp.tsx`. `listed` does no harm in `business.json`.
+
 ### 87. ETFs get a list and a page each, built round one question: is the price near what it holds?
 - **The problem:** many beginners buy NIFTYBEES or GOLDBEES with their demat account. Search didn't find them, the tip check couldn't name them, and some trade far above their value: on 30 December 2026 MONQ50 stood 72% above, MAFANG and
   MASPTOP50 37%, MAHKTECH 30% and MON100 10%. Nothing on the site warned of it.

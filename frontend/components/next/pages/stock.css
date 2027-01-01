@@ -50,6 +50,7 @@
     .nx-note { margin-top: var(--nx-1); }
   }
   .sp-topic { font-size: var(--nx-t-sm); font-weight: 600; }
+  .sp-lines { margin: var(--nx-2) 0; li { display: flex; justify-content: space-between; gap: var(--nx-4); padding: var(--nx-2) 0; font-size: var(--nx-t-sm); } li + li { border-top: 1px solid var(--nx-line); } span { min-width: 0; overflow-wrap: anywhere; } strong { flex-shrink: 0; font-weight: 600; } }
   .sp-business-end { margin-top: var(--nx-4); padding-top: var(--nx-3); border-top: 1px solid var(--nx-line); }
   .sp-before { margin-top: var(--nx-2); padding-left: var(--nx-3); border-left: 2px solid var(--nx-line-strong); font-size: var(--nx-t-sm); color: var(--nx-ink-2); span { font-weight: 600; } }
   .nx-note a { text-decoration: underline; text-underline-offset: 3px; }

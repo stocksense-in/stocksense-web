@@ -7,7 +7,7 @@ import { ALERT_LABEL, api, fmtCrore, fmtNum, fmtPct, fmtRupees } from '@/lib/api
 import { dividendMarks, dividendNote, sinceDay, startNote } from '@/lib/chartNotes';
 import { sellHref } from '@/lib/sellHref';
 import { compareHref, practiceHref, sharesFor, themeHref, tipHref } from '@/lib/links';
-import { COMPANY_TABS, companyFromAddress, companyHref, type CompanyTab } from '@/lib/company';
+import { BUSINESS, COMPANY_TABS, companyFromAddress, companyHref, type CompanyTab } from '@/lib/company';
 import { pageHref } from '@/lib/nav';
 import { eachStock } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
@@ -183,7 +183,7 @@ function Company({ symbol, tab, setTab, example }: { symbol: string; tab: Compan
         </div>
         {available.business && business === undefined ? <Card><SkeletonRows rows={5} what="what the company does" /></Card>
           : available.business && business === null ? <Card><ErrorState title="What the company does didn’t load" onRetry={retry} /></Card>
-          : available.business === undefined ? null : <Fold label="How it earns its money"><BusinessCard b={business ?? null} /></Fold>}
+          : available.business === undefined ? null : <Fold label="How it earns its money" start={window.location.hash === BUSINESS}><BusinessCard b={business ?? null} /></Fold>}
         {alerts.length ? <Recent alerts={alerts} /> : null}
         <CompanyDates symbol={symbol} />
         <div className="sp-next">
