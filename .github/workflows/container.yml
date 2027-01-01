@@ -54,7 +54,5 @@ jobs:
         run: |
           if [ "$KEPT" = true ]; then use=(--cache-from "type=local,src=$LAYERS"); else use=(--cache-to "type=local,dest=$LAYERS"); fi
           docker buildx build "${use[@]}" -t stocksense-api .
-          docker run --rm stocksense-api sh -c 'cd /usr/local/lib/python3.12/site-packages; du -sm * | sort -n | tail -12; find . -name tests -prune -print0 | du -cm --files0-from=- | tail -1; du -sm /usr/local/lib/python3.12'
-          docker history --format '{{.Size}}\t{{.CreatedBy}}' stocksense-api | cut -c1-120
       - name: Run it as at the launch
         run: python3 tests/container_check.py stocksense-api --after-deploy

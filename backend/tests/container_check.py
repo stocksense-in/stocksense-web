@@ -337,7 +337,7 @@ def rehearse(image: str, settings: dict[str, str], outside: stand_ins.StandIns) 
 
     # A new version is put online while somebody waits for a prospectus
     with ThreadPoolExecutor(1) as pool:
-        waiting = pool.submit(api.read_prospectus, make_prospectus(300, 5), "203.0.113.40")
+        waiting = pool.submit(api.read_prospectus, make_prospectus(600, 5), "203.0.113.40")
         time.sleep(1.5)
         stopped, code = api.stop()
         expect(code == 0 and stopped < GRACE_SECONDS - 3, f"it took {stopped:.0f} s to stop and ended with {code}")
