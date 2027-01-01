@@ -125,9 +125,12 @@ function goalsToAdd(here: GoalsState, file: GoalsState): { goals: Goal[]; from: 
   return { goals, from };
 }
 
+const asksAgain = (here: GoalsState, added: number): boolean => added > 0 && !!here.loose;
 function joinGoals(here: GoalsState, file: GoalsState): Json {
   const { goals } = goalsToAdd(here, file);
-  return parseGoals(text({ ...here, goals: [...here.goals, ...goals], monthlyBudget: here.monthlyBudget ?? file.monthlyBudget })); // read again: a holding belongs to one goal
+  // What someone said is in no goal was said of the goals they had then. With more of them it may be in one, so "Your money" asks again.
+  const loose = asksAgain(here, goals.length) ? undefined : here.loose ?? (here.goals.length ? undefined : file.loose);
+  return parseGoals(text({ ...here, goals: [...here.goals, ...goals], monthlyBudget: here.monthlyBudget ?? file.monthlyBudget, loose })); // read again: a holding belongs to one goal
 }
 
 const sameThing = (a: Holding, b: Holding) => (a.kind === 'stock' ? b.kind === 'stock' && a.symbol === b.symbol : b.kind === 'fund' && a.code === b.code && a.plan === b.plan);
@@ -201,6 +204,9 @@ function sane(v: Json, depth = 0): boolean {
 }
 
 const nothing = (v: Json) => v === null || v === undefined || v === false || v === '' || (Array.isArray(v) && !v.length) || (isObject(v) && !Object.keys(v).length);
+/** Fields that may be missing, and that their reader leaves out when they are damaged. Any other field that is left out is one this page doesn't know. */
+const MAY_MISS = new Set(['split', 'track', 'looked', 'shares', 'toldBad', 'loose', 'from', 'bought', 'note', 'plan', 'cashFrom', 'complete', 'assumed', 'words', 'sellWords', 'sellAt', 'why', 'stood',
+  ...[POSITION, TRADE, FUND, FUND_TRADE, APPLIED].flatMap(f => Object.keys(f).filter(k => k.endsWith('?')).map(k => k.slice(0, -1)))]);
 type Kept = 'all' | 'most' | 'changed';
 const worse = (a: Kept, b: Kept): Kept => (a === 'changed' || b === 'changed' ? 'changed' : a === 'most' || b === 'most' ? 'most' : 'all');
 /** Whether reading it kept everything. `most`: a field or a word this page doesn't know was left out. `changed`: a figure or an entry came out otherwise than it went in. */
@@ -212,7 +218,7 @@ function compare(raw: Json, read: Json): Kept {
   }
   if (isObject(raw)) {
     if (!isObject(read)) return 'changed';
-    return Object.keys(raw).reduce<Kept>((k, key) => worse(k, Object.hasOwn(read, key) ? compare(raw[key], read[key]) : nothing(raw[key]) ? 'all' : 'most'), 'all');
+    return Object.keys(raw).reduce<Kept>((k, key) => worse(k, Object.hasOwn(read, key) ? compare(raw[key], read[key]) : nothing(raw[key]) ? 'all' : MAY_MISS.has(key) ? 'changed' : 'most'), 'all');
   }
   return raw === read ? 'all' : 'changed';
 }
@@ -311,7 +317,10 @@ const list = (xs: (string | false | 0 | undefined)[]) => { const on = xs.filter(
 interface Row { label: string; keys: string[]; says: (v: Values) => string | null; /** Their own work, rather than a setting. */ mine: boolean }
 
 const ROWS: Row[] = [
-  { label: 'Goals', mine: true, keys: ['stocksense.goals'], says: v => { const n = (v['stocksense.goals'] as GoalsState | undefined)?.goals.length; return n ? many(n, 'goal') : null; } },
+  { label: 'Goals', mine: true, keys: ['stocksense.goals'], says: v => {
+    const g = v['stocksense.goals'] as GoalsState | undefined, n = g?.goals.length ?? 0;
+    return list([n && many(n, 'goal'), g?.monthlyBudget != null && 'what you put away a month', !!g?.loose && 'money in no goal']);
+  } },
   { label: 'What you own', mine: true, keys: ['stocksense.holdings'], says: v => {
     const h = v['stocksense.holdings'] as HoldingsState | undefined, stocks = h?.holdings.filter(x => x.kind === 'stock').length ?? 0, funds = (h?.holdings.length ?? 0) - stocks;
     return list([stocks && many(stocks, 'company', 'companies'), funds && many(funds, 'fund'), !!h?.cash && 'cash']);
@@ -370,7 +379,7 @@ export function planOf(here: Here, copy: Copy, how: How): Plan {
     if (!row.file && !row.here) return [];
     const differs = r.keys.some(k => k in copy.values && k in here.values && canon(copy.values[k]) !== canon(here.values[k]));
     const left = r.label === 'Goals' && mine && theirs ? theirs.goals.length - goalsToAdd(mine, theirs).from.size : r.label === 'What you own' ? missing(after, copy.values) : 0;
-    if (how === 'both' && row.file && row.here && differs) row.note = [STAYS[r.keys[0]] ?? '', left ? `${left} from the file won’t fit.` : ''].filter(Boolean).join(' ') || undefined;
+    if (how === 'both' && row.file && row.here && differs) row.note = [STAYS[r.keys[0]] ?? '', r.label === 'Goals' && mine && theirs && asksAgain(mine, goalsToAdd(mine, theirs).goals.length) ? '“Your money” will ask again how much is in no goal.' : '', left ? `${left} from the file won’t fit.` : ''].filter(Boolean).join(' ') || undefined;
     return [row];
   });
   return { writes, rows };

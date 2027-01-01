@@ -66,7 +66,7 @@ function owned(): HoldingsState {
 
 const FUND = { code: 120716, name: 'UTI Nifty 50 Index Fund', category: 'Index Fund', nav: 180, navDate: '2026-12-01', regularNav: 170, gap: 0.5, gapYears: 3, from: 'fund', rate: 0.11, shares: 1 };
 const FULL: Record<string, unknown> = {
-  goals: { version: 1, goals: [goal(1, { track: track() }), goal(4, { kind: 'house', name: 'घर', target: 2_000_000, years: 7 })], nextId: 5, monthlyBudget: 15_000, toldBad: true } satisfies GoalsState,
+  goals: { version: 1, goals: [goal(1, { track: track() }), goal(4, { kind: 'house', name: 'घर', target: 2_000_000, years: 7 })], nextId: 5, monthlyBudget: 15_000, toldBad: true, loose: { of: 50_000, rest: 20_000 } } satisfies GoalsState,
   holdings: owned(), paper: practice(),
   course: { version: 1, done: ['why-invest', 'options'], best: { 'why-invest': 3, 'options': 2 }, last: 'options' },
   'course.after': { version: 1, done: ['tips'], best: { tips: 3 }, last: 'tips' },
@@ -181,11 +181,11 @@ const G = FULL.goals as GoalsState, H = FULL.holdings as HoldingsState, P = FULL
 const BAD: [string, unknown][] = [
   ...[null, 1, 'x', [], {}, { ...G, version: 2 }, { ...G, goals: {} }, { ...G, goals: [null] }, { ...G, goals: [{ ...G.goals[0], target: 1e300 }] }, { ...G, goals: [{ ...G.goals[0], target: -5 }] }, { ...G, goals: [{ ...G.goals[0], years: '2' }] },
     { ...G, goals: [{ ...G.goals[0], name: 'x'.repeat(61) }] }, { ...G, goals: [{ ...G.goals[0], name: { toString: 1 } }] }, { ...G, goals: [{ ...G.goals[0], kind: 'yacht' }] }, { ...G, goals: Array.from({ length: 11 }, (_, i) => goal(i + 1)) },
-    { ...G, goals: [goal(1, { track: { ...track(), sip: -1 } })], nextId: 2, monthlyBudget: -1 }, { ...G, goals: [goal(1, { track: { ...track(), updates: [{ on: '2026-02-31', value: 1, put: 1 }] } })] }, { ...G, nextId: 1 }].map(v => ['goals', v] as [string, unknown]),
-  ...[null, { ...H, version: 9 }, { ...H, cash: -1 }, { ...H, cash: 1e99 }, { ...H, holdings: [...H.holdings, H.holdings[0]] }, { ...H, holdings: [{ ...H.holdings[0], symbol: '../../x' }] }, { ...H, holdings: [{ ...H.holdings[0], symbol: '<img src=x>' }] },
+    { ...G, goals: [goal(1, { track: { ...track(), sip: -1 } })], nextId: 2, monthlyBudget: -1 }, { ...G, goals: [goal(1, { track: { ...track(), updates: [{ on: '2026-02-31', value: 1, put: 1 }] } })] }, { ...G, nextId: 1 }, { ...G, goals: [goal(1, { track: 'x' as never })] }, { ...G, goals: [goal(1, { track: { ...track(), sip: -1 } })] }, { ...G, loose: { of: 5, rest: -1 } }, { ...G, loose: { of: 'x', rest: 1 } }, { ...G, loose: { of: null, rest: 1e300 } }, { ...G, loose: 5 }].map(v => ['goals', v] as [string, unknown]),
+  ...[null, { ...H, version: 9 }, { ...H, holdings: [{ ...H.holdings[0], bought: 'soon' }] }, { ...H, holdings: [{ ...H.holdings[0], note: { v: 1, at: 'x' } }] }, { ...H, cash: -1 }, { ...H, cash: 1e99 }, { ...H, holdings: [...H.holdings, H.holdings[0]] }, { ...H, holdings: [{ ...H.holdings[0], symbol: '../../x' }] }, { ...H, holdings: [{ ...H.holdings[0], symbol: '<img src=x>' }] },
     { ...H, holdings: [{ ...H.holdings[0], qty: 1.5 }] }, { ...H, holdings: [{ ...H.holdings[0], qty: -1 }] }, { ...H, holdings: [{ ...H.holdings[2], name: 'x'.repeat(5_000) }] }, { ...H, holdings: Array.from({ length: 101 }, (_, i) => ({ id: i + 1, kind: 'stock', symbol: `S${i}`, qty: 1, avg: 1 })) }].map(v => ['holdings', v] as [string, unknown]),
   ...[null, { ...P, cash: null }, { ...P, cash: 1e300 }, { ...P, positions: [{ ...P.positions[0], symbol: 'a b' }] }, { ...P, positions: [{ ...P.positions[0], qty: -5 }] }, { ...P, positions: [{ ...P.positions[0], name: 'x'.repeat(501) }] }, { ...P, trades: [{ ...P.trades[0], side: 'STEAL' }] },
-    { ...P, trades: [{ ...P.trades[0], at: 'someday' }] }, { ...P, trades: [{ ...P.trades[0], price: -1 }] }, { ...P, trades: Array.from({ length: 5_001 }, () => P.trades[0]) }, { ...P, funds: [{ ...P.funds![0], navDate: '2026-99-99' }] }, { ...P, fundTrades: [{}] }, { ...P, applied: ['x'] }, { ...P, nextId: 'x' }].map(v => ['paper', v] as [string, unknown]),
+    { ...P, trades: [{ ...P.trades[0], at: 'someday' }] }, { ...P, trades: [{ ...P.trades[0], price: -1 }] }, { ...P, trades: Array.from({ length: 5_001 }, () => P.trades[0]) }, { ...P, funds: [{ ...P.funds![0], navDate: '2026-99-99' }] }, { ...P, fundTrades: [{}] }, { ...P, applied: ['x'] }, { ...P, trades: [{ ...P.trades[0], stood: 5 }] }, { ...P, nextId: 'x' }].map(v => ['paper', v] as [string, unknown]),
   ...[null, {}, { ...FULL.profile as object, risk: 'yolo' }, { ...FULL.profile as object, capital: -1 }, { ...FULL.profile as object, sectors: ['x'.repeat(501)] }, { ...FULL.profile as object, sectors: 'it' }].map(v => ['profile', v] as [string, unknown]),
   ...[null, {}, 'INFY', [1], ['INFY', null], ['lower'], ['A/../B'], ['INFY', 'INFY'], Array.from({ length: 51 }, (_, i) => `S${i}`)].map(v => ['watchlist', v] as [string, unknown]),
   ...[null, {}, 5].map(v => ['screens', v] as [string, unknown]),
@@ -284,6 +284,22 @@ test('keeping both adds what isn’t here, and what is in both stays as it is he
   assert.match(plan.rows.find(r => r.label === 'Practice portfolio')!.note!, /can’t be joined/);
   assert.deepEqual(readHere(b).unread, []);
   assert.deepEqual(planOf(readHere(b), copy, 'both').writes, {}, 'a second time adds nothing');
+});
+
+test('what is in no goal comes along, is asked again when goals join others, and alone is still worth keeping', () => {
+  const state = (over: Partial<GoalsState>): GoalsState => ({ version: 1, goals: [], nextId: 1, monthlyBudget: null, ...over });
+  const join = (here: GoalsState | null, file: GoalsState) => { const b = new Browser(here ? { goals: here } : {}), copy = opened(withSaved({ 'stocksense.goals': file })), { plan } = bring(b, copy, 'both'); assert.deepEqual(planOf(readHere(b), copy, 'both').writes, {}); return { loose: json(b, 'goals').loose, note: plan.rows[0].note }; };
+  const mine = { of: null, rest: 7 }, theirs = { of: 50_000, rest: 20_000 }, file = state({ goals: [goal(1)], nextId: 2, loose: theirs });
+  assert.deepEqual(join(null, file).loose, theirs);
+  assert.deepEqual(join(state({}), file).loose, theirs);
+  const asked = join(state({ goals: [goal(1, { name: 'Bike' })], nextId: 2, loose: mine }), file);
+  assert.equal(asked.loose, undefined);
+  assert.match(asked.note!, /will ask again how much is in no goal/);
+  assert.equal(join(state({ goals: [goal(1, { name: 'Bike' })], nextId: 2 }), file).loose, undefined);
+  assert.deepEqual(join(state({ goals: [goal(1)], nextId: 2, loose: mine }), file).loose, mine); // no goal came, so what was said here holds
+  const only = readHere(new Browser({ goals: state({ monthlyBudget: 5_000, loose: theirs }) })).values;
+  assert.deepEqual(rowsOf(only), [{ label: 'Goals', says: 'what you put away a month, money in no goal' }]);
+  assert.ok(hasWork(only), 'so nobody replaces it without being asked');
 });
 
 test('the same goal under another number is one goal, and ten is the most', () => {
