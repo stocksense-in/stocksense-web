@@ -26,8 +26,7 @@ export function DoItSteps({ mode, shares, children }: { mode: Mode; /** Part of 
   );
 }
 
-/** Moves focus once the change that shows the element is on the page. */
-export const focusOn = (id: string) => setTimeout(() => document.getElementById(id)?.focus(), 0);
+export { focusOn } from '../../ui/KeepFocus';
 
 /** Risk asked as what someone would do, which they know, instead of a label they would have to guess. */
 export const RISK_CHOICES: { id: Risk; label: string }[] = [
