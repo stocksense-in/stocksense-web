@@ -17,6 +17,9 @@ engine and takes about five minutes. It reads what the lake already holds and do
 Of 2,633 companies, 2,191 have at least one of the first three. We hold recent annual reports for 465 companies and prospectuses under three years old for 207.
 Earnings calls were left out: they cover 472 companies, and what is said there is about the quarter.
 
+Since January 2027 `listed` holds every clean line of the annual report's products table for 214 companies whose split comes from their results instead. Each line stands by
+itself: they needn't add up. They are shown on the company's page and searched by [Find by work](find-by-work.md).
+
 ## What keeps wrong ones out
 
 - A sentence is dropped if it praises the company, speaks of a subsidiary or another company, names no product or service, or has words the PDF broke.

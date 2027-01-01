@@ -7,6 +7,19 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 1 January 2027
 
+### 90. Companies can be found by what they do, in their own words, with how much of the company it is
+- **The problem:** someone curious who makes pumps, wagons or tea had no way in. Search knew names, and themes cover a few subjects.
+- **Chosen:**
+  - **A page of its own, "Find by work"** (`/find-by-work`), beside "Find by numbers", and a line in the search box: "Companies that make or do “pumps”". Themes link to it. It starts with ten examples.
+  - **The filings come to the browser and are searched there.** 190 kB when the page opens, and no word someone types is sent, saved or put in an address. So a search can't be shared as a link.
+  - **A word list written by hand** from everyday English and Hindi to filing words, with tests. It can be read and corrected, and the page can say why a company is there.
+  - **The order is how much of the company it is.** Not size, score or price. A line that holds other things too never gives its share to one of them.
+  - **Every clean line of the annual report's products table is now kept** (`listed` in `business.json`, 214 companies): "sanitary napkins, 65%" where the results say only "hygiene and health care". It shows on the company's page too.
+  - **Nothing found is said as that:** no filing we hold names hospital beds, which doesn't mean nobody makes them. 552 companies have no words to search.
+- **Other options:** searching on the server, which would send what people look for; a language model or embeddings, which can't say why and would need a download; more themes, each of which takes a day to check; a list ordered by size, which puts a giant with 2% in pumps above a pump maker.
+- **Limits:** about one new question in five was answered wrongly before the last fixes, and it hasn't been measured on new ones since ([find-by-work.md](find-by-work.md)). The word list needs a person when new kinds of business list.
+- **Undo:** take `work` out of `lib/nav.ts`, `lib/commands.ts`, `SearchBox.tsx` and `NextApp.tsx`. `listed` does no harm in `business.json`.
+
 ### 86. A person's money adds up in one place, and two amounts that disagree are asked about
 - **The problem:** A goal, Money to invest, My profile and the rehearsals each asked for amounts or kept their own. The same ₹5,000 a month could go to a goal and to a new plan, and the plan said nothing. ₹1 lakh in the profile and ₹1 lakh in a goal could be one lakh or two, and no page asked.
 - **Chosen:**

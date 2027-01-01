@@ -51,6 +51,7 @@ No other address changes, and every other query string keeps working (`/funds?�
 | `/profile` | Investment Profile | My profile | Plan |
 | `/screener` | Screener | Stocks: Find by numbers | Explore › Stocks |
 | `/premium` | Niche Stocks · PRO | Stocks: Fits my profile | Explore › Stocks |
+| `/find-by-work` | none (new look only) | Stocks: Find by work | Explore › Stocks |
 | `/themes` | none (new look only) | Stocks: Themes | Explore › Stocks |
 | `/compare` | (new) | Stocks: Compare | Explore › Stocks |
 | `/analysis` | Stock Analysis | the company's name | Explore › Stocks |
