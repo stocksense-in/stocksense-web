@@ -6,8 +6,9 @@ Dividends and capital actions for the company page, from NSE's corporate actions
 
 Per company: dividend per share for each of the last five fiscal years (April–March, by
 ex-date), the trailing twelve months, how many years in a row it has paid, and its last
-splits, bonuses, rights issues and demergers. Amounts are per share as declared (not
-adjusted for later splits — the actions list says when one happened).
+splits, bonuses, rights issues and demergers. Amounts of a year are for one share of today:
+₹36 before a 1:1 split and a 4:1 bonus is ₹3.60 a share now (Bajaj Finance), so years can be
+compared. The last dividend and `large` are as declared.
 
 `large` lists the days in the last five years when the dividends paid were LARGE_PCT or more of the price the
 evening before. On such a day the price opens lower by about the dividend, because the cash has left the company, and
@@ -77,7 +78,7 @@ def on_chart(points: list[tuple[int, float]], entry: dict | None) -> tuple[list[
 
 def _since(rows: list, day: date) -> Fraction:
     """How many shares one share of `day` has become: ₹23 before a 10-for-1 split is ₹2.30 a share now (ANGELONE, 2026)."""
-    return math.prod((exact(r.multiplier) for r in rows if r.ex_date > day and r.kind in ("split", "bonus") and pd.notna(r.multiplier)), start=Fraction(1))
+    return math.prod((exact(r.multiplier) for r in rows if r.ex_date > day and r.kind in ("split", "bonus", "bonus_split", "consolidation") and pd.notna(r.multiplier)), start=Fraction(1))
 
 
 def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame | None = None) -> dict:
@@ -88,10 +89,6 @@ def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame
     current_fy = _fy(today)
     first_fy = _fy(a["ex_date"].min()) + 1 if len(a) else current_fy  # first fiscal year the data fully covers
     big = large(actions, prices, today) if prices is not None else {}
-    paid = a[(a["kind"] == "dividend") & a["dividend"].notna()]
-    by_years: dict[str, dict[int, Fraction]] = {}
-    for (symbol, fy), dividends in paid.assign(fy=paid["ex_date"].map(_fy)).groupby(["symbol", "fy"])["dividend"]:
-        by_years.setdefault(symbol, {})[fy] = total(dividends)
     by_symbol: dict[str, list] = {}
     if "multiplier" not in a:
         a["multiplier"] = None
@@ -104,7 +101,10 @@ def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame
         caps = sorted((r for r in rows if r.kind in CAPITAL_KINDS), key=lambda r: (r.ex_date, CAPITAL_KINDS.index(r.kind), r.subject or ""))[-ACTIONS:]
         if not div and not caps:
             continue
-        by_year, last = by_years.get(symbol, {}), max((r.ex_date for r in div), default=None)
+        by_year: dict[int, Fraction] = {}
+        for r in div:
+            by_year[_fy(r.ex_date)] = by_year.get(_fy(r.ex_date), Fraction(0)) + exact(r.dividend) / _since(rows, r.ex_date)
+        last = max((r.ex_date for r in div), default=None)
         years = [{"fiscal_year": int(fy), "per_share": half_up(by_year.get(fy, 0.0))}
                  for fy in range(current_fy - YEARS, current_fy)]
         streak = 0
@@ -128,9 +128,11 @@ def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame
     return {"generated": today.isoformat(), "source": "NSE corporate actions", "companies": companies}
 
 
-def note(entry: dict | None, price: float | None = None, late: tuple[float | None, str] | None = None) -> str | None:
+def note(entry: dict | None, price: float | None = None, late: tuple[float | None, str] | None = None,
+         split_up: str | None = None) -> str | None:
     """One line a beginner can read: the habit, and the yield at today's price. With delayed prices on, `late` is the yield
-    on a past day and that day in words: what was paid since then can't be set against the price of then."""
+    on a past day and that day in words: what was paid since then can't be set against the price of then. `split_up`: the day it parted
+    with a business in the last year, so what it paid and what it costs are of two different companies."""
     if not entry:
         return None
     streak, ttm = entry.get("paid_years_in_a_row", 0), entry.get("ttm_per_share") or 0
@@ -144,7 +146,9 @@ def note(entry: dict | None, price: float | None = None, late: tuple[float | Non
              "Paid a dividend last year." if streak == 1 else "No dividend in the last full year."]
     if ttm > 0:
         line = f"₹{ttm:g} per share over the past 12 months"
-        if late is not None:
+        if split_up:
+            line += ". Some of it may be from before a part of the company left, so no yield is given"
+        elif late is not None:
             line += f". At the price of {late[1]}, the dividends of the year before it were a {late[0]:.1f}% yield" if late[0] else ""
         elif price and price > 0:
             line += f", a {100 * ttm / price:.1f}% yield at ₹{price:,.0f}"
