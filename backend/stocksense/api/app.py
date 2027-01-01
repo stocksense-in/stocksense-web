@@ -412,7 +412,7 @@ def create_app(
         threading.Thread(target=_warm, args=(app,), daemon=True).start()
         stop = threading.Event()
         if get_settings().data_url:
-            threading.Thread(target=published.keep_current, args=(get_settings().data_url, stop), daemon=True).start()
+            threading.Thread(target=published.keep_current, args=(get_settings().data_url, stop), kwargs={"changed": app.state.market.files_changed}, daemon=True).start()
         yield
         stop.set()
 

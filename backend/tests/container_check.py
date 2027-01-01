@@ -376,7 +376,7 @@ def with_both_switches(image: str, settings: dict[str, str], outside: stand_ins.
         reply = api.ask(path)
         told = reply.headers.get("x-prices-as-of", "")
         expect(reply.status == 200 and told.startswith(day.isoformat()), f"with both switches on, {path} answered {reply.status} with prices as of {told or 'no day'}")
-    expect(api.ask("/stocks/TCS").json["stock"]["price"] > 0, "with both switches on, TCS has no price")
+    expect((api.ask("/stocks/TCS").json["stock"]["price"] or 0) > 0, "with both switches on, TCS has no price")
     time.sleep(2)
     note("With delayed prices and without Yahoo", f"everything in place after {current:.1f} s, {api.holds():.0f} MB, {api.held:.0f} MB at most")
     expect(api.held < MAX_HELD_MB and api.ended_for_memory() == 0, f"with both switches on it held {api.held:.0f} MB")
