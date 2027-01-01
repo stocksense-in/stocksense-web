@@ -17,7 +17,7 @@ export function DeleteSaved() {
       <span className="nx-label">Saved in this browser</span>
       {asking ? (
         <div className="nx-stack" role="group" aria-label="Delete everything saved here?">
-          <p><strong>Delete your goals, holdings, practice trades, lessons and settings?</strong> We have no copy, so this can’t be undone.</p>
+          <p><strong>Delete your goals, holdings, practice trades, lessons and settings?</strong> We have no copy. Unless you saved one yourself, this can’t be undone.</p>
           <div className="nx-row"><Button variant="primary" onClick={go}>Delete everything</Button><Button autoFocus onClick={() => setAsking(false)}>Keep</Button></div>
         </div>
       ) : (
