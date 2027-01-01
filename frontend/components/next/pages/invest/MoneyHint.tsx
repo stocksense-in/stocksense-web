@@ -20,6 +20,7 @@ export function MoneyHint({ money, mode, amount, saved, onUse, onSee }: {
   );
   const see = <Button key="see" size="sm" aria-haspopup="dialog" onClick={onSee}>See your money</Button>;
   if (mode === 'once') {
+    if (saved === undefined && n.ask && n.goals > 0 && amount === capital) return note(`Your goals hold ${rupees(n.goals)}. If this ${rupees(amount)} is the same money, it has its place already, and a new plan would count it twice.`, see);
     if (saved !== undefined || n.rest === null || n.goals === 0 || amount <= n.rest || amount !== capital) return null;
     return n.rest >= LEAST ? note(`${rupees(capital - n.rest)} of this is in your goals already, so ${rupees(n.rest)} is left to plan.`, <Button key="use" size="sm" onClick={() => onUse(Math.floor(n.rest!))}>Plan {rupees(n.rest)}</Button>, see)
       : note(`This ${rupees(amount)} is in your goals already. Planning it again would count it twice.`, see);
