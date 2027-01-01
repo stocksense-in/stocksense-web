@@ -16,7 +16,7 @@ import { Card } from '../../ui/Card';
 import { Disclosure } from '../../ui/Disclosure';
 import { Input, RupeeInput, Select } from '../../ui/Field';
 import { Icon } from '../../ui/Icon';
-import { Loading, Skeleton, SkeletonRows } from '../../ui/State';
+import { Loading, Skeleton } from '../../ui/State';
 import { Segmented } from '../../ui/Tabs';
 import { Picker } from '../checkup/Picker';
 import { useOwned } from '../goals/useOwned';
@@ -43,6 +43,7 @@ const startOfFund = (f: FundSummary, plan: 'direct' | 'regular'): Start => ({ wh
 }, buys: [] });
 
 export function WhatStep({ saved, from, onDone }: { saved: Saved; from: ReturnType<typeof fromHash>; onDone: (what: What, buys: Buy[]) => void }) {
+  // The page is in the browser by now, so nothing saved means nothing owned, not “still loading”.
   const mine = useOwned(true);
   const { state: goals } = useGoals();
   const held = mine.state?.holdings ?? [];
@@ -55,7 +56,6 @@ export function WhatStep({ saved, from, onDone }: { saved: Saved; from: ReturnTy
   const keys = goal?.track ? new Set(currentKeys(goal.track.holds, mine.state)) : null;
   const shown = keys && held.some(h => keys.has(holdingKey(h))) ? held.filter(h => keys.has(holdingKey(h))) : held;
 
-  if (!mine.state || (from.goal !== undefined && !goals)) return <Card><SkeletonRows rows={3} what="what you own" /></Card>;
   if (pick) return <Known key={JSON.stringify(pick)} pick={pick} saved={saved} mine={mine} onBack={() => choose(null)} onDone={onDone} />;
   return (
     <Card className="nx-stack fs-step">
