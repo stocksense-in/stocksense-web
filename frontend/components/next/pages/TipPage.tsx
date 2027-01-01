@@ -94,6 +94,7 @@ export function TipPage() {
   const unlisted = (!symbol && (tip.unlisted || elsewhere)) || got === 'unknown';
   const partly = !!found && (found.company.failed.length > 0 || found.trading === undefined);
   const before = useTipsBefore(!!read && message !== EXAMPLE && said.length > 0);
+  const waiting = !!symbol && got === 'loading'; // without a share there is nothing to wait for
   const begun = said.length > 0 || unlisted || !!one || !!read;
 
   return (
@@ -113,8 +114,8 @@ export function TipPage() {
         {found && stock ? <><InsolvencyBanner stock={stock} /><WatchBanner stock={stock} /></> : null}
         {sme ? <><SmeCard share={sme} /><WatchBanner stock={sme} /></> : null}
         {/* The answer first, then the figures behind it. */}
-        {begun && got !== 'loading' ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, [...(stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : []), ...(old ? [old] : [])], one ? watchLine((stock ?? sme)?.watch) : undefined)} symbol={found && stock ? stock.symbol : null} loud={stops(tip)} uncovered={!!sme || unlisted} /> : null}
-        {(read || said.length > 0) && got !== 'loading' ? <Reply made={replyFor(tip, { name: one?.name ?? null, on: day(todayIST()), price: old, noFiling: list.some(f => f.id === 'claim' && f.tone === 'look') })} /> : null}
+        {begun && !waiting ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, [...(stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : []), ...(old ? [old] : [])], one ? watchLine((stock ?? sme)?.watch) : undefined)} symbol={found && stock ? stock.symbol : null} loud={stops(tip)} uncovered={!!sme || unlisted} /> : null}
+        {(read || said.length > 0) && !waiting ? <Reply made={replyFor(tip, { name: one?.name ?? null, on: day(todayIST()), price: old, noFiling: list.some(f => f.id === 'claim' && f.tone === 'look') })} /> : null}
         {read ? <OnPhone before={before} /> : null}
         {one ? (
           <Fold label={`The figures behind this: ${list.length} questions about ${one.name}`} less="Hide the figures">
