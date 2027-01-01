@@ -10,6 +10,8 @@ Everything shown is a quote or a filed figure with its date and a link:
              or the business summary every prospectus must have
   sales      each part's share of a full year's sales, from the segment table filed with the results (XBRL), or
              the table of products in the annual report (BRSR, section A)
+  listed     every line of that annual report table that reads cleanly, when `sales` comes from the results: finer words
+             ("pistons", "sanitary napkins") than the parts a company reports. /stocks/work finds companies by them
   exports    the share of sales made outside India, from the same section of the annual report
   customers  who buys, from "a brief on types of customers" there
   risks      up to two things it says could hurt it: the risk pages of the annual report, or the headings of the
@@ -536,6 +538,20 @@ def products(page: str) -> list[list] | None:
     return shown + ([["Others", left]] if left >= .5 else [])
 
 
+_CODES = re.compile(r"\s*(?:\b(?:NIC|ITC[\s-]*HS|ITC|HSN?)\b(?:\s*codes?)?[\s:–-]*)?\b\d{3,8}\b(?:\s*(?:,|&|/|and)(?=\s|$))*(?:\s+\d{3,8}\b)*|\b(?:Sub-?\s?)?(?:class|division)\s*:.*$|\s+(?:\d{1,2}|[a-z])$|[*$#]+$", _I)
+
+
+def listed(page: str) -> list[list] | None:
+    """Every line of the same table that reads cleanly, for finding a company by what it sells. Unlike `products` it may be
+    one line, or leave part of the sales unnamed: each line stands by itself, so it is no picture of the whole."""
+    rows = []
+    for name, share in product_table(re.sub(r"[\x00-\x08\x0b-\x1f]", " ", page)):
+        name = label(re.sub(r"^(?:.{1,90}?)\s[yK]\s(?=[A-Z])", "", _CODES.sub(" ", name)))
+        if .05 <= share <= 100 and 4 <= len(name) <= 170 and re.match(r"[A-Z‘“]", name) and not (broken(name) or _JUNK.match(name) or _OTHERS.match(name) or _NO_NAME.match(name) or re.search(r"\b(?:turnover|S\. ?No)\b|^Others\b|\b(?:Limited|Ltd)\.?$", name)):
+            rows.append([name, round(share, 1)])
+    return sorted(rows, key=lambda r: -r[1]) or None
+
+
 # ── risks ────────────────────────────────────────────────────────────────────
 
 # (topic, what the sentence must name as the cause). Things every company says (cyber attacks, key staff) are not here.
@@ -651,12 +667,15 @@ def from_report(pages: list[str], years: str, day: str | None, link: str, symbol
         before = pages[number - 2] if number > 1 else ""  # the products table often ends the page before
         who, abroad = customers(text, symbol), exports(text)
         rows = products(text) or products(before)
+        each, here = (listed(text), True) if product_table(text) else (listed(before), False)
         if who:
             out["customers"] = _bit(who, f"{name}, page {number}", day, link)
         if abroad is not None:
             out["exports"] = {"share": abroad, "source": f"{name}, page {number}", "date": day, "link": link}
         if rows:
             out["products"] = {"by": "product", "rows": rows, "internal": None, "group": False, "source": f"{name}, page {number if products(text) else number - 1}", "date": day, "link": link}
+        if each:
+            out["listed"] = {"rows": each, "source": f"{name}, page {number if here else number - 1}", "date": day, "link": link}
     risks = risks_in_report(pages, known)
     if risks:
         out["risks"] = [{"topic": t, **_bit(s, f"{name}, page {n}", day, link)} for n, t, s in risks]
@@ -723,7 +742,8 @@ def merge(report: dict, prospectus: dict, results: dict, today: date, industry: 
     in_report = next((bit for rank, bit in report.get("abouts", []) if covers(bit["quote"], table) and (not alone or touches(bit["quote"], alone, industry)) and (rank == 0 or rank == 1 and touches(bit["quote"], main, industry) or agrees(bit["quote"], main))), None)
     fresh = prospectus.get("about") and prospectus["about"]["date"] >= (today - timedelta(days=PROSPECTUS_FIRST_DAYS)).isoformat()
     about = (prospectus.get("about") if fresh else None) or in_report or (results.get("about") if covers(results.get("about", {}).get("quote", ""), table) else None) or prospectus.get("about")
-    out = {"about": about, "sales": sales, "only": None if sales else results.get("only"), "exports": report.get("exports"), "customers": report.get("customers"),
+    listed_too = None if sales and sales["by"] == "product" else report.get("listed")  # otherwise it is the sales table already
+    out = {"about": about, "sales": sales, "only": None if sales else results.get("only"), "listed": listed_too, "exports": report.get("exports"), "customers": report.get("customers"),
            "risks": report.get("risks") or prospectus.get("risks") or [], "report": report.get("report")}
     if not any(out[k] for k in ("about", "sales", "only", "customers")) and not out["risks"] and out["exports"] is None and not out["report"]:
         return None
@@ -791,6 +811,7 @@ def unpack(entry: dict) -> dict:
         return {**bit, "link": full_link(bit.get("link"))}
     out = {k: linked(v) for k, v in entry.items() if isinstance(v, dict)}
     out["risks"] = [linked(r) for r in entry.get("risks", [])]
-    if "sales" in out:
-        out["sales"] = {**out["sales"], "parts": [{"name": n, "share": v} for n, v in out["sales"].pop("rows")]}
+    for k in ("sales", "listed"):
+        if k in out:
+            out[k] = {**out[k], "parts": [{"name": n, "share": v} for n, v in out[k].pop("rows")]}
     return out

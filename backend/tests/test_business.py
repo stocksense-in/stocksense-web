@@ -44,6 +44,21 @@ def test_a_parent_does_not_speak_for_its_group():
     assert b.covers("The Company runs airports and integrated resources.", table)
 
 
+def test_each_clean_line_of_the_products_table_is_kept_without_its_codes(monkeypatch):
+    lines = [("Pistons and piston rings 2811", 62.0), ("Others", 20.0), ("Sanitary napkins ITC HS Code: 9619", 10.0), ("Sale to Example Limited", 8.0)]
+    monkeypatch.setattr(b, "product_table", lambda page: lines)
+    assert b.listed("") == [["Pistons and piston rings", 62.0], ["Sanitary napkins", 10.0]]
+    monkeypatch.setattr(b, "product_table", lambda page: [("Others", 100.0)])
+    assert b.listed("") is None
+
+
+def test_the_products_table_is_not_kept_twice():
+    table = {"rows": [["Pistons", 62.0]], "source": "Annual report", "date": None, "link": "x.pdf"}
+    filed = {"rows": [["Pistons", 62.0], ["Rings", 38.0]], "by": "product", "internal": None, "group": False, "source": "Annual report", "date": None, "link": "x.pdf"}
+    assert b.merge({"listed": table}, {}, {"only": {"name": "Auto parts", "source": "Results", "date": None, "link": "y"}}, TODAY)["listed"] == table
+    assert "listed" not in b.merge({"listed": table, "products": filed}, {}, {}, TODAY)
+
+
 def test_the_best_source_is_picked_and_the_rest_left_out():
     bit = {"source": "s", "date": "2026-08-01", "link": "l"}
     said = {"quote": "The Company is primarily engaged in growing business investments.", **bit}
@@ -133,13 +148,15 @@ def test_the_published_file():
     doc = json.loads(b.OUTPUT.read_text(encoding="utf-8"))
     assert b.OUTPUT.stat().st_size < 1_500_000 and len(doc["companies"]) > 1500
     for symbol, c in doc["companies"].items():
-        bits = [c[k] for k in ("about", "sales", "only", "exports", "customers") if k in c] + c.get("risks", [])
+        bits = [c[k] for k in ("about", "sales", "only", "listed", "exports", "customers") if k in c] + c.get("risks", [])
         assert all(x["source"] and x["link"] for x in bits), symbol
         assert not b.PRAISE.search(c.get("about", {}).get("quote", "")), symbol
         assert not b.PRAISE.search(b._LEADING_BUYERS.sub("", c.get("customers", {}).get("quote", ""))), symbol  # praise of its buyers is fine
         if "sales" in c:
             shares = [v for _, v in c["sales"]["rows"]]
             assert 2 <= len(shares) <= b.MAX_PARTS + 1 and abs(sum(shares) - 100) < .6 and min(shares) >= 0, symbol
+        if "listed" in c:
+            assert all(0 < v <= 100 and 4 <= len(n) <= 170 for n, v in c["listed"]["rows"]) and c.get("sales", {}).get("by") != "product", symbol
         assert len(c.get("risks", [])) <= 2 and all(len(x["quote"]) <= b.QUOTE_CHARS + 2 for x in bits if "quote" in x), symbol
 
 
