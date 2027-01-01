@@ -50,10 +50,10 @@ jobs:
         run: pip install -r requirements.txt
       - name: Prices
         if: env.CONFIGURED == 'true' && (github.event.schedule == '30 11 * * 1-5' || inputs.job == 'prices')
-        run: python -m stocksense prices --refresh-symbols
+        run: python -m stocksense prices
       - name: Fundamentals
         if: env.CONFIGURED == 'true' && (github.event.schedule == '30 11 * * 1-5' || inputs.job == 'fundamentals')
-        run: python -m stocksense fundamentals --refresh-symbols
+        run: python -m stocksense fundamentals
       - name: Ownership
         if: env.CONFIGURED == 'true' && (github.event.schedule == '30 4 * * 0' || inputs.job == 'ownership')
-        run: python -m stocksense ownership --refresh-symbols
+        run: python -m stocksense ownership
