@@ -54,7 +54,7 @@ class BecameCompany(BaseModel):
 class Became(BaseModel):
     """What an earlier symbol turned into, from NSE's symbol changes, corporate actions and the companies' own filings."""
     symbol: str
-    what: str = Field(description="renamed | split (a demerger) | merged")
+    what: str = Field(description="renamed | split (a demerger) | merged | plan (stopped for a rescue plan in an insolvency case)")
     on: str = Field(description="The day of the new symbol, or for a merger the last day it traded")
     last: str | None = Field(description="The last day it traded under this symbol")
     name: str | None

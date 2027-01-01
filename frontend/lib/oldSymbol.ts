@@ -20,6 +20,7 @@ export function becameParts(b: Became): (string | BecameCompany)[] {
     return first ? [`${who} merged into `, first, `, and its own shares last traded on ${day(b.on)}.`]
       : [`${who} merged with another company, and its shares last traded on ${day(b.on)}: the filings we have don’t name the other company.`];
   }
+  if (b.what === 'plan') return [`${who}’s shares last traded on ${day(b.on)}: a rescue plan approved in its insolvency case is being carried out. The plan decides what shareholders keep, and that can be nothing.`];
   if (!first) return [`${b.symbol} isn’t used on NSE any more.`];
   if (b.what !== 'split') return [`Its symbol on NSE changed on ${day(b.on)}: `, `${b.symbol} is now `, first, '.'];
   if (!rest.length) return [`${who} split off part of its business, and since ${day(b.on)} it trades as `, first, '.'];
@@ -31,6 +32,7 @@ export const becameText = (b: Became): string => becameParts(b).map(p => (typeof
 /** What it means for someone who held the shares. How many of the new ones they got isn't in our data. */
 export const heldText = (b: Became): string => b.what === 'renamed' ? 'If you held it, the shares are the same ones under a new symbol.'
   : b.what === 'split' ? 'If you held it then, your demat account shows what you hold of each now. We don’t have how many of the new shares were given for each old one.'
+  : b.what === 'plan' ? 'If you held it, your demat account shows what you have now.'
   : 'If you held it then, your demat account shows what you got for your shares. We don’t have how many were given for each one.';
 
 /** Beside a company in a list, when an old symbol led to it. */
