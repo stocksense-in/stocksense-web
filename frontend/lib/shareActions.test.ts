@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { actionLabel, actionsNote, partedInChart } from './shareActions.ts';
+import { partedInChart } from './parted.ts';
+import { actionLabel, actionsNote } from './shareActions.ts';
 
 const a = (kind: string, subject: string) => ({ ex_date: '2025-06-16', kind, subject });
 

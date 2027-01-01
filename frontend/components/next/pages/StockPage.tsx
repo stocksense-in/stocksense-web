@@ -37,7 +37,7 @@ import { InsolvencyBanner } from './stock/Insolvency';
 import { CallPanel, ChecklistPanel, DividendsPanel, FilingsPanel, FinancialsPanel, HoldersPanel, loadPanels, NewsPanel, PeersPanel } from './stock/Panels';
 import { ScorePanel } from './stock/ScorePanel';
 import { noPe } from '@/lib/pe';
-import { partedInChart } from '@/lib/shareActions';
+import { partedInChart } from '@/lib/parted';
 import { dated, onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import './stock.css';
