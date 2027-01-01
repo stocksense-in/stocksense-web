@@ -321,8 +321,8 @@ def rehearse(image: str, settings: dict[str, str], outside: stand_ins.StandIns) 
     time.sleep(2)  # the last of what is read at the start
     note("Memory after the start", f"{api.holds():.0f} MB")
 
-    processes = docker("top", api.id, "-eo", "uid,args").splitlines()[1:]
-    expect(all(p.split()[0] == OWN_USER for p in processes), f"not everything runs as user {OWN_USER}: {processes}")
+    processes = docker("top", api.id, "-eo", "pid,uid,args").splitlines()[1:]
+    expect(all(p.split()[1] == OWN_USER for p in processes), f"not everything runs as user {OWN_USER}: {processes}")
 
     look_at_answers(api)
     note("Memory after every address was asked", f"{api.holds():.0f} MB")
