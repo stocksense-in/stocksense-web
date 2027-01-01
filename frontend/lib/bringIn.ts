@@ -213,12 +213,15 @@ const ETF = /\betfs?\b(?!\s*(fof|fund of))|bees\b/i;
 const push = <K, V>(m: Map<K, V[]>, k: K, v: V) => { const had = m.get(k); if (had) had.push(v); else m.set(k, [v]); };
 interface Word { choice: Choice; tokens: string[] }
 
+/** An ETF's name as a key. Brokers write it in capitals or not, and some put the symbol where the name goes. */
+const etfWords = (s: string) => s.toUpperCase().replace(/[^A-Z0-9&+]+/g, ' ').trim();
+
 /** The directory, ready to look things up in. */
-export interface Index { byIsin: Map<string, Choice>; issuer: Map<string, Choice[]>; symbol: Map<string, Choice>; company: Map<string, Choice[]>; fund: Map<string, Choice[]>; entries: Word[]; often: Map<string, number>; count: number; /** By old symbol, and by the ISIN and the name it had. */ old: Map<string, Became>; regular: Set<number>; /** By ISIN and by every symbol it has or had. */ etf: Map<string, { symbol: string; name: string }> }
+export interface Index { byIsin: Map<string, Choice>; issuer: Map<string, Choice[]>; symbol: Map<string, Choice>; company: Map<string, Choice[]>; fund: Map<string, Choice[]>; entries: Word[]; often: Map<string, number>; count: number; /** By old symbol, and by the ISIN and the name it had. */ old: Map<string, Became>; regular: Set<number>; /** By ISIN, by every symbol it has or had, and by its name. */ etf: Map<string, { symbol: string; name: string }> }
 
 export function indexOf(d: Directory): Index {
   const x: Index = { byIsin: new Map(), issuer: new Map(), symbol: new Map(), company: new Map(), fund: new Map(), entries: [], often: new Map(), count: 0, old: new Map(), regular: new Set(d.funds.filter(f => f.regular).map(f => f.code)), etf: new Map() };
-  for (const now of [false, true]) for (const e of d.etfs ?? []) for (const k of now ? [e.isin, e.symbol] : e.was) x.etf.set(k, { symbol: e.symbol, name: e.name });
+  for (const now of [false, true]) for (const e of d.etfs ?? []) for (const k of now ? [e.isin, e.symbol, etfWords(e.name)] : e.was) x.etf.set(k, { symbol: e.symbol, name: e.name });
   const enter = (choice: Choice, text: string) => {
     const tokens = [...new Set(text.split(' ').filter(Boolean))];
     x.entries.push({ choice, tokens });
@@ -353,7 +356,7 @@ function identify(r: Raw, x: Index, planWords: PlanWords): Found {
     return no('No company on NSE that we cover has this ISIN. It may trade only on BSE, or have merged, been renamed or left the exchange.');
   }
 
-  const etf = (good && x.etf.get(good)) || (symbol && !listed && x.etf.get(symbol)) || undefined;
+  const etf = (good && x.etf.get(good)) || (symbol && !listed && x.etf.get(symbol)) || (!good && !listed && r.name && !x.symbol.has(etfWords(r.name)) && x.etf.get(etfWords(r.name))) || undefined;
   if (etf) return { ...no(`This is an ETF, ${etf.name}. What I own counts shares and mutual funds, and not ETFs yet.`), etf };
 
   const { words: name, plan } = planWords(r.name ?? r.symbol ?? '');

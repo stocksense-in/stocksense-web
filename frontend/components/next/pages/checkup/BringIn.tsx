@@ -267,7 +267,7 @@ function Missing({ l, a, index, answer }: LineProps) {
   const [looking, setLooking] = useState(false);
   return (
     <li className="cu-line cu-open-line">
-      <div><strong>{l.label}</strong><small>{figures(l, a?.choice)}</small><p>{l.why}</p>{l.etf ? <p><Link href={etfHref(l.etf.symbol)} className="nx-text-link">Its price beside what it holds</Link></p> : null}</div>
+      <div><strong>{l.label}</strong><small>{figures(l, a?.choice)}</small><p>{l.why}</p>{l.etf ? <p className="nx-alone"><Link href={etfHref(l.etf.symbol)} className="nx-text-link">Its price beside what it holds</Link></p> : null}</div>
       {l.etf || !canPlace(l) ? null : looking ? <><Search l={l} index={index} answer={answer} /><Rest l={l} a={a} answer={answer} /></> : <div><Button size="sm" onClick={() => setLooking(true)}>Find it myself</Button></div>}
     </li>
   );
