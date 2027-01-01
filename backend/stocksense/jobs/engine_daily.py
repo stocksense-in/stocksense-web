@@ -27,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
-from .. import alerts, business, calendar_export, charts, concalls, crash_replay, delayed, dividends, eod, events, extra_watch, filed_sector, financials, holders, insolvency, ipo_record, lake_checks, mf, old_symbols, published, share_actions, share_names, sip_history, sme, themes, trading, valuation
+from .. import alerts, business, calendar_export, charts, concalls, crash_replay, delayed, dividends, eod, etf, events, extra_watch, filed_sector, financials, holders, insolvency, ipo_record, lake_checks, mf, old_symbols, published, share_actions, share_names, sip_history, sme, themes, trading, valuation
 from ..config import get_settings
 from ..lake import Lake
 from ..log import get_logger
@@ -105,6 +105,8 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         # AMFI's NAVAll (1.5 MB) and only the history days not on disk yet: a few requests a day
         Step("mutual_funds", lambda: ingest_mf.run(lake=lake, today=today)),
         Step("mf_export", lambda: mf.write(lake)),
+        # ETFs' market prices beside the NAVs of the step above
+        Step("etf_export", lambda: etf.write(lake)),
         Step("dividends_export", lambda: dividends.write(lake), weekly=True),
         Step("india_macro", lambda: ingest_india_macro.run(lake=lake, today=today), weekly=True),
         Step("event_study", lambda: event_study.run(lake=lake), weekly=True),

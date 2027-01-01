@@ -476,10 +476,17 @@ class FundAddress(BaseModel):
     enough: bool = Field(description="At least three years of returns")
 
 
+class EtfAddress(BaseModel):
+    symbol: str
+    was: list[str] = Field([], description="Symbols it used to have, which lead to this one")
+    enough: bool = Field(description="A year on the exchange, and a NAV to set beside its price")
+
+
 class Addresses(BaseModel):
     companies: list[CompanyAddress]
     funds: list[FundAddress]
     themes: list[str]
+    etfs: list[EtfAddress] = []
 
 
 class ThemeRef(BaseModel):
@@ -624,6 +631,7 @@ class ShareNames(BaseModel):
     was: dict[str, str] = Field(description="Earlier symbol: today's symbol, for covered companies")
     sme: list[tuple[str, str | None]] = Field(description="[symbol, name] of shares on NSE's SME board, which aren't covered")
     old: list[Became] = Field([], description="Earlier symbols of companies that split up or merged into another, which one new symbol can't answer for")
+    etfs: list[tuple[str, str, list[str]]] = Field([], description="[symbol, name, earlier symbols] of the ETFs on NSE")
 
 
 class PriceMove(BaseModel):
@@ -1205,10 +1213,18 @@ class DirectoryFund(BaseModel):
     regular_isin: str | None
 
 
+class DirectoryEtf(BaseModel):
+    symbol: str
+    name: str
+    isin: str
+    was: list[str] = Field(description="Symbols it used to have")
+
+
 class Directory(BaseModel):
     companies: list[DirectoryCompany]
     old: list[Became] = Field([], description="Symbols that stopped trading in the last few years, and what they became")
     funds: list[DirectoryFund]
+    etfs: list[DirectoryEtf] = []
 
 
 class FundDetail(FundSummary):
@@ -1217,6 +1233,156 @@ class FundDetail(FundSummary):
     category_median: FundMedians | None
     category_funds: int
     weekly: list[NavPoint] = Field(description="Each week's last NAV, oldest first (for a chart)")
+
+
+class EtfGapNow(BaseModel):
+    pct: float = Field(description="Market price over NAV, %: above 0 a buyer pays more than a unit holds")
+    date: str = Field(description="The day of both. NAVs come out in the evening, so it is often a day before the newest price")
+    typical: float = Field(description="The middle size of the gap over the year, above or below")
+
+
+class Etf(BaseModel):
+    """An exchange-traded fund on NSE, as in a list."""
+    symbol: str
+    name: str
+    amc: str
+    kind: str = Field(description="shares | gold | silver | bonds | cash | foreign | mixed")
+    group: str | None = Field(description="Of Indian shares: broad | smaller | theme | rule")
+    follows: str | None = Field(description="The index in its name, or Gold or Silver")
+    pays_out: bool = Field(description="An overnight fund that pays out what it earns, so its NAV stands still and it has no returns here")
+    price: float = Field(description="Last close, as traded")
+    price_date: str
+    gap: EtfGapNow | None = Field(description="Null when AMFI gave no NAV for a day it traded on lately")
+    traded: int = Field(description="Rupees traded on the middle day of the last `sessions`")
+    quiet: int = Field(description="Of those sessions, how many had under ₹1 lakh traded, or nothing")
+    sessions: int
+    return_1y: float | None = Field(description="Of the NAV, %")
+    return_3y: float | None = Field(description="Of the NAV, % a year")
+    fall: float | None = Field(description="Worst fall of the NAV, %")
+
+
+class EtfClosed(BaseModel):
+    symbol: str
+    name: str | None
+    last_day: str
+
+
+class EtfList(BaseModel):
+    as_of: str | None
+    nav_to: str | None
+    etfs: list[Etf]
+    closed: list[EtfClosed] = Field(description="ETFs that stopped trading in the last three years")
+
+
+class EtfGapYear(BaseModel):
+    """The gap over the year before its newest day, on every day we hold a NAV for: about one a week."""
+    days: int
+    from_: str = Field(alias="from")
+    typical: float
+    middle: float = Field(description="The middle gap, with its sign")
+    wide: int = Field(description="Days on which it was 2% or more, either way")
+    low: float
+    low_date: str
+    high: float
+    high_date: str
+
+
+class EtfGap(BaseModel):
+    pct: float
+    date: str
+    price: float
+    nav: float
+    year: EtfGapYear
+
+
+class EtfTraded(BaseModel):
+    typical: int
+    sessions: int
+    none: int = Field(description="Sessions without a single trade")
+    quiet: int = Field(description="Sessions with under ₹1 lakh traded, those without a trade included")
+    last_day: str
+
+
+class EtfSince(BaseModel):
+    pct: float
+    from_: str = Field(alias="from")
+
+
+class EtfReturns(BaseModel):
+    """Of the NAV, in today's units. y3 and y5 are % a year."""
+    y1: float | None
+    y3: float | None
+    y5: float | None
+    since: EtfSince = Field(description="In total, since the first NAV held")
+
+
+class EtfFall(BaseModel):
+    pct: float
+    peak: str
+    trough: str
+    recovered: str | None = Field(description="First week it was back at the peak; null when it isn't yet")
+
+
+class EtfStretch(BaseModel):
+    pct: float
+    from_: str = Field(alias="from")
+    to: str
+
+
+class EtfYears(BaseModel):
+    """Every stretch of 52 weeks in the NAVs held."""
+    weeks: int
+    lost: int = Field(description="Stretches that ended lower than they began")
+    worst: EtfStretch
+    best: EtfStretch
+
+
+class EtfBeside(BaseModel):
+    """One ETF and all that follow the same index, over the same days. % a year, of the NAV."""
+    own: float
+    count: int
+    low: float
+    middle: float
+    high: float
+    from_: str = Field(alias="from")
+    to: str
+
+
+class EtfAlike(BaseModel):
+    y1: EtfBeside | None = None
+    y3: EtfBeside | None = None
+
+
+class EtfDetail(BaseModel):
+    symbol: str
+    was: list[str]
+    isin: str
+    code: int = Field(description="AMFI scheme code")
+    name: str
+    amc: str
+    kind: str
+    group: str | None
+    follows: str | None
+    pays_out: bool
+    launched: str | None
+    listed: str | None = Field(description="First day on NSE; null when that is before our prices begin, in January 2010")
+    price: float
+    price_date: str
+    split: str | None = Field(description="First day of the newest units, when they were ever split")
+    nav: float | None
+    nav_date: str | None
+    gap: EtfGap | None
+    traded: EtfTraded
+    returns: EtfReturns | None
+    price_1y: float | None = Field(description="What the market price did over the same year as returns.y1, %")
+    fall: EtfFall | None
+    year: EtfYears | None
+    alike: EtfAlike | None = Field(description="Null when fewer than three that follow the same index have a year of NAVs")
+    source: str
+    as_of: str
+    navs: list[tuple[str, float]] = Field(description="Each week's last NAV, in today's units")
+    gaps: list[tuple[str, float]] = Field(description="The gap on each day of the last year with a NAV, %")
+    same: list[Etf] = Field(description="The others that follow the same index, or the same metal, the most traded first")
 
 
 class SipOutcome(BaseModel):
