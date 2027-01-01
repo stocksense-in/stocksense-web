@@ -262,16 +262,16 @@ def crowd(api: Container) -> None:
 # ── the steps ────────────────────────────────────────────────────────────────
 
 def look_at_image(image: str) -> None:
-    about = json.loads(docker("image", "inspect", image))[0]
-    size = about["Size"] / 1e6
-    note("Image", f"{size:.0f} MB")
-    expect(size < MAX_IMAGE_MB, f"the image has grown to {size:.0f} MB")
     inside = docker("run", "--rm", "--network", "none", image, "sh", "-c",
-                    "id -u; touch stocksense/x 2>/dev/null && echo code; touch data/x && echo data; ls -A; find / -xdev \\( -name '.env*' -o -name 'upstox_token*' \\) -not -path '/proc/*' 2>/dev/null").split()
-    expect(inside[0] == OWN_USER, f"it runs as user {inside[0]} and not {OWN_USER}")
-    expect("code" not in inside, "its user can change the program")
-    expect("data" in inside[1:2], "its user can't write into data/, so the evening's files can't come in")
-    expect(set(inside[2:]) == {"_nse_symbols_cache.json", "data", "requirements-api.txt", "stocksense"}, f"there is more in it than it needs: {inside[2:]}")
+                    "id -u; du -xsm / 2>/dev/null | cut -f1; touch stocksense/x 2>/dev/null && echo code; touch data/x && echo data; ls -A; "
+                    "find / -xdev \\( -name '.env*' -o -name 'upstox_token*' \\) -print 2>/dev/null; true").split()
+    user, size, seen = inside[0], int(inside[1]), inside[2:]
+    note("Image", f"{size} MB, {json.loads(docker('image', 'inspect', image))[0]['Size'] / 1e6:.0f} MB to download")
+    expect(size < MAX_IMAGE_MB, f"the image has grown to {size} MB")
+    expect(user == OWN_USER, f"it runs as user {user} and not {OWN_USER}")
+    expect("code" not in seen, "its user can change the program")
+    expect(seen[0] == "data", "its user can't write into data/, so the evening's files can't come in")
+    expect(set(seen) == {"_nse_symbols_cache.json", "data", "requirements-api.txt", "stocksense"}, f"there is more in it than it needs: {seen}")
 
 
 def pack_tonights_files(image: str, folder: Path) -> Path:
