@@ -23,6 +23,7 @@ import { toast } from '../ui/Toast';
 import { WatchBanner } from './stock/ExtraWatch';
 import { InsolvencyBanner } from './stock/Insolvency';
 import { Facts, Message, NotOnNse, Report, SmeCard, TargetCard, TheEnd } from './tip/Answers';
+import { useSettled } from './plan/parts';
 import { OnPhone } from './tip/OnPhone';
 import { EXAMPLE, Paste, WhichShare } from './tip/Paste';
 import { TipForm } from './tip/TipForm';
@@ -91,6 +92,7 @@ export function TipPage() {
   const old = one ? statedPrice(says, one.price, on) : null;
   const undated = !!read && !read.reading.period && !edits.period;
   const heard = !read ? '' : [`Warning signs found: ${said.length}.`, read.shares ? `Company names found: ${read.shares.sure.length + read.shares.ask.length + read.shares.sme.length}.` : ''].join(' ').trim();
+  const told = useSettled(heard, 800); // the count changes letter by letter while somebody types
   const promise = one ? promiseTarget(one.price, tip, found?.trading?.alike, goal, on) : null, kept = promised(tip);
   const elsewhere = !!read?.shares && !(read.shares.sure.length + read.shares.ask.length + read.shares.sme.length) && (read.shares.missing.length > 0 || !!read.shares.bse);
   const unlisted = (!symbol && (tip.unlisted || elsewhere)) || got === 'unknown';
@@ -103,7 +105,7 @@ export function TipPage() {
     <>
       <PageHeader title="Check a tip" sub="Someone told you to buy a share. See what the message and the figures say before you act on it." action={one ? <Button icon="share" onClick={share}>Share</Button> : undefined} />
       <div className="nx-stack tp">
-        <Paste message={message} status={heard} wrong={wrong} onMessage={paste} onNeed={loadNames} />
+        <Paste message={message} status={told} wrong={wrong} onMessage={paste} onNeed={loadNames} />
         {read ? <WhichShare shares={read.shares} names={names} chosen={symbol} onPick={pick} onRetry={loadNames} onNone={tip.unlisted ? undefined : () => setTip(t => ({ ...t, unlisted: true }))} /> : null}
         {read ? <Message tip={tip} list={said} read={read.reading} /> : null}
         <TipForm key={symbol ?? 'none'} read={!!read} symbol={symbol} got={got} tip={tip} onTip={setTip} onPick={pick}

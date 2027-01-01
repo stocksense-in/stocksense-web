@@ -56,7 +56,7 @@ function Body({ onClose }: { onClose: () => void }) {
       {goals.length ? (
         <div>
           <h3>Where it goes</h3>
-          <div className="nx-table-scroll"><table className="nx-table mo-all">
+          <div className="nx-table-scroll"><table className="nx-table mo-all"><caption className="nx-sr">What each goal gets each month, and what it has now</caption>
             <thead><tr><th scope="col">For</th><th scope="col">Each month</th><th scope="col">Now</th></tr></thead>
             <tbody>
               {m.parts.map(p => (

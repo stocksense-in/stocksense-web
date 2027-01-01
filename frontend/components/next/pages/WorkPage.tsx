@@ -17,6 +17,7 @@ import { Input } from '../ui/Field';
 import { Icon } from '../ui/Icon';
 import { Link } from '../ui/Link';
 import { EmptyState, ErrorState, SkeletonRows } from '../ui/State';
+import { focusOn, useSettled } from './plan/parts';
 import { WatchTag } from './stock/ExtraWatch';
 import { InsolvencyTag } from './stock/Insolvency';
 import './extraWatch.css';
@@ -54,7 +55,10 @@ export function WorkPage() {
     return { asked, got: ready.found.search(asked) };
   }, [ready, text]);
   const top = useRef<HTMLDivElement>(null);
-  const pick = (label: string) => { askFor(label); top.current?.scrollIntoView({ block: 'start' }); };
+  // The button pressed goes with the list it was in, so its answer's title takes over.
+  const pick = (label: string) => { askFor(label); top.current?.scrollIntoView({ block: 'start' }); focusOn('wk-title'); };
+  const does = answer ? doing(answer.got.results).length : 0;
+  const said = useSettled(!answer ? '' : !answer.got.results.length ? 'No company found. What to try is below.' : does ? `${companies(does)} found for ${titleOf(answer.asked, answer.got)}.` : `${companies(answer.got.results.length)} found, none of which says it does this.`);
 
   return (
     <>
@@ -69,6 +73,7 @@ export function WorkPage() {
           {!text ? <Starts ready={ready} pick={pick} /> : null}
         </Card>
 
+        <p role="status" className="nx-sr">{said}</p>
         {ready === undefined && text ? <Card><SkeletonRows rows={5} what="what companies do" /></Card>
           : ready === null ? <Card><ErrorState title="We couldn’t load what companies do" onRetry={retry}>Your saved data is safe. Check your connection and try again.</ErrorState></Card>
           : answer && ready ? <Results key={text} ready={ready} asked={answer.asked} got={answer.got} pick={pick} /> : null}
@@ -100,18 +105,19 @@ function Starts({ ready, pick, again = false }: { ready: Ready | null | undefine
 
 const doing = (results: Result[]) => results.filter(r => r.much !== 'deal' && r.much !== 'kind');
 const companies = (n: number) => `${n} ${n === 1 ? 'company' : 'companies'}`;
+const titleOf = (asked: Asked, { relaxed }: Answer) => (relaxed ? relaxed.kept : asked.terms.map(t => t.label).join(' and ')) || `“${asked.text}”`;
 const ORDER: Much[] = ['main', 'part', 'named', 'kind', 'small', 'deal'];
 
 function Results({ ready, asked, got, pick }: { ready: Ready; asked: Asked; got: Answer; pick: (label: string) => void }) {
   const { results, relaxed, silent } = got;
-  const named = relaxed ? relaxed.kept : asked.terms.map(t => t.label).join(' and '), does = doing(results).length, classed = results.filter(r => r.much === 'kind').length, deals = results.length - does - classed;
+  const does = doing(results).length, classed = results.filter(r => r.much === 'kind').length, deals = results.length - does - classed;
   const order: Much[] = asked.buyers ? ['deal', 'main', 'part', 'named', 'kind', 'small'] : ORDER;
   const near = [...new Set([...(asked.unsure?.choices ?? []), ...(results.length ? [] : asked.terms.flatMap(t => (t.near.length ? t.near : t.known && asked.terms.length > 1 ? [t.label] : [])))])];
   return (
     <>
       <Card aria-labelledby="wk-title" className="wk-sum">
-        <h2 id="wk-title">{named || `“${asked.text}”`}</h2>
-        <div role="status">
+        <h2 id="wk-title" tabIndex={-1}>{titleOf(asked, got)}</h2>
+        <div>
           {results.length ? (
             <p><strong>{does ? `${companies(does)} ${does === 1 ? 'says it does' : 'say they do'} this` : 'No company says it does this'}</strong>{classed ? `, ${classed}${does ? ' more' : ''} ${classed === 1 ? 'is' : 'are'} classed so by us` : ''}{deals ? `, and ${deals} ${deals === 1 ? 'names' : 'name'} it as a customer or in an order` : ''}. In each group the shares traded most come first. Those on NSE’s watch lists or in insolvency come last.</p>
           ) : asked.terms.length ? <p><strong>No filing we hold says this.</strong> That doesn’t mean no company does it: many file only a broad word such as “medical devices”, and some makers aren’t on NSE at all.</p>
@@ -143,7 +149,7 @@ function Group({ much, rows, folded }: { much: Much; rows: Result[]; folded: boo
   const g = GROUPS[much], id = `wk-${much}`, shown = all ? rows : rows.slice(0, FIRST);
   return (
     <Card aria-labelledby={id}>
-      <SectionHeader id={id} title={<span>{g.title} <span className="wk-n">{rows.length}</span></span>} sub={g.sub} action={folded ? <Button size="sm" aria-expanded={open} aria-controls={`${id}-list`} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}</Button> : undefined} />
+      <SectionHeader id={id} title={<span>{g.title} <span className="wk-n">{rows.length}<span className="nx-sr"> {rows.length === 1 ? 'company' : 'companies'}</span></span></span>} sub={g.sub} action={folded ? <Button size="sm" aria-expanded={open} aria-controls={`${id}-list`} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}</Button> : undefined} />
       {open ? (
         <div id={`${id}-list`}>
           <ul className="nx-list wk-list">{shown.map(r => <Row key={r.company.symbol} r={r} />)}</ul>
