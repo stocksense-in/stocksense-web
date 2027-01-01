@@ -7,6 +7,18 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 1 January 2027
 
+### 93. The known data faults are cleared by rule, and Yahoo's figures need a filing where one can speak
+- **The problem:** a list of faults had grown: blank P/Es, a company without a page, merger partners without a name, margins of millions of percent. Going through every figure found three more classes, all Yahoo's: growth, price to book and dividend yield.
+- **Chosen:** each is traced to the filing first, then fixed for its whole class. The table is in [data-faults-2027-01.md](data-faults-2027-01.md).
+  - **One mistyped EPS no longer hides a profit.** All four quarters must add up line by line, and three of the four EPS must make the profit. Ten more P/Es show.
+  - **No margin of 100% or more.** The profit didn't come from selling. A loss larger than the sales stays, because leaving it out would raise the score.
+  - **Sales growth over 100% a year needs a filing.** Price to book comes from the filed balance sheet when Yahoo's is 1.5 times off, and the dividend yield from NSE's dividends.
+  - **The list of companies is downloaded on every pipeline run.** 43 had no page.
+  - **A merger partner is named from any filing about the merger,** if it leads to one company. A stop for an insolvency plan isn't called a merger.
+- **Other options:** correct each company by hand, which breaks at the next slip; trust Yahoo's EPS sums, which carry the slips; show every margin and growth rate with a warning, which a beginner reads past.
+- **Limits:** 62 scores move by more than 3 points and 13 by more than 10, most of them down, because growth nobody can confirm no longer counts. Some of that growth may be real (NTPC Green, Jio Financial): we have no three years of filings to tell. 100%, 1.5 times and three of four are judgements. The partner of 34 old mergers stays unknown.
+- **Undo:** each part is a commit of its own; `profit_proof.py`, `without_odd_margin` and `of_price` in `filed.py` each work alone.
+
 ### 91. The API's container is built and tried on GitHub, and two faults that only showed there are mended
 - **Why:** the container had never been built, because this PC has no Docker. All that was known of it came from running the same program on Windows.
 - **Chosen:** a job for pull requests that can change the container. It builds it, runs it with the planned server's 1 GB and one processor, and looks at it from outside. The database and the GitHub release are stand-ins on GitHub's

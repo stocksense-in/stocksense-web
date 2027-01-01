@@ -64,6 +64,8 @@ def _by_eps(row) -> float | None:
 
 def count(quarters: pd.DataFrame, pattern: tuple[date, float] | None) -> tuple[date, float, str] | None:
     """(quarter end, crore shares, which witnesses agree) for one company. `quarters`: its filings, any basis."""
+    from . import earnings  # which reads this module
+
     rows = list(quarters.sort_values(["period_end", "consolidated"]).itertuples())
     ends = sorted({r.period_end for r in rows})
     if not ends:
@@ -87,9 +89,26 @@ def count(quarters: pd.DataFrame, pattern: tuple[date, float] | None) -> tuple[d
         if any(_close(n, m, NEAR) for m in shown):
             return end, n, why
     if not held and not shown and len(ends) > 2:
+        made, typed = _of_year(rows, ends), None
+        for r in rows:  # a capital line that holds the number of shares (Vaishali: 13.05 crore shares, filed as ₹13.05 crore of ₹2 each)
+            if r.period_end == end and r.paid_up_capital > 0 and (f := _whole(r.face_value)):
+                typed = typed or earnings.typed_count(r.paid_up_capital, r.paid_up_capital / f, made)
+        if typed:
+            return end, typed, "eps"
         for n in now:
             if all(any(_close(n, b, SAME) for b in filed(day)) for day in ends[-3:-1]):
                 return end, n, "steady"
+    return None
+
+
+def _of_year(rows: list, ends: list) -> tuple[float, float] | None:
+    """What the EPS of the last four quarters allow, on the basis that gives an answer: the group's first."""
+    from . import earnings
+
+    for basis in (True, False):
+        q = [(r.eps, r.net_profit) for day in ends[-4:] for r in rows if r.period_end == day and bool(r.consolidated) is basis]
+        if (made := earnings.eps_range(pd.DataFrame(q, columns=["eps", "net_profit"]))) is not None:
+            return made
     return None
 
 

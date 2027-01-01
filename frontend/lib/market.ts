@@ -23,11 +23,19 @@ const FIXED: Record<string, string> = {
   '01-26': 'Republic Day', '05-01': 'Maharashtra Day', '08-15': 'Independence Day', '10-02': 'Mahatma Gandhi Jayanti', '12-25': 'Christmas',
 };
 const listed = new Map<string, string>();
+const extra = new Set<string>();
 
 /** Adds the exchange's own holidays, by date (YYYY-MM-DD). */
 export function addHolidays(days: { date: string; name: string }[]): void {
   for (const d of days) listed.set(d.date, d.name);
 }
+
+/** Adds weekend days and holidays on which shares traded all the same: a Budget on a Sunday, the hour on Diwali. */
+export function addSessions(days: string[]): void {
+  for (const d of days) extra.add(d);
+}
+
+const muhurat = (name: string | null): boolean => /laxmi pujan/i.test(name ?? '');
 
 /** The holiday NSE is shut for on this day in India, or null. Weekends aren't holidays. */
 export function holiday(d: Date): string | null {
@@ -47,7 +55,7 @@ export function closeDay(at: Date): Date | null {
   if (inSession(at)) return null;
   const DAY = 86_400_000;
   let d = ist(at).minutes < OPEN_MIN ? new Date(at.getTime() - DAY) : at;
-  while (ist(d).weekday === 0 || ist(d).weekday === 6 || holiday(d)) d = new Date(d.getTime() - DAY);
+  while (!extra.has(ist(d).date) && (ist(d).weekday === 0 || ist(d).weekday === 6 || holiday(d))) d = new Date(d.getTime() - DAY);
   return d;
 }
 
@@ -68,6 +76,7 @@ export function marketStatus(now: Date, asOf: string | null | undefined): Market
   const label = open ? 'Market open' : shutFor ? 'Market holiday' : 'Market closed';
   const title = [
     open ? 'NSE is in its normal trading hours (09:15–15:30 IST, Monday to Friday).'
+      : muhurat(shutFor) ? `No normal trading today: ${shutFor}. NSE opens only for about an hour, called Muhurat trading.`
       : shutFor ? `NSE is shut today: ${shutFor}.`
       : 'NSE trades 09:15–15:30 IST, Monday to Friday, except on exchange holidays.',
     at ? (closed ? `Prices shown are the closing prices of ${fmt(closed, false)}.`

@@ -7,6 +7,7 @@ import { useSavingWorks } from '@/lib/browserStorage';
 import { savedLook, saveLook } from '@/lib/changesStore';
 import { companyHref } from '@/lib/company';
 import { useHoldings } from '@/lib/holdingsStore';
+import { holiday } from '@/lib/market';
 import { PATHS } from '@/lib/nav';
 import { longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
@@ -158,7 +159,7 @@ function Gaps({ state: { got, mine, retry }, through, today }: { state: ChangesS
     has && !got.nifty ? 'NIFTY 50’s prices' : null, got.failed.length ? `everything about ${got.failed.join(', ')}` : null, got.noPrices.length ? `prices of ${got.noPrices.join(', ')}` : null,
   ].filter(Boolean);
   const notes = [
-    isBehind(through, today) ? `Our data has fallen behind: it runs to ${shortDay(through as string, today)}. Anything since then will be listed when it arrives.` : null,
+    isBehind(through, today, holiday) ? `Our data has fallen behind: it runs to ${shortDay(through as string, today)}. Anything since then will be listed when it arrives.` : null,
     got.unknown.length ? `We don’t have data on ${got.unknown.join(', ')}, so nothing is listed for ${got.unknown.length > 1 ? 'them' : 'it'}.` : null,
     mine.companies.length > FULL_COMPANIES ? `The first ${FULL_COMPANIES} companies are checked in full, what you own first. For the other ${mine.companies.length - FULL_COMPANIES} we look at dates, and at the last ten trading days’ filings and trades.` : null,
     mine.funds.length > FULL_FUNDS ? `The first ${FULL_FUNDS} funds are checked.` : null,

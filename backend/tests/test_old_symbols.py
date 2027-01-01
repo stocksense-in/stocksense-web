@@ -67,6 +67,48 @@ def test_a_merger_names_the_other_company_only_when_its_own_filing_does():
     assert _doc(two)["symbols"]["SMALLTEC"]["now"] is None, "two companies say so: which one isn't known"
 
 
+def _said(*rows, known_as=None):
+    return old_symbols.build(TRADED, RENAMED, DEMERGERS, STOPPED, pd.DataFrame(rows, columns=FILINGS.columns), NAMES, DAY, known_as)["symbols"]["LOSTGAS"]
+
+
+@pytest.mark.parametrize("said", [
+    "Lost Gas Limited has informed the Exchange about the Scheme of Amalgamation of Lost Gas Limited with and into Big Tech Limited",
+    "Lost Gas Limited has informed the Exchange regarding the merger of the Company with M/s. Big Tech Limited and their shareholders",
+    "Lost Gas Limited has informed the Exchange about the Amalgamation of Lost Gas Limited with Gas Holdings Limited (Transferee Company)",  # its name then
+])
+def test_the_company_that_disappears_names_the_other_one(said):
+    once = pd.DataFrame([("BIGTEC", "Gas Holdings Limited")], columns=["symbol", "company"])
+    assert _said(("2026-05-01", "LOSTGAS", "Lost Gas Limited", said), known_as=once)["now"] == "BIGTEC"
+
+
+@pytest.mark.parametrize("said", [
+    "Lost Gas Limited has informed the Exchange about a contract with Big Tech Limited",
+    "Lost Gas Limited has informed the Exchange about the merger of its subsidiary with Big Tech Limited",
+    "Lost Gas Limited has informed the Exchange about the amalgamation of Lost Gas Limited with Unknown Limited",
+])
+def test_a_name_said_about_something_else_is_not_the_other_company(said):
+    assert _said(("2026-05-01", "LOSTGAS", "Lost Gas Limited", said))["now"] is None
+
+
+def test_initials_lead_to_the_company_that_gave_out_shares_for_a_merger_that_month():
+    record = ("2026-04-29", "LOSTGAS", "Lost Gas Limited", "Lost Gas Limited has informed the Exchange that Record date for the shareholders who shall be allotted Equity Shares of BTL is 12-May-2026 for the merger")
+    gave = ("2026-05-16", "BIGTEC", "Big Tech Limited", "Big Tech Limited has informed the Exchange regarding allotment of 622714719 securities pursuant to Scheme of Arrangement/Amalgamation")
+    assert _said(record, gave)["now"] == "BIGTEC"
+    assert _said(record)["now"] is None and _said(gave)["now"] is None
+
+
+def test_shares_stopped_for_a_rescue_plan_did_not_merge():
+    e = _said(("2026-05-02", "LOSTGAS", "Lost Gas Limited", "Lost Gas Limited has informed the Exchange that Record date for the purpose of allotment of Shares pursuant to approved resolution plan. is 05-Jun-2026."))
+    assert (e["what"], e["now"]) == ("plan", None)
+
+
+def test_a_symbol_changed_yesterday_is_an_old_one_at_once():
+    traded = pd.DataFrame([("OLD", "INE0AAAA", "2011-01-03", "2026-12-22"), ("NEW", "INE0AAAA", "2026-12-23", "2026-12-24")], columns=TRADED.columns)
+    renamed = pd.DataFrame([("OLD", "2026-12-23", "NEW")], columns=RENAMED.columns)
+    doc = old_symbols.build(traded, renamed, DEMERGERS, STOPPED, FILINGS, {"NEW": "New Limited"}, DAY)
+    assert (doc["symbols"]["OLD"]["what"], doc["symbols"]["OLD"]["now"]) == ("renamed", "NEW")
+
+
 def test_names_are_compared_without_dots_and_endings():
     assert old_symbols.plain("J. B. Chemicals & Pharmaceuticals Limited") == old_symbols.plain("JB Chemicals and Pharmaceuticals Ltd.")
     assert old_symbols.plain(None) == ""

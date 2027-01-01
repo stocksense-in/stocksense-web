@@ -99,3 +99,14 @@ def test_an_empty_answer_doesnt_wipe_what_we_have(tmp_path):
     with pytest.raises(RuntimeError, match="board_meetings"):
         ingest_calendar.run(lake=lake, today=TODAY, source=source, pause=0)
     assert lake.query("select count(*) n from board_meetings")["n"][0] == 1
+
+
+def test_a_new_years_holidays_keep_the_old_years(tmp_path):
+    lake = Lake(tmp_path).ensure()
+    ingest_calendar.run(lake=lake, today=TODAY, source=FakeSource(), pause=0)
+    source = FakeSource()
+    source.fetch_holidays = lambda c: {"trading": {"CM": [{"tradingDate": "26-Jan-2027", "description": "Republic Day"}]}, "settlement": {"CM": []}}
+    for _ in range(2):  # and a second night changes nothing
+        ingest_calendar.run(lake=lake, today=date(2027, 1, 2), source=source, pause=0)
+        days = lake.query("select date, trading from market_holidays order by date")
+        assert [str(d)[:10] for d in days["date"]] == ["2026-08-26", "2026-12-25", "2027-01-26"]

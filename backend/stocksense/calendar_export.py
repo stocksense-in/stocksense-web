@@ -91,14 +91,18 @@ def dates_in(text: str) -> list[date]:
 
 class TradingDays:
     """Which days the share market is open, and which of those settle trades. `holidays` are days without
-    trading; on `settlement` days shares trade but banks are shut, so nothing settles."""
+    trading; on `settlement` days shares trade but banks are shut, so nothing settles; `sessions` are weekend days and
+    holidays that had a session all the same, which only NSE's prices tell: a Budget on a Sunday, the hour on Diwali."""
 
-    def __init__(self, holidays: Iterable[date] = (), settlement: Iterable[date] = ()):
+    def __init__(self, holidays: Iterable[date] = (), settlement: Iterable[date] = (), sessions: Iterable[date] = ()):
         self.holidays = set(holidays)
+        self.sessions = set(sessions)
         self.settlement = set(settlement)
         self.years = {d.year for d in self.holidays}
 
     def is_open(self, day: date) -> bool:
+        if day in self.sessions:
+            return True
         if day.weekday() >= 5 or day in self.holidays:
             return False
         return day.year in self.years or (day.month, day.day) not in FIXED_HOLIDAYS
@@ -445,9 +449,12 @@ def holiday_events(named: dict[date, str], days: TradingDays, start: date, end: 
         if day.weekday() >= 5 or not start <= day <= end:
             continue
         opens = days.after(day, 1)
+        # NSE marks Laxmi Pujan with a star: the market opens for about an hour (Muhurat trading), in the afternoon in 2025 and 2026
+        shut = ("There is no normal trading. The share market opens only for about an hour, a Diwali custom called Muhurat trading. "
+                "NSE gives the time nearer the day. " if "*" in name or "laxmi pujan" in name.lower() else
+                "The share market is shut all day, so nothing can be bought or sold and prices don't move. ")
         out.append(_event(day, "holiday", None, name.strip(" *"),
-                          "The share market is shut all day, so nothing can be bought or sold and prices don't move. "
-                          f"It opens again on {opens:%A} {opens.day} {opens:%B}.", HOLIDAY_PAGE, confirmed=day.year in known))
+                          f"{shut}{'Normal trading starts' if 'Muhurat' in shut else 'It opens'} again on {opens:%A} {opens.day} {opens:%B}.", HOLIDAY_PAGE, confirmed=day.year in known))
     return out
 
 
@@ -461,8 +468,12 @@ def build(lake: Lake, today: date, pipeline: dict | None = None) -> dict:
         return lake.query(sql, params) if name in present else None
 
     holidays = table("market_holidays", "select date, name, trading from market_holidays")
-    days = TradingDays() if holidays is None else TradingDays(
-        [_as_day(d) for d in holidays.loc[~holidays["trading"], "date"]], [_as_day(d) for d in holidays.loc[holidays["trading"], "date"]])
+    closed, unsettled = ([], []) if holidays is None else (
+        [_as_day(d) for d in holidays.loc[holidays["trading"] == kind, "date"]] for kind in (False, True))
+    traded = table("eod_prices", "select distinct date from eod_prices where date >= ?", [start - timedelta(days=30)])
+    traded = [] if traded is None else sorted(_as_day(d) for d in traded["date"])
+    extra = [d for d in traded if d.weekday() >= 5 or d in set(closed)]
+    days = TradingDays(closed, unsettled, extra)
     shut = [] if holidays is None else holidays.loc[~holidays["trading"]].itertuples()
     named = {_as_day(h.date): h.name for h in shut}
     filings = table("announcements", "select symbol, company, category, summary, attachment, broadcast_at from announcements "
@@ -480,7 +491,7 @@ def build(lake: Lake, today: date, pipeline: dict | None = None) -> dict:
     events.sort(key=lambda e: (e["date"], KINDS.index(e["kind"]), e["symbol"] or "", e["company"] or ""))
     return {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "source": "NSE board-meeting notices, corporate actions and issue list; SEBI prospectuses; RBI's meeting schedule",
-            "start": start.isoformat(), "end": end.isoformat(), "events": events}
+            "start": start.isoformat(), "end": end.isoformat(), "sessions": [d.isoformat() for d in extra], "events": events}
 
 
 def write(lake: Lake, today: date | None = None, output: Path | None = None, pipeline: Path | None = None) -> dict:

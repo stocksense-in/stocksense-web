@@ -171,7 +171,7 @@ def test_calendar_says_when_the_limit_cut_it_short(market):
 
 
 def test_calendar_is_empty_until_the_export_runs(market):
-    assert _calendar(market, doc=None).json() == {"generated_at": None, "start": None, "end": None, "total": 0, "events": []}
+    assert _calendar(market, doc=None).json() == {"generated_at": None, "start": None, "end": None, "sessions": [], "total": 0, "events": []}
 
 
 def test_calendar_rejects_a_bad_date(market):
