@@ -27,5 +27,5 @@
   .ef .nx-chart { margin-top: var(--nx-3); }
 
   @media (max-width: 1023px) { .ef-two { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 767px) { .ef-name a { padding-block: 13px; margin-block: -13px -9px; } .ef-far { li { padding: 0; } a { padding-block: 10px; } } .ef-tools { grid-template-columns: minmax(0, 1fr); } .ef .nx-table-cards tr { grid-template-columns: minmax(0, 1fr); } .ef .nx-table-cards td small { text-align: right; } .ef .nx-table-cards td:first-child small { text-align: left; } }
+  @media (max-width: 767px) { .ef-name a { padding-block: 13px; margin-block: -8px -9px; } .ef-far { li { padding: 0; } a { padding-block: 10px; } } .ef-tools { grid-template-columns: minmax(0, 1fr); } .ef .nx-table-cards tr { grid-template-columns: minmax(0, 1fr); } .ef .nx-table-cards td small { text-align: right; } .ef .nx-table-cards td:first-child small { text-align: left; } }
 }
