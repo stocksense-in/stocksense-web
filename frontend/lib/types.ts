@@ -6,6 +6,7 @@ export type Page =
   | 'sip'
   | 'sell'
   | 'themes'
+  | 'etf'
   | 'work'
   | 'tip'
   | 'analysis'

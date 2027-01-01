@@ -27,11 +27,12 @@ export interface ReplyFacts {
   /** The day it was checked, in words. */ on: string;
   /** From statedPrice(): the price in the message isn't the share's. */ price: string | null;
   /** We have the company's filings and none is about such news. */ noFiling: boolean;
+  /** It is an ETF and no company, and how far its price is from what it holds, when that is far. */ etf?: { gap: string | null } | null;
 }
 
-export function replyFor(tip: Pick<Tip, 'claims' | 'asks'>, { name, on, price, noFiling }: ReplyFacts): string {
+export function replyFor(tip: Pick<Tip, 'claims' | 'asks'>, { name, on, price, noFiling, etf }: ReplyFacts): string {
   const has = (id: Ask | Claim) => (tip.claims as string[]).includes(id) || (tip.asks as string[]).includes(id);
-  const said = [...(price ? [`${price.replace(/^The message/, 'It')}.`] : []), ...LINES.filter(([id]) => has(id)).map(([id, line]) => (id === 'news' && noFiling ? NO_FILING : line))];
-  const open = ['Does whoever wrote it already own the share?', ...(said.length ? [] : ['How does the company earn its money, and why now?'])];
+  const said = [...(etf?.gap ? [`It is an ETF. ${etf.gap}`] : []), ...(price ? [`${price.replace(/^The message/, 'It')}.`] : []), ...LINES.filter(([id]) => has(id)).map(([id, line]) => (id === 'news' && noFiling ? NO_FILING : line))];
+  const open = ['Does whoever wrote it already own the share?', ...(said.length ? [] : [etf ? 'What does this ETF follow, and why now?' : 'How does the company earn its money, and why now?'])];
   return [`I looked at this message${name ? ` about ${name}` : ''} on ${on}. What I noticed:`, ...[...said.slice(0, MOST_LINES), ...open].map(l => `• ${l}`), 'I’m not saying to buy or not to buy. I’d like to know this first.'].join('\n');
 }
