@@ -2,7 +2,7 @@
 // was expected and didn't come, and what came and shouldn't. Needs an API with this data:
 //   node --no-warnings scripts/work-quality.mjs [http://127.0.0.1:8000] [--show=5] [--only=word] [--fresh]
 import { Found, Lists, muchWords } from '../lib/work.ts';
-import { SERVES, UNSURE, WORDS } from '../lib/workWords.ts';
+import { UNSURE, WORDS } from '../lib/workWords.ts';
 import { STARTS } from '../lib/workStarts.ts';
 import { FRESH } from './work-fresh.mjs';
 import { QUERIES } from './work-queries.mjs';
@@ -11,7 +11,7 @@ const args = process.argv.slice(2), option = name => args.find(a => a.startsWith
 const api = args.find(a => /^http/.test(a)) ?? 'http://127.0.0.1:8000', show = Number(option('show') ?? 5), only = option('only'), list = args.includes('--fresh') ? FRESH : QUERIES;
 const answer = await fetch(`${api}/stocks/work`);
 if (!answer.ok) throw new Error(`${api} answered ${answer.status}`);
-const work = await answer.json(), found = new Found(work, SERVES), lists = new Lists(WORDS, UNSURE), has = new Set(work.companies.filter(c => c.says?.length).map(c => c.symbol));
+const work = await answer.json(), found = new Found(work), lists = new Lists(WORDS, UNSURE), has = new Set(work.companies.filter(c => c.says?.some(l => l[0] !== 'kind')).map(c => c.symbol));
 let missed = 0, wrong = 0, wanted = 0, took = 0;
 for (const [query, expect, never = ''] of list.filter(q => !only || q[0].includes(only))) {
   const start = performance.now(), asked = lists.ask(query, found.filed), got = found.search(asked);
