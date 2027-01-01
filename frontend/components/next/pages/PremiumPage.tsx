@@ -9,6 +9,7 @@ import { bySize, checkWords, profileLine, SMALL_RISKS } from '@/lib/matches';
 import { pageHref, PATHS } from '@/lib/nav';
 import { amountGiven, defaultProfile, fits, HORIZONS, LENDERS, MIN_POSITION, notes, pick, type Profile, passedOver, queries, RULES, sizing, spreadSentence, watchLeftOut } from '@/lib/profile';
 import { dated } from '@/lib/pricesAsOf';
+import { groupOf } from '@/lib/groups';
 import { useOwned } from '@/lib/holdingsStore';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { useProfile } from '@/lib/profileStore';
@@ -105,7 +106,7 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
   const found = useMemo(() => {
     const all = pages?.flatMap(x => x?.results ?? []) ?? [];
     return {
-      matches: pick(all, p, Math.max(holdings, 8), { owned, affordable: true }),
+      matches: pick(all, p, Math.max(holdings, 8), { groupOf, owned, affordable: true }),
       over: passedOver(all, p, owned),
       passing: new Set(all.filter(s => fits(s, p)).map(s => s.symbol)).size,
       more: pages?.some(x => x !== null && x.total > x.results.length) ?? false,

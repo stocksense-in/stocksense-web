@@ -6,10 +6,11 @@ import type { Fund, Pick } from './funds.ts';
 import { categories, directShare, mix, type Risk } from './goals.ts';
 import {
   allocate, apportion, basket, choose, effectiveMix, fullSplitFrom, horizonFor, MIN_POSITION, MIN_SLICE, planSentence, roughly,
-  STOCKS, stockRhythm, withoutCompanies, yearsFor,
+  STOCKS, stockRhythm, yearsFor,
   type Mode, type Slice, type Split,
 } from './invest.ts';
 import { MIN_POSITION as PROFILE_MIN_POSITION } from './profile.ts';
+import { withoutCompanies } from './withoutCompanies.ts';
 
 function split(mode: Mode, years: number, risk: Risk, stocksShare = 0): Split {
   return { mode, mix: mix(years, risk), kinds: categories(years, risk), stocksShare };

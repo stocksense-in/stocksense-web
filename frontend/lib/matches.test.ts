@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { groupOf } from './groups.ts';
 import { badTimes, buysLine, bySize, checkWords, lookCloser, profileLine, removalWords, SMALL_RISKS } from './matches.ts';
 import { sizeOf } from './screens.ts';
 import { ODD, type Candidate, defaultProfile, HORIZONS, pick, RULES } from './profile.ts';
@@ -35,7 +36,7 @@ test('what the money buys, or that one share is too much', () => {
 });
 
 test('what would remove a company starts with its nearest limit and always ends with the filings', () => {
-  const [m] = pick([stock({ score: 56 })], defaultProfile());
+  const [m] = pick([stock({ score: 56 })], defaultProfile(), 12, { groupOf });
   const words = removalWords(m.removal, true);
   assert.match(words[0], /^Its score falls below 55 \(now 56\)/);
   assert.match(words.at(-1)!, /red flag.*pledge shares$/);
@@ -43,7 +44,7 @@ test('what would remove a company starts with its nearest limit and always ends 
 });
 
 test('splitting by size keeps every match and its order', () => {
-  const all = pick([stock({ symbol: 'S', score: 80 }), stock({ symbol: 'L', market_cap: 200_000, score: 75 }), stock({ symbol: 'M', score: 60, sector: 'fmcg' })], defaultProfile());
+  const all = pick([stock({ symbol: 'S', score: 80 }), stock({ symbol: 'L', market_cap: 200_000, score: 75 }), stock({ symbol: 'M', score: 60, sector: 'fmcg' })], defaultProfile(), 12, { groupOf });
   const { rest, title, large } = bySize(all, sizeOf);
   assert.deepEqual(rest.map(m => m.stock.symbol), ['S', 'M']);
   assert.deepEqual(large.map(m => m.stock.symbol), ['L']);

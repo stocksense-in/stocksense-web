@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  amountGiven, type Candidate, carefulPe, checks, confirmed, defaultProfile, fits, fromRisk, groupOf, misses, notes, notesByAnswer, parse, passedOver, pick, type Profile, queries, reasons, removal,
+  amountGiven, type Candidate, carefulPe, checks, confirmed, defaultProfile, fits, fromRisk, misses, notes, notesByAnswer, parse, passedOver, pick as pickFrom, type PickOptions, type Profile, queries, reasons, removal,
   RISK_ANSWERS, RISKS, sizing, spreadSentence, watchLeftOut,
 } from './profile.ts';
+import { groupOf } from './groups.ts';
+
+const pick = (rows: Candidate[], p: Profile, limit = 12, o: Partial<PickOptions> = {}) => pickFrom(rows, p, limit, { groupOf, ...o });
 
 const profile = (over: Partial<Profile> = {}): Profile => ({ ...defaultProfile(), ...over });
 const stock = (symbol: string, over: Partial<Candidate> = {}): Candidate => ({

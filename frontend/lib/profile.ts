@@ -192,26 +192,11 @@ export function removal(s: Candidate, p: Profile): Removal[] {
   return out.sort((a, b) => a.room - b.room);
 }
 
-/** Companies the central government runs, or that a bank or company it runs controls, as of 1 January 2027 (docs/course-sources.md).
- *  They share one owner: one change of policy, dividend demand or sale of stakes touches them all. */
-const STATE_RUN = new Set(('SBIN CANBK BANKBARODA PNB BANKINDIA INDIANB UNIONBANK MAHABANK UCOBANK CENTRALBK IOB PSB SBICARD SBILIFE SBIFUNDS LICI LICHSGFIN GICRE NIACL PFC RECLTD IRFC IREDA HUDCO IFCI '
-  + 'HAL BEL BDL BEML BHEL MAZDOCK COCHINSHIP GRSE MIDHANI NTPC NTPCGREEN NHPC SJVN POWERGRID NLCINDIA COALINDIA CMPDI ONGC OIL IOC BPCL HINDPETRO GAIL MRPL CHENNPETRO '
-  + 'SAIL NMDC NSLNISP NATIONALUM HINDCOPPER MOIL KIOCL IRCTC IRCON RVNL RITES RAILTEL CONCOR NBCC ENGINERSIN MMTC MSTC ITDC SCI ITI HMT NFL RCF FACT BALMLAWRIE ANDREWYULE').split(' '));
-/** First words that many unrelated companies share. */
-const COMMON = new Set('the shri shree sri bank india indian hindustan bharat national central oil power gujarat sun blue supreme general united new first'.split(' '));
-
-/** What stands for a company's owner or group: "state" for the government's, else the first word of its name ("tata", "bajaj").
- *  A group whose companies have different names isn't seen. Its own symbol when the word says nothing. */
-export function groupOf(s: { symbol: string; name: string | null }): string {
-  if (STATE_RUN.has(s.symbol)) return 'state';
-  const word = (s.name ?? '').toLowerCase().split(/[^a-z0-9&]+/)[0];
-  return word.length < 3 || COMMON.has(word) ? s.symbol : word;
-}
-
 /** Below this a company is small, as in lib/screens.ts. */
 export const SMALL_CAP = 30_000;
 
 export interface PickOptions {
+  /** groupOf() in lib/groups.ts. Every list needs it, so it can’t be left out. */ groupOf: (s: { symbol: string; name: string | null }) => string;
   /** Symbols they own already: money for more companies goes into others. */ owned?: ReadonlySet<string>;
   /** Leave out companies whose one share costs more than the part for it. */ affordable?: boolean;
 }
@@ -234,7 +219,7 @@ const tooDear = (s: Candidate, perStock: number) => perStock >= MIN_POSITION && 
 
 /** The stocks that fit, taking turns across sectors so one sector can't fill the list. At most one of a group and, where larger ones are
  *  allowed too, half of them small; only when nothing else passes does a list go past those two limits. In the order of byScore. */
-export function pick<T extends Candidate>(results: T[], p: Profile, limit = 12, { owned, affordable }: PickOptions = {}): Match<T>[] {
+export function pick<T extends Candidate>(results: T[], p: Profile, limit: number, { groupOf, owned, affordable }: PickOptions): Match<T>[] {
   const { perStock } = sizing(p), bySector = new Map<string, T[]>();
   for (const s of passing(results, p)) {
     if (owned?.has(s.symbol) || (affordable && tooDear(s, perStock))) continue;

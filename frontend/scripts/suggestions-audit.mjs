@@ -4,6 +4,7 @@
 // --save keeps the API's answers and --answers reads them instead of asking, so that two versions of the rules can be held against the same evening.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { FUND_QUERIES, overMinimum, picksFor } from '../lib/funds.ts';
+import { groupOf } from '../lib/groups.ts';
 import { KINDS, SPLIT_RULES } from '../lib/goals.ts';
 import { apportion, basket, choose, goalMoney, horizonFor, splitMoney, STOCKS, stockRhythm } from '../lib/invest.ts';
 import { lookCloser } from '../lib/matches.ts';
@@ -66,7 +67,7 @@ function seeCompany(m, where, each, shares) {
 const memo = new Map(); // the same companies come back for the same risk, sectors, number of them and money for each
 function companiesFor(capital, years, risk, sectors, atLeast = 0) {
   const p = { version: 1, capital, horizon: horizonFor(years), risk, sectors }, { holdings, perStock } = sizing(p), key = `${risk}|${sectors}|${Math.max(holdings, atLeast)}|${perStock}`;
-  if (!memo.has(key)) memo.set(key, pick(pages.get(`${risk}|${sectors}`).flatMap(x => x.results), p, Math.max(holdings, atLeast), { affordable: true }));
+  if (!memo.has(key)) memo.set(key, pick(pages.get(`${risk}|${sectors}`).flatMap(x => x.results), p, Math.max(holdings, atLeast), { groupOf, affordable: true }));
   return { holdings, perStock, matches: memo.get(key).map(m => ({ ...m, shares: m.stock.price ? Math.floor(perStock / m.stock.price) : 0 })) };
 }
 
@@ -120,7 +121,7 @@ for (const capital of AMOUNTS.once) for (const { id } of HORIZONS) for (const { 
 // Someone who owns the first three already gets others in their place.
 const owners = {};
 for (const risk of RISKS) {
-  const p = { version: 1, capital: 2_00_000, horizon: '5y', risk, sectors: [] }, all = pages.get(`${risk}|`).flatMap(x => x.results), names = o => pick(all, p, 8, { affordable: true, ...o }).map(m => m.stock.symbol);
+  const p = { version: 1, capital: 2_00_000, horizon: '5y', risk, sectors: [] }, all = pages.get(`${risk}|`).flatMap(x => x.results), names = o => pick(all, p, 8, { groupOf, affordable: true, ...o }).map(m => m.stock.symbol);
   const before = names({}), owned = new Set(before.slice(0, 3)), after = names({ owned });
   owners[risk] = { before, after };
   if (after.some(s => owned.has(s))) fault('a company they own already is suggested again', risk);
@@ -128,7 +129,7 @@ for (const risk of RISKS) {
 const inThemes = Object.fromEntries(themes.map(t => [t.id, t.members.map(c => c.stock.symbol)]));
 
 /** Who passes each risk's rules at all, whatever the page shows of them. */
-const passing = Object.fromEntries(PEOPLE.map(({ risk, sectors }) => [`${risk}|${sectors}`, pick(pages.get(`${risk}|${sectors}`).flatMap(x => x.results), { version: 1, capital: 1e7, horizon: '5y', risk, sectors }, 1e4).map(m => m.stock.symbol)]));
+const passing = Object.fromEntries(PEOPLE.map(({ risk, sectors }) => [`${risk}|${sectors}`, pick(pages.get(`${risk}|${sectors}`).flatMap(x => x.results), { version: 1, capital: 1e7, horizon: '5y', risk, sectors }, 1e4, { groupOf }).map(m => m.stock.symbol)]));
 const totals = Object.fromEntries(PEOPLE.map(({ risk, sectors }) => [`${risk}|${sectors}`, pages.get(`${risk}|${sectors}`).map(x => [x.results.length, x.total])]));
 
 if (arg('save')) writeFileSync(arg('save'), JSON.stringify(answers));

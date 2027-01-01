@@ -136,7 +136,7 @@ still stand. One sentence was added: the new Income-tax Act, in force since 1 Ap
 
 ## Who owns a company (`/premium` and `/invest`)
 
-Opened 1 January 2027. Used for one thing: companies run by the central government count as one owner on a list (`STATE_RUN` in `frontend/lib/profile.ts`). Look again once a year.
+Opened 1 January 2027. Used for one thing: companies run by the central government count as one owner on a list (`STATE_RUN` in `frontend/lib/groups.ts`). Look again once a year.
 
 | What it says | Source | How |
 |---|---|---|
