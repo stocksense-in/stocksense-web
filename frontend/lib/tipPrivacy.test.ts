@@ -10,10 +10,14 @@ import { plain, readMessage } from './tipMessage.ts';
 
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
 const PAGE = 'components/next/pages/TipPage.tsx', PASTE = 'components/next/pages/tip/Paste.tsx', NAMES = 'components/next/pages/tip/useShareNames.ts', ANSWERS = 'components/next/pages/tip/Answers.tsx', FORM = 'components/next/pages/tip/TipForm.tsx', SHARED = 'components/next/pages/tip/useShared.ts', REPLY = 'components/next/pages/tip/Reply.tsx';
+const LATER = "import('./tip/Reply')";
 const WAYS_OUT = /\bfetch\b|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\bimport\(|localStorage|sessionStorage|indexedDB|\bcookie\b|\bcaches\b|postMessage|BroadcastChannel|\bconsole\b|new Image\b|\bWorker\b|dangerouslySetInnerHTML|\beval\b|\btrack\w*\(|\blog\w*\(/;
 
 test('the files that see the message have no way to send, keep or log it', () => {
-  for (const f of ['lib/tipMessage.ts', 'lib/findShare.ts', 'lib/tipCheck.ts', 'lib/tipReply.ts', 'lib/shared.ts', PASTE, ANSWERS, PAGE, NAMES, FORM, SHARED, REPLY]) assert.doesNotMatch(source(f), WAYS_OUT, f);
+  for (const f of ['lib/tipMessage.ts', 'lib/findShare.ts', 'lib/tipCheck.ts', 'lib/tipReply.ts', 'lib/shared.ts', PASTE, ANSWERS, NAMES, FORM, SHARED, REPLY]) assert.doesNotMatch(source(f), WAYS_OUT, f);
+  // The page loads one file of ours later, by a fixed name. Any other import( in it could carry the text in its address.
+  assert.equal(source(PAGE).split(LATER).length, 2);
+  assert.doesNotMatch(source(PAGE).replace(LATER, ''), WAYS_OUT, PAGE);
   for (const f of ['lib/tipMessage.ts', 'lib/findShare.ts', 'lib/tipCheck.ts', 'lib/tipReply.ts', 'lib/shared.ts']) {
     assert.doesNotMatch(source(f), /^import (?!type )/m, `${f} runs nothing from elsewhere`);
     assert.doesNotMatch(source(f), /\b(?:window|document|navigator|location|history|globalThis|process)\b\s*[.[]/, f);
@@ -40,7 +44,8 @@ test('a shared message comes out of the worker and goes only to the page, and an
   assert.doesNotMatch(taken, /\bfetch\b|localStorage|\bcaches\b|console/);
   assert.deepEqual([...source(SHARED).matchAll(/replaceState\(([^)]*)\)/g)].map(m => m[1]), ["null, '', TIP_PATH"]);
   // The answer is made from what the page found. The message itself isn't given to it.
-  assert.match(source(PAGE), /<Reply made=\{replyFor\(tip, \{ name: one\?\.name \?\? null, on: day\(todayIST\(\)\), price: old, noFiling: /);
+  assert.match(source(PAGE), /<Reply tip=\{tip\} about=\{\{ name: one\?\.name \?\? null, on: day\(todayIST\(\)\), price: old, noFiling: list\.some\(f => f\.id === 'claim' && f\.tone === 'look'\) \}\} \/>/);
+  assert.match(source(REPLY), /const made = replyFor\(tip, about\);/);
   assert.equal(source(REPLY).match(/navigator\.share\(|writeText\(/g)!.length, 2);
   assert.doesNotMatch(source(REPLY), /href|<form|useEffect/);
 });

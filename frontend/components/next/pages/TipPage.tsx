@@ -1,5 +1,6 @@
 'use client';
 // Check a tip: what the message says about itself, what the figures say about the share, and what stays unanswered.
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { todayIST } from '@/lib/calendar';
@@ -12,7 +13,6 @@ import { lateDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { useTipsBefore } from '@/lib/tipCountStore';
 import { plain, readMessage, targetFor } from '@/lib/tipMessage';
-import { replyFor } from '@/lib/tipReply';
 import { PageHeader } from '../shell/Shell';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -25,13 +25,15 @@ import { InsolvencyBanner } from './stock/Insolvency';
 import { Facts, Message, NotOnNse, Report, SmeCard, TargetCard, TheEnd } from './tip/Answers';
 import { OnPhone } from './tip/OnPhone';
 import { EXAMPLE, Paste, WhichShare } from './tip/Paste';
-import { Reply } from './tip/Reply';
 import { TipForm } from './tip/TipForm';
 import { useShared } from './tip/useShared';
 import { useShareNames } from './tip/useShareNames';
 import { useTip } from './tip/useTip';
 import './checkup.css'; // the search box's list
 import './tip.css';
+
+/** Loaded with the first message, which keeps the page light on a cheap phone. Without a connection by then, the rest of the page still works. */
+const Reply = dynamic(() => import('./tip/Reply').then(m => m.Reply, () => function NoReply() { return <p className="nx-note">The answer for the group didn’t load. Check your connection, then open this page again.</p>; }), { ssr: false });
 
 export function TipPage() {
   const late = useLate();
@@ -115,7 +117,7 @@ export function TipPage() {
         {sme ? <><SmeCard share={sme} /><WatchBanner stock={sme} /></> : null}
         {/* The answer first, then the figures behind it. */}
         {begun && !waiting ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, [...(stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : []), ...(old ? [old] : [])], one ? watchLine((stock ?? sme)?.watch) : undefined)} symbol={found && stock ? stock.symbol : null} loud={stops(tip)} uncovered={!!sme || unlisted} /> : null}
-        {(read || said.length > 0) && !waiting ? <Reply made={replyFor(tip, { name: one?.name ?? null, on: day(todayIST()), price: old, noFiling: list.some(f => f.id === 'claim' && f.tone === 'look') })} /> : null}
+        {(read || said.length > 0) && !waiting ? <Reply tip={tip} about={{ name: one?.name ?? null, on: day(todayIST()), price: old, noFiling: list.some(f => f.id === 'claim' && f.tone === 'look') }} /> : null}
         {read ? <OnPhone before={before} /> : null}
         {one ? (
           <Fold label={`The figures behind this: ${list.length} questions about ${one.name}`} less="Hide the figures">

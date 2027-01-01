@@ -39,6 +39,7 @@ phones), then fraud and how it works. When the message itself is reason to stop,
 | Message without a sign | "We didn't spot a usual warning sign. That doesn't make it safe" |
 | Message with nothing useful | The same, and "We found no company's name in it" |
 | Over 20,000 characters | Says that only the first 20,000 are read |
+| The connection drops before the answer for the group has loaded | A line says so in its place; the rest of the page works |
 | List of companies away | Says so, with **Try again**. The signs are still read, and the share can be searched for |
 | Loading | Skeleton rows under the message's notes |
 | API away | An error with **Try again**. The notes on the message still work |

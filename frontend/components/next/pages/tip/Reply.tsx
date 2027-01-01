@@ -2,6 +2,7 @@
 // An answer to send back to the group. It is written from the page's answers (lib/tipReply.ts), shown, and changed as the person likes. It leaves
 // the page only when they press Share or Copy, and we never get it.
 import { useState, useSyncExternalStore } from 'react';
+import { replyFor } from '@/lib/tipReply';
 import { Button } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
 import { TextArea } from '../../ui/Field';
@@ -10,7 +11,8 @@ import { toast } from '../../ui/Toast';
 const never = () => () => {};
 const useCanShare = () => useSyncExternalStore(never, () => !!navigator.share, () => false);
 
-export function Reply({ made }: { made: string }) {
+export function Reply({ tip, about }: { tip: Parameters<typeof replyFor>[0]; about: Parameters<typeof replyFor>[1] }) {
+  const made = replyFor(tip, about);
   const [open, setOpen] = useState(false);
   /** Their own version, and what it was made from. */
   const [own, setOwn] = useState<{ words: string; from: string } | null>(null);
