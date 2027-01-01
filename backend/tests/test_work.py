@@ -23,7 +23,7 @@ def test_every_line_keeps_its_kind_share_and_source():
     got = work.says(ENTRY, told["INFY"])
     assert [x[:4] for x in got[:5]] == [("part", "Pumps", 82.0, "Results"), ("part", "Others (valves)", 6.0, "Results"), ("listed", "Submersible pumps", 70.0, "Annual report"),
                                         ("about", "We make pumps.", None, "Prospectus, page 9"), ("buyers", "Farmers and builders.", None, "Annual report")]
-    assert got[5][0] == "told" and got[5][3] == "Filing, 2026-10-01" and got[5][4].startswith("https://")
+    assert got[5][0] == "told" and got[5][3] == "Filing, 01 Oct 2026" and got[5][4].startswith("https://")
 
 
 def test_sales_by_place_say_nothing_about_the_work():

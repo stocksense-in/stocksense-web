@@ -9,6 +9,7 @@ filing gives one. The everyday words, the matching and the order are in frontend
 from __future__ import annotations
 
 import re
+from datetime import date
 
 from .events import full_link
 
@@ -29,7 +30,7 @@ def says(entry: dict | None, told: list[dict] = ()) -> list[tuple[str, str, floa
         out += [("listed", name, share, entry["listed"]["source"], None) for name, share in entry["listed"]["rows"]]
     out += [(kind, entry[key]["quote"], None, entry[key]["source"], None) for kind, key in (("about", "about"), ("buyers", "customers")) if key in entry]
     out = [x for x in out if not _NOTHING.match(x[1])]
-    return out + [("told", e["quote"], None, f"{e['source']}, {e['date']}", full_link(e.get("link"))) for e in told]
+    return out + [("told", e["quote"], None, f"{e['source']}, {date.fromisoformat(e['date']):%d %b %Y}", full_link(e.get("link"))) for e in told]
 
 
 def told_by(themes: dict | None) -> dict[str, list[dict]]:
