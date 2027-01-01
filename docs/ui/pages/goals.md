@@ -6,7 +6,7 @@
 
 ## Content order
 
-1. **Total a month** for all goals, against what you can invest. One line.
+1. **Your money** (decision 86): what can be put away each month and what there is now, each over the emergency fund, goals with a date, long-term goals and what is in no goal. The wireframes below show the single line it replaced.
 2. **Goals as short cards:** name, year needed, monthly amount. Closed by default.
 3. **An open goal:** the three inputs, the monthly amount, the split, the funds.
 4. **What SIPs have really returned** (closed on phones).
@@ -77,7 +77,7 @@ List on the left, the chosen goal on the right. The first goal is open. Figures 
 
 | Block | Data and functions | Components |
 |---|---|---|
-| Total and budget | `useGoals()`, sum of `plan(g, risk).sip`, `state.monthlyBudget` | Stat, NumberInput in a Sheet |
+| Your money | `useMoney()` in `lib/moneyStore.ts`, sums in `lib/money.ts` ([where each amount is kept](../one-money.md)) | `MoneyCard`, `MoneySheet`, `FitSheet` in `pages/money/` |
 | Over budget | total above budget → Sheet with the order to fund goals in | Badge, Sheet |
 | Goal cards | `state.goals`, `plan()` | Card |
 | Add a goal | `KINDS`, `addGoal`, `MAX_GOALS` | Sheet with seven choices, Button |
@@ -162,10 +162,11 @@ Saved with the goal as `track` in `stocksense.goals`. `shares` on an update and 
 |---|---|
 | `h1` | A goal |
 | Intro (empty only) | Turn something you want into a monthly amount. |
-| Budget unset | How much can you invest a month? **Add** |
-| Over budget | More than you can invest. **See what to do first** |
+| Budget unset | Your goals ask for, each month ₹61,100. **Add what you have** |
+| Over budget | Your goals ask for ₹61,100, which is ₹31,100 more. **See what would fit** |
+| The profile has an amount and goals hold money | Your profile has ₹1,00,000 to invest. It isn’t counted here yet. **Is it in these goals already?** |
 | Emergency goal, not full | `FirstMark`: "First mark: one month of expenses, ₹20,000", six cells, and when it is reached at what the goal asks, or at what they can invest if that is less. A month is a sixth of the target, and it says so (decision 85). |
-| That Sheet | 1. Fill the emergency fund. 2. Then the goal you need soonest. 3. For later goals, move the date, lower the target, or raise the amount 10% a year as you earn more. |
+| That Sheet | Change one goal, and the others stay as they are. Give every goal a part. Or put away more. Or leave them, and go one after another. |
 | InfoTip, future cost | Prices rise about 6% a year, so ₹100 of things today costs about ₹179 in ten years. For education, `feesNote()` follows: official education costs rose about as fast as all prices. |
 | InfoTip, monthly amount | Assumes shares grow 11% a year, bonds 7% and gold 8%. Real returns will differ, and some years will be negative. |
 | No shares in the split | You need this money soon, so none of it goes into shares: they can fall by a third and take years to recover. |
