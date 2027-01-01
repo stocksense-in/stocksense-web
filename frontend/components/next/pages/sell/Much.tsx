@@ -41,6 +41,7 @@ export function MuchStep({ s, set, onNext, onBack }: SellStep) {
     ...(tidy(all / 4) < all ? [{ label: 'A quarter', qty: tidy(all / 4) }] : []), ...(tidy(all / 2) < all ? [{ label: 'Half', qty: tidy(all / 2) }] : []),
   ];
   const goal = h && goals ? ownerOf(goals.goals, holdingKey(h)) : null, t = goal?.track;
+  const held = (goals?.goals ?? []).reduce((a, g) => a + setAside(g), 0);
   const locked = w.kind === 'fund' && /elss|tax sav/i.test(`${w.category ?? ''} ${w.name}`) ? unlocked(s.buys, dayInIndia(new Date())) : null;
 
   return (
@@ -63,7 +64,7 @@ export function MuchStep({ s, set, onNext, onBack }: SellStep) {
         <h3>What that does to all your money</h3>
         <div className="se-price"><RupeeInput label="Everything you have saved and invested" value={total} onChange={v => set({ total: v && v > 0 ? v : null })}
           tip={<InfoTip term="Everything">Shares, funds, deposits, gold and savings, with this holding in it. A rough figure is enough.</InfoTip>}
-          hint={s.total === null && total !== null ? 'From What I own. Change it if you have more elsewhere.' : undefined}
+          hint={s.total === null && total !== null ? `From What I own.${held > 0 && !goal ? ` Your goals hold ${rupees(held)}: add that here if it is other money.` : ' Change it if you have more elsewhere.'}` : undefined}
           error={total !== null && total < value - 0.5 ? `That is less than this holding alone, ${rupees(value)}.` : null} /></div>
         {share && !wrong ? (
           <div className="fs-follows" aria-live="polite">

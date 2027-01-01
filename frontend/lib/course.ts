@@ -818,14 +818,14 @@ export const COURSES: Course[] = [START, AFTER];
 
 /** What the "Try it" button says for the page a lesson sends people to. */
 export const TRY_LABEL: Partial<Record<Page, string>> = {
-  profile: 'Open My profile', analysis: 'Open a company', paper: 'Open Practice', screener: 'Open the filters', goals: 'Plan a goal',
+  profile: 'Open My profile', invest: 'Make a plan', analysis: 'Open a company', paper: 'Open Practice', screener: 'Open the filters', goals: 'Plan a goal',
   checkup: 'Open What I own', funds: 'Open the funds', premium: 'See the companies', ipo: 'See the IPOs',
 };
 
 /** What the new look asks for where the classic line names a page by its old name, or asks for a trade that nobody
  *  needs to make in order to learn the thing. */
 const TRY: Record<string, CourseLink> = {
-  'why-invest': { label: 'Set your amount, and how long you can leave it, in My profile', page: 'profile' },
+  'why-invest': { label: 'Answer five questions about your own money, all at once or a little each month, and see a first plan. You can change it later', page: 'invest' },
   buying: { label: 'Fill in a practice order and read its charges. Place it only if you want to', page: 'paper' },
   reading: { label: 'Open a company, find these six numbers, and finish the two sentences about it', page: 'analysis' },
   sizing: { label: 'Start a practice order, change the number of shares, and watch how much of your money it would be. You don’t have to place it', page: 'paper' },

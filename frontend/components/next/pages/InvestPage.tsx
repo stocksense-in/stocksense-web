@@ -32,6 +32,7 @@ import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
 import { laterSheet } from '../ui/later';
 import { FirstMark, FUND_RATES } from './plan/FirstMark';
+import { keep, kept, type Form } from './invest/form';
 import { MoneyHint } from './invest/MoneyHint';
 import { PlanFunds } from './invest/PlanFunds';
 import { DepositOrFund } from './plan/DepositOrFund';
@@ -46,16 +47,6 @@ const FundSheet = laterSheet(() => import('./plan/FundSheet').then(m => m.FundSh
 const PRESETS: Record<Mode, number[]> = { once: [25_000, 100_000, 500_000], monthly: [1_000, 5_000, 10_000, 25_000] };
 const STEPS = 5;
 const LEAST = 100, MOST = 1e11;
-
-interface Form {
-  step: number; view?: 'ask' | 'plan';
-  /** The goal this plan was saved as, and the answers it was saved with. */ saved?: { id: number; as: string };
-  mode?: Mode; amount?: number; years?: number; ready?: boolean; expenses?: number; setAside?: number; owes?: boolean;
-  /** They’d rather have the index fund than pick companies. */ funds?: boolean;
-}
-// Kept while the site is open, so that reading about a fund and coming back doesn't lose the answers.
-let kept: Form = { step: 1 };
-const keep = (patch: Partial<Form>): Form => (kept = { ...kept, ...patch });
 
 const NONE: string[] = [];
 /** Why a plan has no companies in it. Fits my profile lists some, so saying nothing would look like a contradiction. */
@@ -72,7 +63,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   const { profile, update: setProfile } = useProfile();
   const money = useMoney();
   const { state: goals, current: currentGoals, update: setGoals } = money;
-  const [form, setForm] = useState<Form>(() => kept);
+  const [form, setForm] = useState<Form>(kept);
   const [badAmount, setBadAmount] = useState(false);
   const [sheet, setSheet] = useState<Asset | null>(null);
   const [saving, setSaving] = useState(false);
@@ -89,11 +80,13 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   const amount = form.amount ?? (mode === 'once' ? Math.floor((money.now.rest ?? 0) >= LEAST ? money.now.rest! : profile?.capital ?? 100_000) : goals?.monthlyBudget ?? 10_000);
   const years = form.years ?? (profile ? yearsFor(profile.horizon) : 7);
   const risk: Risk = profile?.risk ?? 'moderate';
-  const ready = form.ready ?? (fund ? fund.saved >= fund.target : undefined);
-  const expenses = form.expenses ?? (fund ? Math.round(fund.target / EMERGENCY_MONTHS) : 30_000);
+  const hasFund = form.ready ?? (fund ? fund.saved >= fund.target : undefined);
+  // Nobody's spending is guessed: until they say it, the emergency question stays open.
+  const spends = form.expenses ?? (fund ? Math.round(fund.target / EMERGENCY_MONTHS) : undefined), expenses = spends ?? 0;
+  const ready = hasFund === false && spends === undefined ? undefined : hasFund;
   const setAside = form.setAside ?? fund?.saved ?? 0;
   const gap = ready === false ? Math.max(0, EMERGENCY_MONTHS * expenses - setAside) : 0;
-  const view = form.view ?? (given ? 'plan' : 'ask');
+  const view = form.view ?? (given || (mode === 'monthly' && profile) ? 'plan' : 'ask'); // somebody who has answered gets their plan, not the questions again
 
   // A first profile takes its time and amount from the answers here, so that choosing a risk doesn't move them.
   const setRisk = (r: Risk) => {
@@ -125,7 +118,10 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
 
   // A saved plan leads on to practising it. Any other answer makes it another plan, which hasn't been saved.
   const answers = JSON.stringify([mode, amount, years, risk, ready, expenses, setAside, offered > 0 && !!form.funds]);
-  const filed = !badAmount && form.saved?.as === answers && goals?.goals.some(g => g.id === form.saved?.id) ? form.saved : null;
+  // One that only fills the emergency fund is that goal already when they come back.
+  const asFund = mode === 'monthly' && invested === 0 && fund && !fund.track && fund.target === EMERGENCY_MONTHS * expenses && setAside === fund.saved && goals?.monthlyBudget === amount ? { id: fund.id, as: answers } : undefined;
+  const was = form.saved?.as === answers ? form.saved : asFund;
+  const filed = !badAmount && was && goals?.goals.some(g => g.id === was.id) ? was : null;
 
   // ── moving between questions, and to the plan ──
   const goTo = (step: number) => { set({ step, view: 'ask' }); focusOn(`q${step}`); };
@@ -138,6 +134,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   // Only while questions come one at a time; on a wide screen every answer applies at once.
   const stepping = () => !!nextButton.current?.getClientRects().length;
   const moveOn = () => { if (stepping()) next(); };
+  const hint = badAmount ? null : <MoneyHint money={money} mode={mode} amount={amount} saved={filed?.id} onUse={v => set({ amount: v })} onSee={() => setSeeing(true)} />;
   const cameFromPlan = form.step === 1 && (profile !== null && ready !== undefined && form.owes !== undefined);
 
   return (
@@ -157,7 +154,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
               <div className="nx-row nx-wrap iv-presets">
                 {PRESETS[mode].map(v => <Chip key={v} pressed={!badAmount && v === amount} onClick={() => { setBadAmount(false); set({ amount: v }); }}>₹{v < 100_000 ? v.toLocaleString('en-IN') : inWords(v)}</Chip>)}
               </div>
-              {badAmount ? null : <MoneyHint money={money} mode={mode} amount={amount} saved={filed?.id} onUse={v => set({ amount: v })} onSee={() => setSeeing(true)} />}
+              {hint}
               <p className="nx-note">Saving for one thing, such as a house? <Link className="nx-text-link" href={PATHS.goals}>Plan a goal</Link> instead.</p>
             </Question>
             <Question n={2} title="When might you need it?">
@@ -169,11 +166,11 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
               <p className="nx-hint">Saved to your profile.</p>
             </Question>
             <Question n={4} title="Do you have six months of expenses you could reach in a day?">
-              <Choice labelledBy="q4" options={[{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'Not yet' }]} value={yesNo(ready)}
+              <Choice labelledBy="q4" options={[{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'Not yet' }]} value={yesNo(hasFund)}
                 onChange={v => set({ ready: v === 'yes' })} onPick={v => { if (v === 'yes') moveOn(); }} />
-              {ready === false ? (
+              {hasFund === false ? (
                 <div className="iv-pair">
-                  <RupeeInput label="You spend a month" min={LEAST} max={MOST} value={expenses} onChange={v => { if (v && v > 0) set({ expenses: v }); }} hint="Only what you pay yourself, not what your family pays." />
+                  <RupeeInput label="You spend a month" min={LEAST} max={MOST} value={spends ?? null} onChange={v => set({ expenses: v && v > 0 ? v : undefined })} hint="Only what you pay yourself, not what your family pays." />
                   <RupeeInput label="Set aside so far" max={MOST} value={setAside} onChange={v => set({ setAside: v ?? 0 })} />
                 </div>
               ) : null}
@@ -194,6 +191,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
             <p>{rupees(amount)}{mode === 'once' ? ' once' : ' a month'}, for {yearsText(years)}, {RULES[risk].label.toLowerCase()}</p>
             <Button size="sm" onClick={() => goTo(1)}>Change answers</Button>
           </div>
+          <div className="iv-recap-hint">{hint}</div>
           {form.owes ? (
             <Card tone="alert" aria-labelledby="debt-first">
               <h2 id="debt-first" className="iv-first">Pay off your card or loan first</h2>
@@ -203,7 +201,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
           <Card aria-labelledby="plan-title">
             <h2 id="plan-title" tabIndex={-1} className="iv-title">{form.owes ? 'After that: your plan for ' : 'Your plan for '}{rupees(amount)}{per}</h2>
             {badAmount ? <p className="pl-heed">Enter an amount to update the plan.</p> : null}
-            {ready === undefined ? <Ask onAnswer={() => goTo(4)}>Answer the emergency question: it changes this plan.</Ask>
+            {ready === undefined ? <Ask onAnswer={() => goTo(4)}>{hasFund === false ? 'Say what you spend a month: an emergency fund comes before this plan.' : 'Answer the emergency question: it changes this plan.'}</Ask>
               : form.owes === undefined ? <Ask onAnswer={() => goTo(5)}>Answer the card and loan question: clearing one comes before this plan.</Ask> : null}
             <div className="iv-body" data-stale={badAmount || undefined}>
               <p className="iv-sentence">{sentence}</p>
@@ -266,7 +264,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
           setGoals(mode === 'once' ? placed(done.state, money.now, money.capital, amount) : done.state);
           toast('Plan saved in this browser');
           // Pinned: saving may have filled an emergency fund, and the plan on screen shouldn't then count that money as extra.
-          set({ mode, amount, ready, expenses, setAside, saved: { id: done.id, as: answers } });
+          set({ mode, amount, ready, expenses: spends, setAside, saved: { id: done.id, as: answers } });
           return true;
         }} />
     </>
