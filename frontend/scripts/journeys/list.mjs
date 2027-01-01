@@ -1,6 +1,8 @@
 // What people come to do, one after another as they would do it. `up` is with everything working, `down` with the API unreachable:
 // then a page must do what it can without it, or say what is wrong. The words are the ones on the screen. When a page is
 // reworded, change them here; when it is only reordered, nothing here needs to change.
+import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LESSONS } from '../../lib/course.ts';
@@ -516,6 +518,100 @@ async function forget(me) {
   await me.heading('What are you saving for?');
 }
 
+/** Saves a copy, loses everything, and gets it back from the file. Then a second copy, locked, into a browser that has things of its own. */
+async function keepCopy(me) {
+  const folder = mkdtempSync(path.join(tmpdir(), 'stocksense-copy-'));
+  await me.tab.cdp('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: folder });
+  // Moved aside under a name of its own: Chrome writes the next one of the day over it here.
+  const saved = async as => {
+    for (let i = 0; i < 100; i++, await new Promise(r => setTimeout(r, 100))) {
+      const f = readdirSync(folder).find(x => /^stocksense-copy-.*\.txt$/.test(x) && statSync(path.join(folder, x)).size); // empty: Chrome is still writing it
+      if (f) { renameSync(path.join(folder, f), path.join(folder, as)); return path.join(folder, as); }
+    }
+    throw new Error(`waiting for the file: there is ${readdirSync(folder).join(', ') || 'nothing'}`);
+  };
+  const ours = async () => Object.fromEntries(Object.entries(await me.kept()).filter(([k]) => k.startsWith('stocksense.') && k !== 'stocksense.copy'));
+  const same = (a, b, what) => { for (const k of Object.keys(a)) if (a[k] !== b[k]) throw new Error(`${what}: ${k} was ${a[k]} and is ${b[k]}`); };
+  try {
+    await me.go(`/course/${LESSONS[0].id}`);
+    await answer(me, LESSONS[0].quiz);
+    await me.go('/goals');
+    for (const [i, kind] of ['Car', 'Home down payment', 'Retirement', 'Emergency fund'].entries()) {
+      if (i) await me.press('Add another goal', button);
+      await me.press(kind, button);
+      await saves(me, 'goals', kind, `v => v.goals.length === ${i + 1}`);
+    }
+    // Four goals are a lot to lose, so Home offers it once.
+    await me.go('/dashboard');
+    await me.press('Settings', button);
+    await me.press('Dark', radio);
+    await me.press('Close', button);
+    await me.heading("Keep a copy of what you've entered");
+    const before = await ours();
+    await me.press('Save a copy', button);
+    await me.sees('4 goals');
+    await me.sees('1 finished');
+    await me.press('Save the file', button);
+    await me.sees('Your browser is saving stocksense-copy-');
+    const file = await saved('open.txt');
+    if (!readFileSync(file, 'utf8').includes('"stocksense.goals"')) throw new Error('the file has no goals in it');
+    await me.press('Close', button);
+    await me.gone("Keep a copy of what you've entered");
+
+    await me.press('Settings', button);
+    await me.press('Delete everything saved here');
+    await me.press('Delete everything', button);
+    await me.arrives('/');
+    await me.holds('making sure nothing is left', () => localStorage.length === 0);
+
+    await me.go('/goals');
+    await me.heading('What are you saving for?');
+    await me.press('Settings', button);
+    await me.press('Bring a copy in', button);
+    await me.give(sample('zerodha-kite.csv'));
+    await me.sees("This isn't a StockSense copy");
+    await me.give(file);
+    await me.sees('4 goals');
+    await me.press('Bring it in', button);
+    await me.sees('Your copy is in.');
+    same(before, await ours(), 'after bringing it back');
+    await me.press('Go to Home', button);
+    await me.arrives('/dashboard');
+    await me.heading('What to do next');
+    await me.holds('waiting for the dark theme', () => document.documentElement.dataset.theme === 'dark');
+
+    // Locked this time, and brought into a browser that has changed since.
+    await me.press('Settings', button);
+    await me.press('Save a copy', button);
+    await me.press('Lock it with a password', { role: 'switch' });
+    await me.type('A new password, only for this file', 'mango-rickshaw-seven');
+    await me.type('The same password again', 'mango-rickshaw-seven');
+    await me.press('Save the file', button);
+    await me.sees('Your browser is saving stocksense-copy-');
+    const locked = await saved('locked.txt');
+    if (/goals|Car/.test(readFileSync(locked, 'utf8').replace(/"data":"[^"]+"/, ''))) throw new Error('the locked file shows what is in it');
+    await me.tab.run(() => { const s = JSON.parse(localStorage.getItem('stocksense.goals')); localStorage.setItem('stocksense.goals', JSON.stringify({ ...s, goals: s.goals.slice(0, 1).map(g => ({ ...g, name: 'Scooter' })) })); });
+    await me.go('/goals');
+    const here = await ours();
+    await me.press('Settings', button);
+    await me.press('Bring a copy in', button);
+    await me.give(locked);
+    await me.type("The file's password", 'wrong-password');
+    await me.press('Open it', button);
+    await me.sees("That password doesn't open this file");
+    await me.type("The file's password", 'mango-rickshaw-seven');
+    await me.press('Open it', button);
+    await me.press('Keep both', radio);
+    await me.sees('5 goals');
+    await me.press('Add from the copy', button);
+    await me.sees('Your copy is in.');
+    await saves(me, 'goals', 'all five goals', 'v => v.goals.length === 5 && v.goals[0].name === "Scooter"');
+    await me.press('Undo', button);
+    await me.sees('Everything here is as it was before');
+    same(here, await ours(), 'after undoing');
+  } finally { rmSync(folder, { recursive: true, force: true }); }
+}
+
 // ── All of it ─────────────────────────────────────────────────────────────
 
 /** Every page there is a way to, from its tab. */
@@ -627,6 +723,7 @@ export const JOURNEYS = [
   { id: 'old-addresses', up: oldAddresses },
   { id: 'search', up: search, down: searchDown },
   { id: 'forget', up: forget },
+  { id: 'keep-copy', up: keepCopy, down: keepCopy },
   { id: 'look-round', up: lookRound, down: lookRound },
   { id: 'try-again', up: tryAgain },
   { id: 'says-so', down: saysSo },

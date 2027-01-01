@@ -118,7 +118,7 @@ What you can expect from StockSense, and what we ask of you.
 |---|---|
 | The site can be slow, unavailable or changed at any time. | A term we suggest, not a fact about the site |
 | **[LAWYER: limits on our responsibility, in words that hold under Indian law]** | To be filled in |
-| What you save is only in your browser, and we can’t recover it if it is lost. | `frontend/lib/browserStorage.ts`<br>`frontend/lib/paperStore.ts` |
+| What you save is only in your browser, and we can’t recover it if it is lost. You can save a copy of it in Settings. Keeping that copy safe is up to you. | `frontend/lib/browserStorage.ts`<br>`frontend/lib/paperStore.ts`<br>`frontend/lib/savedCopy.ts` |
 
 ### Law, contact and changes
 
@@ -146,7 +146,9 @@ What StockSense keeps, what it sends, and to whom.
 
 | Statement | Rests on |
 |---|---|
-| These are saved on your device, in the browser you used. There is no copy on our server, so we can’t see them, move them to another device or bring them back. | `frontend/lib/holdingsStore.ts`<br>`backend/stocksense/api/app.py` |
+| These are saved on your device, in the browser you used. There is no copy on our server, so we can’t see them, move them to another device or bring them back. You can do that yourself with a copy. | `frontend/lib/holdingsStore.ts`<br>`backend/stocksense/api/app.py` |
+| “Save a copy”, in Settings, makes a file of them in your browser and gives it to you. We don’t receive it. It leaves out the chosen look, the answer about the home screen and the note about copies. “Bring a copy in” reads such a file in your browser, and isn’t an upload. If you share the file from your phone, it goes to the app you choose, under that app’s own rules. Deleting what is saved here doesn’t delete copies you have made. | `frontend/lib/savedCopy.ts`<br>`frontend/components/next/shell/copy/SaveCopy.tsx`<br>`frontend/components/next/shell/copy/BringCopy.tsx` |
+| The file holds your amounts, what you own and your notes, and anyone who opens it can read them, unless you lock it with a password. The password is used only in your browser and isn’t kept or sent, so we can’t open a locked copy or replace a forgotten password. | `frontend/lib/copyLock.ts`<br>`frontend/components/next/shell/copy/SaveCopy.tsx` |
 | They stay until you delete them. “Delete everything saved here”, in Settings, deletes all of it at once, and so does clearing this site’s data in your browser. | `frontend/components/next/shell/DeleteSaved.tsx`<br>`frontend/lib/savedHere.ts` |
 | The browser also keeps a copy of some of the site itself, so that the lessons, the crash exercise and the order rehearsal open without a connection: their pages and scripts, and the past market falls the exercise plays. It holds no prices of today and nothing about you. The browser fetches it from our site and server in the background, and a new version of the site replaces it. “Delete everything saved here” removes it too, until you next open one of those pages. | `frontend/components/next/shell/DeleteSaved.tsx`<br>`frontend/offline/worker.js`<br>`frontend/lib/offline.ts` |
 | Anyone who uses the same browser can see them. On a shared computer, clear the site’s data when you finish. Some browsers clear saved data by themselves after a time, and a private window forgets it when it closes. | A term we suggest, not a fact about the site |
@@ -174,6 +176,7 @@ What StockSense keeps, what it sends, and to whom.
 | The chosen look: new or classic | `stocksense.ui` | `frontend/lib/uiVersion.ts` |
 | Light, dark or the device’s own setting | `stocksense.theme` | `frontend/lib/uiVersion.ts` |
 | That you said no to putting StockSense on the home screen, so that it isn’t offered again | `stocksense.install` | `frontend/lib/install.ts` |
+| When you last saved a copy of all this, or that you don’t want to be reminded to | `stocksense.copy` | `frontend/lib/copyStore.ts` |
 | Written and removed at once, to see whether the browser allows saving | `stocksense.check` | `frontend/lib/browserStorage.ts` |
 
 ### What is sent to our server
