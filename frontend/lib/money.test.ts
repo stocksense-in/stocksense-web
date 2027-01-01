@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyState, futureCost, KINDS, MONEY_RULES, parse, PLANNER, updateGoal, type Goal, type GoalsState, type Risk } from './goals.ts';
 import { addMonths, inTodaysMoney, monthsBetween, setAside, start } from './goalTrack.ts';
-import { asToday, fixes, month, needOf, now, placed, settle, shareOut, unpromised, unsettle, type Fix, type Rules } from './money.ts';
+import { asToday, fixes, LEAST_LEFT, month, needOf, now, placed, settle, shareOut, unpromised, unsettle, type Fix, type Rules } from './money.ts';
 
 const R: Rules = { ...MONEY_RULES, setAside, monthsBetween, inTodaysMoney };
 const DAY = '2027-01-01';
@@ -61,6 +61,7 @@ test('whichever single change is offered, everything then fits', () => {
     for (const f of fixes(m, risk, DAY, R)) {
       offered++;
       sound(f);
+      if (f.aim !== null) assert.ok(f.aim >= asToday(f.goal, DAY, R).target * LEAST_LEFT);
       for (const how of ['years', 'aim'] as const) if (f[how] !== null) assert.ok(m.asked - f.need + after(f, risk, how) <= budget, `${how} ${JSON.stringify(f)}`);
     }
   }

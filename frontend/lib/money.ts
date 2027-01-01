@@ -55,12 +55,14 @@ export interface Fix {
   aim: number | null;   // or what it pays for by the same date, in today's money
 }
 
+/** One goal alone isn't asked to shrink to less than this part of itself: that would fit, and be no goal any more. */
+export const LEAST_LEFT = 0.25;
 const hundreds = (v: number) => Math.floor((v + 1e-6) / 100) * 100;
 
 /** What `room` a month does for a goal. An emergency fund may take longer, and is never made smaller. Null when it does nothing. */
-function fixFor({ goal, need }: Part, room: number, risk: Risk, day: string, r: Rules): Fix | null {
+function fixFor({ goal, need }: Part, room: number, risk: Risk, day: string, r: Rules, least = 0): Fix | null {
   const today = asToday(goal, day, r), { aim, years } = r.withLess(today, room, goal.track?.risk ?? risk);
-  const fix = { goal, need, room, years: years !== null && years > today.years ? years : null, aim: goal.kind !== 'emergency' && aim > 0 && aim < today.target ? aim : null };
+  const fix = { goal, need, room, years: years !== null && years > today.years ? years : null, aim: goal.kind !== 'emergency' && aim > 0 && aim >= today.target * least && aim < today.target ? aim : null };
   return fix.years === null && fix.aim === null ? null : fix;
 }
 
@@ -69,7 +71,7 @@ function fixFor({ goal, need }: Part, room: number, risk: Risk, day: string, r: 
 export function fixes(m: Month, risk: Risk, day: string, r: Rules): Fix[] {
   if (m.budget === null || m.short <= 0) return [];
   const spare = m.budget - m.asked;
-  return [...m.parts].reverse().flatMap(p => (p.need > 0 && spare + p.need >= 0 ? fixFor(p, hundreds(spare + p.need), risk, day, r) ?? [] : []));
+  return [...m.parts].reverse().flatMap(p => (p.need > 0 && spare + p.need >= 0 ? fixFor(p, hundreds(spare + p.need), risk, day, r, LEAST_LEFT) ?? [] : []));
 }
 
 /** Every goal gets a part: the emergency fund what it asks for, up to half as in any plan (splitMoney in lib/invest.ts), and the others the rest in

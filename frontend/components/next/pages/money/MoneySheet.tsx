@@ -46,7 +46,7 @@ function Body({ onClose }: { onClose: () => void }) {
     <form className="nx-stack pl-sheet" onSubmit={e => { e.preventDefault(); save(); }}>
       {n.ask ? (
         <div>
-          <h3 id="mo-ask">{n.goals > 0 ? `Your profile has ${rupees(n.ask.profile)} to invest, and your goals hold ${rupees(n.goals)}${n.safety > 0 ? ' beside the emergency fund' : ''}. Is the first part of the second?` : 'You gave two amounts. Which is right?'}</h3>
+          <h3 id="mo-ask">{n.goals > 0 ? `Your profile has ${rupees(n.ask.profile)} to invest, and your goals hold ${rupees(n.goals)}${n.safety > 0 ? ' beside the emergency fund' : ''}. Is it the same money?` : 'You gave two amounts. Which is right?'}</h3>
           <Choice labelledBy="mo-ask" value={answer} onChange={a => { setAnswer(a); setRest(undefined); }} options={n.ask.answers.map(a => ({ id: a.id, label: say[a.id] }))} />
         </div>
       ) : null}
