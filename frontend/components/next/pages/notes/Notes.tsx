@@ -41,7 +41,7 @@ export function NoteEditor({ draft, onChange, reading, onRetry, asked = true }: 
   return (
     <div className="nt nx-stack">
       <div role="group" aria-labelledby={asked ? `${id}-q` : undefined} aria-label={asked ? undefined : 'Your reasons'}>
-        {asked ? <p className="nx-label" id={`${id}-q`}>Why are you buying it?<span className="nt-opt">Optional</span></p> : null}
+        {asked ? <p className="nx-label" id={`${id}-q`}>Why are you buying it? <span className="nt-opt">Optional</span></p> : null}
         <p className="nx-hint">Choose any that are true for you. We save {late ? 'the figures shown here' : 'today’s figures'} beside them, so you can check later.</p>
         <div className="nt-chips">
           {offered(reading ?? null).map(r => <Chip key={r.id} pressed={draft.reasons.includes(r.id)} onClick={() => onChange({ ...draft, reasons: toggle<ReasonId>(draft.reasons, r.id) })}>{r.label}</Chip>)}
@@ -77,7 +77,7 @@ export function NoteEditor({ draft, onChange, reading, onRetry, asked = true }: 
 function SellIf({ id, draft, onChange }: { id: string; draft: NoteDraft; onChange: (d: NoteDraft) => void }) {
   return (
     <div role="group" aria-labelledby={`${id}-s`}>
-      <p className="nx-label" id={`${id}-s`}>What would make you sell?<span className="nt-opt">Optional</span></p>
+      <p className="nx-label" id={`${id}-s`}>What would make you sell? <span className="nt-opt">Optional</span></p>
       <p className="nx-hint">Easier to decide now than on a bad day.</p>
       <div className="nt-chips">{SELL_IF.map(x => <Chip key={x.id} pressed={draft.sellIf.includes(x.id)} onClick={() => onChange({ ...draft, sellIf: toggle<SellId>(draft.sellIf, x.id) })}>{x.label}</Chip>)}</div>
     </div>
@@ -205,7 +205,7 @@ export function SellNote({ symbol, note, reading, outcome, why, onWhy, onRetry }
       {note ? <><h3>Why you bought it</h3><NoteReview symbol={symbol} note={note} reading={reading} gainPct={null} onRetry={onRetry} links={false} /></> : null}
       {outcome.length ? <><h3>The price since then</h3><p className="nt-out">{outcome.join(' ')}</p></> : null}
       <div role="group" aria-labelledby={id}>
-        <p className="nx-label" id={id}>What made you sell?<span className="nt-opt">Optional</span></p>
+        <p className="nx-label" id={id}>What made you sell? <span className="nt-opt">Optional</span></p>
         <div className="nt-chips">{saleOptions(note).map(o => <Chip key={o.id} pressed={why === o.id} onClick={() => onWhy(why === o.id ? null : o.id)}>{o.label}{o.written && o.id !== 'words' ? <span className="nx-sr">, as you wrote</span> : null}</Chip>)}</div>
       </div>
     </section>

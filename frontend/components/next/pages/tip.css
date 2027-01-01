@@ -15,7 +15,7 @@
   .tp .tp-also { margin-top: var(--nx-5); font-size: var(--nx-t-sm); font-weight: 500; color: var(--nx-ink-2); }
   .tp .tp-report { margin-top: 0; padding-top: var(--nx-3); border-top: 0; > p { max-width: 68ch; } > ul { margin: var(--nx-4) 0; } }
   .tp-form { display: grid; gap: var(--nx-5); margin-top: var(--nx-4); }
-  .tp-find { display: grid; grid-template-columns: minmax(0, 480px) auto; gap: var(--nx-3); align-items: start; .nx-chip { margin-top: 32px; justify-self: start; } }
+  .tp-find { display: grid; grid-template-columns: minmax(0, 480px) auto; gap: var(--nx-3); align-items: start; .nx-chip { margin-top: calc(1.3125rem + 11px); justify-self: start; } }
   .tp-hint { margin-left: var(--nx-2); font-weight: 400; color: var(--nx-ink-3); }
   .tp-chips { display: flex; flex-wrap: wrap; gap: var(--nx-2); margin-top: var(--nx-2); .nx-chip { max-width: 100%; white-space: normal; text-align: left; } }
   .tp-target { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--nx-4); max-width: 560px; }
