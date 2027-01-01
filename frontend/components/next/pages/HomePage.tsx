@@ -33,6 +33,7 @@ import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
 import { ComingUp } from './calendar/Upcoming';
 import { RecallCard } from './course/RecallCard';
+import { CopyCard } from './home/CopyCard';
 import { ChangesCard, GoalsCard } from './home/Yours';
 import { WatchTag } from './stock/ExtraWatch';
 import { InsolvencyTag } from './stock/Insolvency';
@@ -81,6 +82,7 @@ export function HomePage() {
           {/* An empty list says nothing to someone on lesson 2, so it waits for the step that is about it. */}
           {list.length || path.now?.id === 'shortlist' ? <Watchlist /> : null}
         </div>
+        <CopyCard />
         <section className="nx-stack hp" aria-labelledby="hp-market">
           <div className="hp-market"><h2 id="hp-market">{dated(late, 'Today’s market', d => `The market on ${d}`, 'The market')}</h2><p>{daySentence(quotes ?? null, overview?.breadth) ?? 'How shares moved. Nothing here needs you to act.'}</p></div>
           <Indices quotes={quotes} taken={taken} />

@@ -39,6 +39,7 @@ export const STORED: { key: string; what: string; file: string }[] = [
   { key: 'stocksense.ui', what: 'The chosen look: new or classic', file: 'frontend/lib/uiVersion.ts' },
   { key: 'stocksense.theme', what: 'Light, dark or the device’s own setting', file: 'frontend/lib/uiVersion.ts' },
   { key: 'stocksense.install', what: 'That you said no to putting StockSense on the home screen, so that it isn’t offered again', file: 'frontend/lib/install.ts' },
+  { key: 'stocksense.copy', what: 'When you last saved a copy of all this, or that you don’t want to be reminded to', file: 'frontend/lib/copyStore.ts' },
   { key: 'stocksense.check', what: 'Written and removed at once, to see whether the browser allows saving', file: 'frontend/lib/browserStorage.ts' },
 ];
 
@@ -56,7 +57,9 @@ export const PRIVACY: LegalDoc = {
       gap('This policy is from {owner: full legal name of the person or company that runs StockSense, and its address}. In it, “we” means them.'),
     ] },
     { title: 'What is kept in your browser', stored: true, clauses: [
-      fact('These are saved on your device, in the browser you used. There is no copy on our server, so we can’t see them, move them to another device or bring them back.', 'frontend/lib/holdingsStore.ts', API),
+      fact('These are saved on your device, in the browser you used. There is no copy on our server, so we can’t see them, move them to another device or bring them back. You can do that yourself with a copy.', 'frontend/lib/holdingsStore.ts', API),
+      fact('“Save a copy”, in Settings, makes a file of them in your browser and gives it to you. We don’t receive it. It leaves out the chosen look, the answer about the home screen and the note about copies. “Bring a copy in” reads such a file in your browser, and isn’t an upload. If you share the file from your phone, it goes to the app you choose, under that app’s own rules. Deleting what is saved here doesn’t delete copies you have made.', 'frontend/lib/savedCopy.ts', 'frontend/components/next/shell/copy/SaveCopy.tsx', 'frontend/components/next/shell/copy/BringCopy.tsx'),
+      fact('The file holds your amounts, what you own and your notes, and anyone who opens it can read them, unless you lock it with a password. The password is used only in your browser and isn’t kept or sent, so we can’t open a locked copy or replace a forgotten password.', 'frontend/lib/copyLock.ts', 'frontend/components/next/shell/copy/SaveCopy.tsx'),
       fact('They stay until you delete them. “Delete everything saved here”, in Settings, deletes all of it at once, and so does clearing this site’s data in your browser.', 'frontend/components/next/shell/DeleteSaved.tsx', 'frontend/lib/savedHere.ts'),
       fact('The browser also keeps a copy of some of the site itself, so that the lessons, the crash exercise and the order rehearsal open without a connection: their pages and scripts, and the past market falls the exercise plays. It holds no prices of today and nothing about you. The browser fetches it from our site and server in the background, and a new version of the site replaces it. “Delete everything saved here” removes it too, until you next open one of those pages.', 'frontend/components/next/shell/DeleteSaved.tsx', 'frontend/offline/worker.js', 'frontend/lib/offline.ts'),
       rule('Anyone who uses the same browser can see them. On a shared computer, clear the site’s data when you finish. Some browsers clear saved data by themselves after a time, and a private window forgets it when it closes.'),
@@ -136,7 +139,7 @@ export const TERMS: LegalDoc = {
     { title: 'If something goes wrong', clauses: [
       rule('The site can be slow, unavailable or changed at any time.'),
       gap('{lawyer: limits on our responsibility, in words that hold under Indian law}'),
-      fact('What you save is only in your browser, and we can’t recover it if it is lost.', 'frontend/lib/browserStorage.ts', 'frontend/lib/paperStore.ts'),
+      fact('What you save is only in your browser, and we can’t recover it if it is lost. You can save a copy of it in Settings. Keeping that copy safe is up to you.', 'frontend/lib/browserStorage.ts', 'frontend/lib/paperStore.ts', 'frontend/lib/savedCopy.ts'),
     ] },
     { title: 'Law, contact and changes', clauses: [
       gap('{lawyer: governing law, courts, and how disputes are settled}'),
