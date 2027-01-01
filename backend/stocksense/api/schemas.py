@@ -639,7 +639,8 @@ class WorkCompany(BaseModel):
     typical: int | None = Field(description="Rupees traded on a typical day; null when we don't know")
     says: list[tuple[str, str, float | None, int, str | None]] = Field(description="[kind, the filing's words, % of sales, index in `sources`, link]. Kinds: "
         "part (of its sales, by its results) | only (the one business it reports) | listed (its annual report's table of products) | about (a sentence on "
-        "what it does) | buyers (who buys) | told (an order or a product it told NSE of; only these have a link here). Empty: nothing in the filings we hold")
+        "what it does) | named (a business its latest results name, without a year's share) | buyers (who buys) | told (an order or a product it told NSE of) | "
+        "kind (not its words: the kind of business we hold for it, and `source` says why it is here). Only named and told have a link here. Empty: nothing")
     watch: Watch | None = Field(None, description="Only when it is on a list or under a notice")
     insolvency: InsolvencyCase | None = None
 

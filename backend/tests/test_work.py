@@ -20,15 +20,37 @@ THEMES = {"themes": [{"companies": [{"symbol": "INFY", "evidence": [
 def test_every_line_keeps_its_kind_share_and_source():
     told = work.told_by(THEMES)
     assert [x["quote"] for x in told["INFY"]] == ["Order for 20 pumps"]  # once, though two themes hold it, and not what was said on a call
-    got = work.says(ENTRY, told["INFY"])
+    got = work.says("PUMPS", ENTRY, told=told["INFY"])
     assert [x[:4] for x in got[:5]] == [("part", "Pumps", 82.0, "Results"), ("part", "Others (valves)", 6.0, "Results"), ("listed", "Submersible pumps", 70.0, "Annual report"),
                                         ("about", "We make pumps.", None, "Prospectus, page 9"), ("buyers", "Farmers and builders.", None, "Annual report")]
     assert got[5][0] == "told" and got[5][3] == "Filing, 01 Oct 2026" and got[5][4].startswith("https://")
 
 
 def test_sales_by_place_say_nothing_about_the_work():
-    assert work.says({"sales": {"by": "region", "rows": [["India", 90.0], ["Europe", 10.0]], "source": "Results"}}) == []
-    assert work.says(None) == []
+    places = {"sales": {"by": "region", "rows": [["India", 90.0], ["Europe", 10.0]], "source": "Results"}}
+    assert work.says("X", places) == [] and work.says("X", None) == []
+    # A row that names a place is one even where another row of the same split doesn't.
+    wipro = {"sales": {"by": "business", "rows": [["Americas 1", 33.0], ["Segment - B (ROW)", 30.0], ["Other than India", 26.0], ["APMEA", 10.3], ["IT products", 0.7]], "source": "Results"}}
+    got = work.says("WIPRO", wipro, industry="Information Technology Services")
+    assert [x[:3] for x in got] == [("part", "IT products", 0.7), ("kind", "software and IT services", None)] and "places" in got[1][3]
+    assert all(work._PLACE.fullmatch(n) for n in ("Europe", "UK & Europe operations", "North America operations", "India")) and not any(work._PLACE.fullmatch(n) for n in ("Pumps", "Airport operations", "Indian made liquor", "Other products"))
+
+
+def test_the_kind_we_hold_is_used_only_where_the_filings_say_nothing_and_says_why():
+    split = {"sales": {"by": "business", "rows": [["Retail", 60.0], ["IT infrastructure", 40.0]], "source": "Results"}}
+    assert [x[0] for x in work.says("TCS", split, industry="Information Technology Services")] == ["buyers", "part"]  # a row of its own work is enough
+    got = work.says("TCS", {"sales": {**split["sales"], "rows": [["Retail", 100.0]]}}, industry="Information Technology Services")
+    assert got[1] == ("kind", "software and IT services", None, work.WHY["customers"], None)
+    assert [x[0] for x in work.says("X", ENTRY, industry="Steel")].count("kind") == 0
+    # NSE's label goes first, and a kind that is too wide to be true of all in it is no kind.
+    assert work.kind_of("X", "Tyres", "Auto Parts") == ["tyres", "car and bike parts (auto parts)"]
+    assert work.kind_of("X", None, "Luxury Goods") == work.kind_of("X", None, None) == work.kind_of("PAYTM", None, "Software - Infrastructure") == []
+
+
+def test_words_from_the_latest_results_are_its_own_and_have_no_share():
+    more = {"named": {"rows": ["Steel", "Iron Ore"], "source": "Results, 27 Oct 2026", "link": "a.pdf"}, "label": "Steel And Steel Products"}
+    got = work.says("X", None, more)
+    assert [x[:3] for x in got] == [("named", "Steel", None), ("named", "Iron Ore", None), ("kind", "steel", None)] and got[0][4].startswith("https://")
 
 
 def client(**data):

@@ -756,8 +756,8 @@ def create_app(
     @app.get("/stocks/work", response_model=schemas.Work, tags=["stocks"])
     def stocks_by_work(request: Request):
         """
-        Every covered company's own words on what it does, with the share of sales where a filing gives one: its size, how much of it
-        is traded, and NSE's lists beside them. The browser searches it, so what someone looks for is never sent.
+        Every covered company's own words on what it does, with the share of sales where a filing gives one, or failing those the kind of
+        business we hold for it: its size, how much of it is traded, and NSE's lists beside them. The browser searches it, so what someone looks for is never sent.
         """
         doc = request.app.state.business()
         if not doc:
@@ -769,7 +769,7 @@ def create_app(
         rows = []
         for s in sorted(market_of(request).fresh_stocks(), key=lambda s: s.symbol):
             lines = [(kind, text, share, sources.setdefault(source, len(sources)), link)
-                     for kind, text, share, source, link in work_mod.says(doc["companies"].get(s.symbol), told.get(s.symbol, []))]
+                     for kind, text, share, source, link in work_mod.says(s.symbol, doc["companies"].get(s.symbol), (doc.get("more") or {}).get(s.symbol), told.get(s.symbol, []), s.industry)]
             case = ((cases or {}).get("companies") or {}).get(s.symbol)
             typical = traded.get(s.symbol, {}).get("typical")
             rows.append({"symbol": s.symbol, "name": s.name, "cap": None if s.market_cap is None else round(s.market_cap),
