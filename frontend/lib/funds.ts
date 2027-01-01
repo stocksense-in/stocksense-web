@@ -1,5 +1,8 @@
 // Which real funds to show under each kind of fund the goal planner suggests. Transparent rules,
-// shown on the page: enough history, then consistency for managed funds, and for index trackers the
+// shown on the page. Managed share funds: enough history, not behind most similar funds, then the longest
+// record and the smallest swings first. Being ahead in the past didn't say who came out ahead next, and
+// swings did carry over (decision 94, docs/suggestions-audit-2027-01.md). Debt funds of one kind hold much
+// the same, so how often they were ahead partly shows their cost: it orders them. Index trackers go by the
 // lowest cost when it is known, else the best 3-year return among trackers of the same index (which
 // mostly reflects lower costs). No costs are known yet: a source has to be cleared first. Each pick
 // also says what would take it off the list: the figure where the next fund in line would pass it.
@@ -35,20 +38,21 @@ export type Style = 'passive' | 'active' | 'debt';
 
 export interface FundQuery { category: string; tracks?: string; style: Style; minAge: number }
 
-/** The planner's kinds of fund (lib/goals.ts categories()) as API queries. */
-export const FUND_QUERIES: Record<string, FundQuery> = {
-  'Index Fund (NIFTY 50)': { category: 'Index Fund (Equity)', tracks: 'NIFTY 50', style: 'passive', minAge: 3 },
-  'Flexi Cap Fund': { category: 'Flexi Cap', style: 'active', minAge: 5 },
-  'Mid Cap Fund': { category: 'Mid Cap', style: 'active', minAge: 5 },
-  'Small Cap Fund': { category: 'Small Cap', style: 'active', minAge: 5 },
-  'Aggressive Hybrid Fund': { category: 'Aggressive Hybrid', style: 'active', minAge: 5 },
-  'Balanced Advantage Fund': { category: 'Balanced Advantage', style: 'active', minAge: 5 },
-  'Liquid Fund': { category: 'Liquid', style: 'debt', minAge: 3 },
-  'Short Duration Fund': { category: 'Short Term', style: 'debt', minAge: 3 },
-  'Arbitrage Fund': { category: 'Arbitrage', style: 'debt', minAge: 3 },
-  'Corporate Bond Fund': { category: 'Corporate Bond', style: 'debt', minAge: 3 },
-  'Banking and PSU Fund': { category: 'Banking and PSU', style: 'debt', minAge: 3 },
-  'Gold ETF / Gold Fund': { category: 'FoF Domestic', tracks: 'Gold', style: 'passive', minAge: 3 },
+/** The planner's kinds of fund (lib/goals.ts categories()) as API queries. `wrong`: what can go wrong with a fund of this kind, said
+ *  beside every one of them. The falls are those of the funds in our data since December 2016. */
+export const FUND_QUERIES: Record<string, FundQuery & { wrong: string }> = {
+  'Index Fund (NIFTY 50)': { category: 'Index Fund (Equity)', tracks: 'NIFTY 50', style: 'passive', minAge: 3, wrong: 'It falls as far as the market does: by a third in early 2020. It can take years to come back.' },
+  'Flexi Cap Fund': { category: 'Flexi Cap', style: 'active', minAge: 5, wrong: 'It can fall as far as the market, about a third at the typical fund’s worst, and the manager can choose badly for years.' },
+  'Mid Cap Fund': { category: 'Mid Cap', style: 'active', minAge: 5, wrong: 'It can fall further than the index fund: by up to 44% for one of these funds.' },
+  'Small Cap Fund': { category: 'Small Cap', style: 'active', minAge: 5, wrong: 'It can fall much further than the index fund: by more than half for one of these funds.' },
+  'Aggressive Hybrid Fund': { category: 'Aggressive Hybrid', style: 'active', minAge: 5, wrong: 'Most of it is in shares, so it can still lose a quarter, as the typical one did at its worst.' },
+  'Balanced Advantage Fund': { category: 'Balanced Advantage', style: 'active', minAge: 5, wrong: 'How much is in shares is the manager’s call, and it still falls when markets do: by 17% at the typical fund’s worst.' },
+  'Liquid Fund': { category: 'Liquid', style: 'debt', minAge: 3, wrong: 'Very little, but its value isn’t promised: a borrower it lent to can fail.' },
+  'Short Duration Fund': { category: 'Short Term', style: 'debt', minAge: 3, wrong: 'It can dip for some months when interest rates rise, and a borrower can fail to pay: one of these funds once lost a fifth.' },
+  'Arbitrage Fund': { category: 'Arbitrage', style: 'debt', minAge: 3, wrong: 'It can earn less than a savings account for some months.' },
+  'Corporate Bond Fund': { category: 'Corporate Bond', style: 'debt', minAge: 3, wrong: 'It can lose a little when interest rates rise, and a company can fail to pay.' },
+  'Banking and PSU Fund': { category: 'Banking and PSU', style: 'debt', minAge: 3, wrong: 'It can lose a little when interest rates rise.' },
+  'Gold ETF / Gold Fund': { category: 'FoF Domestic', tracks: 'Gold', style: 'passive', minAge: 3, wrong: 'Gold earns nothing by itself, and its price fell by almost a quarter in 2026.' },
 };
 
 export const MIN_PERIODS = 52; // a year of weekly 3-year windows, so one lucky stretch can't top the list
@@ -73,10 +77,10 @@ export interface Removal {
 export interface Pick { fund: Fund; reason: string; removal: Removal[]; next: Fund | null; byCost?: true }
 
 // The order each style lists funds in, best first; `missing` sorts a fund without the figure last.
-interface Key { metric: Metric | 'age_years'; higher: boolean; missing: number }
+interface Key { metric: Metric | 'age_years' | 'record'; higher: boolean; missing: number }
 const KEYS: Record<Style, Key[]> = {
   passive: [{ metric: 'return_3y', higher: true, missing: -99 }, { metric: 'age_years', higher: true, missing: 0 }],
-  active: [{ metric: 'rolling_3y_beat_pct', higher: true, missing: 0 }, { metric: 'return_5y', higher: true, missing: -99 }],
+  active: [{ metric: 'record', higher: true, missing: 0 }, { metric: 'volatility', higher: false, missing: 99 }],
   debt: [{ metric: 'rolling_3y_beat_pct', higher: true, missing: 0 }, { metric: 'volatility', higher: false, missing: 99 },
     { metric: 'return_3y', higher: true, missing: -99 }],
 };
@@ -84,9 +88,14 @@ const KEYS: Record<Style, Key[]> = {
 const COST_KEYS: Key[] = [{ metric: 'expense_ratio', higher: false, missing: 99 }, ...KEYS.passive];
 const keysFor = (q: FundQuery, byCost?: boolean) => (byCost && q.style === 'passive' ? COST_KEYS : KEYS[q.style]);
 
+/** Whole years of values we hold for a fund: its weekly 3-year periods, and the three years before the first could end. */
+export const recordYears = (f: Fund): number => Math.floor((f.rolling_3y_periods ?? 0) / 52 + 3);
+
+const figure = (f: Fund, k: Key) => (k.metric === 'record' ? recordYears(f) : f[k.metric]) ?? null;
+
 const order = (keys: Key[]) => (a: Fund, b: Fund) => {
   for (const k of keys) {
-    const d = (b[k.metric] ?? k.missing) - (a[k.metric] ?? k.missing);
+    const d = (figure(b, k) ?? k.missing) - (figure(a, k) ?? k.missing);
     if (d) return k.higher ? d : -d;
   }
   return 0;
@@ -110,11 +119,11 @@ function clause(metric: Metric, now: number, threshold: number, q: FundQuery): R
  *  figure where they differ, or slips at all on one where they are level (each assumes the rest hold).
  *  With nobody in line, only the screen's own line can: half of the periods for managed and debt funds. */
 export function removal(f: Fund, next: Fund | null, q: FundQuery, byCost = false): Removal[] {
-  if (!next) {
-    return q.style === 'passive' || f.rolling_3y_beat_pct == null ? [] : [clause('rolling_3y_beat_pct', f.rolling_3y_beat_pct, MIN_BEAT, q)];
-  }
-  const out: Removal[] = [];
+  const half = q.style === 'passive' || f.rolling_3y_beat_pct == null ? [] : [clause('rolling_3y_beat_pct', f.rolling_3y_beat_pct, MIN_BEAT, q)];
+  if (!next) return half;
+  const out: Removal[] = q.style === 'active' ? half : []; // its order never reaches that line, so it is said as well
   for (const k of keysFor(q, byCost)) {
+    if (k.metric === 'record') { if (recordYears(f) !== recordYears(next)) break; continue; } // both grow by a year a year
     if (k.metric === 'age_years') break; // both grow older at the same pace, so age never changes places
     const a = f[k.metric], b = next[k.metric];
     if (a == null || b == null) {
@@ -150,8 +159,9 @@ export function pickFunds(funds: Fund[], q: FundQuery, show = SHOW, amount?: num
       + `; ${pct(f.return_3y)} a year over 3 years`
     : q.style === 'passive'
     ? `${pct(f.return_3y)} a year over 3 years, among the highest of ${old.length} funds tracking ${q.tracks}${among}; trackers differ mainly in cost`
-    : `Beat the typical ${q.category} fund in ${pct(f.rolling_3y_beat_pct, 0)} of 3-year periods; ${pct(f.return_3y)} a year over 3 years`
-      + (q.style === 'debt' ? `, swings ${pct(f.volatility)} a year` : `, worst fall ${pct(f.max_drawdown, 0)}`);
+    : q.style === 'active'
+    ? `${recordYears(f)} years in our data and swings of ${pct(f.volatility, 0)} a year: among the longest records and smallest swings of the ${passing.length} ${q.category} funds that pass${among}. Its worst fall was ${pct(f.max_drawdown == null ? null : -f.max_drawdown, 0)}`
+    : `Ahead of the typical ${q.category} fund in ${pct(f.rolling_3y_beat_pct, 0)} of 3-year periods; ${pct(f.return_3y)} a year over 3 years, swings ${pct(f.volatility)} a year`;
   return ranked.slice(0, show).map(f => ({ fund: f, reason: why(f), removal: removal(f, next, q, byCost), next, ...(byCost && { byCost }) }));
 }
 
@@ -175,7 +185,7 @@ export function dropOut(p: Pick, q: FundQuery): string {
     return p.byCost && next ? 'Nothing in line would replace it on cost: the next fund in line has no known cost to compare.'
       : 'Nothing in line would replace it: no other fund of this kind passes the checks yet.';
   }
-  if (next && keysFor(q, p.byCost).every(k => (f[k.metric] ?? null) === (next[k.metric] ?? null))) {
+  if (next && keysFor(q, p.byCost).every(k => figure(f, k) === figure(next, k))) {
     return 'Would drop out on any slip: the next fund in line is level with it on every figure the list is sorted by.';
   }
   return `Would drop out if ${p.removal.map(r => r.rule).join('; or if ')}.`;
@@ -188,7 +198,7 @@ export function nextInLine(next: Fund, q: FundQuery, byCost = false): string {
       ? `cost not known, ${exact(next.return_3y)} a year over 3 years.` : `costs ${exact(next.expense_ratio)} a year.`);
   }
   return `Next in line: ${next.name}, `
-    + (q.style === 'passive' ? `${exact(next.return_3y)} a year over 3 years.` : `ahead of the typical fund in ${exact(next.rolling_3y_beat_pct)} of 3-year periods.`);
+    + (q.style === 'passive' ? `${exact(next.return_3y)} a year over 3 years.` : q.style === 'active' ? `${recordYears(next)} years in our data, swings ${exact(next.volatility)} a year.` : `ahead of the typical fund in ${exact(next.rolling_3y_beat_pct)} of 3-year periods.`);
 }
 
 /** The rule in words, for the page. */
@@ -199,6 +209,7 @@ export function rule(q: FundQuery, byCost = false): string {
   }
   return q.style === 'passive'
     ? `Funds tracking ${q.tracks} for ${q.minAge}+ years, highest 3-year return first: they hold the same things, so the difference is mostly cost.`
-    : `Funds with ${q.minAge}+ years of history that beat the category's typical fund in more than half of rolling 3-year periods, most often ahead first`
-      + (q.style === 'debt' ? ', then the steadiest, then the highest 3-year return.' : ', then the highest 5-year return.');
+    : q.style === 'active'
+    ? `Funds with ${q.minAge}+ years of history that were ahead of the category's typical fund in more than half of rolling 3-year periods, longest record first, then the smallest swings. We don’t put the highest returns first: in our data, share funds that had been ahead most often did no better afterwards than the rest, as a rule. How much a fund swings did carry over, a little. Smaller swings don’t mean higher returns.`
+    : `Funds with ${q.minAge}+ years of history that were ahead of the category's typical fund in more than half of rolling 3-year periods, most often ahead first, then the steadiest, then the highest 3-year return. Bond funds of one kind hold much the same, so this is partly about cost.`
 }

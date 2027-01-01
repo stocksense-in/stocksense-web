@@ -22,18 +22,24 @@ test('every kind of fund the planner can suggest has a query', () => {
   for (const n of names) assert.ok(FUND_QUERIES[n], `no query for ${n}`);
 });
 
-test('managed funds: enough history and periods, then consistency, then 5-year return', () => {
+test('managed share funds: enough history and periods, then the longest record, then the smallest swings, never the highest return', () => {
   const q = FUND_QUERIES['Flexi Cap Fund'];
   const picks = pickFunds([
-    fund(1, { rolling_3y_beat_pct: 70, return_5y: 12 }),
-    fund(2, { rolling_3y_beat_pct: 70, return_5y: 18 }),
+    fund(1, { rolling_3y_periods: 366, volatility: 12, return_5y: 12 }),
+    fund(2, { rolling_3y_periods: 368, volatility: 14, return_5y: 18, rolling_3y_beat_pct: 95 }), // as long a record in whole years, swings more
     fund(3, { rolling_3y_beat_pct: 100, rolling_3y_periods: 20 }), // too few periods
     fund(4, { rolling_3y_beat_pct: 100, age_years: 3.9 }),          // too young
     fund(5, { rolling_3y_beat_pct: 40 }),                           // behind the median more often than not
-    fund(6, { rolling_3y_beat_pct: 55 }),
+    fund(6, { rolling_3y_periods: 58, volatility: 9, rolling_3y_beat_pct: 100, return_5y: 40 }), // ahead in every period, but of four years
   ], q);
-  assert.deepEqual(picks.map(p => p.fund.code), [2, 1, 6]);
-  assert.match(picks[0].reason, /Beat the typical Flexi Cap fund in 70% of 3-year periods; 14\.0% a year over 3 years, worst fall -30%/);
+  assert.deepEqual(picks.map(p => p.fund.code), [1, 2, 6]);
+  assert.equal(picks[0].reason, '10 years in our data and swings of 12% a year: among the longest records and smallest swings of the 3 Flexi Cap funds that pass. Its worst fall was 30%');
+  assert.match(rule(q), /We don’t put the highest returns first/);
+  assert.ok(!/(return|a year over)/.test(picks.map(p => p.reason).join()));
+});
+
+test('every kind of fund says what could go wrong with it', () => {
+  for (const [name, q] of Object.entries(FUND_QUERIES)) assert.ok(q.wrong.length > 30 && q.wrong.length < 170 && q.wrong.endsWith('.'), name);
 });
 
 test('index trackers: highest 3-year return first, because they hold the same index', () => {
@@ -63,8 +69,8 @@ test('debt funds: consistency, then the steadiest', () => {
 
 test('funds that ask for more than the amount are left out, however far down the list the ones that fit are', () => {
   const q = FUND_QUERIES['Small Cap Fund'];
-  const dear = [90, 85, 80, 75].map((rolling_3y_beat_pct, i) => fund(i + 1, { rolling_3y_beat_pct, min_investment: 5_000 }));
-  const all = [...dear, fund(5, { rolling_3y_beat_pct: 60, min_investment: 100 }), fund(6, { rolling_3y_beat_pct: 55, min_investment: null }), fund(7, { rolling_3y_beat_pct: 40, min_investment: 100 })];
+  const dear = [12, 13, 14, 15].map((volatility, i) => fund(i + 1, { volatility, min_investment: 5_000 }));
+  const all = [...dear, fund(5, { volatility: 16, min_investment: 100 }), fund(6, { volatility: 17, min_investment: null }), fund(7, { rolling_3y_beat_pct: 40, min_investment: 100 })];
   const small = picksFor(all, q, 1_000);
   assert.deepEqual(small.picks.map(p => p.fund.code), [5, 6]); // a minimum that isn't known doesn't leave a fund out
   assert.equal(small.dearer, 4);
@@ -97,23 +103,15 @@ test('managed and debt funds must beat their category median in more than half o
   assert.match(rule(q), /more than half/);
 });
 
-test('what would remove a managed fund: falling behind the next fund in line', () => {
-  const picks = pickFunds([
-    fund(1, { rolling_3y_beat_pct: 98.9, return_5y: 12 }),
-    fund(2, { rolling_3y_beat_pct: 95, return_5y: 14 }),
-    fund(3, { rolling_3y_beat_pct: 90.7, return_5y: 15 }),
-    fund(4, { rolling_3y_beat_pct: 90.7, return_5y: 13.5 }), // next in line: level with 3 on consistency
-    fund(5, { rolling_3y_beat_pct: 70 }),
-  ], FUND_QUERIES['Flexi Cap Fund']);
-  assert.deepEqual(picks.map(p => p.fund.code), [1, 2, 3]);
+test('what would remove a managed fund: the half-way line, and swinging more than the next one with as long a record', () => {
+  const q = FUND_QUERIES['Flexi Cap Fund'];
+  const picks = pickFunds([fund(1, { volatility: 12 }), fund(2, { volatility: 13 }), fund(3, { volatility: 14.5 }), fund(4, { volatility: 15 })], q);
   assert.equal(picks[0].next?.code, 4);
-  // Fund 1 leads on the first check, so only that one matters: below 90.7% fund 4 passes it.
-  assert.deepEqual(picks[0].removal.map(r => [r.metric, r.now, r.threshold]), [['rolling_3y_beat_pct', 98.9, 90.7]]);
-  assert.equal(picks[0].removal[0].rule, 'it beats the typical Flexi Cap fund in under 90.7% of its 3-year periods (now 98.9%)');
-  // Fund 3 is level on consistency, so any slip there removes it, and so does a 5-year return under fund 4's.
-  assert.deepEqual(picks[2].removal.map(r => [r.metric, r.now, r.threshold]),
-    [['rolling_3y_beat_pct', 90.7, 90.7], ['return_5y', 15, 13.5]]);
-  assert.equal(picks[2].removal[1].rule, 'its 5-year return falls below 13.5% a year (now 15%)');
+  assert.deepEqual(picks[0].removal.map(r => [r.metric, r.now, r.threshold]), [['rolling_3y_beat_pct', 60, 50], ['volatility', 12, 15]]);
+  assert.equal(nextInLine(picks[0].next!, q), 'Next in line: Fund 4, 6 years in our data, swings 15% a year.');
+  // The next one has a shorter record: it can’t pass on swings, so only the half-way line is left.
+  const shorter = pickFunds([fund(1), fund(2), fund(3), fund(4, { rolling_3y_periods: 60, volatility: 5 })], q);
+  assert.deepEqual(shorter[0].removal.map(r => r.metric), ['rolling_3y_beat_pct']);
 });
 
 test('what would remove a debt fund: consistency, then swings, then 3-year return against the next in line', () => {

@@ -55,6 +55,7 @@ Jobs
     track-record       would the score have helped? rebuilds it on past dates, prints the study's tables (by hand; ~5 min)
     cutoffs            the lines for P/E and margin from ten years of filings, beside the ones in use (by hand; ~5 min)
     spot-export        real companies' figures on a past day, for "Could you have seen it coming?" → frontend/lib/data (by hand; ~3 min)
+    pick-replay        the companies suggested on each of the last evenings, for frontend/scripts/suggestions-churn.mjs (by hand; ~1 min)
     insider-record     did shares do better after promoters and directors bought? prints the study's tables (by hand; ~1 min)
     alerts         what happened to companies on a day: big moves, volume, results, orders, stakes, pledges
     ingest-results quarterly P&L history since 2005 from NSE filings (default: 20 largest companies)
@@ -221,6 +222,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p = jobs.add_parser("track-record", help="would the score have helped? prints the tables of the study (reads the lake only)")
     p.add_argument("--departed", metavar="DIR", help="also results fetched for companies that have left the exchange")
+    p = jobs.add_parser("pick-replay", help="the companies suggested on each of the last evenings: how much do the lists change? (reads the lake only)")
+    p.add_argument("answers", type=Path, help="what frontend/scripts/suggestions-audit.mjs --save wrote")
+    p.add_argument("out", type=Path, metavar="DIR", help="one file for each evening goes here")
+    p.add_argument("--evenings", type=int, default=11)
     jobs.add_parser("insider-record", help="did shares do better after insiders bought? prints the tables of the study (reads the lake only)")
     p = jobs.add_parser("alerts", help="alerts for a day (any past day replays)")
     p.add_argument("--date", help="YYYY-MM-DD (default: today)")
@@ -677,6 +682,13 @@ def main() -> None:
         from .lake import Lake
 
         print(track_record.run(Lake.from_settings(), extra=Path(args.departed) if args.departed else None))
+        return
+
+    if args.job == "pick-replay":
+        from . import pick_replay
+        from .lake import Lake
+
+        print(*pick_replay.run(Lake.from_settings(), args.answers, args.out, args.evenings))
         return
 
     if args.job == "insider-record":

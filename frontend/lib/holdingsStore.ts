@@ -1,7 +1,7 @@
 'use client';
 // What someone already owns, for the portfolio check-up, lives in this browser (localStorage) until
 // accounts exist (M4.4), kept in step across pages and tabs the same way as goals and the profile.
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { emptyHoldings, parse, type HoldingsState } from './holdings';
 
 const KEY = 'stocksense.holdings';
@@ -38,6 +38,12 @@ function save(s: HoldingsState | null) {
     last = s;
   }
   window.dispatchEvent(new Event(EVENT));
+}
+
+/** Symbols of the shares they say they own, bought for real: no list suggests those again. */
+export function useOwned(): ReadonlySet<string> {
+  const state = useSyncExternalStore(subscribe, snapshot, () => null);
+  return useMemo(() => new Set((state?.holdings ?? []).flatMap(h => (h.kind === 'stock' && h.from !== 'paper' ? [h.symbol] : []))), [state]);
 }
 
 /** Saved holdings (null until the first is added), a setter, a reset, and the current state for event handlers. */

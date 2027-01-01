@@ -33,10 +33,13 @@ export interface Candidate {
   insolvency?: { level: string } | null;
   watch?: { level: string } | null;
   one_off_gain?: { text: string; figures: Record<string, unknown> } | null; // lib/api.ts
+  week52_high?: number | null;
+  week52_low?: number | null;
+  idea?: { traded: number | null; fall: { pct: number } | null; pledged: number | null } | null; // on lists that suggest companies
 }
 
 export interface Query {
-  sector?: string; cap?: 'large' | 'mid' | 'small'; min_score: number; max_de?: number;
+  sector?: string; cap?: 'large' | 'mid' | 'small'; min_cap: number; min_score: number; max_de?: number;
   red_flags: 'none'; pledges?: 'none'; sort: 'score'; page_size: number; ideas: true;
 }
 
@@ -61,25 +64,25 @@ export const amountGiven = (p: Profile): boolean => p.assumed !== p.capital;
 export const confirmed = ({ version, capital, horizon, risk, sectors }: Profile): Profile => ({ version, capital, horizon, risk, sectors });
 
 interface Rules {
-  minCap: number; caps: ('large' | 'mid' | 'small')[]; minScore: number; maxDe: number | null;
+  minCap: number; caps: ('large' | 'mid' | 'small')[]; minScore: number; maxDe: number | null; maxPe: number | null;
   noPledges: boolean; holdings: number; label: string; desc: string;
 }
 
 export const RULES: Record<Risk, Rules> = {
   conservative: {
-    minCap: 100_000, caps: ['large'], minScore: 60, maxDe: 0.5, noPledges: true, holdings: 12,
+    minCap: 100_000, caps: ['large'], minScore: 60, maxDe: 0.5, maxPe: 50, noPledges: true, holdings: 12,
     label: 'Capital first',
-    desc: 'Large companies only, with little debt, a strong score, no pledged promoter shares and no red-flag filings. '
+    desc: 'Large companies only, with little debt, a strong score, a price of at most 50 times a year’s profit, no pledged promoter shares and no red-flag filings. '
       + 'Spread over more stocks so no single one can hurt much.',
   },
   moderate: {
-    minCap: 30_000, caps: ['large', 'mid'], minScore: 55, maxDe: 1, noPledges: true, holdings: 10,
+    minCap: 30_000, caps: ['large', 'mid'], minScore: 55, maxDe: 1, maxPe: 50, noPledges: true, holdings: 10,
     label: 'Balanced growth',
-    desc: 'Large and mid-sized companies with a good score, manageable debt, no pledged promoter shares and no '
+    desc: 'Large and mid-sized companies with a good score, manageable debt, a price of at most 50 times a year’s profit, no pledged promoter shares and no '
       + 'red-flag filings.',
   },
   aggressive: {
-    minCap: 5_000, caps: ['large', 'mid', 'small'], minScore: 50, maxDe: null, noPledges: false, holdings: 7,
+    minCap: 5_000, caps: ['large', 'mid', 'small'], minScore: 50, maxDe: null, maxPe: null, noPledges: false, holdings: 7,
     label: 'Growth seeker',
     desc: 'Includes mid-sized and small companies (worth ₹5,000 crore or more, so shares trade easily) with a fair score and no '
       + 'red-flag filings. Fewer, larger positions: bigger swings both ways.',
@@ -91,17 +94,24 @@ export function queries(p: Profile): Query[] {
   const r = RULES[p.risk];
   const base = (sector?: string): Query => ({
     ...(sector ? { sector } : {}),
+    min_cap: r.minCap, // asked of the server, so that companies too small to show don’t fill the page
     min_score: r.minScore,
     ...(r.maxDe != null && !(sector && LENDERS.has(sector)) ? { max_de: r.maxDe } : {}),
     red_flags: 'none',
     ...(r.noPledges ? { pledges: 'none' as const } : {}),
     sort: 'score',
-    page_size: sector ? 200 : 50,
-    ideas: true, // none in insolvency or under NSE's extra watch
+    page_size: sector ? 200 : 100,
+    ideas: true, // none that backend/stocksense/ideas.py, insolvency or NSE's extra watch keeps off such a list
   });
   if (p.sectors.length) return p.sectors.slice(0, MAX_SECTORS).map(s => base(s));
   // Without a sector the debt rule would drop every bank, so it is checked per stock in `fits` instead.
   return r.caps.map(cap => ({ ...base(), cap, max_de: undefined }));
+}
+
+/** The P/E without a one-off gain in the profit, where there is one: the more careful of the two figures. */
+export function carefulPe(s: Candidate): number | null {
+  const without = (s.one_off_gain?.figures.pe as { without?: number[] | null } | undefined)?.without;
+  return without?.length ? Math.max(...without) : s.pe;
 }
 
 /** Whether a stock passes the profile's rules (the server already applied most; this is the rest). */
@@ -112,6 +122,7 @@ export function fits(s: Candidate, p: Profile): boolean {
   if (s.market_cap == null || s.market_cap < r.minCap) return false;
   if (p.sectors.length && (!s.sector || !p.sectors.includes(s.sector))) return false;
   if (r.maxDe != null && !(s.sector && LENDERS.has(s.sector)) && (s.de == null || s.de > r.maxDe)) return false;
+  if (r.maxPe != null && (carefulPe(s) ?? 0) > r.maxPe) return false; // one that isn’t known is the server’s to judge
   return true;
 }
 
@@ -128,6 +139,7 @@ export function misses(s: Candidate, p: Profile): string[] {
     if (s.de == null) out.push('its debt isn’t known');
     else if (s.de > r.maxDe) out.push(`it owes ${s.de.toFixed(2)}× what its owners have in it, and yours allows ${r.maxDe}×`);
   }
+  if (r.maxPe != null && (carefulPe(s) ?? 0) > r.maxPe) out.push(`its price is ${Math.round(carefulPe(s)!)} times a year’s profit, and yours allows ${r.maxPe}`);
   if (p.sectors.length && (!s.sector || !p.sectors.includes(s.sector))) out.push('it isn’t in a sector you chose');
   return out;
 }
@@ -154,7 +166,7 @@ export interface Match<T extends Candidate> { stock: T; reasons: string[]; share
 
 /** A check from RULES that would take a listed stock off: its figure now, the line, and how close
  *  (`room`, the distance as a share of the line). Nearest first. */
-export interface Removal { check: 'score' | 'market_cap' | 'de'; now: number; threshold: number; room: number; rule: string }
+export interface Removal { check: 'score' | 'market_cap' | 'de' | 'pe'; now: number; threshold: number; room: number; rule: string }
 
 export function removal(s: Candidate, p: Profile): Removal[] {
   const r = RULES[p.risk];
@@ -172,30 +184,68 @@ export function removal(s: Candidate, p: Profile): Removal[] {
     out.push({ check: 'de', now: s.de, threshold: r.maxDe, room: (r.maxDe - s.de) / r.maxDe,
       rule: `its debt rises above ${r.maxDe}× equity (now ${s.de.toFixed(2)}×)` });
   }
+  const pe = carefulPe(s);
+  if (r.maxPe != null && pe != null && pe > 0) {
+    out.push({ check: 'pe', now: pe, threshold: r.maxPe, room: (r.maxPe - pe) / r.maxPe,
+      rule: `its price rises above ${r.maxPe} times a year’s profit (now ${pe.toFixed(0)})` });
+  }
   return out.sort((a, b) => a.room - b.room);
 }
 
-/** The best-scoring stocks that fit, taking turns across sectors so one sector can't fill the list,
- *  then shown best score first. */
-export function pick<T extends Candidate>(results: T[], p: Profile, limit = 12): Match<T>[] {
+/** Below this a company is small, as in lib/screens.ts. */
+export const SMALL_CAP = 30_000;
+
+export interface PickOptions {
+  /** groupOf() in lib/groups.ts. Every list needs it, so it can’t be left out. */ groupOf: (s: { symbol: string; name: string | null }) => string;
+  /** Symbols they own already: money for more companies goes into others. */ owned?: ReadonlySet<string>;
+  /** Leave out companies whose one share costs more than the part for it. */ affordable?: boolean;
+}
+
+/** Scores in the same block of five count as equal and the larger company goes first. A point says nothing about a company, and lists that
+ *  turned on one swapped the same two companies back and forth from evening to evening (docs/suggestions-audit-2027-01.md). */
+export const SCORE_STEP = 5;
+const step = (s: Candidate) => Math.floor((s.score ?? 0) / SCORE_STEP);
+const byScore = (a: Candidate, b: Candidate) => step(b) - step(a) || (b.market_cap ?? 0) - (a.market_cap ?? 0);
+
+/** All that pass the profile's rules, by score, none twice. */
+function passing<T extends Candidate>(results: T[], p: Profile): T[] {
   const seen = new Set<string>();
-  const bySector = new Map<string, T[]>();
-  for (const s of [...results].sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || (b.market_cap ?? 0) - (a.market_cap ?? 0))) {
-    if (seen.has(s.symbol) || !fits(s, p) || (s.watch && s.watch.level !== 'none')) continue; // NSE's extra watch: passes, but never suggested
-    seen.add(s.symbol);
+  return [...results].sort(byScore)
+    .filter(s => fits(s, p) && !(s.watch && s.watch.level !== 'none') && !seen.has(s.symbol) && seen.add(s.symbol)); // NSE's extra watch: passes, but never suggested
+}
+
+/** Whether one share costs more than its part. Below MIN_POSITION no part is meant to buy a company, so nothing is left out for it. */
+const tooDear = (s: Candidate, perStock: number) => perStock >= MIN_POSITION && (s.price ?? 0) > perStock;
+
+/** The stocks that fit, taking turns across sectors so one sector can't fill the list. At most one of a group and, where larger ones are
+ *  allowed too, half of them small; only when nothing else passes does a list go past those two limits. In the order of byScore. */
+export function pick<T extends Candidate>(results: T[], p: Profile, limit: number, { groupOf, owned, affordable }: PickOptions): Match<T>[] {
+  const { perStock } = sizing(p), bySector = new Map<string, T[]>();
+  for (const s of passing(results, p)) {
+    if (owned?.has(s.symbol) || (affordable && tooDear(s, perStock))) continue;
     const k = s.sector ?? '';
     bySector.set(k, [...(bySector.get(k) ?? []), s]);
   }
-  const queues = [...bySector.values()];
-  const out: T[] = [];
-  for (let i = 0; out.length < limit && queues.some(q => q.length > i); i++) {
-    for (const q of queues) if (q[i] && out.length < limit) out.push(q[i]);
+  const queues = [...bySector.values()], turns: T[] = [];
+  for (let i = 0; queues.some(q => q.length > i); i++) for (const q of queues) if (q[i]) turns.push(q[i]);
+  const isSmall = (s: T) => (s.market_cap ?? 0) < SMALL_CAP, groups = new Set<string>(), out: T[] = [];
+  for (const s of turns) {
+    if (out.length === limit) break;
+    if (groups.has(groupOf(s)) || (isSmall(s) && out.filter(isSmall).length >= Math.ceil(limit / 2))) continue;
+    groups.add(groupOf(s));
+    out.push(s);
   }
-  out.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
-  const { perStock } = sizing(p);
+  for (const s of turns) if (out.length < limit && !out.includes(s)) out.push(s);
+  out.sort(byScore);
   return out.map(stock => ({
     stock, reasons: reasons(stock), shares: stock.price ? Math.floor(perStock / stock.price) : 0, removal: removal(stock, p),
   }));
+}
+
+/** Who passes but isn't on the list for a reason of the person's own: they hold it already, or one share costs more than its part. */
+export function passedOver<T extends Candidate>(results: T[], p: Profile, owned: ReadonlySet<string>): { owned: T[]; dear: T[] } {
+  const all = passing(results, p), { perStock } = sizing(p);
+  return { owned: all.filter(s => owned.has(s.symbol)), dear: all.filter(s => !owned.has(s.symbol) && tooDear(s, perStock)) };
 }
 
 /** Past these a figure says more about the accounts than the business: lookCloser (lib/matches.ts) warns about it. */
@@ -255,6 +305,7 @@ export function checks(p: Profile): string[] {
     `Worth ${size} or more`,
     `Score ${r.minScore} or more`,
     ...(r.maxDe != null && !onlyLenders ? [`Debt ${r.maxDe}× equity or less`] : []),
+    ...(r.maxPe != null ? [`Price ${r.maxPe}× a year’s profit or less`] : []),
     ...(r.noPledges ? ['No pledged shares'] : []),
     'No red-flag filings',
   ];

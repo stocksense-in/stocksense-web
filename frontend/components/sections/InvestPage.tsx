@@ -10,6 +10,7 @@ import { api, fmtRupees, type StockOut } from '@/lib/api';
 import { badOff, categories, directShare, growthPath, heldMix, mix, RATES, reaches, type Risk } from '@/lib/goals';
 import { FUND_QUERIES, pickFunds, rule, type Pick } from '@/lib/funds';
 import { loadFunds } from '@/lib/fundLoader';
+import { groupOf } from '@/lib/groups';
 import { defaultProfile, pick, queries, RISKS, RULES, sizing, type Profile } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import { useGoals } from '@/lib/goalsStore';
@@ -126,7 +127,7 @@ function StockPart({ amount, mode, risk, years, sectors }: { amount: number; mod
   }, [key, p]);
 
   const { holdings, perStock } = sizing(p);
-  const matches = rows?.key === key ? pick(rows.results, p, holdings) : null;
+  const matches = rows?.key === key ? pick(rows.results, p, holdings, { groupOf }) : null;
   const bought = (matches ?? []).filter(m => m.shares > 0 && m.stock.price);
   const cost = bought.reduce((a, m) => a + m.shares * (m.stock.price ?? 0), 0);
   const fees = bought.reduce((a, m) => a + charges('BUY', m.shares * (m.stock.price ?? 0)).total, 0);
