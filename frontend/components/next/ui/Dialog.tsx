@@ -1,6 +1,7 @@
 'use client';
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { IconButton } from './Button';
+import { Toaster } from './Toast';
 
 /**
  * A native modal dialog: the browser keeps focus inside, closes it on Escape and gives focus back.
@@ -30,6 +31,7 @@ export function Dialog({ open, onClose, title, kind = 'dialog', hideTitle, words
           {hideTitle ? null : <div className="nx-dialog-head"><h2 id={id}>{title}</h2><IconButton icon="close" label="Close" onClick={onClose} /></div>}
           {hideTitle ? children : <div className="nx-dialog-body" {...(words && { tabIndex: 0, role: 'group', 'aria-labelledby': id })}>{children}</div>}
           {foot ? <div className="nx-dialog-foot">{foot}</div> : null}
+          <Toaster />
         </>
       ) : null}
     </dialog>
