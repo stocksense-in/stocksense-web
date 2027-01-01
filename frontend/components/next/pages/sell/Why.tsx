@@ -10,7 +10,7 @@ import type { FundDetail } from '@/lib/mf';
 import { readNote } from '@/lib/notes';
 import { companyFacts, fundMoves, fundMovesText, lastDay, lookFor, moneyDays, moveSince, movesText, openDays, SECTOR_INDEX, WHYS, type Fact, type Why } from '@/lib/sell';
 import { dayInIndia } from '@/lib/tax';
-import { tipHref } from '@/lib/tipCheck';
+import { tipHref } from '@/lib/tipStart';
 import { Disclosure } from '../../ui/Disclosure';
 import { Input, RupeeInput } from '../../ui/Field';
 import { Link } from '../../ui/Link';

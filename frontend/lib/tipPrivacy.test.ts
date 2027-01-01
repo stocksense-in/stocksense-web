@@ -9,24 +9,26 @@ import { fromMessage, promised, signs, tipHref } from './tipCheck.ts';
 import { plain, readMessage } from './tipMessage.ts';
 
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
-const PAGE = 'components/next/pages/TipPage.tsx', PASTE = 'components/next/pages/tip/Paste.tsx', NAMES = 'components/next/pages/tip/useShareNames.ts', ANSWERS = 'components/next/pages/tip/Answers.tsx', FORM = 'components/next/pages/tip/TipForm.tsx', SHARED = 'components/next/pages/tip/useShared.ts', REPLY = 'components/next/pages/tip/Reply.tsx';
-const LATER = "import('./tip/Reply')";
+const PAGE = 'components/next/pages/TipPage.tsx', PASTE = 'components/next/pages/tip/Paste.tsx', NAMES = 'components/next/pages/tip/useShareNames.ts', ANSWERS = 'components/next/pages/tip/Answers.tsx', FORM = 'components/next/pages/tip/TipForm.tsx', SHARED = 'components/next/pages/tip/useShared.ts', REPLY = 'components/next/pages/tip/Reply.tsx', WHICH = 'components/next/pages/tip/WhichShare.tsx', CHECKED = 'components/next/pages/tip/Checked.tsx';
+const LATER = "import('./tip/rules')";
+const RULES = ['lib/tipStart.ts', 'lib/tipMessage.ts', 'lib/findShare.ts', 'lib/tipCheck.ts', 'lib/tipReply.ts', 'lib/shared.ts'];
 const WAYS_OUT = /\bfetch\b|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\bimport\(|localStorage|sessionStorage|indexedDB|\bcookie\b|\bcaches\b|postMessage|BroadcastChannel|\bconsole\b|new Image\b|\bWorker\b|dangerouslySetInnerHTML|\beval\b|\btrack\w*\(|\blog\w*\(/;
 
 test('the files that see the message have no way to send, keep or log it', () => {
-  for (const f of ['lib/tipMessage.ts', 'lib/findShare.ts', 'lib/tipCheck.ts', 'lib/tipReply.ts', 'lib/shared.ts', PASTE, ANSWERS, NAMES, FORM, SHARED, REPLY]) assert.doesNotMatch(source(f), WAYS_OUT, f);
+  for (const f of [...RULES, PASTE, WHICH, CHECKED, ANSWERS, NAMES, FORM, SHARED, REPLY]) assert.doesNotMatch(source(f), WAYS_OUT, f);
   // The page loads one file of ours later, by a fixed name. Any other import( in it could carry the text in its address.
   assert.equal(source(PAGE).split(LATER).length, 2);
   assert.doesNotMatch(source(PAGE).replace(LATER, ''), WAYS_OUT, PAGE);
-  for (const f of ['lib/tipMessage.ts', 'lib/findShare.ts', 'lib/tipCheck.ts', 'lib/tipReply.ts', 'lib/shared.ts']) {
-    assert.doesNotMatch(source(f), /^import (?!type )/m, `${f} runs nothing from elsewhere`);
+  for (const f of RULES) {
+    // lib/tipStart.ts is one of these files, and holds the questions and the limit on length.
+    assert.doesNotMatch(source(f).replace(/^(?:import|export) .* from '\.\/tipStart\.ts';$/gm, ''), /^(?:import (?!type )|export .* from )/m, `${f} runs nothing from elsewhere`);
     assert.doesNotMatch(source(f), /\b(?:window|document|navigator|location|history|globalThis|process)\b\s*[.[]/, f);
   }
 });
 
 test('the page hands the text only to the rules and to the box it is typed in', () => {
   const lines = source(PAGE).split('\n').filter(l => /\bmessage\b|\btext\b/.test(l.replace(/"[^"]*"|'[^']*'|\b(?:the|pasted) message\b/g, ''))).map(l => l.trim());
-  const known = [/^import /, /^const \[message, setMessage\] = useState\(''\);$/, /^const text = useDeferredValue\(message\);/, /^if \(!text\.trim\(\)\) return null;$/, /^const p = plain\(text\), shares = /, /^\}, \[text, names\]\);$/, /^const paste = \(text: string\) => \{ setMessage\(text\); setEdits\(/, /^const wrong = useShared\(text => \{ loadNames\(\); paste\(text\); \}\);$/, /^const before = useTipsBefore\(!!read && message !== EXAMPLE && said\.length > 0\);$/, /^<Paste message=\{message\} status=\{heard\} wrong=\{wrong\} onMessage=\{paste\} onNeed=\{loadNames\} \/>$/];
+  const known = [/^import /, /^const \[message, setMessage\] = useState\(''\);$/, /^const text = useDeferredValue\(message\);/, /^const begun = !!message\.trim\(\) \|\| !!symbol \|\| Object\.keys\(edits\)\.length > 0;$/, /^if \(!rules \|\| !text\.trim\(\)\) return null;$/, /^const p = rules\.plain\(text\), shares = /, /^\}, \[rules, text, index\]\);$/, /^const paste = \(text: string\) => \{ setMessage\(text\); setEdits\(/, /^const wrong = useShared\(text => \{ need\(\); paste\(text\); \}\);$/, /^const before = useTipsBefore\(!!read && message !== EXAMPLE && said\.length > 0\);$/, /^<Paste message=\{message\} status=\{heard\} wrong=\{wrong\} onMessage=\{paste\} onNeed=\{need\} \/>$/];
   for (const l of lines) assert.ok(known.some(k => k.test(l)), `a new use of the message: ${l}`);
   // The one request made because of a message takes nothing from it, and the address is built from a symbol alone.
   assert.match(source(NAMES), /api\.shareNames\(\)/);
@@ -43,8 +45,10 @@ test('a shared message comes out of the worker and goes only to the page, and an
   assert.deepEqual([...taken.matchAll(/postMessage\(([^)]*)\)/g)].map(m => m[1]), ["{ take: 'shared' }, [port2]"]);
   assert.doesNotMatch(taken, /\bfetch\b|localStorage|\bcaches\b|console/);
   assert.deepEqual([...source(SHARED).matchAll(/replaceState\(([^)]*)\)/g)].map(m => m[1]), ["null, '', TIP_PATH"]);
+  // What the page loads later is the rules and what they find, and nothing that could send.
+  assert.deepEqual([...source('components/next/pages/tip/rules.ts').matchAll(/from '([^']+)'/g)].map(m => m[1]), ['@/lib/findShare', '@/lib/tipCheck', '@/lib/tipMessage', './Answers', './Checked', './WhichShare']);
   // The answer is made from what the page found. The message itself isn't given to it.
-  assert.match(source(PAGE), /<Reply tip=\{tip\} about=\{\{ name: one\?\.name \?\? null, on: day\(todayIST\(\)\), price: old, noFiling: list\.some\(f => f\.id === 'claim' && f\.tone === 'look'\) \}\} \/>/);
+  assert.match(source(CHECKED), /<Reply tip=\{tip\} about=\{\{ name: one\?\.name \?\? null, on: day\(todayIST\(\)\), price: old, noFiling: list\.some\(f => f\.id === 'claim' && f\.tone === 'look'\) \}\} \/>/);
   assert.match(source(REPLY), /const made = replyFor\(tip, about\);/);
   assert.equal(source(REPLY).match(/navigator\.share\(|writeText\(/g)!.length, 2);
   assert.doesNotMatch(source(REPLY), /href|<form|useEffect/);
