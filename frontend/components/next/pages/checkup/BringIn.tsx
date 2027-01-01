@@ -8,6 +8,7 @@ import {
   type Answer, askedTable, canPlace, type Choice, choiceKey, chosen, type Directory, type Field, FIELDS, find, indexOf, type Item, type Line, matchLines, type Read, readBy, type Reading, readTables, settle,
 } from '@/lib/bringIn';
 import { alreadyIn, type Bringing, hasVirtual, type HoldingsState, MAX_HOLDINGS } from '@/lib/checkup';
+import { etfHref } from '@/lib/links';
 import { planWords } from '@/lib/regular';
 import { LIMITS, openFile, openText, type Opened, type Table } from '@/lib/sheetFile';
 import { Badge } from '../../ui/Badge';
@@ -15,6 +16,7 @@ import { Button } from '../../ui/Button';
 import { Disclosure } from '../../ui/Disclosure';
 import { RupeeInput, Select, TextArea } from '../../ui/Field';
 import { Icon } from '../../ui/Icon';
+import { Link } from '../../ui/Link';
 import { ErrorState } from '../../ui/State';
 import { Picker } from './Picker';
 
@@ -265,8 +267,8 @@ function Missing({ l, a, index, answer }: LineProps) {
   const [looking, setLooking] = useState(false);
   return (
     <li className="cu-line cu-open-line">
-      <div><strong>{l.label}</strong><small>{figures(l, a?.choice)}</small><p>{l.why}</p></div>
-      {!canPlace(l) ? null : looking ? <><Search l={l} index={index} answer={answer} /><Rest l={l} a={a} answer={answer} /></> : <div><Button size="sm" onClick={() => setLooking(true)}>Find it myself</Button></div>}
+      <div><strong>{l.label}</strong><small>{figures(l, a?.choice)}</small><p>{l.why}</p>{l.etf ? <p><Link href={etfHref(l.etf.symbol)} className="nx-text-link">Its price beside what it holds</Link></p> : null}</div>
+      {l.etf || !canPlace(l) ? null : looking ? <><Search l={l} index={index} answer={answer} /><Rest l={l} a={a} answer={answer} /></> : <div><Button size="sm" onClick={() => setLooking(true)}>Find it myself</Button></div>}
     </li>
   );
 }

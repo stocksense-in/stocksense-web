@@ -184,6 +184,7 @@ export interface Directory {
   funds: { code: number; name: string; isin: string | null; regular: boolean; regular_isin: string | null }[];
   /** Symbols that stopped trading in the last few years and what they became. Missing from an older API. */
   old?: Became[];
+  etfs?: { symbol: string; name: string; isin: string; was: string[] }[];
 }
 export type Choice = { kind: 'stock'; symbol: string; name: string } | { kind: 'fund'; code: number; name: string; plan: PlanKind };
 export const choiceKey = (c: Choice): string => (c.kind === 'stock' ? c.symbol : `${c.code}-${c.plan}`);
@@ -196,6 +197,7 @@ export interface Line {
   choices: Choice[];
   qty: number | null; avg: number | null; invested: number | null; value: number | null;
   /** How many there are in all is unclear: without and with the pledged ones. */ counts?: [number, number];
+  /** An ETF we know. It has a page, and can't be counted here yet. */ etf?: { symbol: string; name: string };
   /** Another option of the fund, whose units have another price: only the file's value can be used. */ byValue?: true;
 }
 
@@ -212,10 +214,11 @@ const push = <K, V>(m: Map<K, V[]>, k: K, v: V) => { const had = m.get(k); if (h
 interface Word { choice: Choice; tokens: string[] }
 
 /** The directory, ready to look things up in. */
-export interface Index { byIsin: Map<string, Choice>; issuer: Map<string, Choice[]>; symbol: Map<string, Choice>; company: Map<string, Choice[]>; fund: Map<string, Choice[]>; entries: Word[]; often: Map<string, number>; count: number; /** By old symbol, and by the ISIN and the name it had. */ old: Map<string, Became>; regular: Set<number> }
+export interface Index { byIsin: Map<string, Choice>; issuer: Map<string, Choice[]>; symbol: Map<string, Choice>; company: Map<string, Choice[]>; fund: Map<string, Choice[]>; entries: Word[]; often: Map<string, number>; count: number; /** By old symbol, and by the ISIN and the name it had. */ old: Map<string, Became>; regular: Set<number>; /** By ISIN and by every symbol it has or had. */ etf: Map<string, { symbol: string; name: string }> }
 
 export function indexOf(d: Directory): Index {
-  const x: Index = { byIsin: new Map(), issuer: new Map(), symbol: new Map(), company: new Map(), fund: new Map(), entries: [], often: new Map(), count: 0, old: new Map(), regular: new Set(d.funds.filter(f => f.regular).map(f => f.code)) };
+  const x: Index = { byIsin: new Map(), issuer: new Map(), symbol: new Map(), company: new Map(), fund: new Map(), entries: [], often: new Map(), count: 0, old: new Map(), regular: new Set(d.funds.filter(f => f.regular).map(f => f.code)), etf: new Map() };
+  for (const now of [false, true]) for (const e of d.etfs ?? []) for (const k of now ? [e.isin, e.symbol] : e.was) x.etf.set(k, { symbol: e.symbol, name: e.name });
   const enter = (choice: Choice, text: string) => {
     const tokens = [...new Set(text.split(' ').filter(Boolean))];
     x.entries.push({ choice, tokens });
@@ -300,7 +303,7 @@ export function matchLines(raws: Raw[], x: Index, planWords: PlanWords): Line[] 
     if (r.wide) return say('missing', 'This line has more values than there are headings, so we can’t tell which is which. A comma inside a number can do that.', [], { qty: null, avg: null, invested: null, value: null });
     if (r.qty === null || (r.qty ?? 0) < 0) return say('missing', 'We can’t read how many you hold on this line.');
     const m = identify(r, x, planWords);
-    if (m.status === 'missing') return say('missing', m.why);
+    if (m.status === 'missing') return say('missing', m.why, [], m.etf && { etf: m.etf });
 
     const stock = m.choices.every(c => c.kind === 'stock');
     if (stock && r.qty === undefined) return say('missing', 'This line doesn’t say how many shares you hold.');
@@ -319,7 +322,7 @@ export function matchLines(raws: Raw[], x: Index, planWords: PlanWords): Line[] 
   });
 }
 
-interface Found { status: Line['status']; why: string; choices: Choice[]; byValue?: true }
+interface Found { status: Line['status']; why: string; choices: Choice[]; byValue?: true; etf?: Line['etf'] }
 
 function identify(r: Raw, x: Index, planWords: PlanWords): Found {
   const no = (why: string): Found => ({ status: 'missing', why, choices: [] });
@@ -350,12 +353,15 @@ function identify(r: Raw, x: Index, planWords: PlanWords): Found {
     return no('No company on NSE that we cover has this ISIN. It may trade only on BSE, or have merged, been renamed or left the exchange.');
   }
 
+  const etf = (good && x.etf.get(good)) || (symbol && !listed && x.etf.get(symbol)) || undefined;
+  if (etf) return { ...no(`This is an ETF, ${etf.name}. What I own counts shares and mutual funds, and not ETFs yet.`), etf };
+
   const { words: name, plan } = planWords(r.name ?? r.symbol ?? '');
   const fundLike = !!good || /\b(fund|scheme|fof|elss|idcw)\b/i.test(text) || (plan !== null && /\bplan\b/i.test(text));
   const typo = r.isin && !good ? 'Its ISIN has a mistake in it. ' : '';
   if (ETF.test(text) || (symbol && /(BEES|ETF)$/.test(symbol))) {
     const exact = x.fund.get(fundWords(name));
-    if (!exact) return no('This looks like an exchange-traded fund (ETF). We have no prices for those yet, so it can’t be counted.');
+    if (!exact) return no('This looks like an exchange-traded fund (ETF). What I own counts shares and mutual funds, and not ETFs yet.');
   }
   if (/^SGB/i.test(symbol ?? '') || /\bsovereign gold bond/i.test(text)) return no('This is a gold bond. The check-up covers shares and mutual funds only.');
 
