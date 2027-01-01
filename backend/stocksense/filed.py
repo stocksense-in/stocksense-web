@@ -18,6 +18,8 @@ The rules were fixed before any score was looked at (docs/decisions.md 43):
                  Yahoo's, it is used. Far apart, only if nothing in the filing speaks against it and it is the
                  whole group's; otherwise Yahoo's stands. Banks and insurers have none (docs/decisions.md 62).
 
+A margin of 100% or more isn't shown, wherever it comes from (without_odd_margin; docs/decisions.md 93).
+
 With no recent filing Yahoo's figure is the fallback where it measures the same thing: not a lender's margin,
 nor a margin of exactly 0, which is how Yahoo leaves one blank.
 """
@@ -49,6 +51,7 @@ DEBT_NEAR, DEBT_TIMES = 0.1, 1.25  # debt to equity: far apart when beyond both
 UNEVEN = 2.0                      # a quarter over twice, or a year under half, what is beside it
 
 FILINGS, CONTINUING, YAHOO, UNCLEAR, NO_GROUP, NO_EQUITY = "filings", "continuing", "yahoo", "unclear", "no_group", "no_equity"
+NOT_FROM_SALES = "not_from_sales"
 COLUMNS = {"margin": "net_margin", "roe": "roe", "cagr": "revenue_cagr_3yr", "promoter": "promoter_holding"}
 
 
@@ -223,6 +226,21 @@ def choose(row: dict, filed: dict | None, promoters: dict | None, today: date, s
     return {**out, "sources": sources}
 
 
+def without_odd_margin(row: dict) -> dict:
+    """A settled row without a margin of 100% or more: profit as large as all the sales came from something else (a share in other
+    companies' profits, a debt forgiven), and on next to no sales it runs into millions (Landsmill Green: 15,474,338%). A loss larger
+    than the sales stays: that is weak whatever it is divided by. Called after one_offs.lasting, which looks at it for the other figures."""
+    margin, sources = _num(row.get(COLUMNS["margin"])), row.get("sources") or {}
+    if margin is None or margin < one_offs.ALL_OF_SALES:
+        return row
+    _, to = sources.get("margin") or (None, None)
+    found = row.get("one_offs")
+    if found and "margin" in (found.get("of") or {}):
+        found = {**found, "of": {k: v for k, v in found["of"].items() if k != "margin"}}
+        found = found if found["of"] else None
+    return {**row, COLUMNS["margin"]: None, "sources": {**sources, "margin": [NOT_FROM_SALES, to]}, "one_offs": found}
+
+
 def _debt_note(source: str | None, when: str | None) -> str | None:
     if source == FILINGS:
         return f"Worked out from the balance sheet the company filed for {when}: its loans and what it still owes on leases, against all of its equity."
@@ -268,6 +286,9 @@ def note(metric: str, stock, alone: bool = False) -> str | None:
         return f"Not shown: the figures in the company’s filings to {when} don’t agree with each other well enough. The score leaves it out."
     if source == UNCLEAR:
         return f"Not shown: the company’s filings to {when} and Yahoo Finance are far apart, and we can’t tell which is right. The score leaves it out."
+    if source == NOT_FROM_SALES:
+        return (f"Not shown: {f'over the four quarters to {when} ' if when else ''}its profit was as large as all of its sales, or larger, so it came from "
+                "something other than selling. A margin would say nothing about the business. The score leaves it out.")
     if source == NO_EQUITY:
         return f"Not shown: by its filings to {when}, losses have used up the owners’ money. The score leaves it out."
     return None
