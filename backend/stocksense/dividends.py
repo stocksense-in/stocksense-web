@@ -128,6 +128,22 @@ def build(actions: pd.DataFrame, today: date | None = None, prices: pd.DataFrame
     return {"generated": today.isoformat(), "source": "NSE corporate actions", "companies": companies}
 
 
+HIGH_YIELD = 10.0  # % a year: more than companies hand out year after year
+
+
+def _a(percent: float) -> str:
+    said = f"{percent:.1f}"
+    return f"{'an' if said.startswith('8') or said.split('.')[0] in ('11', '18') else 'a'} {said}% yield"
+
+
+def _once(entry: dict, ttm: float, percent: float) -> str:
+    """A yield no company pays every year needs saying, or it reads like the best deal on the exchange (Setco: 85%, after it sold its main business)."""
+    most = max((y.get("per_share") or 0 for y in entry.get("years", [])), default=0)
+    if percent < HIGH_YIELD or ttm <= 2 * most:
+        return ""
+    return " That is far more than it paid in any of the last five full years, so don't expect it again: a payment like this is often money from something it sold."
+
+
 def note(entry: dict | None, price: float | None = None, late: tuple[float | None, str] | None = None,
          split_up: str | None = None) -> str | None:
     """One line a beginner can read: the habit, and the yield at today's price. With delayed prices on, `late` is the yield
@@ -145,14 +161,16 @@ def note(entry: dict | None, price: float | None = None, late: tuple[float | Non
     parts = first or [f"Paid a dividend every year for the last {streak} years." if streak >= 2 else
              "Paid a dividend last year." if streak == 1 else "No dividend in the last full year."]
     if ttm > 0:
-        line = f"₹{ttm:g} per share over the past 12 months"
+        line, once = f"₹{ttm:g} per share over the past 12 months", ""
         if split_up:
             line += ". Some of it may be from before a part of the company left, so no yield is given"
         elif late is not None:
-            line += f". At the price of {late[1]}, the dividends of the year before it were a {late[0]:.1f}% yield" if late[0] else ""
+            line += f". At the price of {late[1]}, the dividends of the year before it were {_a(late[0])}" if late[0] else ""
+            once = _once(entry, ttm, late[0] or 0)
         elif price and price > 0:
-            line += f", a {100 * ttm / price:.1f}% yield at ₹{price:,.0f}"
-        parts.append(line + ".")
+            line += f", {_a(100 * ttm / price)} at ₹{price:,.0f}"
+            once = _once(entry, ttm, 100 * ttm / price)
+        parts.append(line + "." + once)
     return " ".join(parts)
 
 
