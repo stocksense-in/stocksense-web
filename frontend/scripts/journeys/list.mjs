@@ -1,7 +1,7 @@
 // What people come to do, one after another as they would do it. `up` is with everything working, `down` with the API unreachable:
 // then a page must do what it can without it, or say what is wrong. The words are the ones on the screen. When a page is
 // reworded, change them here; when it is only reordered, nothing here needs to change.
-import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -439,7 +439,7 @@ async function keepCopy(me) {
   // Moved aside under a name of its own: Chrome writes the next one of the day over it here.
   const saved = async as => {
     for (let i = 0; i < 100; i++, await new Promise(r => setTimeout(r, 100))) {
-      const f = readdirSync(folder).find(x => /^stocksense-copy-.*\.txt$/.test(x));
+      const f = readdirSync(folder).find(x => /^stocksense-copy-.*\.txt$/.test(x) && statSync(path.join(folder, x)).size); // empty: Chrome is still writing it
       if (f) { renameSync(path.join(folder, f), path.join(folder, as)); return path.join(folder, as); }
     }
     throw new Error(`waiting for the file: there is ${readdirSync(folder).join(', ') || 'nothing'}`);

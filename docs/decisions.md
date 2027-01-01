@@ -1202,3 +1202,24 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** hotels and cinemas were still shut in September 2020: those quarters stay out of line. A letter that is a scan (70) isn't read, and a company whose only proof is one shows less than it could. The charts cover the main
   board, so an SME share's corrected prices show only once it moves there. A bonus on NSE's list that the price doesn't clearly show counts as "likely" (Alcodis, 14 October 2024). The study of past scores wasn't run again.
 - **Undo:** `insolvency_letters` (the table), `price_breaks` (the table), `BOARDS` in `sources/nse_corporate.py` and `lockdown` in `filing_faults.py` each work alone; then run the export again.
+
+## 1 January 2027
+
+### 88. Someone can save a copy of everything in a file of their own, and bring it in on another device
+- **Why:** goals, holdings, practice trades, notes and lessons live in one browser. A lost phone, a cleared browser or a new laptop lost them all, and we have no copy to give back.
+- **Chosen:** "Save a copy" and "Bring a copy in" in Settings, above "Delete everything saved here". The file is made and read in the browser. No account, no server, no upload.
+- **What is in it:** everything that deletion covers, with a format number and the moment it was made. Left out: the look (a copy can only be made in the new one), the no to the home screen (about that device), the note about copies, and the
+  test the browser is given. The names are a fixed list, so a sign-in token or another site's data can't get in. A test compares that list with the one in the privacy policy, so a new saved thing has to be added or left out on purpose.
+- **When something is here already:** each kind is shown side by side, what is in the file and what is here, and the person chooses. *Replace* makes the work here what the file says, and removes the rest. *Keep both* adds only what isn't here; where both
+  have the same thing, the one here stays. So two practice portfolios are never joined (their cash can't be), nor two entries for one share added up (nobody can tell whether it is the same purchase). Nothing is chosen beforehand, and it can be undone until the window is closed.
+- **All or nothing:** every part goes through the reader its own page uses, and is built up again from what that reader knows. If a figure or an entry would come out other than it went in, the whole file is refused and the part is named. Details
+  this page doesn't know are left out and said so. When the browser runs out of room halfway, what was there is put back, and when another tab changed something meanwhile, nothing is done.
+- **Other versions:** a higher format number, or a kind of thing this page doesn't know, asks the person to load the page again. Raise `FORMAT` in `lib/savedCopy.ts` when an older page would misread the file, and go on reading every earlier number: a file of
+  1 January 2027 is kept in the tests for that.
+- **A password, optional and off at first:** the file holds someone's money, and people will send it to themselves by chat or e-mail. The browser does all of it (PBKDF2 with 600,000 rounds, the figure in OWASP's Password Storage Cheat Sheet on
+  1 January 2027, then AES-GCM), in about fifty lines with no package. It can't be recovered, which the page says in bold before the file is made. Off at first because forgetting it loses the copy, which for most is the greater risk.
+- **A .txt file,** because browsers let a page share only some kinds of file and plain text is one of them (whether .json would work wasn't tried on a phone). Phones that can share files get a Share button beside Save.
+- **The reminder:** a card on Home once goals and holdings come to four, on one day only. Answered or not, it doesn't come back.
+- **Other options:** an account (needs a server that holds people's money details, which we don't want yet); a code to scan (too much for one code); joining everything by itself (it would guess); a checksum (it would also refuse a file whose line
+  endings a mail program changed, and every part is checked anyway: a digit altered by hand into another sensible figure isn't noticed without a password).
+- **Undo:** take `KeepCopy` out of `Display.tsx` and `CopyCard` out of `HomePage.tsx`. Files already made stay with their owners.

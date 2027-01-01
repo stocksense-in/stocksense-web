@@ -254,7 +254,7 @@ export function readHere(storage: Pick<Shelf, 'getItem'>): Here {
 /** What lib/copyLock.ts locks, when there is a password. */
 export const contents = (values: Values): string => text(values);
 export const fileText = (body: { saved: Values } | { locked: Locked }, made: Date): string => text({ about: ABOUT, app: APP, format: FORMAT, made: made.toISOString(), ...body });
-/** .txt and not .json: phones refuse to share a .json file from a web page. The date is India's. */
+/** .txt and not .json: browsers share only some kinds of file from a page, and plain text is one of them. The date is India's. */
 export const fileName = (made: Date): string => `stocksense-copy-${new Date(made.getTime() + 19_800_000).toISOString().slice(0, 10)}.txt`;
 
 export interface Copy { made: string; values: Values; /** What holds something this page doesn't know, and would leave out. */ partly: string[] }

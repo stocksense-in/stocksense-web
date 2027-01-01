@@ -43,6 +43,7 @@ function Save() {
     if (locking && password.length < SHORTEST) { setError(`Use at least ${SHORTEST} characters. A few words are easy to remember and hard to guess.`); return; }
     if (locking && password !== again) { setError('The two passwords aren’t the same.'); return; }
     setBusy(true);
+    const old = ready.current?.file;
     try {
       // Read again: the page behind this may have changed something.
       const { values } = readHere(localStorage), body = contents(values), key = locking ? `${password}\n${body}` : body, now = new Date();
@@ -54,7 +55,7 @@ function Save() {
       setSaid(way === 'share' ? 'Shared. Check that it arrived before you delete anything here.' : `Your browser is saving ${file.name}. Check that it’s in your downloads before you delete anything here.`);
     } catch (e) {
       const name = e instanceof Error ? e.name : '';
-      if (name === 'NotAllowedError') setSaid('The file is ready. Press Share once more.');
+      if (name === 'NotAllowedError' && ready.current?.file !== old) setSaid('The file is ready. Press Share once more.');
       else if (name !== 'AbortError') setError(way === 'share' ? 'This device couldn’t share the file. Save it instead.' : 'This browser couldn’t make the file. Try again.');
     }
     setBusy(false);
