@@ -131,7 +131,7 @@ function Matches({ p, heading }: { p: Profile; heading: React.RefObject<HTMLHead
       <section aria-labelledby="pf-title" className="nx-stack pf-found">
         <div>
           <h2 id="pf-title" ref={heading} tabIndex={-1} aria-live="polite">{title}</h2>
-          {passing > count ? <p className="nx-note">Out of {more ? 'more than ' : ''}{passing} that pass {today}. Everyone with these answers sees the same list.</p> : null}
+          {passing > count ? <p className="nx-note">Out of {more ? 'more than ' : ''}{passing} that pass {today}. Everyone with these answers sees the same list, except for what they own already.</p> : null}
         </div>
         <ul className="pf-passed" aria-label="What we check">{checkWords(r, p.sectors.length > 0 && p.sectors.every(s => LENDERS.has(s))).map(c => <li key={c}><Badge icon="check">{c}</Badge></li>)}</ul>
         <LessonLink id="small-companies" ask="Before you choose one:" />

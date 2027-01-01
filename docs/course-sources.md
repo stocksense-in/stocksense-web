@@ -134,6 +134,15 @@ dates and the smallest SIP of each fund.
 Only the tax lesson was checked again. Its rates, the 12-month line, the ₹1.25 lakh exemption and the eight-year carry-forward (s. 111)
 still stand. One sentence was added: the new Income-tax Act, in force since 1 April 2026, kept them.
 
+## Who owns a company (`/premium` and `/invest`)
+
+Opened 1 January 2027. Used for one thing: companies run by the central government count as one owner on a list (`STATE_RUN` in `frontend/lib/profile.ts`). Look again once a year.
+
+| What it says | Source | How |
+|---|---|---|
+| The central government's companies | Wikipedia, *List of public sector undertakings in India*: https://en.wikipedia.org/wiki/List_of_public_sector_undertakings_in_India | Read; not an official list |
+| The twelve public sector banks | Wikipedia, *Public sector banks in India*, stakes at 27 May 2026: https://en.wikipedia.org/wiki/Public_sector_banks_in_India | Read; not an official list |
+
 ## What you'd keep after tax
 
 The rules in `frontend/lib/tax.ts`, for the financial year 2026-27, checked on 22 December 2026. incometaxindia.gov.in and indiabudget.gov.in refuse

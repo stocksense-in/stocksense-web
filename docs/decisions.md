@@ -7,6 +7,19 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 1 January 2027
 
+### 94. Who may be suggested, and in what order, after reading every suggestion over a grid of people
+- **The problem:** nobody had read the whole output. The lists held companies a year or less on NSE, prices of 100 times a year's profit for the most careful people, two government companies as a whole list, and shares that cost more than their part. Three in four of the smaller companies that fit could never be shown. Managed funds were ordered by past returns. The counts are in [suggestions-audit-2027-01.md](suggestions-audit-2027-01.md).
+- **Chosen, for companies:**
+  - **Left out for everyone** (`backend/stocksense/ideas.py`): under two years on NSE, no profit we can vouch for, results overdue, a quarter or more of the promoters' stake pledged, under ₹1 crore traded on a typical day. What we don't know leaves nobody out.
+  - **At most 50 times a year's profit** for "Sell to stop the loss" and "Wait it out", without a one-off gain; a warning for "Add more".
+  - **On a list:** one of a business group, the government as one; at most half small; none they own; none whose one share costs more than its part. The page names who was left out for the last two.
+  - **Scores in the same block of five count as equal** and the larger company goes first, so that a point doesn't reshuffle the list.
+  - **Each says what could go wrong,** and the index fund is a button beside them.
+- **Chosen, for funds:** managed share funds are ordered by the longest record, then the smallest swings. How often a fund was ahead said nothing about what came next. It stays as a floor: behind most similar funds more than half the time is still out. Bond funds and index trackers keep their order, which mostly shows cost.
+- **Other options:** a list that differs from person to person for variety, which would pretend to know something; no order at all, which a page can't show; the steadiest fund first whatever its record, which puts four-year-old funds on top; a limit on price for "Add more" too, which would take out 17 in 100 companies that fit and most growing ones; dropping the floor for funds, which the evidence allows.
+- **Limits:** the lines are judgements and weren't tested against returns. The classic pages share these rules, so their lists change too; their words don't. "Keep it in the index fund" isn't kept with a saved goal.
+- **Undo:** each part is a commit of its own; `ideas.py` is used in one place in `/stocks`.
+
 ### 86. A person's money adds up in one place, and two amounts that disagree are asked about
 - **The problem:** A goal, Money to invest, My profile and the rehearsals each asked for amounts or kept their own. The same ₹5,000 a month could go to a goal and to a new plan, and the plan said nothing. ₹1 lakh in the profile and ₹1 lakh in a goal could be one lakh or two, and no page asked.
 - **Chosen:**

@@ -219,7 +219,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
                   <h3 id="iv-companies" tabIndex={-1}>{rupees(offered)}{per} of it: pick companies, or not?</h3>
                   <Choice labelledBy="iv-companies" value={form.funds ? 'fund' : 'pick'} onChange={v => set({ funds: v === 'fund' })}
                     options={[{ id: 'fund', label: 'Keep it in the index fund' }, { id: 'pick', label: 'Learn to pick companies' }]} />
-                  <p className="nx-note">Both are fine. The index fund is less work, and single companies can fall further.{form.funds ? ' If you save this as a goal, the goal shows this part as companies again: put it in the index fund there too.' : ''}</p>
+                  <p className="nx-note">Both are fine. The index fund is less work, and single companies can fall further.{form.funds ? ' If you save this as a goal, the goal shows this part as companies again: you can still put that money in the index fund.' : ''}</p>
                 </div>
               ) : null}
               {invested > 0 ? <AimNote years={years} target={target} slices={slices} mode={mode} /> : null}

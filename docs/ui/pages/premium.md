@@ -60,7 +60,9 @@ Name · IT        Return on equity 32% · Almost no debt  Large   72     8 share
 | What would remove it | `match.removal` (nearest first) | Disclosure |
 | Notes | `notes(p)` | Card above the list |
 
-**The order is by score today, so rows show no rank number** and the title says "pass", not "top". Lenders' debt note: "Debt isn't checked for banks and lenders: borrowing is their business."
+**Who may be listed** is decision 94: `LIST_RULES` has it in words. An index-fund card follows the list, and each row says what could go wrong.
+
+**The order is by score today (in steps of five, then size), so rows show no rank number** and the title says "pass", not "top". Lenders' debt note: "Debt isn't checked for banks and lenders: borrowing is their business."
 
 **"Change these checks"** in How this works opens `/screener` with the same rules through `profileFilters`, for people who want to adjust them.
 
@@ -87,7 +89,7 @@ Name · IT        Return on equity 32% · Almost no debt  Large   72     8 share
 | Under the list | These pass our checks. They aren't recommendations. |
 | Score InfoTip | same as on `/screener` |
 | Removal | Would drop out if its score falls below 55 (now 72), or if … |
-| How this works | *What we check* (from `RULES[risk].desc`), *Why the list changes* ("Scores update every evening"), *Why we mix sectors* ("We take turns across sectors so one can't fill the list") |
+| How this works | *What we check* (from `RULES[risk].desc`), *Why the list changes* ("Scores update every evening"), *How the list is put together* (`LIST_RULES`) |
 | After opening one | the stock page offers **Practise buying** with the share count filled in |
 
 ## Accessibility
