@@ -77,3 +77,9 @@ def test_a_share_on_a_watch_list_comes_whole_as_on_its_own_page():
 
 def test_api_says_so_when_it_has_no_filings():
     assert client(business=lambda: None).get("/stocks/work").status_code == 503
+
+
+def test_a_known_company_with_too_wide_a_word_gets_ours_beside_its_own():
+    got = work.says("MUTHOOTFIN", {"only": {"name": "Financing", "source": "Results"}})
+    assert [x[:2] for x in got] == [("only", "Financing"), ("kind", "gold loans")] and got[1][3] == work.WHY["wide"]
+    assert [x[:2] for x in work.says("IDEAFORGE", None)] == [("kind", "drones")]

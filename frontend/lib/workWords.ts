@@ -43,7 +43,7 @@ const ROWS: Row[] = [
 
   // ── farm ──
   ['Pumps', 'pump|water pump|motor pump|borewell pump|submersible|irrigation pump|farm pump|pump farm|pump field|पंप', 'pump|~fluid machinery', { with: 'motor|valve|spare' }],
-  ['Tractors and farm machines', 'tractor|farm machine|harvester|farm equipment|tiller|krishi yantra|ट्रैक्टर', 'tractor|farm equipment|agri machinery|agriculture equipment|agricultural equipment|agricultural machinery|harvester|tiller', { not: 'tractor and automobile part' }],
+  ['Tractors and farm machines', 'tractor|farm machine|farming machine|machine for farming|machine for farm|machine for agriculture|harvester|farm equipment|tiller|krishi yantra|ट्रैक्टर', 'tractor|farm equipment|agri machinery|agriculture equipment|agricultural equipment|agricultural machinery|harvester|tiller', { not: 'tractor and automobile part' }],
   ['Fertiliser', 'fertiliser|khaad|khad|urea|dap|khaad beej|manure|खाद', 'fertiliser|urea|npk|phosphate|nutrient|micronutrient', { not: 'animal nutrient' }],
   ['Pesticides', 'pesticide|insecticide|weedicide|keetnashak|crop protection|agrochemical|agro chemical|bug spray farm', 'pesticide|crop protection|agrochemical|agro chemical|insecticide|crop care|herbicide'],
   ['Seeds', 'seed|beej|hybrid seed|बीज', 'seed|bioseed', { not: 'oil seed|seed based|seed extraction' }],
@@ -52,7 +52,7 @@ const ROWS: Row[] = [
   ['Animal medicines', 'animal medicine|vet|veterinary|cow medicine|animal health', 'animal health*|veterinary|poultry healthcare|animal healthcare'],
 
   // ── medicine ──
-  ['Medicines', 'medicine|dawai|dawa|dava|davai|tablet medicine|pharma|drug|pill|syrup|capsule|दवाई|दवा', 'pharma*|drug|medicine|medicinal|formulation|active pharmaceutical|api|generic|injectable|oral solid', { not: 'veterinary|pharmacy|pharmacies|api buyer|pharmaceutical capex', with: 'intermediate|nutraceutical|botanical|chemical|bulk' }],
+  ['Medicines', 'medicine|injection|dawai|dawa|dava|davai|tablet medicine|pharma|drug|pill|syrup|capsule|दवाई|दवा', 'pharma*|drug|medicine|medicinal|formulation|active pharmaceutical|api|generic|injectable|oral solid', { not: 'veterinary|pharmacy|pharmacies|api buyer|pharmaceutical capex', with: 'intermediate|nutraceutical|botanical|chemical|bulk' }],
   ['Vaccines', 'vaccine|injection vaccine|tika|teeka', 'vaccine', { not: 'excluding vaccine' }],
   ['Hospitals', 'hospital|aspatal|haspatal|clinic|doctor|nursing home|surgery|अस्पताल', 'hospital|clinic|healthcare service|health care service|medical care|healthcare network', { not: 'customers are hospital', with: 'healthcare|medical' }],
   ['Hospital beds and furniture', 'hospital bed|medical bed|hospital furniture|patient bed|icu bed', 'hospital bed|medical furniture|hospital furniture|medical bed', { near: 'Medical devices|Hospitals|Furniture' }],
@@ -97,7 +97,7 @@ const ROWS: Row[] = [
   ['Motorbikes and scooters', 'bike|motorbike|scooter|motorcycle|two wheeler|moped|bullet bike|scooty|बाइक', 'motorcycle|scooter|moped|two wheeler|three wheeler', { not: 'two wheeler finance|two wheeler loan|component for two|motor vehicle and motorcycle', with: 'part', out: 'BELRISE' }],
   ['Cycles', 'cycle|bicycle|saikil|साइकिल', 'bicycle|cycle', { not: 'life cycle|cycle engine|motor cycle' }],
   ['Trucks and buses', 'truck|bus|lorry|commercial vehicle|tempo|ट्रक|बस', 'truck|bus|commercial vehicle|mobility vehicle', { not: 'truck operator|dump truck|vehicle financ*|commercial vehicle component', with: 'light|medium|heavy', out: 'IXIGO' }],
-  ['Electric vehicles', 'electric vehicle|ev|electric car|electric scooter|e rickshaw|electric bike|electric bus', 'electric vehicle|ev|e vehicle|electric mobility', { not: 'ev charger' }],
+  ['Electric vehicles', 'electric vehicle|ev|electric car|electric scooter|e rickshaw|electric bike|electric bus', 'electric vehicle|ev|e vehicle|electric mobility|electric scooter|electric two wheeler|electric car|electric bus', { not: 'ev charger' }],
   ['EV chargers', 'ev charger|charging station|ev charging|charging point', 'ev charg*|charging station|charging infrastructure'],
   ['Car and bike parts', 'car part|auto part|bike part|spare part|auto component|vehicle part|brake|clutch|gear|silencer|gaadi ke parts|automobile part|automotive part|car brake|car clutch|car gear|truck part|tractor part|bus part', 'auto part|auto component|automotive component|automobile part|automotive part|automobile component|components for automobile|spare part|motor vehicle part|automotive product|braking|suspension|clutch|piston|powertrain|transmission equipment|camshaft|propeller shaft|automotive gear|automotive equipment|motor vehicle electrical|friction material|accessories for motor|wiring harness|diversified auto|components for four|automobile product|auto electrical|component for automobile|ignition system|automotive forg*|tractor and automobile', { with: 'equipment|accessories|engineering|sintered' }],
   ['Pistons', 'piston|piston ring|engine valve', 'piston|engine valve', { with: 'ring|pins|engine|valve|cylinder|liner' }],
@@ -203,7 +203,7 @@ const ROWS: Row[] = [
   ['Call centres and outsourcing', 'call centre|call center|bpo|outsourcing|customer support', 'bpo|business process|bpm|ites|bps|benefit management', { with: 'management|service', out: 'DREAMFOLKS' }],
   ['Data centres', 'data centre|data center|server', 'data centre|data center'],
   ['CCTV and security guards', 'cctv|camera|security camera|security guard|guard|surveillance|chowkidar', 'surveillance|security service|~security solution|security and surveillance|cctv', { not: 'security in|share and security', with: 'facility', out: 'QUICKHEAL' }],
-  ['Cash vans and ATMs', 'atm|cash van|cash logistics', 'cash logistic|cash management|atm|managed service'],
+  ['Cash vans and ATMs', 'atm|atm machine|cash van|cash logistics', 'cash logistic|cash management|atm|managed service'],
   ['Maps', 'map|gps|navigation|naksha|google map', 'map data|geographical information|geospatial|gps', { with: 'engineering|location' }],
   ['Telecom', 'telecom|mobile network|sim|sim card|internet|broadband|5g|recharge|wifi|tower|mobile tower|इंटरनेट', 'telecom*|mobile service|broadband|internet service|telecommunication|passive infrastructure|network service|wireless|networking', { not: 'power telecom|telecom cable|telecom and industrial|defence and wireless', with: 'networking|data|equipment' }],
 
@@ -211,7 +211,7 @@ const ROWS: Row[] = [
   ['Banks', 'bank|banking|bank account|savings account|fd|बैंक', 'bank*', { not: 'non deposit|investment bank*|merchant bank*|non bank*|banking financial service|solution to bank*|other than bank|bank and finance sector', with: 'retail|corporate|wholesale|treasury|digital|other' }],
   ['Loans', 'loan|lending|nbfc|karz|udhaar|udhar|credit|finance company|personal loan|business loan|finance|लोन|कर्ज़', 'nbfc|lending|loan|non banking financ*|credit|financing|finance|microfinance|micro finance|leasing', { not: 'infrastructure finance only|credit card|credit rating|trade finance', with: 'investment|financial|leasing|investing|activities', out: 'HORIZONIND PHOENIXLTD RENTOMOJO ABREL NPST RITES' }],
   ['Home loans', 'home loan|housing loan|house loan|housing finance|ghar ka loan', 'housing finance|residential house|home loan|home finance|house financ*|housing related finance', { with: 'loan against property' }],
-  ['Gold loans', 'gold loan|sona loan|gold pe loan', 'gold loan|loan against gold|gold lending'],
+  ['Gold loans', 'gold loan|sona loan|gold pe loan|loan against gold|loan on gold|loan for gold|sone par loan|sone pe loan', 'gold loan|loan against gold|gold lending'],
   ['Small loans for villages', 'microfinance|micro finance|village loan|small loan|mfi', 'micro finance|microfinance|inclusive financial'],
   ['Vehicle loans', 'car loan|vehicle loan|bike loan|truck loan|vehicle finance', 'vehicle loan|vehicle financ*|two wheeler finance|auto loan'],
   ['Car, health and other general insurance', 'car insurance|motor insurance|vehicle insurance|bike insurance|health insurance|medical insurance|mediclaim|general insurance', 'general insurance|non life insurance|health insurance|insurance service in health|motor insurance', { not: 'to insurance company' }],

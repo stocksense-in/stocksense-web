@@ -51,7 +51,7 @@ the filing's line, not against what we know of the company.
 
 "Wider" is a maker of medical devices for "stents", or a logistics company for "courier": its filing says no more than that. The two wrong ones make car parts and report "Automobile"; they stand under "doesn't say how much".
 The table is of the first version. The 32 questions added since are a second reader's and more like them, half of them two words together. In the first five results of each we found none wrong, and six are answered with nothing, as they should be.
-Over all 167, 255 of the 263 expected companies come. The others say too little in what we hold: ideaForge and Waterbase gave us no words, Mazagon Dock writes "defence platforms", and Muthoot Finance reports only "Financing".
+Over all 167, 259 of the 263 expected companies come. Five well-known ones whose filings say too little to find them by (Muthoot Finance reports only "Financing", Mazagon Dock "defence platforms", ideaForge nothing we could read; KRBL and Ather too) get our class for them, labelled as ours (`_KNOWN` in `work.py`).
 
 The fixes came from these same questions, so **40 fresh ones** (`--fresh`) were asked once the list was done:
 

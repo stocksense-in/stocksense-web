@@ -51,7 +51,10 @@ _NOT_SO = frozenset("""
     SHUKRAMED EVONILE ARIS DHRUV SAB TPHQ CRSL AVANCE SGLRES SHIPROCKET AGSTRA MOBIKWIK PAYTM VERTOZ HAZOOR SIEL ELEVATE HBESD VOITHPAPR MOMSBELIEF CORDELIA HRYNSHP ROUTE MELSTAR KESORAMIND
     ADVIKCA ASHIKAG FEDDERSHOL IITL SONAL ELITECON EBIX HINDALUMI FSL RELIABLE""".split())
 
-WHY = {"customers": "its split of sales names its customers, not its work", "places": "its split of sales names places, not its work",
+# Read by hand (January 2027): well-known companies whose filings name their work too widely to find it by: "Financing", "Agri", "defence platforms".
+_KNOWN = {"MUTHOOTFIN": "gold loans", "KRBL": "basmati rice", "MAZDOCK": "warships and submarines (shipbuilding)", "IDEAFORGE": "drones", "ATHERENERG": "electric scooters"}
+
+WHY = {"wide": "its filings name its work too widely to find it by", "customers": "its split of sales names its customers, not its work", "places": "its split of sales names places, not its work",
        "letters": "its split of sales uses names of its own that don’t say what it does", None: "no filing of its that we hold says what it does in words we could read"}
 
 
@@ -86,6 +89,8 @@ def says(symbol: str, entry: dict | None, more: dict | None = None, told: list[d
         out.append(("buyers", entry["customers"]["quote"], None, entry["customers"]["source"], None))
     out = [x for x in out if not _NOTHING.match(x[1])]
     out += [("told", e["quote"], None, f"{e['source']}, {date.fromisoformat(e['date']):%d %b %Y}", full_link(e.get("link"))) for e in told]
+    if symbol in _KNOWN:
+        return [*out, ("kind", _KNOWN[symbol], None, WHY["wide"] if own else WHY[None], None)]
     # A word of its own beats ours, unless it is one row among its customers ("IT products, 1%")
     if all(x[0] == "named" or why and x[2] is not None and x[2] < 10 for x in own):
         out += [("kind", words, None, WHY[why], None) for words in kind_of(symbol, more.get("label"), industry)]
