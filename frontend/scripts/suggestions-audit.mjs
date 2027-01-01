@@ -90,7 +90,7 @@ function onePlan(money, says, sectors = []) {
     if (!c) { fault(`no fund passes: ${s.kind}`, says); found[s.kind] = 'none'; continue; }
     if (c.belowMin) fault(`the fund asks for more than the part: ${s.kind}`, `₹${s.amount}, ${c.pick.fund.name} asks for ₹${overMinimum(c.pick.fund, s.amount)}: ${says}`);
     found[s.kind] = { code: c.pick.fund.code, name: c.pick.fund.name, category: c.pick.fund.category, nav: c.pick.fund.nav, navDate: c.pick.fund.nav_date, min: c.pick.fund.min_investment };
-    picks.forEach((p, i) => {
+    picks.forEach(p => {
       const f = (shownFunds[`${s.kind}|${p.fund.code}`] ??= { code: p.fund.code, name: p.fund.name, amc: p.fund.amc, kind: s.kind, min: p.fund.min_investment, age: p.fund.age_years, first: 0, listed: 0, least: Infinity, most: 0, reason: p.reason });
       f.listed++;
       if (p === c.pick) { f.first++; f.least = Math.min(f.least, s.amount); f.most = Math.max(f.most, s.amount); }

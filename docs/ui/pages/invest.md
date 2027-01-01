@@ -88,7 +88,7 @@ Merged parts say "Includes your small-cap share: too little for a fund of its ow
 **Direct stocks** sit in their own row, last: "Shares you pick yourself, ₹X · optional". The Sheet opens with "You can leave this in the index fund instead."
 
 **Save this plan** stores it as a goal through `addGoal` and `updateGoal` (kind `wealth`, the years, and the amount as saved), then opens `/goals` on it.
-A one-time plan sets `saved` to the invested part; a monthly plan sets `monthlyBudget` if it is empty. **Decided:** `target` is the plan's main growth figure in today's rupees (divide by `(1 + INFLATION) ** years`, since `Goal.target` is in today's rupees). Show it before saving, in a field that can be changed: "Aim for ₹X in today's money".
+Under the amount, `MoneyHint` says when it isn't what they said elsewhere, or when goals ask for it already, with a button for each way out (decision 86). A one-time plan sets `saved` to the invested part; a monthly plan sets `monthlyBudget` if it is empty. **Decided:** `target` is the plan's main growth figure in today's rupees (divide by `(1 + INFLATION) ** years`, since `Goal.target` is in today's rupees). Show it before saving, in a field that can be changed: "Aim for ₹X in today's money".
 Someone who already has goals is asked first whether this money is for one of them. **Yes** saves nothing and opens that goal; **No, it's separate money** adds a goal. An emergency fund that is already there is shown as it is now and as it will be.
 If that confuses people in testing, drop saving and make **What to do next** the primary action.
 
