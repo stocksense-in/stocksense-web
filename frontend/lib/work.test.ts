@@ -8,11 +8,11 @@ import { HOLDING } from './tipCheck.ts';
 import { apart, EASY, Found, HARD, Lists, muchWords, sellWords, sizeWords, stem, tokens } from './work.ts';
 import { STARTS } from './workStarts.ts';
 import { askedFor, askFor, onAsk } from './workStore.ts';
-import { SERVES, UNSURE, WORDS } from './workWords.ts';
+import { UNSURE, WORDS } from './workWords.ts';
 
 const lists = new Lists(WORDS, UNSURE);
 const company = (symbol: string, says: [WorkLine[0], string, (number | null)?][], name = `${symbol} Limited`): WorkCompany => ({ symbol, name, says: says.map(([k, t, share = null]) => [k, t, share, 0, null]) });
-const found = (...companies: WorkCompany[]) => new Found({ generated_at: null, watch_as_of: null, sources: ['Results'], companies } as Work, SERVES);
+const found = (...companies: WorkCompany[]) => new Found({ generated_at: null, watch_as_of: null, sources: ['Results'], companies } as Work);
 const means = (text: string) => lists.ask(text).terms.map(t => t.label);
 const ask = (text: string, ...companies: WorkCompany[]) => found(...companies).search(lists.ask(text));
 const order = (text: string, ...companies: WorkCompany[]) => ask(text, ...companies).results.map(r => `${r.company.symbol} ${r.much}`);
@@ -50,6 +50,40 @@ test('the more of a company it is the higher it stands, whatever its size', () =
     ['ALL main', 'MOST main', 'SOME part', 'SAYS named', 'BIG small', 'SELLS deal']);
 });
 
+test('inside a group the shares traded most come first, and those NSE warns about last', () => {
+  const only = (symbol: string, more: Partial<WorkCompany>) => ({ ...company(symbol, [['only', 'Software']]), ...more });
+  const list = [only('AAA', { typical: 900 }), only('BUSY', { typical: 9e7, cap: 10 }), only('UNKNOWN', {}), only('WATCHED', { typical: 9e9, watch: {} as WorkCompany['watch'] }), only('BROKE', { typical: 9e8, insolvency: {} as WorkCompany['insolvency'] })];
+  assert.deepEqual(order('software', ...list), ['BUSY main', 'AAA main', 'UNKNOWN main', 'WATCHED main', 'BROKE main']);
+  // The group still comes before everything else: a little of a busy share stays below.
+  assert.deepEqual(order('software', only('AAA', { typical: 900 }), { ...company('BIG', [['part', 'Software', 4]]), typical: 9e9 }), ['AAA main', 'BIG small']);
+  // A wider word than the one asked for stands lower in its group.
+  assert.deepEqual(order('soap', { ...company('WIDE', [['only', 'Personal care']]), typical: 9e9 }, company('SAYS', [['about', 'We make soap and candles.']])), ['SAYS named', 'WIDE named']);
+});
+
+test('our class for a company is never taken for its words', () => {
+  const tcs = company('TCS', [['buyers', 'Consumer Business', 15.9], ['kind', 'software and IT services']]);
+  const [r] = ask('software', tcs).results;
+  assert.deepEqual([r.much, r.lines[0].kind, r.share], ['kind', 'kind', null]);
+  assert.match(muchWords(r).main, /not its words/);
+  assert.deepEqual(order('software', { ...tcs, typical: 9e9 }, company('SAYS', [['named', 'Software products']]), company('BIT', [['part', 'Software', 3]])), ['SAYS named', 'TCS kind', 'BIT small']);
+  assert.equal(found(tcs, company('X', [['kind', 'steel']])).empty, 1);
+  assert.deepEqual(order('who sells to software companies', company('X', [['kind', 'software']])), []);
+});
+
+test('of “X for Y” and “X of Y”, X is the thing', () => {
+  for (const [said, label] of [['batteries for cars', 'Batteries'], ['battery of a car', 'Batteries'], ['tyres for trucks', 'Tyres'], ['diagnostic lab', 'Blood tests and labs'], ['test for blood', 'Blood tests and labs']] as const) assert.equal(means(said)[0], label, said);
+  const tyre = company('TYRE', [['only', 'Tyres']]), farm = company('TRACTOR', [['only', 'Tractors']]), pump = company('PUMP', [['only', 'Pumps']]);
+  assert.deepEqual([order('tyres for tractors', tyre, farm), order('pumps for steel mills', pump, company('STEEL', [['only', 'Steel']]))], [['TYRE main'], ['PUMP main']]);
+  assert.deepEqual(ask('umbrellas for tractors', farm).results, []); // the use is never what is left
+});
+
+test('a word too general for a search is never what is left', () => {
+  const tester = company('TEST', [['only', 'Test preparation'], ['listed', 'Circuit test equipment', 20]]), rail = company('RAIL', [['only', 'Railway track']]), lab = company('LAB', [['only', 'Lab grown diamonds']]), tea = company('TEA', [['only', 'Tea']]);
+  for (const q of ['pregnancy test', 'wedding hall', 'cricket track', 'dosa machine', 'tea machine', 'chemistry lab', 'parts of a violin', 'test']) assert.deepEqual(ask(q, tester, rail, lab, tea).results, [], q);
+  // But a word for the outfit isn't the thing: a cement plant makes cement.
+  assert.deepEqual([order('tea factory', tea), order('tea business in Assam', tea)], [['TEA main'], ['TEA main']]);
+});
+
 test('a row that holds other things never gives its share to one of them', () => {
   const [r] = ask('pumps', company('X', [['listed', 'Solar panels, pumps and motors', 90]])).results;
   assert.deepEqual([r.share, r.lines[0].mixed, muchWords(r).main], [null, true, 'At most 90% of its sales']);
@@ -69,12 +103,12 @@ test('look-alikes stay out', () => {
 
 test('who uses a thing is not who makes it', () => {
   assert.deepEqual(order('fertiliser', company('HEAT', [['about', 'We make fired heaters for the oil and fertiliser industries.']]), company('UREA', [['about', 'The Company makes fertiliser for farmers.']])), ['UREA named', 'HEAT deal']);
-  // A software company's split of sales is its customers'.
-  assert.deepEqual(order('shops', company('INFY', [['part', 'Retail', 12.9]])), ['INFY deal']);
+  // A software company's split of sales is its customers': the API says so (backend/stocksense/work.py).
+  assert.deepEqual(order('shops', company('INFY', [['buyers', 'Retail', 12.9]])), ['INFY deal']);
 });
 
 test('what can’t all be met is said, and so is a name without words', () => {
-  const a = ask('tea biscuits', company('T', [['only', 'Tea']]), company('OLD', [], 'Old Tea Estates Limited'));
+  const a = ask('masala tea', company('T', [['only', 'Tea']]), company('OLD', [], 'Old Tea Estates Limited'));
   assert.deepEqual([a.relaxed?.kept, a.silent.map(c => c.symbol)], ['Tea', ['OLD']]);
   // Of two things the later one is meant, a vague one never is, and a word of a longer phrase is no slip.
   const ink = company('INK', [['only', 'Printing ink']]), pc = company('PC', [['only', 'Computers']]), it = company('IT', [['only', 'Software']]), bank = company('NBFC', [['only', 'Housing finance']]);

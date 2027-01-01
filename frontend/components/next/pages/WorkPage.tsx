@@ -35,7 +35,7 @@ function useReady() {
     const ctl = new AbortController();
     Promise.all([api.work(ctl.signal), import('@/lib/workWords').catch(() => null)]).then(([work, words]) => {
       if (ctl.signal.aborted) return;
-      if (work && words) kept = { found: new Found(work, words.SERVES), lists: new Lists(words.WORDS, words.UNSURE), labels: words.WORDS.map(w => w.label) };
+      if (work && words) kept = { found: new Found(work), lists: new Lists(words.WORDS, words.UNSURE), labels: words.WORDS.map(w => w.label) };
       setReady(kept);
     });
     return () => ctl.abort();
@@ -98,22 +98,22 @@ function Starts({ ready, pick, again = false }: { ready: Ready | null | undefine
   );
 }
 
-const doing = (results: Result[]) => results.filter(r => r.much !== 'deal');
+const doing = (results: Result[]) => results.filter(r => r.much !== 'deal' && r.much !== 'kind');
 const companies = (n: number) => `${n} ${n === 1 ? 'company' : 'companies'}`;
-const ORDER: Much[] = ['main', 'part', 'named', 'small', 'deal'];
+const ORDER: Much[] = ['main', 'part', 'named', 'kind', 'small', 'deal'];
 
 function Results({ ready, asked, got, pick }: { ready: Ready; asked: Asked; got: Answer; pick: (label: string) => void }) {
   const { results, relaxed, silent } = got;
-  const named = relaxed ? relaxed.kept : asked.terms.map(t => t.label).join(' and '), does = doing(results).length, deals = results.length - does;
-  const order: Much[] = asked.buyers ? ['deal', 'main', 'part', 'named', 'small'] : ORDER;
-  const near = [...new Set([...(asked.unsure?.choices ?? []), ...(results.length ? [] : asked.terms.flatMap(t => t.near))])];
+  const named = relaxed ? relaxed.kept : asked.terms.map(t => t.label).join(' and '), does = doing(results).length, classed = results.filter(r => r.much === 'kind').length, deals = results.length - does - classed;
+  const order: Much[] = asked.buyers ? ['deal', 'main', 'part', 'named', 'kind', 'small'] : ORDER;
+  const near = [...new Set([...(asked.unsure?.choices ?? []), ...(results.length ? [] : asked.terms.flatMap(t => (t.near.length ? t.near : t.known && asked.terms.length > 1 ? [t.label] : [])))])];
   return (
     <>
       <Card aria-labelledby="wk-title" className="wk-sum">
         <h2 id="wk-title">{named || `“${asked.text}”`}</h2>
         <div role="status">
           {results.length ? (
-            <p><strong>{does ? `${companies(does)} ${does === 1 ? 'says it does' : 'say they do'} this` : 'No company says it does this'}</strong>{deals ? `${does ? ', and' : ', but'} ${deals} ${deals === 1 ? 'names' : 'name'} it as a customer or in an order` : ''}. The more of a company it is, the higher it stands. Size and our score play no part.</p>
+            <p><strong>{does ? `${companies(does)} ${does === 1 ? 'says it does' : 'say they do'} this` : 'No company says it does this'}</strong>{classed ? `, ${classed}${does ? ' more' : ''} ${classed === 1 ? 'is' : 'are'} classed so by us` : ''}{deals ? `, and ${deals} ${deals === 1 ? 'names' : 'name'} it as a customer or in an order` : ''}. In each group the shares traded most come first. Those on NSE’s watch lists or in insolvency come last.</p>
           ) : asked.terms.length ? <p><strong>No filing we hold says this.</strong> That doesn’t mean no company does it: many file only a broad word such as “medical devices”, and some makers aren’t on NSE at all.</p>
             : asked.unsure ? null : <p><strong>We need the thing itself.</strong> Try one or two words for what is made or done, such as “pumps”.</p>}
           {asked.read.length ? <p>We read {asked.read.map(([a, b], i) => <span key={a}>{i ? ', ' : ''}“{a}” as “{b}”</span>)}.</p> : null}
@@ -132,7 +132,7 @@ function Results({ ready, asked, got, pick }: { ready: Ready; asked: Asked; got:
           {silent.length > 20 ? <p className="nx-note">And {silent.length - 20} more.</p> : null}
         </Card>
       ) : null}
-      <p className="nx-note">{ready.found.empty.toLocaleString('en-IN')} of the {ready.found.work.companies.length.toLocaleString('en-IN')} companies we cover gave us no words to search. A company that isn’t here may still do this.</p>
+      <p className="nx-note">{ready.found.empty.toLocaleString('en-IN')} of the {ready.found.work.companies.length.toLocaleString('en-IN')} companies we cover gave us no words of their own to search. A company that isn’t here may still do this.</p>
     </>
   );
 }
@@ -157,7 +157,7 @@ function Group({ much, rows, folded }: { much: Much; rows: Result[]; folded: boo
 function Row({ r }: { r: Result }) {
   const c = r.company, much = muchWords(r), sell = sellWords(c.typical);
   // Its page shows the sentence on what it does at the top, and the rest in the card on how it earns its money.
-  const there = r.lines.every(l => l.kind === 'told' || l.kind === 'about') ? '' : BUSINESS;
+  const there = r.lines.every(l => l.kind !== 'part' && l.kind !== 'only' && l.kind !== 'listed' && l.kind !== 'buyers') ? '' : BUSINESS;
   return (
     <li className="wk-row">
       <div className="wk-who">
@@ -172,8 +172,9 @@ function Row({ r }: { r: Result }) {
   );
 }
 
-/** The filing's own words, with the ones that matched marked. */
+/** The filing's own words, with the ones that matched marked. What we class a company as is never in quotes. */
 function Said({ l }: { l: Line }) {
+  if (l.kind === 'kind') return <p className="wk-kind">We class it as <strong>{l.text}</strong>, because {l.source}.</p>;
   const parts: { text: string; hit: boolean }[] = [];
   let at = 0;
   for (const [a, b] of l.hits) { if (a > at) parts.push({ text: l.text.slice(at, a), hit: false }); parts.push({ text: l.text.slice(a, b), hit: true }); at = b; }
@@ -192,8 +193,10 @@ function How({ ready }: { ready: Ready | null | undefined }) {
       <Disclosure summary="How this works, and what it misses">
         <div className="nx-stack wk-how">
           <div><h3>Their words, not ours</h3><p>We search what companies filed: how they split their sales in their results, the table of products in their annual report, a sentence on what they do, and orders they told NSE about. A list written by hand connects everyday words to filing words, such as dawai to “pharmaceuticals”. No AI reads or picks anything.</p></div>
+          <div><h3>Where a filing doesn’t say it</h3><p>Large software companies often split their sales by customer, and some filings couldn’t be read. For those we use the kind of business we hold for the company, from NSE’s old labels or another data source. They stand in a group of their own, because it is our word and not theirs.</p></div>
+          <div><h3>The order</h3><p>Groups run from most of a company to least. Inside a group, the shares with the most trading on a typical day come first, because those are the easiest to sell again. Shares on NSE’s watch lists and companies in insolvency come after the others. Size and our score play no part, and being first doesn’t mean better.</p></div>
           <div><h3>How much of the company it is</h3><p>A company that gets 2% of its sales from pumps isn’t a pump company, and its share price will hardly follow pumps. So we show the share when the filing gives one, and say so when it doesn’t. Where a row holds other things too, we say “at most”.</p></div>
-          <div><h3>What it misses</h3><p>{ready ? `${ready.found.empty.toLocaleString('en-IN')} companies gave us nothing to search. ` : ''}Large software companies often split their sales by customer and never write “software”. Companies on NSE’s SME board aren’t here. Some matches are wrong, because filings use one word for many things: open the company and read before you rely on it.</p></div>
+          <div><h3>What it misses</h3><p>{ready ? `${ready.found.empty.toLocaleString('en-IN')} companies gave us no words of their own. ` : ''}Companies on NSE’s SME board aren’t here. Some matches are wrong, because filings use one word for many things: open the company and read before you rely on it.</p></div>
           <div><h3>This isn’t a list to buy from</h3><p>Being in a business says nothing about whether the company is well run, or its share is worth its price. “Hard to sell” means few people trade it, so you might not find a buyer on the day you need one.</p></div>
         </div>
       </Disclosure>

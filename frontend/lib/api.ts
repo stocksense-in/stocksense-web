@@ -425,7 +425,7 @@ export interface Dividends {
 }
 
 /** [kind, the filing's words, % of sales, index in `sources`, link]. `part`, `only` and `listed` are rows of a table; `about`, `buyers` and `told` are sentences. */
-export type WorkLine = ['part' | 'only' | 'listed' | 'about' | 'buyers' | 'told', string, number | null, number, string | null];
+export type WorkLine = ['part' | 'only' | 'listed' | 'about' | 'named' | 'buyers' | 'told' | 'kind', string, number | null, number, string | null];
 /** A field the API has nothing for is left out. */
 export interface WorkCompany { symbol: string; name: string; /** ₹ crore */ cap?: number | null; /** Rupees traded on a typical day. */ typical?: number | null; says?: WorkLine[]; watch?: Watch | null; insolvency?: InsolvencyCase | null }
 /** GET /stocks/work: what every company says it does, for lib/work.ts to search in the browser. */

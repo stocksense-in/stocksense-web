@@ -22,6 +22,7 @@
   .wk-sell { display: flex; gap: 6px; font-size: var(--nx-t-xs); color: var(--nx-ink-3); svg { flex-shrink: 0; margin-top: 2px; } &.wk-care { color: var(--nx-alert); } }
   .wk-much { font-size: var(--nx-t-sm); strong { display: block; font-weight: 600; } small { display: block; margin-top: 2px; font-size: var(--nx-t-xs); color: var(--nx-ink-3); text-wrap: pretty; } }
   .wk-bar { display: block; height: 4px; max-width: 140px; margin-top: 6px; border-radius: 2px; background: var(--nx-line); overflow: hidden; > span { display: block; height: 100%; background: var(--nx-brass); } }
+  .wk-kind { margin: 0; font-size: var(--nx-t-sm); }
   .wk-says figure {
     margin: 0; & + figure { margin-top: var(--nx-2); }
     blockquote { margin: 0; font-size: var(--nx-t-sm); overflow-wrap: anywhere; } mark { background: var(--nx-brass-tint); color: var(--nx-ink); font-weight: 600; border-radius: 3px; }

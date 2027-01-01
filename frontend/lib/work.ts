@@ -56,14 +56,25 @@ const pieces = (text: string): string[] => text.replace(/\([A-Z&-]{2,6}\)/g, ' '
 const FILLER = new Set(tokens(`who what which whom where how is are was do does did the a an of in on at our my your their his her we i you me it its and or for from with by to any some all that this these those there
   company companies firm firms stock stocks share business businesses maker makers make makes making made manufacture manufacturer manufacturers manufacturing manufactures produce produces producer producers build builds building-of sell sells selling seller sellers supply supplies supplier suppliers
   provide provides provider run runs running find show list name names tell please want need looking search related involved works working work deal deals dealing india indian listed nse bse about like thing things stuff use used uses using buy get good best top big small
-  kaun kaunsi kaunsa kon konsi kya hai hain he ka ki ke ko se me mein wala wale wali vala vale vali banane banata banati banate banti bante bechne bechta bechti bechte bechna banana-wale karne karta karti chahiye mera meri mere hamara hamare hamari jo`));
+  liye liya kaun kaunsi kaunsa kon konsi kya hai hain he ka ki ke ko se me mein wala wale wali vala vale vali banane banata banati banate banti bante bechne bechta bechti bechte bechna banana-wale karne karta karti chahiye mera meri mere hamara hamare hamari jo`));
 /** Where a thing is used says little about what it is. Dropped when nothing has both. */
 const PLACES = new Set(tokens('farm field khet home house ghar office shop school village city town road kitchen room roof garden car vehicle train hospital factory family children kid baby women men old new daily cheap local large little'));
+/** These places are things as well when they come last: "eye hospital" is a hospital. */
+const THINGS = new Set(tokens('hospital school road train car vehicle'));
+/** Last words that only say what kind of outfit it is: a cement plant makes cement, and a loan app lends. The thing is the word before. */
+const SOFT = new Set(tokens(`app website site online portal platform shop store showroom mart market outlet plant factory mill workshop brand industry sector product goods item service services solution technology tech unit chain network
+  power energy trading trader investment engineering manufacturing industrial digital business work dukaan dukan karkhana`));
+/** Too general to be looked for alone: "pregnancy test" must not become every sort of test. Nothing found is better than that. */
+const GENERAL = new Set(tokens(`test testing tester lab laboratory hall track machine machinery equipment device instrument system part component material set kit tool centre stand holder cover case board sheet line body model point base block bar frame
+  room ground gate station counter seat powder liquid raw special supply accessory meter cutter maker design training package pack packet piece pipe-line park ticket coil division`));
+/** "Batteries for cars": what stands before these words is the thing, and what follows is its use. */
+const USE = new Set(['for', 'of', 'from', 'in', 'on', 'with', 'without', 'to', 'used']);
 const SUPPLIES = /\b(?:(?:sell|sells|selling|sold|suppl(?:y|ies|ier|iers|ying)|suppliers?|vendors?|deliver\w*|works?|working)\s+(?:\w+\s+){0,2}?(?:to|for|with)|(?:orders?|contracts?)\s+(?:from|for)|customers?\s+(?:is|are|of))\b/i;
 
 export interface Asked {
   /** What was typed. */ text: string;
   terms: Term[];
+  /** Fewer things to look for when nothing says all of them, in the order to try. Each holds the thing itself, never only its use. */ instead: Term[][];
   /** "Who sells to hospitals": who buys matters more than what is made. */ buyers: boolean;
   /** Spelt another way in the lists: [as typed, as read]. */ read: [string, string][];
   unsure: Unsure | null;
@@ -133,35 +144,54 @@ export class Lists {
   ask(text: string, filed: ReadonlySet<string> = new Set()): Asked {
     const buyers = SUPPLIES.test(text), all = tokens(text);
     const whole = this.say.get(all.join(' ')); // "make up" is a thing, though "make" alone is filler
-    const asked: Asked = { text: text.trim(), terms: [], buyers: false, read: [], unsure: null, notes: [] };
+    const asked: Asked = { text: text.trim(), terms: [], instead: [], buyers: false, read: [], unsure: null, notes: [] };
     const add = (w: Word) => { const t = this.term(w.label); if (!asked.terms.includes(t)) { asked.terms.push(t); if (w.note) asked.notes.push(w.note); } };
     if (whole) { add(whole); return asked; }
     asked.buyers = buyers;
     const known = (w: string) => this.vocabulary.has(w) || this.inside.has(w) || filed.has(w) || this.doubt.has(w);
-    const words = all.filter((w, i) => !FILLER.has(w) || this.say.has(`${w} ${all[i + 1]}`)).map(w => {
-      if (known(w) || PLACES.has(w)) return w;
+    const kept = all.map((_, i) => i).filter(i => !FILLER.has(all[i]) || this.say.has(`${all[i]} ${all[i + 1]}`)), words = kept.map(i => all[i]).map(w => {
+      if (known(w) || PLACES.has(w) || GENERAL.has(w) || SOFT.has(w)) return w;
       const meant = nearest(w, this.vocabulary);
       if (meant) asked.read.push([w, meant]);
       return meant ?? w;
     });
+    // Where the use begins, when one is named: "batteries | for cars". The same words the other way round may be in the list: "car battery".
+    const use = all.findIndex((w, i) => USE.has(w) && kept[0] < i), from = use < 0 || buyers ? words.length : kept.filter(i => i < use).length;
+    const turned = from < words.length && this.say.get([...words.slice(from), ...words.slice(0, from)].join(' '));
+    if (turned) { add(turned); return asked; }
+    const parts: { term: Term; said: string; use: boolean }[] = [];
     for (let i = 0; i < words.length;) {
       let n = Math.min(this.longest, words.length - i), hit: Word | undefined;
       for (; n > 0 && !(hit = this.say.get(words.slice(i, i + n).join(' '))); n--);
-      if (hit) { add(hit); i += n; continue; }
+      if (hit) { add(hit); parts.push({ term: this.term(hit.label), said: words.slice(i, i + n).join(' '), use: i >= from }); i += n; continue; }
       const w = words[i++], u = this.doubt.get(w);
       if (u && words.length === 1) {
         asked.unsure = u;
         if (u.take) asked.terms.push(this.term(u.take));
-      } else asked.terms.push({ label: w, known: false, find: [[{ word: w, open: false }]], wide: [], not: [], with: [], out: new Set(), near: [] });
+      } else {
+        const term: Term = { label: w, known: false, find: [[{ word: w, open: false }]], wide: [], not: [], with: [], out: new Set(), near: [] };
+        asked.terms.push(term); parts.push({ term, said: w, use: i > from });
+      }
     }
+    asked.instead = fewer(parts, asked.terms.length);
     return asked;
   }
 }
 
+/** What to look for when nothing says all of it. The thing is the last word, or the last before "for" and "of"; the rest says more about it. */
+function fewer(parts: { term: Term; said: string; use: boolean }[], all: number): Term[][] {
+  const soft = (p: { said: string }) => SOFT.has(p.said) || PLACES.has(p.said) && !THINGS.has(p.said);
+  const things = parts.some(p => !p.use && !soft(p)) ? parts.filter(p => !p.use) : parts, thing = things.findLast(p => !soft(p));
+  if (all < 2 || !thing || GENERAL.has(thing.said)) return [];
+  const sets = [parts.filter(p => !soft(p)), things.filter(p => !soft(p)), [thing]].map(list => [...new Set(list.map(p => p.term))]);
+  return sets.filter((s, i) => s.length < all && !sets.slice(0, i).some(o => o.length === s.length));
+}
+
 // ── what was found ──────────────────────────────────────────────────────────
 
-/** How much of the company it is, the most first. `named`: it says so, without a figure for this alone. */
-export type Much = 'main' | 'part' | 'named' | 'small' | 'deal';
+/** How much of the company it is, the most first. `named`: it says so, without a figure for this alone. `kind`: its filings don't say
+ *  it in words, and it is the kind of business we hold for it. */
+export type Much = 'main' | 'part' | 'named' | 'kind' | 'small' | 'deal';
 export interface Line { kind: WorkLine[0]; text: string; share: number | null; source: string; link: string | null; /** Other things are in the same line, so the share isn't of this alone. */ mixed: boolean; /** The filing's word is wider than what was asked. */ wide: boolean; /** Words of `text` that matched, as [from, to]. */ hits: [number, number][] }
 export interface Result { company: WorkCompany; much: Much; /** % of sales, when it is this alone. */ share: number | null; lines: Line[] }
 export interface Answer {
@@ -170,16 +200,11 @@ export interface Answer {
   /** Companies with the word in their name, where the filings we hold don't say it. */ silent: WorkCompany[];
 }
 
-/** Things that say little beside another: a loan app lends, and an X-ray machine is for hospitals. */
-const VAGUE = new Set(['Software and IT services', 'Machine tools and factory machines']);
 const MAIN = 50, PART = 10;
-const STRONG: WorkLine[0][] = ['part', 'only', 'listed', 'about'];
+const STRONG: WorkLine[0][] = ['part', 'only', 'listed', 'about', 'named'];
 
 /** In a company's own sentence, what follows says who uses the thing: "fired heaters for the fertiliser industry". */
 const USED_BY = /\b(?:used (?:in|by|for)|for use\b|cater\w*|serving\b|serves\b|customers\b|applications? (?:in|for|across)|ingredients? (?:in|for)|(?:for|to) (?:the |various |a range of )?(?:[\w-]+,? ){0,6}(?:and [\w-]+ )?(?:industr(?:y|ies)|sectors?)\b)/i;
-
-/** What a company in `SERVES` says of its own work, rather than of its customers. */
-const OWN_WORK = /\bsoftware\b|\bIT\b|\bIP products\b/;
 
 interface Prepared { words: string[]; spans: [number, number][]; /** The word from which a sentence speaks of who uses it. */ until: number }
 function prepare(text: string): Prepared {
@@ -210,48 +235,40 @@ export class Found {
   readonly work: Work;
   readonly filed = new Set<string>();
   private lines: Prepared[][];
-  /** `serves`: companies whose split of sales names their customers' industries, not their own work. */
-  private serves: ReadonlySet<string>;
-  constructor(work: Work, serves: readonly string[] = []) {
-    this.work = work; this.serves = new Set(serves);
+  constructor(work: Work) {
+    this.work = work;
     this.lines = work.companies.map(c => (c.says ?? []).map(l => { const p = prepare(l[1]); p.words.forEach(w => this.filed.add(w)); return p; }));
   }
-  /** Companies with no words at all in the filings we hold. */
-  get empty(): number { return this.work.companies.filter(c => !c.says?.length).length; }
+  /** Companies with no words of their own in the filings we hold. */
+  get empty(): number { return this.work.companies.filter(c => !c.says?.some(l => l[0] !== 'kind')).length; }
 
   private match(terms: Term[], buyers: boolean): Result[] {
     return this.work.companies.flatMap((company, n) => {
       if (terms.some(t => t.out.has(company.symbol))) return [];
       const lines: Line[] = (company.says ?? []).flatMap(([said, text, share, source, link], i) => {
+        if (said === 'kind' && buyers) return [];
         const { words, spans, until } = this.lines[n][i];
         const on = terms.map(t => marked(words, t.find, t.not));
         if (on.some(o => !o.some(Boolean))) return [];
         // A sentence that only names it as somebody's use says who buys, not what is made.
-        const kind = this.serves.has(company.symbol) && (said === 'part' || said === 'listed') && !OWN_WORK.test(text) ? 'buyers' : said === 'about' && on.some(o => !o.slice(0, until).some(Boolean)) ? 'buyers' : said;
+        const kind = (said === 'about' || said === 'named') && on.some(o => !o.slice(0, until).some(Boolean)) ? 'buyers' : said;
         const row = STRONG.includes(kind) && kind !== 'about';
         const wide = row && terms.some(t => t.wide.length > 0 && !marked(words, t.find.filter(p => !t.wide.includes(p)), t.not).some(Boolean));
         return [{ kind, text, share, source: this.work.sources[source], link: link ?? null, mixed: row && (wide || alsoNames(text, terms)), wide, hits: joined(spans.filter((_, k) => on.some(o => o[k])), text) }];
       });
       const r = weigh(company, lines, buyers);
       return r ? [r] : [];
-    }).sort((a, b) => ORDER[a.much] - ORDER[b.much] || rough(b) - rough(a) || a.company.name.localeCompare(b.company.name, 'en'));
+    }).sort((a, b) => ORDER[a.much] - ORDER[b.much] || risky(a) - risky(b) || wider(a) - wider(b) || (b.company.typical ?? -1) - (a.company.typical ?? -1) || a.company.name.localeCompare(b.company.name, 'en'));
   }
 
   search(asked: Asked): Answer {
     let results = asked.terms.length ? this.match(asked.terms, asked.buyers) : [], relaxed: Answer['relaxed'] = null, terms = asked.terms;
-    if (!results.length && terms.length > 1) {
-      // First without the places ("on our farm"). Then one thing: one the word list knows, and of two the later ("printer ink" is ink),
-      // and never one that says little by itself ("loan app"). Words it doesn't know come last, the rarest first.
-      const rank = (t: Term[]) => (t.length > 1 ? 0 : t[0].known ? terms.length - terms.indexOf(t[0]) : terms.length + 1);
-      const firm = terms.filter(t => !PLACES.has(t.label));
-      const tries = [...(firm.length && firm.length < terms.length ? [firm] : []), ...terms.filter(t => !VAGUE.has(t.label)).map(t => [t])]
-        .map(t => ({ t, found: this.match(t, asked.buyers) })).filter(x => x.found.length)
-        .sort((a, b) => rank(a.t) - rank(b.t) || a.found.length - b.found.length);
-      if (tries.length) {
-        const kept = tries[0].t;
-        relaxed = { kept: kept.map(t => t.label).join(' and '), left: terms.filter(t => !kept.includes(t)).map(t => t.label).join(' and ') };
-        results = tries[0].found; terms = kept;
-      }
+    for (const t of results.length ? [] : asked.instead) {
+      results = this.match(t, asked.buyers);
+      if (!results.length) continue;
+      relaxed = { kept: t.map(x => x.label).join(' and '), left: terms.filter(x => !t.includes(x)).map(x => x.label).join(' and ') };
+      terms = t;
+      break;
     }
     const came = new Set(results.map(x => x.company.symbol));
     const silent = terms.length ? this.work.companies.filter(c => !came.has(c.symbol) && !terms.some(t => t.out.has(c.symbol)) && terms.every(t => marked(prepare(c.name).words, t.find, t.not).some(Boolean))) : [];
@@ -259,13 +276,11 @@ export class Found {
   }
 }
 
-const ORDER: Record<Much, number> = { main: 0, part: 1, named: 2, small: 3, deal: 4 };
-/** Order inside a group: by share; then a line about this alone before one that lists it with other things. */
-function rough(r: Result): number {
-  const l = r.lines[0];
-  if (r.share !== null) return r.share + (l.mixed ? 0 : .01);
-  return l.kind === 'only' ? 300 - 20 * Math.min(10, l.text.split(/[,/&]| and /).length) : l.share !== null ? l.share : l.kind === 'about' ? 50 : 0;
-}
+const ORDER: Record<Much, number> = { main: 0, part: 1, named: 2, kind: 3, small: 4, deal: 5 };
+// Inside a group: the shares traded most come first, because those a beginner could hardly sell again would otherwise open the list.
+// Neither size nor score plays a part, and a share NSE warns about, or one in insolvency, comes after the others.
+const risky = (r: Result): number => (r.company.watch || r.company.insolvency ? 1 : 0);
+const wider = (r: Result): number => (r.lines[0].wide ? 1 : 0);
 
 /** Touching words as one stretch, so "railway wagons" is marked once. */
 function joined(spans: [number, number][], text: string): [number, number][] {
@@ -275,7 +290,9 @@ function joined(spans: [number, number][], text: string): [number, number][] {
 }
 
 /** What a company's matching lines add up to. The split filed with its results counts first: it covers the whole group. */
-function weigh(company: WorkCompany, lines: Line[], buyers: boolean): Result | null {
+function weigh(company: WorkCompany, all: Line[], buyers: boolean): Result | null {
+  const ours = all.filter(l => l.kind === 'kind'), lines = all.filter(l => l.kind !== 'kind');
+  if (ours.length && !lines.some(l => STRONG.includes(l.kind))) return { company, much: 'kind', share: null, lines: [ours[0], ...lines].slice(0, 2) };
   if (!lines.length) return null;
   const strong = lines.filter(l => STRONG.includes(l.kind)), weak = lines.filter(l => !STRONG.includes(l.kind));
   if (buyers && weak.length) return { company, much: 'deal', share: null, lines: weak.slice(0, 3) };
@@ -298,19 +315,21 @@ const pct = (n: number): string => (n < 1 ? 'under 1%' : `${Math.round(n)}%`);
 /** How much of the company it is, in a few words. */
 export function muchWords(r: Result): { main: string; sub: string | null } {
   const l = r.lines[0];
+  if (r.much === 'kind') return { main: 'Our class for it, not its words', sub: 'No share of sales given' };
   if (r.much === 'deal') return { main: l.kind === 'buyers' ? 'Names it as a customer' : 'Told NSE about it', sub: 'No share of sales given' };
   if (l.kind === 'only' && !l.mixed) return { main: 'The one business it reports', sub: null };
   if (r.share !== null) return { main: `${pct(r.share)} of its sales`, sub: l.kind === 'listed' ? 'Of the company itself, without those it controls' : null };
   const wide = 'Its filing uses a wider word, and gives no share for this alone';
   if (l.kind === 'only') return { main: 'Part of its one business', sub: l.wide ? wide : 'It gives no share for this alone' };
   if (l.share !== null) return { main: `At most ${pct(Math.max(...r.lines.map(x => x.share ?? 0)))} of its sales`, sub: l.wide ? wide : 'Other things are in the same line' };
-  return { main: 'Share not given', sub: 'Its sentence names it, without a figure' };
+  return { main: 'Share not given', sub: l.kind === 'named' ? 'Its results name it, but we hold no full year’s figure' : 'Its sentence names it, without a figure' };
 }
 
 export const GROUPS: Record<Much, { title: string; sub: string }> = {
   main: { title: 'Most or all of what it does', sub: 'Half of its sales or more, or the only business it reports.' },
   part: { title: 'A real part of it', sub: 'Between 10% and 50% of its sales. The rest of the company can matter more to its share price.' },
-  named: { title: 'It does this, but doesn’t say how much', sub: 'The filing names it beside other things, or gives no figure for it.' },
+  named: { title: 'It does this, but doesn’t say how much', sub: 'The filing names it beside other things, or gives no figure for it. Those that use a wider word than yours stand lower.' },
+  kind: { title: 'We class it so, but its filings don’t say it', sub: 'These filings name customers or places, or we could read no words in them. So this is the kind of business we hold for the company, and not a quote.' },
   small: { title: 'A small part of it', sub: 'Under 10% of its sales. Buying the share would mostly be buying something else.' },
   deal: { title: 'It sells to them, or told NSE about an order', sub: 'This says who buys or what was ordered. It doesn’t say how much of the company hangs on it.' },
 };
