@@ -10,7 +10,7 @@ New look only: the classic look shows `NewLookOnly`. Lives under Explore. Shared
 **Order since decision 63:** the message, which share, its warnings, the form (folded until there is no message and a share is chosen), **where that leaves you**, then the share's figures and the target (folded on
 phones), then fraud and how it works. When the message itself is reason to stop, the main button is the lesson on tips. The parts are:
 
-1. **The message, pasted.** A box, a line that says where the text goes (nowhere), and a made-up message to try. Once something is in it:
+1. **The message, pasted or shared.** A box, a **Paste** button, a line that says where the text goes (nowhere), and a made-up message to try. Shared from another app, it is there when the page opens. Once something is in it:
    - **Which share.** Companies it surely names, choices where it isn't clear, an earlier symbol, a small-firm share, or a name we can't find. Nothing is chosen until it is tapped.
    - **What the message tells you.** Each sign with the message's own words, the telling ones in bold, and why they matter. A target, news and results are listed apart, because they aren't warnings.
 2. **The tip,** filled in from the message, to correct or to answer by hand. The share (the usual search, or "I can't find it here"), where the tip came from, what it said, what it asked for. A target price and
@@ -24,16 +24,18 @@ phones), then fraud and how it works. When the message itself is reason to stop,
 6. **The target, and the promise.** What rise it needs, the yearly pace, and how often shares traded about as much rose that much in that time. "Double in a month" gets the same count;
    "5% daily" is first worked out for a month. A promise without a figure gets none.
 7. **Where that leaves you.** What you know now, what is still unanswered, and what you can do next.
-8. **If you suspect a fraud.** 1930, and the four official places to report.
-9. **How this works, and what it can't know**, closed.
+8. **Answer the group.** Opens a short text made from what was found, to change and then share or copy. After it, with the second to the fourth tip, the offer to put StockSense on the home screen.
+9. **If you suspect a fraud.** 1930, and the four official places to report.
+10. **How this works, and what it can't know**, closed.
 
-**Ways in:** Explore, the search (`TIP`), a line on each company's page, and the lesson on tips.
+**Ways in:** Explore, the search (`TIP`), the Share button of another app once StockSense is installed on Android, a line on each company's page, and the lesson on tips.
 
 ## States
 
 | State | What people see |
 |---|---|
 | Nothing chosen | The form only |
+| A shared message that was lost | Says where it went (nowhere, or to our server, unread), and asks to paste it |
 | Message without a sign | "We didn't spot a usual warning sign. That doesn't make it safe" |
 | Message with nothing useful | The same, and "We found no company's name in it" |
 | Over 20,000 characters | Says that only the first 20,000 are read |
@@ -53,9 +55,13 @@ phones), then fraud and how it works. When the message itself is reason to stop,
 - **The message stays in the browser.** The rules are in `lib/tipMessage.ts` and `lib/findShare.ts`; no language model. The list of names comes from `/stocks/names`, the same request for everybody. Spell checking and
   translation are off in the box, because some browsers do them on a server. `lib/tipPrivacy.test.ts` fails when the files that hold the text gain a way out. Looked at in a browser on 25 December 2026, with a
   marked message: it was in no request, address, stored value or console line, nor in the log of the server.
+- **A shared message goes through the service worker's memory** (`lib/shared.ts`, `offline/worker.js`, decision 89). `scripts/offline-check.mjs --only=shared,updates` looks at everything that leaves a real browser for a marked message: nothing with
+  the worker, the body of one unopened post without it.
+- **The answer to the group** (`lib/tipReply.ts`) has none of the message's own words, so no number or payment address travels on with it.
 - **Nobody is called a fraudster, and no message is called safe.** We don't say whether a registration number is real.
-- **The rules miss a lot, and the page says so.** Four sets of new messages (90) were each counted once before the rules were worked on with them: 55 of 125 signs found, 4 wrong ones. All 167 samples are read
-  well now, but for three named in `lib/tipMessage.test.ts`; that says little about the next message. When the rules change, write new samples first and put the first count in `FIRST_COUNT`.
+- **The rules miss a lot, and the page says so.** Each new set of messages was counted once before the rules were worked on with it: 112 of 250 signs found in 225 messages, with 21 that weren't there. 11 of those were in 70 everyday Hindi and
+  Hinglish messages, which raise none now. Those still read wrongly are named in `lib/tipMessage.test.ts`. When the rules change, write new samples first and put the first count in `FIRST_COUNT`.
+- **Everyday words count only beside shares.** "Jaldi", "order", "group me" or "50% off" are signs when the message is about shares or money to be made (`weak` in `lib/tipMessage.ts`), and some words never are in their everyday sense ("call karo jaldi").
 - **The link holds the symbol only.** Answers aren't saved, sent or put in the address.
 - **Little traded** means under ₹1 crore on a typical day: the middle one of the last 60 trading days, counting days without a trade as nothing.
 - **Time to sell** ₹25,000 assumes a tenth of a typical day's trading. That is our rule of thumb, and the page says so.

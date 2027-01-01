@@ -2,7 +2,7 @@
 // It stands between a hidden Chrome and running builds of the site, so it can slow the line, cut it, or change the
 // build behind the address. No packages. One production build is enough for the speeds and the offline part:
 //   NEXT_PUBLIC_API_URL=http://127.0.0.1:8014 npx next build && npx next start --port 3021 --hostname 127.0.0.1
-//   node scripts/offline-check.mjs --site=http://127.0.0.1:3021 --api=http://127.0.0.1:8000 [--only=speed,offline,updates]
+//   node scripts/offline-check.mjs --site=http://127.0.0.1:3021 --api=http://127.0.0.1:8000 [--only=speed,offline,shared,updates]
 // Built with NEXT_PUBLIC_HINDI=checked, add --hindi.
 // The updates part needs two more: --next=<the same site built again> --off=<built with NEXT_PUBLIC_OFFLINE=off>.
 // The builds must ask for their data at --apidoor (8014), and the browser sees the site at --door (3012).
@@ -10,7 +10,7 @@ import http from 'node:http';
 import { launch, sleep } from './browser.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('=')).map(([k, v]) => [k, v ?? true]));
-const only = (args.only ?? 'speed,offline,updates').split(',');
+const only = (args.only ?? 'speed,offline,shared,updates').split(',');
 const DOOR = Number(args.door ?? 3012), API_DOOR = Number(args.apidoor ?? 8014);
 const SITE = `http://127.0.0.1:${DOOR}`;
 const LESSON = '/course/buying', OTHER = '/course/tips';
@@ -27,9 +27,10 @@ const share = async bytes => {
  *  close, which Windows takes two seconds to notice. `quiet` is one address left unanswered, and `day` the day it says
  *  its prices are from, as the API does with delayed prices on. */
 function door(port, to) {
-  const d = { to, hang: false, cut: false, quiet: null, day: null, asked: [] };
+  const d = { to, hang: false, cut: false, quiet: null, day: null, asked: [], bodies: [] };
   const server = http.createServer(async (req, res) => {
     d.asked.push(req.url);
+    if (req.method === 'POST') { const b = { url: req.url, text: '' }; d.bodies.push(b); req.on('data', c => { b.text += c; }); }
     if (d.hang || req.url === d.quiet) return;
     if (d.cut) { req.socket.destroy(); return; }
     await sleep(line.rtt);
@@ -234,6 +235,39 @@ async function offline() {
   await old.close(); await tab.close();
 }
 
+const MARK = 'MARKED-7731', SAYS = `Buy INFY now, guaranteed double. ${MARK}`;
+/** As a phone posts a shared message: a form, sent to the address in the manifest. */
+const shareWith = (tab, text) => tab.run(words => {
+  const form = Object.assign(document.createElement('form'), { method: 'POST', action: '/tip-check/shared', enctype: 'multipart/form-data' });
+  form.append(Object.assign(document.createElement('input'), { type: 'hidden', name: 'text', value: words }));
+  document.body.append(form); setTimeout(() => form.submit());
+}, text);
+const inBox = (tab, most = 15000) => until(tab, w => document.querySelector('textarea')?.value === w, most, SAYS);
+/** Everything that left the browser, to the site and to the API. */
+const left = () => [...site.asked, ...api.asked, ...site.bodies.map(b => b.text), ...api.bodies.map(b => b.text)].filter(x => decodeURIComponent(x).includes(MARK));
+
+async function shared() {
+  console.log('\nA message shared from another app');
+  const tab = await browser.open(phone);
+  await visit(tab, '/tip-check'); await tab.settle();
+  await shareWith(tab, SAYS);
+  check('without the worker the page says what happened', await says(tab, 'dropped it without opening or keeping it'), `${await tab.run(() => location.href)} ${await words(tab)} ${tab.console.join()}`);
+  check('it was in the body of one request and in no address', site.bodies.length === 1 && left().length === 1 && !site.asked.some(u => u.includes(MARK)), left().join('\n'));
+  await visit(tab, LESSON); await ready(tab);
+  for (const d of [site, api]) { d.asked.length = 0; d.bodies.length = 0; }
+  await shareWith(tab, SAYS);
+  check('with it the message is in the box', await inBox(tab));
+  check('the address holds nothing of it', await at(tab) === '/tip-check' && await tab.run(() => location.hash === ''));
+  await says(tab, 'Nobody can promise a return'); await press(tab, 'Infosys'); await tab.settle(); await sleep(1000);
+  check('nothing of it left the browser, and nothing was posted', !left().length && !site.bodies.length && !api.bodies.length && api.asked.some(u => u.includes('INFY')), left().join('\n'));
+  check('nor is it kept', await tab.run(async mark => {
+    const caught = []; for (const n of await caches.keys()) { const c = await caches.open(n); for (const r of await c.keys()) if (r.url.includes('shared') || (await (await c.match(r)).text()).includes(mark)) caught.push(r.url); }
+    return !caught.length && !JSON.stringify({ ...localStorage, ...sessionStorage }).includes(mark) && !(await indexedDB.databases()).length;
+  }, MARK));
+  check('no error on the way', !tab.console.some(c => /Content Security|exception/i.test(c)), tab.console.join('\n'));
+  await tab.close();
+}
+
 async function updates() {
   const version = tab => tab.run(async () => (await (await fetch('/sw.js', { cache: 'no-store' })).text()).match(/"version":"(\w+)"/)?.[1] ?? null);
   const only = (v, most = 30000) => async tab => (await until(tab, async w => { const k = (await caches.keys()).filter(x => x.startsWith('stocksense-')); return k.length === 1 && k[0] === `stocksense-${w}`; }, most, v));
@@ -256,6 +290,18 @@ async function updates() {
     await site.open();
     await tab.close(); await idle.close();
 
+    console.log('\nA message shared while a new version is arriving');
+    site.to = args.site;
+    const mid = await browser.open(phone);
+    await visit(mid, LESSON); await ready(mid);
+    site.to = args.next; site.bodies.length = 0;
+    await shareWith(mid, SAYS); // the browser looks for a new worker at the same time
+    check('it arrives, and our server never gets it', await inBox(mid) && !site.bodies.length);
+    check('and the new version takes over afterwards', await only(two)(mid));
+    await shareWith(mid, SAYS);
+    check('which takes the next one', await inBox(mid) && !site.bodies.length);
+    await mid.close();
+
     console.log('\nA new version while the line is too slow for the page');
     site.to = args.site;
     const slow = await browser.open(phone);
@@ -275,6 +321,9 @@ async function updates() {
     await visit(tab, '/course');
     const gone = () => until(tab, async () => !(await navigator.serviceWorker.getRegistrations()).length && !(await caches.keys()).length, 20000);
     check('one visit removes the worker and everything kept', await gone(), (await kept(tab)).join());
+    site.bodies.length = 0; await visit(tab, '/tip-check'); await tab.settle(); await shareWith(tab, SAYS);
+    check('a shared message then says it was dropped', await says(tab, 'dropped it without opening or keeping it') && !site.asked.some(u => u.includes(MARK)));
+    check('and the manifest no longer asks for any', await tab.run(async () => !(await (await fetch('/manifest.webmanifest')).json()).share_target));
     await visit(tab, LESSON); check('the site goes on without it', await readable(tab) && await tab.run(() => !navigator.serviceWorker.controller));
     await sleep(4000); check('and it doesn’t come back', await gone());
     // The page's own clean-up out of the way: the file alone has to be enough.
@@ -288,6 +337,7 @@ async function updates() {
 try {
   if (only.includes('speed')) await speed();
   if (only.includes('offline')) await offline();
+  if (only.includes('shared')) await shared();
   if (only.includes('updates')) await updates();
   if (failed) console.log(`\n${failed} failed.`);
 } finally {

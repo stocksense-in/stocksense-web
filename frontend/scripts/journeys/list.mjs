@@ -329,6 +329,62 @@ async function tip(me) {
   await me.heading('Infosys Limited');
 }
 
+/** What a phone does when a message is shared with the installed app: it posts a form to the address in the manifest. */
+const shareWith = (me, text) => me.tab.run(async words => {
+  const to = (await (await fetch(document.querySelector('link[rel=manifest]').href)).json()).share_target;
+  const form = Object.assign(document.createElement('form'), { method: to.method, action: to.action, enctype: to.enctype });
+  form.append(Object.assign(document.createElement('input'), { type: 'hidden', name: to.params.text, value: words }));
+  document.body.append(form);
+  setTimeout(() => form.submit());
+}, text);
+const inBox = (me, words) => me.holds('waiting for the message to be in the box', w => (document.querySelector('textarea')?.value ?? '').startsWith(w), words);
+const nowhereElse = (me, words) => me.holds('making sure the message is in no address and nothing saved', async w => location.href.endsWith('/tip-check') && !JSON.stringify({ ...localStorage }).includes(w)
+  && !(await Promise.all((await caches.keys()).map(async n => (await (await caches.open(n)).keys()).map(r => r.url)))).flat().some(u => u.includes('shared')), words);
+
+/** A message shared from a chat: on a phone that isn't ready, then on one that is, and the next one after that. An answer goes back to the group. */
+async function shared(me) {
+  await me.go('/tip-check');
+  await shareWith(me, TIP);
+  await me.sees('It came to our server instead, which dropped it without opening or keeping it');
+  await me.arrives('/tip-check');
+  await me.go(`/course/${LESSONS[0].id}`);
+  await keptForOffline(me);
+  await shareWith(me, TIP);
+  await me.arrives('/tip-check');
+  await inBox(me, TIP);
+  await me.sees('Nobody can promise a return on shares');
+  await nowhereElse(me, 'INFY will double');
+  if (await me.has('Add it')) throw new Error('the home screen is offered with the first tip');
+  await me.press('Infosys Limited', button);
+  await me.press('Write an answer');
+  await me.holds('waiting for the answer to name the share and the day', () => /^I looked at this message about Infosys on \d+ \w+ \d{4}\./.test([...document.querySelectorAll('textarea')].at(-1)?.value));
+  await me.type('Your answer', 'Does anyone know where this came from?');
+  await me.press('Copy the answer');
+  await me.sees(/Copied\. Paste it in the group|didn't allow copying/);
+  await me.reload();
+  await me.holds('waiting for the message to be gone', () => document.querySelector('textarea')?.value === '');
+  if (await me.has(/didn't reach this page/, { role: 'alert' })) throw new Error('loading the page again says that a message was lost');
+  // The next one. A hidden browser makes no offer to install by itself, so one is made here.
+  await me.go('/tip-check');
+  await shareWith(me, 'Suzlon le lo bhai, 1 mahine me paisa double, pakka');
+  await inBox(me, 'Suzlon le lo');
+  await me.tab.run(() => dispatchEvent(Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt: async () => {}, userChoice: Promise.resolve({ outcome: 'accepted' }) })));
+  await me.heading('Do you get messages like this often?');
+  await me.press('No, thanks');
+  await me.gone('Do you get messages like this often?');
+  const { 'stocksense.install': no, 'stocksense.tips': tips } = await me.kept();
+  if (no !== 'no' || tips !== '2') throw new Error(`it kept ${no} and ${tips}`);
+}
+const sharedDown = async me => {
+  await me.go(`/course/${LESSONS[0].id}`);
+  await me.holds('waiting for the worker', () => !!navigator.serviceWorker.controller);
+  await shareWith(me, TIP);
+  await inBox(me, TIP);
+  await me.sees('Nobody can promise a return on shares');
+  await me.press('Write an answer');
+  await me.sees('Your answer');
+};
+
 /** A list, one of its companies, and Back to the same list. */
 async function screener(me) {
   await me.go('/screener');
@@ -532,6 +588,7 @@ export const JOURNEYS = [
   { id: 'crash', up: crash },
   { id: 'spot', up: spot, down: spot },
   { id: 'tip', up: tip, down: tipDown },
+  { id: 'shared', up: shared, down: sharedDown },
   { id: 'practice', up: practice, down: orderDown },
   { id: 'holdings', up: holdings, down: holdingsDown },
   { id: 'screener', up: screener },
