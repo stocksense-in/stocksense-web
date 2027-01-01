@@ -5,7 +5,9 @@ import { fundHref } from '@/lib/addresses';
 import { useState } from 'react';
 import { fmtCrore, fmtRupees } from '@/lib/api';
 import type { Check } from '@/lib/checklist';
-import { type Finding, fundSplit, type Holding, type Row, type StockHolding } from '@/lib/checkup';
+import { fundSplit, type Row } from '@/lib/worth';
+import type { Holding, StockHolding } from '@/lib/holdings';
+import type { Finding } from '@/lib/checkup';
 import { companyHref } from '@/lib/company';
 import { fmtDate } from '@/lib/mf';
 import { readNote, type BuyNote, type Reading } from '@/lib/notes';
@@ -24,7 +26,7 @@ import { LessonLink } from '../course/LessonLink';
 import { HoldingNote } from '../notes/Notes';
 import { ruleWords } from '../funds/shared';
 import { CommissionCost } from '../regular/Regular';
-import { Gain, isVirtual, LevelMark, rupees, share, Virtual } from './shared';
+import { FindingRow, Gain, isVirtual, rupees, share, Virtual } from './shared';
 import type { Checks } from './useChecks';
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -56,19 +58,6 @@ export function FindingBody({ f, rows, onHolding }: { f: Finding; rows: Row[]; o
 
 export function AllBody({ checks, onOpen }: { checks: Finding[]; onOpen: (id: string) => void }) {
   return <ul className="nx-list cu-findings">{checks.map(f => <FindingRow key={f.id} f={f} onOpen={onOpen} />)}</ul>;
-}
-
-/** `lead`: the most important one also says what people do about it, without opening it. */
-export function FindingRow({ f, onOpen, lead }: { f: Finding; onOpen: (id: string) => void; lead?: boolean }) {
-  return (
-    <li>
-      <button type="button" className="cu-finding" onClick={() => onOpen(f.id)}>
-        <LevelMark level={f.level} />
-        <span><strong>{f.title}</strong><small>{f.reason}</small>{lead ? <small className="cu-lead">{f.usually}</small> : null}</span>
-        <Icon name="chevron-right" size={18} />
-      </button>
-    </li>
-  );
 }
 
 export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onReadAgain, onNote, onPlan }: {

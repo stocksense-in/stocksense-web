@@ -3,7 +3,8 @@
 // shares are left out before anything is loaded. The sums are in lib/checkup.ts and lib/goalTrack.ts.
 import { useEffect, useMemo, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
-import { rows, type FundQuote, type HoldingsState, type Row } from '@/lib/checkup';
+import { rows, type FundQuote, type Row } from '@/lib/worth';
+import type { HoldingsState } from '@/lib/holdings';
 import { isReal } from '@/lib/goalTrack';
 import { useHoldings } from '@/lib/holdingsStore';
 

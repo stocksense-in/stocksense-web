@@ -49,9 +49,9 @@ export function laterSheet<P extends { open: boolean; onClose: () => void }>(loa
 }
 
 /** What a tab shows, in place of the usual rows until its code has come. The page fetches it ahead with useLater. `bare`: without a card, for what
- *  goes inside a sheet. */
-export function laterPanel<P extends object>(what: string, load: () => Promise<ComponentType<P>>, bare = false): ComponentType<P> {
-  const boxed = (x: ReactNode) => (bare ? <>{x}</> : <Card>{x}</Card>), waiting = boxed(<SkeletonRows rows={5} what={what} />);
+ *  goes inside a sheet. `meanwhile`: something the size of what comes, where rows would make the page move. */
+export function laterPanel<P extends object>(what: string, load: () => Promise<ComponentType<P>>, bare = false, meanwhile?: ReactNode): ComponentType<P> {
+  const boxed = (x: ReactNode) => (bare ? <>{x}</> : <Card>{x}</Card>), waiting = meanwhile ?? boxed(<SkeletonRows rows={5} what={what} />);
   function Again(props: P) {
     const [Found, again] = useLoaded(load, true);
     return Found ? <Found {...props} /> : Found === null ? boxed(<Lost onRetry={again} />) : waiting;

@@ -49,3 +49,16 @@ export function Status({ r, c }: { r: Row; c: Checks }) {
 export function LevelMark({ level }: { level: Finding['level'] }) {
   return <span className="cu-mark" data-level={level}><Icon name={level === 'ok' ? 'check' : 'alert'} size={18} /><span className="nx-sr">{level === 'ok' ? 'Within range: ' : level === 'high' ? 'Look at this first: ' : 'Worth a look: '}</span></span>;
 }
+
+/** `lead`: the most important one also says what people do about it, without opening it. */
+export function FindingRow({ f, onOpen, lead }: { f: Finding; onOpen: (id: string) => void; lead?: boolean }) {
+  return (
+    <li>
+      <button type="button" className="cu-finding" onClick={() => onOpen(f.id)}>
+        <LevelMark level={f.level} />
+        <span><strong>{f.title}</strong><small>{f.reason}</small>{lead ? <small className="cu-lead">{f.usually}</small> : null}</span>
+        <Icon name="chevron-right" size={18} />
+      </button>
+    </li>
+  );
+}

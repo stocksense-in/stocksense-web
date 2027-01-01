@@ -2,7 +2,7 @@
 // and both can be had from here too. Pure functions, so the rules
 // can be tested with `npm test` (lib/profile.test.ts); the page fetches with the queries made here
 // and passes the results back to `pick`.
-import { amountGiven, LENDERS, MAX_SECTORS, MIN_POSITION, type Horizon, type Profile, type Risk } from './profileBook.ts';
+import { amountGiven, LENDERS, MAX_SECTORS, MIN_POSITION, type Profile, type Risk } from './profileBook.ts';
 import { ODD, RULES } from './profileRules.ts';
 
 export * from './profileBook.ts';

@@ -7,7 +7,7 @@ import type { FundSummary } from '@/lib/mf';
 import { fmtDate } from '@/lib/dates';
 import { fundKey } from '@/lib/tax';
 import {
-  buyFund, FIRST_ORDER, fundWorth, MIN_FUND_ORDER, newPortfolio, pricedTotal, sellFund, unitsFor, type FundResult, type FundTrade, type Portfolio, type Side,
+  buyFund, FIRST_ORDER, fundWorth, MIN_FUND_ORDER, newPortfolio, pricedTotal, sellFund, unitsFor, type FundResult, type FundTrade, type Portfolio,
 } from '@/lib/paper';
 import { Badge, Chip } from '../../ui/Badge';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -20,17 +20,8 @@ import { EmptyState, ErrorState, Loading, Skeleton, SkeletonRows } from '../../u
 import { KeepLine, SellTax } from '../tax/SellTax';
 import { FundsLeftOut, units } from './fundWords';
 import { Gain, navText, paise, signed, Virtual } from './money';
+import type { FundDraft } from './draft';
 import type { FundQuotes } from './usePractice';
-
-export interface FundDraft {
-  side: Side;
-  code: number | null;
-  step: 'pick' | 'form' | 'review' | 'done';
-  /** What was typed; undefined until then, so the starting amount can follow the cash. */
-  amount?: number | null;
-  trade?: FundTrade;
-}
-export const newFundDraft = (side: Side, code: number | null): FundDraft => ({ side, code, step: code === null ? 'pick' : 'form' });
 
 const AMOUNTS = [1_000, 5_000, 10_000, 25_000];
 
@@ -64,8 +55,8 @@ function plan(d: FundDraft, quotes: FundQuotes, portfolio: Portfolio | null) {
 }
 type Plan = ReturnType<typeof plan>;
 
-export function FundOrderSheet({ draft, onDraft, onClose, quotes, onRetry, portfolio, onPlace }: {
-  draft: FundDraft | null; onDraft: (d: FundDraft) => void; onClose: () => void; quotes: FundQuotes; onRetry: () => void;
+export function FundOrderSheet({ open, draft, onDraft, onClose, quotes, onRetry, portfolio, onPlace }: {
+  open: boolean; draft: FundDraft | null; onDraft: (d: FundDraft) => void; onClose: () => void; quotes: FundQuotes; onRetry: () => void;
   portfolio: Portfolio | null; onPlace: (place: Plan['place']) => { trade: FundTrade } | { error: string };
 }) {
   const formId = useId();
@@ -90,7 +81,7 @@ export function FundOrderSheet({ draft, onDraft, onClose, quotes, onRetry, portf
     : <><ButtonLink href="/invest">Plan an amount</ButtonLink><Button variant="primary" onClick={onClose}>See my portfolio</Button></>;
 
   return (
-    <Dialog open={!!draft} onClose={onClose} title={title} kind="sheet" foot={foot}>
+    <Dialog open={open && !!draft} onClose={onClose} title={title} kind="sheet" foot={foot}>
       {draft && p ? (
         <div ref={body} tabIndex={-1} className="pt-sheet nx-stack">
           {draft.step === 'pick' ? <Pick onPick={code => set({ code, step: 'form' })} />

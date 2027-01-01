@@ -3,8 +3,11 @@
 // one (lib/checklist.ts for companies, the goal planner's rule for funds).
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
-import { checklist, tally, type Check } from '@/lib/checklist';
-import { fundKind, fundVerdict, type FundKind, type FundQuote, type FundResult, type FundVerdict, type HoldingsState, type StockResult } from '@/lib/checkup';
+import type { Check } from '@/lib/checklist';
+import { fundKind, fundVerdict, type FundKind, type FundVerdict } from '@/lib/fundVerdict';
+import type { FundQuote } from '@/lib/worth';
+import type { HoldingsState } from '@/lib/holdings';
+import type { FundResult, StockResult } from '@/lib/checkup';
 import { loadFunds } from '@/lib/fundLoader';
 import { FUND_QUERIES, MIN_PERIODS, pickFunds, SHOW } from '@/lib/funds';
 import { onOtherDay } from '@/lib/pricesAsOfStore';
@@ -22,13 +25,15 @@ function throttled<T>(fn: () => Promise<T>): Promise<T> {
     if (active < 3) run(); else waiting.push(run);
   });
 }
+/** The seven questions are fetched beside the first answers they judge, so that an empty list doesn't load them. */
+const questions = () => import('@/lib/checklist');
 const cache = new Map<string, Promise<Check[] | null>>();
 onOtherDay(() => cache.clear());
 function loadChecks(symbol: string): Promise<Check[] | null> {
   const had = cache.get(symbol);
   if (had) return had;
   const p = throttled(async () => {
-    const d = await api.stock(symbol);
+    const [{ checklist }, d] = await Promise.all([questions(), api.stock(symbol)]);
     if (!d) return null;
     const [fin, holders, events] = await Promise.all([
       d.available.financials ? api.financials(symbol) : null,
@@ -36,7 +41,7 @@ function loadChecks(symbol: string): Promise<Check[] | null> {
       d.available.events ? api.events(symbol) : null,
     ]);
     return checklist({ stock: d.stock, score: d.score, fin, holders, events, lender: !!d.stock.sector && LENDERS.has(d.stock.sector) });
-  });
+  }).catch(() => null);
   p.then(r => { if (r === null) cache.delete(symbol); });
   cache.set(symbol, p);
   return p;
@@ -127,8 +132,7 @@ export function useChecks(s: HoldingsState) {
       const list = stockChecks[h.symbol];
       if (list === undefined) checking++;
       else if (list) {
-        const t = tally(list);
-        stocks.push({ id: h.id, judged: list.length - t.na, failed: list.filter(c => c.status === 'fail').map(c => ({ question: c.question, reason: c.reason })) });
+        stocks.push({ id: h.id, judged: list.filter(c => c.status !== 'na').length, failed: list.filter(c => c.status === 'fail').map(c => ({ question: c.question, reason: c.reason })) });
       }
     } else {
       const c = fundChecks[h.code];

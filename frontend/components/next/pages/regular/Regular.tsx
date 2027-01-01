@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { RATES } from '@/lib/goals';
-import { fundSplit, type FundQuote } from '@/lib/checkup';
+import { fundSplit, type FundQuote } from '@/lib/worth';
 import { fmtDate } from '@/lib/dates';
 import { fmtRupees } from '@/lib/api';
 import { gapPct, gapSentence, measured, outcomes, planningRate, SAME, yearCost } from '@/lib/regular';
