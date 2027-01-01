@@ -11,7 +11,7 @@ export interface Sample {
   /** Companies it surely names. */ shares?: string[];
   /** Companies that have to be among the choices when it isn't clear. */ ask?: string[];
   /** Names it uses that aren't on NSE's main board. */ missing?: string[];
-  target?: number; period?: string; gain?: number;
+  target?: number; /** What it says the share costs. */ now?: number; period?: string; gain?: number;
 }
 
 export const TUNED: Sample[] = [
