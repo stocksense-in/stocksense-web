@@ -213,7 +213,9 @@ def lasting(found: dict | None, row: dict, filed: dict | None, today: date) -> d
         elif part is None and source is not None and _in_it(found, source, to, today):
             of[metric] = None
     # More profit than sales can't come from the sales, and without a recent filing nothing says what it came from
-    if not of and (row.get("net_margin") or 0) >= ALL_OF_SALES and sources.get("margin", [None])[0] == "yahoo" and not (
+    margin, to = sources.get("margin") or (None, None)
+    above = (margin == "yahoo" and (row.get("net_margin") or 0) >= ALL_OF_SALES) or (margin == "not_from_sales" and to is None)  # Yahoo's has no date
+    if not of and above and not (
             filed and _recent(filed["to"], YAHOO_DAYS, today)):
         return {"unfiled": True, "of": {m: None for m in OF_PROFIT if (sources.get(m) or [None])[0] == "yahoo"}}
     pe = sources["pe"]

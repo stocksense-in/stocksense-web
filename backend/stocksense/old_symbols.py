@@ -13,8 +13,14 @@ company's page, the search, "Check a tip" and a broker's list then lead to what 
 
 Nothing here is guessed. A new symbol comes from NSE's list of changes. A split is a demerger in NSE's corporate actions; what
 was split off is named only when the company itself told the exchange about that company's listing, or its new name, and a
-company of exactly that name began trading afterwards. A merger is NSE's own notice that trading stops for one; the company it went
-into is named only when exactly one company trading now told the exchange about its own merger with it, by name. Otherwise `now` is null.
+company of exactly that name began trading afterwards. A merger is NSE's own notice that trading stops for one. The company it went
+into is named when filings about the merger lead to exactly one company trading now, under its name of today or of then: "amalgamation
+of this company with that one", in anybody's filing; else that company telling the exchange about its own merger with this one; else the
+initials the old company used for whose shares it gives ("Equity Shares of GGL") when one company gave out shares for a merger that month.
+Otherwise `now` is null.
+
+A "plan" is not a merger, though NSE's notice calls it one: the company's own record date was for shares "pursuant to approved
+resolution plan", so it was in an insolvency case and the plan decides what its shareholders keep (Sanco Industries, June 2026).
 """
 
 from __future__ import annotations
@@ -40,6 +46,11 @@ _ENDING = r"(?:Limited|Ltd\.?)"
 _SAID = re.compile(r"(?i)^.{0,120}?\b(?:informed|submitted to) the exchange\b")  # "X Limited has informed the Exchange": every filing names its sender there
 _LISTED = re.compile(rf"(?i)\blisting of (?:the )?equity shares of (?:the )?(.{{3,80}}?\b{_ENDING})")
 _GOT_LISTED = re.compile(rf"(?i)(?:^|[-–:] )([^-–:]{{3,80}}?\b{_ENDING}) has received (?:the )?(?:final )?listing")
+_WITH = re.compile(r"\b(?:with|into)(?: and into)?(?: the)?(?: m ?s)? ")
+_SHARES_OF = re.compile(r"\b(?i:equity shares) of ([A-Z]{3,6})\b")
+_GAVE = re.compile(r"(?i)\ballotment of \d+ securities pursuant to scheme of (?:arrangement|amalgamation)")
+GAVE_WITHIN = 30  # days from the last trade to the new shares
+_PLAN = re.compile(r"(?i)\brecord date\b.*\bapproved resolution plan\b")
 _RENAMED = re.compile(rf"(?i)\b(?:change (?:of|in) (?:the )?name of) .{{3,80}}?\b{_ENDING}(?:\s*\([^)]*\))? to (.{{3,80}}?\b{_ENDING})")
 
 
@@ -60,14 +71,18 @@ def _day(v) -> date:
 
 
 def build(traded: pd.DataFrame, renamed: pd.DataFrame, demergers: pd.DataFrame, stopped: pd.DataFrame, filings: pd.DataFrame,
-          names: dict[str, str], as_of: date) -> dict:
+          names: dict[str, str], as_of: date, known_as: pd.DataFrame | None = None) -> dict:
     """
     `traded`: symbol, isin, first_day, last_day, on the main board. `renamed`: traded_symbol, until, current_symbol, as in symbol_map.
     `demergers`: symbol, ex_date. `stopped`: symbol, company, date of NSE's notice that trading stops because of a merger.
     `filings`: date, symbol, company, summary of announcements about mergers, demergers and names. `names`: today's name by symbol.
+    `known_as`: symbol, company: every name a company has filed under.
     """
     days = {r.symbol: r for r in traded.itertuples()}
     alive = {s for s, r in days.items() if _day(r.last_day) >= as_of - timedelta(days=QUIET_DAYS)}
+    for r in renamed.itertuples():  # no trade since its symbol changed, days ago: the new one has taken over
+        if r.traded_symbol in days and r.traded_symbol != r.current_symbol and _day(days[r.traded_symbol].last_day) < _day(r.until):
+            alive.discard(r.traded_symbol)
     latest = renamed.sort_values(["until", "current_symbol"]).drop_duplicates("traded_symbol", keep="last")
     to = {r.traded_symbol: (r.current_symbol, _day(r.until)) for r in latest.itertuples()}
     split_on = {}
@@ -80,6 +95,32 @@ def build(traded: pd.DataFrame, renamed: pd.DataFrame, demergers: pd.DataFrame, 
     for s in alive:
         if plain(names.get(s)):
             named.setdefault(plain(names[s]), []).append(s)
+
+    called: dict[str, set[str]] = {n: set(s) for n, s in named.items()}  # the same with the names of then
+    for r in () if known_as is None else known_as.itertuples():
+        today = to.get(r.symbol, (r.symbol, None))[0]
+        if today in alive and plain(r.company):
+            called.setdefault(plain(r.company), set()).add(today)
+
+    def merged_with(name: str, text: str, own: bool) -> set[str]:
+        """Companies a filing says this one merges with: their names straight after "with" or "into", after the merger and this one."""
+        found = set()
+        for m in _WITH.finditer(text):
+            before, words = text[:m.start()], text[m.end():].split()[:10]
+            at = re.search(r"amalgam|merge", before)
+            if at is None or not (name and name in before[at.start():] or own and "the company" in before[at.start():]):
+                continue
+            for k in range(len(words), 1, -1):  # the longest name that fits
+                if (who := " ".join(words[:k])) in called:
+                    found |= called[who]
+                    break
+        return found
+
+    def gave_shares(mine: list, last: date) -> set[str]:
+        letters = {x for f in mine for x in _SHARES_OF.findall(f.summary)}
+        gave = {to.get(f.symbol, (f.symbol, None))[0] for f in filings.itertuples()
+                if letters and -5 <= (_day(f.date) - last).days <= GAVE_WITHIN and _GAVE.search(f.summary)} & alive
+        return {s for n, symbols in called.items() for s in symbols & gave if "".join(w[0] for w in f"{n} limited".split()).upper() in letters}
 
     def split_off(symbols: set[str], since: date) -> list[dict]:
         """Companies that began trading after the demerger and that this one named to the exchange as listed or renamed."""
@@ -114,7 +155,7 @@ def build(traded: pd.DataFrame, renamed: pd.DataFrame, demergers: pd.DataFrame, 
         last = _day(days[old].last_day)
         if not -5 <= (last - _day(r.date)).days <= 20:
             continue  # it went on trading, so the notice was about something else
-        name, into = plain(r.company), set()
+        name, into, said = plain(r.company), set(), set()
         lo, hi = last - timedelta(days=MERGER_FILED[0]), last + timedelta(days=MERGER_FILED[1])
         if len(name.split()) < 2:
             name = ""  # one ordinary word can be part of another name
@@ -123,7 +164,15 @@ def build(traded: pd.DataFrame, renamed: pd.DataFrame, demergers: pd.DataFrame, 
                 today = to.get(f.symbol, (f.symbol, None))[0]
                 if today in alive:
                     into.add(today)
-        out[old] = {"what": "merged", "name": r.company, "isin": days[old].isin or None, "last": last.isoformat(), "on": last.isoformat(),
+        mine = [f for f in by_company.get(old, []) if lo <= _day(f.date) <= hi]
+        for f, filed, text in about:
+            if lo <= filed <= hi:
+                said |= merged_with(plain(r.company), text, f.symbol == old)
+        said.discard(old)
+        into = said if len(said) == 1 or not into else into
+        into = into or gave_shares(mine, last)
+        plan = not into and any(_PLAN.search(f.summary) for f in mine)
+        out[old] = {"what": "plan" if plan else "merged", "name": r.company, "isin": days[old].isin or None, "last": last.isoformat(), "on": last.isoformat(),
                     "now": into.pop() if len(into) == 1 else None, "new": []}
     for entry in out.values():
         entry["now_name"] = names.get(entry["now"])
@@ -152,14 +201,17 @@ def write(lake, output: Path = OUTPUT) -> dict:
         select symbol, arg_max(isin, date) as isin, min(date) as first_day, max(date) as last_day from eod_prices where series in {MAIN} group by symbol""")
     filings = lake.query(r"""
         select date, symbol, company, summary from announcements
-        where regexp_matches(summary, '(?i)amalgam|merger|demerg|scheme of arrangement|composite scheme|name of .* to ')""")
+        where regexp_matches(summary, '(?i)amalgam|merger|demerg|scheme of arrangement|composite scheme|name of .* to |equity shares of [A-Z]+ |approved resolution plan')""")
+    known_as = lake.query(r"""
+        select distinct symbol, regexp_extract(summary, '^(.{3,80}?(?:Limited|Ltd\.?)) has (?:informed|submitted)', 1) as company from announcements
+        where regexp_matches(summary, '^.{3,80}?(?:Limited|Ltd\.?) has (?:informed|submitted)')""")
     stopped = lake.query("""
         select date, symbol, company from announcements
         where regexp_matches(category, '(?i)^suspension of trading') and regexp_matches(summary, '(?i)amalgam|merger')""")
     known = lake.query("select symbol, arg_max(company, date) as company from announcements where company is not null group by symbol")
     doc = build(traded, lake.query("select traded_symbol, until, current_symbol from symbol_map"),
                 lake.query("select distinct symbol, ex_date from corporate_actions where kind = 'restructuring' and regexp_matches(subject, '(?i)demerg')"),
-                stopped, filings, dict(zip(known["symbol"], known["company"])), pd.Timestamp(traded["last_day"].max()).date())
+                stopped, filings, dict(zip(known["symbol"], known["company"])), pd.Timestamp(traded["last_day"].max()).date(), known_as)
     output.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     return doc

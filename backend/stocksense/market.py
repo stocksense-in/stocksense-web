@@ -15,6 +15,7 @@ import time
 from collections import OrderedDict
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta, timezone
+from itertools import islice
 from pathlib import Path
 from typing import Callable
 
@@ -161,19 +162,21 @@ def _timestamp(iso: str | None) -> float:
 
 
 def official_closes(doc: dict | None) -> dict[str, Quote]:
-    """Each symbol's last close in charts.json, as a quote taken at that day's 15:30 IST close."""
+    """Each symbol's last close in charts.json, as a quote taken at that day's 15:30 IST close. It stands until the session after
+    the file's own last day opens: a share that is suspended, or that nobody traded, has had no newer price. Yahoo goes on stamping
+    the old one with today's date (Hindware Home Innovation, suspended since 11 December 2026)."""
     if not doc or not doc.get("days"):
         return {}
     days, out = doc["days"], {}
+    opens = date.fromisoformat(days[-1]) + timedelta(days=1)
+    while opens.weekday() >= 5:
+        opens += timedelta(days=1)
     for symbol, series in doc["symbols"].items():
-        traded = [(day, close) for day, close in zip(days[-15:], series["d"][-15:]) if close is not None]
-        if not traded:
+        last = list(islice(((day, close) for day, close in zip(reversed(days), reversed(series["d"])) if close is not None), 2))
+        if not last:
             continue
-        day, close = traded[-1]
-        before = traded[-2][1] if len(traded) > 1 else None
-        opens = date.fromisoformat(day) + timedelta(days=1)
-        while opens.weekday() >= 5:
-            opens += timedelta(days=1)
+        day, close = last[0]
+        before = last[1][1] if len(last) > 1 else None
         out[symbol] = Quote(
             symbol=symbol, price=close, change_pct=round((close / before - 1) * 100, 2) if before else None,
             updated_at=f"{day}T10:00:00+00:00",
@@ -450,12 +453,16 @@ class MarketData:
         filed, promoters = (self._filed, self._promoters) if self._static else (self._filed or _read(earnings.OUTPUT), self._promoters or _read(others.PROMOTERS))
         return own_data.fill(filed) if self.no_yahoo else filed, promoters
 
+    def _paid(self) -> dict | None:
+        """dividends.json: what NSE lists as paid."""
+        return self._dividends or (None if self._static else _read(DIVIDENDS_PATH))
+
     def _load_stocks(self) -> list[dict]:
         """The rows with the figures companies filed in place of Yahoo's, and the scores that follow from them."""
         # A row stored before an industry's sector was put right is read as if it had been: it is rewritten only when Yahoo is asked again
         rows = [r if (code := by_industry(r.get("industry"))) in (None, r.get("sector")) else {**r, "sector": code} for r in self._load("stocks", "*", "stocks")]
         filed, promoters = self._filings()
-        return earnings.settle(rows, filed, promoters=promoters, rescore=len(rows) >= WHOLE_MARKET or self._static)
+        return earnings.settle(rows, filed, promoters=promoters, rescore=len(rows) >= WHOLE_MARKET or self._static, dividends=self._paid())
 
     def fresh_stocks(self) -> list[Stock]:
         return self._listing().fresh
@@ -491,8 +498,7 @@ class MarketData:
         if table != "stocks":  # `live_prices` is Yahoo's: the exchange's closes stand alone
             return []
         # Emptied here, where they come in, so that nothing after this has seen what Yahoo said
-        dividends = self._dividends or (None if self._static else _read(DIVIDENDS_PATH))
-        return own_data.rows(self._load_saved(table, columns, snapshot_key), self._filings()[0], self._load_charts(), dividends)
+        return own_data.rows(self._load_saved(table, columns, snapshot_key), self._filings()[0], self._load_charts(), self._paid())
 
     def _load_saved(self, table: str, columns: str, snapshot_key: str) -> list[dict]:
         if self._static:

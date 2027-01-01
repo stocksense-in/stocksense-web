@@ -217,6 +217,13 @@ def fetch_actions(start: date, end: date, client: httpx.Client | None = None, bo
             client.close()
 
 
+def _wording(subject: str) -> str:
+    """A dividend's kind, without the meeting that decides it or how the amount is typed: NSE lists some again as
+    "Annual General Meeting/Dividend - Rs 0.3 Per Share" (Pioneer Embroideries, July 2022)."""
+    words = re.sub(r"(annual|extra[- ]?ordinary) general meeting|\b(agm|egm|rs|re|per share)\b|[\d.]+", " ", subject.lower())
+    return " ".join(re.findall(r"[a-z]+", words))
+
+
 def actions_frame(rows: list[dict]) -> pd.DataFrame:
     """API rows → typed table with kind, share multiplier and dividend per share."""
     df = pd.DataFrame(
@@ -240,6 +247,10 @@ def actions_frame(rows: list[dict]) -> pd.DataFrame:
     df["multiplier"] = df["subject"].map(share_multiplier).astype("float64")
     df["dividend"] = df["subject"].map(dividend_per_share).astype("float64")
     df = df.dropna(subset=["ex_date"]).drop_duplicates(subset=["symbol", "series", "ex_date", "subject"])
+    # One dividend, worded twice. A final and an interim one on the same day stay two, even for the same amount (Dr Lal PathLabs, August 2023)
+    once = df.assign(said=df["subject"].map(_wording), no_record=df["record_date"].isna())
+    paid = once[df["dividend"] > 0].sort_values("no_record", kind="stable")
+    df = df.drop(paid.index[paid.duplicated(["symbol", "series", "ex_date", "dividend", "said"])])
     return df.sort_values(["ex_date", "symbol"]).reset_index(drop=True)
 
 

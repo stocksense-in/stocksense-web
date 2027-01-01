@@ -76,3 +76,12 @@ def test_yahoo_prices_come_with_their_day(monkeypatch):
     frame = pd.DataFrame({("INFY.NS", "Close"): [1095.2, 1098.9, None], ("INFY.NS", "Volume"): [10, 10, None]}, index=days)
     monkeypatch.setattr(yahoo.yf, "download", lambda **_: pd.concat([frame, frame.rename(columns={"INFY.NS": "B.NS"})], axis=1))
     assert yahoo.latest_prices(["INFY.NS", "B.NS"])["INFY.NS"] == (1098.9, 0.34, date(2026, 12, 18))
+
+
+def test_a_share_nobody_trades_keeps_the_day_of_its_last_trade():
+    # Suspended since 1 December: Yahoo still gives the same price, stamped today
+    days = [f"2026-12-{d:02d}" for d in (*range(1, 5), *range(7, 12), *range(14, 19), 21)] + ["2026-12-22"]
+    charts = {"as_of": days[-1], "days": days, "symbols": {"HALTED": {"d": [204.5] + [None] * (len(days) - 1)}}}
+    yahoo_says = [{"symbol": "HALTED", "price": 204.5, "change_pct": 0.0, "updated_at": "2026-12-22T10:00:00"}]
+    s = MarketData(rows=[_row("HALTED", 204.5, "2026-12-22T11:00:00")], price_rows=yahoo_says, charts=charts).stock("HALTED")
+    assert (s.price, s.price_at) == (204.5, "2026-12-01T10:00:00+00:00")
