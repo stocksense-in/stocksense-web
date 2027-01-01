@@ -145,7 +145,7 @@ Opened 1 January 2027. Used for one thing: companies run by the central governme
 
 ## What you'd keep after tax
 
-The rules in `frontend/lib/tax.ts`, for the financial year 2026-27, checked on 22 December 2026. incometaxindia.gov.in and indiabudget.gov.in refuse
+The rules in `frontend/lib/rules.ts`, for the financial year 2026-27, checked on 22 December 2026. incometaxindia.gov.in and indiabudget.gov.in refuse
 our reader, so their rows are search text. "Read" rows are documents whose text we read ourselves. The scheme document is a fund house's own
 account of the law, filed with AMFI: it isn't the law.
 
@@ -319,3 +319,23 @@ Checked on **1 January 2027**.
 |---|---|---|---|
 | Calendar | The days NSE is shut in 2027, and the days nothing settles | NSE's holiday list: https://www.nseindia.com/products-services/equity-market-timings-holidays (the data behind that page) | Read |
 | Calendar | Muhurat trading takes about an hour: 2:20 to 3:30 pm on 8 November 2026 | Business Today, 19 October 2026: https://www.businesstoday.in/markets/stocks/story/muhurat-trading-2026-nse-bse-announce-diwali-timings-check-full-schedule-562486-2026-10-19. NSE's own circular wasn't opened. The time for 29 October 2027 isn't announced | Read |
+
+## The Union Budget
+
+Checked on **2 January 2027**. The figures of today's rules are in `frontend/lib/rules.ts`; what to do when they change is in [budget-day.md](budget-day.md).
+
+| Where | What it says | Source | How |
+|---|---|---|---|
+| Next Budget | Expected on 1 February 2027; no official announcement found | https://www.freepressjournal.in/business/union-budget-2027-28-countdown-begins-nirmala-sitharaman-holds-crucial-talks-with-it-sector-ahead-of-february-1 (19 Nov 2026); https://mfanalyser.com/news/budget-2027-date-february-1-what-happens-and-when, 18 Dec 2026 ("not yet notified"); https://www.arthneeti.com/budget-2027, 1 Jan 2027. The day of the last one was announced on 12 January 2026: https://www.newsonair.gov.in/union-budget-2026-27-to-be-presented-on-february-1 | Read |
+| Next Budget | 1 February 2027 is a Monday and not a trading holiday | The 2027 holiday list, at https://zerodha.com/marketintel/holiday-calendar/ and https://www.angelone.in/news/market-updates/stock-market-nse-bse-trading-holiday-calendar-2027-for-equity-and-derivatives-segments, which cites the exchanges' circulars of 22 Dec 2026. No notice about Budget day itself was found | Read |
+| October 2004 | Long-term gains on shares tax-free, 10% on short-term ones, STT begins | https://www.businesstoday.in/latest/economy/story/bt-explainer-how-securities-tax-policies-like-ltcg-have-evolved-565339-2026-11-03; https://www.goodreturns.in/news/2018/02/01/union-budget-2018-ltcg-tax-10-on-equity-gains-over-rs-1-667993.html; STT from 1 Oct 2004: https://ies.gov.in/arthapedia/concept/securities-transaction-tax-stt | Read |
+| 2008 | Short-term 10% to 15% | Business Today, as above | Read |
+| April 2018 | 10% above ₹1 lakh after a year; gains up to 31 Jan 2018 protected | Morningstar India, https://www.morningstar.in/posts/44689/key-highlights-of-budget-2018.aspx; Goodreturns, as above | Read |
+| April 2020 | Dividends taxed with the person who receives them | https://en.wikipedia.org/wiki/Dividend_distribution_tax (Finance Act 2020) | Read |
+| April 2023 | Bond funds taxed like income, added to the Bill after the speech | https://icicidirect.com/research/equity/finace/all-about-finance-bill-2023 | Read |
+| 23 July 2024 | 15% to 20%; 10% to 12.5%; ₹1 lakh to ₹1.25 lakh, for the whole of 2024-25 | PIB, https://static.pib.gov.in/WriteReadData/specificdocs/documents/2024/jul/doc2024726355001.pdf and doc2024723352501.pdf | Read |
+| February 2026 | Rates on shares and funds unchanged; STT on futures and options raised | Budget speech, PIB, https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc202621775901.pdf | Read |
+| Budget days | The days of the 15 full Budgets since 2012 | https://en.wikipedia.org/wiki/Union_budget_of_India; its "22 July 2024" is wrong, PIB has the 23rd | Read |
+| The market | 4 of 15 days up, −2.5% to +4.7%, typically 1.1% against 0.5% | Our own count from NSE's index closes: `backend/stocksense/budget_days.py` | Counted |
+
+**Couldn't be opened:** indiabudget.gov.in and the pages of pib.gov.in refuse automated reading, nseindia.com timed out. The history before 2024 rests on news and explainers, not on the Acts.
