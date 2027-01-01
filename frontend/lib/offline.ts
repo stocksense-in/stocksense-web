@@ -4,6 +4,9 @@
 // Pure, tested in lib/offline.test.ts.
 import type { Page } from './types';
 
+/** What the worker needs to take a message shared from another app: lib/shared.ts. */
+export interface Share { path: string; to: string; hold: number }
+
 /** Pages that need nothing from today. Addresses under theirs count too, such as one for each lesson. */
 export const OFFLINE_PAGES: Page[] = ['course', 'crash', 'order'];
 
@@ -23,19 +26,19 @@ export const WAIT_MS = 2000;
 /** Off with NEXT_PUBLIC_OFFLINE=off: /sw.js then removes the worker and what it kept from every browser that has it. */
 export const offlineOn = (env = process.env.NEXT_PUBLIC_OFFLINE, mode = process.env.NODE_ENV): boolean => mode === 'production' && env !== 'off';
 
-export interface WorkerConfig { version: string; prefix: string; pages: string[]; keep: string[]; fallback: string; data: string[]; wait: number }
+export interface WorkerConfig { version: string; prefix: string; pages: string[]; keep: string[]; fallback: string; data: string[]; wait: number; share: Share }
 
 /** Whether an address is one of `pages` or under one of them. The worker has the same rule. */
 export const under = (pages: string[], path: string): boolean => pages.some(p => path === p || path.startsWith(`${p}/`));
 
 /** `paths` are the offline pages' addresses, `lessons` every lesson's. What follows a "?" doesn't change what is sent. */
-export function workerConfig({ version, paths, lessons, api }: { version: string; paths: string[]; lessons: string[]; api: string }): WorkerConfig {
+export function workerConfig({ version, paths, lessons, api, share }: { version: string; paths: string[]; lessons: string[]; api: string; share: Share }): WorkerConfig {
   const bare = (a: string) => a.split(/[?#]/)[0];
   return {
     version, prefix: CACHE_PREFIX, fallback: OFFLINE_FALLBACK, wait: WAIT_MS,
     pages: paths.map(bare),
     keep: [...new Set([...paths, ...lessons].map(bare))],
-    data: KEPT_DATA.map(p => api + p),
+    data: KEPT_DATA.map(p => api + p), share,
   };
 }
 

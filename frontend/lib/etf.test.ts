@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  alikeSaid, apart, atRisk, bought, easeOf, type Etf, type EtfDetail, etfDescription, etfFacts, etfParts, etfTitle, farFrom, followWords, fundsAlike, gapLevel, gapSaid, gapWords, matching, notAlike, pastSaid, sellSaid, SHELVES, shelfOf, strayed,
+  alikeSaid, apart, atRisk, bought, easeOf, type Etf, type EtfDetail, etfDescription, etfFacts, etfParts, etfReply, etfTitle, farFrom, followWords, fundsAlike, gapLevel, gapSaid, gapWords, matching, notAlike, pastSaid, sellSaid, SHELVES, shelfOf, strayed,
 } from './etf.ts';
 import { etfFromPath, etfHref } from './links.ts';
 
@@ -101,4 +101,10 @@ test('links', () => {
   assert.equal(fundsAlike('Nifty 50')!.query, 'category=Index+Fund+%28Equity%29&tracks=NIFTY+50');
   assert.equal(fundsAlike('Gold')!.label, 'Gold funds');
   assert.equal(fundsAlike('Nifty Bank'), null);
+});
+
+test('the answer to a group gives the gap only when it is wide', () => {
+  assert.match(etfReply(FAR).gap!, /^On .* its price was \d+% above what it holds\.$/);
+  assert.equal(etfReply({ gap: { ...FAR.gap!, pct: 0.3 } }).gap, null);
+  assert.equal(etfReply({ gap: null }).gap, null);
 });

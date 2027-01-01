@@ -40,8 +40,8 @@ test('the list of what the browser keeps is exactly what the code saves', () => 
   const savers = using(/localStorage\.setItem/);
   for (const p of savers) assert.ok(STORED.some(s => s.file === p) || ['frontend/lib/uiStore.ts', 'frontend/lib/installStore.ts'].includes(p), `${p} saves something the policy doesn't list`);
   assert.deepEqual(using(/sessionStorage|indexedDB|document\.cookie|cookies\(\)/), []);
-  // The copy of the lessons kept for use offline, which the policy describes. lib/offline.test.ts tests what goes into it.
-  assert.deepEqual(using(/serviceWorker|\bcaches\./).sort(), ['frontend/components/OfflineWorker.tsx', 'frontend/lib/offlineStore.ts']);
+  // The copy of the lessons kept for use offline, which the policy describes. lib/offline.test.ts tests what goes into it. The last one only takes a shared message from the worker.
+  assert.deepEqual(using(/serviceWorker|\bcaches\./).sort(), ['frontend/components/OfflineWorker.tsx', 'frontend/lib/offlineStore.ts', 'frontend/lib/takeShared.ts']);
 });
 
 test('the browser talks to no one the policy leaves out', () => {

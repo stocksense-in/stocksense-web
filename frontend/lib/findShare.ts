@@ -37,11 +37,14 @@ dam dish easy even first five food fund funds gem get give go going got green ha
 much must my name near need news number of off ok old open or order other over own paid pay plan please point price profit put read results return right risk run sale same save say sell send set shop show since site so some
 soon source start still stock stop such sure than thank them then there these they thing think till title together touch trade try turn two under use very wait want watch way week well went what when where which who why wish
 work world year aap aaj abhi acha agar aur bahut bhai bhi bolo dil din do ek gaya ghar hai hain ho hoga hum isme jo kaam kab kal kar karo ke khud ki kiya ko koi kya le lekin lelo liya lo log mat me mein mera mil mujhe na
-nahi ne ok pakka pakki worth hi te pe phir raha rakho sab sahi se sir tak toh tum wala wale wo yaar yeh zyada subah shaam jaldi paisa rupee rupees
+nahi ne ok pakka pakki worth hi te pe phir raha rakho sab sahi se sir tak toh tum wala wale wo yaar yeh zyada subah shaam jaldi paisa rupee rupees bata
 `.trim().split(/\s+/));
 
 /** Symbols that are ordinary words, but far more often the company once written in capitals or named with a price. */
 const STRONG = new Set(['sail', 'oil', 'titan', 'trent', 'idea', 'hal', 'bel']);
+
+/** "Idea 12 se 30 jayega". */
+const PRICED = /^ \d[\d,.]{0,9} (?:se|ka|pe|par|me|tak|jayega|jaega|cross)(?![a-z])/;
 
 /** Short forms people use, and names the list has in another way. More than one symbol is a question. */
 const SHORT: Record<string, string[]> = {
@@ -54,6 +57,8 @@ const SHORT: Record<string, string[]> = {
   'अडानी पावर': ['ADANIPOWER'], 'अडानी पोर्ट': ['ADANIPORTS'], 'अडानी पोर्ट्स': ['ADANIPORTS'], 'अडानी ग्रीन': ['ADANIGREEN'], 'अडानी': ['ADANIPORTS', 'ADANIPOWER', 'ADANIENT', 'ADANIGREEN', 'ADANIENSOL'], 'विप्रो': ['WIPRO'], 'पीएनबी': ['PNB'], 'एचएएल': ['HAL'], 'बीईएल': ['BEL'],
   'भेल': ['BHEL'], 'आईआरएफसी': ['IRFC'], 'आरवीएनएल': ['RVNL'], 'एनटीपीसी': ['NTPC'], 'ओएनजीसी': ['ONGC'], 'कोल इंडिया': ['COALINDIA'], 'मारुति': ['MARUTI'], 'महिंद्रा': ['M&M', 'TECHM', 'M&MFIN'], 'एयरटेल': ['BHARTIARTL'], 'बजाज फाइनेंस': ['BAJFINANCE'],
   'बजाज': ['BAJFINANCE', 'BAJAJFINSV', 'BAJAJ-AUTO', 'BAJAJHLDNG', 'BAJAJHFL'], 'जियो': ['JIOFIN', 'JPL'], 'वोडाफोन': ['IDEA'], 'जोमैटो': ['ETERNAL'], 'एक्सिस बैंक': ['AXISBANK'], 'कोटक': ['KOTAKBANK'], 'टाइटन': ['TITAN'], 'एलआईसी': ['LICI'], 'वेदांता': ['VEDL', 'VAML'], 'पेटीएम': ['PAYTM'],
+  'रिलायंस पावर': ['RPOWER'], 'एनएचपीसी': ['NHPC'], 'एसजेवीएन': ['SJVN'], 'पावर ग्रिड': ['POWERGRID'], 'भारती एयरटेल': ['BHARTIARTL'], 'जियो फाइनेंस': ['JIOFIN'], 'जियो फाइनेंशियल': ['JIOFIN'], 'वोडाफोन आइडिया': ['IDEA'], 'आइडिया': ['IDEA'], 'अशोक लेलैंड': ['ASHOKLEY'], 'टाटा पॉवर': ['TATAPOWER'], 'टाटा केमिकल्स': ['TATACHEM'], 'टाटा कंज्यूमर': ['TATACONSUM'], 'हिंदुस्तान यूनिलीवर': ['HINDUNILVR'], 'एशियन पेंट्स': ['ASIANPAINT'], 'बैंक ऑफ बडौदा': ['BANKBARODA'], 'केनरा बैंक': ['CANBK'], 'कोटक बैंक': ['KOTAKBANK'], 'सन फार्मा': ['SUNPHARMA'], 'डिक्सन': ['DIXON'], 'ट्रेंट': ['TRENT'], 'इंडिगो': ['INDIGO'], 'अदानी पावर': ['ADANIPOWER'], 'अदानी पोर्ट': ['ADANIPORTS'], 'अदानी ग्रीन': ['ADANIGREEN'], 'एनबीसीसी': ['NBCC'], 'आईओसी': ['IOC'], 'इरेडा': ['IREDA'], 'जियो फिन': ['JIOFIN'], 'jio fin': ['JIOFIN'], 'voda idea': ['IDEA'], 'ऐक्सिस बैंक': ['AXISBANK'], 'इन्फी': ['INFY'], 'बीपीसीएल': ['BPCL'], 'एचपीसीएल': ['HINDPETRO'],
+  'अदानी': ['ADANIPORTS', 'ADANIPOWER', 'ADANIENT', 'ADANIGREEN', 'ADANIENSOL'], 'अडाणी': ['ADANIPORTS', 'ADANIPOWER', 'ADANIENT', 'ADANIGREEN', 'ADANIENSOL'],
 };
 
 // ── the list, ready to search ───────────────────────────────────────────────
@@ -177,6 +182,8 @@ const AFTER = new Set('share shares stock stocks target targets tgt tgts tp sl c
 /** Written after a verb like "buy", these aren't a name. */
 const NOT_A_NAME = new Set('it this these them now today tomorrow above below before after near around with from for only more some any all call calls put option options future futures nifty banknifty sensex finnifty gold silver ce pe cmp tgt target sl karo kar lo ipo etf sip mutual fund crypto bitcoin forex signal signals advice advisor analyst research premium vip demat account app telegram whatsapp platform website screenshot trading intraday jackpot sure shot fees plan upi gpay unlisted listed sme penny strong hot breakout multibagger smallcap midcap largecap bonus dividend block bulk equity monday tuesday wednesday thursday friday saturday sunday next first second third final revised price stop loss entry exit positional btst weekly monthly daily'.split(' '));
 const ASKED = new Set('your ur the this it my our any otp pin password details with'.split(' '));
+/** "Lambi race ka ghoda": after an ordinary word in small letters these say nothing. */
+const PARTICLES = new Set('ka ke ko me mein ki का के में'.split(' '));
 const MOST_WORDS = 5, MOST_CHOICES = 6, MOST_MISSING = 3;
 
 const TYPED = /[a-z0-9&\u0900-\u097f]+(?:'[a-z]+)?/g;
@@ -209,12 +216,12 @@ export function findShares(p: Plain, x: Index): Shares {
   const shouting = latin.length > 12 && latin.filter(c => c <= 'Z').length > 0.6 * latin.length;
   const typed = (i: number, j: number) => p.original.slice(p.at[ws[i].from], (p.at[ws[j - 1].to - 1] ?? 0) + 1).replace(/\s+/g, ' ');
   /** Whether a company has to stand here: after "buy" or "shares of", or before "share", "target" or an @ price. */
-  const placed = (i: number, j: number): boolean => {
+  const placed = (i: number, j: number, loose = false): boolean => {
     if (/[#$]$/.test(p.text.slice(Math.max(0, ws[i].from - 1), ws[i].from))) return true;
     let k = i - 1;
     while (k > 0 && k > i - 4 && LINKS.has(ws[k].w) && ws[k].tied) k--;
     if (k >= 0 && BUY.has(ws[k].w) && /^[ :\-]*$/.test(p.text.slice(ws[i - 1].to, ws[i].from))) return !(ws[k].w === 'in' || ws[k].w === 'on' || ws[k].w === 'hold') || ws[i].caps || ws[i].capital;
-    return (j < n && AFTER.has(ws[j].w) && /^[ :(\-]*$/.test(p.text.slice(ws[j - 1].to, ws[j].from))) || /^ ?@+ ?\d/.test(p.text.slice(ws[j - 1].to));
+    return (j < n && AFTER.has(ws[j].w) && !(loose && PARTICLES.has(ws[j].w)) && /^[ :(\-]*$/.test(p.text.slice(ws[j - 1].to, ws[j].from))) || /^ ?@+ ?\d/.test(p.text.slice(ws[j - 1].to));
   };
   /** Stricter, for a name we don't know: "buy XYZ", "NSE: XYZ", "XYZ target 450". */
   const named = (i: number): boolean => {
@@ -225,12 +232,13 @@ export function findShares(p: Plain, x: Index): Shares {
     return (i + 1 < n && TELLS.has(ws[i + 1].w) && /^[ :(\-]*$/.test(p.text.slice(ws[i].to, ws[i + 1].from))) || /^ ?@+ ?\d/.test(p.text.slice(ws[i].to)) || (i > 0 && /^(?:stock|share|company|scrip|name)$/.test(ws[i - 1].w) && /^ ?[:-]+ ?$/.test(p.text.slice(ws[i - 1].to, ws[i].from)));
   };
   /** "Pay on Paytm" is a way to pay. */
-  const payment = (i: number) => ws[i].w === 'paytm' && i > 0 && /^(?:on|via|by|through|gpay|phonepe|or|se)$/.test(ws[i - 1].w);
+  const payment = (i: number) => ws[i].w === 'paytm' && i > 0 && /^(?:on|via|by|through|gpay|phonepe|or|se)$/.test(ws[i - 1].w) || ws[i].w === 'paytm' && /^ (?:karo|kar|krdo|kardo|kijiye|kare|karein|se|pe|par|number|no|upi|qr)(?![a-z])/.test(p.text.slice(ws[i].to, ws[i].to + 12));
 
   const lookup = (i: number, j: number): Hit | null => {
-    const phrase = ws.slice(i, j).map(w => w.w).filter(w => w !== 'and').join(' '), many = j - i > 1, ctx = placed(i, j);
+    const phrase = ws.slice(i, j).map(w => w.w).filter(w => w !== 'and').join(' '), many = j - i > 1, common = ws.slice(i, j).every(w => COMMON.has(w.w));
     if (!phrase || payment(i)) return null;
-    const plainWords = ws.slice(i, j).every(w => COMMON.has(w.w)) && !(STRONG.has(phrase) && (ctx || (ws[i].caps && !shouting)));
+    const ctx = placed(i, j, common && !ws[i].caps && !ws[i].capital) || (STRONG.has(phrase) && ws[i].capital && PRICED.test(p.text.slice(ws[j - 1].to, ws[j - 1].to + 40)));
+    const plainWords = common && !(STRONG.has(phrase) && (ctx || (ws[i].caps && !shouting)));
     const short = SHORT[phrase];
     if (short && (many || phrase.length > 3 || ctx || ws[i].caps) && (!plainWords || ctx)) { const has = short.filter(s => x.by.has(s)); if (has.length) return { sure: has.length === 1, symbols: has, exact: true }; }
     const symbol = x.symbols.get(phrase) ?? (many ? x.symbols.get(phrase.replace(/ /g, '')) : undefined);

@@ -231,3 +231,7 @@ export function etfParts(e: EtfName): { id: string; title: string; text: string[
     { id: 'fund', title: 'When is an index fund simpler?', text: [`An index fund is bought from the fund house at the day’s NAV. There is no gap to pay, no buyer to find, no demat account, and a monthly SIP is easy. ${alike ? `There are ${alike.label.replace(/^(Gold|Silver)/, m => m.toLowerCase())} that follow the same thing. ` : ''}An ETF suits somebody who already has a demat account and wants to choose the moment and the price.`] },
   ];
 }
+
+/** For the answer to a group (lib/tipReply.ts): how far the price was from what it holds, when that is worth saying. Made from our figures alone. */
+export const etfReply = ({ gap }: Pick<EtfDetail, 'gap'>): { gap: string | null } =>
+  ({ gap: gap && gapLevel(gap.pct) !== 'near' ? `On ${fmtDate(gap.date)} its price was ${gapWords(gap.pct)} what it holds.` : null });

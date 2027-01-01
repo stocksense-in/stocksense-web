@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { buildIndex, close, findShares } from './findShare.ts';
+import { CHAT, CHAT_NEW, DESI, DESI_NEW } from './fixtures/tipSamplesHindi.ts';
 import { FINAL, FRESH, LAST, LATER, TUNED, UNSEEN, type Sample } from './fixtures/tipSamples.ts';
 import { plain } from './tipMessage.ts';
 
@@ -10,7 +11,7 @@ const index = buildIndex({ names, was: { ZOMATO: 'ETERNAL' }, sme: [['TINYFIRM',
 const find = (t: string) => findShares(plain(t), index);
 const sure = (t: string) => find(t).sure.map(s => s.share.symbol);
 const asked = (t: string) => find(t).ask.flatMap(a => a.choices.map(c => c.symbol));
-const ALL: Sample[] = [...TUNED, ...UNSEEN, ...LATER, ...FRESH, ...LAST, ...FINAL];
+const ALL: Sample[] = [...TUNED, ...UNSEEN, ...LATER, ...FRESH, ...LAST, ...FINAL, ...DESI, ...DESI_NEW, ...CHAT, ...CHAT_NEW];
 
 test('every sample gives the companies written down for it', () => {
   for (const s of ALL) {

@@ -228,6 +228,7 @@ holds is `/learn/crashes`, history that ended years ago.
   first. To clean up then, switch it off from a newer build instead.
 - **Never** put `/sw.js` behind a long cache: it is sent with `no-cache` (`next.config.ts`), and Cloudflare must not override that if the site is ever put behind it.
 - [ ] After the first deployment: open a lesson on a phone, wait ten seconds, switch on flight mode, and open another lesson. Then deploy again and check that `/sw.js` starts with a new `version`.
+- The same worker takes messages shared from other apps on Android (decision 89). When it is off, such a message reaches `/tip-check/shared` in the body of a post, which the site doesn't open. **Don't let the host log request bodies.**
 - To test all of it here, off switch included: `frontend/scripts/offline-check.mjs` (how is at its top).
 
 ## 9. Know when it breaks
