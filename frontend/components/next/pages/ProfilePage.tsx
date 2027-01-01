@@ -2,9 +2,11 @@
 // What StockSense assumes about this person, and what that changes. The rules are in lib/profile.ts; answers
 // are saved in this browser by lib/profileStore.ts, which the classic page and every plan use too.
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { pageHref } from '@/lib/nav';
+import { useGoals } from '@/lib/goalsStore';
 import { amountGiven, checks, confirmed, defaultProfile, MIN_POSITION, RULES, spreadSentence, type Profile } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
 import type { OnNav } from '../NextApp';
@@ -17,6 +19,9 @@ import { InfoTip } from '../ui/Tooltip';
 import { ProfileForm } from './profile/ProfileForm';
 import './profile.css';
 
+/** Only somebody with goals or a monthly amount has more to add up than what is on this page. */
+const MoneyLine = dynamic(() => import('./profile/MoneyLine').then(m => m.MoneyLine), { loading: () => null });
+
 const USED_IN = [
   { href: pageHref('goals'), label: 'A goal' }, { href: pageHref('invest'), label: 'Money to invest' },
   { href: pageHref('premium'), label: 'Fits my profile' }, { href: pageHref('checkup'), label: 'What I own' },
@@ -24,6 +29,7 @@ const USED_IN = [
 
 export function ProfilePage({ onNav }: { onNav: OnNav }) {
   const { profile, update, clear } = useProfile();
+  const { state: goals } = useGoals();
   const saving = useSavingWorks();
   const [asking, setAsking] = useState(false);
   const [told, setTold] = useState('');
@@ -84,6 +90,7 @@ export function ProfilePage({ onNav }: { onNav: OnNav }) {
           <p className="pf-used">Used in {USED_IN.map((u, i) => (
             <span key={u.href}>{i === 0 ? '' : i === USED_IN.length - 1 ? ' and ' : ', '}<Link href={u.href}>{u.label}</Link></span>
           ))}.</p>
+          {goals ? <MoneyLine /> : null}
           {profile ? <div><Button variant="quiet" size="sm" onClick={() => setAsking(true)}>Reset</Button></div> : null}
         </div>
       </div>

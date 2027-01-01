@@ -5,6 +5,21 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 "Needs the owner" marks what only the owner can settle.
 
+## 1 January 2027
+
+### 86. A person's money adds up in one place, and two amounts that disagree are asked about
+- **The problem:** A goal, Money to invest, My profile and the rehearsals each asked for amounts or kept their own. The same ₹5,000 a month could go to a goal and to a new plan, and the plan said nothing. ₹1 lakh in the profile and ₹1 lakh in a goal could be one lakh or two, and no page asked.
+- **Chosen:**
+  - **A card at the top of A goal, "Your money".** What can be put away each month and what there is now, each over the emergency fund, goals with a date, long-term goals and what is in no goal. It replaces the line with the total. A goal is where money is promised, and its list is right below.
+  - **One sheet to change both,** opened from A goal, Money to invest and My profile. It has every goal with its monthly part and what it holds, and a last line that is the sum.
+  - **The stores stay.** The monthly amount was with the goals already, the sum in the profile. One small thing is new: what someone said is in no goal (`loose`). The map is in `docs/ui/one-money.md`.
+  - **Nothing is settled for them.** The profile's amount is left out of the sum until they say whether the goals hold it. Another monthly amount on Money to invest offers "Use ₹5,000 here" and "Make it ₹8,000 everywhere", and does neither by itself. Saving a plan that goes over says so first.
+  - **When goals ask for too much:** the one goal that could be later or smaller so that all fit; else a part for each; or more a month; or one after another. Each is worked out with the planner's own sums, changes only what is pressed, and can be undone.
+- **Two limits on what is offered:** an emergency fund may take longer but is never made smaller, and no goal alone is asked to shrink below a quarter of its target. ₹1.5 lakh in place of ₹80 lakh for a retirement would fit, and be no retirement.
+- **Other options:** a page of its own with a new form, which is one more place to keep up to date; one new store for all amounts, which has to rewrite what people have saved; taking the profile's amount and the goals' savings as the same money, or as different, which is wrong for half of them without a word.
+- **Limits:** money moved into a goal by typing "Saved so far" isn't taken from what is in no goal, because we can't know where it came from; the sheet says to lower it. What I own isn't added, for the same reason. Amounts in the rehearsals count for nothing. The classic look shows its own pages as before, over the same saved amounts.
+- **Undo:** `components/next/pages/money/`, `invest/MoneyHint.tsx`, `profile/MoneyLine.tsx` and their uses; `loose` in saved goals does no harm.
+
 ## 23 December 2026
 
 ### 31. No "How has our score done?" page: the test can't be made fair yet

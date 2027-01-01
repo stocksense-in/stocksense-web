@@ -4,13 +4,13 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { addGoal, badMeans, directShare, feesNote, fundInOrder, INFLATION, KINDS, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, withLess, type Goal, type GoalKind, type Risk } from '@/lib/goals';
-import { useGoals } from '@/lib/goalsStore';
+import { addGoal, badMeans, directShare, feesNote, INFLATION, KINDS, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, type Goal, type GoalKind, type Risk } from '@/lib/goals';
 import { useFirstSip } from '@/lib/firstSipStore';
-import { inShort, monthsBetween, setAside, today } from '@/lib/goalTrack';
+import { inShort, setAside } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
-import { firstMark, howLong } from '@/lib/firstMark';
 import { EMERGENCY_MONTHS, EXTRA_FUND, goalMoney, horizonFor, MIN_SLICE, SMALL_PART } from '@/lib/invest';
+import { unsettle } from '@/lib/money';
+import { useMoney } from '@/lib/moneyStore';
 import { PATHS } from '@/lib/nav';
 import { RULES } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
@@ -23,33 +23,32 @@ import { Input, RupeeInput } from '../ui/Field';
 import { Icon } from '../ui/Icon';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
+import { laterSheet } from '../ui/later';
 import { StartSheet, type Followed } from './goals/FollowSheets';
 import { BadChanged } from './goals/BadChanged';
 import { Following } from './goals/Following';
 import { SipOutcomes } from './goals/SipOutcomes';
 import { Spending } from './goals/Spending';
-import { FirstMark, FUND_RATES } from './plan/FirstMark';
+import { MoneyCard } from './money/MoneyCard';
+import { goalName as nameOf, MOST } from './money/parts';
+import { FirstMark } from './plan/FirstMark';
 import { GoalSplit } from './plan/GoalSplit';
 import { RiskSheet } from './plan/RiskSheet';
 import { DoItSteps, focusOn, percent, rupees, useSettled, useWide, YearsField, yearsText } from './plan/parts';
 import './goals.css';
 
-type Panel = 'add' | 'budget' | 'risk' | 'order' | null;
-const MOST = 1e11;
-const nameOf = (g: Goal) => g.name.trim() || (KINDS.find(k => k.id === g.kind)?.label ?? 'Goal');
+const MoneySheet = laterSheet(() => import('./money/MoneySheet').then(m => m.MoneySheet));
+const FitSheet = laterSheet(() => import('./money/FitSheet').then(m => m.FitSheet));
+
+type Panel = 'add' | 'money' | 'risk' | 'fit' | null;
 const byYear = (g: Goal) => (g.track ? Number(g.track.by.slice(0, 4)) : new Date().getFullYear() + g.years);
 /** A cost years away isn't known to the rupee. */
 const about = (v: number) => rupees(Math.round(v / (v >= 100_000 ? 1000 : 100)) * (v >= 100_000 ? 1000 : 100));
-/** What the money there is would do for a goal that needs more. */
-const stillDoes = (g: Goal, monthly: number, risk: Risk) => {
-  const { aim, years } = withLess(g, monthly, risk);
-  const mark = g.kind === 'emergency' ? firstMark(Math.round(g.target / EMERGENCY_MONTHS), g.saved, monthly, FUND_RATES) : null;
-  return `${mark?.months ? `The first month of expenses is there in about ${howLong(mark.months)}. ` : ''}This reaches about ${about(aim)} in today’s money by ${byYear(g)}${years === null ? '' : `, or all of it by ${byYear({ ...g, years })}`}.`;
-};
 const sipText = (sip: number) => (sip > 0 ? `${rupees(sip)} a month` : 'Nothing more needed');
 
 export function GoalsPage() {
-  const { state, update, current } = useGoals();
+  const money = useMoney();
+  const { state, update, current, goals, risk, day, month } = money, budget = month.budget;
   const { profile } = useProfile();
   const asked = Number(useSearchParams().get('goal'));
   const wide = useWide();
@@ -57,14 +56,7 @@ export function GoalsPage() {
   const [panel, setPanel] = useState<Panel>(null);
   const [removing, setRemoving] = useState<Goal | null>(null);
 
-  const goals = state?.goals ?? [];
-  const risk: Risk = profile?.risk ?? 'moderate';
-  const day = today();
-  // A goal being followed asks for what its own plan does, until its date.
-  const sips = goals.map(g => (g.track ? (day >= g.track.by ? 0 : g.track.sip) : monthlySip(plan(g, risk).sip)));
-  const total = sips.reduce((a, v) => a + v, 0);
-  const budget = state?.monthlyBudget ?? null;
-  const over = budget !== null && total > budget;
+  const asks = new Map(month.parts.map(p => [p.goal.id, p.need]));
   const open = goals.find(g => g.id === (picked === undefined ? asked : picked)) ?? (wide ? goals[0] : undefined);
   const close = () => setPanel(null);
 
@@ -80,7 +72,7 @@ export function GoalsPage() {
   const editor = open?.track ? (
     <div className="gl-edit" key={`${open.id}-followed`}>
       {wide ? <h2>{nameOf(open)}</h2> : null}
-      <Following goal={open as Followed} risk={risk} spare={budget === null ? 0 : Math.max(0, budget - total)} state={state!} current={current} update={update} />
+      <Following goal={open as Followed} risk={risk} spare={month.left} state={state!} current={current} update={update} />
       <Input label="Name" value={open.name} maxLength={60} onChange={e => update(updateGoal(current(), open.id, { name: e.target.value }))} />
       <div><Button variant="quiet" size="sm" icon="close" onClick={() => setRemoving(open)}>Remove this goal</Button></div>
     </div>
@@ -104,22 +96,16 @@ export function GoalsPage() {
         {state!.toldBad ? null : <BadChanged state={state!} risk={risk} now={day} onClose={() => { update({ ...current(), toldBad: true }); focusOn(`goal-${(open ?? goals[0]).id}`); }} />}
         <div className="gl">
           <div className="nx-stack">
-            <div className="gl-total">
-              <p className="gl-sum">{total > 0 ? <><strong className="nx-num">{rupees(total)}</strong> a month</> : <strong>Nothing more needed</strong>} for {goals.length === 1 ? 'one goal' : `${goals.length} goals`}</p>
-              <p>{budget === null ? 'How much can you invest a month? ' : over ? `You said you can invest ${rupees(budget)}. ` : `Within the ${rupees(budget)} you can invest${budget - total >= 100 ? `: ${rupees(budget - total)} isn’t in a goal yet` : ''}. `}
-                <button type="button" className="nx-text-link" onClick={() => setPanel('budget')}>{budget === null ? 'Add' : 'Change'}<span className="nx-sr"> what you can invest a month</span></button></p>
-              {over ? <button type="button" className="pl-heed gl-over" aria-haspopup="dialog" onClick={() => setPanel('order')}><Icon name="alert" size={18} /><span>More than you can invest. <strong>See what to do first</strong></span></button> : null}
-              {goals.filter(g => setAside(g) > 0).length > 1 ? <p className="nx-note">Each goal counts its own money. If two of them hold the same rupees, lower one.</p> : null}
-            </div>
+            <MoneyCard money={money} onEdit={() => setPanel('money')} onFit={() => setPanel('fit')} />
             <Card pad={false} aria-label="Your goals">
               <ul className="nx-list gl-list">
-                {goals.map((g, i) => {
+                {goals.map(g => {
                   const on = g.id === open?.id;
                   return (
                     <li key={g.id} data-on={(wide && on) || undefined}>
                       <button type="button" id={`goal-${g.id}`} className="gl-goal" aria-expanded={wide ? undefined : on} aria-current={wide && on ? 'true' : undefined} onClick={() => setPicked(!wide && on ? null : g.id)}>
                         <span className="gl-name">{nameOf(g)}</span><span className="gl-by">by {byYear(g)}</span>
-                        <span className="nx-num gl-sip-of">{g.track && day >= g.track.by ? null : sipText(sips[i])}{g.track ? <small>{inShort(g, day, PLANNER)}</small> : null}</span><Icon name={wide ? 'chevron-right' : 'chevron-down'} size={18} />
+                        <span className="nx-num gl-sip-of">{g.track && day >= g.track.by ? null : sipText(asks.get(g.id) ?? 0)}{g.track ? <small>{inShort(g, day, PLANNER)}</small> : null}</span><Icon name={wide ? 'chevron-right' : 'chevron-down'} size={18} />
                       </button>
                       {!wide && on ? editor : null}
                     </li>
@@ -148,29 +134,14 @@ export function GoalsPage() {
       <Dialog kind="sheet" open={panel === 'add'} onClose={close} title="What are you saving for?">
         {goals.length >= MAX_GOALS ? <p>You have {MAX_GOALS} goals, the most we keep. Remove one to add another.</p> : <KindList onPick={add} />}
       </Dialog>
-      <BudgetSheet open={panel === 'budget'} onClose={close} budget={budget} onSave={v => update({ ...current(), monthlyBudget: v })} />
+      <MoneySheet open={panel === 'money'} onClose={close} />
+      <FitSheet open={panel === 'fit'} onClose={close} onEdit={() => setPanel('money')} onOpenGoal={id => { setPicked(id); focusOn(`goal-${id}`); }} />
       <RiskSheet open={panel === 'risk'} onClose={close} horizon={horizonFor(open?.years ?? 7)} />
-      <Dialog kind="sheet" open={panel === 'order'} onClose={close} title="What to do first">
-        <div className="nx-stack">
-          <ol className="pl-steps">
-            <li>Fill the emergency fund.</li>
-            <li>Then the goal you need soonest.</li>
-            <li>If a goal still doesn’t fit, move its date, aim for less, or raise the amount 10% a year as you earn more.</li>
-          </ol>
-          <div>
-            <h3>How far {rupees(budget ?? 0)} a month goes</h3>
-            <ul className="nx-list gl-order">
-              {fundInOrder(goals.map(g => (g.track ? { ...g, years: monthsBetween(day, g.track.by) / 12 } : g)), sips, budget ?? 0).map(({ goal, need, gets }) => (
-                <li key={goal.id}><span className="gl-name">{nameOf(goal)}<small>{need === 0 ? 'Nothing more needed' : gets === need ? 'Covered in full' : gets > 0 ? `${rupees(need - gets)} short${goals.some(g => g.id === goal.id && g.track) ? '' : `. ${stillDoes(goal, gets, risk)}`}` : `Waits for its ${rupees(need)}`}</small></span><strong className="nx-num">{rupees(gets)}</strong></li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </Dialog>
       <Dialog open={removing !== null} onClose={() => setRemoving(null)} title={removing ? `Remove “${nameOf(removing)}”?` : ''}
         foot={<><Button onClick={() => setRemoving(null)}>Keep it</Button><Button variant="primary" onClick={() => {
           if (!removing) return;
-          update(removeGoal(current(), removing.id));
+          const rest = removeGoal(current(), removing.id);
+          update(setAside(removing) > 0 ? unsettle(rest) : rest);
           setPicked(null);
           setRemoving(null);
           toast('Goal removed');
@@ -188,20 +159,6 @@ function KindList({ onPick }: { onPick: (k: GoalKind) => void }) {
         <li key={k.id}><button type="button" onClick={() => onPick(k.id)}><span>{k.label}<small>{k.id === 'emergency' ? 'Most people start here' : `Starts at ₹${inWords(k.target)} in ${yearsText(k.years)}`}</small></span><Icon name="plus" size={18} /></button></li>
       ))}
     </ul>
-  );
-}
-
-function BudgetSheet({ open, onClose, budget, onSave }: { open: boolean; onClose: () => void; budget: number | null; onSave: (v: number | null) => void }) {
-  const [typed, setTyped] = useState<number | null | undefined>(undefined);
-  const value = typed === undefined ? budget : typed;
-  const close = () => { setTyped(undefined); onClose(); };
-  const save = () => { onSave(value && value > 0 ? value : null); close(); };
-  return (
-    <Dialog kind="sheet" open={open} onClose={close} title="What you can invest" foot={<Button variant="primary" onClick={save}>Save</Button>}>
-      <form onSubmit={e => { e.preventDefault(); save(); }}>
-        <RupeeInput label="How much can you invest a month?" value={value} onChange={setTyped} max={MOST} hint="After rent, bills and loan payments. Leave it empty if you’d rather not say." />
-      </form>
-    </Dialog>
   );
 }
 
