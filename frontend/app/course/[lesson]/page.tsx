@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import StockSensePage from '@/app/page';
 import { JsonLd } from '@/components/JsonLd';
-import { GivenLesson } from '@/components/next/pages/course/language';
+import { GivenLesson } from '@/components/next/pages/course/given';
 import { lessonHref } from '@/lib/addresses';
 import { COURSES, courseOf, lessonById, numberOf, type Lesson } from '@/lib/course';
 import { PATHS } from '@/lib/nav';

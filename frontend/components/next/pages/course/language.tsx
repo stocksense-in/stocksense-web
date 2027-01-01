@@ -10,11 +10,6 @@ import { pageHref } from '@/lib/nav';
 import { CHARGES } from '@/lib/paperBook';
 import { inHindi } from './lessonHref';
 
-/** The lesson at a page's address, in English. The server picks it out, so that a phone isn't sent the other sixteen. */
-const Given = createContext<Lesson | null>(null);
-export const GivenLesson = ({ lesson, children }: { lesson: Lesson; children: ReactNode }) => <Given.Provider value={lesson}>{children}</Given.Provider>;
-export const useGivenLesson = () => useContext(Given);
-
 const Hindi = createContext<CourseText | null>(null);
 
 /** Around a page of the course that is to be read in Hindi. */
