@@ -39,6 +39,7 @@ export const STORED: { key: string; what: string; file: string }[] = [
   { key: 'stocksense.ui', what: 'The chosen look: new or classic', file: 'frontend/lib/uiVersion.ts' },
   { key: 'stocksense.theme', what: 'Light, dark or the device’s own setting', file: 'frontend/lib/uiVersion.ts' },
   { key: 'stocksense.install', what: 'That you said no to putting StockSense on the home screen, so that it isn’t offered again', file: 'frontend/lib/install.ts' },
+  { key: 'stocksense.copy', what: 'When you last saved a copy of all this, or that you don’t want to be reminded to', file: 'frontend/lib/copyStore.ts' },
   { key: 'stocksense.check', what: 'Written and removed at once, to see whether the browser allows saving', file: 'frontend/lib/browserStorage.ts' },
 ];
 
