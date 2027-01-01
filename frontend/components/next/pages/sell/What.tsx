@@ -158,7 +158,7 @@ function Purchases({ start, onBack, onDone }: { start: Start; onBack: () => void
     <Card>
       <form className="nx-stack fs-step" noValidate onSubmit={e => { e.preventDefault(); submit(); }}>
         <div className="fs-title"><h2 id="sip-at" tabIndex={-1}>{typed ? (stock ? 'Your shares' : 'Your fund') : w.name}</h2><p>Tax is counted for each purchase, the oldest first. Your {stock ? 'broker’s app or contract notes show' : 'account statement shows'} the days and prices.</p></div>
-        {start.failed ? <p className="nx-note">Its latest price didn’t load, so type it here. Everything else works without a connection.</p> : null}
+        {start.failed ? <p className="nx-note">Its latest price didn’t load, so type it here. The sums work without a connection.</p> : null}
         {typed ? <Input label={stock ? 'Company' : 'Fund'} value={name} maxLength={120} onChange={e => setName(e.target.value)} error={tried ? wrong.name : null} /> : null}
         <div className="se-price"><Input label={`Price of one ${one} now`} inputMode="decimal" maxLength={14} value={price} onChange={e => setPrice(e.target.value)} error={tried ? wrong.price : null}
           hint={w.at && !edited ? `${stock ? pricedAt(w.at) : `Value of one unit on ${new Date(`${w.at.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`}. Your app may show a newer one.` : undefined} /></div>

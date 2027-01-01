@@ -17,6 +17,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Selling in two tax years** is worked out at this year's rules with the Budget of 1 February 2027 named beside it, and always with the fall in price that would undo the saving.
 - **Sector indices:** eight more of NSE's indices are in the charts file, only where the index fits the kind of company closely. Metals, telecom and industrials have none that does, so the page leaves the line out.
 - **Other options:** a score or a traffic light for "reasons to sell", which would be advice; importing a broker's tax report, which is the better source of purchase dates but another job; the tax of shares given or inherited, which the page says it doesn't work out.
+- **The last step has no amounts of its own.** It places what is left over what they said they need and what the emergency fund lacks, from `lib/money.ts` and the goals (decision 86). Money from a goal's holding stays that goal's: it doesn't fill the emergency fund. It changes no goal. A saved copy carries the sale.
 - **Limits:** one sale at a time. Bank holidays that aren't the exchange's can add a day. A SIP filled in from weekly values can be a few days off. No beginner has tried it.
 - **Undo:** remove the `sell` page from `lib/nav.ts` and the three links (`sellHref`); `SECTOR_INDICES` in `backend/stocksense/charts.py` works alone.
 
