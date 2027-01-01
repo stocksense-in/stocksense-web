@@ -109,6 +109,10 @@ docker build -t stocksense-api backend
 docker run -p 8000:8000 -e SUPABASE_URL=… -e SUPABASE_ANON_KEY=… -e API_CORS_ORIGINS=https://your-site stocksense-api
 ```
 
+`.github/workflows/container.yml` builds it on each pull request that changes it, runs it with 1 GB and one processor against a made-up database and
+download (`tests/launch_stand_ins.py`), and looks at it from outside (`tests/container_check.py`): start, addresses, memory, prospectuses, a crowd and the stop.
+The numbers are in the run's summary.
+
 Every step, with costs and checks: `docs/launch-checklist.md`. What protects a public server:
 
 - `market.py` `TTLCache`: old values are served while new ones load, and kept if the database is down.

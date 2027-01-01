@@ -223,12 +223,13 @@ _EMPTY = object()
 
 
 class _Entry:
-    __slots__ = ("lock", "value", "error", "loaded_at", "retry_at", "refreshing")
+    __slots__ = ("lock", "value", "error", "began", "loaded_at", "retry_at", "refreshing")
 
     def __init__(self):
         self.lock = threading.Lock()  # held during the first load: a crowd waits for one load instead of starting many
         self.value: object = _EMPTY
         self.error: Exception | None = None
+        self.began = 0.0  # when the load of `value` (or the one that gave `error`) set out
         self.loaded_at = 0.0
         self.retry_at = 0.0
         self.refreshing: threading.Event | None = None
@@ -241,13 +242,15 @@ class TTLCache:
     - a value past its `ttl` is still served while one background thread loads the new one;
     - a refresh that fails keeps the old value, and is tried again after RETRY_SECONDS;
     - a first load happens once however many ask, and its failure is remembered for RETRY_SECONDS;
-    - only the caller that starts the refresh of a long-out-of-date value waits for it, and only briefly.
+    - only the caller that starts the refresh of a long-out-of-date value waits for it, and only briefly;
+    - after `expire` all of this starts at once, also for a load that was under way then.
     """
 
     def __init__(self, max_items: int = 4000):
         self._lock = threading.Lock()
         self._items: OrderedDict[str, _Entry] = OrderedDict()
         self._max_items = max_items
+        self._expired = -1.0
 
     def __len__(self) -> int:
         return len(self._items)
@@ -259,9 +262,9 @@ class TTLCache:
             while len(self._items) > self._max_items:
                 self._items.popitem(last=False)
         if entry.value is _EMPTY:
-            self._first_load(entry, load)
-        elif time.monotonic() - entry.loaded_at >= ttl:
-            self._refresh(entry, ttl, load)
+            self._first_load(entry, load, self._expired)
+        elif time.monotonic() - entry.loaded_at >= ttl or entry.began <= self._expired:
+            self._refresh(entry, ttl, load, self._expired)
         return entry.value
 
     def has(self, key: str) -> bool:
@@ -289,13 +292,18 @@ class TTLCache:
         with self._lock:
             self._items.clear()
 
+    def expire(self) -> None:
+        """What the values were made from has changed. They are still served until the new ones are there."""
+        self._expired = time.monotonic()
+
     @staticmethod
-    def _first_load(entry: _Entry, load: Callable[[], object]) -> None:
+    def _first_load(entry: _Entry, load: Callable[[], object], expired: float) -> None:
         with entry.lock:
             if entry.value is not _EMPTY:
                 return
-            if entry.error is not None and time.monotonic() < entry.retry_at:
+            if entry.error is not None and time.monotonic() < entry.retry_at and entry.began > expired:
                 raise entry.error.with_traceback(None)
+            entry.began = time.monotonic()
             try:
                 value = load()
             except Exception as exc:
@@ -305,18 +313,20 @@ class TTLCache:
             entry.value = value
 
     @staticmethod
-    def _refresh(entry: _Entry, ttl: float, load: Callable[[], object]) -> None:
+    def _refresh(entry: _Entry, ttl: float, load: Callable[[], object], expired: float) -> None:
         with entry.lock:
             now = time.monotonic()
             age = now - entry.loaded_at
-            if entry.refreshing is not None or now < entry.retry_at or age < ttl:
+            outdated = entry.began <= expired
+            if entry.refreshing is not None or now < entry.retry_at or (age < ttl and not outdated):
                 return
             done = entry.refreshing = threading.Event()
 
         def run() -> None:
+            began = time.monotonic()
             try:
                 value = load()
-                entry.loaded_at = time.monotonic()
+                entry.began, entry.loaded_at = began, time.monotonic()
                 entry.value = value
             except Exception as exc:  # noqa: BLE001 — whatever went wrong, the old value stands
                 log.warning(f"Refresh failed, serving the last good data: {type(exc).__name__}: {exc}")
@@ -326,7 +336,7 @@ class TTLCache:
                 done.set()
 
         threading.Thread(target=run, daemon=True).start()
-        if age > LONG_AGO_SECONDS:  # the first visitor of the morning shouldn't get last night's prices
+        if outdated or age > LONG_AGO_SECONDS:  # the first visitor of the morning shouldn't get last night's prices
             done.wait(2)
 
 
@@ -471,6 +481,10 @@ class MarketData:
     def refresh(self) -> None:
         """Drop cached data so the next request reads fresh rows."""
         self._cache.clear()
+
+    def files_changed(self) -> None:
+        """New data files have arrived (stocksense/published.py). Prices and scores rest on some of them, and would otherwise follow up to 15 minutes later."""
+        self._cache.expire()
 
     def _ttl(self, table: str, seconds: float) -> float:
         """How long a table's rows stand; not for long when they are the snapshot's, standing in for Supabase."""

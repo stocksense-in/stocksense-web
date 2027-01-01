@@ -1,6 +1,7 @@
 """Slow uploads and slow prospectuses must not keep the reader from everybody else."""
 import asyncio
 import sys
+import tempfile
 import threading
 import time
 from types import SimpleNamespace
@@ -191,6 +192,17 @@ def test_a_scan_nobody_waits_for_is_ended():
     with pytest.raises(rhp.ScanError):
         scan_worker._run([sys.executable, "-c", "import time; time.sleep(100)"], b"", 100, stop)
     assert time.perf_counter() - began < 50
+
+
+@pytest.mark.parametrize("given", ["bytes", "upload"])
+def test_a_large_file_arrives_whole_however_late_its_reader_begins(given):
+    sent = b"%PDF-" + bytes(3_000_000)
+    upload = tempfile.SpooledTemporaryFile(max_size=10**7)  # what a small upload still is when it has arrived
+    upload.write(sent)
+    code = "import sys, time; time.sleep(1); print(len(sys.stdin.buffer.read()))"
+    with upload:
+        done = scan_worker._run([sys.executable, "-c", code], sent if given == "bytes" else upload, 60, None)
+    assert int(done.stdout) == len(sent)
 
 
 def test_one_page_that_never_ends_is_given_up_long_before_the_whole_time(monkeypatch):
