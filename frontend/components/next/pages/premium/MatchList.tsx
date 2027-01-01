@@ -17,7 +17,7 @@ import { ScoreTip } from '../screener/ScoreTip';
 
 /** Companies that pass, each with why it is here, what the person's money buys and what would remove it. */
 export function MatchList({ title, sub, matches, perStock, noPledges, children }: {
-  title: string; sub: string; matches: Match<StockOut>[]; perStock: number; noPledges: boolean; /** Read before the companies, such as the risks. */ children?: ReactNode;
+  title: string; sub: string; matches: Match<StockOut>[]; /** For one company; 0 when none of their money is for companies. */ perStock: number; noPledges: boolean; /** Read before the companies, such as the risks. */ children?: ReactNode;
 }) {
   if (!matches.length) return null;
   return (
@@ -36,7 +36,7 @@ export function MatchList({ title, sub, matches, perStock, noPledges, children }
 function Row({ match: { stock: s, reasons, shares, removal }, perStock, noPledges }: { match: Match<StockOut>; perStock: number; noPledges: boolean }) {
   const size = sizeOf(s.market_cap);
   const late = useLate();
-  const buys = buysLine(shares, s.price, perStock, late?.day && lateDay(late.day));
+  const buys = { ...buysLine(perStock ? shares : 0, s.price, perStock, late?.day && lateDay(late.day)), ...(perStock ? {} : { sub: '' }) };
   const odd = lookCloser(s, !!s.sector && LENDERS.has(s.sector), perStock);
   return (
     <li className="pf-row">

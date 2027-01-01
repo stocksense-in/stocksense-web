@@ -31,7 +31,7 @@ export function status(r: Row, c: Checks): { text: string; mark: 'ok' | 'look' |
     const got = c.stocks.find(x => x.id === r.id);
     if (!got || !got.judged) return { text: 'Checks not available', mark: 'none' };
     const closer = c.stockChecks[r.key]?.filter(x => x.status === 'watch').length ?? 0, also = closer ? `, ${closer} worth a look` : '';
-    return { text: got.failed.length ? `Misses ${got.failed.length} of ${got.judged} checks${also}` : `Misses none of ${got.judged} checks${also}`, mark: got.failed.length ? 'look' : 'ok' };
+    return { text: got.failed.length ? `Misses ${got.failed.length} of ${got.judged} checks${also}` : closer ? `Passes ${got.judged - closer} of ${got.judged} checks${also}` : `Passes all ${got.judged} checks`, mark: got.failed.length ? 'look' : 'ok' };
   }
   const f = c.funds[Number(r.key)], k = c.fundChecks[Number(r.key)];
   if (f === null) return { text: 'Checks not available', mark: 'none' };
