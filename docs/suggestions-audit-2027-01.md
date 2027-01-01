@@ -13,7 +13,7 @@ each answer about a fall, every kind of goal, with and without an emergency fund
 |---|---|---|---|
 | 1 | **Most smaller companies could never be shown.** We asked for the 50 best scores among small companies, and then dropped those under ₹5,000 crore. The tiny ones filled the page | 112 of 491 that fit "Add more" were ever seen | the smallest size is asked of the server; 250 of 422 are seen, and no list is short because of it |
 | 2 | **Very high prices, shown to the most careful people without a word.** Divi's at 103 times a year's profit, Siemens Energy at 66, Pidilite at 60 under "Sell to stop the loss" | 14 of 39 over 50 times | none for the two calmer answers; a warning for the third |
-| 3 | **Companies new to the exchange.** Siemens Energy, LG Electronics, ICICI Prudential AMC, Emmvee and Atlanta Electricals were on the first lists, with 1 to 18 months on NSE | 21 of 190 shown had under two years | none |
+| 3 | **Companies new to the exchange.** Siemens Energy, LG Electronics, ICICI Prudential AMC, Emmvee and Atlanta Electricals were on the first lists, with 12 to 18 months on NSE | 21 of 190 shown had under two years | none |
 | 4 | **A share that costs more than its part.** Force Motors at ₹27,200 for a part of ₹12,400 | 8,437 times | none; the page names who was left out for it |
 | 5 | **Two government companies as a whole list.** Every "Wait it out" plan with two companies held NMDC and Bank of Maharashtra | always | one of a group at most, and the government counts as one |
 | 6 | **Six small companies in seven,** in every "Add more" plan | 6 of 7 | at most half, rounded up |
@@ -91,7 +91,7 @@ when markets mostly rose: the page says that smaller swings don't mean higher re
 ## What we still don't know, and say
 
 - **Whether a fund takes new money, and how large it is.** We hold neither. The fund sheet now says so and sends people to the fund house.
-- **Smallest monthly amounts.** AMFI's minimums are for one-time purchases. 11,240 parts of the grid, most of them monthly, were below the minimum of every fund that passes (aggressive hybrid and corporate bond, ₹1,000); the page says so.
+- **Smallest monthly amounts.** AMFI's minimums are for one-time purchases. 11,240 parts of the grid were below the minimum of every fund that passes (aggressive hybrid and corporate bond, ₹1,000); the page says so.
 - **Business groups** are told by the first word of a name. Bajaj and Tata are seen; a group whose companies have different names isn't. The government's companies are a list by hand, from public lists opened on 1 January 2027: it needs a look once a year.
 - **9,732 parts for one sector have fewer companies than the money is meant for** (7,963 before). The page says how many pass, and that the rest belongs in the index fund.
 
@@ -99,7 +99,7 @@ when markets mostly rose: the page says that smaller swings don't mean higher re
 
 - One date. Results season wasn't in the eleven evenings; results and shareholding filed since weren't rolled back, so lists move more in November and May than shown here.
 - The lines (two years, 50 times, ₹1 crore a day, a quarter pledged, 160 days) are judgements about what a beginner can check and get out of. None was tested against returns and none is claimed to improve them.
-- The score sets the order, and it was never shown to say which shares do better (`backend/ml/reports/score-track-record-2026-12.md`).
+- The score sets the order, and it was never shown to say which shares do better (`ml/reports/score-track-record-2026-12.md`).
 - Nobody new to investing has read the new words yet.
 
 ## Run it again
