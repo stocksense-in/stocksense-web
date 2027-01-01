@@ -18,7 +18,7 @@
     h1, h2, h3 { line-height: 1.45; letter-spacing: normal; }
     :is(.nx-btn, .cp-name, .cp-option, .cp-side a, .cp-ends a, legend) { line-height: 1.55; }
     .nx-btn { padding-block: var(--nx-1); }
-    :is(.cp-body, .cp-takeaway, .cp-rates) { font-size: 18px; line-height: 1.8; }
+    :is(.cp-body, .cp-takeaway, .cp-rates) { font-size: 1.125rem; line-height: 1.8; }
     [lang="en"] { line-height: 1.5; }
   }
 
@@ -64,8 +64,8 @@
   }
   .cp-meta { min-height: 28px; margin-top: var(--nx-1); font-size: var(--nx-t-sm); color: var(--nx-ink-3); }
   .cp-article .cp-short { font-size: var(--nx-t-sm); color: var(--nx-brass); }
-  .cp-takeaway { margin-top: 2px; font-size: 17px; font-weight: 500; line-height: 1.5; text-wrap: pretty; }
-  .cp-body { display: grid; gap: var(--nx-4); max-width: 68ch; font-size: 17px; line-height: 1.6; color: var(--nx-ink-2); text-wrap: pretty; strong { font-weight: 600; color: var(--nx-ink); } }
+  .cp-takeaway { margin-top: 2px; font-size: 1.0625rem; font-weight: 500; line-height: 1.5; text-wrap: pretty; }
+  .cp-body { display: grid; gap: var(--nx-4); max-width: 68ch; font-size: 1.0625rem; line-height: 1.6; color: var(--nx-ink-2); text-wrap: pretty; strong { font-weight: 600; color: var(--nx-ink); } }
   .cp-charges { display: grid; gap: var(--nx-2); > p { max-width: 68ch; color: var(--nx-ink-2); } tr[data-current] td { font-weight: 600; } }
   .cp-rates { display: grid; gap: var(--nx-2); margin-bottom: var(--nx-4); padding-left: 18px; max-width: 68ch; list-style: disc; line-height: 1.5; color: var(--nx-ink-2); }
   .cp-broker { margin-top: var(--nx-3); max-width: 68ch; }

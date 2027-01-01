@@ -20,6 +20,8 @@
 [data-ui="classic"] [data-shell="next"] { visibility: hidden; }
 
 [data-ui="next"] {
+  /* The classic stylesheet fixes the root at 13px. Here it is whatever the person chose in their browser, and the rem sizes below follow it. */
+  font-size: 100%;
   /* surfaces */
   --nx-canvas: #F5F7FA;
   --nx-surface: #FFFFFF;
@@ -55,13 +57,14 @@
 
   /* type: size / line height. Nothing is smaller than 13px. */
   --nx-font: var(--nx-font-rupee), var(--nx-font-face), "Anek Latin", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --nx-t-xs: 13px;
-  --nx-t-sm: 14px;
-  --nx-t-md: 16px;
-  --nx-t-lg: 18px;
-  --nx-t-xl: 22px;
-  --nx-t-2xl: 28px;
-  --nx-t-3xl: 38px;
+  /* In rem, so that larger text chosen in the browser's settings is larger here too. 16px to the rem unless someone changed it. */
+  --nx-t-xs: .8125rem;
+  --nx-t-sm: .875rem;
+  --nx-t-md: 1rem;
+  --nx-t-lg: 1.125rem;
+  --nx-t-xl: 1.375rem;
+  --nx-t-2xl: 1.75rem;
+  --nx-t-3xl: 2.375rem;
 
   /* space: 4px steps */
   --nx-1: 4px;
@@ -158,6 +161,9 @@
     border-radius: var(--nx-r-xs);
   }
 
+  /* Focus sent to a whole page or dialog (KeepFocus.tsx) is for screen readers; a ring around everything would say nothing. */
+  :is(.nx-main, .nx-dialog):focus-visible { outline: none; }
+
   .nx-sr {
     position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
     clip-path: inset(50%); white-space: nowrap;
@@ -201,9 +207,9 @@
     transition: background-color var(--nx-fast), border-color var(--nx-fast), color var(--nx-fast);
     &:disabled, &[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
   }
-  .nx-btn-primary { background: var(--nx-ink); color: var(--nx-surface); &:hover:not(:disabled) { background: var(--nx-ink-2); } }
-  .nx-btn-secondary { background: var(--nx-surface); border-color: var(--nx-line-strong); &:hover:not(:disabled) { background: var(--nx-sunken); } }
-  .nx-btn-quiet { color: var(--nx-ink-2); padding: 0 var(--nx-3); &:hover:not(:disabled) { background: var(--nx-sunken); color: var(--nx-ink); } }
+  .nx-btn-primary { background: var(--nx-ink); color: var(--nx-surface); &:hover:not(:disabled, [aria-disabled="true"]) { background: var(--nx-ink-2); } }
+  .nx-btn-secondary { background: var(--nx-surface); border-color: var(--nx-line-strong); &:hover:not(:disabled, [aria-disabled="true"]) { background: var(--nx-sunken); } }
+  .nx-btn-quiet { color: var(--nx-ink-2); padding: 0 var(--nx-3); &:hover:not(:disabled, [aria-disabled="true"]) { background: var(--nx-sunken); color: var(--nx-ink); } }
   .nx-btn-sm { min-height: 36px; padding: 0 var(--nx-3); font-size: var(--nx-t-sm); }
   .nx-btn-block { width: 100%; }
   .nx-btn .nx-spin { animation: nx-spin 700ms linear infinite; }
@@ -212,7 +218,7 @@
     transition: background-color var(--nx-fast), color var(--nx-fast);
     &:hover { background: var(--nx-sunken); color: var(--nx-ink); }
     &[aria-pressed="true"] { color: var(--nx-brass); }
-    &:disabled { opacity: .5; cursor: not-allowed; }
+    &:is(:disabled, [aria-disabled="true"]) { opacity: .5; cursor: not-allowed; }
   }
 
   /* ── panels ───────────────────────────────────────────────────────────── */
@@ -281,7 +287,7 @@
     display: flex; align-items: center; gap: var(--nx-2); min-height: 46px; padding: 0 var(--nx-3); border-radius: var(--nx-r-sm); border: 1px solid var(--nx-line-strong);
     background: var(--nx-surface); color: var(--nx-ink-3); transition: border-color var(--nx-fast), box-shadow var(--nx-fast);
     &:focus-within { border-color: var(--nx-ink); box-shadow: 0 0 0 1px var(--nx-ink); }
-    &[data-invalid="true"] { border-color: var(--nx-alert); box-shadow: 0 0 0 1px var(--nx-alert); }
+    &:is([data-invalid="true"], :has([aria-invalid="true"])) { border-color: var(--nx-alert); box-shadow: 0 0 0 1px var(--nx-alert); &:focus-within { outline: 2px solid var(--nx-ink); outline-offset: 2px; } }
     &:has(:disabled) { opacity: .55; }
     input, select { flex: 1; width: 100%; min-width: 0; height: 44px; border: 0; background: transparent; outline: none; color: var(--nx-ink); }
     textarea { flex: 1; width: 100%; min-width: 0; min-height: 66px; padding: 10px 0; border: 0; background: transparent; outline: none; color: var(--nx-ink); font: inherit; line-height: 1.5; resize: vertical; }
@@ -398,6 +404,9 @@
     button { min-height: 36px; padding: 0 var(--nx-2); font-weight: 600; border-radius: 6px; text-decoration: underline; text-underline-offset: 3px; &:focus-visible { outline-color: var(--nx-surface); outline-offset: -2px; } }
   }
 
+  /* Nothing that has the focus ends up under a toast, not even the last links of the page. */
+  &:has(.nx-toast) { scroll-padding-bottom: calc(var(--nx-tabbar, 0px) + 96px + env(safe-area-inset-bottom)); .nx-foot { padding-bottom: 72px; } }
+
   /* ── list rows: stocks and funds ──────────────────────────────────────── */
   .nx-list > * + * { border-top: 1px solid var(--nx-line); }
   .nx-item {
@@ -460,8 +469,8 @@
   /* ── phones ───────────────────────────────────────────────────────────── */
   @media (max-width: 767px) {
     --nx-gutter: 16px;
-    --nx-t-2xl: 26px;
-    --nx-t-3xl: 32px;
+    --nx-t-2xl: 1.625rem;
+    --nx-t-3xl: 2rem;
 
     .nx-card-pad { padding: var(--nx-4); }
     .nx-card .nx-table-flush { margin: 0 calc(-1 * var(--nx-4)); .nx-table :is(th, td):first-child { padding-left: var(--nx-4); } .nx-table :is(th, td):last-child { padding-right: var(--nx-4); } }
@@ -515,7 +524,7 @@
   .nx-skip { position: absolute; left: var(--nx-4); top: -80px; z-index: 90; background: var(--nx-ink); color: var(--nx-surface); padding: var(--nx-3) var(--nx-4); border-radius: var(--nx-r-sm); font-weight: 600; &:focus { top: var(--nx-2); } }
   .nx-header { position: sticky; top: 0; z-index: 40; background: var(--nx-surface); border-bottom: 1px solid var(--nx-line); }
   .nx-header-in { max-width: calc(var(--nx-page) + 2 * var(--nx-gutter)); margin: 0 auto; height: var(--nx-header); padding: 0 var(--nx-gutter); display: flex; align-items: center; gap: var(--nx-4); }
-  .nx-logo { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  .nx-logo { display: inline-flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; }
   .nx-nav { display: flex; align-items: center; gap: 2px; margin-left: var(--nx-3); }
   .nx-navlink {
     display: inline-flex; align-items: center; gap: 3px; min-height: 40px; padding: 0 10px; border-radius: var(--nx-r-sm); font-weight: 500; color: var(--nx-ink-2); transition: background-color var(--nx-fast);
