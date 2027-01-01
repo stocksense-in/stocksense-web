@@ -23,6 +23,7 @@ const STATES = [
   ...COURSES.flatMap(c => c.lessons).map(l => lessonHref(l.id)), ...Object.keys(METRIC_SLUGS).map(metricHref), '/course/no-such', '/learn/no-such', '/themes/no-such', '/funds/999999',
   '/no-such-page', '/stocks/INFY', ...['checklist', 'financials', 'holders', 'dividends', 'events', 'calls', 'peers', 'news'].map(t => `/stocks/INFY?tab=${t}`), '/stocks/NOSUCHCO', '/stocks/M%26M',
   '/funds?kind=index', '/funds/148928', '/course/choosing-fund', '/themes/defence', '/compare?s=INFY,TCS,WIPRO', '/tip-check?s=INFY', '/screener?sector=IT&min_roe=15',
+  '/etfs?kind=gold', '/etfs/NIFTYBEES', '/etfs/MONQ50', '/etfs/LICMFGOLD', '/etfs/LIQUIDBEES', '/etfs/HYBRIDETF', '/etfs/NO-SUCH', '/tip-check?s=MAFANG',
 ];
 const day = '2026-06-02', at = `${day}T05:00:00.000Z`;
 const longAgo = Object.fromEntries(LESSONS.map(l => [l.id, { on: day, step: 0, asked: [] }]));

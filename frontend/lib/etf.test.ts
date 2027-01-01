@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  alikeSaid, apart, atRisk, bought, easeOf, type Etf, type EtfDetail, etfDescription, etfFacts, etfParts, etfTitle, farFrom, followWords, fundsAlike, gapLevel, gapSaid, gapWords, matching, pastSaid, sellSaid, SHELVES, shelfOf, strayed,
+  alikeSaid, apart, atRisk, bought, easeOf, type Etf, type EtfDetail, etfDescription, etfFacts, etfParts, etfTitle, farFrom, followWords, fundsAlike, gapLevel, gapSaid, gapWords, matching, notAlike, pastSaid, sellSaid, SHELVES, shelfOf, strayed,
 } from './etf.ts';
 import { etfFromPath, etfHref } from './links.ts';
 
@@ -44,6 +44,7 @@ test('the level follows the number as it is shown', () => {
 test('the year’s gaps, with both ends and the days they fell on', () => {
   assert.equal(strayed(FAR.gap!), 'On the 63 days we can compare since 2 Jan 2026, the gap was usually about 31%. It went from 0.4% below (9 Jan 2026) to 235% above (18 Sept 2026). On 60 of those days it was 2% or more.'.replace('Sept', new Date('2026-09-18').toLocaleDateString('en-IN', { month: 'short' })));
   assert.match(strayed({ ...FAR.gap!, year: { ...FAR.gap!.year, low: 0.1, wide: 0 } }), /never below.*never reached 2%/);
+  assert.match(strayed({ ...FAR.gap!, year: { ...FAR.gap!.year, low: 0, high: 0, wide: 0 } }), /^On each of the 63 days .* the two were the same/);
   assert.match(strayed({ ...FAR.gap!, year: { ...FAR.gap!.year, days: 1 } }), /only 1 day so far/);
 });
 
@@ -71,6 +72,8 @@ test('others on the same index: a range and no winner', () => {
   assert.match(t, /^21 ETFs that follow the Nifty 50 index.*from −2\.45% to −2\.13%.*This one did −2\.36%.*hardly differ/);
   assert.match(alikeSaid({ alike: { y1: { ...y1, high: 1 } }, follows: 'Gold', kind: 'gold' })!, /the price of gold.*what each costs/);
   assert.equal(alikeSaid({ alike: null, follows: null, kind: 'shares' }), null);
+  assert.match(notAlike({ returns: null, pays_out: false }), /for this one/);
+  assert.match(notAlike({ returns: { y1: 2, y3: null, y5: null, since: { pct: 2, from: '2025-01-01' } }, pays_out: false }), /Too few of them/);
 });
 
 const row = (symbol: string, name: string, more: Partial<Etf> = {}): Etf => ({ symbol, name, amc: 'A Mutual Fund', kind: 'shares', group: 'broad', follows: 'Nifty 50', pays_out: false, price: 1, price_date: '', gap: null, traded: 1, quiet: 0, sessions: 60, return_1y: null, return_3y: null, fall: null, ...more });

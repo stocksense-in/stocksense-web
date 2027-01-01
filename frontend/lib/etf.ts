@@ -119,6 +119,7 @@ export const FOREIGN_HOURS = 'Markets abroad keep other hours than NSE, so their
 export function strayed(g: EtfGap): string {
   const y = g.year;
   if (y.days < 10) return `We can compare only ${y.days} ${y.days === 1 ? 'day' : 'days'} so far, too few to say what is usual.`;
+  if (y.low > -0.005 && y.high < 0.005) return `On each of the ${y.days} days we can compare since ${fmtDate(y.from)}, the two were the same.`;
   const ends = y.low < 0 && y.high > 0 ? `It went from ${size(y.low)} below (${fmtDate(y.low_date)}) to ${size(y.high)} above (${fmtDate(y.high_date)}).`
     : y.high <= 0 ? `It was never above: at most ${size(y.low)} below, on ${fmtDate(y.low_date)}.` : `It was never below: at most ${size(y.high)} above, on ${fmtDate(y.high_date)}.`;
   const wide = y.wide ? ` On ${y.wide} of those days it was ${NOTE}% or more.` : ` It never reached ${NOTE}%.`;
@@ -167,6 +168,12 @@ export function alikeSaid(e: Pick<EtfDetail, 'alike' | 'follows' | 'kind'>): str
   const three = a === e.alike?.y3, near = a.high - a.low < (three ? 0.3 : 0.6);
   return `${a.count} ETFs that follow ${followed(e)} have values for the same ${three ? 'three years' : 'year'}, to ${fmtDate(a.to)}. They went from ${signed(a.low, 2)} to ${signed(a.high, 2)}${three ? ' a year' : ''}. This one did ${signed(a.own, 2)}, and the middle one ${signed(a.middle, 2)}. `
     + (near ? 'They hardly differ, so how near the price stays to the value, and how much is traded, matter more.' : 'They hold the same things, so the difference comes from what each costs and how closely it copies.');
+}
+
+/** Why there is no such comparison. */
+export function notAlike(e: Pick<EtfDetail, 'returns' | 'pays_out'>): string {
+  if (e.pays_out) return 'This one pays out what it earns, so its value can’t show how closely it follows.';
+  return e.returns?.y1 == null ? 'We don’t have a year of values for this one, so we can’t say how closely it follows.' : 'Too few of them have a year of values for the same days to say which follows more closely.';
 }
 
 // ── an index fund instead ───────────────────────────────────────────────────
@@ -221,6 +228,6 @@ export function etfParts(e: EtfName): { id: string; title: string; text: string[
   return [
     { id: 'what', title: 'What is it?', text: [`${e.name} is run by ${e.amc}${opened}. ${followWords(e)}`, `It trades on NSE as ${e.symbol}${e.was.length ? `, and did as ${e.was.join(' and ')} before` : ''}. You buy it from another investor through a broker, so you need a demat account.`] },
     { id: 'two', title: 'Why does it have two prices?', text: ['One is what its units hold, which the fund house works out each evening and calls NAV. The other is what people paid for it on the exchange that day. They are usually close, because large traders gain by closing a gap. When new units can’t be made or few people trade, the gap can stay open, and a buyer can pay well over the value.'] },
-    { id: 'fund', title: 'When is an index fund simpler?', text: [`An index fund is bought from the fund house at the day’s NAV. There is no gap to pay, no buyer to find, no demat account, and a monthly SIP is easy. ${alike ? `There are ${alike.label} that follow the same thing. ` : ''}An ETF suits somebody who already has a demat account and wants to choose the moment and the price.`] },
+    { id: 'fund', title: 'When is an index fund simpler?', text: [`An index fund is bought from the fund house at the day’s NAV. There is no gap to pay, no buyer to find, no demat account, and a monthly SIP is easy. ${alike ? `There are ${alike.label.replace(/^(Gold|Silver)/, m => m.toLowerCase())} that follow the same thing. ` : ''}An ETF suits somebody who already has a demat account and wants to choose the moment and the price.`] },
   ];
 }

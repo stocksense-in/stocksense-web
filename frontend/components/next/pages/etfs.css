@@ -12,7 +12,7 @@
   .ef-count { margin-bottom: var(--nx-2); font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
   .ef-more { display: flex; justify-content: center; margin-top: var(--nx-4); }
   .ef-none { color: var(--nx-ink-3); }
-  .ef-name { display: block; min-width: 0; overflow-wrap: anywhere; a, strong { font-weight: 600; line-height: 1.35; } a:hover { text-decoration: underline; text-underline-offset: 3px; } }
+  .ef-name { display: block; min-width: 0; overflow-wrap: anywhere; a, strong { font-weight: 600; line-height: 1.35; } a { display: inline-block; padding-block: 4px; } a:hover { text-decoration: underline; text-underline-offset: 3px; } }
   .ef .nx-table td small { display: block; font-size: var(--nx-t-xs); font-weight: 400; color: var(--nx-ink-3); }
   .ef-gapmark { display: inline-flex; align-items: center; gap: 5px; &[data-level="warn"] { font-weight: 600; } &:not([data-level="near"]) svg { color: var(--nx-alert); flex-shrink: 0; } }
   .ef-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--nx-5); align-items: start; }
@@ -22,9 +22,10 @@
   .ef-off { max-width: 72ch; margin-top: var(--nx-4); padding-left: var(--nx-4); border-left: 3px solid var(--nx-brass); text-wrap: pretty; }
   .ef-list { display: grid; gap: var(--nx-2); margin: var(--nx-3) 0; padding-left: var(--nx-5); max-width: 72ch; color: var(--nx-ink-2); strong { color: var(--nx-ink); font-weight: 600; } }
   ul.ef-list { list-style: disc; } ol.ef-list { list-style: decimal; }
+  .ef-alike > :is(.ef-text, .nx-note):last-of-type { margin-bottom: var(--nx-4); }
   .ef-after { margin-top: var(--nx-3); }
   .ef .nx-chart { margin-top: var(--nx-3); }
 
   @media (max-width: 1023px) { .ef-two { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 767px) { .ef-tools { grid-template-columns: minmax(0, 1fr); } .ef .nx-table-cards tr { grid-template-columns: minmax(0, 1fr); } .ef .nx-table-cards td small { text-align: right; } .ef .nx-table-cards td:first-child small { text-align: left; } }
+  @media (max-width: 767px) { .ef-name a { padding-block: 13px; margin-block: -13px -9px; } .ef-far { li { padding: 0; } a { padding-block: 10px; } } .ef-tools { grid-template-columns: minmax(0, 1fr); } .ef .nx-table-cards tr { grid-template-columns: minmax(0, 1fr); } .ef .nx-table-cards td small { text-align: right; } .ef .nx-table-cards td:first-child small { text-align: left; } }
 }

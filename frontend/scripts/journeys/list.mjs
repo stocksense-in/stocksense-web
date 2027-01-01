@@ -404,6 +404,32 @@ async function fund(me) {
   await me.arrives(/compare=\d+(,|%2C)\d+(,|%2C)\d+/);
 }
 
+/** An ETF somebody was told about: the message names it, its price is far above what it holds, and the list has calmer ones. */
+async function etf(me) {
+  await me.go('/tip-check');
+  await me.type('The message', 'Buy MAFANG target 400 in 1 month');
+  me.expects(/404 .*\/stocks\/MAFANG/); // it asks for a company first, and there is none by that name
+  await me.press(/NYSE FANG\+ ETF/, button);
+  await me.sees('MAFANG is an ETF, not a company’s share');
+  await me.press('Everything we have on this ETF', link);
+  await me.arrives('/etfs/MAFANG');
+  await me.sees("How far it has strayed in a year");
+  await me.press('All ETFs', link);
+  await me.arrives('/etfs');
+  await me.press('Gold', button);
+  await me.arrives('/etfs?kind=gold');
+  await me.press('Nippon India ETF Gold BeES', link);
+  await me.arrives('/etfs/GOLDBEES');
+  await me.sees('How far it has strayed in a year');
+  await me.back();
+  await me.arrives('/etfs?kind=gold');
+  await me.press('Search', button);
+  await inSearch(me);
+  await me.write('niftybees');
+  await me.press(/Nippon India ETF Nifty 50 BeES/, { role: 'option' });
+  await me.arrives('/etfs/NIFTYBEES');
+}
+
 /** Addresses in messages and bookmarks from before December 2026. */
 async function oldAddresses(me) {
   for (const [old, now, title] of [
@@ -412,6 +438,7 @@ async function oldAddresses(me) {
     ['/course?lesson=buying', '/course/buying', 'How buying a share works'],
     ['/themes?t=railways', '/themes/railways', /rail/i],
     ['/stocks', '/screener', 'Stocks'],
+    ['/etfs/setfgold', '/etfs/SBIGOLD', /SBI Gold ETF/],
   ]) { await me.go(old); await me.arrives(now); await me.heading(title); }
 }
 
@@ -488,6 +515,7 @@ async function tryAgain(me) {
     ['/screener', "We couldn't load the companies", /Limited$/], ['/crash', "We couldn't load the market history", /^Start with ₹/],
     ['/themes', "We couldn't load the themes", /railways/i], ['/first-order', "We couldn't load a price", 'Choose another company'],
     ['/funds?q=parag', "We couldn't load the funds", /^Parag Parikh/], ['/tip-check?s=INFY', "The share's figures didn't load", FIGURES],
+    ['/etfs', "We couldn't load the ETFs", /^Nippon India/],
   ]) {
     await me.cutOff(true);
     await me.go(path);
@@ -504,7 +532,7 @@ async function tryAgain(me) {
 async function saysSo(me) {
   for (const [path, words, under] of [
     ['/dashboard', "Market data didn't load", MARKET], ['/crash', "We couldn't load the market history"], ['/first-order', "We couldn't load a price"],
-    ['/screener', "We couldn't load the companies"], ['/funds?q=parag', "We couldn't load the funds"], ['/themes', "We couldn't load the themes"],
+    ['/screener', "We couldn't load the companies"], ['/funds?q=parag', "We couldn't load the funds"], ['/themes', "We couldn't load the themes"], ['/etfs', "We couldn't load the ETFs"],
     ['/ipo', "We couldn't load today's IPOs"], ['/rhp-analyser', "We couldn't load the ones already checked"], ['/geopolitics-engine', "Today's headlines aren't loading"],
     ['/learn', "We couldn't load today's ranges"], ['/compare?s=INFY,TCS', "Company data didn't load"], ['/tip-check?s=INFY', "The share's figures didn't load"],
   ]) {
@@ -570,6 +598,7 @@ export const JOURNEYS = [
   { id: 'holdings', up: holdings, down: holdingsDown },
   { id: 'screener', up: screener },
   { id: 'fund', up: fund },
+  { id: 'etf', up: etf },
   { id: 'old-addresses', up: oldAddresses },
   { id: 'search', up: search, down: searchDown },
   { id: 'forget', up: forget },

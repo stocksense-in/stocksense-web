@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 import { fmtDate } from '@/lib/dates';
 import {
-  alikeSaid, apart, EASE, easeOf, type EtfDetail, FOREIGN_HOURS, followed, followWords, fundsAlike, fundSearch, gapLevel, gapSaid, gapWords, pastSaid, sellSaid, shelfLabel, shelfOf, signed, size, strayed,
+  alikeSaid, apart, EASE, easeOf, type EtfDetail, FOREIGN_HOURS, followed, followWords, fundsAlike, fundSearch, gapLevel, gapSaid, gapWords, notAlike, pastSaid, sellSaid, shelfLabel, shelfOf, signed, size, strayed,
 } from '@/lib/etf';
 import { rupees } from '@/lib/inr';
 import { etfHref } from '@/lib/links';
@@ -153,10 +153,10 @@ function AlikeCard({ e }: { e: EtfDetail }) {
   const rows = [own, ...e.same];
   if (!e.same.length) return null;
   return (
-    <Card aria-labelledby="ef-alike">
+    <Card aria-labelledby="ef-alike" className="ef-alike">
       <SectionHeader id="ef-alike" title={`${rows.length} ETFs follow ${followed(e)}`} sub="This one first, then by how much is traded. In no order of merit." />
-      {said ? <p className="ef-text">{said}</p> : <p className="ef-text">Too few of them have a year of values for the same days to say which copies more closely.</p>}
-      <p className="nx-note">They are compared with each other, not with the index, because the index level we hold leaves dividends out.</p>
+      {said ? <p className="ef-text">{said}</p> : <p className="ef-text">{notAlike(e)}</p>}
+      {said && e.kind === 'shares' ? <p className="nx-note">They are compared with each other, not with the index, because the index level we hold leaves dividends out.</p> : null}
       <EtfTable rows={rows.slice(0, 9)} caption={`ETFs that follow ${followed(e)}`} current={e.symbol} plain />
       {rows.length > 9 ? <Disclosure summary={`The other ${rows.length - 9}`}><EtfTable rows={rows.slice(9)} caption={`More ETFs that follow ${followed(e)}`} plain /></Disclosure> : null}
     </Card>
@@ -197,7 +197,7 @@ function AboutCard({ e }: { e: EtfDetail }) {
         <p>What it follows is read from its name. Returns are of the value and are adjusted for splits of its units, which we find from the prices themselves. Payouts aren’t in our data.</p>
         <p>“Typical” is the middle of the days counted. Days with under ₹1 lakh traded count as days with little trade.</p>
       </Disclosure>
-      <p className="nx-note ef-after"><Link className="nx-text-link" href={etfHref()}>All ETFs</Link></p>
+      <p className="nx-note ef-after nx-alone"><Link className="nx-text-link" href={etfHref()}>All ETFs</Link></p>
     </Card>
   );
 }

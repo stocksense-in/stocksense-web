@@ -105,7 +105,7 @@ export function EtfCard({ etf: e }: { etf: EtfDetail }) {
       <div className="nx-prose tp-prose">
         <p>{followWords(e)} A tip on it is really a guess about {followed(e)}.</p>
         {e.gap ? <p>Look at the price first: on {day(e.gap.date)} it was <strong>{gapWords(e.gap.pct)}</strong> {Math.abs(e.gap.pct) < 0.005 ? 'as' : ''} what it holds.</p> : null}
-        <p><Link href={etfHref(e.symbol)} className="nx-text-link">Everything we have on this ETF</Link></p>
+        <p className="nx-alone"><Link href={etfHref(e.symbol)} className="nx-text-link">Everything we have on this ETF</Link></p>
       </div>
     </Card>
   );
