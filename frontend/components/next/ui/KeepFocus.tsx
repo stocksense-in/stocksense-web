@@ -5,7 +5,7 @@
 import { useEffect } from 'react';
 
 const NAMED = '[role="region"], [role="group"][aria-label], section[aria-labelledby], section[aria-label], form[aria-label], fieldset';
-const LOOKS_MS = [120, 600, 1800];
+const LOOK_MS = 150, LOOKS = 80; // twelve seconds: what came in the button's place can itself give way to the answer
 
 let keys = false, waiting = false;
 /** Whether the last thing somebody used was the keyboard. */
@@ -43,13 +43,13 @@ function nearest(places: Place[]): HTMLElement | null {
   const named = places.slice(at).find(p => p.el.matches(NAMED));
   if (named) return named.el;
   const beside = at > 0 ? [places[at - 1].after, places[at - 1].before].find(there) : undefined;
-  return (beside && (beside.matches(NAMED) ? beside : beside.querySelector<HTMLElement>('h1, h2, h3, h4') ?? beside)) ?? places[places.length - 1].el;
+  return (beside && (beside.matches(NAMED) ? beside : [...beside.querySelectorAll('h1, h2, h3, h4')].find(there) ?? beside)) ?? places[places.length - 1].el;
 }
 
 /** Rendered once by the shell. */
 export function KeepFocus() {
   useEffect(() => {
-    let last: Element | null = null, around: Place[] = [], page: Place[] = [], timers: ReturnType<typeof setTimeout>[] = [];
+    let last: Element | null = null, around: Place[] = [], page: Place[] = [], timer: ReturnType<typeof setInterval> | undefined;
     const at = (e: FocusEvent) => {
       last = e.target as Element;
       around = placesOf(last);
@@ -60,20 +60,24 @@ export function KeepFocus() {
       if (there(last) && !last.matches(':disabled')) return; // it is still there: they pressed beside it
       const open = [...document.querySelectorAll<HTMLElement>('dialog[open]')].at(-1);
       const to = (open ? nearest(around) ?? open : last.closest('dialog') || around.at(-1)?.el.matches('dialog') ? nearest(page) : nearest(around)) ?? document.getElementById('content');
-      if (!to) return;
-      if (!to.hasAttribute('tabindex')) to.tabIndex = -1;
-      to.focus({ preventScroll: true });
+      for (const el of [to, document.getElementById('content')]) {
+        if (!el) continue;
+        if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
+        el.focus({ preventScroll: true });
+        if (document.activeElement === el) return;
+      }
     };
     const used = (e: Event) => {
       if (e.type === 'keydown') keys = true;
-      if (e.type === 'pointerdown') { keys = false; last = null; return; } // a button that takes the press takes the focus next
-      timers.forEach(clearTimeout);
-      timers = LOOKS_MS.map(ms => setTimeout(look, ms));
+      if (e.type === 'pointerdown') { keys = false; last = null; clearInterval(timer); return; } // a button that takes the press takes the focus next
+      clearInterval(timer);
+      let n = 0;
+      timer = setInterval(() => { look(); if (++n >= LOOKS) clearInterval(timer); }, LOOK_MS);
     };
     document.addEventListener('focusin', at);
     for (const n of ['keydown', 'pointerdown', 'click']) document.addEventListener(n, used, true);
     return () => {
-      timers.forEach(clearTimeout);
+      clearInterval(timer);
       document.removeEventListener('focusin', at);
       for (const n of ['keydown', 'pointerdown', 'click']) document.removeEventListener(n, used, true);
     };
