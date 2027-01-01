@@ -49,7 +49,7 @@ def aliases(name: str, symbol: str) -> tuple[list[str], str | None]:
 # Somebody's advice or guess about the price, not news of the company: "Buy Hudco; target of Rs 270", "5 stocks to buy today"
 _TIP = re.compile(r"\b(?:price targets?|target prices?|(?:stocks?|shares?|scrips?) to (?:buy|sell|accumulate|pick)|buy or sell|buy,? sell or hold|buy,? hold or sell|(?:should|must) you (?:buy|sell|hold|invest)|"
                   r"multi-?baggers?|(?:top|best|stock|technical) picks?|breakout stocks?|stop-?loss|upside (?:of|potential)|(?:buy|sell|accumulate|hold|reduce) (?:rating|call)|"
-                  r"target (?:raised|cut)|(?:raises?|cuts?|hikes?|lowers?|trims?|ups) (?:its |the )?targets?|share price prediction)\b|"
+                  r"target (?:raised|cut)|(?:raises?|cuts?|hikes?|lowers?|trims?|ups) (?:its |the )?targets?|share price prediction|support and resistance)\b|"
                   r"\btarget (?:of |at |to )?(?:rs\.?|inr|₹)(?!.*\b(?:crore|cr|lakh|billion|bn|mw|gw)\b)|^(?:buy|sell|accumulate|hold|reduce)\b.*[;:]", re.I)
 
 

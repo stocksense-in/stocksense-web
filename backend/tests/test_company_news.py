@@ -60,7 +60,7 @@ def test_social_posts_are_skipped():
 
 def test_tips_and_price_targets_are_not_passed_on():
     for tip in ("Buy Hudco; target of Rs 270: Motilal Oswal", "5 stocks to buy today: Hudco among them", "Should you buy Hudco shares after results?", "Hudco share price target raised to Rs 300",
-                "Hudco: this multibagger rose 400%", "Brokerage cuts target on Hudco"):
+                "Hudco: this multibagger rose 400%", "Brokerage cuts target on Hudco", "Hudco jumps 7%: check support and resistance levels"):
         assert cn.is_tip(tip), tip
     for news in ("Hudco Q2 profit rises 12%", "Hudco targets Rs 1 lakh crore loan book by 2030", "Hudco sets loan target of Rs 1 lakh crore", "Hudco to buy stake in housing firm", "Promoter to sell 5% of Hudco in offer for sale", "Hudco shares fall 6% after results"):
         assert not cn.is_tip(news), news
