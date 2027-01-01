@@ -17,6 +17,7 @@ import { useMoney } from '@/lib/moneyStore';
 import { pageHref, PATHS } from '@/lib/nav';
 import { amountGiven, confirmed, fromRisk, RULES, type Risk } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
+import { withoutCompanies } from '@/lib/withoutCompanies';
 import type { OnNav } from '../NextApp';
 import { PageHeader } from '../shell/Shell';
 import { Chip } from '../ui/Badge';
@@ -50,6 +51,7 @@ interface Form {
   step: number; view?: 'ask' | 'plan';
   /** The goal this plan was saved as, and the answers it was saved with. */ saved?: { id: number; as: string };
   mode?: Mode; amount?: number; years?: number; ready?: boolean; expenses?: number; setAside?: number; owes?: boolean;
+  /** They’d rather have the index fund than pick companies. */ funds?: boolean;
 }
 // Kept while the site is open, so that reading about a fund and coming back doesn't lose the answers.
 let kept: Form = { step: 1 };
@@ -101,7 +103,8 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   };
 
   // ── the plan ──
-  const { slices, emergencyMonths, target } = splitMoney({ amount, mode, years, risk, emergencyGap: gap }, SPLIT_RULES);
+  const { slices: full, emergencyMonths, target } = splitMoney({ amount, mode, years, risk, emergencyGap: gap }, SPLIT_RULES);
+  const slices = form.funds ? withoutCompanies(full) : full, offered = full.find(s => s.asset === 'stocks')?.amount ?? 0;
   const firstPart = mode === 'monthly' ? mainPart(slices, k => !!FUND_QUERIES[k]) : null;
   const sumOf = (a: Asset) => slices.filter(s => s.asset === a).reduce((x, s) => x + s.amount, 0);
   const emergency = sumOf('emergency');
@@ -121,7 +124,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   const said = useSettled(sentence);
 
   // A saved plan leads on to practising it. Any other answer makes it another plan, which hasn't been saved.
-  const answers = JSON.stringify([mode, amount, years, risk, ready, expenses, setAside]);
+  const answers = JSON.stringify([mode, amount, years, risk, ready, expenses, setAside, offered > 0 && !!form.funds]);
   const filed = !badAmount && form.saved?.as === answers && goals?.goals.some(g => g.id === form.saved?.id) ? form.saved : null;
 
   // ── moving between questions, and to the plan ──
@@ -212,6 +215,14 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
                 </FirstMark>
               ) : null}
               <SplitList parts={partsOf(slices)} onOpen={setSheet} />
+              {offered > 0 ? (
+                <div className="iv-companies">
+                  <h3 id="iv-companies" tabIndex={-1}>{rupees(offered)}{per} of it: pick companies, or not?</h3>
+                  <Choice labelledBy="iv-companies" value={form.funds ? 'fund' : 'pick'} onChange={v => set({ funds: v === 'fund' })}
+                    options={[{ id: 'fund', label: 'Keep it in the index fund' }, { id: 'pick', label: 'Learn to pick companies' }]} />
+                  <p className="nx-note">Both are fine. The index fund is less work, and single companies can fall further.{form.funds ? ' If you save this as a goal, the goal shows this part as companies again: you can still put that money in the index fund.' : ''}</p>
+                </div>
+              ) : null}
               {invested > 0 ? <AimNote years={years} target={target} slices={slices} mode={mode} /> : null}
               <DepositOrFund held={effectiveMix(slices)} />
               {why && (why === 'soon' || held.equity > 0) ? <p className="nx-note">{NO_COMPANIES[why]}{why === 'soon' ? '' : <> Curious about one? <Link className="nx-text-link" href={pageHref('themes')}>Read about a theme</Link>, and <Link className="nx-text-link" href={PATHS.paper}>practise</Link> before using real money.</>}</p> : null}
@@ -240,7 +251,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
       <p className="nx-sr" role="status">{said}</p>
 
       <FundSheet open={sheet !== null && sheet !== 'stocks'} onClose={() => setSheet(null)} title={sheet ? ASSET[sheet].name : ''} mode={mode} parts={slices.filter(s => s.asset === sheet)} />
-      <StockSheet open={sheet === 'stocks'} onClose={() => setSheet(null)} amount={sumOf('stocks')} mode={mode} risk={risk} years={years} sectors={profile?.sectors ?? []} />
+      <StockSheet open={sheet === 'stocks'} onClose={() => setSheet(null)} onFund={() => { set({ funds: true }); setSheet(null); focusOn('iv-companies'); }} amount={sumOf('stocks')} mode={mode} risk={risk} years={years} sectors={profile?.sectors ?? []} />
       <PractiseSheet open={practising} onClose={() => setPractising(false)} slices={slices} mode={mode} answers={{ risk, years, sectors: profile?.sectors ?? NONE }} />
       <MoneySheet open={seeing} onClose={() => setSeeing(false)} />
       <SaveDialog open={saving} promised={p => { const s = savePlan(currentGoals(), p)?.state; return s ? money.monthOf(s) : null; }} onClose={() => setSaving(false)} goals={goals?.goals ?? []} amount={amount} onOpenGoal={id => onNav('goals', `?goal=${id}`)} aim={aimFor(mode === 'once' ? invested : 0, mode === 'monthly' ? invested : 0, years, risk)} years={years}

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Page } from '@/lib/types';
 import { api, fmtNum, fmtRupees, type SectorOption, type StockOut } from '@/lib/api';
 import { defaultProfile, HORIZONS, notes, pick, queries, RULES, sizing } from '@/lib/profile';
+import { groupOf } from '@/lib/groups';
 import { useProfile } from '@/lib/profileStore';
 import { asShown } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
@@ -40,7 +41,7 @@ export function PremiumPage({ onNav }: { onNav: (p: Page) => void }) {
 
   const loading = rows?.key !== key;
   const { holdings, perStock } = sizing(p);
-  const matches = rows && !loading ? pick(rows.results, p, Math.max(holdings, 8)) : [];
+  const matches = rows && !loading ? pick(rows.results, p, Math.max(holdings, 8), { groupOf }) : [];
   const r = RULES[p.risk];
   const sectorNames = p.sectors.map(c => sectors.find(s => s.code === c)?.label ?? c);
 

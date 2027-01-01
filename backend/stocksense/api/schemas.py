@@ -81,6 +81,20 @@ class OneOffGain(BaseModel):
     figures: dict[str, WithoutOneOff] = Field(description="By figure: pe, roe, margin. Only those it changes")
 
 
+class WorstFall(BaseModel):
+    pct: float
+    high_date: str
+    low_date: str
+    back_date: str | None = Field(None, description="First close back at the earlier high; null if not yet")
+
+
+class IdeaFacts(BaseModel):
+    """What could go wrong with a company on a list that suggests some. Null where we don't know."""
+    traded: int | None = Field(None, description="Rupees traded on a typical day of the last 60")
+    fall: WorstFall | None = Field(None, description="The deepest in five years, by closing prices")
+    pledged: float | None = Field(None, description="% of the promoters' stake that is pledged")
+
+
 class StockOut(BaseModel):
     symbol: str
     name: str
@@ -111,6 +125,7 @@ class StockOut(BaseModel):
     insolvency: InsolvencyCase | None = Field(None, description="Only for companies with an insolvency case of their own to mention")
     was: Was | None = Field(None, description="Only in /stocks/search: the earlier symbol searched for, which led here")
     watch: Watch | None = Field(None, description="NSE's extra-watch lists; null when we don't know, which isn't the same as being on none")
+    idea: IdeaFacts | None = Field(None, description="Only in /stocks with `ideas`")
 
 
 class IndexQuote(BaseModel):
@@ -155,6 +170,7 @@ class ScreenPage(BaseModel):
     results: list[StockOut]
     watch_as_of: str | None = Field(None, description="The day of the extra-watch lists used; null: there are none recent enough, so none were left out")
     left_out: list[StockOut] = Field([], description="With `ideas`: companies that pass but are under extra watch, first page only")
+
 
 
 class PeerContext(BaseModel):
@@ -532,13 +548,6 @@ class ThemeEvidence(BaseModel):
     quote: str = Field(description="The filing's own words")
     source: str = Field(description="Which document, with the page where there is one")
     link: str | None = Field(description="The filing on NSE")
-
-
-class WorstFall(BaseModel):
-    pct: float
-    high_date: str
-    low_date: str
-    back_date: str | None = Field(None, description="First close back at the earlier high; null if not yet")
 
 
 class ThemeOrder(BaseModel):

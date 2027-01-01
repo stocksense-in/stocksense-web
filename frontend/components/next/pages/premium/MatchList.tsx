@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { fmtCrore, type StockOut } from '@/lib/api';
 import { companyHref } from '@/lib/company';
 import { compareHref } from '@/lib/links';
-import { buysLine, lookCloser, removalWords } from '@/lib/matches';
+import { badTimes, buysLine, lookCloser, removalWords } from '@/lib/matches';
 import { asShown, lateDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { LENDERS, type Match } from '@/lib/profile';
@@ -37,7 +37,7 @@ function Row({ match: { stock: s, reasons, shares, removal }, perStock, noPledge
   const size = sizeOf(s.market_cap);
   const late = useLate();
   const buys = buysLine(shares, s.price, perStock, late?.day && lateDay(late.day));
-  const odd = lookCloser(s, !!s.sector && LENDERS.has(s.sector));
+  const odd = lookCloser(s, !!s.sector && LENDERS.has(s.sector), perStock);
   return (
     <li className="pf-row">
       <div className="pf-who">
@@ -49,6 +49,7 @@ function Row({ match: { stock: s, reasons, shares, removal }, perStock, noPledge
         <p className="nx-sr">Passes because:</p>
         <ul>{(reasons.length ? reasons : ['Passes every check for this profile']).map(r => <li key={r}><Icon name="check" size={16} />{r}</li>)}</ul>
         {odd.length ? <ul className="pf-odd" aria-label="Worth a closer look">{odd.map(o => <li key={o}><Icon name="alert" size={16} />{o}</li>)}</ul> : null}
+        <p className="nx-note pf-wrong"><strong>What could go wrong:</strong> {badTimes(s)[0].toLowerCase() + badTimes(s).slice(1)}.</p>
       </div>
       <p className="pf-buys"><strong className="nx-num">{buys.main}</strong>{buys.sub ? <small>{buys.sub}</small> : null}</p>
       <p className="pf-score"><small>Score </small><strong className="nx-num">{s.score}</strong></p>
