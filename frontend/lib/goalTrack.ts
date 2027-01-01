@@ -329,19 +329,21 @@ export function lastStep(t: Track, kind: GoalKind, now: string, p: Planner): { o
 
 const fundKey = (code: number | string, regular: boolean): string => `fund:${code}${regular ? '-R' : ''}`;
 /** A regular plan has a key of its own: someone can hold both plans of a fund, for different goals. */
-export const holdingKey = (h: Holding): string => (h.kind === 'stock' ? `stock:${h.symbol}` : fundKey(h.code, h.plan === 'regular'));
+export const holdingKey = (h: Holding): string => (h.kind === 'fund' ? fundKey(h.code, h.plan === 'regular') : `${h.kind}:${h.symbol}`);
 /** A goal's keys as the list stands now: when a holding is put right from direct to regular, or back, the goal keeps it. */
-export function currentKeys(keys: string[], s: HoldingsState | null): string[] {
+/** `others` are the other goals: someone with both plans of a fund in two goals who sells one has sold that goal's, and the plan that is
+ *  left stays the other's alone. */
+export function currentKeys(keys: string[], s: HoldingsState | null, others: Goal[] = []): string[] {
   const have = new Set((s?.holdings ?? []).map(holdingKey));
   return [...new Set(keys.map(k => {
     const code = /^fund:(\d+)(-R)?$/.exec(k);
     if (!code || have.has(k)) return k;
     const twin = fundKey(code[1], !code[2]);
-    return have.has(twin) ? twin : k;
+    return have.has(twin) && !ownerOf(others, twin) ? twin : k;
   }))];
 }
-/** Practice shares are virtual money, so they can't pay for a real goal. */
-export const isReal = (h: Holding): boolean => h.kind !== 'stock' || h.from !== 'paper';
+/** Practice shares and ETFs are virtual money, so they can't pay for a real goal. */
+export const isReal = (h: Holding): boolean => h.kind === 'fund' || h.from !== 'paper';
 export const realHoldings = (s: HoldingsState | null): Holding[] => s?.holdings.filter(isReal) ?? [];
 
 /** The goal a holding belongs to, if any. */
@@ -355,8 +357,8 @@ export function claim(s: GoalsState, id: number, keys: string[]): GoalsState {
 export interface Held { value: number; invested: number; missing: string[]; mix: Mix | null }
 
 /** What the chosen real holdings are worth, what they cost, and their mix. `missing` have no price today. */
-export function held(s: HoldingsState | null, rows: Row[], keys: string[]): Held {
-  const wanted = currentKeys(keys, s);
+export function held(s: HoldingsState | null, rows: Row[], keys: string[], others: Goal[] = []): Held {
+  const wanted = currentKeys(keys, s, others);
   const ids = new Set(realHoldings(s).filter(h => wanted.includes(holdingKey(h))).map(h => h.id));
   const mine = rows.filter(r => ids.has(r.id));
   const priced = mine.filter(r => r.value !== null);

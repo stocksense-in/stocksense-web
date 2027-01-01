@@ -342,7 +342,7 @@ function parseTrack(v: unknown): Track | null {
   if (!seen || ![seen.target, seen.years, seen.saved].every(isRupees)) return null;
   const updates = (Array.isArray(t.updates) ? t.updates : [])
     .filter(u => u && isDay(u.on) && isRupees(u.value) && isRupees(u.put)).map(u => ({ on: u.on, value: u.value, put: u.put, ...(isRupees(u.shares) && { shares: Math.min(u.shares, u.value) }) }));
-  const holds = (Array.isArray(t.holds) ? t.holds : []).filter(k => typeof k === 'string' && /^(stock|fund):[A-Z0-9&_-]{1,20}$/.test(k));
+  const holds = (Array.isArray(t.holds) ? t.holds : []).filter(k => typeof k === 'string' && /^(stock|fund|etf):[A-Z0-9&_-]{1,20}$/.test(k));
   return {
     began: isDay(t.began) && t.began <= t.from ? t.began : t.from, from: t.from, by: t.by, cost: t.cost, lump: t.lump, put: t.put, sip: t.sip, risk: t.risk,
     seen: { target: seen.target, years: seen.years, saved: seen.saved }, updates: tidyUpdates(updates), holds: [...new Set(holds)],

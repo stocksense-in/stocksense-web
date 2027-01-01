@@ -10,6 +10,7 @@ import {
   assetMix, concentration, emptyHoldings, HORIZON_YEARS, importPaper, level, LIMITS, mixGap, removeHolding, rows,
   sectorShares, totals, type FundQuote, type Level,
 } from '@/lib/checkup';
+import { type EtfQuote, quotesFor } from '@/lib/etfHeld';
 import { mix } from '@/lib/goals';
 import { HORIZONS, RULES } from '@/lib/profile';
 import { useHoldings } from '@/lib/holdingsStore';
@@ -41,9 +42,21 @@ export function CheckupPage() {
   const s = state ?? emptyHoldings();
   const [quotes, setQuotes] = useState<Record<string, StockOut>>({});
   const [funds, setFunds] = useState<Record<number, FundQuote>>({});
+  const [etfs, setEtfs] = useState<Record<string, EtfQuote>>({});
 
   const symbols = useMemo(() => [...new Set(s.holdings.flatMap(h => (h.kind === 'stock' ? [h.symbol] : [])))].sort().join(','), [s.holdings]);
   const codes = useMemo(() => [...new Set(s.holdings.flatMap(h => (h.kind === 'fund' ? [h.code] : [])))].sort().join(','), [s.holdings]);
+
+  // ETFs are added in the new design; here they are valued and shown.
+  const units = useMemo(() => [...new Set(s.holdings.flatMap(h => (h.kind === 'etf' ? [h.symbol] : [])))].sort().join(','), [s.holdings]);
+  useEffect(() => {
+    if (!units) return;
+    const ctl = new AbortController();
+    api.etfsOf(units, ctl.signal).then(got => {
+      if (got && !ctl.signal.aborted) setEtfs(Object.fromEntries(Object.entries(quotesFor(units.split(','), got.etfs)).filter((e): e is [string, EtfQuote] => !!e[1])));
+    });
+    return () => ctl.abort();
+  }, [units]);
 
   // Live prices for the stocks, every minute.
   useEffect(() => {
@@ -68,7 +81,7 @@ export function CheckupPage() {
     return () => ctl.abort();
   }, [codes]);
 
-  const rs = useMemo(() => rows(s, quotes, funds), [s, quotes, funds]);
+  const rs = useMemo(() => rows(s, quotes, funds, etfs), [s, quotes, funds, etfs]);
   const t = totals(rs, s.cash);
   const c = concentration(rs);
   const sectors = sectorShares(rs, t.whole);
@@ -137,7 +150,7 @@ export function CheckupPage() {
                   <td>
                     <div style={{ color: 'var(--cream)' }}>{r.kind === 'stock' ? <strong style={mono}>{r.key}</strong> : r.label}</div>
                     <div style={{ fontSize: 9.5, color: 'var(--cream-mute)' }}>
-                      {r.kind === 'stock' ? `${r.label}${r.sector ? ` · ${r.sector}` : ''}` : `${funds[Number(r.key)]?.category ?? 'Mutual fund'}${r.fromNav ? ' · units × latest NAV' : ' · value entered'}`}
+                      {r.kind === 'stock' ? `${r.label}${r.sector ? ` · ${r.sector}` : ''}` : r.kind === 'etf' ? `${r.key} · ETF · units × market price` : `${funds[Number(r.key)]?.category ?? 'Mutual fund'}${r.fromNav ? ' · units × latest NAV' : ' · value entered'}`}
                     </div>
                   </td>
                   <td style={mono}>{rupees(r.invested)}</td>

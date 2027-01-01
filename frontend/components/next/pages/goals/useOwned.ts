@@ -4,10 +4,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
 import { rows, type FundQuote, type HoldingsState, type Row } from '@/lib/checkup';
+import { type EtfQuote, quotesFor } from '@/lib/etfHeld';
 import { isReal } from '@/lib/goalTrack';
 import { useHoldings } from '@/lib/holdingsStore';
 
-type Got = { key: string; stocks: Record<string, StockOut>; funds: Record<number, FundQuote>; failed: boolean };
+type Got = { key: string; stocks: Record<string, StockOut>; funds: Record<number, FundQuote>; etfs: Record<string, EtfQuote>; failed: boolean };
 
 export interface Owned { state: HoldingsState | null; practice: number; rows: Row[] | undefined; failed: boolean; retry: () => void }
 
@@ -17,25 +18,27 @@ export function useOwned(wanted: boolean): Owned {
   const state = useMemo(() => (all ? { ...all, holdings: all.holdings.filter(isReal) } : null), [all]);
   const symbols = state?.holdings.flatMap(h => (h.kind === 'stock' ? [h.symbol] : [])).sort().join(',') ?? '';
   const codes = state?.holdings.flatMap(h => (h.kind === 'fund' ? [h.code] : [])).sort().join(',') ?? '';
+  const units = state?.holdings.flatMap(h => (h.kind === 'etf' ? [h.symbol] : [])).sort().join(',') ?? '';
   const [attempt, setAttempt] = useState(0);
   const [got, setGot] = useState<Got | null>(null);
-  const key = `${symbols}|${codes}|${attempt}`;
+  const key = `${symbols}|${codes}|${units}|${attempt}`;
 
   useEffect(() => {
-    if (!wanted || (!symbols && !codes)) return;
+    if (!wanted || (!symbols && !codes && !units)) return;
     const ctl = new AbortController();
     const list = codes ? codes.split(',').map(Number) : [];
-    Promise.all([symbols ? api.screen({ symbols, page_size: 100 }, ctl.signal) : { results: [] as StockOut[] }, Promise.all(list.map(c => api.mfFund(c, ctl.signal)))]).then(([page, funds]) => {
+    Promise.all([symbols ? api.screen({ symbols, page_size: 100 }, ctl.signal) : { results: [] as StockOut[] }, Promise.all(list.map(c => api.mfFund(c, ctl.signal))), units ? api.etfsOf(units, ctl.signal) : { etfs: [] }]).then(([page, funds, got]) => {
       if (ctl.signal.aborted) return;
       setGot({
-        key, failed: !page || funds.some(f => !f),
+        key, failed: !page || !got || funds.some(f => !f),
         stocks: Object.fromEntries((page?.results ?? []).map(s => [s.symbol, s])),
         funds: Object.fromEntries(funds.flatMap((f, i) => (f ? [[list[i], f]] : []))),
+        etfs: Object.fromEntries(Object.entries(quotesFor(units.split(','), got?.etfs ?? [])).filter((e): e is [string, EtfQuote] => !!e[1])),
       });
     });
     return () => ctl.abort();
-  }, [wanted, symbols, codes, key]);
+  }, [wanted, symbols, codes, units, key]);
 
-  const valued = useMemo(() => (!state ? undefined : !symbols && !codes ? [] : got?.key === key ? rows(state, got.stocks, got.funds) : undefined), [state, symbols, codes, got, key]);
+  const valued = useMemo(() => (!state ? undefined : !symbols && !codes && !units ? [] : got?.key === key ? rows(state, got.stocks, got.funds, got.etfs) : undefined), [state, symbols, codes, units, got, key]);
   return { state, practice: (all?.holdings.length ?? 0) - (state?.holdings.length ?? 0), rows: valued, failed: got?.key === key && got.failed, retry: () => setAttempt(a => a + 1) };
 }

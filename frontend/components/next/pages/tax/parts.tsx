@@ -39,7 +39,8 @@ export function Rates({ parts, slab, load }: { parts: Part[]; slab: number; /** 
     <>
       {has('equity') ? <p><strong>Shares and share funds.</strong> Sold within 12 months, the gain is taxed at {RULES.short * 100}%. After that, {RULES.long * 100}%, and the first {rs(RULES.exempt)} of such gains each financial year is free.</p> : null}
       {has('other') ? <p><strong>Gold, overseas and evenly mixed funds.</strong> Sold within 24 months, the gain is taxed like your income ({slab}% here). After that, {RULES.long * 100}%, with no free part.</p> : null}
-      {has('debt') ? <p><strong>Bond funds.</strong> Units bought since April 2023 are taxed like your income ({slab}% here), however long you keep them.</p> : null}
+      {has('listed') ? <p><strong>Gold, silver and foreign ETFs.</strong> Sold within 12 months, the gain is taxed like your income ({slab}% here). After that, {RULES.long * 100}%, with no free part.</p> : null}
+      {has('debt') ? <p><strong>Bond funds and ETFs.</strong> Units bought since April 2023 are taxed like your income ({slab}% here), however long you keep them.</p> : null}
       <p><strong>Also counted.</strong> The oldest shares or units are sold first. Charges lower the gain, except STT. Cess of {RULES.cess * 100}% is added to the tax. Losses are set against gains where the law allows it.</p>
       <p><strong>Not counted.</strong> Losses from earlier years, any unused part of your tax-free income{load ? ' and' : ','} the surcharge on very high incomes{load ? '' : ', and exit loads on funds'}. We checked the rules on {fmtDate(RULES.checked)}; a Budget can change them.</p>
     </>
