@@ -7,6 +7,16 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 2 January 2027
 
+### 98. Every path is walked with the keyboard only, and the browser's text size is followed
+- **The problem:** the audit of December looked at each page as it opens. Walking the paths by keyboard showed what it can't: the focus was lost at each step of Before you sell, after "No, thanks", "Keep them", "Try again" and the like; a whole panel of text was read out on every arrow key; a wrong password or price wasn't tied to its field. Text was fixed in px, so a larger size chosen in the browser did nothing.
+- **Focus is looked after in one place.** `KeepFocus` in the shell acts only when the control somebody used has gone, and then goes to the nearest named part. Other option: a `focusOn` in every handler, which is right where the better place is known and is forgotten everywhere else.
+- **Busy buttons stay enabled** and ignore the press. A disabled button drops the focus.
+- **A message with Undo stays a minute** for somebody using the keyboard, twelve seconds otherwise, and waits while it has the focus or the pointer.
+- **Text in rem.** The words in the header and the tab bar grow only as far as the bar allows, because they stand beside icons and five of them share a phone's width. Charts keep their size.
+- **Tests:** the journeys run a second time in CI with the keyboard only (`journeys:keys`). At 200% text, 320px, in the dark and in high contrast they are run by hand (README), which keeps CI short.
+- **Limits:** the tests read what Chrome tells a screen reader. Nobody has listened to one, and no phone, Safari or Firefox was tried.
+- **Undo:** take `KeepFocus` out of `Shell.tsx`; for the text size, put the px back in `--nx-t-*`.
+
 ### 96. One amount has one meaning, and the plan says how much of it is for single companies
 - **The problem:** two made-up beginners were walked through the main path ([the list](ui/beginner-read-2027-01.md)). With ₹3 lakh, Money to invest put about ₹33,000 in three companies, while Fits my profile and every company's page put all of it in ten, ₹30,000 in each. Someone with ₹500 a month was told what ₹10,000 buys.
 - **Why:** decision 40 kept two rules, because the profile asked how much could go into shares. Decision 86 then used the same answer as everything there is to invest.
