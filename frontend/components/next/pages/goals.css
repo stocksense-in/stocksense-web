@@ -9,10 +9,6 @@
   }
   .nx-prose + .gl-kinds { margin-top: var(--nx-5); }
 
-  .gl-total { display: grid; gap: var(--nx-1); color: var(--nx-ink-2); }
-  .gl-sum { color: var(--nx-ink); strong { font-size: var(--nx-t-2xl); line-height: 1.2; } }
-  .gl-over { width: 100%; margin-top: var(--nx-2); color: var(--nx-ink); strong { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; } }
-
   .gl-list {
     li:first-child { border-radius: var(--nx-r-md) var(--nx-r-md) 0 0; }
     li:last-child { border-radius: 0 0 var(--nx-r-md) var(--nx-r-md); }
