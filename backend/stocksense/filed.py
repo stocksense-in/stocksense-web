@@ -12,6 +12,7 @@ The rules were fixed before any score was looked at (docs/decisions.md 43):
   • growth       the last fiscal year's sales against three years before, as Yahoo measures it. Far apart,
                  the filing's is used unless it shows a fault: a quarter that isn't the company's own
                  (Shree Cement, June 2022: see filing_faults.py), a business that left (Aster DM), or excise that moved.
+                 Yahoo's over 100% a year isn't shown: no filing confirms it (docs/decisions.md 93).
   • promoters    the latest shareholding pattern or nothing. Yahoo counts "insiders", another thing, and is
                  over 5 points out for half the market. No promoter group: the measure doesn't apply.
   • debt         loans and leases over all the equity, from the last half-year balance sheet (balance.py). Close to
@@ -51,7 +52,10 @@ DEBT_NEAR, DEBT_TIMES = 0.1, 1.25  # debt to equity: far apart when beyond both
 UNEVEN = 2.0                      # a quarter over twice, or a year under half, what is beside it
 
 FILINGS, CONTINUING, YAHOO, UNCLEAR, NO_GROUP, NO_EQUITY = "filings", "continuing", "yahoo", "unclear", "no_group", "no_equity"
-NOT_FROM_SALES = "not_from_sales"
+NOT_FROM_SALES, UNCONFIRMED = "not_from_sales", "unconfirmed"
+MOST_GROWTH = 100.0               # % a year, which is eight times the sales in three years: only with filings that show it
+BOOK_TIMES = 1.5                  # price to book: far apart when beyond this
+PAID_FRESH_DAYS = 40              # an older list of NSE's dividends isn't the last twelve months'
 COLUMNS = {"margin": "net_margin", "roe": "roe", "cagr": "revenue_cagr_3yr", "promoter": "promoter_holding"}
 
 
@@ -214,6 +218,8 @@ def choose(row: dict, filed: dict | None, promoters: dict | None, today: date, s
         out[COLUMNS["cagr"]], sources["cagr"] = g["pct"], [FILINGS, g["to"]]
     else:
         out[COLUMNS["cagr"]], sources["cagr"] = yahoo["cagr"], [YAHOO if yahoo["cagr"] is not None else None, None]
+        if (yahoo["cagr"] or 0) > MOST_GROWTH:  # from next to no sales, mostly: TCI Finance, 92,886% a year
+            out[COLUMNS["cagr"]], sources["cagr"] = None, [UNCONFIRMED, None]
 
     if promoters:  # without the file, everyone keeps Yahoo's rather than nobody having one
         held = promoters.get(row.get("symbol"))
@@ -224,6 +230,37 @@ def choose(row: dict, filed: dict | None, promoters: dict | None, today: date, s
             out[COLUMNS["promoter"]], sources["promoter"] = None, [None, None]
     out["debt_equity"], sources["de"] = debt(row.get("sector"), _num(row.get("debt_equity")), sheet, today)
     return {**out, "sources": sources}
+
+
+def _same_shares(row: dict, filed: dict | None) -> bool:
+    """Whether the company still has the shares it had on its balance sheet, or a whole multiple or part of them, as a split makes.
+    Shares sold since brought in money the sheet doesn't show (Shalimar Paints), and so did a listing."""
+    value, price, before = _num(row.get("market_cap")), _num(row.get("price")), ((filed or {}).get("shares") or [None])[-1]
+    if not (value and price and before):
+        return False
+    times = value / price / before
+    whole = round(max(times, 1 / times))
+    return abs(times - 1) <= 0.1 or (whole > 1 and abs(max(times, 1 / times) / whole - 1) <= 0.01)
+
+
+def of_price(row: dict, filed: dict | None, sheet: dict | None, dividends: dict | None, today: date) -> dict:
+    """Price to book and dividend yield for a settled row, where Yahoo's can be checked. Neither counts in the score.
+
+    price to book    market value ÷ the owners' equity on the last half-year balance sheet, when Yahoo's is far from it and nothing in
+                     the sheet is in doubt and no shares were sold since. Yahoo divides today's price by a book value from before a split or new shares (JSW Dulux: 0.48, not 4.8)
+    dividend yield   NSE's dividends of the last twelve months ÷ the price, for every company in NSE's list (`dividends`, dividends.json).
+                     Yahoo counts some twice and leaves special ones out (Coal India 10.7% for 6.8%, TCS 2.0% for 4.4%)"""
+    out, value, price = {}, _num(row.get("market_cap")), _num(row.get("price"))
+    s, theirs = balance.fresh(sheet, today), _num(row.get("pb_ratio"))
+    if s and value and theirs is not None and (s.get("owners") or 0) > 0 and not (s.get("used_up") or s.get("doubts") or s.get("own")) and _same_shares(row, filed):
+        ours = value / s["owners"]
+        if theirs <= 0 or not 1 / BOOK_TIMES <= theirs / ours <= BOOK_TIMES:
+            out["pb_ratio"] = round(ours, 2)
+    paid = ((dividends or {}).get("companies") or {}).get(row.get("symbol"))
+    when = (dividends or {}).get("generated")
+    if paid and price and (when is None or (today - date.fromisoformat(when[:10])).days <= PAID_FRESH_DAYS):
+        out["dividend_yield"] = round(100 * (paid.get("ttm_per_share") or 0) / price, 2)
+    return out
 
 
 def without_odd_margin(row: dict) -> dict:
@@ -273,6 +310,9 @@ def note(metric: str, stock, alone: bool = False) -> str | None:
     if metric == "cagr" and source == FILINGS:
         month, year = f"{date.fromisoformat(to):%B}", int(to[:4])
         return f"Worked out from the results the company filed: sales in the year to {month} {year} against the year to {month} {year - 3}.{earnings.how(stock, 'cagr')}"
+    if source == UNCONFIRMED:
+        return ("Not shown: Yahoo Finance has its sales more than eight times as large as three years before, and we don’t have filings that confirm it. "
+                "That can happen when there were hardly any sales at the start. The score leaves it out.")
     part = {"margin": "its profit over the four quarters to {} as a share of its sales",
             "roe": "its profit over the four quarters to {} on the owners’ money in it"}.get(metric, "").format(when)
     if source == FILINGS:

@@ -287,9 +287,10 @@ def choose(row: dict, filed: dict | None, today: date, count: dict | None = None
     return {"pe_ratio": None, "pe_from": UNCLEAR, "pe_to": filed["to"]}
 
 
-def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescore: bool = True, promoters: dict | None = None) -> list[dict]:
+def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescore: bool = True, promoters: dict | None = None,
+           dividends: dict | None = None) -> list[dict]:
     """
-    Copies of the `stocks` rows with the P/E, margin, ROE, growth, promoter holding, debt to equity (filed.py; `promoters` is promoters.json) and market
+    Copies of the `stocks` rows with the P/E, margin, ROE, growth, promoter holding, debt to equity (filed.py; `promoters` is promoters.json, `dividends` dividends.json) and market
     value chosen, and the scores worked out again with them (each depends on its peers' figures too). `rescore=False` when `rows` isn't the whole market.
     """
     from . import filed as others
@@ -313,6 +314,8 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
             row.update(choose(row, filed, today, count))
             row.update(others.choose(row, filed, (promoters or {}).get("companies"), today, sheets.get(symbol)))
             row["sources"]["market_cap"] = source
+            if not row.get("no_yahoo"):  # own_data.py has worked these out the same way
+                row.update(others.of_price(row, filed, sheets.get(symbol), dividends, today))
             row["one_off"] = (filed or {}).get("one_off")
             row["how"] = {**(filed or {}).get("how", {}), **({"de": how} if (how := (sheets.get(symbol) or {}).get("how")) else {})} or None
             row["one_offs"] = one_offs.lasting(gains.get(symbol), row, filed, today)

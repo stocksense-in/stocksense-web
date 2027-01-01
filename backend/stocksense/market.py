@@ -443,12 +443,16 @@ class MarketData:
         filed, promoters = (self._filed, self._promoters) if self._static else (self._filed or _read(earnings.OUTPUT), self._promoters or _read(others.PROMOTERS))
         return own_data.fill(filed) if self.no_yahoo else filed, promoters
 
+    def _paid(self) -> dict | None:
+        """dividends.json: what NSE lists as paid."""
+        return self._dividends or (None if self._static else _read(DIVIDENDS_PATH))
+
     def _load_stocks(self) -> list[dict]:
         """The rows with the figures companies filed in place of Yahoo's, and the scores that follow from them."""
         # A row stored before an industry's sector was put right is read as if it had been: it is rewritten only when Yahoo is asked again
         rows = [r if (code := by_industry(r.get("industry"))) in (None, r.get("sector")) else {**r, "sector": code} for r in self._load("stocks", "*", "stocks")]
         filed, promoters = self._filings()
-        return earnings.settle(rows, filed, promoters=promoters, rescore=len(rows) >= WHOLE_MARKET or self._static)
+        return earnings.settle(rows, filed, promoters=promoters, rescore=len(rows) >= WHOLE_MARKET or self._static, dividends=self._paid())
 
     def fresh_stocks(self) -> list[Stock]:
         return self._listing().fresh
@@ -480,8 +484,7 @@ class MarketData:
         if table != "stocks":  # `live_prices` is Yahoo's: the exchange's closes stand alone
             return []
         # Emptied here, where they come in, so that nothing after this has seen what Yahoo said
-        dividends = self._dividends or (None if self._static else _read(DIVIDENDS_PATH))
-        return own_data.rows(self._load_saved(table, columns, snapshot_key), self._filings()[0], self._load_charts(), dividends)
+        return own_data.rows(self._load_saved(table, columns, snapshot_key), self._filings()[0], self._load_charts(), self._paid())
 
     def _load_saved(self, table: str, columns: str, snapshot_key: str) -> list[dict]:
         if self._static:

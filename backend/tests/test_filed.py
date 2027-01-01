@@ -209,3 +209,25 @@ def test_yahoos_margin_over_100_leaves_the_other_figures_unclear_as_before():
     assert r["one_offs"] == {"unfiled": True, "of": {"roe": None, "pe": None}}
     from stocksense import one_offs  # and again for prices 30 days late, from the row without the margin
     assert set(one_offs.lasting(None, r, None, TODAY)["of"]) == {"roe", "pe"}
+
+
+# ── Yahoo's figures that nothing confirms ────────────────────────────────────
+
+def test_sales_eight_times_as_large_need_a_filing():
+    assert pick("cagr", row(revenue_cagr_3yr=92885.7)) == (None, "unconfirmed")
+    assert pick("cagr", row(revenue_cagr_3yr=99.0)) == (99.0, "yahoo")
+    grown = entry(growth={"pct": 374.0, "to": "2026-03-31"})
+    assert pick("cagr", row(revenue_cagr_3yr=373.0), grown) == (374.0, "filings")
+
+
+def test_price_to_book_and_yield_are_checked_against_filings():
+    sheet = {"to": "2026-09-30", "owners": 400.0}
+    paid = {"generated": "2026-12-24", "companies": {"ACME": {"ttm_per_share": 8.0}, "NONE": {"ttm_per_share": 0.0}}}
+    of = lambda r, s=sheet, d=paid, n=10.0: filed.of_price(r, {"shares": [n]}, s, d, TODAY)  # noqa: E731
+    assert of(row(pb_ratio=0.5, dividend_yield=10.7)) == {"pb_ratio": 5.0, "dividend_yield": 4.0}
+    assert "pb_ratio" not in of(row(pb_ratio=4.0)), "near: Yahoo's stands"
+    assert "pb_ratio" not in of(row(pb_ratio=0.5), {**sheet, "doubts": ["x"]}) and "pb_ratio" not in of(row(pb_ratio=0.5), None)
+    assert of(row(pb_ratio=0.5), n=1.0)["pb_ratio"] == 5.0, "a ten for one split since"
+    assert "pb_ratio" not in of(row(pb_ratio=0.5), n=6.4), "new shares were sold since"
+    assert of(row(symbol="NONE", pb_ratio=5.0, dividend_yield=3.0)) == {"dividend_yield": 0.0}
+    assert of(row(symbol="OTHER", pb_ratio=5.0)) == {} == of(row(pb_ratio=5.0), d={**paid, "generated": "2026-10-01"})
