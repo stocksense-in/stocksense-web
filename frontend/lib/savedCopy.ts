@@ -267,7 +267,7 @@ const WHY = {
   other: 'This isn’t a StockSense copy. Its name starts with “stocksense-copy”.',
   broken: 'This StockSense copy is damaged, or only part of it arrived. Save or send it again from the other device.',
   newer: 'This copy was made by a newer version of StockSense. Load this page again, then try once more.',
-  part: (what: string) => `A part of this copy is damaged or was changed: ${what}. So none of it was brought in. If you can, make a new copy on the other device.`,
+  part: (what: string) => `A part of this copy is damaged or was changed: ${what}. So none of it can be used. If you can, make a new copy on the other device.`,
 };
 
 export function openCopy(bytes: Uint8Array): Opened {
@@ -316,7 +316,7 @@ const ROWS: Row[] = [
     const h = v['stocksense.holdings'] as HoldingsState | undefined, stocks = h?.holdings.filter(x => x.kind === 'stock').length ?? 0, funds = (h?.holdings.length ?? 0) - stocks;
     return list([stocks && many(stocks, 'company', 'companies'), funds && many(funds, 'fund'), !!h?.cash && 'cash']);
   } },
-  { label: 'Practice portfolio', mine: true, keys: ['stocksense.paper'], says: v => { const p = v['stocksense.paper'] as Portfolio | undefined; return p ? many(tradeCount(p), 'practice trade') : null; } },
+  { label: 'Practice portfolio', mine: true, keys: ['stocksense.paper'], says: v => { const p = v['stocksense.paper'] as Portfolio | undefined; return p ? (tradeCount(p) ? many(tradeCount(p), 'practice trade') : 'begun') : null; } },
   { label: 'Lessons', mine: true, keys: ['stocksense.course', 'stocksense.course.after', 'stocksense.recall'], says: v => {
     const ps = [v['stocksense.course'], v['stocksense.course.after']] as (Progress | undefined)[], n = ps.reduce((s, p) => s + (p?.done.length ?? 0), 0);
     return n ? `${n} finished` : ps.some(p => p && Object.keys(p.best).length) ? 'quiz answers' : null;
@@ -348,7 +348,7 @@ export interface Plan { writes: Record<string, string | null>; rows: PlanRow[] }
 
 const STAYS: Record<string, string> = {
   'stocksense.holdings': 'A share or fund in both keeps the figures it has here, and so does the cash.',
-  'stocksense.goals': 'A goal you changed on one of them appears twice. Remove the one you don’t want.',
+  'stocksense.goals': 'If you changed a goal on one of the two, it will be here twice. Remove the one you don’t want.',
   'stocksense.paper': 'Two practice portfolios can’t be joined. The one here stays.',
   'stocksense.profile': 'The one here stays.',
 };

@@ -114,9 +114,6 @@ function Look({ copy, here, wrong, back, onBring }: { copy: Copy; here: Here; wr
       <p>This copy was made on {when(copy.made)}.</p>
       {same ? <><Facts items={rowsOf(copy.values).map(r => ({ label: r.label, value: r.says }))} /><p className="kc-done">All of this is here already, so there is nothing to bring in.</p></> : (
         <>
-          {plan && work ? <Rows rows={plan.rows} /> : work ? <Rows rows={planOf(here, copy, 'replace').rows} open /> : <Facts items={rowsOf(copy.values).map(r => ({ label: r.label, value: r.says }))} />}
-          {copy.partly.length ? <p className="kc-note" data-tone="alert"><Icon name="alert" size={18} /><span>This page doesn’t know some details in the copy and would leave them out. They are in: {copy.partly.join(', ')}. If StockSense has been open for a while, load the page again first.</span></p> : null}
-          {here.unread.length ? <p className="kc-note" data-tone="alert"><Icon name="alert" size={18} /><span>Something saved here is damaged, and may be replaced: {here.unread.join(', ')}.</span></p> : null}
           {work ? (
             <fieldset className="kc-how">
               <legend>You have things saved here already. What should happen to them?</legend>
@@ -124,6 +121,9 @@ function Look({ copy, here, wrong, back, onBring }: { copy: Copy; here: Here; wr
               <label><input type="radio" name={name} checked={how === 'replace'} onChange={() => setHow('replace')} /><span>Replace what is here<small>Your goals, holdings, trades and lessons here are removed, and the copy’s take their place.</small></span></label>
             </fieldset>
           ) : null}
+          {plan && work ? <Rows rows={plan.rows} /> : work ? <Rows rows={planOf(here, copy, 'replace').rows} open /> : <Facts items={rowsOf(copy.values).map(r => ({ label: r.label, value: r.says }))} />}
+          {copy.partly.length ? <p className="kc-note" data-tone="alert"><Icon name="alert" size={18} /><span>This page doesn’t know some details in the copy and would leave them out. They are in: {copy.partly.join(', ')}. If StockSense has been open for a while, load the page again first.</span></p> : null}
+          {here.unread.length ? <p className="kc-note" data-tone="alert"><Icon name="alert" size={18} /><span>Something saved here is damaged, and may be replaced: {here.unread.join(', ')}.</span></p> : null}
           {idle ? <p className="nx-note">This would change nothing: all that could be added is here already.</p> : null}
         </>
       )}

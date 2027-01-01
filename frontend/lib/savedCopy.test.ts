@@ -193,7 +193,7 @@ const BAD: [string, unknown][] = [
   ...[7, '20', null, {}].map(v => ['tax.slab', v] as [string, unknown]), ...['neon', null, {}, ['dark']].map(v => ['theme', v] as [string, unknown]), ...['fr', 1, ['hi']].map(v => ['course.lang', v] as [string, unknown]),
 ];
 test(`a copy with one bad part is refused whole, and the part is named (${BAD.length} ways)`, () => {
-  for (const [k, v] of BAD) assert.match(refused(withSaved({ 'stocksense.watchlist': ['INFY'], ...{ [`stocksense.${k}`]: v } })), /A part of this copy is damaged or was changed: .+ none of it was brought in/, `${k}: ${JSON.stringify(v).slice(0, 120)}`);
+  for (const [k, v] of BAD) assert.match(refused(withSaved({ 'stocksense.watchlist': ['INFY'], ...{ [`stocksense.${k}`]: v } })), /A part of this copy is damaged or was changed: .+ none of it can be used/, `${k}: ${JSON.stringify(v).slice(0, 120)}`);
 });
 
 test('any one value swapped for something nasty is refused or cleaned, and never comes through', () => {
