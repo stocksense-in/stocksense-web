@@ -24,7 +24,8 @@ async function remove(sw: ServiceWorkerContainer) {
 /** For someone who deletes everything: the kept pages say nothing about them, but everything means these too. */
 export const forgetKept = async () => { if (navigator.serviceWorker && 'caches' in window) await remove(navigator.serviceWorker).catch(() => {}); };
 
-/** `pages`: the addresses that work offline, with commas between them. The first visit to one of them starts the worker. */
+/** `pages`: the addresses that work offline, with commas between them. The first visit to one of them starts the worker, and so does
+ *  installing the site or opening it as an app, because a message shared from another app needs the worker (lib/shared.ts). */
 export function OfflineWorker({ on, build, pages }: { on: boolean; build: string; pages: string }) {
   const learning = under(pages.split(','), usePathname() ?? '');
   useEffect(() => {
@@ -61,11 +62,12 @@ export function OfflineWorker({ on, build, pages }: { on: boolean; build: string
 
   useEffect(() => {
     const sw = navigator.serviceWorker;
-    if (!on || !learning || !sw || !('caches' in window)) return;
+    if (!on || !sw || !('caches' in window)) return;
     const ctl = new AbortController(), { signal } = ctl;
     const start = () => { if (!signal.aborted) sw.register('/sw.js', { updateViaCache: 'none' }).catch(() => {}); };
     const later = () => { if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 5000 }); else setTimeout(start, 2000); };
-    if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true, signal });
+    if (!learning && !window.matchMedia('(display-mode: standalone)').matches) window.addEventListener('appinstalled', start, { once: true, signal });
+    else if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true, signal });
     return () => ctl.abort();
   }, [on, learning]);
   return null;

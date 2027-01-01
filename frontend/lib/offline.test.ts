@@ -9,12 +9,13 @@ import { lessonHref, movedTo } from './addresses.ts';
 import { COURSES } from './course.ts';
 import { PATHS } from './nav.ts';
 import { CACHE_PREFIX, KEPT_DATA, OFFLINE_FALLBACK, OFFLINE_PAGES, offlineOn, under, workerConfig, workerSource } from './offline.ts';
+import { SHARE_TARGET, SHARED } from './shared.ts';
 
 const file = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const SITE = 'https://x.in', API = 'https://api.x.in';
 const lessons = COURSES.flatMap(c => c.lessons).map(l => lessonHref(l.id));
 const config = (version = 'one', more: Partial<Parameters<typeof workerConfig>[0]> = {}) =>
-  ({ ...workerConfig({ version, paths: OFFLINE_PAGES.map(p => PATHS[p]), lessons, api: API, ...more }), wait: 30 });
+  ({ ...workerConfig({ version, paths: OFFLINE_PAGES.map(p => PATHS[p]), lessons, api: API, share: { path: SHARE_TARGET.action, to: SHARED, hold: 30 }, ...more }), wait: 30 });
 
 type Answer = Response | 'gone' | 'hangs';
 type Handler = (event: Record<string, unknown>) => void;
@@ -31,7 +32,7 @@ function browser(code: string, answers: (url: string) => Answer, store = new Map
     has: async (n: string) => store.has(n), keys: async () => [...store.keys()], delete: async (n: string) => store.delete(n),
     match: async (k: string, { cacheName }: { cacheName: string }) => (store.has(cacheName) ? cache(cacheName).match(k) : undefined),
   };
-  const asked: string[] = [], on: Record<string, Handler> = {};
+  const asked: string[] = [], on: Record<string, Handler[]> = {};
   let removed = false;
   const fetch = (r: string | { url: string }) => {
     const url = full(r); asked.push(url);
@@ -39,15 +40,15 @@ function browser(code: string, answers: (url: string) => Answer, store = new Map
     return a === 'hangs' ? new Promise(() => {}) : a === 'gone' ? Promise.reject(new TypeError('no connection')) : Promise.resolve(a.clone());
   };
   const self = {
-    addEventListener: (n: string, h: Handler) => { on[n] = h; }, location: new URL(`${SITE}/sw.js`), skipWaiting: async () => {},
+    addEventListener: (n: string, h: Handler) => { (on[n] ??= []).push(h); }, location: new URL(`${SITE}/sw.js`), skipWaiting: async () => {},
     clients: { claim: async () => {} }, registration: { unregister: async () => { removed = true; } },
   };
-  class Redirecting extends Response { static redirect(to: string) { return new Response(null, { status: 302, headers: { location: to } }); } } // Node wants a full address here, browsers don't
+  class Redirecting extends Response { static redirect(to: string, status = 302) { return new Response(null, { status, headers: { location: to } }); } } // Node wants a full address here, browsers don't
   vm.runInNewContext(code, { self, caches, fetch, URL, Response: Redirecting, Promise, setTimeout, clearTimeout });
   const run = async (name: string, event: Record<string, unknown> = {}) => {
     const waits: Promise<unknown>[] = [];
     let answer: Promise<Response> | undefined;
-    on[name]?.({ ...event, waitUntil: (p: Promise<unknown>) => waits.push(p), respondWith: (p: Promise<Response>) => { answer = p; } });
+    for (const h of on[name] ?? []) h({ ...event, waitUntil: (p: Promise<unknown>) => waits.push(p), respondWith: (p: Promise<Response>) => { answer = p; } });
     return { answer, done: () => Promise.all(waits) };
   };
   const ask = async (url: string, mode = 'cors') => (await run('fetch', { request: { url: full(url), method: 'GET', mode } })).answer;
@@ -168,6 +169,36 @@ test('a new version throws the old one out, and the old worker can’t bring it 
   const { answer, done } = await one.run('fetch', { request: { url: `${SITE}/course`, method: 'GET', mode: 'navigate' } });
   await answer; await done();
   assert.ok(!one.store.has('stocksense-one'));
+});
+
+test('a shared message stays in the worker’s memory until the page asks, once, and never goes to our server', async () => {
+  const b = browser(code(), up());
+  await b.start();
+  const before = b.asked.length, kept = JSON.stringify([...b.store].map(([n, m]) => [n, [...m.keys()]]));
+  const share = async (text: string | null) => {
+    const form = new FormData();
+    if (text !== null) form.set('text', text);
+    return b.run('fetch', { request: text === null ? { url: SITE + SHARE_TARGET.action, method: 'POST', mode: 'navigate', formData: async () => { throw new TypeError('broken'); } } : new Request(SITE + SHARE_TARGET.action, { method: 'POST', body: form }) });
+  };
+  const take = async () => { let got: unknown = 'nothing'; await b.run('message', { data: { take: 'shared' }, ports: [{ postMessage: (x: unknown) => { got = x; } }] }); return got as { text: string } | null; };
+  const one = await share('Buy MARKED now');
+  const res = (await one.answer)!;
+  assert.deepEqual([res.status, res.headers.get('location')], [303, '/tip-check#shared']);
+  assert.equal((await take())!.text, 'Buy MARKED now');
+  assert.equal(await take(), null, 'it is given once');
+  await one.done(); // and then the worker may rest or be replaced
+  const late = await share('nobody asks');
+  await late.answer; await late.done();
+  assert.equal(await take(), null, 'it is forgotten after a while');
+  const first = await share('first'); await first.answer;
+  const second = await share('second'); await second.answer; await first.done();
+  assert.equal((await take())!.text, 'second');
+  const broken = await share(null);
+  assert.equal((await broken.answer)!.status, 303, 'even then it isn’t passed on');
+  assert.equal(await take(), null);
+  assert.equal(b.asked.length, before);
+  assert.equal(JSON.stringify([...b.store].map(([n, m]) => [n, [...m.keys()]])), kept);
+  for (const url of ['/tip-check', '/course']) assert.equal((await b.run('fetch', { request: new Request(SITE + url, { method: 'POST', body: 'x' }) })).answer, undefined, 'other posts are left alone');
 });
 
 test('the off switch removes the worker and everything of ours, and nothing else', async () => {

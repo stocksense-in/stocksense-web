@@ -125,7 +125,7 @@ test('what is read becomes answers the form knows', () => {
 });
 
 test('no message is called safe and nobody is called a fraudster', () => {
-  const page = ['tip/Answers.tsx', 'tip/Paste.tsx', 'TipPage.tsx'].map(f => readFileSync(new URL(`../components/next/pages/${f}`, import.meta.url), 'utf8')).join('\n');
+  const page = ['tip/Answers.tsx', 'tip/Paste.tsx', 'tip/Reply.tsx', 'tip/OnPhone.tsx', 'TipPage.tsx'].map(f => readFileSync(new URL(`../components/next/pages/${f}`, import.meta.url), 'utf8')).join('\n');
   const texts = [page, ...ALL.flatMap(s => signs(fromMessage(read(s.text), null)).map(x => `${x.title} ${x.text}`))];
   for (const t of texts) {
     assert.doesNotMatch(t, /\b(?:is|looks|seems|appears|probably) (?:safe|genuine|fine|legitimate|trustworthy)\b/i);

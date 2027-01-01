@@ -9,12 +9,12 @@ import { fromMessage, promised, signs, tipHref } from './tipCheck.ts';
 import { plain, readMessage } from './tipMessage.ts';
 
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
-const PAGE = 'components/next/pages/TipPage.tsx', PASTE = 'components/next/pages/tip/Paste.tsx', NAMES = 'components/next/pages/tip/useShareNames.ts', ANSWERS = 'components/next/pages/tip/Answers.tsx', FORM = 'components/next/pages/tip/TipForm.tsx';
+const PAGE = 'components/next/pages/TipPage.tsx', PASTE = 'components/next/pages/tip/Paste.tsx', NAMES = 'components/next/pages/tip/useShareNames.ts', ANSWERS = 'components/next/pages/tip/Answers.tsx', FORM = 'components/next/pages/tip/TipForm.tsx', SHARED = 'components/next/pages/tip/useShared.ts', REPLY = 'components/next/pages/tip/Reply.tsx';
 const WAYS_OUT = /\bfetch\b|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\bimport\(|localStorage|sessionStorage|indexedDB|\bcookie\b|\bcaches\b|postMessage|BroadcastChannel|\bconsole\b|new Image\b|\bWorker\b|dangerouslySetInnerHTML|\beval\b|\btrack\w*\(|\blog\w*\(/;
 
 test('the files that see the message have no way to send, keep or log it', () => {
-  for (const f of ['lib/tipMessage.ts', 'lib/findShare.ts', 'lib/tipCheck.ts', PASTE, ANSWERS, PAGE, NAMES, FORM]) assert.doesNotMatch(source(f), WAYS_OUT, f);
-  for (const f of ['lib/tipMessage.ts', 'lib/findShare.ts', 'lib/tipCheck.ts']) {
+  for (const f of ['lib/tipMessage.ts', 'lib/findShare.ts', 'lib/tipCheck.ts', 'lib/tipReply.ts', 'lib/shared.ts', PASTE, ANSWERS, PAGE, NAMES, FORM, SHARED, REPLY]) assert.doesNotMatch(source(f), WAYS_OUT, f);
+  for (const f of ['lib/tipMessage.ts', 'lib/findShare.ts', 'lib/tipCheck.ts', 'lib/tipReply.ts', 'lib/shared.ts']) {
     assert.doesNotMatch(source(f), /^import (?!type )/m, `${f} runs nothing from elsewhere`);
     assert.doesNotMatch(source(f), /\b(?:window|document|navigator|location|history|globalThis|process)\b\s*[.[]/, f);
   }
@@ -22,7 +22,7 @@ test('the files that see the message have no way to send, keep or log it', () =>
 
 test('the page hands the text only to the rules and to the box it is typed in', () => {
   const lines = source(PAGE).split('\n').filter(l => /\bmessage\b|\btext\b/.test(l.replace(/"[^"]*"|'[^']*'|\b(?:the|pasted) message\b/g, ''))).map(l => l.trim());
-  const known = [/^import /, /^const \[message, setMessage\] = useState\(''\);$/, /^const text = useDeferredValue\(message\);/, /^if \(!text\.trim\(\)\) return null;$/, /^const p = plain\(text\), shares = /, /^\}, \[text, names\]\);$/, /^const paste = \(text: string\) => \{ setMessage\(text\); setEdits\(/, /^<Paste message=\{message\} status=\{heard\} onMessage=\{paste\} onNeed=\{loadNames\} \/>$/];
+  const known = [/^import /, /^const \[message, setMessage\] = useState\(''\);$/, /^const text = useDeferredValue\(message\);/, /^if \(!text\.trim\(\)\) return null;$/, /^const p = plain\(text\), shares = /, /^\}, \[text, names\]\);$/, /^const paste = \(text: string\) => \{ setMessage\(text\); setEdits\(/, /^const wrong = useShared\(text => \{ loadNames\(\); paste\(text\); \}\);$/, /^const before = useTipsBefore\(!!read && message !== EXAMPLE && said\.length > 0\);$/, /^<Paste message=\{message\} status=\{heard\} wrong=\{wrong\} onMessage=\{paste\} onNeed=\{loadNames\} \/>$/];
   for (const l of lines) assert.ok(known.some(k => k.test(l)), `a new use of the message: ${l}`);
   // The one request made because of a message takes nothing from it, and the address is built from a symbol alone.
   assert.match(source(NAMES), /api\.shareNames\(\)/);
@@ -31,6 +31,18 @@ test('the page hands the text only to the rules and to the box it is typed in', 
   assert.equal(source(PAGE).match(/pushState|replaceState/g)!.length, 1);
   assert.match(source(PAGE), /pushState\(null, '', tipHref\(s \?\? undefined\)\)/);
   assert.equal(tipHref('M&M').includes('M%26M'), true);
+});
+
+test('a shared message comes out of the worker and goes only to the page, and an answer to the group leaves only by a press', () => {
+  // The page tells the worker one fixed word. What comes back is handed on and kept nowhere.
+  const taken = source('lib/offlineStore.ts').split('export function takeShared')[1];
+  assert.deepEqual([...taken.matchAll(/postMessage\(([^)]*)\)/g)].map(m => m[1]), ["{ take: 'shared' }, [port2]"]);
+  assert.doesNotMatch(taken, /\bfetch\b|localStorage|\bcaches\b|console/);
+  assert.deepEqual([...source(SHARED).matchAll(/replaceState\(([^)]*)\)/g)].map(m => m[1]), ["null, '', TIP_PATH"]);
+  // The answer is made from what the page found. The message itself isn't given to it.
+  assert.match(source(PAGE), /<Reply made=\{replyFor\(tip, \{ name: one\?\.name \?\? null, on: day\(todayIST\(\)\), price: old, noFiling: /);
+  assert.equal(source(REPLY).match(/navigator\.share\(|writeText\(/g)!.length, 2);
+  assert.doesNotMatch(source(REPLY), /href|<form|useEffect/);
 });
 
 test('spell checkers and translators that work on somebody’s server are kept off the text', () => {

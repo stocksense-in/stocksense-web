@@ -1,5 +1,6 @@
 // Putting StockSense on a phone's home screen: who can be offered it, and the script that keeps the browser's own offer
-// from popping up on arrival. It is offered at the end of a finished lesson and in Display settings; lib/installStore.ts
+// from popping up on arrival. It is offered at the end of a finished lesson, to people who
+// check tips often (lib/tipCount.ts) and in Display settings; lib/installStore.ts
 // holds the state. Pure, tested in lib/install.test.ts.
 
 /** Holds 'no' once someone has said no. Nothing else is saved. */
