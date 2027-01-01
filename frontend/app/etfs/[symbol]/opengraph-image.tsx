@@ -14,7 +14,7 @@ export default async function Image({ params }: { params: Promise<{ symbol: stri
   const symbol = etfFromPath(`/etfs/${(await params).symbol}`), e = symbol ? await etf(symbol) : null;
   if (!e) notFound();
   return picture({
-    over: 'An ETF on NSE, explained', title: e.name, line: followWords(e), keep: KEEP,
+    over: 'An ETF on NSE, explained', title: e.name, line: /^.*?[.](?= |$)/.exec(followWords(e))![0], keep: KEEP,
     facts: [{ label: 'Kind', value: shelfLabel(e) }, { label: 'NSE symbol', value: e.symbol }],
   });
 }
