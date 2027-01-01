@@ -168,6 +168,30 @@ how they're taxed depends on what they hold. **Not confirmed:** whether the old 
 
 The tax lesson, the selling lesson and the arbitrage note in the goal planner were checked against these. None needed changing.
 
+## Before you sell (`/sell`)
+
+Checked on 1 January 2027. The tax rules are the ones under "What you'd keep after tax", looked at again that day; only what was checked anew is listed. incometaxindia.gov.in refuses our reader, so what it says is search text.
+
+| Where | What it says | Source | How |
+|---|---|---|---|
+| Tax | 20% on short-term and 12.5% on long-term gains above ₹1,25,000 (ss. 196 and 198 of the 2025 Act) | Press Information Bureau, *FAQs on FIIs*, 5 June 2026, Q4 and Q9–11: https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/jun/doc202665884001.pdf | Read |
+| Tax | STT isn't a cost (s. 72(3)); bond funds at the income rate (s. 76); cess 4%; units first in, first out | TRUST Mutual Fund, *Statement of Additional Information*, pp. 60–66: https://portal.amfiindia.com/spages/sai72.pdf | Read |
+| Tax | STT of 0.001% when units of a share fund are sold back to the fund | The same, p. 64 | Read |
+| Tax | Losses go forward eight years if the return is on time; a long-term loss only against long-term gains (ss. 108 and 111) | Income Tax Department | Search text |
+| Tax | Advance tax from ₹10,000, by 15 June, September, December and March; tax on a gain goes into the parts still to come (s. 404) | Income Tax Department | Search text |
+| Tax | From April 2027: nothing decided. Tax on gains is under review, and the Budget on 1 February 2027 will tell | The head of the CBDT on 16–17 November 2026, in goodreturns.in and taxscan.in | Read |
+| Days | The broker has the money by 1:30 pm on the working day after the sale | SEBI, *Settlement*, December 2024, p. 4: https://www.sebi.gov.in/sebi_data/commondocs/dec-2024/RE_Chapter%203%20-%20Settlement%20FINAL_p.pdf | Read |
+| Days | The broker pays within one working day of that, unless you let it keep the money, and then at least once a quarter | SEBI, *FAQs on Stock Broker*, September 2024, Q15 and Q23(h): https://www.sebi.gov.in/sebi_data/faqfiles/sep-2024/1727418208774.pdf | Read |
+| Days | Funds: 3 working days, 5 for mostly overseas ones, interest if late; that day's value before 3 pm | As under "Your first SIP, rehearsed" | Read |
+| Order | A sale needs a DDPI, or your approval each time | The SEBI FAQs above, Q12 and Q23(i) | Read |
+| Order | That approval is a PIN and a code, and lasts one day | Zerodha's help page on CDSL's TPIN: https://support.zerodha.com/category/trading-and-markets/trading-faqs/general/articles/tpin-preauthorisation | Read |
+| Order | Daily limits of 2, 5, 10 and 20% | NSE, price bands | Search text |
+| Fund | No exit load above 3%; a SIP ends within 2 working days of asking; tax-saving units are kept three years | As under "After your first buy" and "Your first SIP, rehearsed" | Read; the three years are search text |
+
+**Our choices.** The days count weekends and the exchange's holidays; a bank's own holiday can add one. The charges paid when buying aren't asked for, so the tax comes out a little high, never low. A sale split over 31 March is worked out by this year's rules, and the page says a Budget may change them.
+
+**Left out because we couldn't confirm it:** typical exit loads, and what a broker's own charge is.
+
 ## Why not a fixed deposit? (`/invest` and `/goals`)
 
 Checked on **26 December 2026**. The words are in `frontend/lib/deposits.ts`.
