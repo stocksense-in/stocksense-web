@@ -18,6 +18,7 @@ import { InfoTip } from '../../ui/Tooltip';
 import { Depth } from '../order/parts';
 import { Choice, focusOn, rupees } from '../plan/parts';
 import { Ask, Rehearsal, Step, useShut } from '../sip/parts';
+import { EtfSelling } from './EtfFacts';
 import { abroad, many, qtyOf, unit, type SellStep } from './parts';
 
 export function TryStep(p: SellStep) {
@@ -32,13 +33,13 @@ function ShareTry({ s, set, onNext, onBack }: SellStep) {
   const go = (g: Partial<Game>) => { setGame(x => ({ ...x, ...g })); focusOn('sell-order'); document.getElementById('sell-order')?.scrollIntoView({ block: 'start' }); };
   return (
     <Step title="The order itself" sub="What a broker’s screen asks when you sell. The people on it are made up, and nothing here is sent anywhere." next="Next: the money" onNext={onNext} onBack={onBack}>
-      <HowHard s={s} />
+      {s.what.kind === 'etf' ? <EtfSelling s={s} /> : <HowHard s={s} />}
       {game.stage === 'ticket' || !game.ticket
         ? <Ticketed key={game.scene} s={s} base={base} game={game} onScene={scene => setGame(x => ({ ...x, scene, ticket: null }))} onSell={ticket => go({ ticket, stage: 'placed' })} />
         : <Played base={base} game={game} ticket={game.ticket} name={s.what.name} onClose={() => { set({ days: s.days + 1 }); go({ stage: 'closed' }); }} onBack={() => go({ stage: 'ticket' })}
           onOther={() => go({ stage: 'placed', day: game.day === 'up' ? 'down' : 'up' })} onAgain={() => go({ stage: 'ticket', ticket: null, day: game.day === 'up' ? 'down' : 'up' })} />}
       <Disclosure summary="What else your broker may ask before it can sell">
-        <p>Your shares sit in your demat account, in your name, so each sale needs your permission. Either you once signed a paper called a DDPI, which lets the broker take out the shares you sell. Or you approve each time on the depository’s own page, with a PIN and a code sent to your phone. That approval lasts for the day, so an order left for tomorrow needs it again.</p>
+        <p>Your {unit(s.what)} sit in your demat account, in your name, so each sale needs your permission. Either you once signed a paper called a DDPI, which lets the broker take out the {unit(s.what)} you sell. Or you approve each time on the depository’s own page, with a PIN and a code sent to your phone. That approval lasts for the day, so an order left for tomorrow needs it again.</p>
         <p>Only give the PIN and code on the page of CDSL or NSDL that the broker’s app opens. Nobody needs to hear them from you.</p>
       </Disclosure>
     </Step>
