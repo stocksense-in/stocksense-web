@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { LESSONS } from '../../lib/course.ts';
 import { RECALL } from '../../lib/recallQuestions.ts';
 import { metricHref } from '../../lib/addresses.ts';
+import { companyHref } from '../../lib/company.ts';
 import { DESTINATIONS, PATHS, SITE_PAGES } from '../../lib/nav.ts';
 
 const sample = name => path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'lib', 'samples', name);
@@ -190,6 +191,58 @@ async function firstOrder(me) {
   await me.press('Place it in Practice', link);
   await me.arrives(/^\/paper-trading/);
   await me.heading('Buy Infosys Limited');
+}
+
+/** From a company's page to what its sale would leave, with a reload half way. */
+async function sell(me) {
+  await me.go(companyHref('INFY'));
+  await me.press('Before you sell', link);
+  await me.arrives(/^\/sell/);
+  await me.heading('Infosys Limited');
+  await me.type('Shares', '20');
+  await me.type('Paid for one share', '900');
+  await me.press('Next: why');
+  await me.press(/^It has fallen/, radio);
+  await me.heading('Was it the company, or everything?');
+  await me.sees('Latest results');
+  await sellSteps(me, 'Infosys Limited', 10);
+}
+/** The same with a name and a price typed by hand, which needs nothing from us. */
+async function sellDown(me) {
+  await me.go('/sell');
+  await me.press('Type its name and price yourself');
+  await me.type('Company', 'My Company');
+  await me.type('Price of one share now', '150');
+  await me.type('Shares', '200');
+  await me.type('Paid for one share', '100');
+  await me.press('Next: why');
+  await me.press(/^I need the money by a date/, radio);
+  await me.type('How much in hand?', '5000');
+  await sellSteps(me, 'My Company', 100);
+}
+async function sellSteps(me, name, half) {
+  await me.press('Next: how much');
+  await me.press('A part', radio);
+  await me.press('Half', button);
+  await saves(me, 'sell', 'how many', `v => v.qty === ${half}`);
+  await me.type('Everything you have saved and invested', '100000');
+  await me.sees('After, if you spend it');
+  await me.press(/^Next: what you.d get/);
+  await me.heading('What reaches your bank');
+  await me.sees('The money reaches your account with the broker');
+  await me.reload();
+  await me.heading('What reaches your bank');
+  await me.press('Next: the order');
+  await me.press(/^A share that.s hard to sell/, radio);
+  await me.press(/^Sell \d+ shares, as a rehearsal/);
+  await me.heading('Your order is in');
+  await me.press('Let the day play out');
+  await me.sees('With few buyers, the more you sell at once the lower the price goes');
+  await me.press('Next: the money');
+  await me.sees('Nothing has been sold');
+  await me.press('Done');
+  await me.press('Clear it and start again');
+  await me.heading('What are you thinking of selling?');
 }
 
 async function firstSip(me) {
@@ -658,6 +711,7 @@ export const JOURNEYS = [
   { id: 'plan', up: plan, down: me => plan(me, { apiDown: true }) },
   { id: 'money', up: money, down: money },
   { id: 'first-order', up: firstOrder },
+  { id: 'sell', up: sell, down: sellDown },
   { id: 'first-sip', up: firstSip, down: sipDown },
   { id: 'crash', up: crash },
   { id: 'spot', up: spot, down: spot },

@@ -7,6 +7,20 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 1 January 2027
 
+### 92. Selling gets a walkthrough of its own, which never says whether to sell
+- **The gap:** buying was taught step by step, selling in one lesson. `/sell` goes through why, how much, what reaches the bank, the order and the money, from a holding, a followed goal or a company's page, or with typed numbers.
+- **No answer, ever.** Each reason changes which question comes first, not the facts: results, debt, promoters and pledges, NSE's lists, the price beside NIFTY 50 and the sector, and the person's own note. A test fails if the words "sell it", "hold it" and the like come in.
+- **A page, not a sheet in What I own.** People also own things they haven't listed here, and the link from a company's page needs somewhere to go. It has no tab: nobody looks for it until they are about to sell.
+- **What someone is selling stays out of the address.** Links carry it after #, which a browser doesn't send.
+- **No day known, two bills.** A lone purchase without a date shows the tax both ways. Guessing would have been wrong for some by all of the tax.
+- **Exit loads are asked for.** We have none on file, and "1% in the first year" is common but not checked, so the page says where to look and doesn't count one until it is typed.
+- **Selling in two tax years** is worked out at this year's rules with the Budget of 1 February 2027 named beside it, and always with the fall in price that would undo the saving.
+- **Sector indices:** eight more of NSE's indices are in the charts file, only where the index fits the kind of company closely. Metals, telecom and industrials have none that does, so the page leaves the line out.
+- **Other options:** a score or a traffic light for "reasons to sell", which would be advice; importing a broker's tax report, which is the better source of purchase dates but another job; the tax of shares given or inherited, which the page says it doesn't work out.
+- **The last step has no amounts of its own.** It places what is left over what they said they need and what the emergency fund lacks, from `lib/money.ts` and the goals (decision 86). Money from a goal's holding stays that goal's: it doesn't fill the emergency fund. It changes no goal. A saved copy carries the sale.
+- **Limits:** one sale at a time. Bank holidays that aren't the exchange's can add a day. A SIP filled in from weekly values can be a few days off. No beginner has tried it.
+- **Undo:** remove the `sell` page from `lib/nav.ts` and the three links (`sellHref`); `SECTOR_INDICES` in `backend/stocksense/charts.py` works alone.
+
 ### 93. The known data faults are cleared by rule, and Yahoo's figures need a filing where one can speak
 - **The problem:** a list of faults had grown: blank P/Es, a company without a page, merger partners without a name, margins of millions of percent. Going through every figure found three more classes, all Yahoo's: growth, price to book and dividend yield.
 - **Chosen:** each is traced to the filing first, then fixed for its whole class. The table is in [data-faults-2027-01.md](data-faults-2027-01.md).
