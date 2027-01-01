@@ -1,0 +1,21 @@
+/* Saving a copy of what this browser keeps, and bringing one in (Settings, and the reminder on Home). */
+[data-ui="next"] {
+  .kc-two { display: flex; flex-wrap: wrap; gap: var(--nx-2); }
+  .kc-do { display: flex; flex-wrap: wrap; gap: var(--nx-2) var(--nx-3); }
+  .kc-note { display: flex; gap: var(--nx-2); padding: var(--nx-3); border-radius: var(--nx-r-sm); background: var(--nx-brass-tint); font-size: var(--nx-t-sm); text-wrap: pretty; svg { flex-shrink: 0; margin-top: 1px; color: var(--nx-brass); } &[data-tone="alert"] { background: var(--nx-alert-tint); svg { color: var(--nx-alert); } } }
+  .kc-done { font-weight: 600; overflow-wrap: anywhere; }
+  .kc-file:focus-visible + label { outline: 2px solid var(--nx-brass); outline-offset: 2px; }
+  .kc-how {
+    display: grid; gap: var(--nx-2); legend { font-weight: 600; margin-bottom: var(--nx-2); }
+    label { display: flex; gap: var(--nx-3); padding: var(--nx-3); border: 1px solid var(--nx-line-strong); border-radius: var(--nx-r-sm); cursor: pointer; line-height: 1.35; &:has(:checked) { border-color: var(--nx-brass); background: var(--nx-brass-tint); } }
+    input { margin-top: 3px; accent-color: var(--nx-brass); flex-shrink: 0; }
+    small { display: block; font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
+  }
+  .kc-rows {
+    li { padding: var(--nx-2) 0; border-bottom: 1px solid var(--nx-line); &:last-child { border-bottom: 0; } }
+    div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--nx-4); }
+    b { font-weight: 600; text-align: right; &[data-gone] { color: var(--nx-alert); } }
+    small { display: block; font-size: var(--nx-t-sm); color: var(--nx-ink-3); text-wrap: pretty; }
+  }
+  @media (max-width: 1023px) { .kc-do .nx-btn { min-height: 44px; } }
+}
