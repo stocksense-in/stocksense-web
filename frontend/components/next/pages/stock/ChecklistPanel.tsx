@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { ScoreDetail, StockDetail, StockOut } from '@/lib/api';
 import { fmtRupees } from '@/lib/api';
-import { checklist, practiceHref, sharesFor, tally, type Check, type Status } from '@/lib/checklist';
+import { checklist, notKnown, practiceHref, sharesFor, tally, type Check, type Status } from '@/lib/checklist';
 import { pageHref, PATHS } from '@/lib/nav';
 import { eachStock, LENDERS, misses, RULES, sizing } from '@/lib/profile';
 import { useProfile } from '@/lib/profileStore';
@@ -22,6 +22,7 @@ export const LOOK: Record<Status, { label: string; tone: BadgeTone; icon: IconNa
   pass: { label: 'Passes', tone: 'ink', icon: 'check' }, watch: { label: 'Look closer', tone: 'brass', icon: 'eye' },
   fail: { label: 'Fails', tone: 'alert', icon: 'alert' }, na: { label: 'Doesn’t apply', tone: 'neutral', icon: 'minus' },
 };
+const UNKNOWN = { ...LOOK.na, label: 'Not known' };
 const PAPER_CASH = 100_000; // what a practice portfolio starts with
 
 /** What a beginner should check before buying any share, answered with this company's figures (lib/checklist.ts). */
@@ -30,8 +31,10 @@ export function ChecklistPanel({ stock, score, data, available }: { stock: Stock
   const waits: Partial<Record<Check['id'], boolean>> = {
     profit: available.financials && data.fin === undefined, promoters: available.holders && data.holders === undefined, filings: !!available.events && data.events === undefined,
   };
-  const t = tally(checks.filter(c => !waits[c.id]));
-  const said = [`${t.pass} ${t.pass === 1 ? 'passes' : 'pass'}`, t.watch ? `${t.watch} ${t.watch === 1 ? 'needs' : 'need'} a closer look` : null, t.fail ? `${t.fail} ${t.fail === 1 ? 'fails' : 'fail'}` : null, t.na ? `${t.na} ${t.na === 1 ? 'doesn’t' : 'don’t'} apply` : null].filter(Boolean).join(', ');
+  const answered = checks.filter(c => !waits[c.id]), open = answered.filter(c => notKnown(c, stock)).length;
+  const t = tally(answered), apart = t.na - open;
+  const look = (c: Check) => (notKnown(c, stock) ? UNKNOWN : LOOK[c.status]);
+  const said = [`${t.pass} ${t.pass === 1 ? 'passes' : 'pass'}`, t.watch ? `${t.watch} ${t.watch === 1 ? 'needs' : 'need'} a closer look` : null, t.fail ? `${t.fail} ${t.fail === 1 ? 'fails' : 'fail'}` : null, open ? `${open} can’t be answered` : null, apart ? `${apart} ${apart === 1 ? 'doesn’t' : 'don’t'} apply` : null].filter(Boolean).join(', ');
   return (
     <div className="sp-side">
       <Card>
@@ -40,7 +43,7 @@ export function ChecklistPanel({ stock, score, data, available }: { stock: Stock
           {checks.map(c => (
             <li key={c.id}>
               <div><h3>{c.question}</h3>{waits[c.id] ? <Skeleton w="80%" /> : <><p>{c.reason}</p>{c.figure !== '—' ? <p className="nx-note">{c.figure.replaceAll(' · ', ', ')}</p> : null}</>}</div>
-              {waits[c.id] ? <Skeleton w={84} h={24} /> : <Badge tone={LOOK[c.status].tone} icon={LOOK[c.status].icon}>{LOOK[c.status].label}</Badge>}
+              {waits[c.id] ? <Skeleton w={84} h={24} /> : <Badge tone={look(c).tone} icon={look(c).icon}>{look(c).label}</Badge>}
             </li>
           ))}
         </ul>

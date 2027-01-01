@@ -1,6 +1,7 @@
 import type { ScoreDetail, ScorePart } from '@/lib/api';
 import { fmtNum } from '@/lib/api';
 import { metricHref } from '@/lib/addresses';
+import { marginShown } from '@/lib/results';
 import { METRIC_CONTENT, type MetricExplainer } from '@/lib/metricContent';
 import type { MetricKey } from '@/lib/types';
 import { LevelBadge } from '../../ui/Badge';
@@ -18,13 +19,13 @@ export function ScorePanel({ score, peNote }: { score: ScoreDetail; peNote?: str
   return (
     <Card>
       <SectionHeader title="What the score is made of" sub={['Its points come from how it compares with companies in the same sector (70%) and from fixed lines (30%). The word beside each goes by the lines; open one to see what it is compared with.', score.coverage_note].filter(Boolean).join(' ')} />
-      <div className="sp-parts">{score.breakdown.map(p => <Part key={p.metric} part={p} source={p.source_note ?? (p.metric === 'pe' ? peNote : null)} />)}</div>
+      <div className="sp-parts">{score.breakdown.map(p => <Part key={p.metric} part={p} scored={score.value !== null} source={p.source_note ?? (p.metric === 'pe' ? peNote : null)} />)}</div>
       {score.missing.filter(m => score.missing_notes?.[m]).map(m => <p className="nx-note" key={m}>{m}. {score.missing_notes![m]}</p>)}
     </Card>
   );
 }
 
-function Part({ part: p, source }: { part: ScorePart; source?: string | null }) {
+function Part({ part: p, scored, source }: { part: ScorePart; /** Without a score there are no points to speak of. */ scored: boolean; source?: string | null }) {
   const missing = p.value === null || p.value === undefined;
   const loss = missing && !!p.verdict; // a P/E there can't be, scored 0: known, not a gap
   const learn = (METRIC_CONTENT as Record<string, MetricExplainer | undefined>)[p.metric];
@@ -42,7 +43,7 @@ function Part({ part: p, source }: { part: ScorePart; source?: string | null }) 
   return (
     <section className="sp-part">
       <div className="nx-row nx-row-between"><h3>{p.label}</h3>{missing && !loss ? null : <LevelBadge verdict={p.verdict} />}</div>
-      <p className="sp-part-value nx-num">{missing ? <span>{loss ? 'No profit to compare' : 'Not available'}</span> : `${fmtNum(p.value, p.metric === 'de' ? 2 : 1)}${UNIT[p.metric] ?? ''}`}</p>
+      <p className="sp-part-value nx-num">{missing ? <span>{loss ? 'No profit to compare' : 'Not available'}</span> : p.metric === 'margin' ? marginShown(p.value!, v => `${fmtNum(v, 1)}%`) : `${fmtNum(p.value, p.metric === 'de' ? 2 : 1)}${UNIT[p.metric] ?? ''}`}</p>
       <p className="nx-note">{p.measures[0].toUpperCase()}{p.measures.slice(1)}.</p>
       {p.one_off ? <p className="sp-one-off">{p.note}</p> : null}
       {wide ? beside : null}
@@ -53,7 +54,7 @@ function Part({ part: p, source }: { part: ScorePart; source?: string | null }) 
         <Facts items={[
           ...(p.healthy_range ? [{ label: 'What the words mean here', value: p.healthy_range }] : []),
           ...(p.peers?.typical_range ? [{ label: `Typical in ${p.peers.group}`, value: p.peers.typical_range }] : []),
-          { label: 'Points in the score', value: p.counted === false ? 'Left out' : missing && !loss ? '—' : `${fmtNum(p.points, 1)} of ${Math.round(p.weight * 100)}` },
+          ...(!scored ? [] : [{ label: 'Points in the score', value: p.counted === false ? 'Left out' : missing && !loss ? '—' : `${fmtNum(p.points, 1)} of ${Math.round(p.weight * 100)}` }]),
         ]} />
         {source ? <p>{source}</p> : null}
         {missing && !loss ? <p>There is no figure for this yet, so the score is built from the others.</p> : null}

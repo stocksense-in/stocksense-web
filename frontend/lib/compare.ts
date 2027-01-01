@@ -36,11 +36,13 @@ export interface Side {
   profit: { year: number; value: number } | null;
   growth: Growth | null;
   margin: number | null; roe: number | null; de: number | null; pe: number | null; pledged: number | null;
+  /** The pledged figure counts shares tied up in other ways too. */ tied?: boolean;
+  /** Losses have used up the owners' money: no debt to equity and no ROE, and that is worse than any. */ usedUp?: boolean;
   /** Figures that say more about the accounts than the business: shown, never held up as ahead. */
   odd: FigureId[];
 }
 
-type SideStock = Pick<StockOut, 'symbol' | 'name' | 'sector' | 'sector_label' | 'market_cap' | 'margin' | 'roe' | 'de' | 'pe' | 'cagr' | 'promoter' | 'one_off_gain'>;
+type SideStock = Pick<StockOut, 'symbol' | 'name' | 'sector' | 'sector_label' | 'market_cap' | 'margin' | 'roe' | 'de' | 'pe' | 'cagr' | 'promoter' | 'one_off_gain'> & Partial<Pick<StockOut, 'used_up'>>;
 
 /** Yearly sales growth over three years: the figure the score uses, on every page, with the years it covers where the filed results show them. */
 export function growthOf(fin: Pick<Financials, 'years'> | null, cagr: number | null): Growth | null {
@@ -62,7 +64,10 @@ export function sideOf(i: { stock: SideStock; score: Pick<ScoreDetail, 'breakdow
   const growth = growthOf(fin, s.cagr);
   // Without a promoter group there is nothing to pledge, which isn't the same as pledging nothing.
   const promoters = quarter?.promoter_pct ?? s.promoter;
-  const pledged = holders?.pledge?.pledged_pct_of_promoter ?? quarter?.promoter_pledged_pct ?? null;
+  const given = holders?.pledge?.pledged_pct_of_promoter ?? quarter?.promoter_pledged_pct ?? null;
+  // As on its own page: "none" only when nothing is tied up in another way either (promoterCheck in lib/checklist.ts)
+  const tied = (quarter?.promoter_encumbered_pct ?? 0) - (given ?? 0) >= 1;
+  const pledged = tied ? quarter!.promoter_encumbered_pct! : given;
   const price = i.score.breakdown.find(p => p.metric === 'pe');
   const median = price?.peers?.median ?? null;
   const pe = s.pe != null && s.pe > 0 ? s.pe : null;
@@ -77,7 +82,7 @@ export function sideOf(i: { stock: SideStock; score: Pick<ScoreDetail, 'breakdow
     symbol: s.symbol, name: shortName(s.name, s.symbol), sector: s.sector, sectorLabel: s.sector_label, lender, marketCap: s.market_cap,
     profit: last ? { year: last.fiscal_year, value: last.net_profit as number } : null,
     growth, margin: s.margin, roe: s.roe, de: lender ? null : s.de, pe, odd,
-    pledged: promoters != null && promoters < 1 ? null : pledged,
+    pledged: promoters != null && promoters < 1 ? null : pledged, ...(tied && { tied }), ...(s.used_up && { usedUp: true }),
   };
 }
 
@@ -116,6 +121,8 @@ export function judge(id: FigureId, sides: Side[]): Verdict {
   }
   if (id !== 'pledged' && !sameKind(sides)) return none('Not compared: a financial company’s figures work differently.');
   if ((id === 'margin' || id === 'de' || id === 'pe') && !sameSector(sides)) return none('Not compared: what is normal depends on the kind of business.');
+  const spent = (id === 'de' || id === 'roe') ? sides.filter(s => s.usedUp) : [];
+  if (spent.length) return none(`Losses have used up the owners’ money at ${and(spent.map(s => s.name))}, which is worse than any figure here.`);
   const known = sides.map((s, i) => ({ s, i, v: value(s, id) })).filter((x): x is { s: Side; i: number; v: number } => x.v !== null);
   if (known.length < 2) return none(known.length ? 'Nothing to compare it with.' : null);
   const odd = known.filter(k => k.s.odd.includes(id));
@@ -147,7 +154,7 @@ function clause(id: FigureId, who: string, whose: string, mine: number, next: nu
     case 'growth': return mine > 0 ? `${whose} sales have grown faster (${one(mine)}% a year, against ${one(next)}%${at})` : `${whose} sales have shrunk less (${one(-mine)}% a year, against ${one(-next)}%${at})`;
     case 'de': return `${who} owes less (₹${mine.toFixed(2)} for each ₹1 its owners have in it, against ₹${next.toFixed(2)}${at})`;
     case 'pe': return `${who} costs less for what it earns (${one(mine)} times a year’s profit, against ${one(next)}${at})`;
-    case 'pledged': return `${whose} promoters have pledged less of their stake to lenders (${one(mine)}%, against ${one(next)}%${at})`;
+    case 'pledged': return `${whose} promoters have less of their stake pledged or tied up (${one(mine)}%, against ${one(next)}%${at})`;
   }
 }
 
@@ -175,6 +182,9 @@ export function difference(sides: Side[]): string[] {
     const say = (s: Side, verb: string) => `${s.name} ${verb} ${crore(Math.abs(s.profit!.value))} in ${fy(s.profit!.year)}`;
     out.push(`${and(lost.map(s => say(s, 'lost')))}, while ${and(made.map(s => say(s, 'made a profit of')))}.`);
   }
+
+  const spent = sides.filter(s => s.usedUp);
+  if (spent.length) out.unshift(`At ${and(spent.map(s => s.name))}, losses have used up the money the owners put in.`);
 
   const sized = sides.filter(s => s.marketCap !== null && s.marketCap > 0).sort((a, b) => b.marketCap! - a.marketCap!);
   const big = sized[0], small = sized[sized.length - 1];
