@@ -160,7 +160,7 @@ What StockSense keeps, what it sends, and to whom.
 | The language chosen for the lessons: English or Hindi | `stocksense.course.lang` | `frontend/lib/courseLangStore.ts` |
 | Looking back at finished lessons: when each comes back, which questions were asked and which was missed, and when you pressed “Not now” | `stocksense.recall` | `frontend/lib/recallStore.ts` |
 | The profile: the amount to invest, for how long, comfort with risk, and chosen sectors | `stocksense.profile` | `frontend/lib/profileStore.ts` |
-| Goals: names, amounts, years, savings, and the updates entered while following one | `stocksense.goals` | `frontend/lib/goalsStore.ts` |
+| Goals: names, amounts, years, savings, what you can put away a month, what you have outside them, and the updates entered while following one | `stocksense.goals` | `frontend/lib/goalsStore.ts` |
 | Shares, funds and cash entered in “What I own”: quantities, prices paid, dates, and notes on why | `stocksense.holdings` | `frontend/lib/holdingsStore.ts` |
 | Whether Home shows the path for people who already own shares, and which of its checks were read | `stocksense.owner` | `frontend/lib/ownerStore.ts` |
 | The practice portfolio: virtual cash, holdings, every practice trade, notes on why, and how those reasons stood at a sale | `stocksense.paper` | `frontend/lib/paperStore.ts` |
