@@ -7,7 +7,7 @@
 ## Content order
 
 1. Four questions: amount, time, risk, sectors (optional).
-2. **What this means for you:** how many companies, how much in each, which checks.
+2. **What this means for you:** what a plan puts in companies you pick, or why nothing (`shareWords`), and which checks.
 3. What uses it.
 
 ## Wireframe: phone
@@ -37,11 +37,11 @@ If shares fell by a third, you'd
 Any sectors you prefer?  Optional  ▸
 
 What this means
-Spread over 10 companies,
-about ₹10,000 in each.           (i)
+₹1,00,000 is too little to spread,
+so a plan keeps it in funds.
 We'll check: size · score 55+ ·
 debt ≤ 1 · no pledges · no red flags
-═══ [ See companies that fit ] ═════
+═══ [ See your plan ] ══════════════
 ```
 
 ## Wireframe: desktop
@@ -50,11 +50,11 @@ debt ≤ 1 · no pledges · no red flags
 My profile
 ┌ Your answers (7/12) ───────────────┐ ┌ What this means (5/12) ──────────────┐
 │ How much do you have to invest?    │ │ Balanced growth                      │
-│ [₹1,00,000] ●───────               │ │ Spread over 10 companies,            │
-│ How long can you leave it?         │ │ about ₹10,000 in each (i)            │
+│ [₹1,00,000] ●───────               │ │ Too little to spread over companies, │
+│ How long can you leave it?         │ │ so a plan keeps it in funds          │
 │ ( 3 months | 1 year | 3+ | 5+ )    │ │ We'll check                          │
 │ If shares fell by a third, you'd   │ │  Large or mid-sized · Score 55+ …    │
-│ ( Sell ) ( Wait ) ( Add more )     │ │ [ See companies that fit ]           │
+│ ( Sell ) ( Wait ) ( Add more )     │ │ [ See your plan ]                    │
 │ Sectors, optional · Banks ✕ Add    │ │ Used in: A goal · An amount · …      │
 └────────────────────────────────────┘ └──────────────────────────────────────┘
 ```

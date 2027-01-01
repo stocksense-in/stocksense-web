@@ -5,6 +5,18 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 "Needs the owner" marks what only the owner can settle.
 
+## 2 January 2027
+
+### 96. One amount has one meaning, and the plan says how much of it is for single companies
+- **The problem:** two made-up beginners were walked through the main path ([the list](ui/beginner-read-2027-01.md)). With ₹3 lakh, Money to invest put about ₹33,000 in three companies, while Fits my profile and every company's page put all of it in ten, ₹30,000 in each. Someone with ₹500 a month was told what ₹10,000 buys.
+- **Why:** decision 40 kept two rules, because the profile asked how much could go into shares. Decision 86 then used the same answer as everything there is to invest.
+- **Chosen:** the profile asks how much there is to invest, and `shareMoney` takes the part for companies from the plan. Fits my profile, My profile, company pages and Compare all use it, as Themes did already (decision 45). This ends the "other half" of decision 40.
+- **With no part for companies** the list stays, to read and practise with, but without share counts. The page says why, and from what amount a plan holds any.
+- **Also:** Money to invest opens on the plan of someone who has answered, and no longer fills in ₹30,000 as spending. A goal says what its saved money is counted as. A sale's money goes to a plan for that money. The tab is "A plan".
+- **Other options:** ask for a second amount, only for shares, which is one more number to keep in step; size by all the money and explain it in small print, which is what was there; hide the list below the amount, which takes away something to learn from.
+- **Limits:** the amount from which a plan holds companies is our rule, not a tested one. An amount saved under the old question is now read as everything there is. The classic pages keep their own sizes.
+- **Undo:** `useShareMoney` in `frontend/lib/shareMoneyStore.ts` is the one place the pages ask.
+
 ## 1 January 2027
 
 ### 94. Who may be suggested, and in what order, after reading every suggestion over a grid of people
@@ -657,7 +669,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Chosen:** a goal exactly three, five or eight years away gets the split of the shorter side from the start, because it is on that side the day after money goes in.
   A five-year goal at balanced risk shows 35% in shares both before and after it is followed. It used to show 55%, then 35% the moment it was followed.
 - **It follows** that a three-year plan holds no shares, which is what the page already said about money needed within three years.
-- **The other half:** Fits my profile sizes companies you pick yourself, while An amount puts all of ₹50,000 in funds. Both rules stay. Each page now says what the other does
+- **The other half** (ended by decision 96)**:** Fits my profile sizes companies you pick yourself, while An amount puts all of ₹50,000 in funds. Both rules stay. Each page now says what the other does
   and why, instead of leaving two answers side by side.
 - **Other options:** let a followed goal keep the larger share until it is well under five years, which holds more in shares as the date gets close; or have one page hide what the
   other says.
