@@ -40,6 +40,7 @@ from .. import sme as sme_mod
 from .. import trading as trading_mod
 from .. import scan_worker
 from .. import valuation as valuation_mod
+from .. import work as work_mod
 from ..allowance import Allowance
 from ..config import BACKEND_DIR, DATA_DIR, get_settings
 from ..log import get_logger
@@ -751,6 +752,31 @@ def create_app(
         rows = sorted((st for st in stocks.values() if st.symbol not in was and st.symbol not in gone), key=lambda st: -(st.market_cap or 0))
         return {"names": [(st.symbol, st.name) for st in rows], "was": was, "old": old,
                 "sme": [(s, n) for s, n in doc["sme"] if s not in stocks]}
+
+    @app.get("/stocks/work", response_model=schemas.Work, response_model_exclude_defaults=True, tags=["stocks"])
+    def stocks_by_work(request: Request):
+        """
+        Every covered company's own words on what it does, with the share of sales where a filing gives one: its size, how much of it
+        is traded, and NSE's lists beside them. The browser searches it, so what someone looks for is never sent.
+        """
+        doc = request.app.state.business()
+        if not doc:
+            raise HTTPException(503, "What companies do isn't available right now.")
+        whole_market(market_of(request))
+        told, traded = work_mod.told_by(request.app.state.themes()), (request.app.state.trading() or {}).get("companies") or {}
+        cases, lists = request.app.state.insolvency(), watch_mod.current(request.app.state.extra_watch())
+        sources: dict[str, int] = {}
+        rows = []
+        for s in sorted(market_of(request).fresh_stocks(), key=lambda s: s.symbol):
+            lines = [(kind, text, share, sources.setdefault(source, len(sources)), link)
+                     for kind, text, share, source, link in work_mod.says(doc["companies"].get(s.symbol), told.get(s.symbol, []))]
+            case = ((cases or {}).get("companies") or {}).get(s.symbol)
+            typical = traded.get(s.symbol, {}).get("typical")
+            rows.append({"symbol": s.symbol, "name": s.name, "cap": None if s.market_cap is None else round(s.market_cap),
+                         "typical": None if typical is None else round(typical), "says": lines,
+                         "watch": watch_mod.of(lists, s.symbol) if watch_mod.watched(lists, s.symbol) else None,
+                         "insolvency": {**case, "link": events_mod.full_link(case.get("link"))} if case else None})
+        return {"generated_at": doc.get("generated_at"), "watch_as_of": lists["as_of"] if lists else None, "sources": list(sources), "companies": rows}
 
     @app.get("/stocks/sme/{symbol}", response_model=schemas.SmeShare, tags=["stocks"])
     def sme_share(request: Request, symbol: str):

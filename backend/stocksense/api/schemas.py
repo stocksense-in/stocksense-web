@@ -444,6 +444,11 @@ class OneBusiness(FiledSource):
     name: str
 
 
+class ListedProducts(FiledSource):
+    parts: list[SalesPart] = Field(description="Lines of the table of products in its annual report, for the company without its subsidiaries. "
+                                               "They needn't add up: a line that didn't read cleanly is left out")
+
+
 class ExportShare(FiledSource):
     share: float = Field(description="% of turnover")
 
@@ -459,6 +464,7 @@ class Business(BaseModel):
     about: FiledQuote | None = Field(None, description="One sentence on what it does; null when none passed the checks")
     sales: SalesSplit | None = None
     only: OneBusiness | None = Field(None, description="The one business a company reports, when it doesn't split its sales")
+    listed: ListedProducts | None = Field(None, description="When `sales` isn't that table already")
     exports: ExportShare | None = None
     customers: FiledQuote | None = None
     risks: list[FiledRisk] = Field(default_factory=list, description="At most two")
@@ -624,6 +630,26 @@ class ShareNames(BaseModel):
     was: dict[str, str] = Field(description="Earlier symbol: today's symbol, for covered companies")
     sme: list[tuple[str, str | None]] = Field(description="[symbol, name] of shares on NSE's SME board, which aren't covered")
     old: list[Became] = Field([], description="Earlier symbols of companies that split up or merged into another, which one new symbol can't answer for")
+
+
+class WorkCompany(BaseModel):
+    symbol: str
+    name: str
+    cap: int | None = Field(description="Worth, ₹ crore")
+    typical: int | None = Field(description="Rupees traded on a typical day; null when we don't know")
+    says: list[tuple[str, str, float | None, int, str | None]] = Field(description="[kind, the filing's words, % of sales, index in `sources`, link]. Kinds: "
+        "part (of its sales, by its results) | only (the one business it reports) | listed (its annual report's table of products) | about (a sentence on "
+        "what it does) | buyers (who buys) | told (an order or a product it told NSE of; only these have a link here). Empty: nothing in the filings we hold")
+    watch: Watch | None = Field(None, description="Only when it is on a list or under a notice")
+    insolvency: InsolvencyCase | None = None
+
+
+class Work(BaseModel):
+    """What every company says it does, for finding one by a word such as "pumps". The browser does the searching."""
+    generated_at: str | None
+    watch_as_of: str | None = Field(description="NSE's extra-watch lists; null when we don't have recent ones")
+    sources: list[str]
+    companies: list[WorkCompany] = Field(description="By symbol: no order of merit")
 
 
 class PriceMove(BaseModel):
