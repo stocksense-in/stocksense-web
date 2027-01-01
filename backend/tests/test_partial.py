@@ -77,3 +77,9 @@ def test_the_reason_is_in_words():
     stock = stock_from_row(theirs)
     assert "The three quarters we have of the last four, to September 2026, add up to a loss of ₹60 crore" in one_offs.note(stock, "margin")
     assert one_offs.summary(stock)["figures"]["margin"] == {"without": None, "word": None}
+
+
+def test_a_small_known_gain_doesnt_explain_a_profit_far_larger():
+    found = {"profit": 200.0, "gain": 20.0, "keep": 0.0, "to": "2026-09-30", "by": [["2026-09-30", "exceptional", 20.0]]}
+    assert one_offs.lasting(found, row(), None, TODAY, {"before": 30.0}).get("low_pe") == 2.0
+    assert "low_pe" not in one_offs.lasting({**found, "gain": 180.0}, row(), None, TODAY, {"before": 30.0})  # without this one the P/E is 20

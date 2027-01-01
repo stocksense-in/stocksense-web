@@ -224,6 +224,9 @@ def lasting(found: dict | None, row: dict, filed: dict | None, today: date, rest
         return {"unfiled": True, "of": {m: None for m in OF_PROFIT if (sources.get(m) or [None])[0] == "yahoo"}}
     if not of and (odd := _unfounded(row, sources, rest, today)):
         return odd
+    # A gain is known, but even without it the P/E is one nobody pays for a lasting profit (Setco sold its clutch business: 0.7, then 2.5)
+    if (of.get("pe") or [0])[0] > 0 and (odd := _too_low(row, sources, rest, of["pe"][0])):
+        return odd
     pe = sources["pe"]
     if found.get("gain") and pe[0] == "continuing" and pe[1] == found["to"] and (filed or {}).get("continuing"):
         # The P/E shown leaves the gain out already (earnings.py): what it is times this holds the gain, as filed
@@ -237,11 +240,17 @@ def _unfounded(row: dict, sources: dict, rest: dict | None, today: date) -> dict
     if partial.rests_on_the_missing(rest, shown["margin"] if (sources.get("margin") or [None])[0] == "yahoo" else None, today):
         return {"missing": {"to": rest["to"], "have": rest["have"], "profit": rest["profit"]},
                 "of": {m: None for m, v in shown.items() if v is not None and (sources.get(m) or [None])[0] == "yahoo"}}
-    value = row.get("market_cap")
-    if row.get("sector") in NEWAGE_SECTORS or not value or not 0 < (shown["pe"] or 0) < SUSPICIOUS_PE:
+    return _too_low(row, sources, rest)
+
+
+def _too_low(row: dict, sources: dict, rest: dict | None, part: float = 1.0) -> dict | None:
+    """`part`: what is left of the profit behind the P/E without the gains we know of."""
+    shown = {"margin": row.get("net_margin"), "roe": row.get("roe"), "pe": row.get("pe_ratio")}
+    value, pe = row.get("market_cap"), (row.get("pe_ratio") or 0) / part
+    if row.get("sector") in NEWAGE_SECTORS or not value or not 0 < pe < SUSPICIOUS_PE:
         return None
     # A lender or a refinery can be this cheap on what it earns every year (PFC). Then the P/E alone has no word, as before
-    if value / shown["pe"] > USUAL_TIMES * max((rest or {}).get("before") or 0.0, 0.0):
+    if value / pe > USUAL_TIMES * max((rest or {}).get("before") or 0.0, 0.0):
         return {"low_pe": shown["pe"], "before": (rest or {}).get("before"), "of": {m: None for m, v in shown.items() if v is not None and v > 0}}
     return None
 
@@ -392,7 +401,7 @@ def _no_filing(found: dict) -> str | None:
                 "and it can only be true if what is missing was far better than any quarter the company has filed. That is usually a one-off gain")
     if found.get("low_pe"):
         return (f"In one year it earned more than a quarter of what the whole company is worth{', and far more than in any year before that we have' if found.get('before') is not None else ''}. That usually comes from a one-off gain, such as land sold or a "
-                "debt forgiven, and the filings we have don’t name one")
+                "debt forgiven, and the filings we have don’t name one that explains it")
     return None
 
 
