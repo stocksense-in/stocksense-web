@@ -20,6 +20,45 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** money moved into a goal by typing "Saved so far" isn't taken from what is in no goal, because we can't know where it came from; the sheet says to lower it. What I own isn't added, for the same reason. Amounts in the rehearsals count for nothing. The classic look shows its own pages as before, over the same saved amounts.
 - **Undo:** `components/next/pages/money/`, `invest/MoneyHint.tsx`, `profile/MoneyLine.tsx` and their uses; `loose` in saved goals does no harm.
 
+### 88. Someone can save a copy of everything in a file of their own, and bring it in on another device
+- **Why:** goals, holdings, practice trades, notes and lessons live in one browser. A lost phone, a cleared browser or a new laptop lost them all, and we have no copy to give back.
+- **Chosen:** "Save a copy" and "Bring a copy in" in Settings, above "Delete everything saved here". The file is made and read in the browser. No account, no server, no upload.
+- **What is in it:** everything that deletion covers, with a format number and the moment it was made. Left out: the look (a copy can only be made in the new one), the no to the home screen (about that device), the note about copies, and the
+  test the browser is given. The names are a fixed list, so a sign-in token or another site's data can't get in. A test compares that list with the one in the privacy policy, so a new saved thing has to be added or left out on purpose.
+- **When something is here already:** each kind is shown side by side, what is in the file and what is here, and the person chooses. *Replace* makes the work here what the file says, and removes the rest. *Keep both* adds only what isn't here; where both
+  have the same thing, the one here stays. So two practice portfolios are never joined (their cash can't be), nor two entries for one share added up (nobody can tell whether it is the same purchase). What someone said is in no goal (decision 86) was said of the goals they had, so it is asked again when goals are added. Nothing is chosen beforehand, and it can be undone until the window is closed.
+- **All or nothing:** every part goes through the reader its own page uses, and is built up again from what that reader knows. If a figure or an entry would come out other than it went in, the whole file is refused and the part is named. Details
+  this page doesn't know are left out and said so. When the browser runs out of room halfway, what was there is put back, and when another tab changed something meanwhile, nothing is done.
+- **Other versions:** a higher format number, or a kind of thing this page doesn't know, asks the person to load the page again. Raise `FORMAT` in `lib/savedCopy.ts` when an older page would misread the file, and go on reading every earlier number: a file of
+  1 January 2027 is kept in the tests for that.
+- **A password, optional and off at first:** the file holds someone's money, and people will send it to themselves by chat or e-mail. The browser does all of it (PBKDF2 with 600,000 rounds, the figure in OWASP's Password Storage Cheat Sheet on
+  1 January 2027, then AES-GCM), in about fifty lines with no package. It can't be recovered, which the page says in bold before the file is made. Off at first because forgetting it loses the copy, which for most is the greater risk.
+- **A .txt file,** because browsers let a page share only some kinds of file and plain text is one of them (whether .json would work wasn't tried on a phone). Phones that can share files get a Share button beside Save.
+- **The reminder:** a card on Home once goals and holdings come to four, on one day only. Answered or not, it doesn't come back.
+- **Other options:** an account (needs a server that holds people's money details, which we don't want yet); a code to scan (too much for one code); joining everything by itself (it would guess); a checksum (it would also refuse a file whose line
+  endings a mail program changed, and every part is checked anyway: a digit altered by hand into another sensible figure isn't noticed without a password).
+- **Undo:** take `KeepCopy` out of `Display.tsx` and `CopyCard` out of `HomePage.tsx`. Files already made stay with their owners.
+
+### 89. A message shared from another app opens the tip check, by way of the phone's own worker and never by an address
+- **The problem:** tips arrive in chat apps, and checking one took copying, opening the site and pasting.
+- **Chosen:** the installed site is in Android's Share list (`share_target` in `app/manifest.ts`). The phone posts the message to `/tip-check/shared`. The service worker of decision 59 answers that itself, holds the text in its memory,
+  and sends the browser to `/tip-check#shared`, where the page asks for it once. So it is in no address, no storage and no request. A worker that is holding a message isn't replaced by a newer one until it has handed it over, or after two minutes.
+- **Without the worker** (a first start, or the off switch) the phone's post does reach our server; no site can prevent that. `app/tip-check/shared/route.ts` isn't even given the request: it answers "303, go to the tip check" before the message has
+  arrived, and the page says what happened and asks for the message again. What a host in front of us could see is a request's address and size. With the off switch on, the manifest no longer asks for messages, and phones learn that from it within some days.
+- **The worker also starts when the site is installed or opened as an app,** not only on a lesson. It brings the lessons with it (30 to 50 requests).
+- **The home screen is offered with the second to the fourth tip somebody checks,** below the answer, and never after a no, which counts for the lessons' offer too. The browser keeps the number of tips up to four (`stocksense.tips`).
+- **An iPhone can't do this:** Safari has no share target (WebKit bug 194593, still open when read on 1 January 2027). It gets the steps for the home screen and is told that copying stays. A **Paste** button makes that one tap less, there and everywhere.
+- **Not every chat app has Share for a text message,** and the offer says so. For those, copy and "Paste" is the way.
+- **An answer for the group** is written from what the page found, never from the message's own words: at most four things it leaves out or gets wrong, the day, and whether the sender owns the share. It says neither to buy nor to sell, and nothing
+  about the sender. It is shown and can be changed first, and leaves by Share or Copy only.
+- **Hindi and Hinglish:** 65 new tips and 70 everyday messages were written first and counted once. In the first 45 tips the rules found 41 of 89 signs, and raised 8 false alarms in 45 everyday messages. After work on those, a new set gave 14 of 34, with 3 false
+  alarms in 25. So on new wording they still miss more than half, and the page says so (112 of 250 over all sets). Today 128 of these 135 are read as written down; the other seven are named in `lib/tipMessage.test.ts`.
+- **Other options:** a share target that uses a get, which needs no worker but puts the message in our address and logs; keeping the message in the browser's cache between the two steps, which survives a worker that is stopped but writes it to the phone's disk;
+  a link that opens WhatsApp with the answer, which would put it in an address.
+- **Limits:** a phone that is very short of memory can stop the worker in the second between the two steps; the page then asks for the message again. Not tried on a real phone: a browser was made to post the form that Android's Share list posts.
+  The Hindi was written by us and not read by somebody who gets such messages. The answer is in English only.
+- **Undo:** take `share_target` out of the manifest; the rest can stay. The offer, the answer and the new patterns are commits of their own.
+
 ## 23 December 2026
 
 ### 31. No "How has our score done?" page: the test can't be made fair yet
@@ -408,28 +447,6 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** use filed shares for every company, which would bring in filings with capital in the wrong unit (Bajaj Finserv would be worth almost nothing); or wait for Yahoo.
 - **Why so narrow:** 47 values differ from the filings by more than a third. Most are slips in the filings, and for the rest we can't tell which side is wrong, so they stay as they are.
 - **Undo:** take `true_value` out of `stocksense/earnings.py`.
-
-## 1 January 2027
-
-### 89. A message shared from another app opens the tip check, by way of the phone's own worker and never by an address
-- **The problem:** tips arrive in chat apps, and checking one took copying, opening the site and pasting.
-- **Chosen:** the installed site is in Android's Share list (`share_target` in `app/manifest.ts`). The phone posts the message to `/tip-check/shared`. The service worker of decision 59 answers that itself, holds the text in its memory,
-  and sends the browser to `/tip-check#shared`, where the page asks for it once. So it is in no address, no storage and no request. A worker that is holding a message isn't replaced by a newer one until it has handed it over, or after two minutes.
-- **Without the worker** (a first start, or the off switch) the phone's post does reach our server; no site can prevent that. `app/tip-check/shared/route.ts` isn't even given the request: it answers "303, go to the tip check" before the message has
-  arrived, and the page says what happened and asks for the message again. What a host in front of us could see is a request's address and size. With the off switch on, the manifest no longer asks for messages, and phones learn that from it within some days.
-- **The worker also starts when the site is installed or opened as an app,** not only on a lesson. It brings the lessons with it (30 to 50 requests).
-- **The home screen is offered with the second to the fourth tip somebody checks,** below the answer, and never after a no, which counts for the lessons' offer too. The browser keeps the number of tips up to four (`stocksense.tips`).
-- **An iPhone can't do this:** Safari has no share target (WebKit bug 194593, still open when read on 1 January 2027). It gets the steps for the home screen and is told that copying stays. A **Paste** button makes that one tap less, there and everywhere.
-- **Not every chat app has Share for a text message,** and the offer says so. For those, copy and "Paste" is the way.
-- **An answer for the group** is written from what the page found, never from the message's own words: at most four things it leaves out or gets wrong, the day, and whether the sender owns the share. It says neither to buy nor to sell, and nothing
-  about the sender. It is shown and can be changed first, and leaves by Share or Copy only.
-- **Hindi and Hinglish:** 65 new tips and 70 everyday messages were written first and counted once. In the first 45 tips the rules found 41 of 89 signs, and raised 8 false alarms in 45 everyday messages. After work on those, a new set gave 14 of 34, with 3 false
-  alarms in 25. So on new wording they still miss more than half, and the page says so (112 of 250 over all sets). Today 128 of these 135 are read as written down; the other seven are named in `lib/tipMessage.test.ts`.
-- **Other options:** a share target that uses a get, which needs no worker but puts the message in our address and logs; keeping the message in the browser's cache between the two steps, which survives a worker that is stopped but writes it to the phone's disk;
-  a link that opens WhatsApp with the answer, which would put it in an address.
-- **Limits:** a phone that is very short of memory can stop the worker in the second between the two steps; the page then asks for the message again. Not tried on a real phone: a browser was made to post the form that Android's Share list posts.
-  The Hindi was written by us and not read by somebody who gets such messages. The answer is in English only.
-- **Undo:** take `share_target` out of the manifest; the rest can stay. The offer, the answer and the new patterns are commits of their own.
 
 ## 26 December 2026
 
