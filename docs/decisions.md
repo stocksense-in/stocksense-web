@@ -14,6 +14,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **A message with Undo stays a minute** for somebody using the keyboard, twelve seconds otherwise, and waits while it has the focus or the pointer.
 - **Text in rem.** The words in the header and the tab bar grow only as far as the bar allows, because they stand beside icons and five of them share a phone's width. Charts keep their size.
 - **Tests:** the journeys run a second time in CI with the keyboard only (`journeys:keys`). At 200% text, 320px, in the dark and in high contrast they are run by hand (README), which keeps CI short.
+- **Page weight:** the shared parts grew by about 1 kB on every page, so the limits of `/profile` and `/find-by-work`, which had no room left, went up by 1 kB each.
 - **Limits:** the tests read what Chrome tells a screen reader. Nobody has listened to one, and no phone, Safari or Firefox was tried.
 - **Undo:** take `KeepFocus` out of `Shell.tsx`; for the text size, put the px back in `--nx-t-*`.
 
