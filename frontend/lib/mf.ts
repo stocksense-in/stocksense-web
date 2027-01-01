@@ -1,8 +1,10 @@
 // The mutual fund explorer (/funds): how categories group, the view a link carries, how each
 // figure reads against the fund's category, the goal planner's checks for one fund, and the NAV
-// chart's maths. Pure, with type imports only, so `npm test` runs it (lib/mf.test.ts).
+// chart's maths. Pure, so `npm test` runs it (lib/mf.test.ts).
 // Data: /mf/categories, /mf/funds, /mf/funds/{code} (backend/stocksense/mf.py).
 import type { Fund, FundQuery, Pick } from './funds';
+import { rulesOn, TEXT_DAY } from './rules.ts';
+import { count } from './rulesWords.ts';
 
 export { fmtDate } from './dates.ts';
 
@@ -435,7 +437,7 @@ export const isList = (v: OpenView) => !!(v.category || v.q || v.all);
 const CATEGORY_NOTES: Record<string, string> = {
   'Contra': 'Buys companies most investors are avoiding, hoping opinion turns.',
   'Dividend Yield': 'Holds companies that pay out a good part of their profit.',
-  'ELSS (Tax Saver)': 'Shares of all sizes, locked in for three years, with a tax deduction in the old regime.',
+  'ELSS (Tax Saver)': `Shares of all sizes, locked in for ${count(rulesOn(TEXT_DAY).elssYears)} years, with a tax deduction in the old regime.`,
   'Flexi Cap': 'A manager picks companies of any size.',
   'Focused': 'A manager picks at most 30 companies, so each one counts for more.',
   'Large & Mid Cap': 'A blend of the biggest companies and the next size down.',
@@ -494,7 +496,7 @@ export function similarName(a: { by: AverageFund['by']; name: string }): string 
 
 /** Months or years money can't be taken out, by what the category itself requires. Null when units can be sold any day. */
 export function lockIn(category: string): string | null {
-  if (/^ELSS/.test(category)) return 'Each payment is locked in for three years, so a SIP’s last payment comes free three years after you make it.';
+  if (/^ELSS/.test(category)) return `Each payment is locked in for ${count(rulesOn(TEXT_DAY).elssYears)} years, so a SIP’s last payment comes free ${count(rulesOn(TEXT_DAY).elssYears)} years after you make it.`;
   if (/^(Children|Retirement)/.test(category)) return 'Usually locked in for five years, or until the child turns 18 or you turn 60. The scheme document says which.';
   return null;
 }

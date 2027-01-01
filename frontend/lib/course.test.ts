@@ -10,6 +10,8 @@ import {
 import { LIMITS } from './checkup.ts';
 import { CHARGES } from './paper.ts';
 import { outcomes } from './regular.ts';
+import { rulesOn, TEXT_DAY } from './rules.ts';
+import { pct } from './rulesWords.ts';
 
 const ALL = COURSES.flatMap(c => c.lessons);
 
@@ -113,9 +115,9 @@ test('the worked numbers quoted in the lessons match the arithmetic', () => {
 
 test('lesson 4 quotes the simulator’s own charge rates', () => {
   const lines = chargesExplained(CHARGES).join('\n');
-  assert.match(lines, /STT\): 0\.1% /);
-  assert.match(lines, /Stamp duty: 0\.015% /);
-  assert.match(lines, /GST: 18% /);
+  assert.ok(lines.includes(`STT): ${pct(CHARGES.stt)} `));
+  assert.ok(lines.includes(`Stamp duty: ${pct(CHARGES.stamp)} `));
+  assert.ok(lines.includes(`GST: ${pct(CHARGES.gst)} `));
   assert.ok(lines.includes(`₹${CHARGES.dp.toFixed(2)}`));
   assert.doesNotMatch(lines, /e-\d|0000000/, 'no float noise in the rates');
 });
@@ -198,7 +200,7 @@ test('the worked numbers in the second course add up', () => {
   has('checking', rupees(shares), rupees(fd), rupees(whole), `${Math.round(100 * shares / whole)}%`, rupees(shares - 0.7 * whole));
   has('checking', `more than ${100 * LIMITS.mix.ok} percentage points`);
 
-  has('selling', `${100 * (1 / 0.8 - 1)}%`, rupees(0.2 * 40_000));
+  has('selling', `${100 * (1 / 0.8 - 1)}%`, rupees(rulesOn(TEXT_DAY).short * 40_000));
   assert.equal(rupees(compound(10_000, 2, 52)), '₹28,003');
   has('tips', 'about ₹28,000', rupees(1_000 * 25), rupees(1_000 * 8));
   has('results', `₹${25 - 14} crore`, `${100 * 10.8 / 120}%`);

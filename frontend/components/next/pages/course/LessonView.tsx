@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useEffect } from 'react';
 import { metricHref } from '@/lib/addresses';
 import { AFTER, courseOf, fromLessonQuery, START, numberOf, splitLead, TRY_LABEL, tryOf, type Lesson } from '@/lib/course';
@@ -17,6 +18,9 @@ import { ChargesTable } from './ChargesTable';
 import { LanguageChoice } from './LanguageChoice';
 import { useCourseText } from './language';
 import { Quiz } from './Quiz';
+
+/** Only the lesson on taxes has it, so the others don't fetch it. */
+const BudgetDay = dynamic(() => import('./BudgetDay').then(m => m.BudgetDay));
 
 export function LessonView({ lesson }: { lesson: Lesson }) {
   const { hindi, t, text, title, href, list } = useCourseText();
@@ -84,6 +88,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
           })}
         </div>
         {says.charges ? <ChargesTable lines={says.charges} /> : null}
+        {lesson.id === 'taxes' && !hindi ? <BudgetDay /> : null}
 
         <Quiz lesson={lesson} progress={progress} onResult={c => result(lesson.id, c)} />
 

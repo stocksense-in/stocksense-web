@@ -3,10 +3,11 @@
 // `from` is a phrase in the paragraph that explains the answer. The page links there, and lib/recallQuestions.test.ts fails
 // when the phrase is gone, so whoever changes a lesson reads its questions again. An `id` is saved in browsers: never reuse one.
 import type { Lesson, Question } from './course';
+import { withRules } from './rulesLessons.ts';
 
 export interface RecallQuestion extends Question { id: string; from: string }
 
-export const RECALL: Record<string, RecallQuestion[]> = {
+const WRITTEN: Record<string, RecallQuestion[]> = {
   // ── Your first trade ──
   'why-invest': [
     {
@@ -269,11 +270,11 @@ export const RECALL: Record<string, RecallQuestion[]> = {
       id: 'tax-1', from: 'Long-term capital gains (LTCG)',
       q: 'You sell listed shares after three years and gain ₹2,25,000. It is your only gain this year. What is the tax, before cess?',
       options: [
-        { text: '₹45,000' },
-        { text: '₹12,500', correct: true },
-        { text: '₹28,125' },
+        { text: '{short225k}' },
+        { text: '{due225k}', correct: true },
+        { text: '{long225k}' },
       ],
-      why: 'The first ₹1,25,000 of long-term gains is tax-free. 12.5% of the other ₹1,00,000 is ₹12,500. Taxing the whole gain gives ₹28,125, and 20% is the short-term rate.',
+      why: 'The first {free} of long-term gains is tax-free. {long} of the other {rest225k} is {due225k}. Taxing the whole gain gives {long225k}, and {short} is the short-term rate.',
     },
     {
       id: 'tax-2', from: 'A short-term loss can be set against',
@@ -290,10 +291,10 @@ export const RECALL: Record<string, RecallQuestion[]> = {
       q: 'You bought listed shares on 10 March 2026, and they are up ₹60,000. You have no other gains. Suppose the price stays put: how much less tax, before cess, by selling on 20 March 2027 and not on 1 March?',
       options: [
         { text: 'Nothing: a gain is a gain' },
-        { text: '₹4,500 less' },
-        { text: '₹12,000 less', correct: true },
+        { text: '{rates60k} less' },
+        { text: '{less60k} less', correct: true },
       ],
-      why: 'On 1 March it is under 12 months: 20% of ₹60,000 is ₹12,000. On 20 March it is long-term and inside the ₹1.25 lakh that is tax-free. Of course the price won’t stay put.',
+      why: 'On 1 March it is under {months} months: {short} of ₹60,000 is {short60k}. On 20 March it is long-term and inside the ₹{freeLakh} lakh that is tax-free. Of course the price won’t stay put.',
     },
   ],
 
@@ -555,6 +556,9 @@ export const RECALL: Record<string, RecallQuestion[]> = {
     },
   ],
 };
+
+/** Tax figures come from lib/rules.ts, as in the lessons. */
+export const RECALL: Record<string, RecallQuestion[]> = withRules(WRITTEN);
 
 /** Where the answer is explained: 1 for the first paragraph, 0 when the lesson no longer has the phrase. */
 export const partOf = (l: Lesson, q: RecallQuestion): number => l.body.findIndex(p => p.includes(q.from)) + 1;

@@ -1,7 +1,8 @@
 // "Your first real order" (/first-order): one order on a broker's screen, rehearsed. The last price is the company's
 // real one; the other people's orders and the rest of the day are made up by the rules below, the same every time,
 // and the page says what they are. Charges come from lib/paper.ts, passed in. Pure, tested in lib/firstOrder.test.ts.
-import type { Charges, CHARGES, Side } from './paper';
+import type { Charges, Side } from './paper';
+import { rulesOn } from './rules.ts';
 
 export type Scene = 'busy' | 'quiet' | 'evening' | 'limit';
 export type Product = 'delivery' | 'intraday';
@@ -177,10 +178,8 @@ export const extra = (o: Outcome): number => r2(worth(o.bought) - count(o.bought
 /* ── Charges and breaking even ── */
 
 /** Where a sale on the same day differs from delivery: STT only on the sale, and a lower stamp duty. */
-export const SAME_DAY = { stt: 0.00025, stamp: 0.00003 };
-
-export function sameDayCharges(side: Side, value: number, rates: typeof CHARGES): Charges {
-  const stt = side === 'SELL' ? value * SAME_DAY.stt : 0, stamp = side === 'BUY' ? value * SAME_DAY.stamp : 0;
+export function sameDayCharges(side: Side, value: number, day: string): Charges {
+  const rates = rulesOn(day), stt = side === 'SELL' ? value * rates.sttSameDay : 0, stamp = side === 'BUY' ? value * rates.stampSameDay : 0;
   const exchange = value * rates.exchange, sebi = value * rates.sebi, gst = (exchange + sebi) * rates.gst;
   return { stt: r2(stt), exchange: r2(exchange), sebi: r2(sebi), stamp: r2(stamp), gst: r2(gst), dp: 0, total: r2(stt + exchange + sebi + stamp + gst) };
 }
@@ -280,9 +279,9 @@ export function timeline(scene: Scene, t: Ticket, o: Outcome, closed: boolean): 
 }
 
 /** Intraday: what the broker's sale before the close made or lost, after charges on both sides. */
-export function sameDayResult(o: Outcome, rates: typeof CHARGES): { buy: Charges; sell: Charges; before: number; result: number } {
+export function sameDayResult(o: Outcome, day: string): { buy: Charges; sell: Charges; before: number; result: number } {
   const paid = worth(o.bought), got = worth(o.sold);
-  const buy = sameDayCharges('BUY', paid, rates), sell = sameDayCharges('SELL', got, rates);
+  const buy = sameDayCharges('BUY', paid, day), sell = sameDayCharges('SELL', got, day);
   return { buy, sell, before: r2(got - paid), result: r2(got - paid - buy.total - sell.total) };
 }
 

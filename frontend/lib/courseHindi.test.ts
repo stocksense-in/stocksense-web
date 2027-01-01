@@ -5,14 +5,14 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { chargesExplained, LESSONS, splitLead, START, tryOf, TRY_LABEL } from './course.ts';
-import { chargesInHindi, HINDI, WORDS } from './courseHindi.ts';
+import { chargesExplained, LESSONS, lessonsOn, splitLead, START, tryOf, TRY_LABEL } from './course.ts';
+import { chargesInHindi, HINDI, TRANSLATED_ON, WORDS } from './courseHindi.ts';
 import { figures, hindiText, pairUp, partsOf, problems, reviewSheet, sourceHash } from './courseLang.ts';
 import { CHARGES } from './paper.ts';
 
 const repo = (p: string) => new URL(`../../${p}`, import.meta.url);
 const read = (p: string) => readFileSync(repo(p), 'utf8').replace(/\r\n/g, '\n');
-const pairs = pairUp(LESSONS, HINDI, tryOf, { en: chargesExplained(CHARGES), hi: chargesInHindi(CHARGES) });
+const pairs = pairUp(LESSONS, lessonsOn(TRANSLATED_ON), HINDI, tryOf, { en: chargesExplained(CHARGES), hi: chargesInHindi(CHARGES) });
 const all: [where: string, text: string][] = [
   ...pairs.flatMap(p => partsOf(hindiText(p)!).map((x): [string, string] => [`${p.id}, ${x.what}`, x.text])),
   ...Object.entries(WORDS),
@@ -25,7 +25,7 @@ test('every lesson of the first course is translated, and nothing else is', () =
 for (const p of pairs) {
   test(`${p.id}: the same parts, answers and figures as the English`, () => assert.deepEqual(problems(p.english, hindiText(p)!), []));
   test(`${p.id}: translated from the English as it is now`, () => {
-    const now = sourceHash(p.english);
+    const now = sourceHash(p.then);
     assert.equal(p.hindi!.source, now, `The English of “${p.id}” has changed, so its Hindi may be out of date. Read the change, correct the Hindi in lib/courseHindi.ts, then set its source to '${now}'`);
   });
 }

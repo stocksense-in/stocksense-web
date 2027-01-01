@@ -19,6 +19,7 @@ import {
   type Asset, type Mode, type Slice,
 } from '@/lib/invest';
 import { charges } from '@/lib/paper';
+import { todayInIndia } from '@/lib/rules';
 import { practiceHref } from '@/lib/checklist';
 import { companyHref } from '@/lib/company';
 import { useLate } from '@/lib/pricesAsOfStore';
@@ -130,7 +131,7 @@ function StockPart({ amount, mode, risk, years, sectors }: { amount: number; mod
   const matches = rows?.key === key ? pick(rows.results, p, holdings, { groupOf }) : null;
   const bought = (matches ?? []).filter(m => m.shares > 0 && m.stock.price);
   const cost = bought.reduce((a, m) => a + m.shares * (m.stock.price ?? 0), 0);
-  const fees = bought.reduce((a, m) => a + charges('BUY', m.shares * (m.stock.price ?? 0)).total, 0);
+  const fees = bought.reduce((a, m) => a + charges('BUY', m.shares * (m.stock.price ?? 0), todayInIndia()).total, 0);
 
   return (
     <div style={{ marginTop: 8 }}>

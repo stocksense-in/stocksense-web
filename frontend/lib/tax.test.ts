@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyActions, bonusPart, buy, buyFund, CHARGES, newPortfolio, parse, sell, sellFund, type Portfolio } from './paper.ts';
 import {
-  deductible, fundKey, fundKind, heldNow, longFrom, partsOf, practiceHistory, practiceSale, RULES, saleTax, soldIn, take, termOf, yearOf, yearTax, type Gain, type Lot,
+  deductible, fundKey, fundKind, heldNow, longFrom, partsOf, practiceHistory, practiceSale, saleTax, soldIn, take, termOf, yearOf, yearTax, type Gain, type Lot,
 } from './tax.ts';
+import { rulesOn, TEXT_DAY } from './rules.ts';
+
+const TODAY = '2026-12-22';
 
 const short = (gain: number, kind: Gain['kind'] = 'equity'): Gain => ({ kind, term: 'short', gain });
 const long = (gain: number, kind: Gain['kind'] = 'equity'): Gain => ({ kind, term: 'long', gain });
@@ -15,47 +18,47 @@ function bought(p: Portfolio, qty: number, price: number, day: string): Portfoli
 }
 
 test('the course’s example: ₹30,000 made in 8 months is ₹6,000 of tax plus cess, and none after 14 months', () => {
-  assert.equal(yearTax([short(30_000)], 30).tax, 6240);
-  assert.equal(yearTax([long(30_000)], 30).tax, 0);
+  assert.equal(yearTax([short(30_000)], 30, TODAY).tax, 6240);
+  assert.equal(yearTax([long(30_000)], 30, TODAY).tax, 0);
 });
 
 test('long-term gains: 12.5% above ₹1.25 lakh in a year', () => {
-  const y = yearTax([long(200_000)], 30);
+  const y = yearTax([long(200_000)], 30, TODAY);
   assert.equal(y.tax, 9750); // 75,000 × 12.5% = 9,375, and 4% cess
   assert.deepEqual([y.exemptUsed, y.exemptLeft], [125_000, 0]);
-  assert.equal(yearTax([long(125_000)], 30).tax, 0);
+  assert.equal(yearTax([long(125_000)], 30, TODAY).tax, 0);
 });
 
 test('gold and overseas funds: slab rate, then 12.5% with no exemption. Debt funds: slab rate', () => {
-  assert.equal(yearTax([short(10_000, 'other')], 20).tax, 2080);
-  assert.equal(yearTax([long(10_000, 'other')], 20).tax, 1300);
-  assert.equal(yearTax([long(10_000, 'other')], 20).exemptUsed, 0);
-  assert.equal(yearTax([short(10_000, 'debt')], 0).tax, 0);
+  assert.equal(yearTax([short(10_000, 'other')], 20, TODAY).tax, 2080);
+  assert.equal(yearTax([long(10_000, 'other')], 20, TODAY).tax, 1300);
+  assert.equal(yearTax([long(10_000, 'other')], 20, TODAY).exemptUsed, 0);
+  assert.equal(yearTax([short(10_000, 'debt')], 0, TODAY).tax, 0);
 });
 
 test('a short-term loss is set against any gain, a long-term loss only against long-term gains', () => {
-  assert.equal(yearTax([short(10_000), long(-10_000)], 30).tax, 2080);
-  assert.deepEqual(yearTax([short(10_000), long(-10_000)], 30).carry, { short: 0, long: 10_000 });
-  assert.equal(yearTax([short(-50_000), long(175_000)], 30).tax, 0);
-  assert.equal(yearTax([short(-4_000), short(10_000)], 30).tax, 1248);
-  assert.deepEqual(yearTax([short(-4_000)], 30).carry, { short: 4_000, long: 0 });
+  assert.equal(yearTax([short(10_000), long(-10_000)], 30, TODAY).tax, 2080);
+  assert.deepEqual(yearTax([short(10_000), long(-10_000)], 30, TODAY).carry, { short: 0, long: 10_000 });
+  assert.equal(yearTax([short(-50_000), long(175_000)], 30, TODAY).tax, 0);
+  assert.equal(yearTax([short(-4_000), short(10_000)], 30, TODAY).tax, 1248);
+  assert.deepEqual(yearTax([short(-4_000)], 30, TODAY).carry, { short: 4_000, long: 0 });
 });
 
 test('a loss goes where it saves most', () => {
   // 30% slab gains before 20% share gains; at a 10% slab the other way round
-  assert.equal(yearTax([short(-1_000), short(-1_000, 'debt'), short(5_000, 'debt'), long(2_000, 'other')], 30).tax, r2(3_000 * 0.3 * 1.04 + 2_000 * 0.125 * 1.04));
+  assert.equal(yearTax([short(-1_000), short(-1_000, 'debt'), short(5_000, 'debt'), long(2_000, 'other')], 30, TODAY).tax, r2(3_000 * 0.3 * 1.04 + 2_000 * 0.125 * 1.04));
   // Long-term: gold, which has no exemption, before shares
-  assert.equal(yearTax([long(-3_000), long(3_000, 'other')], 30).tax, 0);
+  assert.equal(yearTax([long(-3_000), long(3_000, 'other')], 30, TODAY).tax, 0);
 });
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
 test('long-term starts the day after 12 months, or 24 for gold and overseas funds, and never for new debt funds', () => {
-  assert.equal(longFrom('2026-12-22', 'equity'), '2027-12-23');
-  assert.equal(longFrom('2028-02-29', 'equity'), '2029-03-01');
-  assert.equal(longFrom('2026-12-31', 'equity'), '2028-01-01');
-  assert.equal(longFrom('2026-12-22', 'other'), '2028-12-23');
-  assert.equal(longFrom('2026-12-22', 'debt'), null);
-  assert.equal(longFrom('2023-03-31', 'debt'), '2025-04-01');
+  assert.equal(longFrom('2026-12-22', 'equity', TODAY), '2027-12-23');
+  assert.equal(longFrom('2028-02-29', 'equity', TODAY), '2029-03-01');
+  assert.equal(longFrom('2026-12-31', 'equity', TODAY), '2028-01-01');
+  assert.equal(longFrom('2026-12-22', 'other', TODAY), '2028-12-23');
+  assert.equal(longFrom('2026-12-22', 'debt', TODAY), null);
+  assert.equal(longFrom('2023-03-31', 'debt', TODAY), '2025-04-01');
   assert.equal(termOf('2026-12-22', '2027-12-22', 'equity'), 'short');
   assert.equal(termOf('2026-12-22', '2027-12-23', 'equity'), 'long');
 });
@@ -81,8 +84,8 @@ test('funds are taxed by what they hold, and it says so when that can’t be tol
 });
 
 test('STT can’t be deducted, the other charges can', () => {
-  assert.equal(RULES.stt, CHARGES.stt);
-  assert.equal(deductible(118.9, 100_000), 18.9);
+  assert.equal(rulesOn(TEXT_DAY).stt, CHARGES.stt);
+  assert.equal(deductible(118.9, 100_000, TODAY), 18.9);
 });
 
 test('the oldest shares are sold first', () => {

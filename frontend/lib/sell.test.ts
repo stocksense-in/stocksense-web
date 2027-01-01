@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { charges } from './paperBook.ts';
 import {
-  acrossYears, bill, billEitherWay, buysProblem, companyFacts, earlierOf, emptySaved, FUND_STT, fromHash, fundMoves, fundMovesText, goalLine, lastDay, LOOK, lookFor, moneyDays, moveSince, movesText, newMoneyForPart, openDays, parseSaved, partOfAll, placeMoney, qtyForCash, qtyForPart,
-  resultsText, rulesNote, sellHref, sipBuys, STEPS, tradedText, unlocked, WHYS, type Ask, type Bill, type Buy, type Saved,
+  acrossYears, bill, billEitherWay, buysProblem, companyFacts, earlierOf, emptySaved, fromHash, fundMoves, fundMovesText, goalLine, lastDay, LOOK, lookFor, moneyDays, moveSince, movesText, newMoneyForPart, openDays, parseSaved, partOfAll, placeMoney, qtyForCash, qtyForPart,
+  resultsText, sellHref, sipBuys, STEPS, tradedText, unlocked, WHYS, type Ask, type Bill, type Buy, type Saved,
 } from './sell.ts';
-import { RULES, take, type Gain } from './tax.ts';
+import { rulesOn } from './rules.ts';
+import { take, type Gain } from './tax.ts';
+
+const RULES = rulesOn('2026-12-22');
 
 const none = () => 0, real = (v: number) => charges('SELL', v).total;
 const S = (gain: number): Gain => ({ kind: 'equity', term: 'short', gain }), L = (gain: number): Gain => ({ kind: 'equity', term: 'long', gain });
@@ -48,7 +51,7 @@ const BY_HAND: [string, Partial<Ask> & Pick<Ask, 'buys' | 'qty' | 'price'>, Part
   ['bonus shares cost nothing: 7,500 × 20.8%', { buys: [buy(50, 100, '2024-01-10'), buy(50, 0, '2026-06-01')], qty: 100, price: 150 }, { gain: 10_000, tax: 1560, used: 2500 }],
   // STT 15, exchange 0.4455, SEBI 0.015, GST 0.08289, depository 15.93: 31.47 in all, of which 16.47 lowers the gain
   ['a share with its charges: 4,983.53 × 20.8%', { buys: [buy(100, 100, '2026-06-01')], qty: 100, price: 150, charges: real }, { charges: 31.47, got: 14_968.53, gain: 4983.53, tax: 1036.57, keep: 13_931.96 }],
-  ['a share fund’s STT of ₹1 on a lakh, which doesn’t lower the gain', { buys: [buy(1000, 10, '2026-06-01')], qty: 1000, price: 12, charges: v => v * FUND_STT }, { charges: 0.12, got: 11_999.88, gain: 2000, tax: 416 }],
+  ['a share fund’s STT of ₹1 on a lakh, which doesn’t lower the gain', { buys: [buy(1000, 10, '2026-06-01')], qty: 1000, price: 12, charges: v => v * RULES.sttFund }, { charges: 0.12, got: 11_999.88, gain: 2000, tax: 416 }],
 ];
 
 test(`${BY_HAND.length} sales worked out by hand`, () => {
@@ -175,9 +178,9 @@ test('purchases that can’t be right are refused, and a lone one may have no da
 
 test('a monthly SIP becomes its own purchases, at the fund’s values of those days', () => {
   const navs = [['2026-01-02', 10], ['2026-01-30', 11], ['2026-02-06', 12], ['2026-03-06', 12.5]].map(([date, nav]) => ({ date: date as string, nav: nav as number }));
-  const b = sipBuys(navs, { from: '2026-01-31', to: '2026-03-31', amount: 1200, stamp: 0 });
-  assert.deepEqual(b, [buy(100, 12, '2026-02-06'), buy(96, 12.5, '2026-03-06')]); // the first two months' days both fall before 6 March's value
-  assert.deepEqual(sipBuys(navs, { from: '2026-01-02', to: '2026-02-28', amount: 1000, stamp: 0.00005 })[0], buy(99.995, 10, '2026-01-02'));
+  const b = sipBuys(navs, { from: '2026-01-31', to: '2026-03-31', amount: 1200 });
+  assert.deepEqual(b, [buy(99.995, 12, '2026-02-06'), buy(95.995, 12.5, '2026-03-06')]); // the first two months' days both fall before 6 March's value
+  assert.deepEqual(sipBuys(navs, { from: '2026-01-02', to: '2026-02-28', amount: 1000 })[0], buy(99.995, 10, '2026-01-02'));
 });
 
 // ── days ──
@@ -281,11 +284,6 @@ test('a link keeps the company, the holding and the goal out of what a server se
   assert.deepEqual(fromHash('#own=-1&s=<b>&goal=1e5'), {});
 });
 
-test('the note on what may change follows the day', () => {
-  assert.match(rulesNote('2027-01-05'), /Budget on 1 February 2027 will tell/);
-  assert.match(rulesNote('2027-02-10'), /may have changed what comes after/);
-  assert.match(rulesNote('2027-04-01'), /ended on 31 March 2027/);
-});
 
 test('a fund beside its kind', () => {
   const weekly = [['2026-01-02', 10], ['2026-01-09', 11], ['2026-01-16', 12]].map(([date, nav]) => ({ date: date as string, nav: nav as number }));
