@@ -18,7 +18,7 @@ We use this to size your plan and
 choose which companies to show.
 Saved in this browser only.
 
-How much could go into shares?
+How much do you have to invest?
 [ ₹ 1,00,000 ]   1 lakh
 ●─────────────────
 
@@ -49,7 +49,7 @@ debt ≤ 1 · no pledges · no red flags
 ```
 My profile
 ┌ Your answers (7/12) ───────────────┐ ┌ What this means (5/12) ──────────────┐
-│ How much could go into shares?     │ │ Balanced growth                      │
+│ How much do you have to invest?    │ │ Balanced growth                      │
 │ [₹1,00,000] ●───────               │ │ Spread over 10 companies,            │
 │ How long can you leave it?         │ │ about ₹10,000 in each (i)            │
 │ ( 3 months | 1 year | 3+ | 5+ )    │ │ We'll check                          │
