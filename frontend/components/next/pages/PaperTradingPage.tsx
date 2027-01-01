@@ -232,7 +232,7 @@ function Total({ p, prices, waiting, history }: { p: Portfolio; prices: Record<s
         <>
           <p className="pt-total nx-num">{rupees(v.total ?? part!.total)}</p>
           {v.total !== null ? <p className="pt-since"><Gain value={v.total - p.startCash} percent={v.returnPct} /> in total since {day(p.startedAt)}</p>
-            : <p className="nx-note">{names.length === p.positions.length ? `${p.funds?.length ? 'Cash and funds' : 'Cash'} only. ${names.length === 1 ? 'Your shares in one company have' : 'Your shares have'} no price yet.` : `Without ${names.length > 3 ? `${names.length} holdings` : names.join(', ')}: no price yet.`}</p>}
+            : <p className="nx-note">{names.length === p.positions.length ? `${p.funds?.length ? 'Cash and funds' : 'Cash'} only. ${names.length === 1 ? (p.positions[0].etf ? 'Your ETF has' : 'Your shares in one company have') : 'Your shares have'} no price yet.` : `Without ${names.length > 3 ? `${names.length} holdings` : names.join(', ')}: no price yet.`}</p>}
         </>
       )}
       <Benchmark p={p} mine={v.returnPct} history={history} />

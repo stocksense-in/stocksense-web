@@ -37,17 +37,21 @@ import { EmptyState, ErrorState, Skeleton, SkeletonRows } from '../ui/State';
 import { type Column, Table } from '../ui/Table';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
-import { AddSheet, type AddTab } from './checkup/AddSheet';
+import { laterPanel, laterSheet, useLater } from '../ui/later';
+import type { AddTab } from './checkup/AddSheet';
 import type { OnBring } from './checkup/BringIn';
 import { Gain, isVirtual, rupees, share, Status, status, Virtual } from './checkup/shared';
 import { AllBody, FindingBody, FindingRow, HoldingBody } from './checkup/Sheets';
 import { useChecks } from './checkup/useChecks';
 import { InsolvencyNotices } from './stock/Insolvency';
 import { NOTES_CHECKED, useReadings, type Readings } from './notes/useReadings';
-import { ProfileSheet } from './profile/ProfileSheet';
 import { LessonLink } from './course/LessonLink';
 import { OwnedTaxYear } from './tax/TaxYear';
 import './checkup.css';
+
+const addSheet = () => import('./checkup/AddSheet').then(m => m.AddSheet), fetchAdd = () => { void addSheet(); };
+const AddSheet = laterPanel('the form', addSheet);
+const ProfileSheet = laterSheet(() => import('./profile/ProfileSheet').then(m => m.ProfileSheet));
 
 type Sheet = { is: 'add'; tab: AddTab } | { is: 'finding'; id: string } | { is: 'all' } | { is: 'holding'; id: number } | { is: 'clear' } | null;
 type Sort = 'value' | 'gain' | 'name' | 'added';
@@ -68,6 +72,7 @@ const markSeen = (what: Seen) => { import('@/lib/ownerStore').then(m => m.markSe
 const useRead = () => useSyncExternalStore(() => () => {}, () => true, () => false);
 
 export function CheckupPage() {
+  useLater(fetchAdd);
   const read = useRead(), late = useLate();
   const { state, update, clear, current } = useHoldings();
   const { portfolio } = usePaperPortfolio();

@@ -9,8 +9,10 @@ import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { StockSheet } from '../invest/StockSheet';
 import { DepositOrFund } from './DepositOrFund';
-import { FundSheet } from './FundSheet';
 import { AimNote, ASSET, kindName, partsOf, rupees, SplitList, type Part } from './parts';
+import { laterSheet } from '../../ui/later';
+
+const FundSheet = laterSheet(() => import('./FundSheet').then(m => m.FundSheet));
 
 const SAY: Record<Asset, string> = { emergency: 'the emergency fund', equity: 'shares', both: 'one fund that holds shares and bonds', stocks: 'shares you pick yourself', debt: 'bonds', gold: 'gold' };
 const listed = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] ?? '');
