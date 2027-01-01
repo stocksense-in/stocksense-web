@@ -45,6 +45,10 @@ export function compareHref(symbols: string[]): string {
 
 // ── A theme ──
 
+/** An ETF by its NSE symbol, or the list of them. */
+export const etfHref = (symbol?: string): string => (symbol ? `/etfs/${encodeURIComponent(symbol)}` : '/etfs');
+export const etfFromPath = (path: string | null): string | null => /^\/etfs\/([A-Za-z0-9-]{1,20})$/.exec(path ?? '')?.[1].toUpperCase() ?? null;
+
 export const themeHref = (id?: string): string => (id ? `/themes/${encodeURIComponent(id)}` : '/themes');
 
 /** The theme an address asks for; null for the list. */

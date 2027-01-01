@@ -5,11 +5,13 @@ import type { StockOut } from '@/lib/api';
 import { api } from '@/lib/api';
 import { matchLessons, matchMetrics, matchPages, parseCommand, rankCompanies } from '@/lib/commands';
 import { companyHref } from '@/lib/company';
+import { type Etf, followed } from '@/lib/etf';
 import { watchWords } from '@/lib/extraWatch';
 import { caseWords, warns } from '@/lib/insolvency';
 import { fundHref, lessonHref, metricHref } from '@/lib/addresses';
 import { OUTLINES } from '@/lib/courseOutline';
 import { METRIC_CONTENT } from '@/lib/metricContent';
+import { etfHref } from '@/lib/links';
 import type { FundSummary } from '@/lib/mf';
 import { NAV_BLURBS, pageHref } from '@/lib/nav';
 import { wasText } from '@/lib/oldSymbol';
@@ -19,7 +21,7 @@ import { IconButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 
 interface Hit { id: string; group: string; title: string; sub: string; end?: string; href: string; /** Done on the way there. */ first?: () => void }
-interface Found { term: string; stocks: StockOut[]; funds: FundSummary[]; offline: boolean }
+interface Found { term: string; stocks: StockOut[]; funds: FundSummary[]; etfs: Etf[]; offline: boolean }
 
 /** Every lesson, and where it is. */
 const LESSONS = OUTLINES.flatMap(c => c.lessons.map((l, i) => ({ ...l, at: `${c.title}, lesson ${i + 1}` })));
@@ -40,12 +42,13 @@ export function SearchBox({ onClose }: { onClose: () => void }) {
     if (!cmd.term) return;
     const ctl = new AbortController();
     const t = setTimeout(async () => {
-      const [stocks, funds] = await Promise.all([
+      const [stocks, funds, etfs] = await Promise.all([
         api.search(cmd.term, ctl.signal),
         cmd.term.length >= 3 ? api.mfFunds({ q: cmd.term, limit: 4 }, ctl.signal) : Promise.resolve(null),
+        cmd.term.length >= 3 ? api.etfSearch(cmd.term, 4, ctl.signal) : Promise.resolve(null),
       ]);
       if (ctl.signal.aborted) return;
-      setFound({ term: cmd.term, stocks: stocks ?? [], funds: funds?.funds ?? [], offline: stocks === null });
+      setFound({ term: cmd.term, stocks: stocks ?? [], funds: funds?.funds ?? [], etfs: etfs?.etfs ?? [], offline: stocks === null });
       setHi(0);
     }, 150);
     return () => { clearTimeout(t); ctl.abort(); };
@@ -59,12 +62,15 @@ export function SearchBox({ onClose }: { onClose: () => void }) {
     id: `c-${s.symbol}-${t.tab}`, group: 'Companies', title: s.name ?? s.symbol, sub: [warns(s.insolvency) ? caseWords(s.insolvency)!.tag : watchWords(s.watch)?.tag, s.symbol, wasText(s.was), s.sector_label].filter(Boolean).join(', '), end: t.tab === 'score' ? undefined : t.label, href: companyHref(s.symbol, t.tab),
   })));
   const funds: Hit[] = (live?.funds ?? []).map(f => ({ id: `f-${f.code}`, group: 'Mutual funds', title: f.name, sub: f.category, href: fundHref(f) }));
+  const etfs: Hit[] = (live?.etfs ?? []).map(e => ({ id: `e-${e.symbol}`, group: 'ETFs', title: e.name, sub: [e.symbol, e.follows && `follows ${followed(e)}`].filter(Boolean).join(', '), href: etfHref(e.symbol) }));
+  // "niftybees" is the ETF and nothing else; "nifty 50" may be any of them.
+  const named = etfs.length > 0 && live!.etfs[0].symbol.toLowerCase() === cmd.term.toLowerCase().replace(/[^a-z0-9]/g, '');
   const lessons: Hit[] = matchLessons(text, LESSONS).slice(0, 4).map(l => ({ id: `l-${l.id}`, group: 'Lessons', title: l.title, sub: `${l.at}, ${l.minutes} min`, href: lessonHref(l.id) }));
   const metrics: Hit[] = matchMetrics(text).slice(0, 4).map(k => ({ id: `m-${k}`, group: 'Metrics', title: METRIC_CONTENT[k].name, sub: METRIC_CONTENT[k].meaning, href: metricHref(k) }));
   const exactPage = pages.length > 0 && text.trim().length > 1 && matchPages(text)[0].codes.includes(text.trim().toUpperCase());
   // Waits for the companies, so that Enter on a name typed fast doesn't land here. The words go along in memory, not in the address.
   const work: Hit[] = cmd.term.length > 1 && !waiting ? [{ id: 'work', group: 'By what they do', title: `Companies that make or do “${text.trim()}”`, sub: 'Searches their own filings', href: pageHref('work'), first: () => askFor(text) }] : [];
-  const hits = exactPage ? [...pages, ...metrics, ...lessons, ...companies, ...work, ...funds] : [...companies, ...work, ...funds, ...metrics, ...pages, ...lessons];
+  const hits = exactPage ? [...pages, ...metrics, ...lessons, ...companies, ...work, ...funds, ...etfs] : [...(named ? etfs : []), ...companies, ...work, ...funds, ...(named ? [] : etfs), ...metrics, ...pages, ...lessons];
   const sel = Math.min(hi, Math.max(0, hits.length - 1));
   const go = (h: Hit | undefined) => { if (h) { onClose(); h.first?.(); router.push(h.href); } };
 
@@ -72,8 +78,8 @@ export function SearchBox({ onClose }: { onClose: () => void }) {
     <div className="nx-search">
       <div className="nx-search-bar">
         <Icon name="search" />
-        <input ref={input} type="search" role="combobox" aria-label="Search companies, funds, pages and lessons" aria-expanded aria-controls={list} aria-autocomplete="list"
-          aria-activedescendant={hits[sel] ? `${list}-${sel}` : undefined} placeholder="Company, fund, page or “pumps”…" autoComplete="off" spellCheck={false} value={text}
+        <input ref={input} type="search" role="combobox" aria-label="Search companies, funds, ETFs, pages and lessons" aria-expanded aria-controls={list} aria-autocomplete="list"
+          aria-activedescendant={hits[sel] ? `${list}-${sel}` : undefined} placeholder="Company, fund, ETF or “pumps”…" autoComplete="off" spellCheck={false} value={text}
           onChange={e => { setText(e.target.value); setHi(0); }}
           onKeyDown={e => {
             const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];

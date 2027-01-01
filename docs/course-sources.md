@@ -320,6 +320,21 @@ Checked on **1 January 2027**.
 | Calendar | The days NSE is shut in 2027, and the days nothing settles | NSE's holiday list: https://www.nseindia.com/products-services/equity-market-timings-holidays (the data behind that page) | Read |
 | Calendar | Muhurat trading takes about an hour: 2:20 to 3:30 pm on 8 November 2026 | Business Today, 19 October 2026: https://www.businesstoday.in/markets/stocks/story/muhurat-trading-2026-nse-bse-announce-diwali-timings-check-full-schedule-562486-2026-10-19. NSE's own circular wasn't opened. The time for 29 October 2027 isn't announced | Read |
 
+## ETFs (`/etfs`)
+
+Checked on 1 January 2027. The words are in `frontend/lib/etf.ts` and `frontend/components/next/pages/etfs/EtfView.tsx`.
+
+| Where | What it says | Source | How |
+|---|---|---|---|
+| Before you place an order | The exchange has to show an iNAV. For Indian shares it may be at most 15 seconds old; for bonds, gold, silver and foreign shares it can be updated a few times a day or rest on earlier prices | SEBI circular SEBI/HO/IMD/DF2/P/CIR/2022/69, 23 May 2022, as copied on https://taxguru.in/sebi/sebi-circular-development-passive-funds.html | Read in the copy. We didn't open SEBI's own file, and don't know whether the rule has changed since |
+| A wide gap, foreign shares | Fund houses may put only so much money abroad. Once at the limit they can't make new units, and the price can rise above the value | Zerodha, Z-Connect, 26 Mar 2024: https://zerodha.com/z-connect/varsity/international-etfs-will-stop-accepting-fresh-inflows-heres-what-it-means | Read |
+| The same | Funds stopped taking money for foreign shares again in 2026; look at an ETF's premium before buying | Business Today, 18 July 2026: https://www.businesstoday.in/mutual-funds/story/why-are-mutual-funds-stopping-international-sips-heres-how-sebis-overseas-investment-cap-works-543752-2026-07-18 | Read |
+| Why two prices | Large traders and market makers gain by closing a gap, which usually keeps it small | The Z-Connect article above; the circular asks for at least two market makers for each ETF | Read |
+| You need a demat account | Fund units don't need one, ETFs do | AMFI, the row on demat accounts above | As there |
+
+**Couldn't be opened:** AMFI's page on ETFs (not found) and NSE's (no answer). **Our own figures:** prices from NSE's end-of-day files, NAVs from AMFI's daily file; how they are put together is at the top of
+`backend/stocksense/etf.py`. The page doesn't say that a particular ETF has stopped making units, because nothing we hold shows it.
+
 ## The Union Budget
 
 Checked on **2 January 2027**. The figures of today's rules are in `frontend/lib/rules.ts`; what to do when they change is in [budget-day.md](budget-day.md).

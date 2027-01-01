@@ -16,11 +16,13 @@ import { Picker } from '../checkup/Picker';
 import type { LoadedShare } from './useTip';
 
 type Row = Pick<StockOut, 'symbol' | 'name' | 'was' | 'sector_label'>;
-/** Companies we cover, and after them those on NSE's SME board, from the list a pasted message is searched with. */
+/** Companies we cover, and after them ETFs and the shares on NSE's SME board, from the list a pasted message is searched with. */
 async function find(words: string, signal: AbortSignal): Promise<Row[] | null> {
   const [covered, names] = await Promise.all([api.search(words, signal), api.shareNames(signal)]);
-  const w = words.trim().toLowerCase(), small = (names?.sme ?? []).filter(([s, n]) => s.toLowerCase().startsWith(w) || (n ?? '').toLowerCase().includes(w));
-  return covered && [...covered.slice(0, small.length ? 4 : 6), ...small.slice(0, 6 - Math.min(4, covered.length)).map(([symbol, name]) => ({ symbol, name: name ?? symbol, sector_label: 'SME share' }) as Row)];
+  const w = words.trim().toLowerCase(), funds = (names?.etfs ?? []).filter(([s, n, was]) => [s, ...was].some(x => x.toLowerCase().startsWith(w.replace(/ /g, ''))) || n.toLowerCase().includes(w)).map(([symbol, name]) => ({ symbol, name, sector_label: 'ETF' }) as Row),
+    small = (names?.sme ?? []).filter(([s, n]) => s.toLowerCase().startsWith(w) || (n ?? '').toLowerCase().includes(w));
+  const others = [...funds.slice(0, small.length ? 2 : 6), ...small.map(([symbol, name]) => ({ symbol, name: name ?? symbol, sector_label: 'SME share' }) as Row)];
+  return covered && [...covered.slice(0, others.length ? 4 : 6), ...others.slice(0, 6 - Math.min(4, covered.length))];
 }
 const flip = <T,>(xs: T[], x: T): T[] => (xs.includes(x) ? xs.filter(y => y !== x) : [...xs, x]);
 
@@ -67,7 +69,7 @@ function Question({ label, hint, children }: { label: string; hint?: string; chi
 }
 
 function Chosen({ symbol, got, onChange }: { symbol: string; got: LoadedShare; onChange: () => void }) {
-  const s = typeof got !== 'object' ? null : 'sme' in got ? got.sme : got.company.detail.stock, late = useLate();
+  const s = typeof got !== 'object' ? null : 'sme' in got ? got.sme : 'etf' in got ? got.etf : got.company.detail.stock, late = useLate();
   return (
     <div className="tp-chosen">
       <div>

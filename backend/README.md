@@ -76,6 +76,8 @@ python -m stocksense api --reload        # http://localhost:8000/docs — intera
 | `GET /ipos/listings?days=` | Recent IPOs: return from issue price to today |
 | `GET /mf/categories` | SEBI fund categories: group, current direct-plan growth funds, median 1/3/5-year returns, consistency, volatility and drawdown, plus what each figure means (`data/mf.json`, from `mf-export`) |
 | `GET /mf/funds` | Direct-plan growth funds: `category`, `group`, `q` (name or AMC), `tracks` (NIFTY 50, Gold, ...), `sort` (return_1y/3y/5y, rolling_3y_beat_pct, volatility, max_drawdown, age_years, expense_ratio, name), `order`, `limit`, `offset` |
+| `GET /etfs` | ETFs on NSE: market price against NAV of the same day, rupees traded, the value's return and worst fall, most traded first; `q` (symbol, earlier symbol, name, index), `limit` (`data/etfs.json`, from `etf-export`) |
+| `GET /etfs/{symbol}` | One ETF, also by an earlier symbol: a year of gaps, weekly NAVs, past stretches, and the others that follow the same index |
 | `GET /mf/funds/{code}` | One fund by AMFI scheme code: its figures, its category's medians and weekly NAVs for a chart |
 | `GET /prospectus/rules` | What the prospectus scanner checks |
 | `POST /prospectus/scan` | Upload a DRHP/RHP PDF (form field `file`); get red flags with page-numbered quotes |
@@ -157,6 +159,7 @@ Without Docker: `pip install -r requirements.txt` then
 | `python -m stocksense sme-export` | The same few figures for shares on NSE's SME board, with their lots and NSE's watch lists → `data/sme.json` (`/stocks/sme/{symbol}`); rules in `sme.py` | Daily, after `ingest-watch` |
 | `python -m stocksense sectors-export` | Each company's sector from its own filings, with what each source said, or none when they don't settle it → `data/sectors.json`, used only with `STOCKSENSE_NO_YAHOO` on; rules and precision in `docs/sectors-2026-12.md` | Weekly |
 | `python -m stocksense business-export` | What each company does, where its sales come from, who buys and what it calls a risk, quoted from its filings → `data/business.json`; rules and checks in `docs/business-2026-12.md` | Weekly |
+| `python -m stocksense etf-export` | Every ETF on NSE beside its AMFI scheme, matched by ISIN → `data/etfs.json` (`/etfs`); how it is worked out is at the top of `stocksense/etf.py` | Daily, after `mf-export` |
 | `python -m stocksense themes-export` | Companies by theme, each with the filing that puts it there → `data/themes.json` (`/themes`); rules and checks in `docs/themes-2026-12.md` | Weekly |
 | `python -m stocksense check-eod` | Data checks on the price history: gaps, thin days, duplicates, impossible prices, unexplained jumps | After each ingest |
 | `python -m stocksense ingest-indices` | NSE closing values of every index (sector indices, VIX…), 2012 → today, into the lake | Daily, after ~18:00 IST |

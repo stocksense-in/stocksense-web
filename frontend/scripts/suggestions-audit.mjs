@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { FUND_QUERIES, overMinimum, picksFor } from '../lib/funds.ts';
 import { groupOf } from '../lib/groups.ts';
-import { KINDS, SPLIT_RULES } from '../lib/goals.ts';
+import { inCompanies, KINDS, SPLIT_RULES } from '../lib/goals.ts';
 import { apportion, basket, choose, goalMoney, horizonFor, splitMoney, STOCKS, stockRhythm } from '../lib/invest.ts';
 import { lookCloser } from '../lib/matches.ts';
 import { charges } from '../lib/paperBook.ts';
@@ -112,10 +112,12 @@ for (const mode of ['monthly', 'once']) for (const amount of AMOUNTS[mode]) for 
   }
   for (const s of SECTORS) onePlan({ amount, mode, years, risk, emergencyGap: 0 }, `₹${amount} ${mode}, ${years} years, ${risk}, only ${s}`, [s]);
 }
-// "Fits my profile": at least eight companies, whatever the amount.
+// "Fits my profile": at least eight companies, sized by the plan's part for them. Without a part it gives no share counts, so there is nothing to hold against the amount.
 for (const capital of AMOUNTS.once) for (const { id } of HORIZONS) for (const { risk, sectors } of PEOPLE) {
   cells.profiles++;
-  const says = `Fits my profile: ₹${capital}, ${id}, ${risk}, ${sectors[0] ?? 'any sector'}`, r = companiesFor(capital, { '3m': 0.2, '1y': 1, '3y': 3, '5y': 7 }[id], risk, sectors, 8);
+  const says = `Fits my profile: ₹${capital}, ${id}, ${risk}, ${sectors[0] ?? 'any sector'}`, years = { '3m': 0.2, '1y': 1, '3y': 3, '5y': 7 }[id], part = inCompanies(capital, years, risk, false).rupees;
+  if (!part) { cells.profilesUnsized = (cells.profilesUnsized ?? 0) + 1; continue; }
+  const r = companiesFor(part, years, risk, sectors, 8);
   lists[`fits ${risk}|${sectors}|${Math.max(r.holdings, 8)}|${r.perStock}`] = r.matches.map(m => m.stock.symbol);
   for (const m of r.matches) seeCompany(m, { in: 'profiles', risk, says }, r.perStock, m.shares);
 }

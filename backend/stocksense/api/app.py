@@ -37,6 +37,7 @@ from .. import own_data
 from .. import published
 from .. import business as business_mod
 from .. import themes as themes_mod
+from .. import etf as etf_mod
 from .. import sme as sme_mod
 from .. import trading as trading_mod
 from .. import scan_worker
@@ -80,6 +81,7 @@ OLD_SYMBOLS_PATH = DATA_DIR / "old_symbols.json"  # written daily by `python -m 
 SHARE_NAMES_PATH = DATA_DIR / "share_names.json"  # written daily by `python -m stocksense share-names-export`
 SHARE_ACTIONS_PATH = DATA_DIR / "share_actions.json"  # written daily by `python -m stocksense share-actions-export`
 TRADING_PATH = DATA_DIR / "trading.json"  # written daily by `python -m stocksense trading-export`
+ETFS_PATH = DATA_DIR / "etfs.json"  # written daily by `python -m stocksense etf-export`
 SME_PATH = DATA_DIR / "sme.json"  # written daily by `python -m stocksense sme-export`
 BUSINESS_PATH = DATA_DIR / "business.json"  # written weekly by `python -m stocksense business-export`
 CONCALLS_PATH = DATA_DIR / "concalls.json"  # written weekly by `python -m stocksense concalls-export`
@@ -265,6 +267,11 @@ def load_sme(path: Path = SME_PATH) -> dict | None:
     return _load_json(path)
 
 
+def load_etfs(path: Path = ETFS_PATH) -> dict | None:
+    """ETFs on NSE: market price beside NAV, traded value and past stretches (backend/data/etfs.json)."""
+    return _load_json(path)
+
+
 def load_dividends(path: Path = DIVIDENDS_PATH) -> dict | None:
     """Dividends and capital actions (backend/data/dividends.json)."""
     return _load_json(path)
@@ -393,6 +400,7 @@ def create_app(
     insolvency: Callable[[], dict | None] | None = None,
     trading: Callable[[], dict | None] | None = None,
     sme: Callable[[], dict | None] | None = None,
+    etfs: Callable[[], dict | None] | None = None,
     extra_watch: Callable[[], dict | None] | None = None,
     isins: Callable[[], dict[str, str]] | None = None,
     delayed: bool | None = None,
@@ -485,6 +493,7 @@ def create_app(
     app.state.insolvency = insolvency or load_insolvency
     app.state.trading = priced("trading.json", trading, load_trading)
     app.state.sme = priced("sme.json", sme, load_sme)
+    app.state.etfs = priced("etfs.json", etfs, load_etfs)
     app.state.extra_watch = extra_watch or load_extra_watch
     app.state.isins = isins or load_isins
     app.state.health = (0.0, None)
@@ -618,9 +627,9 @@ def create_app(
     @app.get("/addresses", response_model=schemas.Addresses, tags=["meta"])
     def addresses(request: Request):
         """
-        Everything that has a page of its own on the site, for its sitemap: every company, fund and theme covered, in no order of merit.
+        Everything that has a page of its own on the site, for its sitemap: every company, fund, ETF and theme covered, in no order of merit.
         `enough` is false where a page would have too little to say: a company that no longer trades or has no year of filed results, a fund younger
-        than three years. The site leaves those out of search engines.
+        than three years, an ETF younger than one. The site leaves those out of search engines.
         """
         results = (request.app.state.financials() or {}).get("companies") or {}
         stocks = sorted(market_of(request).stocks(), key=lambda s: s.symbol)
@@ -630,6 +639,7 @@ def create_app(
             "funds": [{"code": f["code"], "name": f["name"], "enough": f.get("return_3y") is not None}
                       for f in sorted((request.app.state.mutual_funds() or {}).get("funds", []), key=lambda f: f["code"])],
             "themes": [t["id"] for t in (request.app.state.themes() or {}).get("themes", [])],
+            "etfs": [{"symbol": e["symbol"], "was": e["was"], "enough": etf_mod.enough(e)} for e in (request.app.state.etfs() or {}).get("etfs", [])],
         }
 
     # ── stocks ──────────────────────────────────────────────────────────────
@@ -743,6 +753,7 @@ def create_app(
             "old": old,
             "funds": [{"code": f["code"], "name": f["name"], "isin": f.get("isin"), "regular": bool(f.get("regular")),
                        "regular_isin": (f.get("regular") or {}).get("isin")} for f in funds],
+            "etfs": [{k: e[k] for k in ("symbol", "name", "isin", "was")} for e in (request.app.state.etfs() or {}).get("etfs", [])],
         }
 
     @app.get("/stocks/names", response_model=schemas.ShareNames, tags=["stocks"])
@@ -759,7 +770,8 @@ def create_app(
         gone = {b["symbol"] for b in old}
         rows = sorted((st for st in stocks.values() if st.symbol not in was and st.symbol not in gone), key=lambda st: -(st.market_cap or 0))
         return {"names": [(st.symbol, st.name) for st in rows], "was": was, "old": old,
-                "sme": [(s, n) for s, n in doc["sme"] if s not in stocks]}
+                "sme": [(s, n) for s, n in doc["sme"] if s not in stocks],
+                "etfs": [(e["symbol"], e["name"], e["was"]) for e in (request.app.state.etfs() or {}).get("etfs", [])]}
 
     @app.get("/stocks/work", response_model=schemas.Work, tags=["stocks"])
     def stocks_by_work(request: Request):
@@ -1371,6 +1383,28 @@ def create_app(
         if detail is None:
             raise HTTPException(404, f"No current direct-plan growth fund with AMFI code {code}.")
         return detail
+
+    # ── ETFs ────────────────────────────────────────────────────────────────
+
+    @app.get("/etfs", response_model=schemas.EtfList, tags=["ETFs"])
+    def etf_list(request: Request, q: str | None = Query(None, min_length=1, max_length=60, description="A symbol, or words in the name or the index"),
+                 limit: int = Query(1000, ge=1, le=1000)):
+        """
+        Exchange-traded funds on NSE, the most traded first. `gap` is the market price over the value of what a unit holds
+        (NAV), on the newest day with both. Returns are of the NAV. Past figures describe what happened, not what will.
+        """
+        doc = request.app.state.etfs() or {}
+        found = etf_mod.search(doc, q, limit) if q else sorted(doc.get("etfs", []), key=lambda e: (-e["traded"]["typical"], e["symbol"]))[:limit]
+        return {"as_of": doc.get("as_of"), "nav_to": doc.get("nav_to"), "etfs": [etf_mod.brief(e) for e in found], "closed": [] if q else doc.get("closed", [])}
+
+    @app.get("/etfs/{symbol}", response_model=schemas.EtfDetail, tags=["ETFs"])
+    def etf_detail(request: Request, symbol: str):
+        """One ETF by its NSE symbol, or one it used to have: its gap to NAV over a year, how much is traded, what it did, and others like it."""
+        doc = request.app.state.etfs()
+        found = etf_mod.find(doc, symbol)
+        if not found:
+            raise HTTPException(404, f"No ETF {symbol.upper()} on NSE")
+        return etf_mod.detail(doc, found)
 
     # ── prospectus scanner ──────────────────────────────────────────────────
 

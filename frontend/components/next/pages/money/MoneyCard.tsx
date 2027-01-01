@@ -29,7 +29,7 @@ function Spread({ sums }: { sums: Sums }) {
 export function MoneyCard({ money: { goals, month: m, now: n }, onEdit, onFit }: { money: Money; onEdit: () => void; onFit: () => void }) {
   return (
     <Card aria-labelledby="mo-title" className="mo">
-      <SectionHeader id="mo-title" title="Your money" action={<Button size="sm" aria-haspopup="dialog" onClick={onEdit}>{m.budget === null ? 'Add what you have' : 'See all or change'}</Button>} />
+      <SectionHeader id="mo-title" title="Your money" action={<Button size="sm" aria-haspopup="dialog" onClick={onEdit}>{m.budget === null ? 'Say what you can put away' : 'See all or change'}</Button>} />
       <div className="mo-line">
         <p>{m.budget === null ? 'Your goals ask for, each month' : 'You can put away each month'} <strong className="nx-num">{rupees(m.budget ?? m.asked)}</strong></p>
         <Spread sums={grouped(m.parts.map(p => ({ goal: p.goal, value: p.gets })), m.left)} />

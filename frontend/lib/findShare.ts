@@ -4,13 +4,14 @@
 import type { ShareNames } from './api';
 import type { Plain } from './tipMessage';
 
-export interface Listed { symbol: string; name: string; /** On NSE's board for small firms: we have a few figures and no page. */ sme?: true }
+export interface Listed { symbol: string; name: string; /** On NSE's board for small firms: we have a few figures and no page. */ sme?: true; /** An exchange-traded fund, not a company. */ etf?: true }
 /** `words` are the message's own, `from` is where they begin in it. */
 export interface Named { share: Listed; words: string; from: number; /** The symbol it had before, when that is what was written. */ was: string | null; /** It was another company, which merged into this one. */ merged?: true }
 export interface Unclear { words: string; from: number; choices: Listed[]; /** More fit than are shown. */ more: boolean; /** One company that split into these. */ split?: true }
 export interface Shares {
   sure: Named[]; ask: Unclear[];
   /** On NSE's board for small firms, named as surely as those in `sure`. */ sme: { share: Listed; words: string; from: number }[];
+  etfs: { share: Listed; words: string; from: number }[]; /** It says "ETF" and not which one. */ etf: boolean;
   /** Written like a company's name, but on none of our lists. */ missing: string[];
   /** The number BSE gives a share, when the message has one. We have no data from BSE, so it is only shown back. */ bse: string | null;
 }
@@ -69,13 +70,13 @@ const ENDINGS = new Set(['limited', 'ltd', 'corporation', 'corp', 'company', 'co
 
 /** `exact`: the whole symbol or name, not only how it begins. `small`: shares on the SME board. */
 type Hit = { sure: boolean; symbols: string[]; small?: Listed[]; exact?: boolean; was?: string; merged?: true; split?: true };
-export interface Index { by: Map<string, Listed>; rank: Map<string, number>; symbols: Map<string, string>; was: Map<string, string>; /** Symbols and names of companies that split up or merged. */ old: Map<string, { what: string; into: string[] }>; full: Map<string, string[]>; starts: Map<string, string[]>; near: Map<string, string[]>; sme: { by: Map<string, Listed>; /** Symbols and whole names, flat. */ exact: Map<string, string[]>; starts: Map<string, string[]> } }
+export interface Index { by: Map<string, Listed>; rank: Map<string, number>; symbols: Map<string, string>; was: Map<string, string>; /** Symbols and names of companies that split up or merged. */ old: Map<string, { what: string; into: string[] }>; full: Map<string, string[]>; starts: Map<string, string[]>; near: Map<string, string[]>; /** By symbol, by an earlier one, and by name without the words every ETF's has. */ etf: { symbols: Map<string, Listed>; names: Map<string, Listed[]> }; sme: { by: Map<string, Listed>; /** Symbols and whole names, flat. */ exact: Map<string, string[]>; starts: Map<string, string[]> } }
 
 const BIG = 300;      // the largest companies: their names are taken at their word
 const NEARBY = 1200;  // how many companies a misspelling is compared with
 
 export function buildIndex(list: ShareNames): Index {
-  const x: Index = { by: new Map(), rank: new Map(), symbols: new Map(), was: new Map(), old: new Map(), full: new Map(), starts: new Map(), near: new Map(), sme: { by: new Map(), exact: new Map(), starts: new Map() } };
+  const x: Index = { by: new Map(), rank: new Map(), symbols: new Map(), was: new Map(), old: new Map(), full: new Map(), starts: new Map(), near: new Map(), etf: { symbols: new Map(), names: new Map() }, sme: { by: new Map(), exact: new Map(), starts: new Map() } };
   const push = (m: Map<string, string[]>, k: string, s: string) => { const had = m.get(k); if (!had) m.set(k, [s]); else if (!had.includes(s)) had.push(s); };
   list.names.forEach(([symbol, name], i) => {
     x.by.set(symbol, { symbol, name });
@@ -101,6 +102,12 @@ export function buildIndex(list: ShareNames): Index {
     const name = tokens(o.name ?? '').filter(w => w !== 'limited' && w !== 'ltd').join(' ');
     if (name.includes(' ') && !x.full.has(name)) x.old.set(name, end); // today's company of that name comes first
   }
+  for (const now of [false, true]) for (const [symbol, name, was] of list.etfs ?? []) { // today's symbols last, so that they win
+    const e: Listed = { symbol, name, etf: true };
+    for (const s of now ? [symbol] : was) if (!x.symbols.has(flat(s))) x.etf.symbols.set(flat(s), e);
+    const core = tokens(name).filter(w => !IN_EVERY_ETF.has(w)).join('');
+    if (now && !/^(?:gold|silver|bank)?$/.test(core)) x.etf.names.set(core, [...(x.etf.names.get(core) ?? []), e]);
+  }
   for (const [symbol, name] of list.sme) {
     x.sme.by.set(symbol, { symbol, name: name ?? symbol, sme: true });
     push(x.sme.exact, flat(symbol).replace(/[^a-z0-9&]/g, ''), symbol);
@@ -111,6 +118,40 @@ export function buildIndex(list: ShareNames): Index {
     for (let n = 1; n < Math.min(6, parts.length); n++) push(x.sme.starts, parts.slice(0, n).join(' '), symbol);
   }
   return x;
+}
+
+// ── exchange-traded funds ───────────────────────────────────────────────────
+
+/** In the name of most ETFs, or left out when people write one. */
+const IN_EVERY_ETF = new Set('etf etfs fund and exchange traded india mutual prudential bees growth the'.split(' '));
+/** Symbols that are ordinary words. They mean the ETF only beside the word itself: "ALPHA" and "IT" alone don't. */
+const PLAIN_SYMBOLS = new Set('alpha it silver metal energy defence tech value healthy healthcare infra cons consumer dividend liquid chemical internet midcap smallcap multicap midsmall momentum lowvol quality esg mnc bfsi ev spice psubank pvtbank cemnt'.split(' '));
+const BROAD = /^(?:top|mom|mid|msci|n|m)?\d+$/;
+
+/** ETFs a message names, by symbol ("NIFTYBEES", "nifty bees") or by name with "ETF" in or beside it ("HDFC Gold ETF"). Where they stand is
+ *  blanked for the search for companies, or "HDFC Gold ETF" would be about HDFC Bank. */
+function findEtfs(p: Plain, ws: Word[], x: Index): { found: Shares['etfs']; taken: Set<number>; unnamed: boolean } {
+  const found: Shares['etfs'] = [], taken = new Set<number>(), isEtf = (i: number) => /^etfs?$/.test(ws[i]?.w ?? '');
+  /** "(60:40)" and "FANG+" are part of a name. */
+  const tied = (i: number) => !!ws[i] && /^[ .&():+/,-]{0,4}$/.test(p.text.slice(ws[i - 1].to, ws[i].from));
+  const add = (e: Listed, i: number, j: number) => {
+    for (let k = i; k < j; k++) taken.add(k);
+    if (!found.some(f => f.share.symbol === e.symbol)) found.push({ share: e, words: p.original.slice(p.at[ws[i].from], (p.at[ws[j - 1].to - 1] ?? 0) + 1).replace(/\s+/g, ' '), from: p.at[ws[i].from] });
+  };
+  for (let i = 0; i < ws.length; i++) {
+    // the longest name with "ETF" inside it or right after it
+    let best = 0, which: Listed[] | undefined, name = '', says = false;
+    for (let j = i; j < Math.min(ws.length, i + 20) && (j === i || tied(j)); j++) {
+      if (!IN_EVERY_ETF.has(ws[j].w)) name += ws[j].w;
+      says ||= isEtf(j) || ws[j].w === 'bees' || (ws[j].w === 'traded' && ws[j - 1]?.w === 'exchange');
+      const e = name && ws[j].w !== 'and' ? x.etf.names.get(name) : undefined, after = tied(j + 1) && isEtf(j + 1);
+      if (e && (says || after)) { which = e; best = j + (after && !says ? 2 : 1); }
+    }
+    if (which) { for (const e of which) add(e, i, best); i = best - 1; continue; }
+    const one = x.etf.symbols.get(ws[i].w), two = ws[i + 1]?.tied && ws[i + 1].w === 'bees' ? x.etf.symbols.get(ws[i].w + ws[i + 1].w) : undefined;
+    if (two) { add(two, i, i + 2); i++; } else if (one && !PLAIN_SYMBOLS.has(ws[i].w) && !(BROAD.test(ws[i].w) && !ws[i].caps) && !COMMON.has(ws[i].w)) add(one, i, i + 1);
+  }
+  return { found, taken, unnamed: !found.length && ws.some((w, i) => isEtf(i) || /bees$/.test(w.w)) };
 }
 
 /** Whether two words are a slip apart: a letter wrong, missing, extra or swapped with its neighbour. Two slips from eight letters on. */
@@ -169,7 +210,8 @@ function split(p: Plain, x: Index): Word[] {
 }
 
 export function findShares(p: Plain, x: Index): Shares {
-  const ws = split(p, x), n = ws.length;
+  const all = split(p, x), etfs = findEtfs(p, all, x), ws = all.filter((_, i) => !etfs.taken.has(i)), n = ws.length;
+  for (let i = 1; i < n; i++) if (etfs.taken.has(all.indexOf(ws[i]) - 1)) ws[i].tied = false;
   const latin = p.original.normalize('NFKD').match(/[A-Za-z]/g) ?? [];
   const shouting = latin.length > 12 && latin.filter(c => c <= 'Z').length > 0.6 * latin.length;
   const typed = (i: number, j: number) => p.original.slice(p.at[ws[i].from], (p.at[ws[j - 1].to - 1] ?? 0) + 1).replace(/\s+/g, ' ');
@@ -240,7 +282,7 @@ export function findShares(p: Plain, x: Index): Shares {
     return { sure: false, symbols: a.symbols, small: b.small };
   };
 
-  const out: Shares = { sure: [], ask: [], sme: [], missing: [], bse: /(?:\bbse|\bscrip)(?: ?(?:sme|scrip|code|no|number|id))*[ .:#(-]{0,4}([1-9]\d{5})(?!\d)/.exec(p.text)?.[1] ?? null };
+  const out: Shares = { sure: [], ask: [], sme: [], etfs: etfs.found, etf: etfs.unnamed, missing: [], bse: /(?:\bbse|\bscrip)(?: ?(?:sme|scrip|code|no|number|id))*[ .:#(-]{0,4}([1-9]\d{5})(?!\d)/.exec(p.text)?.[1] ?? null };
   const taken = new Set<number>();
   const listed = (s: string) => x.by.get(s)!;
   const add = (h: Hit, i: number, j: number) => {

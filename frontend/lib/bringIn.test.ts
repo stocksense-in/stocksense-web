@@ -179,6 +179,15 @@ test('what isn’t found says why', () => {
   assert.equal(canPlace(lines('Name,ISIN,Qty,Avg price\nInfosys,INE009A01021,10,1,400.50')[0]), false);
 });
 
+test('an ETF we know is named, by its ISIN or a symbol it has or had, and leads to its page', () => {
+  const d = { companies: [{ symbol: 'INFY', name: 'Infosys Limited', isin: 'INE009A01021' }], funds: [], etfs: [{ symbol: 'SBIGOLD', name: 'SBI Gold ETF', isin: 'INF200KA16D8', was: ['SETFGOLD'] }] };
+  for (const row of ['Some name,INF200KA16D8,,10,60', ',,SETFGOLD,10,60', ',,SBIGOLD,10,60', 'SBI GOLD ETF,,,10,60', 'setfgold,,,10,60']) {
+    const l = matchLines(read(readTables(tables(`Name,ISIN,Symbol,Qty,Avg price\n${row}`))).lines, indexOf(d), planWords)[0];
+    assert.deepEqual([l.status, l.etf?.symbol], ['missing', 'SBIGOLD'], row);
+    assert.match(l.why, /This is an ETF, SBI Gold ETF/);
+  }
+});
+
 test('a formula in a cell is only text', () => {
   const [a, b] = lines('Symbol,ISIN,Qty,Avg price\n"=HYPERLINK(""http://x.test"",""INFY"")",,10,1400\n="INFY",="INE009A01021",="10",1400');
   assert.equal(a.status, 'missing');

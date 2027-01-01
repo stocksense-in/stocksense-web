@@ -37,7 +37,10 @@ def _lake(root, k: float) -> Lake:
     prices = pd.concat(frames)
     # NEWCO listed in June 2026, at ₹40
     newco = prices[(prices["symbol"] == "BETA") & (prices["date"] >= pd.Timestamp("2026-06-10").date())].assign(symbol="NEWCO", traded_symbol="NEWCO", isin="INE2")
-    prices = pd.concat([prices, newco])
+    # an ETF, with a NAV every day: what it holds moves as its price does
+    fund = prices[prices["symbol"] == "BETA"].assign(symbol="FUNDBEES", traded_symbol="FUNDBEES", isin="INF1")
+    navs = pd.DataFrame({"date": fund["date"], "code": 1, "nav": fund["close"] * 0.99})
+    prices = pd.concat([prices, newco, fund])
     index = pd.concat([pd.DataFrame({"date": days.date, "index": name, "close": base * wave * np.where(new, k, 1), "pe": 20 * wave * np.where(new, k, 1), "div_yield": 1.2})
                        for name, base in (("NIFTY_50", 10_000), ("NIFTY_500", 9_000), ("INDIA_VIX", 15), ("NIFTY_IT", 20_000), ("NIFTY_SMALLCAP_250", 5_000), ("NIFTY_PSU_BANK", 3_000))])
     macro = pd.concat([pd.DataFrame({"date": days.date, "series": s, "close": base * wave[::-1] * np.where(new, k, 1)}) for s, base in (("GOLD", 1500), ("USDINR", 70), ("BRENT", 80), ("CRUDE", 75))])
@@ -64,6 +67,9 @@ def _lake(root, k: float) -> Lake:
                                         "broadcast_at": pd.Timestamp(late)}]),
         "price_breaks": pd.DataFrame([{"symbol": "BETA", "date": late, "move_pct": -80.0}]),
     }
+    tables["mf_schemes"] = pd.DataFrame([{"code": 1, "isin_growth": "INF1", "isin_reinvest": None, "fund": "A Nifty 50 ETF", "name": "A Nifty 50 ETF", "amc": "A Mutual Fund",
+                                          "category": "Other ETF", "launched": "2011-06-01"}])
+    lake.write_parquet(navs, "mf_nav", date_col="date")
     for name, df in tables.items():
         lake.write_table(df, name, refresh=False)
     lake.refresh_catalog()
@@ -111,6 +117,14 @@ def test_the_made_up_prices_do_reach_the_files_when_nothing_is_held_back(worlds,
     for export in (charts, ipo_record, trading, valuation):
         one, two = (export.write(lake, tmp_path / "x.json") for lake, _, _ in worlds)
         assert {**one, "generated_at": 0} != {**two, "generated_at": 0}
+
+
+def test_an_etfs_nav_ends_with_its_prices(worlds):
+    """The NAV of a day all but says what the ETF traded at."""
+    for _, docs, _ in worlds:
+        doc = docs["etfs.json"]
+        (e,) = doc["etfs"]
+        assert doc["nav_to"] == e["nav_date"] == e["gap"]["date"] == LIMIT.isoformat() and doc["weeks"][-1] <= LIMIT.isoformat()
 
 
 def test_a_fall_after_the_cut_off_takes_nothing_from_the_older_chart(worlds, tmp_path):

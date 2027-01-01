@@ -62,7 +62,7 @@ test('everything else stays where it is', () => {
 
 const LISTED = {
   companies: new Set(['INFY', 'M&M', 'BAJAJ-AUTO']), funds: new Map([[122639, 'Parag Parikh Flexi Cap Fund'], [5, 'हिंदी']]),
-  themes: new Set(['railways']), lessons: new Set(['buying']),
+  etfs: new Map([['SETFGOLD', 'SBIGOLD'], ['SBIGOLD', 'SBIGOLD'], ['MOM30IETF', 'MOM30IETF']]), themes: new Set(['railways']), lessons: new Set(['buying']),
 };
 
 test('each page has one address, and every way to write it leads there', () => {
@@ -71,6 +71,7 @@ test('each page has one address, and every way to write it leads there', () => {
     ['/stocks/M%26M', ['/stocks/M&M', '/stocks/m%26m', '/stocks/%4D%26M']],
     ['/funds/122639-parag-parikh-flexi-cap', ['/funds/122639', '/funds/122639-', '/funds/122639-anything', '/funds/122639-Parag-Parikh-Flexi-Cap', '/funds/122639-parag-parikh-flexi%2Dcap', '/funds/122639-%E0%A4%A']],
     ['/funds/5', ['/funds/5-x']],
+    ['/etfs/SBIGOLD', ['/etfs/sbigold', '/etfs/SETFGOLD', '/etfs/setfgold']],
     ['/themes/railways', ['/themes/Railways']],
     ['/learn/pe-ratio', ['/learn/PE-Ratio']],
     ['/course/buying', ['/course/Buying']],
@@ -90,6 +91,8 @@ test('a page that doesn’t exist has one address too, however it is asked for',
   same('stocks', ['~', '%', '%E0%A4%A', 'A'.repeat(21), 'INFY.rsc', 'a%2Fb']);
   same('funds', ['9999999', '7', '7-anything']);
   same('funds', ['0', 'abc', '122639x', '12345678']);
+  same('etfs', ['-', 'INFY', 'nosuch']);
+  same('etfs', ['~', 'A%20B', 'A'.repeat(21)]);
   same('themes', ['none', 'nosuch', 'NoSuch']);
   same('themes', ['0', '%3Cscript%3E']);
   same('learn', ['none', 'toString', 'pe', '%']);
@@ -101,13 +104,13 @@ test('a page that doesn’t exist has one address too, however it is asked for',
 
 test('while the lists aren’t known nothing is said to be missing, and a fund is still drawn once', () => {
   const unknown = { lessons: LISTED.lessons };
-  for (const p of ['/stocks/NEWONE', '/funds/7', '/themes/newone']) assert.equal(settle(p, unknown), null, p);
+  for (const p of ['/stocks/NEWONE', '/funds/7', '/etfs/NEWONE', '/themes/newone']) assert.equal(settle(p, unknown), null, p);
   assert.deepEqual(settle('/stocks/newone', unknown), { go: '/stocks/NEWONE' });
   assert.deepEqual(settle('/funds/7-anything', unknown), { draw: '/funds/7' });
   assert.deepEqual(settle('/funds/7-anything/opengraph-image', unknown), { draw: '/funds/7/opengraph-image' });
 });
 
 test('the lists themselves, the sitemaps and the course’s own pages are left alone', () => {
-  for (const p of ['/stocks', '/funds', '/themes', '/course', '/course/hi', '/course/recall', '/stocks/sitemap.xml', '/funds/sitemap.xml', '/themes/sitemap.xml', '/learn', '/screener', '/stocks/INFY/more/of/it', '/'])
+  for (const p of ['/stocks', '/funds', '/etfs', '/etfs/sitemap.xml', '/themes', '/course', '/course/hi', '/course/recall', '/stocks/sitemap.xml', '/funds/sitemap.xml', '/themes/sitemap.xml', '/learn', '/screener', '/stocks/INFY/more/of/it', '/'])
     assert.equal(settle(p, LISTED), null, p);
 });

@@ -14,6 +14,8 @@ Decision 86. Before it, five pages asked for amounts on their own. This is where
 | A sale being thought through | `stocksense.sell` | Before you sell | that page. Its last step reads the goals, the emergency fund and what is in no goal from here, and changes none of them |
 | What I own | `stocksense.holdings` | What I own | not added: it may be the same money as a goal's |
 
+**What the profile's amount means** (decision 96): everything there is to invest, not only the part for shares. How much of it is for companies someone picks is the plan's answer, from `shareMoney` in `frontend/lib/shareMoney.ts`. Fits my profile, My profile, company pages and Compare all take it from there.
+
 `loose` is the only new thing. Goals saved without it load as they were, and older code ignores it.
 
 ## How it adds up (`frontend/lib/money.ts`)

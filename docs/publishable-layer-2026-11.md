@@ -72,6 +72,7 @@ asks every route with every newer price changed, and fails if an answer differs 
 | `/learn/metrics` | the P/E range and the market's P/E beside its past | that day's |
 | `/learn/sip-history`, `/learn/crashes`, `/geopolitics/analogues*` | studies of index prices | worked out again with prices up to that day |
 | `/themes`, `/themes/{id}` | sizes, P/E, falls, rupees traded, how often small shares halved | that day's; filings and orders are current |
+| `/etfs`, `/etfs/{symbol}` | closing price, gap to the NAV, rupees traded, what the price did in a year | worked out again with prices up to that day; NAVs end there too, because a newer NAV beside an older price would give a wrong gap |
 | `/ipos/listings` | price, first day and gain since the issue | that day's; none for a share that listed later |
 | `/ipos/record` | what past IPOs did on the first day and after | worked out again with prices up to that day |
 | `/ipos/pipeline`, `/prospectus/rules`, `/prospectus/scan` | how past IPOs with a flag did | left out until the study itself is old enough |
@@ -80,7 +81,7 @@ asks every route with every newer price changed, and fails if an answer differs 
 **Not from prices:** `/directory`, `/addresses`, `/stocks/{symbol}/business`, `/sectors`, `/stocks/actions`, `/stocks/{symbol}/holders`, `/stocks/{symbol}/concall`, `/economy`, `/calendar`, `/news`, `/stocks/{symbol}/news`, `/geopolitics`, and
 `/ipos` (offer prices and bids). `/mf/*` serves NAVs, which funds publish. The circular doesn't mention them, so they are left alone and are a question for the lawyer.
 
-**Files:** `charts`, `trading`, `alerts`, `events`, `financials`, `dividends`, `valuation_context`, `sip_history`, `crash_replay`, `geo_analogues`, `rhp_evidence`, `ipo_pipeline` and `ipo_record` get a delayed twin; `snapshot`'s prices are dropped as it is read.
+**Files:** `charts`, `trading`, `alerts`, `events`, `financials`, `dividends`, `valuation_context`, `sip_history`, `crash_replay`, `geo_analogues`, `rhp_evidence`, `ipo_pipeline`, `ipo_record` and `etfs` get a delayed twin; `snapshot`'s prices are dropped as it is read.
 The reason each other file needs none is in `NOT_PRICED` (`backend/stocksense/delayed.py`).
 
 **Pages** work out more from those answers in the browser: what you own, the practice portfolio with its safety sales and tax sketch, fits my profile, the plan's companies, tip check, compare and what changed. They get no newer price, so they can't show one.

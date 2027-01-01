@@ -45,7 +45,7 @@ export function steps(f: JourneyFacts): Step[] {
     {
       id: 'goals', ...(classic
         ? { title: 'Set your goals', page: 'goals' as const, action: 'Plan a goal', why: 'What you are investing for decides how much goes into shares and how much a month you need.' }
-        : { title: 'Make a plan for your money', page: 'invest' as const, action: 'Make a plan', why: 'Five questions. When you need the money decides the split between shares and steadier funds.' }),
+        : { title: 'Make a plan for your money', page: f.goals ? 'goals' as const : 'invest' as const, action: 'Make a plan', why: 'Five questions. When you need the money decides the split between shares and steadier funds.' }),
       done: f.goals > 0, progress: f.goals ? `${f.goals} goal${f.goals === 1 ? '' : 's'}` : classic ? 'none yet' : 'no plan yet',
     },
     ...(classic ? [{
@@ -54,7 +54,7 @@ export function steps(f: JourneyFacts): Step[] {
       done: f.profile, progress: f.profile ? 'saved' : 'not set',
     }] : []),
     {
-      id: 'practise', title: 'Practise with virtual money', page: 'paper', action: classic ? 'Make a paper trade' : 'Practise buying a share',
+      id: 'practise', title: 'Practise with virtual money', page: 'paper', action: classic ? 'Make a paper trade' : f.fundsOnly ? 'Practise buying a fund' : 'Practise buying a share',
       why: 'Buy and sell at real prices with real charges before any rupee is at stake.',
       done: f.paperTrades > 0, progress: f.paperTrades ? `${f.paperTrades} trade${f.paperTrades === 1 ? '' : 's'}` : 'no trades yet',
     },

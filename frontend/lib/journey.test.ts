@@ -43,6 +43,7 @@ test('the rehearsal of a real order comes after practice, and only where it is c
 test('the new look plans on one page and asks for no profile by itself; the classic look keeps both steps', () => {
   const s = steps({ ...blank, rehearsals: 0 });
   assert.deepEqual([s[1].page, s[1].action], ['invest', 'Make a plan']);
+  assert.equal(steps({ ...blank, rehearsals: 0, goals: 1 })[1].page, 'goals'); // once made, the step leads to it and doesn't ask again
   assert.deepEqual(steps(blank).slice(1, 3).map(x => x.page), ['goals', 'profile']);
 });
 
@@ -66,6 +67,7 @@ test('a plan with funds only ends with following it, not with a list of stocks',
   const fundsOnly = { href: '/goals?goal=1', followed: false };
   assert.deepEqual([last({ fundsOnly }).id, last({ fundsOnly }).page, last({ fundsOnly }).href, last({ fundsOnly }).done], ['follow', 'goals', '/goals?goal=1', false]);
   assert.equal(last({ fundsOnly: { ...fundsOnly, followed: true } }).done, true);
+  assert.equal(steps({ ...blank, rehearsals: 0, fundsOnly })[2].action, 'Practise buying a fund');
   assert.equal(last({}).id, 'shortlist');
   // Someone who watches a company already keeps the step they have done.
   assert.deepEqual([last({ fundsOnly, watched: 2 }).id, last({ fundsOnly, watched: 2 }).done], ['shortlist', true]);
