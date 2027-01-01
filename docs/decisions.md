@@ -7,6 +7,21 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 1 January 2027
 
+### 91. The API's container is built and tried on GitHub, and two faults that only showed there are mended
+- **Why:** the container had never been built, because this PC has no Docker. All that was known of it came from running the same program on Windows.
+- **Chosen:** a job for pull requests that can change the container. It builds it, runs it with the planned server's 1 GB and one processor, and looks at it from outside. The database and the GitHub release are stand-ins on GitHub's
+  computer, with 2,600 companies and every data file. The container can't reach the internet, so a run doesn't depend on NSE or a news site, and it also shows that the API bears their absence. No secret, no upload, read access only.
+- **Found: on Linux no real prospectus could be read.** Anything that wasn't through to the reader in the first quarter of a second never arrived, and after 90 seconds the visitor was told that the PDF took too long. Python's own library stops sending after its first timeout
+  there, and not on Windows; the tests' PDFs were too small to show it. The reader now gets the file itself, which also keeps a copy of up to 60 MB out of the API's memory.
+- **Found: a new container with delayed prices on showed no prices for 15 minutes.** It reads the market before the evening's files have arrived, and kept what it had made of it. Newly arrived files now count at once. Without the switch, prices and figures from filings followed just as late after each deployment.
+- **Smaller and quicker:** the packages' own tests are left out (410 MB before, 365 now), and Python's library and our code are compiled once in the image, not at every start and every prospectus: half a second less of processor time for a start (1.15 in place of 1.65 to load the program, six tries each) and a fifth of a second for a prospectus.
+- **The server stays at 1 GB and one shared processor.** At most 704 MB were held. The catch is a shared processor's credit after a deployment: see the [launch checklist](launch-checklist.md), step 6.
+- **When it fails:** only far from what was measured (45 seconds for the start, 820 MB, 80 seconds for a prospectus), as GitHub's computers differ in speed by a half.
+- **New packages:** `requirements-api.txt` gives the lowest versions, so a container takes the newest. The kept layers are thrown away every week, so that a run soon meets what a launch would install.
+- **Other options:** a ready-made action for building, one more outsider with access to the code, when the builder is already there; the real Supabase and a real release, which need secrets and publish files; fixed versions of every package, which would make the image the same each time but wants somebody to raise them.
+- **Limits:** the prospectuses are made up and lighter than most real ones. Fly.io itself, Supabase from there, Cloudflare and the upload to a release are still untried.
+- **Undo:** delete `.github/workflows/container.yml`. The two faults were mended in commits of their own.
+
 ### 86. A person's money adds up in one place, and two amounts that disagree are asked about
 - **The problem:** A goal, Money to invest, My profile and the rehearsals each asked for amounts or kept their own. The same ₹5,000 a month could go to a goal and to a new plan, and the plan said nothing. ₹1 lakh in the profile and ₹1 lakh in a goal could be one lakh or two, and no page asked.
 - **Chosen:**
