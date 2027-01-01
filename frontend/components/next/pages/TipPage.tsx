@@ -5,7 +5,6 @@ import { useSearchParams } from 'next/navigation';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { todayIST } from '@/lib/calendar';
 import { shortName } from '@/lib/compare';
-import { etfFacts, etfReply } from '@/lib/etf';
 import { watchLine } from '@/lib/extraWatch';
 import { findShares } from '@/lib/findShare';
 import { caseWords, warns } from '@/lib/insolvency';
@@ -23,7 +22,8 @@ import { ErrorState, SkeletonRows } from '../ui/State';
 import { toast } from '../ui/Toast';
 import { WatchBanner } from './stock/ExtraWatch';
 import { InsolvencyBanner } from './stock/Insolvency';
-import { EtfCard, Facts, Message, NotOnNse, Report, SmeCard, TargetCard, TheEnd } from './tip/Answers';
+import { Facts, Message, NotOnNse, Report, SmeCard, TargetCard, TheEnd } from './tip/Answers';
+import { EtfCard } from './tip/LaterEtf';
 import { OnPhone } from './tip/OnPhone';
 import { EXAMPLE, Paste, WhichShare } from './tip/Paste';
 import { TipForm } from './tip/TipForm';
@@ -78,12 +78,12 @@ export function TipPage() {
 
   const said = signs(tip);
   const loaded = symbol && typeof got === 'object' ? got : null;
-  const etf = loaded && 'etf' in loaded ? loaded.etf : null, found = loaded && !('sme' in loaded) && !('etf' in loaded) ? loaded : null, sme = loaded && 'sme' in loaded ? loaded.sme : null;
+  const traded = loaded && 'etf' in loaded ? loaded : null, etf = traded?.etf, found = loaded && !('sme' in loaded) && !('etf' in loaded) ? loaded : null, sme = loaded && 'sme' in loaded ? loaded.sme : null;
   const stock = found?.company.detail.stock;
   const list = found && stock ? facts({
     stock, checks: found.company.checks, trading: found.trading, dates: found.dates, claims: tip.claims, today: todayIST(),
     fin: found.company.failed.includes('results') ? undefined : found.company.fin, events: found.company.failed.includes('filings') ? undefined : found.company.events,
-  }) : sme ? smeFacts(sme, tip.claims) : etf ? etfFacts(etf) : [];
+  }) : sme ? smeFacts(sme, tip.claims) : traded ? traded.facts : [];
   // An SME share can go weeks without a trade, so its price always comes with its day.
   const on = sme?.trading ? lateDay(sme.trading.last_day) : etf ? lateDay(etf.price_date) : late?.day ? lateDay(late.day) : null;
   const one = stock ? { name: shortName(stock.name, stock.symbol), full: stock.name ?? stock.symbol, price: stock.price, asOf: found?.trading?.as_of ?? null, tooNew: !!found?.trading && !found.trading.alike }
@@ -120,7 +120,7 @@ export function TipPage() {
         {etf ? <EtfCard etf={etf} /> : null}
         {/* The answer first, then the figures behind it. */}
         {begun && !waiting ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, [...(stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : []), ...(old ? [old] : [])], one && !etf ? watchLine((stock ?? sme)?.watch) : undefined)} symbol={found && stock ? stock.symbol : null} loud={stops(tip)} uncovered={!!sme || !!etf || unlisted} /> : null}
-        {(read || said.length > 0) && !waiting ? <Reply tip={tip} about={{ name: one?.name ?? null, on: day(todayIST()), price: old, noFiling: list.some(f => f.id === 'claim' && f.tone === 'look'), etf: etf && etfReply(etf) }} /> : null}
+        {(read || said.length > 0) && !waiting ? <Reply tip={tip} about={{ name: one?.name ?? null, on: day(todayIST()), price: old, noFiling: list.some(f => f.id === 'claim' && f.tone === 'look'), etf: traded && traded.reply }} /> : null}
         {read ? <OnPhone before={before} /> : null}
         {one ? (
           <Fold label={`The figures behind this: ${list.length} questions about ${one.name}`} less="Hide the figures">

@@ -7,8 +7,6 @@ import { companyHref } from '@/lib/company';
 import { lessonHref } from '@/lib/addresses';
 import { pageHref } from '@/lib/nav';
 import type { SmeShare } from '@/lib/api';
-import { type EtfDetail, followed, followWords, gapWords } from '@/lib/etf';
-import { etfHref } from '@/lib/links';
 import { ALSO, BSE, day, inHundred, ON_BSE, onSme, PERIODS, placesFor, PLACES, PLACES_CHECKED, SME_WORDS, stops, TOPICS, type Claim, type Ending, type Fact, type Period, type PlaceId, type Sign, type Target, type Tip } from '@/lib/tipCheck';
 import { dated } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
@@ -92,20 +90,6 @@ export function SmeCard({ share: s }: { share: SmeShare }) {
         <p>{SME_WORDS.what}</p>
         <p className="nx-note">{SME_WORDS.next}</p>
         <p className="nx-note">We don’t cover these companies, so it has no page or score here. Below is what NSE’s price files and lists can answer.</p>
-      </div>
-    </Card>
-  );
-}
-
-/** Two or three figures here; the rest is on the ETF's own page. */
-export function EtfCard({ etf: e }: { etf: EtfDetail }) {
-  return (
-    <Card tone="brass" aria-labelledby="tip-etf">
-      <SectionHeader id="tip-etf" title={`${e.symbol} is an ETF, not a company’s share`} />
-      <div className="nx-prose tp-prose">
-        <p>{followWords(e)} A tip on it is really a guess about {followed(e)}.</p>
-        {e.gap ? <p>Look at the price first: on {day(e.gap.date)} it was <strong>{gapWords(e.gap.pct)}</strong> {Math.abs(e.gap.pct) < 0.005 ? 'as' : ''} what it holds.</p> : null}
-        <p className="nx-alone"><Link href={etfHref(e.symbol)} className="nx-text-link">Everything we have on this ETF</Link></p>
       </div>
     </Card>
   );

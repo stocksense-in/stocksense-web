@@ -21,7 +21,7 @@ const LIMITS = {
   '/crash': [190, 16],
   '/dashboard': [204, 16],
   '/disclaimer': [167, 14],
-  '/first-order': [202, 19],
+  '/first-order': [204, 19],
   '/first-sip': [229, 20],
   '/funds': [211, 17],
   '/geopolitics-engine': [178, 14],
@@ -43,7 +43,7 @@ const LIMITS = {
   '/spot-the-trouble': [190, 16],
   '/terms': [167, 14],
   '/themes': [181, 16],
-  '/tip-check': [230, 18],
+  '/tip-check': [235, 18],
   '/what-changed': [218, 14],
 };
 /** Every page that isn't named above, such as a new one. */

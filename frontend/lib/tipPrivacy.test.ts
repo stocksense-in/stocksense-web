@@ -44,7 +44,7 @@ test('a shared message comes out of the worker and goes only to the page, and an
   assert.doesNotMatch(taken, /\bfetch\b|localStorage|\bcaches\b|console/);
   assert.deepEqual([...source(SHARED).matchAll(/replaceState\(([^)]*)\)/g)].map(m => m[1]), ["null, '', TIP_PATH"]);
   // The answer is made from what the page found. The message itself isn't given to it.
-  assert.match(source(PAGE), /<Reply tip=\{tip\} about=\{\{ name: one\?\.name \?\? null, on: day\(todayIST\(\)\), price: old, noFiling: list\.some\(f => f\.id === 'claim' && f\.tone === 'look'\), etf: etf && etfReply\(etf\) \}\} \/>/); // etfReply() is given our own figures of the ETF
+  assert.match(source(PAGE), /<Reply tip=\{tip\} about=\{\{ name: one\?\.name \?\? null, on: day\(todayIST\(\)\), price: old, noFiling: list\.some\(f => f\.id === 'claim' && f\.tone === 'look'\), etf: traded && traded\.reply \}\} \/>/); // traded.reply is made in useTip.ts from our own figures of the ETF
   assert.match(source(REPLY), /const made = replyFor\(tip, about\);/);
   assert.equal(source(REPLY).match(/navigator\.share\(|writeText\(/g)!.length, 2);
   assert.doesNotMatch(source(REPLY), /href|<form|useEffect/);
