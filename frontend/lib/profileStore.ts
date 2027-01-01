@@ -2,7 +2,7 @@
 // The investment profile lives in this browser (localStorage) until accounts exist (M4.4), kept in
 // step across pages and tabs the same way as the watchlist and the paper portfolio.
 import { useCallback, useSyncExternalStore } from 'react';
-import { parse, type Profile } from './profile';
+import { parse, type Profile } from './profileBook';
 
 const KEY = 'stocksense.profile';
 const EVENT = 'stocksense:profile';

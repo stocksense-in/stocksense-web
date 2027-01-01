@@ -4,7 +4,7 @@ import { useId, type ReactNode } from 'react';
 import { api, type StockOut } from '@/lib/api';
 import { wasText } from '@/lib/oldSymbol';
 import { useLate } from '@/lib/pricesAsOfStore';
-import { ASKS, CLAIMS, PERIODS, SOURCES, type Tip } from '@/lib/tipCheck';
+import { ASKS, CLAIMS, PERIODS, SOURCES, type Tip } from '@/lib/tipStart';
 import { Chip } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';

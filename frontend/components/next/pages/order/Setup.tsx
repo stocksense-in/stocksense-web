@@ -17,7 +17,7 @@ import { RupeeInput } from '../../ui/Field';
 import { Price } from '../../ui/Price';
 import { ErrorState, Loading, Skeleton } from '../../ui/State';
 import { Picker } from '../checkup/Picker';
-import { Choice, focusOn } from '../plan/parts';
+import { Choice, focusOn } from '../plan/basics';
 import { pricedAt } from '../practice/money';
 
 /** Below a rupee one tick is a large part of the price, and nothing here would look like a usual order. */

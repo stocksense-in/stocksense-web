@@ -1,23 +1,25 @@
 'use client';
-// The two courses: short lessons, each with a takeaway, something to try and three questions. The lessons and
-// the progress rules are in lib/course.ts; progress is saved in this browser by lib/courseStore.ts, which the
+// The two courses: short lessons, each with a takeaway, something to try and three questions. The lessons are in
+// lib/course.ts and the server hands down the one to show; progress is saved in this browser by lib/courseStore.ts, which the
 // classic page uses too, for the first course only. The first course is also in Hindi, at /course/hi (./course/language.tsx).
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { hindiHref, lessonFromPath, RECALL_HREF } from '@/lib/addresses';
-import { lessonById } from '@/lib/course';
+import { hindiHref, RECALL_HREF } from '@/lib/addresses';
 import { openedInHindi, useCourseLang } from '@/lib/courseLangStore';
 import { useRecall } from '@/lib/recallStore';
 import { HindiList } from './course/HindiList';
+import { useGivenLesson } from './course/given';
 import { inHindi, useCourseText } from './course/language';
 import { LessonList } from './course/LessonList';
 import { LessonView } from './course/LessonView';
-import { RecallView } from './course/RecallView';
+import { loadBank, RecallView } from './course/RecallView';
 import './course.css';
 
+// Each address shows one of the four views, yet all are imported as they are. Next.js doesn't name what a page like this one loads with dynamic()
+// in the page's HTML, so it would come late, and the offline worker, which keeps what the HTML names, wouldn't have it.
 export function CoursePage() {
   const path = usePathname();
-  const lesson = lessonById(lessonFromPath(path) ?? '') ?? null;
+  const lesson = useGivenLesson();
   const recall = path === RECALL_HREF;
   const root = useRef<HTMLDivElement>(null);
   const shown = useRef<string | null>(null);
@@ -34,7 +36,7 @@ export function CoursePage() {
   const finished = Object.keys(useRecall()?.saved.lessons ?? {}).length > 0; // also notes a lesson on the day it is finished
   // The look back needs its questions, and they come apart from the page. Fetched here, they are kept with the lessons for when
   // there is no connection (offline/worker.js keeps what a course page loads).
-  useEffect(() => { if (finished) import('@/lib/recallQuestions').catch(() => {}); }, [finished]);
+  useEffect(() => { if (finished) loadBank().catch(() => {}); }, [finished]);
 
   // Opening a lesson starts at its title, or at the part an address names (#part-3, or #budget, which opens itself); coming back to the list keeps the place the browser restores.
   useEffect(() => {

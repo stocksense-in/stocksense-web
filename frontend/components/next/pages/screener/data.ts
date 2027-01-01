@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { api, type ScreenPage, type ScreenQuery, type SectorOption } from '@/lib/api';
-import { LENDERS } from '@/lib/profile';
+import { LENDERS } from '@/lib/profileBook';
 import type { Screen } from '@/lib/screens';
 
 export const PAGE_SIZE = 25;

@@ -6,7 +6,7 @@ import { useSavingWorks } from '@/lib/browserStorage';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { RupeeInput } from '../../ui/Field';
-import { Choice } from '../plan/parts';
+import { Choice } from '../plan/basics';
 
 /** The amount, and which fall. Says what someone would hold and how often they decide, never when it was. */
 export function Choose({ episodes, saved, onStart, onSee }: { episodes: CrashEpisode[]; saved: Saved; onStart: (id: string, amount: number) => void; onSee: (g: Game) => void }) {

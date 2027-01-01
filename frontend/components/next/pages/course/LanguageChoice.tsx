@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { hindiHref, lessonHref } from '@/lib/addresses';
-import type { Lesson } from '@/lib/course';
+import type { Lesson } from '@/lib/courseLesson';
 import { chooseLang } from '@/lib/courseLangStore';
 import { pageHref } from '@/lib/nav';
 import { Card } from '../../ui/Card';

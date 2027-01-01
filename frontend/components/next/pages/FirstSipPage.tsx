@@ -8,24 +8,25 @@ import { useFirstSip } from '@/lib/firstSipStore';
 import { PageHeader } from '../shell/Shell';
 import { Card } from '../ui/Card';
 import { Disclosure } from '../ui/Disclosure';
+import { laterPanel, useLater } from '../ui/later';
 import { Loading, Skeleton } from '../ui/State';
-import { focusOn } from './plan/parts';
+import { focusOn } from './plan/basics';
 import { Checks, Done } from './sip/Done';
-import { FirstStep } from './sip/First';
-import { KycStep } from './sip/Kyc';
-import { LaterStep } from './sip/Later';
-import { NamesStep } from './sip/Names';
 import type { StepProps } from './sip/parts';
-import { PayStep } from './sip/Pay';
 import { Setup } from './sip/Setup';
-import { WhereStep } from './sip/Where';
 import './checkup.css';
 import './plan.css';
 import './order.css';
 import './sip.css';
 
 const STEPS = ['Start', 'KYC', 'Where', 'Fund', 'Payment', 'First month', 'Later', 'Your list'];
-const VIEWS: Record<Exclude<Stage, 'done'>, (p: StepProps) => React.ReactNode> = { kyc: KycStep, where: WhereStep, plan: NamesStep, pay: PayStep, first: FirstStep, later: LaterStep };
+const LOAD = {
+  kyc: () => import('./sip/Kyc').then(m => m.KycStep), where: () => import('./sip/Where').then(m => m.WhereStep), plan: () => import('./sip/Names').then(m => m.NamesStep),
+  pay: () => import('./sip/Pay').then(m => m.PayStep), first: () => import('./sip/First').then(m => m.FirstStep), later: () => import('./sip/Later').then(m => m.LaterStep),
+};
+const step = (s: keyof typeof LOAD) => laterPanel('the next step', LOAD[s]);
+const VIEWS: Record<Exclude<Stage, 'done'>, React.ComponentType<StepProps>> = { kyc: step('kyc'), where: step('where'), plan: step('plan'), pay: step('pay'), first: step('first'), later: step('later') };
+const loadSteps = () => Promise.all(Object.values(LOAD).map(load => load()));
 
 const waiting = <Card><Loading what="your rehearsal"><Skeleton w="40%" h={28} /><Skeleton h={220} /></Loading></Card>;
 
@@ -39,6 +40,7 @@ export function FirstSipPage() {
 }
 
 function Rehearse() {
+  useLater(loadSteps);
   const [saved, update] = useFirstSip();
   const query = asked(useSearchParams());
   // A link with a goal, a plan or a fund starts at the set-up, even with a rehearsal under way.

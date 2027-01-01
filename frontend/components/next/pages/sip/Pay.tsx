@@ -1,10 +1,10 @@
 'use client';
 import { dayLabel } from '@/lib/calendar';
 import { firstDate, limitOf, outgrows, raisedEnd, raisedTo, sincePay, type Limit, type Mode } from '@/lib/firstSip';
-import { today } from '@/lib/goalTrack';
+import { today } from '@/lib/goalBook';
 import { Disclosure } from '../../ui/Disclosure';
 import { Select } from '../../ui/Field';
-import { rupees, yearsText } from '../plan/parts';
+import { rupees, yearsText } from '../plan/basics';
 import { about, Ask, nth, Rehearsal, Step, useShut, type StepProps } from './parts';
 
 const MODES: { id: Mode; label: string; about: string }[] = [

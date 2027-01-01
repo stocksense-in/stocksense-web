@@ -1,14 +1,14 @@
 'use client';
 // The one place to change what someone can put away and what they have. Every page that asks for either starts from these.
 import { useState } from 'react';
-import { setAside } from '@/lib/goalTrack';
+import { setAside } from '@/lib/goalBook';
 import { useMoney } from '@/lib/moneyStore';
 import { unsettle, type Answer } from '@/lib/money';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { RupeeInput } from '../../ui/Field';
 import { toast } from '../../ui/Toast';
-import { Choice, rupees } from '../plan/parts';
+import { Choice, rupees } from '../plan/basics';
 import { goalName, MOST } from './parts';
 
 export function MoneySheet({ open, onClose }: { open: boolean; onClose: () => void }) {

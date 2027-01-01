@@ -2,7 +2,7 @@
 // Goals live in this browser (localStorage) until accounts exist (M4.4), kept in step across pages
 // and tabs the same way as the watchlist, the paper portfolio and the profile.
 import { useCallback, useSyncExternalStore } from 'react';
-import { emptyState, parse, type GoalsState } from './goals';
+import { emptyState, parse, type GoalsState } from './goalsSaved';
 
 const KEY = 'stocksense.goals';
 const EVENT = 'stocksense:goals';

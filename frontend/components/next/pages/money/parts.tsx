@@ -1,6 +1,6 @@
 'use client';
 // What the pages that show someone's money share: the groups it goes into, and names.
-import { KINDS, type Goal } from '@/lib/goals';
+import { KINDS, type Goal } from '@/lib/goalsSaved';
 import type { Group } from '@/lib/money';
 import '../money.css';
 
