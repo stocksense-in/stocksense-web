@@ -259,6 +259,13 @@ export function person(tab, { site, api, patience = 15000, note = () => {}, keys
     }),
     /** Waits for something that can be pressed, without pressing it. */
     shown: (want, o = {}) => until(`waiting for ${say(want)} to be there`, () => find(want, { roles: PRESSABLE, ...o })),
+    /** Waits until the field the page sends somebody back to has the focus, is marked wrong, and its message belongs to it. */
+    sentBack: (field, why) => until(`waiting to be sent back to ${say(field)}`, async () => {
+      const at = await tab.run(() => { const e = document.activeElement; return { name: (e?.getAttribute('aria-label') || e?.labels?.[0]?.textContent || '').trim(), wrong: e?.getAttribute('aria-invalid') === 'true', why: (e?.getAttribute('aria-describedby') ?? '').split(' ').map(i => document.getElementById(i)?.textContent ?? '').join(' ') }; });
+      if (!fits(at.name, field)) throw new Error(`the focus is at “${at.name}”`);
+      if (!at.wrong) throw new Error('the field isn’t marked as wrong');
+      if (!plain(at.why).toLowerCase().includes(plain(why).toLowerCase())) throw new Error(`its message is “${at.why}”`);
+    }),
     heading: want => until(`waiting for the heading ${say(want)}`, () => find(want, { roles: ['heading'] })),
     /** Waits for the address to be this one. */
     arrives: want => until(`waiting to arrive at ${say(want)}`, async () => {

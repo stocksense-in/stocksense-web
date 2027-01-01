@@ -74,6 +74,12 @@ The search box opens from anywhere with `openSearch()` (`components/next/shell/S
 
 - **Pressing:** a link in a sentence or heading, and `.nx-text-link`, gets a taller area to press without moving anything. Set `--nx-press` to change how much.
 - **Tab key:** `scroll-padding` keeps what has focus clear of the header and of the bars at the foot of a phone, so nothing needs a `scroll-margin` for them.
+- **Focus after a press:** when the button pressed goes away with the press, `KeepFocus` (in the shell) moves the focus to the nearest named part that is left. Where a better place is known, such as the title of the next step, call `focusOn(id)`; it waits for a step that is still loading. Don't disable a button while it has the focus: `busy` on `Button` and `end` on `IconButton` stop the press and keep the place.
+- **Read out once:** a live region holds one short line, kept in the page from the start, and changes through `useSettled` when it follows typing. Never put `aria-live` on a panel of text.
+- **Wrong fields:** pass `error` to the field, or tie it with `aria-describedby` and `aria-invalid`, and move the focus to the first one.
+- **Text size** is in rem (`--nx-t-*`), so it follows the browser's setting. Widths that depend on words are in rem too. `@media (max-width: 22.4em)` is a small phone or large text; `16em` is text so large that things side by side go below each other.
+- **Wide tables** go in `Sideways`, which takes the Tab key only while there is something to scroll.
+- **High contrast colours of the system** drop backgrounds and shadows. What is chosen or has the focus needs a line or `Highlight`: see `forced-colors` in `next.css`.
 - **Less motion:** every animation and transition stops when the person asked for that. Nothing to add.
 - **Dialogs** give focus back to what opened them, whether closed with `open={false}` or taken out of the page.
 - **`.nx-footbar`** holds a page's one main button at the foot of a phone, above the tab bar. The footer and the messages keep clear of it.

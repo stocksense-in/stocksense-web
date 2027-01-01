@@ -42,6 +42,8 @@ export function keyboard({ tab, node, me, note }) {
     if (start.there) return;
     for (let i = 0, last = ''; i < start.stops + 5; i++) {
       await tab.key('Tab', { shift: start.back });
+      // With reduced motion every change still takes a moment (1 ms), so the next frame is the first that shows it.
+      await tab.run(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
       const now = await tab.run(focusNow);
       for (const m of now?.marks ?? []) if (!/looks the same/.test(m)) fault(`at ${now.el} “${now.what}” focus is ${m}`);
       const at = await tab.run(() => {

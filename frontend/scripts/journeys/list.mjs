@@ -199,6 +199,8 @@ async function sell(me) {
   await me.press('Before you sell', link);
   await me.arrives(/^\/sell/);
   await me.heading('Infosys Limited');
+  await me.press('Next: why');
+  await me.sentBack('Shares', 'whole number of shares');
   await me.type('Shares', '20');
   await me.type('Paid for one share', '900');
   await me.press('Next: why');
@@ -669,6 +671,9 @@ async function keepCopy(me) {
     await me.press('Save a copy', button);
     await me.press('Lock it with a password', { role: 'switch' });
     await me.type('A new password, only for this file', 'mango-rickshaw-seven');
+    await me.type('The same password again', 'mango-rickshaw');
+    await me.press('Save the file', button);
+    await me.sentBack('The same password again', 'aren’t the same');
     await me.type('The same password again', 'mango-rickshaw-seven');
     await me.press('Save the file', button);
     await me.sees('Your browser is saving stocksense-copy-');
