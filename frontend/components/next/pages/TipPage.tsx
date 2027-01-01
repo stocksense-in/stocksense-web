@@ -23,6 +23,7 @@ import { toast } from '../ui/Toast';
 import { WatchBanner } from './stock/ExtraWatch';
 import { InsolvencyBanner } from './stock/Insolvency';
 import { Facts, Message, NotOnNse, Report, SmeCard, TargetCard, TheEnd } from './tip/Answers';
+import { EtfCard } from './tip/LaterEtf';
 import { OnPhone } from './tip/OnPhone';
 import { EXAMPLE, Paste, WhichShare } from './tip/Paste';
 import { TipForm } from './tip/TipForm';
@@ -46,13 +47,13 @@ export function TipPage() {
   const read = useMemo(() => {
     if (!text.trim()) return null;
     const p = plain(text), shares = typeof names === 'object' ? findShares(p, names) : null;
-    return { shares, reading: readMessage(p, !!shares && shares.sure.length + shares.ask.length + shares.sme.length > 0) };
+    return { shares, reading: readMessage(p, !!shares && shares.sure.length + shares.ask.length + shares.sme.length + shares.etfs.length > 0) };
   }, [text, names]);
   // The message fills in the answers, and the person's own changes go on top of them.
   const [edits, setEdits] = useState<Partial<Tip>>({});
   const { tip, says } = useMemo((): { tip: Tip; /** The price it gives for the chosen share. */ says: number | null } => {
     if (!read) return { tip: { ...NO_TIP, ...edits }, says: null };
-    const named = [...[...(read.shares?.sure ?? []), ...(read.shares?.sme ?? [])].map(s => ({ from: s.from, symbols: [s.share.symbol] })), ...(read.shares?.ask ?? []).map(a => ({ from: a.from, symbols: a.choices.map(c => c.symbol) }))];
+    const named = [...[...(read.shares?.sure ?? []), ...(read.shares?.sme ?? []), ...(read.shares?.etfs ?? [])].map(s => ({ from: s.from, symbols: [s.share.symbol] })), ...(read.shares?.ask ?? []).map(a => ({ from: a.from, symbols: a.choices.map(c => c.symbol) }))];
     const me = named.find(n => symbol && n.symbols.includes(symbol)), others = named.filter(n => n !== me).map(n => n.from);
     const its = (list?: typeof read.reading.now) => (me || !named.length ? targetFor(read.reading, me?.from ?? -1, others, list) : null);
     return { tip: { ...fromMessage(read.reading, its()), ...edits }, says: me ? its(read.reading.now) : null };
@@ -77,22 +78,23 @@ export function TipPage() {
 
   const said = signs(tip);
   const loaded = symbol && typeof got === 'object' ? got : null;
-  const found = loaded && !('sme' in loaded) ? loaded : null, sme = loaded && 'sme' in loaded ? loaded.sme : null;
+  const traded = loaded && 'etf' in loaded ? loaded : null, etf = traded?.etf, found = loaded && !('sme' in loaded) && !('etf' in loaded) ? loaded : null, sme = loaded && 'sme' in loaded ? loaded.sme : null;
   const stock = found?.company.detail.stock;
   const list = found && stock ? facts({
     stock, checks: found.company.checks, trading: found.trading, dates: found.dates, claims: tip.claims, today: todayIST(),
     fin: found.company.failed.includes('results') ? undefined : found.company.fin, events: found.company.failed.includes('filings') ? undefined : found.company.events,
-  }) : sme ? smeFacts(sme, tip.claims) : [];
+  }) : sme ? smeFacts(sme, tip.claims) : traded ? traded.facts : [];
   // An SME share can go weeks without a trade, so its price always comes with its day.
-  const on = sme?.trading ? lateDay(sme.trading.last_day) : late?.day ? lateDay(late.day) : null;
+  const on = sme?.trading ? lateDay(sme.trading.last_day) : etf ? lateDay(etf.price_date) : late?.day ? lateDay(late.day) : null;
   const one = stock ? { name: shortName(stock.name, stock.symbol), full: stock.name ?? stock.symbol, price: stock.price, asOf: found?.trading?.as_of ?? null, tooNew: !!found?.trading && !found.trading.alike }
-    : sme ? { name: shortName(sme.name, sme.symbol), full: sme.name ?? sme.symbol, price: sme.price, asOf: sme.trading?.as_of ?? null, tooNew: false } : null;
+    : sme ? { name: shortName(sme.name, sme.symbol), full: sme.name ?? sme.symbol, price: sme.price, asOf: sme.trading?.as_of ?? null, tooNew: false }
+    : etf ? { name: etf.symbol, full: etf.name, price: etf.price, asOf: etf.as_of, tooNew: false } : null;
   const goal = one && tip.claims.includes('target') ? target(one.price, tip.target, tip.period, found?.trading?.alike, on) : null;
   const old = one ? statedPrice(says, one.price, on) : null;
   const undated = !!read && !read.reading.period && !edits.period;
-  const heard = !read ? '' : [`Warning signs found: ${said.length}.`, read.shares ? `Company names found: ${read.shares.sure.length + read.shares.ask.length + read.shares.sme.length}.` : ''].join(' ').trim();
+  const heard = !read ? '' : [`Warning signs found: ${said.length}.`, read.shares ? `Names found: ${read.shares.sure.length + read.shares.ask.length + read.shares.sme.length + read.shares.etfs.length}.` : ''].join(' ').trim();
   const promise = one ? promiseTarget(one.price, tip, found?.trading?.alike, goal, on) : null, kept = promised(tip);
-  const elsewhere = !!read?.shares && !(read.shares.sure.length + read.shares.ask.length + read.shares.sme.length) && (read.shares.missing.length > 0 || !!read.shares.bse);
+  const elsewhere = !!read?.shares && !(read.shares.sure.length + read.shares.ask.length + read.shares.sme.length + read.shares.etfs.length) && (read.shares.missing.length > 0 || !!read.shares.bse);
   const unlisted = (!symbol && (tip.unlisted || elsewhere)) || got === 'unknown';
   const partly = !!found && (found.company.failed.length > 0 || found.trading === undefined);
   const before = useTipsBefore(!!read && message !== EXAMPLE && said.length > 0);
@@ -115,9 +117,10 @@ export function TipPage() {
         {got === 'failed' || partly ? <Card><ErrorState title={partly ? 'Some figures didn’t load' : 'The share’s figures didn’t load'} onRetry={retry}>The StockSense server isn’t answering{partly ? ' for everything here' : ''}. What this page says about the message doesn’t need it.</ErrorState></Card> : null}
         {found && stock ? <><InsolvencyBanner stock={stock} /><WatchBanner stock={stock} /></> : null}
         {sme ? <><SmeCard share={sme} /><WatchBanner stock={sme} /></> : null}
+        {etf ? <EtfCard etf={etf} /> : null}
         {/* The answer first, then the figures behind it. */}
-        {begun && !waiting ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, [...(stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : []), ...(old ? [old] : [])], one ? watchLine((stock ?? sme)?.watch) : undefined)} symbol={found && stock ? stock.symbol : null} loud={stops(tip)} uncovered={!!sme || unlisted} /> : null}
-        {(read || said.length > 0) && !waiting ? <Reply tip={tip} about={{ name: one?.name ?? null, on: day(todayIST()), price: old, noFiling: list.some(f => f.id === 'claim' && f.tone === 'look') }} /> : null}
+        {begun && !waiting ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, [...(stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : []), ...(old ? [old] : [])], one && !etf ? watchLine((stock ?? sme)?.watch) : undefined)} symbol={found && stock ? stock.symbol : null} loud={stops(tip)} uncovered={!!sme || !!etf || unlisted} /> : null}
+        {(read || said.length > 0) && !waiting ? <Reply tip={tip} about={{ name: one?.name ?? null, on: day(todayIST()), price: old, noFiling: list.some(f => f.id === 'claim' && f.tone === 'look'), etf: traded && traded.reply }} /> : null}
         {read ? <OnPhone before={before} /> : null}
         {one ? (
           <Fold label={`The figures behind this: ${list.length} questions about ${one.name}`} less="Hide the figures">

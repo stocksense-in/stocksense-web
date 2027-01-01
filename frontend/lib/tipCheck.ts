@@ -163,7 +163,7 @@ export function inHundred(p: number): string {
 
 /** look: worth a closer look; plain: a fact without a warning in it; unknown: we have nothing on it. */
 export type Tone = 'look' | 'plain' | 'unknown';
-export type FactId = 'size' | 'selling' | 'busy' | 'moved' | 'fall' | 'profit' | 'price' | 'owners' | 'trades' | 'asked' | 'flags' | 'claim' | 'results' | 'dates' | 'lot' | 'case' | 'unread';
+export type FactId = 'size' | 'selling' | 'busy' | 'moved' | 'fall' | 'profit' | 'price' | 'owners' | 'trades' | 'asked' | 'flags' | 'claim' | 'results' | 'dates' | 'lot' | 'case' | 'unread' | 'gap' | 'cost';
 export type Topic = 'trading' | 'price' | 'business' | 'filings';
 export const TOPICS: { id: Topic; title: string }[] = [
   { id: 'trading', title: 'Can you get in and out?' }, { id: 'price', title: 'What has the price already done?' },

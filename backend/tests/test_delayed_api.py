@@ -55,6 +55,8 @@ ROUTES = {
     "/stocks/{symbol}/dividends": (PRICED, ["/stocks/TCS/dividends"]),
     "/stocks/{symbol}/trading": (PRICED, ["/stocks/TCS/trading"]),
     "/stocks/sme/{symbol}": (PRICED, ["/stocks/sme/TINY"]),
+    "/etfs": (PRICED, ["/etfs", "/etfs?q=funds"]),
+    "/etfs/{symbol}": (PRICED, ["/etfs/FUNDBEES"]),
     "/stocks/{symbol}/holders": (PLAIN, ["/stocks/TCS/holders"]),
     "/stocks/{symbol}/concall": (PLAIN, ["/stocks/TCS/concall"]),
     "/stocks/{symbol}/events": (PRICED, ["/stocks/TCS/events"]),
@@ -126,6 +128,13 @@ def priced_files(until: str, k: float) -> dict[str, dict]:
         "sme.json": {"source": "NSE", "as_of": until, "lots": {"TINY": 1200}, "watch": None, "companies": {"TINY": {
             "last_day": until, "first_day": None, "series": "SM", "typical": round(1000 * k), "recent": round(900 * k), "sessions": 60, "days_traded": 60,
             "one_price_days": 0, "moves": {"1m": {"pct": k, "market_pct": k}}, "fall": None, "price": 10 * k}}},
+        "etfs.json": {"source": "NSE and AMFI", "as_of": until, "nav_to": until, "days": [until], "weeks": [until], "closed": [], "etfs": [{
+            "symbol": "FUNDBEES", "was": ["FUNDS"], "isin": "INF1", "code": 1, "name": "A Funds ETF", "amc": "A", "kind": "shares", "group": "broad", "follows": "Nifty 50", "pays_out": False,
+            "launched": None, "listed": None, "price": 10 * k, "price_date": until, "split": None, "nav": 9 * k, "nav_date": until,
+            "gap": {"pct": k, "date": until, "price": 10 * k, "nav": 9 * k, "year": {"days": 60, "from": until, "typical": k, "middle": k, "wide": 1, "low": -k, "low_date": until, "high": k, "high_date": until}},
+            "traded": {"typical": round(1000 * k), "sessions": 60, "none": 0, "quiet": 1, "last_day": until},
+            "returns": {"y1": k, "y3": k, "y5": None, "since": {"pct": k, "from": "2016-12-23"}}, "price_1y": k, "fall": {"pct": -k, "peak": "2020-01-01", "trough": until, "recovered": None}, "year": None,
+            "alike": None, "w0": 0, "w": [9 * k], "gaps": [k]}]},
         "alerts.json": {"generated_at": NEW, "days": [NEW, until], "alerts": [
             {"date": until, "symbol": "TCS", "kind": "price_move", "value": 6 * k, "text": f"TCS rose {6 * k}%"},
             {"date": until, "symbol": "TCS", "kind": "big_deal", "value": 60 * k, "text": f"Somebody bought ₹{60 * k} cr"},
