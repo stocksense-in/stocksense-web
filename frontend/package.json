@@ -10,6 +10,7 @@
     "test": "node --test lib/*.test.ts",
     "sizes": "node scripts/page-size.mjs",
     "journeys": "node scripts/journeys.mjs",
+    "journeys:keys": "node scripts/journeys.mjs --keys --phase=up --only=money,sell,tip,shared,work,plan,practice,holdings,keep-copy,search,first-order",
     "legal-review": "node --no-warnings --input-type=module -e \"import { writeFileSync } from 'node:fs'; import { reviewDoc } from './lib/legal.ts'; writeFileSync('../docs/legal-review.md', reviewDoc())\"",
     "hindi-review": "node --no-warnings scripts/hindi-review.mjs"
   },

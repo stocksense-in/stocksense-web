@@ -5,6 +5,8 @@
 //   npm run journeys -- --only=plan,search    these journeys only; add --phase=up or --phase=down for one half
 //   npm run journeys -- --times=10            ten times over, then says which failed now and then
 //   npm run journeys -- --now=2027-03-31T10:00+05:30   as if it were then, in the browser: a market day, a year's last evening
+//   npm run journeys -- --keys --only=sell   without a mouse: Tab, arrows, Enter and Space, and what would stop such a person (journeys/keyboard.mjs)
+//   npm run journeys -- --looks --width=320   looks at every step's screen too, as ui-audit.mjs does; --dark, --text=200 (larger text), --looks=contrast,small; --film=folder keeps a picture of each step
 //   … --jobs=4   how many side by side   --shots=folder   where pictures of failures go   --say   prints each step
 // It needs Chrome (BROWSER_PATH), and a Python with backend/requirements-api.txt: PYTHON, or backend/.venv. The API answers from
 // backend/data and made-up news and closes (backend/tests/journeys_api.py), so nothing outside this computer is asked.
@@ -15,6 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch, sleep } from './browser.mjs';
 import { JOURNEYS } from './journeys/list.mjs';
+import { KEYBOARD } from './journeys/keyboard.mjs';
 import { aheadBy, person } from './journeys/person.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('=')).map(([k, v]) => [k, v ?? true]));
@@ -22,7 +25,8 @@ const front = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), bac
 const SITE_PORT = Number(args.port ?? 3002), API_PORT = Number(args['api-port'] ?? 8003);
 const site = `http://127.0.0.1:${SITE_PORT}`, api = `http://127.0.0.1:${API_PORT}`;
 const times = Number(args.times ?? 1), jobs = Number(args.jobs ?? 4), shots = args.shots ?? path.join(tmpdir(), 'stocksense-journeys');
-const LONGEST = 120_000; // one journey, with every wait in it
+const LONGEST = args.keys || args.looks ? 300_000 : 120_000; // one journey, with every wait in it
+const LOOKS = ['sideways', 'cut', 'overlap', 'small', 'small-main', 'contrast', 'heading', 'label', 'picture', 'scroll'];
 
 const chosen = JOURNEYS.filter(j => !args.only || args.only.split(',').includes(j.id));
 if (!chosen.length) { console.error(`No such journey. There are: ${JOURNEYS.map(j => j.id).join(', ')}`); process.exit(1); }
@@ -70,10 +74,19 @@ const results = [], links = new Map();
 const within = (ms, it, otherwise) => { let t; return Promise.race([it, new Promise(yes => { t = setTimeout(() => yes(otherwise), ms); })]).finally(() => clearTimeout(t)); };
 /** One person walks one journey in a browser of their own (a context: nothing saved is shared). */
 async function walk(browser, journey, phase) {
-  const from = Date.now(), tab = await browser.open({ width: 375, height: 812, fresh: true, before: clock });
-  const me = person(tab, { site, api, patience: process.env.CI ? 30_000 : 15_000, note: s => { if (args.say) console.log(`  ${journey.id}: ${s}`); } });
+  const from = Date.now(), tab = await browser.open({ width: Number(args.width ?? 375), height: 812, fresh: true, seed: args.dark ? { 'stocksense.theme': 'dark' } : {}, before: clock + (args.keys ? KEYBOARD : '') });
+  if (args.text) await tab.cdp('Page.setFontSizes', { fontSizes: { standard: 16 * Number(args.text) / 100 } });
+  const me = person(tab, { site, api, patience: process.env.CI ? 30_000 : 15_000, keys: !!args.keys, looks: args.looks === true ? LOOKS : args.looks?.split(',') ?? false, note: s => { if (args.say) console.log(`  ${journey.id}: ${s}`); } });
   const faults = [];
-  let timer;
+  let timer, n = 0;
+  if (args.film) {
+    mkdirSync(args.film, { recursive: true });
+    me.film = async () => {
+      const height = await tab.run(() => (document.querySelector('dialog[open]') ? innerHeight : Math.min(4000, document.documentElement.scrollHeight)));
+      const { data } = await tab.cdp('Page.captureScreenshot', { format: 'jpeg', quality: 60, captureBeyondViewport: true, clip: { x: 0, y: 0, width: tab.width, height, scale: 1 } });
+      writeFileSync(path.join(args.film, `${journey.id}-${String(++n).padStart(2, '0')}.jpg`), Buffer.from(data, 'base64'));
+    };
+  }
   await tab.cdp('Runtime.addBinding', { name: '__trail' });
   await tab.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `for (const n of ['online', 'offline', 'pagehide', 'click']) addEventListener(n, e => __trail(n + (n === 'click' ? ' on ' + e.target.tagName : '') + ' at ' + location.pathname + (navigator.onLine ? '' : ', offline')), true)` });
   try {
