@@ -14,10 +14,11 @@ import type { FundSummary } from '@/lib/mf';
 import { NAV_BLURBS, pageHref } from '@/lib/nav';
 import { wasText } from '@/lib/oldSymbol';
 import { useLate } from '@/lib/pricesAsOfStore';
+import { askFor } from '@/lib/workStore';
 import { IconButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 
-interface Hit { id: string; group: string; title: string; sub: string; end?: string; href: string }
+interface Hit { id: string; group: string; title: string; sub: string; end?: string; href: string; /** Done on the way there. */ first?: () => void }
 interface Found { term: string; stocks: StockOut[]; funds: FundSummary[]; offline: boolean }
 
 /** Every lesson, and where it is. */
@@ -51,6 +52,7 @@ export function SearchBox({ onClose }: { onClose: () => void }) {
   }, [cmd.term]);
 
   // Results for the previous letters stay up until the new ones arrive.
+  const waiting = !!cmd.term && found?.term !== cmd.term;
   const live = cmd.term ? found : null, late = useLate();
   const pages: Hit[] = matchPages(text).slice(0, text.trim() ? 4 : 15).map(p => ({ id: `p-${p.page}`, group: 'Pages', title: p.label, sub: late ? NAV_BLURBS[p.page].replace('The market today', 'The market') : NAV_BLURBS[p.page], href: pageHref(p.page) }));
   const companies: Hit[] = rankCompanies(live?.stocks ?? [], cmd.term).slice(0, 6).flatMap(s => cmd.tabs.map(t => ({
@@ -60,17 +62,18 @@ export function SearchBox({ onClose }: { onClose: () => void }) {
   const lessons: Hit[] = matchLessons(text, LESSONS).slice(0, 4).map(l => ({ id: `l-${l.id}`, group: 'Lessons', title: l.title, sub: `${l.at}, ${l.minutes} min`, href: lessonHref(l.id) }));
   const metrics: Hit[] = matchMetrics(text).slice(0, 4).map(k => ({ id: `m-${k}`, group: 'Metrics', title: METRIC_CONTENT[k].name, sub: METRIC_CONTENT[k].meaning, href: metricHref(k) }));
   const exactPage = pages.length > 0 && text.trim().length > 1 && matchPages(text)[0].codes.includes(text.trim().toUpperCase());
-  const hits = exactPage ? [...pages, ...metrics, ...lessons, ...companies, ...funds] : [...companies, ...funds, ...metrics, ...pages, ...lessons];
+  // Waits for the companies, so that Enter on a name typed fast doesn't land here. The words go along in memory, not in the address.
+  const work: Hit[] = cmd.term.length > 1 && !waiting ? [{ id: 'work', group: 'By what they do', title: `Companies that make or do “${text.trim()}”`, sub: 'Searches their own filings', href: pageHref('work'), first: () => askFor(text) }] : [];
+  const hits = exactPage ? [...pages, ...metrics, ...lessons, ...companies, ...work, ...funds] : [...companies, ...work, ...funds, ...metrics, ...pages, ...lessons];
   const sel = Math.min(hi, Math.max(0, hits.length - 1));
-  const go = (h: Hit | undefined) => { if (h) { onClose(); router.push(h.href); } };
-  const waiting = !!cmd.term && found?.term !== cmd.term;
+  const go = (h: Hit | undefined) => { if (h) { onClose(); h.first?.(); router.push(h.href); } };
 
   return (
     <div className="nx-search">
       <div className="nx-search-bar">
         <Icon name="search" />
         <input ref={input} type="search" role="combobox" aria-label="Search companies, funds, pages and lessons" aria-expanded aria-controls={list} aria-autocomplete="list"
-          aria-activedescendant={hits[sel] ? `${list}-${sel}` : undefined} placeholder="Company, fund, page or lesson…" autoComplete="off" spellCheck={false} value={text}
+          aria-activedescendant={hits[sel] ? `${list}-${sel}` : undefined} placeholder="Company, fund, page or “pumps”…" autoComplete="off" spellCheck={false} value={text}
           onChange={e => { setText(e.target.value); setHi(0); }}
           onKeyDown={e => {
             const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];

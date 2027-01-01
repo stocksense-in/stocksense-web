@@ -5,6 +5,7 @@ export type Page =
   | 'order'
   | 'sip'
   | 'themes'
+  | 'work'
   | 'tip'
   | 'analysis'
   | 'ipo'

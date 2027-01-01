@@ -21,6 +21,7 @@ const LIMITS = {
   '/crash': [190, 16],
   '/dashboard': [204, 16],
   '/disclaimer': [167, 14],
+  '/find-by-work': [185, 16],
   '/first-order': [202, 19],
   '/first-sip': [229, 20],
   '/funds': [211, 17],

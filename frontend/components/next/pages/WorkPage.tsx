@@ -1,0 +1,202 @@
+'use client';
+// Find by work: type an everyday word and get the companies whose own filings say they do it, the most of their business first.
+// The filings come whole (GET /stocks/work) and the searching is done here, so what someone types is never sent (lib/workStore.ts).
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { api } from '@/lib/api';
+import { crore } from '@/lib/checklist';
+import { BUSINESS, companyHref } from '@/lib/company';
+import { pageHref } from '@/lib/nav';
+import { Found, GROUPS, Lists, muchWords, sellWords, sizeWords, type Answer, type Asked, type Line, type Much, type Result } from '@/lib/work';
+import { STARTS } from '@/lib/workStarts';
+import { askedFor, askFor, onAsk } from '@/lib/workStore';
+import { PageHeader } from '../shell/Shell';
+import { Button, ButtonLink } from '../ui/Button';
+import { Card, SectionHeader } from '../ui/Card';
+import { Disclosure } from '../ui/Disclosure';
+import { Input } from '../ui/Field';
+import { Icon } from '../ui/Icon';
+import { Link } from '../ui/Link';
+import { EmptyState, ErrorState, SkeletonRows } from '../ui/State';
+import { WatchTag } from './stock/ExtraWatch';
+import { InsolvencyTag } from './stock/Insolvency';
+import './extraWatch.css';
+import './insolvency.css';
+import './work.css';
+
+interface Ready { found: Found; lists: Lists; labels: string[] }
+/** Kept between visits to the page, so that Back is instant. */
+let kept: Ready | null = null;
+
+function useReady() {
+  const [ready, setReady] = useState<Ready | null | undefined>(kept ?? undefined);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (kept) return;
+    const ctl = new AbortController();
+    Promise.all([api.work(ctl.signal), import('@/lib/workWords').catch(() => null)]).then(([work, words]) => {
+      if (ctl.signal.aborted) return;
+      if (work && words) kept = { found: new Found(work, words.SERVES), lists: new Lists(words.WORDS, words.UNSURE), labels: words.WORDS.map(w => w.label) };
+      setReady(kept);
+    });
+    return () => ctl.abort();
+  }, [attempt]);
+  return { ready, retry: useCallback(() => { setReady(undefined); setAttempt(a => a + 1); }, []) };
+}
+
+export function WorkPage() {
+  const { ready, retry } = useReady();
+  const text = useSyncExternalStore(onAsk, askedFor, () => '');
+  const [typed, setTyped] = useState(text), [seen, setSeen] = useState(text);
+  if (seen !== text) { setSeen(text); setTyped(text); }
+  const answer = useMemo(() => {
+    if (!ready || !text) return null;
+    const asked = ready.lists.ask(text, ready.found.filed);
+    return { asked, got: ready.found.search(asked) };
+  }, [ready, text]);
+  const top = useRef<HTMLDivElement>(null);
+  const pick = (label: string) => { askFor(label); top.current?.scrollIntoView({ block: 'start' }); };
+
+  return (
+    <>
+      <PageHeader title="Find by work" sub="Type what a company makes or does, and see whose own filings say so." />
+      <div className="nx-stack wk" ref={top}>
+        <Card aria-label="What are you looking for?">
+          <form className="wk-form" role="search" onSubmit={e => { e.preventDefault(); askFor(typed); }}>
+            <Input label="Companies that make or do…" icon="search" type="search" enterKeyHint="search" maxLength={120} spellCheck={false} placeholder="pumps, chai, railway wagons" value={typed}
+              hint="Everyday words work, in English or Hindi. What you type stays in your browser." onChange={e => { setTyped(e.target.value); if (!e.target.value) askFor(''); }} />
+            <Button type="submit" variant="primary">Find</Button>
+          </form>
+          {!text ? <Starts ready={ready} pick={pick} /> : null}
+        </Card>
+
+        {ready === undefined && text ? <Card><SkeletonRows rows={5} what="what companies do" /></Card>
+          : ready === null ? <Card><ErrorState title="We couldn’t load what companies do" onRetry={retry}>Your saved data is safe. Check your connection and try again.</ErrorState></Card>
+          : answer && ready ? <Results key={text} ready={ready} asked={answer.asked} got={answer.got} pick={pick} /> : null}
+
+        {text ? <Card><Starts ready={ready} pick={pick} again /></Card> : null}
+        <How ready={ready} />
+      </div>
+    </>
+  );
+}
+
+/** How many companies do each, once the filings are here. */
+function Starts({ ready, pick, again = false }: { ready: Ready | null | undefined; pick: (label: string) => void; again?: boolean }) {
+  const counts = useMemo(() => ready && new Map(STARTS.map(s => [s.label, doing(ready.found.search(ready.lists.ask(s.label)).results).length])), [ready]);
+  return (
+    <div className={again ? undefined : 'wk-starts-in'}>
+      <h2 className="wk-h">{again ? 'Or look at one of these' : 'Start with one of these'}</h2>
+      <ul className="wk-starts">
+        {STARTS.map(s => (
+          <li key={s.label}><button type="button" onClick={() => pick(s.label)}>
+            <span><strong>{s.label}</strong><small>{s.line}</small></span>
+            <span className="wk-count">{counts ? companies(counts.get(s.label)!) : ''}</span>
+          </button></li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const doing = (results: Result[]) => results.filter(r => r.much !== 'deal');
+const companies = (n: number) => `${n} ${n === 1 ? 'company' : 'companies'}`;
+const ORDER: Much[] = ['main', 'part', 'named', 'small', 'deal'];
+
+function Results({ ready, asked, got, pick }: { ready: Ready; asked: Asked; got: Answer; pick: (label: string) => void }) {
+  const { results, relaxed, silent } = got;
+  const named = relaxed ? relaxed.kept : asked.terms.map(t => t.label).join(' and '), does = doing(results).length, deals = results.length - does;
+  const order: Much[] = asked.buyers ? ['deal', 'main', 'part', 'named', 'small'] : ORDER;
+  const near = [...new Set([...(asked.unsure?.choices ?? []), ...(results.length ? [] : asked.terms.flatMap(t => t.near))])];
+  return (
+    <>
+      <Card aria-labelledby="wk-title" className="wk-sum">
+        <h2 id="wk-title">{named || `“${asked.text}”`}</h2>
+        <div role="status">
+          {results.length ? (
+            <p><strong>{does ? `${companies(does)} ${does === 1 ? 'says it does' : 'say they do'} this` : 'No company says it does this'}</strong>{deals ? `${does ? ', and' : ', but'} ${deals} ${deals === 1 ? 'names' : 'name'} it as a customer or in an order` : ''}. The more of a company it is, the higher it stands. Size and our score play no part.</p>
+          ) : asked.terms.length ? <p><strong>No filing we hold says this.</strong> That doesn’t mean no company does it: many file only a broad word such as “medical devices”, and some makers aren’t on NSE at all.</p>
+            : asked.unsure ? null : <p><strong>We need the thing itself.</strong> Try one or two words for what is made or done, such as “pumps”.</p>}
+          {asked.read.length ? <p>We read {asked.read.map(([a, b], i) => <span key={a}>{i ? ', ' : ''}“{a}” as “{b}”</span>)}.</p> : null}
+          {relaxed ? <p>No company says all of that, so this is for <strong>{relaxed.kept}</strong>, without {relaxed.left}.</p> : null}
+        </div>
+        {asked.unsure ? <p>{asked.unsure.say}</p> : null}
+        {asked.notes.map(n => <p key={n}>{n}</p>)}
+        {near.length ? <ul className="wk-chips" aria-label={results.length ? 'Or did you mean' : 'Look at these instead'}>{near.map(c => <li key={c}><button type="button" className="nx-chip" onClick={() => pick(c)}>{c}</button></li>)}</ul> : null}
+        {!results.length && asked.terms.length && !near.length ? <EmptyState icon="search" title="Try a wider word" actions={<ButtonLink size="sm" href={pageHref('themes')}>Look through the themes</ButtonLink>}>“Snacks” finds more than “bhujia packets”, because filings use wide words.</EmptyState> : null}
+      </Card>
+      {order.map(much => { const rows = results.filter(r => r.much === much); return rows.length ? <Group key={much} much={much} rows={rows} folded={much === 'deal' && !asked.buyers && does > 0} /> : null; })}
+      {silent.length ? (
+        <Card aria-labelledby="wk-silent">
+          <SectionHeader id="wk-silent" title="The word is in their name" sub="But what we hold of their filings doesn’t say they do it. A name can be old, or about something else." />
+          <ul className="wk-silent">{silent.slice(0, 20).map(c => <li key={c.symbol}><Link href={companyHref(c.symbol)} className="nx-text-link">{c.name}</Link></li>)}</ul>
+          {silent.length > 20 ? <p className="nx-note">And {silent.length - 20} more.</p> : null}
+        </Card>
+      ) : null}
+      <p className="nx-note">{ready.found.empty.toLocaleString('en-IN')} of the {ready.found.work.companies.length.toLocaleString('en-IN')} companies we cover gave us no words to search. A company that isn’t here may still do this.</p>
+    </>
+  );
+}
+
+const FIRST = 8;
+function Group({ much, rows, folded }: { much: Much; rows: Result[]; folded: boolean }) {
+  const [all, setAll] = useState(false), [open, setOpen] = useState(!folded);
+  const g = GROUPS[much], id = `wk-${much}`, shown = all ? rows : rows.slice(0, FIRST);
+  return (
+    <Card aria-labelledby={id}>
+      <SectionHeader id={id} title={<span>{g.title} <span className="wk-n">{rows.length}</span></span>} sub={g.sub} action={folded ? <Button size="sm" aria-expanded={open} aria-controls={`${id}-list`} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}</Button> : undefined} />
+      {open ? (
+        <div id={`${id}-list`}>
+          <ul className="nx-list wk-list">{shown.map(r => <Row key={r.company.symbol} r={r} />)}</ul>
+          {rows.length > FIRST ? <div className="wk-more"><Button size="sm" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${rows.length}`}</Button></div> : null}
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+function Row({ r }: { r: Result }) {
+  const c = r.company, much = muchWords(r), sell = sellWords(c.typical);
+  // Its page shows the sentence on what it does at the top, and the rest in the card on how it earns its money.
+  const there = r.lines.every(l => l.kind === 'told' || l.kind === 'about') ? '' : BUSINESS;
+  return (
+    <li className="wk-row">
+      <div className="wk-who">
+        <Link href={companyHref(c.symbol) + there} className="sc-name">{c.name}</Link>
+        <p className="nx-item-sub">{c.symbol}. {sizeWords(c.cap)}{c.cap != null ? `, worth ${crore(c.cap)}` : ''}</p>
+        <p className={sell.care ? 'wk-sell wk-care' : 'wk-sell'}>{sell.care ? <Icon name="alert" size={14} /> : null}{sell.text}</p>
+        <InsolvencyTag stock={{ insolvency: c.insolvency ?? null }} /><WatchTag stock={{ watch: c.watch ?? null, insolvency: c.insolvency ?? null }} />
+      </div>
+      <div className="wk-much"><strong>{much.main}</strong>{much.sub ? <small>{much.sub}</small> : null}{r.share !== null && much.main.includes('%') ? <span className="wk-bar" aria-hidden="true"><span style={{ width: `${Math.max(1, r.share)}%` }} /></span> : null}</div>
+      <div className="wk-says">{r.lines.slice(0, 3).map(l => <Said key={l.kind + l.text} l={l} />)}</div>
+    </li>
+  );
+}
+
+/** The filing's own words, with the ones that matched marked. */
+function Said({ l }: { l: Line }) {
+  const parts: { text: string; hit: boolean }[] = [];
+  let at = 0;
+  for (const [a, b] of l.hits) { if (a > at) parts.push({ text: l.text.slice(at, a), hit: false }); parts.push({ text: l.text.slice(a, b), hit: true }); at = b; }
+  parts.push({ text: l.text.slice(at), hit: false });
+  return (
+    <figure>
+      <blockquote>“{parts.map((p, i) => (p.hit ? <mark key={i}>{p.text}</mark> : p.text))}”{l.share !== null ? <span className="wk-share"> {l.share < 1 ? 'under 1%' : `${Math.round(l.share)}%`} of sales{l.mixed ? ', with the rest of this line' : ''}</span> : null}</blockquote>
+      <figcaption>{l.link ? <a href={l.link} target="_blank" rel="noopener noreferrer">{l.source}<span className="nx-sr"> (opens in a new tab)</span></a> : l.source}</figcaption>
+    </figure>
+  );
+}
+
+function How({ ready }: { ready: Ready | null | undefined }) {
+  return (
+    <Card>
+      <Disclosure summary="How this works, and what it misses">
+        <div className="nx-stack wk-how">
+          <div><h3>Their words, not ours</h3><p>We search what companies filed: how they split their sales in their results, the table of products in their annual report, a sentence on what they do, and orders they told NSE about. A list written by hand connects everyday words to filing words, such as dawai to “pharmaceuticals”. No AI reads or picks anything.</p></div>
+          <div><h3>How much of the company it is</h3><p>A company that gets 2% of its sales from pumps isn’t a pump company, and its share price will hardly follow pumps. So we show the share when the filing gives one, and say so when it doesn’t. Where a row holds other things too, we say “at most”.</p></div>
+          <div><h3>What it misses</h3><p>{ready ? `${ready.found.empty.toLocaleString('en-IN')} companies gave us nothing to search. ` : ''}Large software companies often split their sales by customer and never write “software”. Companies on NSE’s SME board aren’t here. Some matches are wrong, because filings use one word for many things: open the company and read before you rely on it.</p></div>
+          <div><h3>This isn’t a list to buy from</h3><p>Being in a business says nothing about whether the company is well run, or its share is worth its price. “Hard to sell” means few people trade it, so you might not find a buyer on the day you need one.</p></div>
+        </div>
+      </Disclosure>
+    </Card>
+  );
+}

@@ -58,6 +58,8 @@ export function ThemeList() {
             )}
         </Card>
 
+        <p className="nx-note nx-alone">Looking for something else, such as pumps, tea or wagons? <Link href={pageHref('work')} className="nx-text-link">Find companies by what they do</Link>.</p>
+
         {data?.themes.length && data.left_out.length ? (
           <Card aria-labelledby="th-left">
             <SectionHeader id="th-left" title="Heard about something that isn’t here?" sub="We looked for these too, and their companies’ filings don’t show enough. A popular name with little behind it is a reason to be careful." />
