@@ -2,9 +2,9 @@
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { metricHref } from '@/lib/addresses';
-import { AFTER, courseOf, fromLessonQuery, START, numberOf, splitLead, TRY_LABEL, tryOf, type Lesson } from '@/lib/course';
+import { AFTER_LIST as AFTER, fromLessonQuery, listOf, placeOf, splitLead, START_LIST as START, TRY_LABEL, tryOf, type Lesson } from '@/lib/courseLesson';
 import { useCourse } from '@/lib/courseStore';
-import { METRIC_CONTENT, METRIC_KEYS } from '@/lib/metricContent';
+import { METRIC_KEYS, METRIC_NAMES } from '@/lib/metricNames';
 import { pageHref } from '@/lib/nav';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { Badge } from '../../ui/Badge';
@@ -21,11 +21,11 @@ import { Quiz } from './Quiz';
 export function LessonView({ lesson }: { lesson: Lesson }) {
   const { hindi, t, text, title, href, list } = useCourseText();
   const says = text(lesson);
-  const course = courseOf(lesson);
+  const course = listOf(lesson.id);
   const { lessons } = course;
   const { progress, open, result } = useCourse(course.id);
   const saving = useSavingWorks();
-  const n = numberOf(lesson);
+  const n = placeOf(lesson.id);
   const task = tryOf(lesson);
   const done = progress.done.includes(lesson.id);
   const [prev, next] = [lessons[n - 2], lessons[n]];
@@ -112,7 +112,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
         ) : null}
         {lesson.id === 'reading' && !hindi ? (
           <p className="cp-links">Each number with a worked sum, and what is usual: {METRIC_KEYS.map((k, i) => (
-            <span key={k}>{i ? ', ' : ''}<Link className="cp-link" href={metricHref(k) + fromLessonQuery(lesson.id)}>{METRIC_CONTENT[k].name}</Link></span>
+            <span key={k}>{i ? ', ' : ''}<Link className="cp-link" href={metricHref(k) + fromLessonQuery(lesson.id)}>{METRIC_NAMES[k]}</Link></span>
           ))}.</p>
         ) : null}
         {lesson.id === 'results' && !hindi ? (
