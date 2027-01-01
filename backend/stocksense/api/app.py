@@ -924,7 +924,8 @@ def create_app(
         stock = market_of(request).stock(symbol)
         then = (stock.dividend_yield, valuation_mod.day_words(stock.price_at[:10])) if late and stock and stock.price_at else (None, "")
         return {"symbol": symbol.upper(), "source": request.app.state.dividends()["source"], **entry,
-                "note": dividends_mod.note(entry, stock.price if stock else None, then if late else None)}
+                "note": dividends_mod.note(entry, stock.price if stock else None, then if late else None,
+                                         split_up=stock.split_up if stock and filed.in_a_year(stock.split_up, date.today()) else None)}
 
     @app.get("/stocks/{symbol}/trading", response_model=schemas.Trading, tags=["stocks"])
     def stock_trading(request: Request, symbol: str):

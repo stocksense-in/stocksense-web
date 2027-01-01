@@ -122,6 +122,8 @@ class StockOut(BaseModel):
     pe_to: str | None = Field(None, description="The last of the four quarters behind the P/E, when it comes from filings")
     one_off_gain: OneOffGain | None = Field(None, description="Only when a one-off gain makes a figure here look better than the ordinary business. "
                                                               "The words, the score, and sorting and filtering by a figure go by what is left without it")
+    split_up: str | None = Field(None, description="The day a part of it became a company of its own (a demerger), within four years. For a year after it there is no "
+                                                   "52-week range or dividend yield, and sales that fell across it give no growth")
     used_up: str | None = Field(None, description="Only when losses have used up the owners' money, or all but: the date of the balance sheet that says so. "
                                                   "Debt to equity and return on equity are null then, which isn't a gap in the data")
     insolvency: InsolvencyCase | None = Field(None, description="Only for companies with an insolvency case of their own to mention")

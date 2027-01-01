@@ -53,6 +53,7 @@ UNEVEN = 2.0                      # a quarter over twice, or a year under half, 
 
 FILINGS, CONTINUING, YAHOO, UNCLEAR, NO_GROUP, NO_EQUITY = "filings", "continuing", "yahoo", "unclear", "no_group", "no_equity"
 NOT_FROM_SALES, UNCONFIRMED = "not_from_sales", "unconfirmed"
+SPLIT_UP = "split_up"             # sales growth across a demerger: two different businesses
 NOT_USED = "not_used"             # debt of a bank or an insurer: a figure that doesn't apply, which isn't a gap
 MOST_GROWTH = 100.0               # % a year, which is eight times the sales in three years: only with filings that show it
 BOOK_TIMES = 1.5                  # price to book: far apart when beyond this
@@ -264,6 +265,33 @@ def of_price(row: dict, filed: dict | None, sheet: dict | None, dividends: dict 
     return out
 
 
+def split_up(paid: dict | None, today: date) -> str | None:
+    """The day a company last parted with a business (a demerger in NSE's list), within four years. `paid`: its entry of dividends.json."""
+    days = [a["ex_date"] for a in (paid or {}).get("capital_actions") or [] if a["kind"] == "restructuring" and "demerge" in (a.get("subject") or "").lower()]
+    last = max((d for d in days if d <= today.isoformat()), default=None)
+    return last if last and (today - date.fromisoformat(last)).days <= 4 * 366 else None
+
+
+def in_a_year(day: str | None, today: date) -> bool:
+    return day is not None and (today - date.fromisoformat(day)).days <= 365
+
+
+def of_one_business(row: dict, filed: dict | None, day: str | None, today: date) -> dict:
+    """A settled row of a company that split up on `day` (split_up above), without what compares it with the company it was:
+    the year's highest and lowest price and the dividend yield, for a year, and sales that fell only because a part left."""
+    if not day:
+        return row
+    out = {**row, "split_up": day}
+    if in_a_year(day, today) and not row.get("no_yahoo"):  # Yahoo's range isn't adjusted for it: Vedanta, ₹795 to ₹216
+        out |= {"week52_high": None, "week52_low": None}
+    if in_a_year(day, today):
+        out["dividend_yield"] = None  # paid by the company it was
+    last = ((filed or {}).get("growth") or {}).get("to") or f"{today.year - (today.month < 4)}-03-31"
+    if (_num(row.get(COLUMNS["cagr"])) or 0) < 0 and day > f"{int(last[:4]) - 4}-03-31":
+        out |= {COLUMNS["cagr"]: None, "sources": {**(row.get("sources") or {}), "cagr": [SPLIT_UP, day]}}
+    return out
+
+
 def without_odd_margin(row: dict) -> dict:
     """A settled row without a margin of 100% or more: profit as large as all the sales came from something else (a share in other
     companies' profits, a debt forgiven), and on next to no sales it runs into millions (Landsmill Green: 15,474,338%). A loss larger
@@ -337,6 +365,9 @@ def note(metric: str, stock, alone: bool = False) -> str | None:
         return f"Not shown: the figures in the company’s filings to {when} don’t agree with each other well enough. The score leaves it out."
     if source == UNCLEAR:
         return f"Not shown: the company’s filings to {when} and Yahoo Finance are far apart, and we can’t tell which is right. The score leaves it out."
+    if source == SPLIT_UP:
+        return (f"Not shown: a part of the company became a company of its own on {date.fromisoformat(to):%d %B %Y}. Its sales now and three years ago are of "
+                "different businesses, so the fall says nothing about how it is doing. The score leaves it out.").replace(" on 0", " on ")
     if source == NOT_FROM_SALES:
         return (f"Not shown: {f'over the four quarters to {when} ' if when else ''}its profit was as large as all of its sales, or larger, so it came from "
                 "something other than selling. A margin would say nothing about the business. The score leaves it out.")

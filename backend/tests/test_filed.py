@@ -231,3 +231,19 @@ def test_price_to_book_and_yield_are_checked_against_filings():
     assert "pb_ratio" not in of(row(pb_ratio=0.5), n=6.4), "new shares were sold since"
     assert of(row(symbol="NONE", pb_ratio=5.0, dividend_yield=3.0)) == {"dividend_yield": 0.0}
     assert of(row(symbol="OTHER", pb_ratio=5.0)) == {} == of(row(pb_ratio=5.0), d={**paid, "generated": "2026-10-01"})
+
+
+def test_what_a_demerger_makes_incomparable():
+    paid = {"capital_actions": [{"ex_date": "2026-04-30", "kind": "restructuring", "subject": "Demerger"}, {"ex_date": "2026-06-30", "kind": "rights", "subject": "Rights 1:4"}]}
+    today = date(2027, 1, 2)
+    day = filed.split_up(paid, today)
+    assert day == "2026-04-30" and filed.split_up(None, today) is None
+    assert filed.split_up({"capital_actions": [{"ex_date": "2026-08-21", "kind": "restructuring", "subject": "Scheme Of Arrangement - Bonus Ncrps 4:1"}]}, today) is None
+    row = {"week52_high": 795.0, "week52_low": 216.0, "dividend_yield": 7.0, "revenue_cagr_3yr": -18.6, "sources": {"cagr": ["yahoo", None], "roe": ["filings", "2026-09-30"]}}
+    out = filed.of_one_business(row, None, day, today)
+    assert (out["week52_high"], out["week52_low"], out["dividend_yield"], out["revenue_cagr_3yr"]) == (None,) * 4
+    assert out["sources"]["cagr"] == ["split_up", day] and out["sources"]["roe"] == row["sources"]["roe"] and out["split_up"] == day
+    # Sales that grew across it did so without the part that left, and a year later the range is its own again
+    grew = filed.of_one_business({**row, "revenue_cagr_3yr": 9.0}, None, "2024-07-10", today)
+    assert grew["revenue_cagr_3yr"] == 9.0 and grew["week52_high"] == 795.0 and grew["dividend_yield"] == 7.0
+    assert filed.of_one_business(row, None, None, today) is row

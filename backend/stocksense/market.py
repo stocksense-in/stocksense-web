@@ -93,6 +93,7 @@ class Stock:
     sources: dict | None = None  # {margin | roe | cagr | promoter: [where it came from, to when]} (stocksense/filed.py)
     how: dict | None = None  # {profit | cagr | de: what it rests on, in codes of earnings.HOW} when that isn't the usual
     one_off: list | None = None  # exceptional items inside the last four quarters' profit, and the profit before them and tax
+    split_up: str | None = None  # the day a part of it became another company, within four years (stocksense/filed.py)
     one_offs: dict | None = None  # one-off gains in the figures shown, and what is left without them (stocksense/one_offs.py)
 
     def to_dict(self) -> dict:
@@ -138,6 +139,7 @@ def stock_from_row(row: dict, stale: bool = False) -> Stock:
         sources=row.get("sources"),
         one_off=row.get("one_off"),
         how=row.get("how"),
+        split_up=row.get("split_up"),
         one_offs=row.get("one_offs"),
     )
 
@@ -590,7 +592,7 @@ class DelayedMarket(MarketData):
 
     def _load_stocks(self) -> list[dict]:
         rows = self._load("stocks", "*", "stocks")
-        return delayed.settle(rows, self._late(), *self._filings(), whole_market=len(rows) >= WHOLE_MARKET or self._static)
+        return delayed.settle(rows, self._late(), *self._filings(), whole_market=len(rows) >= WHOLE_MARKET or self._static, dividends=self._paid())
 
 
 def _read(path: Path) -> dict | None:

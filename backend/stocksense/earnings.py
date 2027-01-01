@@ -320,6 +320,7 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
             row["how"] = {**(filed or {}).get("how", {}), **({"de": how} if (how := (sheets.get(symbol) or {}).get("how")) else {})} or None
             row["one_offs"] = one_offs.lasting(gains.get(symbol), row, filed, today, parts.get(symbol))
             row = others.without_odd_margin(row)
+            row = others.of_one_business(row, filed, others.split_up(((dividends or {}).get("companies") or {}).get(symbol), today), today)
         out.append(row)
     if rescore:
         for row, score in zip(out, rescore_rows(out)):
