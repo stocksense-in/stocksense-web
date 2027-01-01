@@ -53,6 +53,7 @@ UNEVEN = 2.0                      # a quarter over twice, or a year under half, 
 
 FILINGS, CONTINUING, YAHOO, UNCLEAR, NO_GROUP, NO_EQUITY = "filings", "continuing", "yahoo", "unclear", "no_group", "no_equity"
 NOT_FROM_SALES, UNCONFIRMED = "not_from_sales", "unconfirmed"
+NOT_USED = "not_used"             # debt of a bank or an insurer: a figure that doesn't apply, which isn't a gap
 MOST_GROWTH = 100.0               # % a year, which is eight times the sales in three years: only with filings that show it
 BOOK_TIMES = 1.5                  # price to book: far apart when beyond this
 PAID_FRESH_DAYS = 40              # an older list of NSE's dividends isn't the last twelve months'
@@ -175,7 +176,7 @@ def _of_profit(base: float | None, filed: dict | None, yahoo: float | None, pe_f
 def debt(sector: str | None, yahoo: float | None, sheet: dict | None, today: date) -> tuple[float | None, list]:
     """Debt to equity and [where it came from, the date it runs to]. `sheet` is balance.export's."""
     if sector == "bank" or (sheet or {}).get("kind"):
-        return None, [None, None]  # other people's money is what a bank or an insurer works with
+        return None, [NOT_USED, None]  # other people's money is what a bank or an insurer works with
     if (s := balance.fresh(sheet, today)) is None:
         return yahoo, [YAHOO if yahoo is not None else None, None]
     ours = balance.ratio(s)
@@ -278,13 +279,23 @@ def without_odd_margin(row: dict) -> dict:
     return {**row, COLUMNS["margin"]: None, "sources": {**sources, "margin": [NOT_FROM_SALES, to]}, "one_offs": found}
 
 
+def used_up(stock) -> str | None:
+    """The date of the filing by which losses have used up the owners' money, or all but. None otherwise. That is worse than any
+    ratio, so a page must say it, and not that a figure is missing."""
+    for metric in ("de", "roe"):
+        source, to = (getattr(stock, "sources", None) or {}).get(metric) or (None, None)
+        if source == NO_EQUITY:
+            return to
+    return None
+
+
 def _debt_note(source: str | None, when: str | None) -> str | None:
     if source == FILINGS:
         return f"Worked out from the balance sheet the company filed for {when}: its loans and what it still owes on leases, against all of its equity."
     if source == YAHOO:
         return "From Yahoo Finance, which counts what is still owed on leases as debt. We don’t have a balance sheet we can use for this figure."
     if source == NO_EQUITY:
-        return f"Not shown: by its balance sheet for {when}, losses have used up the owners’ money, or all but. The score leaves it out."
+        return f"There is no such figure: by its balance sheet for {when}, losses have used up the owners’ money, or all but. It owes about as much as it owns, or more."
     if source == UNCLEAR:
         return f"Not shown: the balance sheet the company filed for {when} doesn’t say clearly enough what it and its subsidiaries owe. The score leaves it out."
     return None
@@ -330,5 +341,5 @@ def note(metric: str, stock, alone: bool = False) -> str | None:
         return (f"Not shown: {f'over the four quarters to {when} ' if when else ''}its profit was as large as all of its sales, or larger, so it came from "
                 "something other than selling. A margin would say nothing about the business. The score leaves it out.")
     if source == NO_EQUITY:
-        return f"Not shown: by its filings to {when}, losses have used up the owners’ money. The score leaves it out."
+        return f"There is no such figure: by its filings to {when}, losses have used up the owners’ money."
     return None

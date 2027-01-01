@@ -94,6 +94,40 @@ def test_coverage_note_names_missing_metrics():
     assert _coverage_note(None, ["P/E ratio"]).startswith("Not enough data")
 
 
+def test_losses_that_used_up_the_owners_money_are_said_and_not_called_missing():
+    from stocksense.api.app import _coverage_note
+
+    note = _coverage_note(None, ["Return on equity", "Debt to equity"], used_up="2026-09-30")
+    assert note.startswith("Losses have used up the money its owners put in, by its balance sheet for September 2026")
+    assert "no score for that reason" in note and "available" not in note and "Not enough data" not in note
+    assert "read it with that in mind" in _coverage_note(40, ["Debt to equity"], used_up="2026-09-30")
+
+
+def test_a_bank_has_no_debt_ratio_and_that_is_not_a_gap():
+    from stocksense.api.app import NO_DEBT_RATIO_NOTE, NOT_APPLICABLE_NOTE, _coverage_note
+
+    assert _coverage_note(66, [], ["Debt to equity"]) == NO_DEBT_RATIO_NOTE
+    assert _coverage_note(66, [], ["Debt to equity", "Promoter holding"]) == f"{NO_DEBT_RATIO_NOTE} {NOT_APPLICABLE_NOTE}"
+    assert "rougher guide" not in NO_DEBT_RATIO_NOTE
+
+
+def test_stock_detail_of_a_bank_and_of_a_company_without_equity(market):
+    from dataclasses import replace
+
+    from fastapi.testclient import TestClient
+
+    from stocksense.api.app import create_app
+
+    bank, bare = replace(market.stock("HDFCBANK"), de=None), replace(market.stock("TCS"), de=None, roe=None, score=None, sources={"de": ["no_equity", "2026-09-30"], "roe": ["no_equity", "2026-09-30"]})
+    held = {"HDFCBANK": bank, "TCS": bare}
+    market.stock = lambda symbol: held.get(symbol)
+    client = TestClient(create_app(market=market))
+    score = client.get("/stocks/HDFCBANK").json()["score"]
+    assert "Debt to equity" in score["not_applicable"] and "Debt to equity" not in score["missing"]
+    body = client.get("/stocks/TCS").json()
+    assert body["stock"]["used_up"] == "2026-09-30" and "used up" in body["score"]["coverage_note"]
+
+
 def test_company_news_filters_to_the_company(market):
     from datetime import datetime, timezone
     asked = []

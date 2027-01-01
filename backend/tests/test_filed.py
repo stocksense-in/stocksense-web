@@ -109,7 +109,7 @@ def test_a_doubtful_sheet_needs_yahoo_to_agree():
 
 def test_no_debt_to_equity_without_equity_or_for_banks():
     assert debt(19197.6, equity=-75.5) == (None, "no_equity") and debt(9.0, used_up=True) == (None, "no_equity")
-    assert debt(5.0, sector="bank") == (None, None) and filed.debt("finance", 1.0, {"to": "2026-09-30", "kind": "insurance"}, TODAY) == (None, [None, None])
+    assert debt(5.0, sector="bank") == (None, "not_used") and filed.debt("finance", 1.0, {"to": "2026-09-30", "kind": "insurance"}, TODAY) == (None, ["not_used", None])
 
 
 # ── the export ──────────────────────────────────────────────────────────────
