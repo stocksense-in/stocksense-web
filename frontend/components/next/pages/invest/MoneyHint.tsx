@@ -27,7 +27,8 @@ export function MoneyHint({ money, mode, amount, saved, onUse, onSee }: {
   if (budget === null) return null;
   const free = unpromised(m, saved)!;
   if (amount <= budget && amount > free) {
-    return note(`Your goals ask for ${rupees(budget - free)} of the ${rupees(budget)} a month you can put away. ${free >= LEAST ? `${rupees(free)} is left for a new plan.` : 'Nothing is left for a new plan.'}`,
+    return note(free >= LEAST ? `Your goals ask for ${rupees(budget - free)} of the ${rupees(budget)} a month you can put away. ${rupees(free)} is left for a new plan.`
+      : `Your goals already ask for all of the ${rupees(budget)} a month you can put away. A new plan would need more than that, or less for one of them.`,
       free >= LEAST ? <Button key="use" size="sm" onClick={() => onUse(Math.floor(free))}>Plan {rupees(free)}</Button> : null, see);
   }
   if (amount === budget || saved !== undefined) return null;
