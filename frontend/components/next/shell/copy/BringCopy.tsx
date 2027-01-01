@@ -44,7 +44,7 @@ function Bring({ onClose }: { onClose: () => void }) {
   };
   const pick = async (input: HTMLInputElement) => {
     const f = input.files?.[0];
-    if (!f) return;
+    if (!f || busy) return;
     setBusy(true); setError(null);
     try { take(openCopy(new Uint8Array(await f.slice(0, MAX_BYTES + 1).arrayBuffer()))); } catch { setError('This browser couldn’t open the file. Nothing here was changed.'); }
     setBusy(false);
@@ -62,7 +62,7 @@ function Bring({ onClose }: { onClose: () => void }) {
 
   if (!here) return <p>This browser refuses to keep anything for this site, so a copy can’t be brought in. It may be a private window, or a setting. Open StockSense in an ordinary window and try there.</p>;
 
-  const wrong = error ? <p className="nx-error" role="alert"><Icon name="alert" size={16} />{error}</p> : null;
+  const wrong = error ? <p className="nx-error" id={`${id}-wrong`} role="alert"><Icon name="alert" size={16} />{error}</p> : null;
   return (
     <div ref={top} tabIndex={-1} className="nx-stack" style={{ outline: 'none' }}>
       {step.is === 'pick' ? (
@@ -70,7 +70,7 @@ function Bring({ onClose }: { onClose: () => void }) {
           <p>Choose the file you saved on your other device. Its name starts with “stocksense-copy”. You’ll see what is in it before anything changes here.</p>
           <p className="kc-note"><Icon name="check" size={18} /><span>The file is read in your browser, and isn’t sent to us.</span></p>
           <div>
-            <input type="file" id={id} className="nx-sr kc-file" accept=".txt,.json,text/plain,application/json" onChange={e => void pick(e.target)} disabled={busy} />
+            <input type="file" id={id} className="nx-sr kc-file" accept=".txt,.json,text/plain,application/json" onChange={e => void pick(e.target)} aria-describedby={error ? `${id}-wrong` : undefined} aria-invalid={error ? true : undefined} />
             <label htmlFor={id} className="nx-btn nx-btn-primary" aria-disabled={busy}>{busy ? 'Reading…' : 'Choose the file'}</label>
           </div>
           {wrong}
