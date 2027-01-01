@@ -277,3 +277,12 @@ Checked on 25 December 2026. "How applying works", the chance shown beside the b
 for those dates, 106 of them (75%) up.
 
 **Couldn't be confirmed:** how often small investors got shares. The exchanges publish it issue by issue, and we hold none of it, so the page says so.
+
+## The calendar
+
+Checked on **1 January 2027**.
+
+| Where | What it says | Source | How |
+|---|---|---|---|
+| Calendar | The days NSE is shut in 2027, and the days nothing settles | NSE's holiday list: https://www.nseindia.com/products-services/equity-market-timings-holidays (the data behind that page) | Read |
+| Calendar | Muhurat trading takes about an hour: 2:20 to 3:30 pm on 8 November 2026 | Business Today, 19 October 2026: https://www.businesstoday.in/markets/stocks/story/muhurat-trading-2026-nse-bse-announce-diwali-timings-check-full-schedule-562486-2026-10-19. NSE's own circular wasn't opened. The time for 29 October 2027 isn't announced | Read |
