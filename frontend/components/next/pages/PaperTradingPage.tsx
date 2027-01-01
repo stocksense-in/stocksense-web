@@ -34,6 +34,7 @@ import { EmptyState, ErrorState, Loading, Skeleton } from '../ui/State';
 import { Table } from '../ui/Table';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
+import { toLookBackOn } from '@/lib/lookBack';
 import { LookBack, lookAtHolding, lookAtSale } from './notes/LookBack';
 import { HoldingNote } from './notes/Notes';
 import { NOTES_CHECKED, useReadings, type Readings } from './notes/useReadings';
@@ -442,10 +443,10 @@ function download(p: Portfolio) {
 /** A sale keeps only the symbol; its name is known while some of it is held, or from the starters. */
 const soldName = (p: Portfolio, t: Trade) => p.positions.find(x => x.symbol === t.symbol)?.name ?? STARTERS.find(s => s.symbol === t.symbol)?.name ?? t.symbol;
 
-/** Every sale, each opening the look back on it, and the counts once a few had a note. */
+/** Every sale of shares, each opening the look back on it, and the counts once a few had a note. */
 function Sales({ p, onLook }: { p: Portfolio; onLook: (id: number) => void }) {
   const [all, setAll] = useState(false);
-  const sold = p.trades.filter(t => t.side === 'SELL').reverse();
+  const sold = toLookBackOn(p.trades).reverse();
   if (!sold.length) return null;
   return (
     <Disclosure summary={<h2 className="pt-sum">Look back at your sales ({sold.length})</h2>}>
@@ -457,7 +458,7 @@ function Sales({ p, onLook }: { p: Portfolio; onLook: (id: number) => void }) {
             return (
               <li key={t.id}>
                 <button type="button" className="nx-item pt-company" onClick={() => onLook(t.id)}>
-                  <span style={{ minWidth: 0 }}><span className="nx-item-name pt-two">{soldName(p, t)}</span><span className="nx-item-sub">Sold {many(t.qty, t.etf)} on {day(t.at)}{t.reason === 'stop' ? ' by a safety sale' : ''}. {note?.reasons.length ? `You bought because: ${reasonWords(note.reasons)}` : note?.words ? 'In your own words' : 'No reason written down'}</span></span>
+                  <span style={{ minWidth: 0 }}><span className="nx-item-name pt-two">{soldName(p, t)}</span><span className="nx-item-sub">Sold {shares(t.qty)} on {day(t.at)}{t.reason === 'stop' ? ' by a safety sale' : ''}. {note?.reasons.length ? `You bought because: ${reasonWords(note.reasons)}` : note?.words ? 'In your own words' : 'No reason written down'}</span></span>
                   <span className="nx-item-end">{t.pnl === null ? null : <Gain value={t.pnl} />}</span>
                 </button>
               </li>

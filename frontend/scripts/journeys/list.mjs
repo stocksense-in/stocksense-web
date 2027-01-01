@@ -438,6 +438,13 @@ async function ownEtf(me) {
   await me.press('Place practice order');
   await me.sees('You own 5 units of Nippon India ETF Nifty 50 BeES');
   await saves(me, 'paper', 'its kind', 'v => v.positions[0].etf === "equity"');
+  await me.press('See my portfolio');
+  await me.press('Sell', button);
+  await me.type('How many units?', '2');
+  await me.press('Review order');
+  await me.press('Place practice order');
+  await me.sees('You still own 3 units');
+  await me.holds('making sure nobody is told off for a reason we never asked for', () => !document.body.innerText.includes('How you decided'));
 }
 
 // ── Looking things up ─────────────────────────────────────────────────────

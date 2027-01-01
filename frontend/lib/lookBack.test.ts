@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { lessonById } from './course.ts';
-import { basisOf, lookBack, readStood, spanOf, type Basis, type LookInput } from './lookBack.ts';
+import { basisOf, lookBack, readStood, spanOf, toLookBackOn, type Basis, type LookInput } from './lookBack.ts';
 import type { BuyNote, ReasonId, Stand } from './notes.ts';
 import { applyActions, buy, habits, newPortfolio, parse, sell, spellOf, type Close, type Portfolio, type Spell } from './paper.ts';
 
@@ -167,4 +167,16 @@ test('no habit asks for a sale, and knowing why comes before owning more', () =>
   assert.equal(all[2].progress, '0/1 written');
   assert.ok(habits(p, { A: 100 }, at('2026-11-13'), () => true)[2].done);
   assert.ok(!habits({ ...p, positions: [] }, {}, at('2026-11-13'), () => true)[2].done);
+});
+
+test('an ETF’s sale isn’t looked back on, because nobody was asked why they bought it', () => {
+  const at = new Date('2026-11-12T06:00:00.000Z');
+  let p = newPortfolio(at);
+  for (const o of [{ symbol: 'INFY', etf: undefined }, { symbol: 'GOLDBEES', etf: 'listed' as const }]) {
+    for (const r of [buy(p, { ...o, name: o.symbol, sector: null, qty: 2, price: 100 }, at)]) { assert.ok(r.ok); p = r.portfolio; }
+    const s = sell(p, o.symbol, 1, 110, at);
+    assert.ok(s.ok); p = s.portfolio;
+  }
+  assert.equal(p.trades.filter(x => x.side === 'SELL').length, 2);
+  assert.deepEqual(toLookBackOn(p.trades).map(x => x.symbol), ['INFY']);
 });

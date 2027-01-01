@@ -4,7 +4,7 @@
 // (lib/lookBack.test.ts). Nothing here says to buy or sell, and a rise is never called a good decision.
 import type { LinkedLesson } from './lessonNames';
 import type { BuyNote, SaleWhy, Stood } from './notes';
-import type { Spell } from './paper';
+import type { Spell, Trade } from './paper';
 
 /** Prices over fewer days than this say nothing, so there is nothing to look back on. */
 export const LOOK_FROM = 7;
@@ -166,6 +166,9 @@ function lessonFor(basis: Basis, n: BuyNote | null, big: boolean, stood: Stood |
   if (sale?.why === 'up' && !sale.planned) return { id: 'selling', ask: 'On selling because a price has risen:' };
   return null;
 }
+
+/** The sales to look back on. Not those of an ETF: nobody is asked why they bought one, and the rest of this is about one company. */
+export const toLookBackOn = (trades: Trade[]): Trade[] => trades.filter(t => t.side === 'SELL' && !t.etf);
 
 /** Null while it is too soon to look back. A sale is looked back on however soon it came. */
 export function lookBack({ note: n, lateDays, spell, startCash, stood, sale }: LookInput): Look | null {

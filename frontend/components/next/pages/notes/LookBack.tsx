@@ -1,7 +1,7 @@
 'use client';
 // Looking back on a practice buy: how it was decided, then how it turned out, then the two side by side. The rules and
 // the wording are in lib/lookBack.ts; the days, the rupees and NIFTY 50 come from spellOf() in lib/paper.ts.
-import { lookBack, outcomeOf, readStood, type Look } from '@/lib/lookBack';
+import { lookBack, outcomeOf, readStood, toLookBackOn, type Look } from '@/lib/lookBack';
 import { daysBetween, plannedSale, readNote, review, type Reading, type Stood } from '@/lib/notes';
 import { boughtAfter, spellOf, type Close, type Portfolio, type Position, type Trade } from '@/lib/paper';
 import { currentLate } from '@/lib/pricesAsOfStore';
@@ -33,9 +33,9 @@ export function sinceBuying(p: Portfolio, x: Position, price: number | null, day
   return spell ? outcomeOf(spell).lines : [];
 }
 
-/** A sale from the log. */
+/** A sale from the log. Null for an ETF's. */
 export function lookAtSale(p: Portfolio, t: Trade, nifty: Nifty): Look | null {
-  if (nifty === undefined) return null;
+  if (nifty === undefined || !toLookBackOn([t]).length) return null;
   const spell = spellOf(p, t.symbol, { sale: t.id }, nifty), note = readNote(t.note), why = t.why ?? null;
   return spell && lookBack({
     note, lateDays: note ? daysBetween(spell.openedAt, note.at) : 0, spell, startCash: p.startCash, stood: null,
