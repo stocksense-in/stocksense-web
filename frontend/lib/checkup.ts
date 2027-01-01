@@ -712,7 +712,7 @@ function etfFindings(e: EtfResult, r: Row | undefined, label: string, costs: { c
       reason: over ? `${lost === null ? 'Its price' : `About ${about(lost)} of what it is worth to you`} is that gap, not ${e.kind === 'gold' || e.kind === 'silver' ? e.kind : 'anything it owns'}. Under 2% is usual.` : 'Selling then brought less than the units hold. Under 2% is usual.',
       range: over ? `On ${fmtDate(g.date)} buyers paid ${size(g.pct)} more than the units were worth. The gap can shrink or go at any time, and then the price falls by that much even if nothing it holds has moved.`
         : `On ${fmtDate(g.date)} the price was ${size(g.pct)} under the value of a unit. Whoever sells while the gap is open gives that part away. It can close, and it can also stay.`,
-      usually: over ? 'People usually hold off buying more while the gap is open. Some who meant to sell anyway do it while buyers pay extra.' : 'People who can wait usually look at the gap again before they sell, and use a limit order, which names the lowest price they accept.',
+      usually: over ? 'People usually hold off buying more while the gap is open. Whoever buys now pays the extra, and whoever sells now is paid it.' : 'People who can wait usually look at the gap again before they sell, and use a limit order, which names the lowest price they accept.',
       ...costs,
     });
   }
