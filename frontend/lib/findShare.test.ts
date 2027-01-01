@@ -109,3 +109,30 @@ test('a number BSE gives a share is shown back and never turned into a company',
   for (const t of ['BSE: 543210 target 90', 'Buy now, BSE code 543210', 'scrip code - 543210', 'BSE SME 543210']) assert.equal(find(t).bse, '543210', t);
   for (const t of ['Pay 543210 to join', 'Pin code 110001', 'BSE at 85000', 'BSE sensex 5432101']) assert.equal(find(t).bse, null, t);
 });
+
+const withEtfs = buildIndex({ names, was: { ZOMATO: 'ETERNAL' }, sme: [['TINYFIRM', 'Tiny Firm Works Limited']], etfs: [
+  ['NIFTYBEES', 'Nippon India ETF Nifty 50 BeES', []], ['GOLDBEES', 'Nippon India ETF Gold BeES', []], ['HDFCGOLD', 'HDFC Gold ETF', ['HDFCMFGETF']], ['GOLDETF', 'Mirae Asset Gold ETF', []], ['SBIGOLD', 'SBI Gold ETF', ['SETFGOLD']],
+  ['MAFANG', 'Mirae Asset NYSE FANG+ ETF', []], ['HDFCNIFTY', 'HDFC Nifty 50 ETF', []], ['ALPHA', 'Kotak Nifty Alpha 50 ETF', []], ['IT', 'Kotak Nifty IT ETF', []], ['SILVER', 'Aditya Birla Sun Life Silver ETF', []]] });
+const etfsIn = (t: string) => { const f = findShares(plain(t), withEtfs); return { etfs: f.etfs.map(e => e.share.symbol), sure: f.sure.map(s => s.share.symbol), ask: f.ask.length, missing: f.missing, unnamed: f.etf }; };
+
+test('an ETF is named by its symbol, an earlier one or its name, and never taken for its fund house', () => {
+  const only = (t: string, s: string) => assert.deepEqual(etfsIn(t), { etfs: [s], sure: [], ask: 0, missing: [], unnamed: false }, t);
+  only('Buy NIFTYBEES now', 'NIFTYBEES');
+  only('nifty bees le lo bhai', 'NIFTYBEES');
+  only('Gold Bees target 150', 'GOLDBEES');
+  only('Buy HDFC Gold ETF target 120', 'HDFCGOLD');
+  only('Invest in Nippon Nifty 50 ETF', 'NIFTYBEES');
+  only('SETFGOLD target 90', 'SBIGOLD');
+  only('mirae asset nyse fang+ etf sure shot', 'MAFANG');
+  assert.deepEqual(etfsIn('SBI gold ETF and Infosys target 2000'), { etfs: ['SBIGOLD'], sure: ['INFY'], ask: 0, missing: [], unnamed: false });
+  assert.equal(findShares(plain('SBI gold ETF and Infosys'), withEtfs).etfs[0].words, 'SBI gold ETF');
+});
+
+test('an ETF without a name is not guessed, and ordinary words aren’t ETFs', () => {
+  for (const t of ['silver ETF will double', 'buy any gold etf', 'HDFC Nifty 50 Equal Weight ETF']) { const f = etfsIn(t); assert.deepEqual(f.etfs, [], t); assert.equal(f.unnamed, true, t); }
+  for (const t of ['IT stocks will rise', 'Earn ALPHA every month', 'silver is going up', 'nifty 50 will fall']) { const f = etfsIn(t); assert.deepEqual([f.etfs, f.unnamed], [[], false], t); }
+});
+
+test('knowing ETFs changes nothing in the messages about companies', () => {
+  for (const s of ALL) { const a = findShares(plain(s.text), withEtfs), b = find(s.text); assert.deepEqual([a.sure.length, a.missing, a.etfs], [b.sure.length, b.missing, []], s.id); }
+});
