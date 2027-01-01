@@ -320,6 +320,25 @@ Checked on **1 January 2027**.
 | Calendar | The days NSE is shut in 2027, and the days nothing settles | NSE's holiday list: https://www.nseindia.com/products-services/equity-market-timings-holidays (the data behind that page) | Read |
 | Calendar | Muhurat trading takes about an hour: 2:20 to 3:30 pm on 8 November 2026 | Business Today, 19 October 2026: https://www.businesstoday.in/markets/stocks/story/muhurat-trading-2026-nse-bse-announce-diwali-timings-check-full-schedule-562486-2026-10-19. NSE's own circular wasn't opened. The time for 29 October 2027 isn't announced | Read |
 
+## ETFs you own
+
+Opened on 2 January 2027. The rules are in `etfTaxKind` in `frontend/lib/etfHeld.ts` and `sttRate` in `frontend/lib/paperBook.ts`.
+
+| Where | What it says | Source | How |
+|---|---|---|---|
+| Tax, ETFs of Indian shares | As listed shares: 20% up to 12 months, then 12.5% above ₹1,25,000 a year | ICICI Prudential Mutual Fund, *Snapshot of Mutual Funds Taxation 2026-27*, https://www.icicipruamc.com/blob/knowledgecentre/tax_reckoner/Tax%20Reckoner%202026-27.pdf, the row on equity oriented funds (65% or more in Indian shares) | Read |
+| Tax, gold, silver and foreign ETFs | Long-term after more than 12 months, 12.5%; before that, the income rate. Funds of funds of the same kind need 24 months | The same, the row "Gold ETF, Silver ETF & International ETF (except Debt ETF)" | Read. Some websites say 24 months for silver ETFs; we follow this document |
+| Tax, bond ETFs | More than 65% in debt and bought since April 2023: always the income rate | The same, the row on specified mutual funds | Read |
+| Tax, no free part | The ₹1,25,000 is only for listed shares and share funds | The same; s. 198 above | Read |
+| STT | Delivery: 0.001% on the sale of an ETF, nothing on buying. None on gold, liquid and gilt ETFs and some international ones | Zerodha, *STT on ETFs*: https://support.zerodha.com/category/account-opening/charges-at-zerodha/articles/stt-etfs | Read through a summary, not word by word |
+| Other charges | Exchange fee, stamp duty, GST and the depository fee as on shares | Zerodha, *Charges*: https://zerodha.com/charges/ | Read. It doesn't mention ETFs |
+| In a plan: not every broker buys them each month | "Some platforms provide recurring features" | INDmoney, *Index Fund vs ETF*: https://www.indmoney.com/blog/mutual-funds/index-fund-vs-etf-india | Read through a summary |
+| The same: a charge, and a demat account | ETFs "may involve brokerage charges" and need a demat account | HDFC Mutual Fund, *Index Fund vs ETFs*: https://www.hdfcfund.com/learn/blog/index-fund-vs-etfs-top-differences-every-indian-investor-must-know | Read through a summary |
+
+**Our reading:** the STT page doesn't name silver; we take it as gold. Foreign ETFs are counted without STT, though the page says "some". On ₹1 lakh the difference is ₹1.
+**Not worked out:** the ETF of half shares and half bonds, and those of REITs and InvITs. The share of Indian shares decides, and we don't hold it. Where the kind isn't known, STT is counted as on shares' ETFs.
+**Couldn't be opened:** NSE's pages on charges and ETFs, and incometaxindia.gov.in.
+
 ## ETFs (`/etfs`)
 
 Checked on 1 January 2027. The words are in `frontend/lib/etf.ts` and `frontend/components/next/pages/etfs/EtfView.tsx`.

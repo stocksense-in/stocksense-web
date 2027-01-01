@@ -7,6 +7,20 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 2 January 2027
 
+### 100. An ETF somebody owns is counted as what it holds, and priced at what it would sell for
+- **The gap:** the ETF pages were on their own. An ETF in a broker's list was named and left out, so the total was short, and Practice couldn't buy one.
+- **A kind of holding of its own** (`etf`), beside shares and funds. Counting it as a share would have called NIFTYBEES "one company is 60% of everything"; counting it as a fund would have priced it at its NAV, which nobody is paid.
+- **Worth = units at the market price.** The gap to the value is said beside it, and from 5% it is a finding, with the rupees that are only gap. Valuing at NAV would hide the gap from the person who has to sell through it.
+- **Its place in the whole goes by what it holds:** shares, bonds or gold. It is never "one company". One industry's ETF adds to that industry, together with shares of it. An ETF by a theme with many industries in it (CPSE, consumption) adds to none, and the page says so.
+- **Tax by kind:** Indian shares as shares; gold, silver and foreign ones 12 months, then 12.5% with no free part; bonds always at the income rate. Two kinds aren't worked out, because what we hold doesn't tell: half shares and half bonds, and REITs. The page asks or says so.
+- **Old symbols** lead to today's ETF, and a list keeps the symbol it has, so a goal that follows it isn't lost.
+- **Practice** charges STT as on an ETF: none on buying, 0.001% on selling one of Indian shares, none on the rest. It starts without a safety sale and asks for no reasons, as both are about companies; the habits leave ETFs out. We know the day units were split but not into how many, so the safety sale pauses then and the page says why.
+- **In a plan,** one line under the NIFTY 50 index fund says that an ETF can copy the same index, and what differs. It leads to the list by index, never to one ETF.
+- **Each rupee once:** `frontend/lib/countedOnce.test.ts` makes 5,600 lists of shares, ETFs, funds, cash and goals, and the total has to be the sum of the parts every time. It found an old fault: with both plans of a fund in two goals, selling one made both goals count the other. Mended.
+- **Other options:** splitting a broad ETF into its companies, to find HDFC Bank twice. Funds aren't split either, and we hold no list of what ETFs own. An ETF tab of its own in the add sheet: people look for it among their shares, so one search finds both.
+- **Limits:** payouts of the few ETFs that pay out aren't added in Practice. Prices are the last close. ETFs that trade only on BSE aren't known. No beginner has tried it.
+- **Undo:** the commits stand alone, but lists saved since may hold `etf` holdings, which an older version drops. Keep `parse` in `lib/holdings.ts` reading them.
+
 ### 96. One amount has one meaning, and the plan says how much of it is for single companies
 - **The problem:** two made-up beginners were walked through the main path ([the list](ui/beginner-read-2027-01.md)). With ₹3 lakh, Money to invest put about ₹33,000 in three companies, while Fits my profile and every company's page put all of it in ten, ₹30,000 in each. Someone with ₹500 a month was told what ₹10,000 buys.
 - **Why:** decision 40 kept two rules, because the profile asked how much could go into shares. Decision 86 then used the same answer as everything there is to invest.
