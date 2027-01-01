@@ -49,7 +49,7 @@ test('what the server draws and keeps holds nothing that comes from a price', ()
   const files = readdirSync(app, { recursive: true, encoding: 'utf8' }).map(f => f.replaceAll('\\', '/')).filter(f => /\.tsx?$/.test(f));
   const asks = files.map(f => ({ f, text: readFileSync(new URL(f.split('/').map(encodeURIComponent).join('/'), app), 'utf8') })).filter(x => /lib\/server'|\bfetch\(|lib\/api'/.test(x.text.replace(/import type .*/g, '')));
   assert.deepEqual(asks.map(x => x.f).sort(), [
-    'course/[lesson]/opengraph-image.tsx', 'funds/[fund]/opengraph-image.tsx', 'funds/[fund]/page.tsx', 'funds/sitemap.ts',
+    'course/[lesson]/opengraph-image.tsx', 'etfs/[symbol]/opengraph-image.tsx', 'etfs/[symbol]/page.tsx', 'etfs/sitemap.ts', 'funds/[fund]/opengraph-image.tsx', 'funds/[fund]/page.tsx', 'funds/sitemap.ts',
     'layout.tsx', // only the API's address, for the browser to ask with (lib/ahead.ts): it draws no answer
     'learn/[metric]/opengraph-image.tsx', 'learn/[metric]/page.tsx',
     'stocks/[symbol]/opengraph-image.tsx', 'stocks/[symbol]/page.tsx', 'stocks/sitemap.ts',

@@ -28,6 +28,7 @@ const PAGES: Record<Page, PageView> = {
   profile: dynamic(() => import('./pages/ProfilePage').then(m => m.ProfilePage)),
   learn: dynamic(() => import('./pages/LearnPage').then(m => m.LearnPage)),
   funds: dynamic(() => import('./pages/FundsPage').then(m => m.FundsPage)),
+  etf: dynamic(() => import('./pages/EtfPage').then(m => m.EtfPage)),
   checkup: dynamic(() => import('./pages/CheckupPage').then(m => m.CheckupPage)),
   compare: dynamic(() => import('./pages/ComparePage').then(m => m.ComparePage)),
   changes: dynamic(() => import('./pages/ChangesPage').then(m => m.ChangesPage)),

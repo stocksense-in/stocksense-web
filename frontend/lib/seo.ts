@@ -36,6 +36,8 @@ export const ROUTES: Route[] = [
     description: 'Enter what you have, once or monthly, and when you need it: emergency fund first, then shares, bonds and gold, real mutual funds that pass clear checks, and stocks sized to your amount.', priority: 0.9 },
   { path: '/funds', title: 'Mutual fund explorer: returns, consistency and risk',
     description: 'Every direct-plan mutual fund by category: 1, 3 and 5-year returns against the typical fund, how consistently each beat it, swings, worst falls and NAV charts.', priority: 0.8 },
+  { path: '/etfs', title: 'ETFs on NSE: is the price near what they hold?',
+    description: 'Every exchange-traded fund on NSE: what it follows, how far its market price is from the value of what it holds, how much is traded in a day, and what it did in good and bad years.', priority: 0.8 },
   { path: '/paper-trading', title: 'Paper trading on real NSE prices',
     description: 'Practise buying and selling shares from NSE’s main board with a virtual ₹1,00,000: real prices, real Indian delivery charges, stop losses, and your return against NIFTY 50.', priority: 0.8 },
   { path: '/analysis', title: 'Stock analysis: every score explained',

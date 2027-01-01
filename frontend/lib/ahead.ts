@@ -11,6 +11,8 @@ const PAGES: [address: string, asks: string[]][] = [
   ['/dashboard', ['/market/indices', '/market/overview']],
   ['/stocks/([A-Za-z0-9&_%-]+)', ['/stocks/$1', '/stocks/$1/history?range=1y']],
   ['/funds/([1-9]\\d*)(?:-[^/]*)?', ['/mf/funds/$1']],
+  ['/etfs', ['/etfs']],
+  ['/etfs/([A-Za-z0-9-]+)', ['/etfs/$1']],
   ['/themes', ['/themes']],
   ['/themes/([a-z][a-z0-9-]*)', ['/themes/$1']],
 ];
@@ -25,5 +27,5 @@ export function aheadScript(api: string): string {
     + `var l=${JSON.stringify(PAGES)};if(!location.search)l=l.concat(${JSON.stringify(PLAIN)});`
     + `l.forEach(function(p){var m=new RegExp("^"+p[0]+"$").exec(location.pathname);if(m)p[1].forEach(function(a){`
     + `var k=d.createElement("link");k.rel="preload";k.as="fetch";k.crossOrigin="anonymous";`
-    + `k.href=${JSON.stringify(api)}+a.replace("$1",function(){return p[0].indexOf("/stocks/")?m[1]:m[1].toUpperCase()});d.head.appendChild(k)})})}catch(e){}})()`;
+    + `k.href=${JSON.stringify(api)}+a.replace("$1",function(){return /^.(stocks|etfs)/.test(p[0])?m[1].toUpperCase():m[1]});d.head.appendChild(k)})})}catch(e){}})()`;
 }

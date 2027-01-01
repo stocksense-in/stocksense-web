@@ -4,6 +4,7 @@
 // can hide themselves instead of breaking the page.
 
 import { sharing } from './flights';
+import type { EtfDetail, EtfList } from './etf';
 import type { FundCategories, FundDetail, FundList } from './mf';
 import { parseTime } from './market';
 import type { Directory } from './bringIn';
@@ -424,7 +425,7 @@ export interface Dividends {
 
 /** Splits, bonuses and dividends by ex-date, for each company asked for. */
 /** GET /stocks/names: every covered company as [symbol, name], the largest first; earlier symbols; and [symbol, name] on the SME board. */
-export interface ShareNames { names: [string, string][]; was: Record<string, string>; sme: [string, string | null][]; /** Companies that split up or merged. Missing from an older API. */ old?: Became[] }
+export interface ShareNames { names: [string, string][]; was: Record<string, string>; sme: [string, string | null][]; /** Companies that split up or merged. Missing from an older API. */ old?: Became[]; /** Symbol, name and earlier symbols of each ETF. Missing from an older API. */ etfs?: [string, string, string[]][] }
 export interface ShareActions { as_of: string; since: string; symbols: Record<string, ShareAction[]> }
 
 export interface History {
@@ -684,6 +685,9 @@ export const api = {
   dividends: (s: string, signal?: AbortSignal) => get<Dividends>(`/stocks/${sym(s)}/dividends`, signal),
   events: (s: string, signal?: AbortSignal) => get<CompanyEvents>(`/stocks/${sym(s)}/events`, signal),
   trading: (s: string, signal?: AbortSignal) => get<Trading>(`/stocks/${sym(s)}/trading`, signal),
+  etfs: (signal?: AbortSignal) => get<EtfList>('/etfs', signal),
+  etfSearch: (q: string, limit: number, signal?: AbortSignal) => get<EtfList>(`/etfs?q=${encodeURIComponent(q)}&limit=${limit}`, signal),
+  etf: (s: string, signal?: AbortSignal) => get<EtfDetail>(`/etfs/${sym(s)}`, signal),
   themes: (signal?: AbortSignal) => get<Themes>('/themes', signal),
   theme: (id: string, signal?: AbortSignal) => get<ThemeDetail>(`/themes/${encodeURIComponent(id)}`, signal),
   business: (s: string, signal?: AbortSignal) => get<Business>(`/stocks/${sym(s)}/business`, signal),

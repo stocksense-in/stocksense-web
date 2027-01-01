@@ -85,13 +85,13 @@ export function movedTo(path: string, query: Query): string | null {
 }
 
 /** What has a page of its own. A list that isn't known, or is empty because the API lost its data, is left out. */
-export interface Listed { companies?: ReadonlySet<string>; funds?: ReadonlyMap<number, string>; themes?: ReadonlySet<string>; lessons: ReadonlySet<string> }
+export interface Listed { companies?: ReadonlySet<string>; funds?: ReadonlyMap<number, string>; themes?: ReadonlySet<string>; /** Every symbol an ETF has or had, and today's. */ etfs?: ReadonlyMap<string, string>; lessons: ReadonlySet<string> }
 
-/** What the server does with an address under /stocks, /funds, /themes, /learn or /course before it draws anything:
+/** What the server does with an address under /stocks, /funds, /etfs, /themes, /learn or /course before it draws anything:
  *  `go` to the one true address; `draw` the page of another address here; `none`: there is no such page, and this one address stands for all of them. */
 export type Settled = { go: string } | { draw: string } | { none: string };
 
-const NAMED = /^\/(stocks|funds|themes|learn|course\/hi|course)\/([^/]+)(\/opengraph-image[^/]*)?$/;
+const NAMED = /^\/(stocks|funds|etfs|themes|learn|course\/hi|course)\/([^/]+)(\/opengraph-image[^/]*)?$/;
 const THEME = /^[a-z][a-z0-9-]{1,40}$/;
 
 /** Every page and picture is drawn and kept once for each address, so each may have only one. null: this is it, or none of ours.
@@ -115,6 +115,12 @@ export function settle(path: string, listed: Listed): Settled | null {
       if (!listed.funds) return part === String(code) ? null : { draw: `/funds/${code}${picture}` };
       const name = listed.funds.get(code);
       return name === undefined ? none('9999999') : at(fundHref({ code, name }).slice('/funds/'.length));
+    }
+    case 'etfs': {
+      const symbol = part.toUpperCase();
+      if (!/^[A-Z0-9-]{1,20}$/.test(symbol)) return none('~');
+      const now = listed.etfs ? listed.etfs.get(symbol) : symbol;
+      return now ? at(now) : none('-');
     }
     case 'themes': return !THEME.test(lower) ? none('0') : listed.themes && !listed.themes.has(lower) ? none('none') : at(lower);
     case 'learn': return Object.values(METRIC_SLUGS).includes(lower) ? at(lower) : none('none');

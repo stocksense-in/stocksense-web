@@ -14,6 +14,7 @@ export const PAGE_COMMANDS: PageCommand[] = [
   { page: 'screener', codes: ['EQS', 'SCR'], label: 'Find stocks by numbers', words: 'screener filter stocks screen explore' },
   { page: 'ipo', codes: ['IPO'], label: 'IPOs open and coming', words: 'analyser new issue listing subscription' },
   { page: 'funds', codes: ['MF', 'FUND'], label: 'Mutual funds', words: 'nav index equity debt hybrid elss' },
+  { page: 'etf', codes: ['ETF', 'ETFS'], label: 'ETFs', words: 'exchange traded fund niftybees goldbees gold silver nasdaq bees premium discount nav inav index demat' },
   { page: 'goals', codes: ['GOAL', 'SIP'], label: 'Plan for a goal', words: 'goals planner sip retirement education monthly' },
   { page: 'invest', codes: ['INVEST'], label: 'Invest an amount', words: 'lump sum split allocate money' },
   { page: 'profile', codes: ['PROF'], label: 'My profile', words: 'investment risk horizon capital' },
