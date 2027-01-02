@@ -52,5 +52,7 @@ export function currentKeys(keys: string[], s: HoldingsState | null, others: Goa
 export const isReal = (h: Holding): boolean => h.kind === 'fund' || h.from !== 'paper';
 export const realHoldings = (s: HoldingsState | null): Holding[] => s?.holdings.filter(isReal) ?? [];
 
+/** What they own that is a goal's own, whether it is followed or not. */
+export const holdsOf = (g: Goal): string[] => g.track?.holds ?? g.holds ?? [];
 /** The goal a holding belongs to, if any. */
-export const ownerOf = (goals: Goal[], key: string): Goal | null => goals.find(g => g.track?.holds.includes(key)) ?? null;
+export const ownerOf = (goals: Goal[], key: string): Goal | null => goals.find(g => holdsOf(g).includes(key)) ?? null;

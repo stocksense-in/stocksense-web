@@ -4,7 +4,7 @@
 //
 // The path follows the planner's mix at each point: a goal seven years away holds shares now and none in
 // its last three years, so it doesn't earn the first year's rate all the way. plan().sip counts this too.
-import { addMonths, currentKeys, daysBetween, holdingKey, inTodaysMoney, latest, monthsBetween, realHoldings } from './goalBook.ts';
+import { addMonths, currentKeys, daysBetween, holdingKey, holdsOf, inTodaysMoney, latest, monthsBetween, realHoldings } from './goalBook.ts';
 import type { Bad, Goal, GoalKind, GoalsState, Mix, Planner, Risk, Track } from './goals';
 import type { HoldingsState } from './holdings';
 import type { Row } from './worth';
@@ -301,7 +301,10 @@ export function lastStep(t: Track, kind: GoalKind, now: string, p: Planner): { o
 
 /** Gives these holdings to one goal; any that belonged to another move. */
 export function claim(s: GoalsState, id: number, keys: string[]): GoalsState {
-  return { ...s, goals: s.goals.map(g => (!g.track ? g : { ...g, track: { ...g.track, holds: g.id === id ? [...new Set(keys)] : g.track.holds.filter(k => !keys.includes(k)) } })) };
+  return { ...s, goals: s.goals.map(g => {
+    const holds = g.id === id ? [...new Set(keys)] : holdsOf(g).filter(k => !keys.includes(k));
+    return g.track ? { ...g, track: { ...g.track, holds } } : { ...g, holds: holds.length ? holds : undefined };
+  }) };
 }
 
 export interface Held { value: number; invested: number; missing: string[]; mix: Mix | null }
