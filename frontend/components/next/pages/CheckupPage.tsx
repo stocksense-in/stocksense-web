@@ -1,8 +1,7 @@
 'use client';
 // What someone already owns: what it is worth, the few things worth a look, each holding, and how it is
 // spread. Rules and wording of the findings are in lib/checkup.ts. The list stays in this browser.
-import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   allChecks, assetMix, bringInto, emptyHoldings, type Finding, findings, fundSplit, hasVirtual, type HoldingsState, HORIZON_YEARS, importPaper, judgesSpread, leavingCost, LIMITS, mixGap, removeHolding, type Row, rows, setNote,
   overlaps, sectorShares, setPlan, setComplete, SPREAD_FROM, totals, type WatchResult,
@@ -24,6 +23,7 @@ import { useProfile } from '@/lib/profileStore';
 import { commissions } from '@/lib/regular';
 import { todayInIndia } from '@/lib/rules';
 import { fundKind as taxKind, taxRange } from '@/lib/tax';
+import { FirstVisit, useQuery, useRead } from '../Opening';
 import { PageHeader } from '../shell/Shell';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -73,7 +73,6 @@ function sorted(rs: Row[], by: Sort): Row[] {
 const markSeen = (what: Seen) => { import('@/lib/ownerStore').then(m => m.markSeen(what)).catch(() => {}); };
 
 /** False in the server's HTML, where the saved list can't be known: someone with holdings shouldn't see "add your first" flash by. */
-const useRead = () => useSyncExternalStore(() => () => {}, () => true, () => false);
 
 export function CheckupPage() {
   const read = useRead(), late = useLate();
@@ -88,7 +87,7 @@ export function CheckupPage() {
   const [brought, setBrought] = useState<Brought | null>(null);
   const saving = useSavingWorks();
   // ?why=INFY, from What changed, opens that holding. ?look=company, from Home, opens how much is in the biggest one.
-  const query = useSearchParams(), why = query?.get('why')?.toUpperCase() ?? null, look = query?.get('look') === 'company';
+  const query = useQuery(), why = query.get('why')?.toUpperCase() ?? null, look = query.get('look') === 'company';
   const linked = why ?? (look ? '?company' : null);
   const [left, setLeft] = useState<string | null>(null);
   const linkedTo = why && linked !== left ? s.holdings.find(h => h.kind === 'stock' && h.symbol === why) : undefined;
@@ -164,9 +163,9 @@ export function CheckupPage() {
 
   return (
     <>
-      <PageHeader title="What I own" sub={empty ? undefined : `${asOf ? `Share prices: ${asOf}. ` : ''}${saving ? 'Saved only in this browser.' : 'Your browser isn’t saving this, so it will be forgotten when you leave.'}`}
+      <PageHeader title="What I own" sub={empty ? read ? undefined : <span className="nx-backwords">Share prices: on their way. Saved only in this browser.</span> : `${asOf ? `Share prices: ${asOf}. ` : c.pricing ? 'Share prices: on their way. ' : ''}${saving ? 'Saved only in this browser.' : 'Your browser isn’t saving this, so it will be forgotten when you leave.'}`}
         action={empty ? undefined : <span className="cu-desk"><Button variant="primary" icon="plus" onClick={() => add()}>Add a holding</Button></span>} />
-      {!read ? <Card><SkeletonRows rows={5} what="your list" /></Card> : empty ? <Empty add={add} /> : (
+      {empty ? <FirstVisit meanwhile={<Card><SkeletonRows rows={5} what="your list" /></Card>}><Empty add={add} /></FirstVisit> : (
         <div className="nx-stack cu">
           {brought && brought.after === JSON.stringify(s) ? <BroughtIn b={brought} cash={s.cash > 0} undo={() => { update(brought.before); setBrought(null); toast('Your list is as it was'); }} done={() => setBrought(null)} /> : null}
           <InsolvencyNotices stocks={quotes} />

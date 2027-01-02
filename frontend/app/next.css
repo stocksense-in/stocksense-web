@@ -368,6 +368,16 @@
   .nx-rule-key { display: inline-flex; align-items: center; gap: 5px; &::before { content: ""; width: 14px; height: 6px; border-radius: 2px; background: var(--nx-brass-fill); opacity: .85; } }
 
   /* ── loading, empty, error ────────────────────────────────────────────── */
+  /* What a first visit sees, in the page's HTML: components/next/Opening.tsx. */
+  .nx-firstvisit { display: contents; }
+  .nx-meanwhile, .nx-backwords { display: none; }
+  p:has(> .nx-backwords) { margin-top: 0; }
+  &[data-back] {
+    .nx-firstvisit:not([data-read]) { display: none; }
+    .nx-firstwords:not([data-read]) { visibility: hidden; }
+    .nx-meanwhile { display: contents; }
+    .nx-backwords { display: block; visibility: hidden; margin-top: var(--nx-1); }
+  }
   .nx-skel { display: block; border-radius: 6px; background: var(--nx-sunken); animation: nx-pulse 1.4s ease-in-out infinite; }
   .nx-state { display: flex; gap: var(--nx-4); align-items: flex-start; padding: var(--nx-2) 0; :is(h2, h3, .nx-state-title) { font-size: var(--nx-t-md); } p { color: var(--nx-ink-2); font-size: var(--nx-t-sm); margin-top: 2px; max-width: 56ch; text-wrap: pretty; } }
   .nx-state-title { display: block; font-weight: 600; line-height: 1.2; text-wrap: balance; }

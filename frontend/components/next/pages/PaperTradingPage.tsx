@@ -1,6 +1,5 @@
 'use client';
 import { Link } from '../ui/Link';
-import { useSearchParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { fmtRupees } from '@/lib/api';
 import { practiceFund, practiceParams } from '@/lib/links';
@@ -18,6 +17,7 @@ import { useGoals } from '@/lib/goalsStore';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { dated, LAG_DAYS, longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
+import { FirstVisit, FirstWords, useQuery } from '../Opening';
 import { PageHeader } from '../shell/Shell';
 import { Badge } from '../ui/Badge';
 import { Button, IconButton } from '../ui/Button';
@@ -30,7 +30,7 @@ import { laterPanel, laterSheet, useLater } from '../ui/later';
 import { ProgressBar } from '../ui/Meter';
 import { Price } from '../ui/Price';
 import { Stat, StatGrid } from '../ui/Stat';
-import { EmptyState, ErrorState, Loading, Skeleton } from '../ui/State';
+import { EmptyState, ErrorState, Loading, Skeleton, SkeletonRows } from '../ui/State';
 import { Table } from '../ui/Table';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
@@ -62,7 +62,7 @@ const navDays = (d: { from: string; to: string }) => d.from === d.to ? `on ${fmt
 export function PaperTradingPage() {
   const late = useLate();
   useLater(loadRest);
-  const params = useSearchParams();
+  const params = useQuery();
   const { portfolio: p, update, reset, current } = usePaperPortfolio();
   const { sales, came, splitOff, check, dismiss, seen, clear } = useSafetySales();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -72,7 +72,7 @@ export function PaperTradingPage() {
   const [saleOf, setSaleOf] = useState<number | null>(null);
 
   // A link such as /paper-trading?s=INFY&q=8, or ?fund=120716, opens that order. `closed` keeps it shut while the address catches up.
-  const query = params?.toString() ?? '';
+  const query = params.toString();
   const [closed, setClosed] = useState<string | null>(null);
   if (closed !== null && closed !== query) setClosed(null);
   const linked = query && closed === null ? practiceParams(new URLSearchParams(query)) : null;
@@ -112,7 +112,7 @@ export function PaperTradingPage() {
 
   return (
     <>
-      <PageHeader title="Practice" sub={p ? (asOf ? `Real prices from the ${asOf}, with virtual money.${late ? ' Orders fill at those prices.' : ''}`.replace(/the (\d)/, '$1') : 'Real prices, virtual money. Saved in this browser.') + (navs ? ` Funds are at their value ${navDays(navs)}.` : '') : 'What it’s like to buy a share or a fund, with nothing to lose.'}
+      <PageHeader title="Practice" sub={p ? (asOf ? `Real prices from the ${asOf}, with virtual money.${late ? ' Orders fill at those prices.' : ''}`.replace(/the (\d)/, '$1') : 'Real prices, virtual money. Saved in this browser.') + (navs ? ` Funds are at their value ${navDays(navs)}.` : '') : <FirstWords>What it’s like to buy a share or a fund, with nothing to lose.</FirstWords>}
         action={p ? <div className="nx-row pt-wide"><Button onClick={buyFund}>Buy a fund</Button><Button variant="primary" disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div> : undefined} />
       <div className="nx-stack pt">
         <InsolvencyNotices stocks={(p?.positions ?? []).map(x => quotes[x.symbol])} />
@@ -136,7 +136,7 @@ export function PaperTradingPage() {
               <Button variant="quiet" size="sm" className="pt-reset" onClick={() => setAsking(true)}>Start again with {fmtRupees(START_CASH)}</Button>
             </Card>
           </>
-        ) : <FirstTime quotes={quotes} offline={offline} onPick={s => setDraft(newDraft('BUY', s))} onSearch={buyMore} onFund={buyFund} />}
+        ) : <FirstVisit meanwhile={<Card><SkeletonRows rows={5} what="your portfolio" /></Card>}><FirstTime quotes={quotes} offline={offline} onPick={s => setDraft(newDraft('BUY', s))} onSearch={buyMore} onFund={buyFund} /></FirstVisit>}
         <p className="pt-lesson">Thinking of real money? <Link href="/first-order" className="nx-text-link">Rehearse a broker’s order screen</Link> first.</p>
       </div>
       <div className="nx-footbar pt-bar"><Button onClick={buyFund}>Buy a fund</Button><Button variant="primary" disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div>

@@ -9,6 +9,7 @@ import { OfflineWorker } from '@/components/OfflineWorker'
 import { catchScript } from '@/lib/install'
 import { PATHS } from '@/lib/nav'
 import { OFFLINE_PAGES, offlineOn } from '@/lib/offline'
+import { openingScript } from '@/lib/opening'
 import { DESCRIPTION, pageMeta, route, SITE_NAME, siteUrl } from '@/lib/seo'
 import { bootScript, defaultUi } from '@/lib/uiVersion'
 
@@ -41,7 +42,7 @@ export default function RootLayout({
     // The head script sets data-ui and data-theme from this browser's saved choice before anything is painted.
     <html lang="en" className={`${rupee.variable} ${anek.variable}`} data-ui={defaultUi()} data-theme="light" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: bootScript(defaultUi()) + ';' + catchScript }} />
+        <script dangerouslySetInnerHTML={{ __html: bootScript(defaultUi()) + ';' + openingScript() + ';' + catchScript }} />
         {/* The prices come from another server: greeting it now saves every page's first question the wait. */}
         <link rel="preconnect" href={API_URL} crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: aheadScript(API_URL) }} />
