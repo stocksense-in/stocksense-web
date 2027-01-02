@@ -7,8 +7,7 @@ import { api, fmtRupees } from '@/lib/api';
 import {
   type Answer, askedTable, canPlace, type Choice, choiceKey, chosen, type Directory, type Field, FIELDS, find, indexOf, type Item, type Line, matchLines, type Read, readBy, type Reading, readTables, settle,
 } from '@/lib/bringIn';
-import { alreadyIn, type Bringing, hasVirtual, type HoldingsState, MAX_HOLDINGS } from '@/lib/checkup';
-import { etfHref } from '@/lib/links';
+import { alreadyIn, type Bringing, hasVirtual, type HoldingsState, MAX_HOLDINGS, notIn } from '@/lib/checkup';
 import { planWords } from '@/lib/regular';
 import { LIMITS, openFile, openText, type Opened, type Table } from '@/lib/sheetFile';
 import { Badge } from '../../ui/Badge';
@@ -16,7 +15,7 @@ import { Button } from '../../ui/Button';
 import { Disclosure } from '../../ui/Disclosure';
 import { RupeeInput, Select, TextArea } from '../../ui/Field';
 import { Icon } from '../../ui/Icon';
-import { Link } from '../../ui/Link';
+
 import { ErrorState } from '../../ui/State';
 import { Picker } from './Picker';
 
@@ -47,7 +46,7 @@ export function BringIn({ s, onBring }: { s: HoldingsState; onBring: OnBring }) 
   };
   const open = (o: Opened) => (o.ok ? take(readTables(o.tables), o.tables) : setError(o.why));
   const pick = async (f: File | undefined) => {
-    if (!f) return;
+    if (!f || busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -65,14 +64,14 @@ export function BringIn({ s, onBring }: { s: HoldingsState; onBring: OnBring }) 
       {step.is === 'start' ? (
         <>
           <p>Use the holdings file from your broker, or paste the table. You’ll see what we read before anything is saved.</p>
-          <p className="cu-private"><Icon name="check" size={18} /><span><strong>The file never leaves this browser.</strong> We keep only names, numbers held and amounts, and skip account numbers, PANs and people’s names. For prices, we then ask our server about the shares and funds by name, never the amounts.</span></p>
+          <p className="cu-private"><Icon name="check" size={18} /><span><strong>The file never leaves this browser.</strong> We keep only names, numbers held and amounts, and skip account numbers, PANs and people’s names. For prices, we then ask our server about the shares, ETFs and funds by name, never the amounts.</span></p>
           <div>
-            <input ref={input} type="file" id="cu-file" className="nx-sr cu-file" accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e => pick(e.target.files?.[0])} disabled={busy || !index} />
+            <input ref={input} type="file" id="cu-file" className="nx-sr cu-file" accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e => pick(e.target.files?.[0])} disabled={!index} aria-describedby={error ? 'cu-file-wrong' : undefined} aria-invalid={error ? true : undefined} />
             <label htmlFor="cu-file" className="nx-btn nx-btn-primary nx-btn-block" aria-disabled={busy || !index}>{busy ? 'Reading…' : index ? 'Choose a CSV or Excel file' : 'Getting ready…'}</label>
           </div>
           <TextArea label="Or paste the table" rows={4} spellCheck={false} value={text} onChange={e => { setText(e.target.value); setError(null); }} hint="One holding on each line: its name, how many you hold, and the average price." placeholder={'Infosys Ltd   10   1,450.50'} />
           <Button block disabled={!text.trim() || !index} onClick={() => open(openText(text))}>Read what I pasted</Button>
-          {error ? <p className="nx-error" role="alert"><Icon name="alert" size={16} />{error}</p> : null}
+          {error ? <p className="nx-error" id="cu-file-wrong" role="alert"><Icon name="alert" size={16} />{error}</p> : null}
           <Disclosure summary="Where to find the file">
             <p><strong>Zerodha.</strong> In Console, open Portfolio, then Holdings, and choose XLSX beside Download.</p>
             <p><strong>Groww.</strong> In your profile, open Reports. Under Holdings, choose the statement for stocks or the one for mutual funds.</p>
@@ -117,11 +116,11 @@ function WhichColumn({ sample, guess, error, onUse, back }: { sample: Table; gue
 
 const FIRST = 20;
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;
-const choiceName = (c: Choice) => (c.kind === 'stock' ? c.name : `${c.name} (${c.plan === 'regular' ? 'Regular' : 'Direct'})`);
+const choiceName = (c: Choice) => (c.kind !== 'fund' ? c.name : `${c.name} (${c.plan === 'regular' ? 'Regular' : 'Direct'})`);
 
 /** What the line says you hold, in the file's own figures. */
 function figures(l: Line, c: Choice | null | undefined): string {
-  const units = c?.kind === 'fund';
+  const units = c?.kind === 'fund' || c?.kind === 'etf';
   const qty = l.counts ? null : l.qty === null ? null : units ? plural(l.qty, 'unit') : plural(l.qty, 'share');
   const paid = l.avg !== null ? `${fmtRupees(l.avg)} each on average` : l.invested !== null ? `${fmtRupees(Math.round(l.invested), 0)} put in` : null;
   return [qty, paid].filter(Boolean).join(', ');
@@ -207,11 +206,10 @@ function Review({ s, read, index, onBring, back }: { s: HoldingsState; read: Rea
 
 /** What replacing would take away, so that nobody loses the funds they typed to a file of shares. */
 function replaceHint(s: HoldingsState, items: Item[]): string {
-  const gone = s.holdings.filter(h => !items.some(i => (h.kind === 'stock' ? i.kind === 'stock' && i.symbol === h.symbol : i.kind === 'fund' && i.code === h.code && i.plan === h.plan)));
-  const shares = gone.filter(h => h.kind === 'stock').length, funds = gone.length - shares;
+  const gone = notIn(s, items), of = (kind: HoldingsState['holdings'][number]['kind']) => gone.filter(h => h.kind === kind).length, shares = of('stock'), etfs = of('etf'), funds = of('fund');
   const cash = s.cash > 0 ? (s.cashFrom ? ' Practice cash goes too.' : ' Your cash stays.') : '';
   if (!gone.length) return `Everything in your list is in the file too.${cash}`;
-  return `Takes away ${[shares ? plural(shares, 'company', 'companies') : '', funds ? plural(funds, 'fund') : ''].filter(Boolean).join(' and ')} that ${gone.length === 1 ? 'isn’t' : 'aren’t'} in this file.${cash}`;
+  return `Takes away ${[shares ? plural(shares, 'company', 'companies') : '', etfs ? plural(etfs, 'ETF') : '', funds ? plural(funds, 'fund') : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')} that ${gone.length === 1 ? 'isn’t' : 'aren’t'} in this file.${cash}`;
 }
 
 function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
@@ -220,7 +218,7 @@ function Group({ title, note, children }: { title: string; note?: string; childr
 
 /** The file's own name for it, when ours is another. */
 function Said({ l, c }: { l: Line; c: Choice }) {
-  const same = l.why.startsWith('Matched by its full name') || [choiceName(c), c.name, c.kind === 'stock' ? c.symbol : ''].some(n => n.toLowerCase() === l.label.toLowerCase());
+  const same = l.why.startsWith('Matched by its full name') || [choiceName(c), c.name, c.kind === 'fund' ? '' : c.symbol].some(n => n.toLowerCase() === l.label.toLowerCase());
   return same ? null : <small>In your file: {l.label}</small>;
 }
 
@@ -260,15 +258,15 @@ function Undecided({ l, a, index, answer }: LineProps) {
 }
 
 function ChoiceLabel({ c }: { c: Choice }) {
-  return c.kind === 'stock' ? <>{c.name} <Badge>{c.symbol}</Badge></> : <>{c.name} <Badge tone={c.plan === 'regular' ? 'brass' : undefined}>{c.plan === 'regular' ? 'Regular plan' : 'Direct plan'}</Badge></>;
+  return c.kind !== 'fund' ? <>{c.name} <Badge>{c.symbol}</Badge>{c.kind === 'etf' ? <> <Badge>ETF</Badge></> : null}</> : <>{c.name} <Badge tone={c.plan === 'regular' ? 'brass' : undefined}>{c.plan === 'regular' ? 'Regular plan' : 'Direct plan'}</Badge></>;
 }
 
 function Missing({ l, a, index, answer }: LineProps) {
   const [looking, setLooking] = useState(false);
   return (
     <li className="cu-line cu-open-line">
-      <div><strong>{l.label}</strong><small>{figures(l, a?.choice)}</small><p>{l.why}</p>{l.etf ? <p className="nx-alone"><Link href={etfHref(l.etf.symbol)} className="nx-text-link">Its price beside what it holds</Link></p> : null}</div>
-      {l.etf || !canPlace(l) ? null : looking ? <><Search l={l} index={index} answer={answer} /><Rest l={l} a={a} answer={answer} /></> : <div><Button size="sm" onClick={() => setLooking(true)}>Find it myself</Button></div>}
+      <div><strong>{l.label}</strong><small>{figures(l, a?.choice)}</small><p>{l.why}</p></div>
+      {!canPlace(l) ? null : looking ? <><Search l={l} index={index} answer={answer} /><Rest l={l} a={a} answer={answer} /></> : <div><Button size="sm" onClick={() => setLooking(true)}>Find it myself</Button></div>}
     </li>
   );
 }
@@ -277,8 +275,8 @@ function Missing({ l, a, index, answer }: LineProps) {
 function Search({ l, index, answer }: Omit<LineProps, 'a'>) {
   const [picked, setPicked] = useState<Choice | null>(null);
   const load = useCallback(async (words: string) => find(index, words, planWords), [index]);
-  const whole = picked?.kind !== 'stock' || l.counts || Number.isInteger(l.qty);
-  return <Picker<Choice> label="Company or fund" placeholder="Name or NSE symbol" min={2} load={load} name={choiceName} picked={picked} error={whole ? undefined : `The file says ${l.qty}, and shares come in whole numbers.`}
+  const whole = !picked || picked.kind === 'fund' || l.counts || Number.isInteger(l.qty);
+  return <Picker<Choice> label="Company, ETF or fund" placeholder="Name or NSE symbol" min={2} load={load} name={choiceName} picked={picked} error={whole ? undefined : `The file says ${l.qty}, and ${picked?.kind === 'etf' ? 'units of an ETF' : 'shares'} come in whole numbers.`}
     onPick={c => { setPicked(c); answer(l.id, { choice: c ?? undefined }); }} row={c => <ChoiceLabel c={c} />} />;
 }
 
@@ -291,7 +289,7 @@ function Rest({ l, a, answer }: Pick<LineProps, 'l' | 'a' | 'answer'>) {
     <>
       {l.counts ? <Choose title={`Your file has ${l.counts[0].toLocaleString('en-IN')} free to sell and ${(l.counts[1] - l.counts[0]).toLocaleString('en-IN')} pledged. How many do you own in all?`} value={a?.qty === undefined ? null : String(a.qty)} onChange={v => answer(l.id, { qty: Number(v) })}
         options={l.counts.map(n => ({ id: String(n), label: n.toLocaleString('en-IN') }))} /> : null}
-      {want === 'cost' || bare === 'cost' ? <RupeeInput label={c.kind === 'stock' ? 'Average price you paid for one' : 'Put in altogether'} value={a?.cost ?? null} onChange={v => answer(l.id, { cost: v })} hint="Your file doesn’t say. It’s on your broker’s holdings page." /> : null}
+      {want === 'cost' || bare === 'cost' ? <RupeeInput label={c.kind !== 'fund' ? 'Average price you paid for one' : 'Put in altogether'} value={a?.cost ?? null} onChange={v => answer(l.id, { cost: v })} hint="Your file doesn’t say. It’s on your broker’s holdings page." /> : null}
     </>
   );
 }

@@ -16,8 +16,9 @@ import { Table } from '../../ui/Table';
 import { Segmented } from '../../ui/Tabs';
 import { InfoTip } from '../../ui/Tooltip';
 import { Depth } from '../order/parts';
-import { Choice, focusOn, rupees } from '../plan/parts';
+import { Choice, focusOn, rupees, useSettled } from '../plan/basics';
 import { Ask, Rehearsal, Step, useShut } from '../sip/parts';
+import { EtfSelling } from './EtfFacts';
 import { abroad, many, qtyOf, unit, type SellStep } from './parts';
 
 export function TryStep(p: SellStep) {
@@ -32,13 +33,13 @@ function ShareTry({ s, set, onNext, onBack }: SellStep) {
   const go = (g: Partial<Game>) => { setGame(x => ({ ...x, ...g })); focusOn('sell-order'); document.getElementById('sell-order')?.scrollIntoView({ block: 'start' }); };
   return (
     <Step title="The order itself" sub="What a broker’s screen asks when you sell. The people on it are made up, and nothing here is sent anywhere." next="Next: the money" onNext={onNext} onBack={onBack}>
-      <HowHard s={s} />
+      {s.what.kind === 'etf' ? <EtfSelling s={s} /> : <HowHard s={s} />}
       {game.stage === 'ticket' || !game.ticket
         ? <Ticketed key={game.scene} s={s} base={base} game={game} onScene={scene => setGame(x => ({ ...x, scene, ticket: null }))} onSell={ticket => go({ ticket, stage: 'placed' })} />
         : <Played base={base} game={game} ticket={game.ticket} name={s.what.name} onClose={() => { set({ days: s.days + 1 }); go({ stage: 'closed' }); }} onBack={() => go({ stage: 'ticket' })}
           onOther={() => go({ stage: 'placed', day: game.day === 'up' ? 'down' : 'up' })} onAgain={() => go({ stage: 'ticket', ticket: null, day: game.day === 'up' ? 'down' : 'up' })} />}
       <Disclosure summary="What else your broker may ask before it can sell">
-        <p>Your shares sit in your demat account, in your name, so each sale needs your permission. Either you once signed a paper called a DDPI, which lets the broker take out the shares you sell. Or you approve each time on the depository’s own page, with a PIN and a code sent to your phone. That approval lasts for the day, so an order left for tomorrow needs it again.</p>
+        <p>Your {unit(s.what)} sit in your demat account, in your name, so each sale needs your permission. Either you once signed a paper called a DDPI, which lets the broker take out the {unit(s.what)} you sell. Or you approve each time on the depository’s own page, with a PIN and a code sent to your phone. That approval lasts for the day, so an order left for tomorrow needs it again.</p>
         <p>Only give the PIN and code on the page of CDSL or NSDL that the broker’s app opens. Nobody needs to hear them from you.</p>
       </Disclosure>
     </Step>
@@ -73,6 +74,7 @@ function Ticketed({ s, base, game, onScene, onSell }: { s: SellStep['s']; base: 
   const [price, setPrice] = useState((was?.limit ?? last).toFixed(2));
   const n = /^\d+$/.test(qty.trim()) ? Number(qty) : NaN, limit = kind === 'limit' ? (/^\d+(\.\d+)?$/.test(price.trim().replace(/,/g, '')) ? Number(price.replace(/,/g, '')) : null) : null;
   const t: Ticket = { kind, qty: n, limit }, qtyWrong = problem(base, { ...t, kind: 'market' }, most), priceWrong = kind === 'limit' ? problem(base, { ...t, qty: 1 }, most) : null, ready = !qtyWrong && !priceWrong;
+  const count = useSettled(ready ? shares(n) : '');
   const step = (by: number) => setQty(String(Math.min(most, Math.max(1, (Number.isNaN(n) ? 0 : n) + by))));
   return (
     <form className="nx-stack fo-form" noValidate onSubmit={e => { e.preventDefault(); if (ready) onSell(t); }}>
@@ -95,9 +97,10 @@ function Ticketed({ s, base, game, onScene, onSell }: { s: SellStep['s']; base: 
       <div className="fo-pair">
         <div className="fo-qty">
           <Input label="Shares to sell" inputMode="numeric" maxLength={7} value={qty} onChange={e => setQty(e.target.value)} error={qtyWrong} hint={mine > most ? 'A rehearsal takes up to ₹10 lakh.' : undefined} />
-          <IconButton icon="minus" label="One share fewer" onClick={() => step(-1)} disabled={!(n > 1)} />
-          <IconButton icon="plus" label="One share more" onClick={() => step(1)} disabled={n >= most} />
+          <IconButton icon="minus" label="One share fewer" onClick={() => step(-1)} end={!(n > 1)} />
+          <IconButton icon="plus" label="One share more" onClick={() => step(1)} end={n >= most} />
         </div>
+        <p role="status" className="nx-sr">{count}</p>
         {kind === 'limit' ? <Input label="Least you’ll take for one" inputMode="decimal" maxLength={12} value={price} onChange={e => setPrice(e.target.value)} error={priceWrong}
           tip={<InfoTip term="What you can type">This share’s price moves in steps of {inr(tickSize(base))}. Here the exchange allows between {inr(limits.low)} and {inr(limits.high)} today. Some shares are allowed only 2%, 5% or 10% either way.</InfoTip>}
           hint={bid ? `The highest buyer offers ${inr(bid.price)}.` : 'Nobody is buying at any price.'} /> : null}

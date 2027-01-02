@@ -7,6 +7,7 @@ import { unsettle, type Answer } from '@/lib/money';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { RupeeInput } from '../../ui/Field';
+import { Sideways } from '../../ui/Sideways';
 import { toast } from '../../ui/Toast';
 import { Choice, rupees } from '../plan/basics';
 import { goalName, MOST } from './parts';
@@ -56,7 +57,7 @@ function Body({ onClose }: { onClose: () => void }) {
       {goals.length ? (
         <div>
           <h3>Where it goes</h3>
-          <div className="nx-table-scroll"><table className="nx-table mo-all">
+          <Sideways label="Where it goes"><table className="nx-table mo-all"><caption className="nx-sr">What each goal gets each month, and what it has now</caption>
             <thead><tr><th scope="col">For</th><th scope="col">Each month</th><th scope="col">Now</th></tr></thead>
             <tbody>
               {m.parts.map(p => (
@@ -65,7 +66,7 @@ function Body({ onClose }: { onClose: () => void }) {
               <tr><th scope="row">Not in a goal</th><td className="nx-num">{m.budget === null ? '–' : rupees(m.left)}</td><td className="nx-num">{rest === null ? '–' : rupees(rest)}</td></tr>
             </tbody>
             <tfoot><tr><th scope="row">In all</th><td className="nx-num">{rupees(m.budget ?? m.asked)}</td><td className="nx-num">{rupees(total)}</td></tr></tfoot>
-          </table></div>
+          </table></Sideways>
         </div>
       ) : null}
       {m.short > 0 ? <p className="nx-note">When there isn’t enough for all, the emergency fund comes first and then the goal you need soonest.</p> : null}

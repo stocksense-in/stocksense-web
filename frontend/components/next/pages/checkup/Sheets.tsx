@@ -26,6 +26,7 @@ import { LessonLink } from '../course/LessonLink';
 import { HoldingNote } from '../notes/Notes';
 import { ruleWords } from '../funds/shared';
 import { CommissionCost } from '../regular/Regular';
+import { EtfPart, Resplit } from './EtfPart';
 import { FindingRow, Gain, isVirtual, rupees, share, Virtual } from './shared';
 import type { Checks } from './useChecks';
 
@@ -71,7 +72,7 @@ export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onRead
     return (
       <div className="nx-stack cu-sheet" role="group" aria-label={`Remove ${r.label}`}>
         <p><strong>Remove {r.label} from this list?</strong></p>
-        <p>This changes only what’s saved here, not your real {h.kind === 'stock' ? 'shares' : 'fund'}.</p>
+        <p>This changes only what’s saved here, not your real {h.kind === 'stock' ? 'shares' : h.kind === 'etf' ? 'units' : 'fund'}.</p>
         <div className="nx-row"><Button variant="primary" onClick={onRemove}>Remove</Button><Button autoFocus onClick={() => setAsking(false)}>Keep</Button></div>
       </div>
     );
@@ -79,24 +80,28 @@ export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onRead
   const quote = h.kind === 'stock' ? c.quotes[h.symbol] : null;
   const fund = h.kind === 'fund' ? c.funds[h.code] : null, regular = h.kind === 'fund' && h.plan === 'regular';
   const nav = regular ? fund?.regular : fund;
+  const etf = h.kind === 'etf' ? c.etfs[h.symbol] : null;
   return (
     <div className="nx-stack cu-sheet">
       {isVirtual(h) ? <p><Virtual /> Brought in from Practice.</p> : null}
       <Facts items={[
         ...(h.kind === 'stock'
           ? [{ label: 'Shares', value: h.qty.toLocaleString('en-IN') }, { label: 'Average price paid', value: fmtRupees(h.avg) }, { label: h.kind === 'stock' && late ? `Price${onDay(late)}` : 'Price now', value: quote?.price != null ? fmtRupees(quote.price) : 'No price yet' }]
+          : h.kind === 'etf'
+          ? [{ label: 'Units', value: h.qty.toLocaleString('en-IN') }, { label: 'Average price paid', value: fmtRupees(h.avg) }, { label: etf ? `Price at the close, ${fmtDate(etf.price_date)}` : 'Price', value: etf ? fmtRupees(etf.price) : 'No price yet' }]
           : h.units != null
             ? [{ label: 'Units', value: h.units.toLocaleString('en-IN') }, { label: `Value of one unit${nav ? `, ${fmtDate(nav.nav_date)}` : ''}`, value: nav ? fmtRupees(nav.nav) : 'No value yet' }]
             : []),
         ...(h.kind === 'fund' ? [{ label: 'Plan', value: regular ? 'Regular, sold with a commission' : 'Direct' }] : []),
         { label: 'Put in', value: rupees(r.invested) },
-        { label: h.kind === 'fund' && !r.fromNav ? 'Worth, as you entered it' : h.kind === 'stock' ? dated(late, 'Worth now', d => `Worth on ${d}`, 'Worth') : 'Worth now', value: r.value == null ? '–' : rupees(r.value) },
+        { label: h.kind === 'fund' && !r.fromNav ? 'Worth, as you entered it' : h.kind === 'stock' ? dated(late, 'Worth now', d => `Worth on ${d}`, 'Worth') : h.kind === 'etf' ? 'Worth at that price' : 'Worth now', value: r.value == null ? '–' : rupees(r.value) },
         { label: 'Gain in total', value: <Gain value={r.gain} pct={r.gainPct} /> },
         { label: 'Share of everything', value: share(r.weight) },
       ]} />
       {h.kind === 'stock' && r.gainPct != null && r.gainPct <= DOWN ? <Down pct={r.gainPct} /> : null}
       {h.kind === 'stock' ? <NoteSection h={h} r={r} reading={reading} onReadAgain={onReadAgain} onNote={onNote} /> : null}
-      {h.kind === 'stock' ? <StockChecks symbol={h.symbol} c={c} profile={profile} retry={retry} /> : <>
+      {h.kind === 'etf' && etf ? <Resplit e={etf} gainPct={r.gainPct} /> : null}
+      {h.kind === 'etf' ? <EtfPart symbol={h.symbol} e={etf} value={r.value} closed={c.etfResults.find(x => x.id === h.id)?.closed} retry={retry} /> : h.kind === 'stock' ? <StockChecks symbol={h.symbol} c={c} profile={profile} retry={retry} /> : <>
         {regular && fund ? <CommissionCost fund={fund} value={r.value} gain={r.gain} /> : null}
         <FundChecks code={h.code} c={c} retry={retry} regular={regular} />
         {onPlan && (regular || fund?.regular) ? (

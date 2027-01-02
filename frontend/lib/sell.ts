@@ -4,6 +4,7 @@
 import type { Financials, StockOut, Trading } from './api.ts';
 import type { Reading } from './notes.ts';
 export { fromHash, sellHref } from './sellHref.ts';
+import { type EtfTag, sttRate } from './paperBook.ts';
 import { rulesOn } from './rules.ts';
 import { deductible, longFrom, partsOf, saleTax, take, termOf, yearOf, yearTax, type Gain, type Lot, type Part, type SaleTax, type TaxKind } from './tax.ts';
 
@@ -56,7 +57,7 @@ export const LOOK: Record<Why, { title: string; lines: string[] }> = {
   ] },
 };
 
-/** A fund isn't a company: what there is to check is different. */
+/** A fund isn't a company: what there is to check is different. An ETF is a fund in this. */
 const LOOK_FUND: Partial<typeof LOOK> = {
   gone: { title: 'Compare the fund with the job you chose it for', lines: [
     'A fund has a job among your money: shares for growth, or bonds for steadiness. Look at whether the fund still does that, and whether you still need it done.',
@@ -72,13 +73,14 @@ const LOOK_FUND: Partial<typeof LOOK> = {
     'A rise does make it a bigger part of your money, and part of the gain is tax. The next two steps show how much.',
   ] },
 };
-export const lookFor = (why: Why, kind: What['kind']) => (kind === 'fund' ? LOOK_FUND[why] : undefined) ?? LOOK[why];
+export const lookFor = (why: Why, kind: What['kind']) => (kind === 'stock' ? undefined : LOOK_FUND[why]) ?? LOOK[why];
 
 // ── what they own ───────────────────────────────────────────────────────────
 
 /** `price` is for one share or unit, `symbol` and `code` are missing for one typed by hand. */
 export interface What {
-  kind: 'stock' | 'fund'; name: string; price: number; tax: TaxKind | null;
+  /** An `etf` is sold on the exchange as a share is, and taxed by what it holds. */
+  kind: 'stock' | 'fund' | 'etf'; name: string; price: number; tax: TaxKind | null;
   symbol?: string; code?: number; plan?: 'regular'; category?: string;
   /** When the price was taken, as the API gave it. */ at?: string | null;
   /** Its id in What I own, when it came from there. */ held?: number;
@@ -98,17 +100,19 @@ export const MAX_BUYS = 120; // ten years of a monthly SIP
 /** Bought this long ago, anything there can be a long-term gain on is one. */
 const LONG_AGO = '2018-02-01';
 
-/** What is wrong with the purchases, or null. */
-export function buysProblem(buys: Buy[], kind: What['kind'], today: string): string | null {
-  if (!buys.length) return 'Add at least one purchase.';
-  for (const b of buys) {
-    if (!above0(b.qty) || (kind === 'stock' && !Number.isInteger(b.qty))) return kind === 'stock' ? 'Type a whole number of shares for each purchase.' : 'Type the units for each purchase.';
-    if (!(b.price >= 0 && Number.isFinite(b.price))) return `Type what you paid for one ${kind === 'stock' ? 'share' : 'unit'} each time.`;
-    if (b.day !== null && !isDay(b.day)) return 'One of the dates isn’t a real day.';
-    if (b.day !== null && b.day > today) return 'A purchase can’t be later than today.';
+/** The first thing wrong with the purchases, and the field it is about: purchase `i`, or -1 when there is none. Null when all is well. */
+export function buysProblemAt(buys: Buy[], kind: What['kind'], today: string): { i: number; field: keyof Buy; says: string } | null {
+  if (!buys.length) return { i: -1, field: 'qty', says: 'Add at least one purchase.' };
+  for (const [i, b] of buys.entries()) {
+    if (!above0(b.qty) || (kind !== 'fund' && !Number.isInteger(b.qty))) return { i, field: 'qty', says: kind === 'fund' ? 'Type the units for each purchase.' : `Type a whole number of ${kind === 'stock' ? 'shares' : 'units'} for each purchase.` };
+    if (!(b.price >= 0 && Number.isFinite(b.price))) return { i, field: 'price', says: `Type what you paid for one ${kind === 'stock' ? 'share' : 'unit'} each time.` };
+    if (b.day !== null && !isDay(b.day)) return { i, field: 'day', says: 'One of the dates isn’t a real day.' };
+    if (b.day !== null && b.day > today) return { i, field: 'day', says: 'A purchase can’t be later than today.' };
   }
-  return buys.length > 1 && buys.some(b => b.day === null) ? 'With more than one purchase, each needs its day: the oldest are sold first.' : null;
+  const i = buys.length > 1 ? buys.findIndex(b => b.day === null) : -1;
+  return i < 0 ? null : { i, field: 'day', says: 'With more than one purchase, each needs its day: the oldest are sold first.' };
 }
+export const buysProblem = (buys: Buy[], kind: What['kind'], today: string): string | null => buysProblemAt(buys, kind, today)?.says ?? null;
 
 export const owned = (buys: Buy[]): number => r6(buys.reduce((s, b) => s + b.qty, 0));
 export const paidFor = (buys: Buy[]): number => r2(buys.reduce((s, b) => s + b.qty * b.price, 0));
@@ -137,6 +141,7 @@ export interface Ask {
   /** The year's other gains and losses, as typed. */ earlier: Gain[];
   /** ₹ of charges on selling this much on a day; for a fund, only the small STT on share funds. */ charges: (value: number, day: string) => number;
   load: Load | null;
+  /** Only for an ETF: its kind, which decides the STT, the part of the charges that can't come off the gain. */ etf?: EtfTag;
 }
 
 export interface Bill {
@@ -162,7 +167,7 @@ export function bill(a: Ask): Bill | null {
   if (a.buys.some(b => b.day === null) || !(a.qty > 0)) return null;
   const cut = take(lotsOf(a.buys), a.qty);
   if (cut.short > 1e-6) return null;
-  const value = r2(a.qty * a.price), charges = r2(a.charges(value, a.today)), cost = deductible(charges, value, a.today);
+  const value = r2(a.qty * a.price), charges = r2(a.charges(value, a.today)), cost = deductible(charges, value, a.today, sttRate('SELL', a.today, a.etf));
   const feeFor = charges > 0 ? cost : 0;
   let spent = 0, done = 0, load = 0, loaded = 0;
   const parts = cut.taken.flatMap(l => {
@@ -246,7 +251,7 @@ const nextOpen = (day: string, open: Open, n = 1): string => { let d = day; for 
 
 export interface Money { sold: string; /** In the broker's account (shares only). */ broker: string | null; bank: string }
 
-/** Shares: paid out to the broker on the next working day, and on to you within one more unless you leave it there. Funds: the fund has
+/** Shares and ETFs: paid out to the broker on the next working day, and on to you within one more unless you leave it there. Funds: the fund has
  *  three working days, five for those that invest abroad. */
 export function moneyDays(day: string, kind: What['kind'], open: Open, abroad = false): Money {
   const sold = open(day) ? day : nextOpen(day, open);
@@ -381,9 +386,9 @@ const text = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) :
 
 function whatOf(v: unknown): What | null {
   const w = v as What | null;
-  if (!w || typeof w !== 'object' || !oneOf(w.kind, ['stock', 'fund'] as const) || !text(w.name, 1) || !num(w.price, 0.0001)) return null;
+  if (!w || typeof w !== 'object' || !oneOf(w.kind, ['stock', 'fund', 'etf'] as const) || !text(w.name, 1) || !num(w.price, 0.0001)) return null;
   return {
-    kind: w.kind, name: text(w.name, 120), price: w.price, tax: w.kind === 'stock' ? 'equity' : oneOf(w.tax, ['equity', 'debt', 'other'] as const) ? w.tax : null,
+    kind: w.kind, name: text(w.name, 120), price: w.price, tax: w.kind === 'stock' ? 'equity' : oneOf<TaxKind>(w.tax, w.kind === 'etf' ? ['equity', 'listedDebt', 'listed'] : ['equity', 'debt', 'other']) ? w.tax : null,
     ...(typeof w.symbol === 'string' && /^[A-Z0-9&_-]{1,20}$/.test(w.symbol) && { symbol: w.symbol }), ...(Number.isInteger(w.code) && w.code! > 0 && { code: w.code }),
     ...(w.plan === 'regular' && { plan: w.plan }), ...(typeof w.category === 'string' && { category: text(w.category, 80) }), ...(typeof w.at === 'string' && { at: text(w.at, 40) }),
     ...(Number.isInteger(w.held) && { held: w.held }),

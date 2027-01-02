@@ -40,5 +40,5 @@ Under it, in the page the server draws: what it is, why there are two prices, an
 
 ## Elsewhere
 
-- **Search** finds ETFs after companies and funds. **Tip check** names one and gives its gap. **What I own** names one in a list that is brought in, links to it, and doesn't count it.
+- **Search** finds ETFs after companies and funds. **Tip check** names one and gives its gap. **What I own**, goals, **Before you sell** and **Practice** count one as what it holds (decision 100). The sheets of a plan say once, under the NIFTY 50 index fund, that an ETF can copy the same index.
 - Only ETFs with a gap and at least 52 days to compare are offered to search engines (`enough` in `backend/stocksense/etf.py`); the others say `noindex`.

@@ -55,7 +55,7 @@ ROUTES = {
     "/stocks/{symbol}/dividends": (PRICED, ["/stocks/TCS/dividends"]),
     "/stocks/{symbol}/trading": (PRICED, ["/stocks/TCS/trading"]),
     "/stocks/sme/{symbol}": (PRICED, ["/stocks/sme/TINY"]),
-    "/etfs": (PRICED, ["/etfs", "/etfs?q=funds"]),
+    "/etfs": (PRICED, ["/etfs", "/etfs?q=funds", "/etfs?symbols=FUNDBEES"]),
     "/etfs/{symbol}": (PRICED, ["/etfs/FUNDBEES"]),
     "/stocks/{symbol}/holders": (PLAIN, ["/stocks/TCS/holders"]),
     "/stocks/{symbol}/concall": (PLAIN, ["/stocks/TCS/concall"]),

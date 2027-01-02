@@ -1,14 +1,16 @@
 'use client';
 // What is being sold: from What I own, from a search, or typed by hand. Then when it was bought, since tax is counted by purchase.
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
 import { currentKeys, holdingKey, isReal } from '@/lib/goalBook';
 import { useGoals } from '@/lib/goalsStore';
+import type { Etf } from '@/lib/etf';
+import { etfTaxKind } from '@/lib/etfHeld';
 import type { Holding } from '@/lib/holdings';
 import type { FundDetail, FundSummary } from '@/lib/mf';
-import { wasText } from '@/lib/oldSymbol';
+
 import { planChoices, planWords, type PlanChoice } from '@/lib/regular';
-import { buysProblem, MAX_BUYS, owned, paidFor, priceOf, sipBuys, type Buy, type fromHash, type Saved, type What } from '@/lib/sell';
+import { buysProblem, buysProblemAt, MAX_BUYS, owned, paidFor, priceOf, sipBuys, type Buy, type fromHash, type Saved, type What } from '@/lib/sell';
 import { dayInIndia, fundKind, type TaxKind } from '@/lib/tax';
 import { Button, IconButton } from '../../ui/Button';
 import { Card } from '../../ui/Card';
@@ -17,6 +19,7 @@ import { Input, RupeeInput, Select } from '../../ui/Field';
 import { Icon } from '../../ui/Icon';
 import { Loading, Skeleton } from '../../ui/State';
 import { Segmented } from '../../ui/Tabs';
+import { findListed, type Listed, ListedRow, listedName } from '../checkup/listed';
 import { Picker } from '../checkup/Picker';
 import { useOwned } from '../goals/useOwned';
 import { focusOn, rupees } from '../plan/basics';
@@ -25,9 +28,10 @@ import { many } from './parts';
 
 /** What is known before the purchases are filled in. A missing price or kind is asked for. */
 interface Start { what: Omit<What, 'price'> & { price: number | null }; buys: Buy[]; /** The price didn't load. */ failed?: boolean }
-type Chosen = { held: number } | { symbol: string } | { stock: StockOut } | { fund: PlanChoice<FundSummary> } | { typed: What['kind'] } | { saved: true };
+type Chosen = { held: number } | { symbol: string } | { stock: StockOut } | { etf: Etf } | { fund: PlanChoice<FundSummary> } | { typed: What['kind'] } | { saved: true };
 
-const findShares = (words: string, signal: AbortSignal) => api.search(words, signal).then(r => r?.filter(x => priceOf(x) !== null).slice(0, 6) ?? null);
+const findShares = (words: string, signal: AbortSignal) => findListed(words, signal).then(r => r?.filter(p => p.etf || priceOf(p.x) !== null) ?? null);
+const startOfEtf = (e: Etf): Start => ({ what: { kind: 'etf', name: e.name, symbol: e.symbol, price: e.price, tax: etfTaxKind(e), at: e.price_date }, buys: [] });
 const findFunds = async (text: string, signal: AbortSignal): Promise<PlanChoice<FundSummary>[] | null> => {
   const { words, plan } = planWords(text);
   if (!words) return [];
@@ -47,12 +51,12 @@ export function WhatStep({ saved, from, onDone }: { saved: Saved; from: ReturnTy
   const { state: goals } = useGoals();
   const held = mine.state?.holdings ?? [];
   const linked: Chosen | null = from.held !== undefined && held.some(h => h.id === from.held) ? { held: from.held }
-    : from.symbol ? (h => (h ? { held: h.id } : { symbol: from.symbol! }))(held.find(h => h.kind === 'stock' && h.symbol === from.symbol)) : null;
+    : from.symbol ? (h => (h ? { held: h.id } : { symbol: from.symbol! }))(held.find(h => h.kind !== 'fund' && h.symbol === from.symbol)) : null;
   const goal = from.goal !== undefined ? goals?.goals.find(g => g.id === from.goal) ?? null : null;
   const [chosen, setChosen] = useState<Chosen | null | undefined>(undefined);
   const pick = chosen !== undefined ? chosen : linked ?? (saved.what && goal === null ? { saved: true as const } : null);
   const choose = (p: Chosen | null) => { setChosen(p); focusOn('sip-at'); };
-  const keys = goal?.track ? new Set(currentKeys(goal.track.holds, mine.state)) : null;
+  const keys = goal?.track ? new Set(currentKeys(goal.track.holds, mine.state, goals!.goals.filter(g => g.id !== goal.id))) : null;
   const shown = keys && held.some(h => keys.has(holdingKey(h))) ? held.filter(h => keys.has(holdingKey(h))) : held;
 
   if (pick) return <Known key={JSON.stringify(pick)} pick={pick} saved={saved} mine={mine} onBack={() => choose(null)} onDone={onDone} />;
@@ -65,7 +69,7 @@ export function WhatStep({ saved, from, onDone }: { saved: Saved; from: ReturnTy
           <h3>From What I own</h3>
           <ul className="nx-list cu-about">{shown.map(h => {
             const r = mine.rows?.find(x => x.id === h.id);
-            return <li key={h.id}><button type="button" onClick={() => choose({ held: h.id })}><span>{r?.label ?? (h.kind === 'stock' ? h.symbol : h.name)}</span><span className="nx-num">{r?.value != null ? rupees(r.value) : ''}</span><Icon name="chevron-right" size={18} /></button></li>;
+            return <li key={h.id}><button type="button" onClick={() => choose({ held: h.id })}><span>{r?.label ?? (h.kind === 'fund' ? h.name : h.symbol)}</span><span className="nx-num">{r?.value != null ? rupees(r.value) : ''}</span><Icon name="chevron-right" size={18} /></button></li>;
           })}</ul>
         </section>
       ) : null}
@@ -79,10 +83,9 @@ function Other({ first, onPick }: { first: boolean; onPick: (p: Chosen) => void 
   return (
     <section className="nx-stack se-other">
       <h3>{first ? 'Find it' : 'Something else'}</h3>
-      <div><Segmented<What['kind']> label="What it is" value={kind} onChange={setKind} options={[{ id: 'stock', label: 'Shares' }, { id: 'fund', label: 'Mutual fund' }]} /></div>
+      <div><Segmented<What['kind']> label="What it is" value={kind} onChange={setKind} options={[{ id: 'stock', label: 'Share or ETF' }, { id: 'fund', label: 'Mutual fund' }]} /></div>
       {kind === 'stock'
-        ? <Picker<StockOut> key="s" label="Company" placeholder="Name or NSE symbol" min={2} load={findShares} name={x => x.name ?? x.symbol} picked={null} onPick={x => x && onPick({ stock: x })}
-          row={x => <><span className="nx-clip">{x.name ?? x.symbol}</span><small>{[x.symbol, wasText(x.was), x.sector_label].filter(Boolean).join(', ')}</small></>} />
+        ? <Picker<Listed> key="s" label="Company or ETF" placeholder="Name or NSE symbol" min={2} load={findShares} name={listedName} picked={null} onPick={p => p && onPick(p.etf ? { etf: p.x } : { stock: p.x })} row={p => <ListedRow p={p} />} />
         : <Picker<PlanChoice<FundSummary>> key="f" label="Mutual fund" placeholder="Fund or company, such as parag" min={3} load={findFunds} name={planName} picked={null} onPick={x => x && onPick({ fund: x })}
           row={x => <><span className="nx-clip">{planName(x)}</span><small>{x.fund.category}</small></>} />}
       <div><Button variant="quiet" size="sm" onClick={() => onPick({ typed: kind })}>Type its name and price yourself</Button></div>
@@ -93,25 +96,31 @@ function Other({ first, onPick }: { first: boolean; onPick: (p: Chosen) => void 
 /** Turns a choice into what is known about it, loading the price where that is needed. */
 function Known({ pick, saved, mine, onBack, onDone }: { pick: Chosen; saved: Saved; mine: ReturnType<typeof useOwned>; onBack: () => void; onDone: (what: What, buys: Buy[]) => void }) {
   const h: Holding | null = 'held' in pick ? mine.state?.holdings.find(x => x.id === pick.held && isReal(x)) ?? null : null;
-  const code = h?.kind === 'fund' ? h.code : null, symbol = 'symbol' in pick ? pick.symbol : null;
-  const [got, setGot] = useState<{ fund?: FundDetail | null; stock?: StockOut | null } | null>(null);
+  const code = h?.kind === 'fund' ? h.code : null, symbol = 'symbol' in pick ? pick.symbol : null, units = h?.kind === 'etf' ? h.symbol : null;
+  const [got, setGot] = useState<{ fund?: FundDetail | null; stock?: StockOut | null; etf?: Etf | null } | null>(null);
   useEffect(() => {
-    if (code === null && symbol === null) return;
+    if (code === null && symbol === null && units === null) return;
     const ctl = new AbortController();
-    const ask = code !== null ? api.mfFund(code, ctl.signal).then(fund => ({ fund })) : api.stock(symbol!, ctl.signal).then(d => ({ stock: d?.stock ?? null }));
+    const ask = units !== null ? api.etfsOf(units, ctl.signal).then(r => ({ etf: r?.etfs[0] ?? null })) : code !== null ? api.mfFund(code, ctl.signal).then(fund => ({ fund })) : api.stock(symbol!, ctl.signal).then(d => ({ stock: d?.stock ?? null }));
     ask.then(r => { if (!ctl.signal.aborted) setGot(r); });
     return () => ctl.abort();
-  }, [code, symbol]);
+  }, [code, symbol, units]);
 
   const start = ((): Start | null | undefined => {
     if ('saved' in pick) return { what: saved.what!, buys: saved.buys };
     if ('stock' in pick) return startOfStock(pick.stock);
+    if ('etf' in pick) return startOfEtf(pick.etf);
     if ('fund' in pick) return startOfFund(pick.fund.fund, pick.fund.plan);
     if ('typed' in pick) return { what: { kind: pick.typed, name: '', price: null, tax: pick.typed === 'stock' ? 'equity' : null }, buys: [] };
     if ('symbol' in pick) return got && (got.stock ? startOfStock(got.stock) : { what: { kind: 'stock', name: pick.symbol, symbol: pick.symbol, price: null, tax: 'equity' }, buys: [], failed: true });
     if (h?.kind === 'stock') {
       const r = mine.rows?.find(x => x.id === h.id);
       return mine.rows && { what: { kind: 'stock', name: r?.label ?? h.symbol, symbol: h.symbol, price: r?.value != null ? Math.round(r.value / h.qty * 100) / 100 : null, tax: 'equity', held: h.id }, buys: [{ day: h.bought ?? null, qty: h.qty, price: h.avg }], failed: r?.value == null };
+    }
+    if (h?.kind === 'etf') {
+      if (!got) return undefined;
+      const s: Start = got.etf ? startOfEtf(got.etf) : { what: { kind: 'etf', name: h.symbol, price: null, tax: null }, buys: [], failed: true };
+      return { ...s, what: { ...s.what, symbol: h.symbol, held: h.id }, buys: [{ day: h.bought ?? null, qty: h.qty, price: h.avg }] };
     }
     if (h?.kind === 'fund') {
       if (!got) return undefined;
@@ -133,15 +142,18 @@ const KINDS: { id: TaxKind | ''; label: string }[] = [
   { id: '', label: 'Choose one' }, { id: 'equity', label: 'Mostly Indian shares (65% or more)' }, { id: 'debt', label: 'Mostly bonds or deposits (65% or more)' }, { id: 'other', label: 'Something else: gold, overseas or an even mix' },
 ];
 
+/** The same for one on the exchange, where the third kind is taxed as listed things are. */
+const ETF_KINDS: typeof KINDS = [...KINDS.slice(0, 2), { id: 'listedDebt', label: 'Mostly bonds or deposits (65% or more)' }, { id: 'listed', label: 'Something else: gold, silver, foreign shares or an even mix' }];
+
 function Purchases({ start, onBack, onDone }: { start: Start; onBack: () => void; onDone: (what: What, buys: Buy[]) => void }) {
-  const w = start.what, stock = w.kind === 'stock', one = stock ? 'share' : 'unit', typed = !w.symbol && !w.code;
+  const w = start.what, stock = w.kind === 'stock', etf = w.kind === 'etf', one = stock ? 'share' : 'unit', typed = !w.symbol && !w.code;
   const today = dayInIndia(new Date());
   const [name, setName] = useState(w.name);
   const [price, setPrice] = useState(w.price === null ? '' : String(w.price));
   const [kind, setKind] = useState<TaxKind | null>(w.tax);
   const [lines, setLines] = useState<Line[]>(() => (start.buys.length ? start.buys : [null]).map((b, i) => ({ key: i, day: b?.day ?? '', qty: b ? String(b.qty) : '', price: b ? String(b.price) : '' })));
   const [tried, setTried] = useState(false);
-  const errorId = useId();
+  const errorId = useId(), form = useRef<HTMLFormElement>(null);
   const buys: Buy[] = lines.map(l => ({ day: l.day || null, qty: num(l.qty), price: num(l.price) }));
   const wrong = { name: name.trim() ? null : 'Type a name for it.', price: num(price) > 0 ? null : `Type the price of one ${one}.`, kind: kind ? null : 'Choose what it mostly holds.', buys: buysProblem(buys, w.kind, today) };
   const bad = wrong.name ?? wrong.price ?? wrong.kind ?? wrong.buys;
@@ -150,27 +162,32 @@ function Purchases({ start, onBack, onDone }: { start: Start; onBack: () => void
   const submit = () => {
     setTried(true);
     if (!bad) onDone({ ...w, name: name.trim(), price: num(price), tax: kind }, buys);
+    else setTimeout(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
   };
+  // What is wrong with the purchases is said once, at the foot, and belongs to the fields it is about.
+  const at = tried && wrong.buys ? buysProblemAt(buys, w.kind, today) : null;
+  const off = (i: number, field: 'day' | 'qty' | 'price') => (at?.i === i && at.field === field ? { 'aria-invalid': true, 'aria-describedby': `${errorId}-wrong` } : {});
   const edited = w.price !== null && num(price) !== w.price;
 
   return (
     <Card>
-      <form className="nx-stack fs-step" noValidate onSubmit={e => { e.preventDefault(); submit(); }}>
-        <div className="fs-title"><h2 id="sip-at" tabIndex={-1}>{typed ? (stock ? 'Your shares' : 'Your fund') : w.name}</h2><p>Tax is counted for each purchase, the oldest first. Your {stock ? 'broker’s app or contract notes show' : 'account statement shows'} the days and prices.</p></div>
+      <form ref={form} className="nx-stack fs-step" noValidate onSubmit={e => { e.preventDefault(); submit(); }}>
+        <div className="fs-title"><h2 id="sip-at" tabIndex={-1}>{typed ? (stock ? 'Your shares' : 'Your fund') : w.name}</h2><p>Tax is counted for each purchase, the oldest first. Your {stock || etf ? 'broker’s app or contract notes show' : 'account statement shows'} the days and prices.</p></div>
         {start.failed ? <p className="nx-note">Its latest price didn’t load, so type it here. The sums work without a connection.</p> : null}
         {typed ? <Input label={stock ? 'Company' : 'Fund'} value={name} maxLength={120} onChange={e => setName(e.target.value)} error={tried ? wrong.name : null} /> : null}
         <div className="se-price"><Input label={`Price of one ${one} now`} inputMode="decimal" maxLength={14} value={price} onChange={e => setPrice(e.target.value)} error={tried ? wrong.price : null}
-          hint={w.at && !edited ? `${stock ? pricedAt(w.at) : `Value of one unit on ${new Date(`${w.at.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`}. Your app may show a newer one.` : undefined} /></div>
-        {!stock && w.tax === null ? <Select label="What does it mostly hold?" value={kind ?? ''} onChange={v => setKind((v || null) as TaxKind | null)} options={KINDS.map(k => ({ id: k.id, label: k.label }))}
-          hint={tried && wrong.kind ? wrong.kind : 'This decides how it is taxed. The fund’s page or factsheet says.'} /> : null}
+          hint={w.at && !edited ? `${stock ? pricedAt(w.at) : `${etf ? 'Price at the close' : 'Value of one unit'} on ${new Date(`${w.at.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`}. Your app may show a newer one.` : undefined} /></div>
+        {typed && stock ? <p className="nx-note">For an ETF, go back and search for it: it is taxed by what it holds, not as a share.</p> : null}
+        {!stock && w.tax === null ? <Select label="What does it mostly hold?" value={kind ?? ''} error={tried ? wrong.kind : null} onChange={v => setKind((v || null) as TaxKind | null)} options={(etf ? ETF_KINDS : KINDS).map(k => ({ id: k.id, label: k.label }))}
+          hint={etf ? 'This decides how it is taxed, and we can’t tell for this one. Its factsheet says, on the fund house’s website.' : 'This decides how it is taxed. The fund’s page or factsheet says.'} /> : null}
 
         <section className="nx-stack se-buys" aria-labelledby={`${errorId}-h`}>
           <h3 id={`${errorId}-h`}>When you bought</h3>
           {lines.map((l, i) => (
             <div key={l.key} id={`${errorId}-${l.key}`} className="se-buy" role="group" aria-label={`Purchase ${i + 1}`}>
-              <Input label={lines.length > 1 ? 'Day' : 'Day (leave empty if you don’t know)'} type="date" min="1990-01-01" max={today} value={l.day} onChange={e => setLine(l.key, { day: e.target.value })} />
-              <Input label={stock ? 'Shares' : 'Units'} inputMode={stock ? 'numeric' : 'decimal'} maxLength={14} value={l.qty} onChange={e => setLine(l.key, { qty: e.target.value })} />
-              <Input label={`Paid for one ${one}`} inputMode="decimal" maxLength={14} value={l.price} onChange={e => setLine(l.key, { price: e.target.value })} />
+              <Input label={lines.length > 1 ? 'Day' : 'Day (leave empty if you don’t know)'} type="date" min="1990-01-01" max={today} value={l.day} {...off(i, 'day')} onChange={e => setLine(l.key, { day: e.target.value })} />
+              <Input label={stock ? 'Shares' : 'Units'} inputMode={stock || etf ? 'numeric' : 'decimal'} maxLength={14} value={l.qty} {...off(i, 'qty')} onChange={e => setLine(l.key, { qty: e.target.value })} />
+              <Input label={`Paid for one ${one}`} inputMode="decimal" maxLength={14} value={l.price} {...off(i, 'price')} onChange={e => setLine(l.key, { price: e.target.value })} />
               {lines.length > 1 ? <IconButton icon="close" label={`Remove purchase ${i + 1}`} onClick={() => setLines(lines.filter(x => x.key !== l.key))} /> : null}
             </div>
           ))}
@@ -182,7 +199,7 @@ function Purchases({ start, onBack, onDone }: { start: Start; onBack: () => void
           </Disclosure>
         </section>
         <div className="fs-bar">
-          {tried && bad ? <p className="fs-missing" role="alert"><Icon name="alert" size={16} />{bad}</p> : null}
+          {tried && bad ? <p className="fs-missing" id={`${errorId}-wrong`} role="alert"><Icon name="alert" size={16} />{bad}</p> : null}
           <Button variant="quiet" onClick={onBack}>Choose something else</Button>
           <Button type="submit" variant="primary">Next: why</Button>
         </div>

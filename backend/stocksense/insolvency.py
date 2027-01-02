@@ -180,6 +180,14 @@ def signal_of(category: str, summary: str | None, company: str) -> str:
     return "none"
 
 
+_LETTERHEAD = re.compile(r"^\W*(?:Reg(?:istration|n)?\.?\s*)?No\W*IBBI/", re.I)
+
+
+def letterhead(quote: str) -> bool:
+    """The manager's registration number and address, from the top of a letter: nothing about the case."""
+    return bool(_LETTERHEAD.match(quote))
+
+
 def quote_of(text: str) -> str:
     news = _NEWS.search(text)
     if news:
@@ -220,7 +228,8 @@ def read(rows: pd.DataFrame, letters: dict[str, str] | None = None) -> list[Fili
             continue
         quote = quote_of(words(r.summary)) or r.category
         if short in ("bare", "none", "other") and letter != "unread" and text:
-            quote = quote_of(insolvency_letters.subject_of(insolvency_letters.cover(text))) or quote
+            said = quote_of(insolvency_letters.subject_of(insolvency_letters.cover(text)))
+            quote = quote if not said or letterhead(said) else said
         out.append(Filing(pd.Timestamp(r.broadcast_at).date(), signal, quote, short_link(r.attachment),
                           bool(CATEGORY.match(r.category or "")), letter in ("running", "liquidation", "admitted")))
     return out

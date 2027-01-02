@@ -82,6 +82,10 @@ A failure names the journey and the step, lists what was on the screen, and leav
 | find one that fails now and then | `npm run journeys -- --times=10` |
 | see how it goes at another moment | `npm run journeys -- --now=2027-03-31T10:00+05:30` |
 | see each step | `npm run journeys -- --only=plan --say` |
+| walk them with the keyboard only | `npm run journeys:keys`; with `--say` it also says where the focus went and what was read out |
+| check every step's screen, not only the first | `npm run journeys -- --looks`, with `--width=320`, `--dark` or `--text=200` |
+| keep a picture of each step, and its words as a screen reader meets them | `npm run journeys -- --looks --film=<folder>` |
+| see it in the system's high contrast colours | `npm run journeys -- --keys --forced` |
 
 The journeys are in `frontend/scripts/journeys/list.mjs`. They go by the words on the screen, so moving things about doesn't break them
 and rewording a button does: change the words there too. A new page that a beginner is meant to finish something on gets a journey.

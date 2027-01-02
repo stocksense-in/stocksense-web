@@ -195,6 +195,17 @@ def test_one_etf(client):
     assert client.get("/etfs/NIFTYOLD").json()["symbol"] == "NIFTYBEES" and client.get("/etfs/INFY").status_code == 404
 
 
+def test_the_ones_somebody_owns_by_todays_symbol_or_an_earlier_one(client):
+    body = client.get("/etfs", params={"symbols": "niftyold, OTHERNIF,NIFTYBEES,INFY,"}).json()
+    assert [(e["symbol"], e["was"]) for e in body["etfs"]] == [("NIFTYBEES", ["NIFTYOLD"]), ("OTHERNIF", [])]  # one ETF under two names comes once
+    assert client.get("/etfs", params={"symbols": ","}).json()["etfs"] == []
+
+
+def test_one_that_stopped_trading_is_said_to_have(client):
+    doc = {"etfs": [], "closed": [{"symbol": "GONE", "name": "Gone ETF", "last_day": "2026-02-03"}, {"symbol": "OTHER", "name": None, "last_day": "2026-02-03"}]}
+    assert etf.owned(doc, "GONE") == ([], doc["closed"][:1]) and etf.owned(None, "GONE") == ([], [])
+
+
 def test_the_lists_other_pages_use_name_them(client):
     assert client.get("/stocks/names").json()["etfs"][0] == ["FARAWAY", "Far Nasdaq 100 ETF", []]
     assert client.get("/directory").json()["etfs"][1] == {"symbol": "NIFTYBEES", "name": "Nippon India ETF Nifty 50 BeES", "isin": "INF1", "was": ["NIFTYOLD"]}

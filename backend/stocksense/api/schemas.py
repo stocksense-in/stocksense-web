@@ -122,6 +122,10 @@ class StockOut(BaseModel):
     pe_to: str | None = Field(None, description="The last of the four quarters behind the P/E, when it comes from filings")
     one_off_gain: OneOffGain | None = Field(None, description="Only when a one-off gain makes a figure here look better than the ordinary business. "
                                                               "The words, the score, and sorting and filtering by a figure go by what is left without it")
+    split_up: str | None = Field(None, description="The day a part of it became a company of its own (a demerger), within four years. For a year after it there is no "
+                                                   "52-week range or dividend yield, and sales that fell across it give no growth")
+    used_up: str | None = Field(None, description="Only when losses have used up the owners' money, or all but: the date of the balance sheet that says so. "
+                                                  "Debt to equity and return on equity are null then, which isn't a gap in the data")
     insolvency: InsolvencyCase | None = Field(None, description="Only for companies with an insolvency case of their own to mention")
     was: Was | None = Field(None, description="Only in /stocks/search: the earlier symbol searched for, which led here")
     watch: Watch | None = Field(None, description="NSE's extra-watch lists; null when we don't know, which isn't the same as being on none")
@@ -175,7 +179,7 @@ class ScreenPage(BaseModel):
 
 class PeerContext(BaseModel):
     """Where the company's value sits among its sector peers (layer 1)."""
-    group: str = Field(description="e.g. 'IT Services companies', or 'all NSE companies' for small sectors")
+    group: str = Field(description="e.g. 'IT Services companies', or 'companies on NSE' for small sectors")
     peers: int
     p25: float
     median: float
@@ -449,7 +453,7 @@ class SalesPart(BaseModel):
 
 
 class SalesSplit(FiledSource):
-    by: str = Field(description="business, region or product")
+    by: str = Field(description="business, region, product or customer (the parts name who pays it, not what it does)")
     group: bool = Field(description="True when the figures cover the company and its subsidiaries")
     to: str | None = Field(None, description="Last day of the year they cover; null for an annual report's table")
     parts: list[SalesPart]
@@ -550,7 +554,7 @@ class ThemeRisk(BaseModel):
 
 
 class ThemeEvidence(BaseModel):
-    kind: str = Field(description="order | making | share (of sales, as stated) | says (in an earnings call)")
+    kind: str = Field(description="order | making | share (of sales, in an annual report or a call) | says (in an earnings call) | sales (its split of sales) | only (the one business it reports) | does (what it says it does)")
     date: str = Field(description="When it was filed")
     quote: str = Field(description="The filing's own words")
     source: str = Field(description="Which document, with the page where there is one")
@@ -591,6 +595,7 @@ class ThemeCompany(BaseModel):
     stock: StockOut
     near: bool = Field(description="Its industry is close to the theme; false means the theme is probably a side of the business")
     share: float | None = Field(description="% of sales the filing states for the theme; null when it isn't stated")
+    mixed: bool = Field(False, description="Other things are in the same line, so `share` is the most it can be and not the least")
     filings: int = Field(description="Filings that show it, on different days")
     latest: str = Field(description="The newest of them")
     red_flags: int = Field(description="Red-flag filings in the past year: defaults, insolvency, an auditor resigning")
@@ -654,6 +659,7 @@ class WorkCompany(BaseModel):
     name: str
     cap: int | None = Field(description="Worth, ₹ crore")
     typical: int | None = Field(description="Rupees traded on a typical day; null when we don't know")
+    price: float | None = Field(None, description="What one share costs, in rupees")
     says: list[tuple[str, str, float | None, int, str | None]] = Field(description="[kind, the filing's words, % of sales, index in `sources`, link]. Kinds: "
         "part (of its sales, by its results) | only (the one business it reports) | listed (its annual report's table of products) | about (a sentence on "
         "what it does) | named (a business its latest results name, without a year's share) | buyers (who buys) | told (an order or a product it told NSE of) | "
@@ -1295,6 +1301,7 @@ class EtfGapNow(BaseModel):
 class Etf(BaseModel):
     """An exchange-traded fund on NSE, as in a list."""
     symbol: str
+    was: list[str] = Field([], description="Symbols it used to have")
     name: str
     amc: str
     kind: str = Field(description="shares | gold | silver | bonds | cash | foreign | mixed")
@@ -1303,6 +1310,7 @@ class Etf(BaseModel):
     pays_out: bool = Field(description="An overnight fund that pays out what it earns, so its NAV stands still and it has no returns here")
     price: float = Field(description="Last close, as traded")
     price_date: str
+    split: str | None = Field(None, description="First day of the newest units, when they were ever split")
     gap: EtfGapNow | None = Field(description="Null when AMFI gave no NAV for a day it traded on lately")
     traded: int = Field(description="Rupees traded on the middle day of the last `sessions`")
     quiet: int = Field(description="Of those sessions, how many had under ₹1 lakh traded, or nothing")

@@ -103,3 +103,20 @@ def test_a_split_since_then_shrinks_what_was_paid_before_it():
     split = {"symbol": "TCS", "ex_date": date(2026, 2, 26), "kind": "split", "dividend": None, "subject": "Rs 10 to Re 1", "multiplier": 10.0}
     tcs = dividends.build(pd.concat([a, pd.DataFrame([split])], ignore_index=True), today=TODAY)["companies"]["TCS"]
     assert tcs["ttm_per_share"] == 17.7  # ₹57 before it is ₹5.70 a share now, and ₹12 after it (ANGELONE, 2026)
+    assert tcs["years"][-1] == {"fiscal_year": 2026, "per_share": 6.8}  # so the years before it can be set beside that
+    both = {**split, "kind": "bonus_split"}
+    assert dividends.build(pd.concat([a, pd.DataFrame([both])], ignore_index=True), today=TODAY)["companies"]["TCS"]["years"][-1]["per_share"] == 6.8
+
+
+def test_no_yield_for_a_company_that_just_split_up():
+    said = dividends.note({"paid_years_in_a_row": 5, "ttm_per_share": 23.0}, 330.0, split_up="2026-04-30")
+    assert "yield at" not in said and "before a part of the company left, so no yield is given." in said
+
+
+def test_a_yield_that_cannot_last_is_said_to_be_one():
+    years = [{"fiscal_year": y, "per_share": 0.0} for y in range(2022, 2027)]
+    once = dividends.note({"years": years, "ttm_per_share": 13.0, "paid_years_in_a_row": 0}, 15.21)
+    assert "an 85.5% yield" in once and "don't expect it again" in once
+    usual = dividends.note({"years": [{**y, "per_share": 12.0} for y in years], "ttm_per_share": 13.0, "paid_years_in_a_row": 5}, 100.0)
+    assert "a 13.0% yield" in usual and "expect" not in usual
+    assert "expect" not in dividends.note({"years": years, "ttm_per_share": 1.0, "paid_years_in_a_row": 0}, 100.0)
