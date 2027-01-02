@@ -24,7 +24,7 @@ export const STORED: { key: string; what: string; file: string }[] = [
   { key: 'stocksense.course.lang', what: 'The language chosen for the lessons: English or Hindi', file: 'frontend/lib/courseLangStore.ts' },
   { key: 'stocksense.recall', what: 'Looking back at finished lessons: when each comes back, which questions were asked and which was missed, and when you pressed “Not now”', file: 'frontend/lib/recallStore.ts' },
   { key: 'stocksense.profile', what: 'The profile: the amount to invest, for how long, comfort with risk, and chosen sectors', file: 'frontend/lib/profileStore.ts' },
-  { key: 'stocksense.goals', what: 'Goals: names, amounts, years, savings, what you can put away a month, what you have outside them, and the updates entered while following one', file: 'frontend/lib/goalsStore.ts' },
+  { key: 'stocksense.goals', what: 'Goals: names, amounts, years, savings, what you can put away a month, what you have outside them, which of your holdings belong to each, and the updates entered while following one', file: 'frontend/lib/goalsStore.ts' },
   { key: 'stocksense.holdings', what: 'Shares, ETFs, funds and cash entered in “What I own”: quantities, prices paid, dates, and notes on why', file: 'frontend/lib/holdingsStore.ts' },
   { key: 'stocksense.owner', what: 'Whether Home shows the path for people who already own shares, and which of its checks were read', file: 'frontend/lib/ownerStore.ts' },
   { key: 'stocksense.paper', what: 'The practice portfolio: virtual cash, holdings, every practice trade, notes on why, and how those reasons stood at a sale', file: 'frontend/lib/paperStore.ts' },

@@ -398,6 +398,56 @@ async function money(me) {
   await me.gone('Which amount is right?');
 }
 
+/** The total a page shows, kept to compare with the next page's. */
+const totals = (me, where, box) => me.holds(`comparing the total ${where}`, `(() => {
+  const el = document.querySelector('${box}'), n = el && /₹([\\d,]{4,})/.exec(el.textContent)?.[1].replaceAll(',', '');
+  if (!n) return false;
+  const before = sessionStorage.getItem('total');
+  sessionStorage.setItem('total', before ?? n);
+  return !before || before === n;
+})()`);
+
+/** A goal's savings are shares that are in the list too. They say so once, and every page has the same total; new money goes by all of it. */
+async function oneTotal(me) {
+  await me.go('/checkup');
+  await me.press('Bring in a whole list');
+  await me.give(sample('zerodha-kite.csv'));
+  await me.press('Bring in 6 holdings');
+  await me.press('Keep them');
+  await me.go('/goals');
+  await me.press('Car', button);
+  await me.type('Saved so far', '20000');
+  await me.press(/Say which is which$/, button);
+  await me.press('Choose which for Car', button);
+  await me.press(/Tata Power/, { role: 'checkbox' });
+  await me.press('Save', { ...button, inside: 'Where is the money for Car?' });
+  await saves(me, 'goals', 'which holding is the goal’s', 'v => v.goals[0].holds.join() === "stock:TATAPOWER" && v.goals[0].away.rupees === 0');
+  await me.press('Done', button);
+  await me.gone('Say which is which');
+  await me.sees('in What I own');
+  await totals(me, 'on A goal', '.mo-line ~ .mo-line');
+  await me.go('/checkup');
+  await me.sees('of it is set aside for Car');
+  await me.sees(/shares, for Car/);
+  await totals(me, 'on What I own', '.cu-worth');
+  await me.reload();
+  await me.sees('of it is set aside for Car');
+  await me.go('/invest');
+  await me.type('Amount', '100000');
+  await me.press('Next', button);
+  await me.type('Years from now', '8');
+  await me.press('Next', button);
+  await me.press('Wait it out');
+  await me.press('Yes');
+  await me.heading(/credit card or personal loan/);
+  await me.press('No');
+  await me.heading('With what you have already');
+  await me.sees('Nothing you own has to be sold');
+  await totals(me, 'on Money to invest', '.iv-whole');
+  await me.press('Split it on its own', radio);
+  await me.sees('as if it were all you have');
+}
+
 // ── Practice ──────────────────────────────────────────────────────────────
 
 async function practice(me) {
@@ -971,6 +1021,7 @@ export const JOURNEYS = [
   { id: 'metric', up: metric, down: metricDown },
   { id: 'plan', up: plan, down: me => plan(me, { apiDown: true }) },
   { id: 'money', up: money, down: money },
+  { id: 'one-total', up: oneTotal },
   { id: 'first-order', up: firstOrder },
   { id: 'sell', up: sell, down: sellDown },
   { id: 'first-sip', up: firstSip, down: sipDown },

@@ -1,12 +1,13 @@
 'use client';
 // The three forms of a goal being followed: starting, a new line of figures, and changing the plan.
 import { useState, type ReactNode } from 'react';
-import { badMeans, futureCost, PLANNER, updateGoal, type Goal, type GoalsState, type Risk, type Track, type TrackUpdate } from '@/lib/goals';
+import { badMeans, futureCost, PLANNER, updateGoal, type Away, type Goal, type GoalsState, type Risk, type Track, type TrackUpdate } from '@/lib/goals';
 import { addMonths, changedElsewhere, claim, held, currentKeys, holdingKey, inTodaysMoney, latest, leads, monthsBetween, ownerOf, plannedPut, replan, start, today, verdict } from '@/lib/goalTrack';
 import { PATHS } from '@/lib/nav';
 import { longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { RULES } from '@/lib/profileRules';
+import { CASH_KEY, listFrom } from '@/lib/whole';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Input, RupeeInput, Switch } from '../../ui/Field';
@@ -69,7 +70,7 @@ export function StartSheet({ goal: g, risk, onClose, onSave }: { /** It is on th
 }
 
 /** One line: the day, what was put in so far and what it is worth, typed or taken from what they own. */
-export function UpdateSheet({ goal: g, state, own, onClose, onSave }: { goal: Followed; state: GoalsState; own: Owned; onClose: () => void; onSave: (u: TrackUpdate, holds: string[]) => void }) {
+export function UpdateSheet({ goal: g, state, own, onClose, onSave }: { goal: Followed; state: GoalsState; own: Owned; onClose: () => void; onSave: (u: TrackUpdate, holds: string[], away?: Away) => void }) {
   const late = useLate();
   const now = today(), t = g.track, last = latest(t);
   const [on, setOn] = useState(now);
@@ -83,7 +84,9 @@ export function UpdateSheet({ goal: g, state, own, onClose, onSave }: { goal: Fo
   const mine = own.state?.holdings ?? [];
   const chosen = keys.filter(k => mine.some(h => holdingKey(h) === k));
   const got = own.rows && chosen.length ? held(own.state, own.rows, chosen) : null;
-  const fromOwned = on === now && got && got.value > 0 ? Math.round(got.value) : null;
+  // The cash in the list can be a goal's too, and what it has somewhere else was said before.
+  const cash = keys.includes(CASH_KEY) && own.state && !own.state.cashFrom ? own.state.cash : 0, elsewhere = g.away && g.away.rupees !== 'all' ? g.away.rupees : 0;
+  const fromOwned = on === now && got && got.value > 0 ? Math.round(got.value + cash + elsewhere) : null;
   const value = typed === undefined ? fromOwned : typed;
   // Only for a goal whose plan has ever had shares in it.
   const asksShares = PLANNER.mix((monthsBetween(t.from, t.by) - 1) / 12, t.risk, g.kind).equity > 0;
@@ -93,7 +96,9 @@ export function UpdateSheet({ goal: g, state, own, onClose, onSave }: { goal: Fo
   const planned = dated ? plannedPut(t, on) : null;
   const save = () => {
     setTried(true);
-    if (dated && value !== null && put !== null && !tooMany) onSave({ on, value, put, ...(shares !== null && { shares }) }, keys);
+    if (dated && value !== null && put !== null && !tooMany) onSave({ on, value, put, ...(shares !== null && { shares }) }, keys,
+      // Typed above what is chosen here: the rest of it is somewhere else, and stays counted.
+      on === now && got && !got.missing.length ? { rupees: Math.max(0, Math.round(value - got.value - cash)), from: listFrom(own.state) } : undefined);
   };
   return (
     <Sheet title="Add an update" action="Save update" onClose={onClose} onSave={save}>
@@ -104,7 +109,7 @@ export function UpdateSheet({ goal: g, state, own, onClose, onSave }: { goal: Fo
         {planned !== null && put !== planned ? <button type="button" className="nx-text-link gf-fill" onClick={() => setPut(planned)}>As planned: {rupees(planned)}</button> : null}
       </div>
       <RupeeInput label="Worth on that day" value={value} max={MOST} onChange={setTyped} error={tried && value === null ? 'Enter what it is worth.' : null}
-        hint={typed === undefined && fromOwned !== null ? 'From the holdings chosen below, at the latest prices.' : undefined} />
+        hint={typed === undefined && fromOwned !== null ? `From the holdings chosen below, at the latest prices${cash + elsewhere > 0 ? `, with ${rupees(cash + elsewhere)} beside them` : ''}.` : undefined} />
       {asksShares ? <RupeeInput label="Of that, in shares and share funds" value={shares} max={MOST} onChange={setInShares} error={tooMany ? 'That is more than all of it is worth.' : null}
         hint={inShares === undefined && shares !== null ? 'From the holdings chosen below.' : 'Leave it empty if you don’t know. With it, we can say when the mix needs putting right.'} /> : null}
       <fieldset className="gf-own">
@@ -171,8 +176,8 @@ export function ChangeSheet({ goal: g, risk: answered, change, onClose, onSave }
 }
 
 /** Saves one line and what belongs to the goal; a line for the same day is replaced. */
-export function withUpdate(s: GoalsState, g: Followed, u: TrackUpdate, holds: string[]): GoalsState {
+export function withUpdate(s: GoalsState, g: Followed, u: TrackUpdate, holds: string[], away?: Away): GoalsState {
   const track = s.goals.find(x => x.id === g.id)?.track ?? g.track;
   const updates = [...track.updates.filter(x => x.on !== u.on), u].sort((a, b) => a.on.localeCompare(b.on));
-  return claim(updateGoal(s, g.id, { track: { ...track, updates } }), g.id, holds);
+  return claim(updateGoal(s, g.id, { track: { ...track, updates }, ...(away && { away }) }), g.id, holds);
 }
