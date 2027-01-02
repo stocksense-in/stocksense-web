@@ -79,7 +79,7 @@ Against our Promoters - 1 - - - 0.15
 * To the extent quantifiable"""
 FINANCIALS_PAGE = """Summary of Restated Consolidated Financial Information (in Rs. million, unless otherwise stated)
 Particulars June 30, 2024 March 31, 2024 Equity Share capital 247.93 247.93 Net Worth(1) 11,406.53 10,758.68"""
-FOOTNOTED_NET_WORTH = "Summary of restated financial information (in Rs. million) Return on Net Worth (%) 9.39 Net Worth1 1,870.50 1,794.08"
+FOOTNOTED_NET_WORTH = "Summary of restated financial information (in Rs. million) Particulars March 31, 2024 March 31, 2023 Return on Net Worth (%) 9.39 Net Worth1 1,870.50 1,794.08"
 
 
 def test_litigation_table_reads_cases_against_each():
@@ -126,8 +126,8 @@ def test_related_party_share_of_revenue_listed_by_period():
     pages = ["Risk factors. The percentage of related party transactions to our revenue from oper ations in "
              "Fiscal 2021, 2022 and 2023 was 20.77%, 25.39% and 16.18%, respectively. For further details see page 300."]
     level, text, _ = rhp._related_party(pages)
-    assert level == rhp.HIGH
-    assert "20.77%, 25.39%, 16.18%" in text and "page 1" in text
+    assert level == rhp.MEDIUM  # by 2023, the latest, not by 2022
+    assert "came to 16.18% of revenue in the latest period" in text and "20.77%, 25.39%, 16.18%" in text and "page 1" in text
 
 
 def test_related_party_small_share_is_low_and_threshold_boilerplate_ignored():

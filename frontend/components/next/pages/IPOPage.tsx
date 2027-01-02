@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, type IpoPipeline, type Listing } from '@/lib/api';
 import { companyHref } from '@/lib/company';
-import { findEntry, foundIn, ipoEntries, ipoHref, issueFor, shortDay, whenText, type IpoEntry } from '@/lib/ipo';
+import { findEntry, foundIn, ipoEntries, ipoHref, issueFor, shortDay, toRead, whenText, type IpoEntry } from '@/lib/ipo';
 import { latest, underWater } from '@/lib/ipoRecord';
 import { ist } from '@/lib/market';
 import { PATHS } from '@/lib/nav';
@@ -173,11 +173,13 @@ function Recent({ listings, pipeline, on, retry }: { listings: Listing[] | null 
                 { key: 'flags', label: 'Prospectus check', cell: l => {
                   const c = flagsOf(l, pipeline);
                   if (!c) return <span className="ip-none">Not checked</span>;
-                  const n = c.flags.length;
+                  const { serious, ownersSold } = toRead(c.flags);
+                  const n = serious.length;
                   return (
                     <span className="ip-flagcell nx-alone">
                       <a href={c.url} target="_blank" rel="noopener noreferrer" className="nx-text-link">{n ? `${n} to read closely` : 'Nothing serious found'}<span className="nx-sr"> in the prospectus of {l.name} (opens SEBI’s site)</span></a>
-                      {n ? <small>{c.flags.slice(0, 2).map(f => f.title).join('; ')}{n > 2 ? `; and ${n - 2} more` : ''}</small> : null}
+                      {n ? <small>{serious.slice(0, 2).map(f => f.title).join('; ')}{n > 2 ? `; and ${n - 2} more` : ''}</small> : null}
+                      {ownersSold ? <small>Owners sold some of the shares</small> : null}
                     </span>
                   );
                 } },

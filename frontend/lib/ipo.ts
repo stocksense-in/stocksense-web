@@ -162,6 +162,11 @@ export const SELLER: Record<Seller, string> = {
 
 export interface Answer { question: Question; seller: string | null; flags: PipelineIssue['flags']; minor: string[]; /** What the prospectus says where there is nothing to warn of. */ notes: string[]; /** What we couldn't read, so nobody takes our silence for a clean answer. */ unread: string | null; /** Every one of its rules ran and found nothing. */ clear: boolean }
 
+/** What to read closely, apart from a smaller sale by the owners, which is told but is nothing to warn of. */
+export function toRead<F extends { id: string; severity: string }>(flags: F[]): { serious: F[]; ownersSold: boolean } {
+  return { serious: flags.filter(f => f.severity !== 'low'), ownersSold: flags.some(f => f.id === 'offer-for-sale' && f.severity === 'low') };
+}
+
 const UNREAD: Record<string, string> = {
   'offer-for-sale': 'who is selling the shares', losses: 'the profit of each year', 'criminal-proceedings': 'the table of cases', litigation: 'the table of cases',
   'customer-concentration': 'the share of the largest customers', 'supplier-concentration': 'the share of the largest suppliers',

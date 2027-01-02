@@ -79,7 +79,7 @@ def test_losses_come_from_the_statement():
 
 def test_a_subsidiarys_loss_is_not_the_companys():
     profit = STATEMENT.format(row="Profit for the year 306.40 534.50 437.90")
-    assert outcome([profit], "losses") == ("clear", "The company made a profit in all 3 periods shown (page 1). Profit after tax, in the order printed: ₹31 crore, ₹53 crore, ₹44 crore.")
+    assert outcome([profit], "losses") == ("clear", "The company made a profit in all 3 periods shown (page 1). Profit after tax, the latest first: ₹31 crore, ₹53 crore, ₹44 crore.")
     level, text = outcome([profit, "Certain of our Subsidiaries have incurred losses in the past and may do so again."], "losses")
     assert level == rhp.LOW and "The company itself made a profit" in text
     assert outcome([profit, "None of our Group Companies have incurred losses in the past."], "losses")[0] == "clear"
@@ -136,7 +136,7 @@ def test_the_layout_with_a_row_for_each_kind_of_case():
     assert (row["criminal"], row["civil"], row["tax"]) == (0, 2, 142) and row["amount_cr"] == pytest.approx(10.6)
 
 
-WORTH = "Summary of restated financial information (₹ in million) Net worth 1,000.00 900.00"
+WORTH = "Summary of restated financial information (₹ in million) Particulars March 31, 2026 March 31, 2025 Net worth 1,000.00 900.00"
 
 
 def test_a_directors_case_is_not_weighed_as_the_companys():
@@ -156,13 +156,13 @@ def test_an_unread_table_is_not_a_clean_one():
 
 def test_the_share_of_the_top_customers_over_the_periods():
     level, text = outcome(["Our top ten customers contributed ₹1,234.56 million, ₹1,100.00 million and ₹900.00 million, or 58.51%, 54.75% and 53.51% of our revenue from operations."], "customer-concentration")
-    assert level == rhp.HIGH and text == "The top 10 customers bring 54% to 59% of revenue in the periods shown."
+    assert level == rhp.HIGH and text == "The top 10 customers bring 54% to 59% of revenue over the periods shown (we couldn't tell which is the latest)."
 
 
 @pytest.mark.parametrize("text,said", [
     ("In Fiscal 2026 over 57% of our revenue from operations came from our top ten customers.", "The top 10 customers bring about 57% of revenue."),
-    ("Revenue from our top customer represented 83.10%, 97.00% and 90.20% of our revenue from operations.", "The largest customer alone brings 83% to 97% of revenue in the periods shown."),
-    ("% of revenue from operations Top 10 customers 1,422.74 42.61 1,074.96 36.87 875.56 48.01 Total", "The top 10 customers bring 37% to 48% of revenue in the periods shown."),
+    ("Revenue from our top customer represented 83.10%, 97.00% and 90.20% of our revenue from operations.", "The largest customer alone brings 83% to 97% of revenue over the periods shown (we couldn't tell which is the latest)."),
+    ("% of revenue from operations Top 10 customers 1,422.74 42.61 1,074.96 36.87 875.56 48.01 Total", "The top 10 customers bring 37% to 48% of revenue over the periods shown (we couldn't tell which is the latest)."),
 ])
 def test_other_ways_to_say_it(text, said):
     assert outcome([text], "customer-concentration")[1] == said
@@ -186,7 +186,7 @@ def test_a_share_of_something_else_is_not_taken_and_not_called_clear(text):
 
 def test_suppliers_say_how_many():
     assert outcome(["Purchases from our top 5 suppliers were 71.00% and 69.00% of our total purchases."], "supplier-concentration") == (
-        rhp.HIGH, "The top 5 suppliers provide 69% to 71% of purchases in the periods shown.")
+        rhp.HIGH, "The top 5 suppliers provide 69% to 71% of purchases over the periods shown (we couldn't tell which is the latest).")
 
 
 # ── the rest ──
@@ -245,3 +245,52 @@ def test_a_maker_of_cables_is_not_a_lender():
     page = "We have had negative cash flows from operating activities. The disbursement of the subsidy is delayed."
     assert outcome([*cover, page], "negative-cash-flow")[0] == rhp.MEDIUM
     assert outcome(["ACME SMALL FINANCE BANK LIMITED", page], "negative-cash-flow")[0] == rhp.LOW
+
+
+# ── the latest period, not the first column ──
+
+def summary_of(periods: str, row: str) -> str:
+    return f"Summary of restated financial information (₹ in million) Particulars {periods} Equity share capital 10.00 {row} Revenue"
+
+
+def test_net_worth_is_the_latest_whichever_way_the_columns_run():
+    row = "Net worth 1,000.00 2,000.00 3,000.00"
+    assert tables.net_worth([summary_of("March 31, 2022 March 31, 2023 March 31, 2024", row)]) == pytest.approx(300)
+    assert tables.net_worth([summary_of("June 30, 2024 March 31, 2024 March 31, 2023", row)]) == pytest.approx(100)
+
+
+def test_net_worth_under_a_scrambled_heading_is_left_to_another_page_or_not_told():
+    scrambled = summary_of("June 30, 2023 June 30, 2024 March 31, 2022 March 31, 2023 March 31, 2024", "Net worth 4,273.51 18,254.13 40,748.37 27,047.93 44,717.10")
+    assert tables.net_worth([scrambled]) is None
+    clear = summary_of("Fiscal 2022 Fiscal 2023 Fiscal 2024 June 30, 2023 June 30, 2024", "Net worth 4,273.51 18,254.13 40,748.37 27,047.93 44,717.10")
+    assert tables.net_worth([scrambled, clear]) == pytest.approx(4471.71)
+
+
+def test_total_equity_is_the_latest_too():
+    sheet = ("Restated balance sheet (₹ in million) Particulars As at March 31, 2022 As at March 31, 2023 Total assets 9.00 9.00 EQUITY AND LIABILITIES "
+             "Other equity 1.00 1.00 Total equity 100.00 700.00 Liabilities")
+    assert tables.net_worth([sheet]) == pytest.approx(70)
+
+
+def test_related_party_is_judged_by_the_latest_period():
+    row = "Related party transactions as a percentage of revenue from operations (%) 6.55% 2.32% 2.14% 0.93% 253.18% Our"
+    level, said = outcome(["Particulars June 30, 2024 June 30, 2023 March 31, 2024 March 31, 2023 March 31, 2022 " + row], "related-party")
+    assert level == "low" and "came to 6.55% of revenue in the latest period" in said and "253.18%" in said
+    level, said = outcome(["Particulars " + row], "related-party")  # no periods: told, but never as high
+    assert level == "medium" and "couldn't tell which is the latest" in said
+
+
+def test_a_sentence_with_part_of_a_year_first_has_its_latest_first():
+    level, said = outcome(["The percentage of related party transactions to our revenue from operations in the five-month period ended "
+                           "August 31, 2024 and Fiscals 2022, 2023 and 2024 was 6.69%, 96.68%, 32.05% and 11.87% respectively."], "related-party")
+    assert level == "low" and "came to 6.69% of revenue in the latest period" in said
+
+
+def test_customers_are_judged_by_the_latest_period():
+    level, said = outcome(["During Fiscals 2022, 2023 and 2024 our top 10 customers contributed 85.00%, 60.00% and 20.00%, respectively, of our revenue from operations."], "customer-concentration")
+    assert level != "high" and "20% of revenue in the latest period (20% to 85% over all shown)" in said
+
+
+def test_two_groups_of_customers_are_not_two_periods():
+    _, said = outcome(["Our top five and top 10 customers contributed to 38.60% and 55.70% of our revenue from operations in the six-month period ended September 30, 2025."], "customer-concentration")
+    assert "The top 10 customers bring about 55.7% of revenue" in said

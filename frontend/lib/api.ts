@@ -504,8 +504,8 @@ export interface Ipo {
 
 export interface IpoBoard { updated_at: string; open: Ipo[]; upcoming: Ipo[] }
 
-export interface ProspectusFlag { id: string; title: string; severity: 'high' | 'medium' | string; summary: string }
-/** `prospectus`: the red herring prospectus on SEBI and the checker's medium and high findings (mainboard IPOs). */
+export interface ProspectusFlag { id: string; title: string; severity: 'high' | 'medium' | 'low' | string; summary: string }
+/** `prospectus`: the red herring prospectus on SEBI and the checker's medium and high findings (mainboard IPOs), with a smaller sale by the owners as `low`. */
 export interface Listing {
   symbol: string; name: string; board: string; listed: string; issue_price: number | null; price: number | null; return_pct: number | null;
   prospectus?: { url: string; flags: ProspectusFlag[] } | null;

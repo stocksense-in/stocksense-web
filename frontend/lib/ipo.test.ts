@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import type { Ipo, Listing, PipelineIssue } from './api.ts';
-import { answers, chanceText, companyKey, findEntry, foundIn, fullName, ipoEntries, issueFor, lotShares, QUESTIONS, timesText, timetable, unreadText, whenText } from './ipo.ts';
+import { answers, chanceText, companyKey, findEntry, foundIn, fullName, ipoEntries, issueFor, lotShares, QUESTIONS, timesText, timetable, toRead, unreadText, whenText } from './ipo.ts';
 
 const flag = { id: 'f', title: 'Depends on a few customers', severity: 'medium', summary: '', track_record: null };
 const issue = (company: string, more: Partial<PipelineIssue> = {}): PipelineIssue =>
@@ -165,4 +165,10 @@ test('findings land under their question, and silence is never called clear', ()
   assert.match(owners.money.seller!, /The company gets none/);
   assert.ok(answers(issue('A Limited', { pages: 0, clear_ids: ['auditor-remarks', 'related-party'] }), null).every(x => !x.clear && !x.flags.length));
   assert.ok(answers(issue('Older Limited', { flags: [] }), 'unheard-of').every(x => !x.clear && x.seller === null));
+});
+
+test('a smaller sale by the owners is told, but is not one to read closely', () => {
+  const flags = [{ id: 'losses', severity: 'medium' }, { id: 'offer-for-sale', severity: 'low' }];
+  assert.deepEqual(toRead(flags), { serious: [flags[0]], ownersSold: true });
+  assert.deepEqual(toRead([{ id: 'offer-for-sale', severity: 'high' }]), { serious: [{ id: 'offer-for-sale', severity: 'high' }], ownersSold: false });
 });

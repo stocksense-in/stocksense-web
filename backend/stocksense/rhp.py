@@ -196,15 +196,16 @@ _PAIRS = re.compile(r"[\s*#^@()\d]{0,8}?((?:\s[\d,]{1,20}\.\d{1,2}\s\d{1,3}(?:\.
 _PAIR = re.compile(r"\s([\d,]{1,20}\.\d{1,2})\s(\d{1,3}(?:\.\d{1,2})?)\s?%?(?=\s|$)")
 _RANKED = re.compile(r"(?:second|third|fourth|fifth|2nd|3rd|4th|5th|next)[\s-]+$", re.I)
 _LOST_SPACE = re.compile(r"(?<![\d.,])([1-9])\s(\d\.\d{1,3}\s?%)")  # "7 0.9%"
+_ANOTHER_GROUP = re.compile(r"\b(?:top|largest)\s+(?:\w{1,8}|\d{1,2})\s*(?:\(\d{1,2}\)\s*)?(?:customers?\s*|suppliers?\s*)?(?:and|&)\s+(?:our\s+)?$", re.I)
 _PERCENTS = re.compile(_PERCENT + r"(?:\s?(?:,|and|&|,\s?and)\s?" + _PERCENT + r"){0,7}")
 _ONE_PERCENT = re.compile(r"(\d{1,3}(?:\.\d{1,3})?)\s?%")
 _FULL_STOP = re.compile(r"\.\s+[A-Z]")
 _FROM = re.compile(r"(?:from|by|to|on)\s+(?:our\s+|the\s+|its\s+)?$", re.I)
 
 
-def _dependence(pages: list[str], sought: Sought, of: re.Pattern) -> dict[int, tuple[list[float], _Hit]]:
-    """{how many: (their share in each period, hit)}: the first statement of what the top 10, the top 5 or the largest one bring."""
-    found: dict[int, tuple[list[float], _Hit]] = {}
+def _dependence(pages: list[str], sought: Sought, of: re.Pattern) -> dict[int, tuple[list[float], _Hit, float | None]]:
+    """{how many: (their share in each period, hit, the latest of them if it can be told)}: the first statement of what the top 10, the top 5 or the largest one bring."""
+    found: dict[int, tuple[list[float], _Hit, float | None]] = {}
     for hit in _find(pages, sought, limit=120):
         said, many = hit.match.group(1), hit.match.group(2).lower().endswith("s")
         if many and not said:
@@ -223,7 +224,7 @@ def _dependence(pages: list[str], sought: Sought, of: re.Pattern) -> dict[int, t
             pairs = [(float(a.replace(",", "") or 0), float(b)) for a, b in _PAIR.findall(row.group(1))]
             # an amount is always more than its percentage, so swapped or unrelated columns are left alone
             if all(0 < b <= 100 and a > b for a, b in pairs):
-                found[n] = [b for _, b in pairs], hit
+                found[n] = _latest([b for _, b in pairs], hit, tables.latest_place(tables.table_heading(tables.one_line(text[: hit.match.start()]))))
                 continue
         another = sought.regex.search(after)  # "our top ten customers, with our largest customer contributing 30%"
         figures = _PERCENTS.search(after, 0, another.start() if another else len(after))
@@ -244,14 +245,33 @@ def _dependence(pages: list[str], sought: Sought, of: re.Pattern) -> dict[int, t
         if not figures or _A_TABLE.search(between) or _NEGATION.search(between) or len(_BARE.findall(_MONEY_OR_SHARE.sub("", between))) >= 3 or not of.search(about) or _NOT_A_SHARE.search(about):
             continue
         shares = [float(x) for x in _ONE_PERCENT.findall(figures.group(0))]
+        if len(shares) > 1 and _ANOTHER_GROUP.search(before):  # "our top five and top 10 customers contributed 38.60% and 55.70%"
+            shares = shares[-1:]
         if 0 < max(shares) <= 100:
-            found[n] = shares, hit
+            began = max((m.end() - 1 for m in _FULL_STOP.finditer(before)), default=0)  # the years stand before the words or after the figures
+            found[n] = _latest(shares, hit, tables.latest_said(before[began:] + " " + after, len(shares)))
     return found
 
 
-def _between(shares: list[float]) -> str:
+def _latest(shares: list[float], hit: _Hit, place: int | None) -> tuple[list[float], _Hit, float | None]:
+    return shares, hit, shares[0] if len(shares) == 1 else None if place is None else shares[place]
+
+
+def _level(shares: list[float], latest: float | None, high: float, medium: float, low: float = 0) -> str | None:
+    """By the latest period. When it can't be told, the largest counts, but as high only if every period is:
+    the largest may be long past."""
+    top = max(shares) if latest is None else latest
+    return HIGH if (min(shares) if latest is None else top) >= high else MEDIUM if top >= medium else LOW if top >= low else None
+
+
+def _between(shares: list[float], latest: float | None, whole: str = "") -> str:
+    """"about 57% of revenue"; "59% of revenue in the latest period (54% to 59% over all shown)"; only the range, when the latest can't be told."""
     low, high = round(min(shares)), round(max(shares))
-    return f"about {shares[0]:g}%" if len(shares) == 1 else f"about {high}%" if low == high else f"{low}% to {high}%"
+    if len(shares) == 1:
+        return f"about {shares[0]:g}%{whole}"
+    if latest is None:
+        return f"{low}% to {high}%{whole} over the periods shown (we couldn't tell which is the latest)" if low != high else f"about {high}%{whole} in the periods shown"
+    return f"{round(latest)}%{whole} in the latest period" + (f" ({low}% to {high}% over all shown)" if low != high else "")
 
 
 def _few(pages: list[str], sought: Sought, of: re.Pattern, who: str, verb: str, whole: str, levels: tuple[float, float, float], alone: tuple[float, float, float]) -> RuleResult:
@@ -261,21 +281,19 @@ def _few(pages: list[str], sought: Sought, of: re.Pattern, who: str, verb: str, 
     if 1 in found:  # a group can't bring less than its largest one: then it was something else that was counted
         found = {n: f for n, f in found.items() if n == 1 or max(f[0]) >= max(found[1][0])}
     group = 10 if 10 in found else max(found)
-    shares, hit = found[group]
+    shares, hit, latest = found[group]
     high, medium, low = levels if group > 1 else alone
-    top = max(shares)
-    level = HIGH if top >= high else MEDIUM if top >= medium else LOW if top >= low else None
-    periods = " in the periods shown" if len(shares) > 1 else ""
-    text = (f"The top {group} {who}s {verb} {_between(shares)} of {whole}{periods}." if group > 1
-            else f"The largest {who} alone {verb}s {_between(shares)} of {whole}{periods}.")
+    level = _level(shares, latest, high, medium, low)
+    text = (f"The top {group} {who}s {verb} " if group > 1 else f"The largest {who} alone {verb}s ") + _between(shares, latest, f" of {whole}") + "."
     hits = [hit]
     if group > 1 and 1 in found:
-        one, one_hit = found[1]
-        text += f" The largest one alone: {_between(one)}."
+        one, one_hit, one_latest = found[1]
+        text += f" The largest one alone: {_between(one, one_latest)}."
+        own = _level(one, one_latest, *alone[:2])
         hits.append(one_hit)
-        if max(one) >= alone[0]:
+        if own == HIGH:
             level = HIGH
-        elif max(one) >= alone[1] and level != HIGH:
+        elif own == MEDIUM and level != HIGH:
             level = MEDIUM
     return (level, text, hits) if level else None
 
@@ -422,6 +440,9 @@ _ANOTHER = re.compile(r"subsidiar|group\s+compan|group\s+entit|associate|joint\s
 _ONLY_IF = re.compile(r"\b(?:if|whenever|where|in\s+case|in\s+the\s+event|may|could|might|not|no)\b", re.I)
 
 
+_ORDER_OF = {tables.LATEST_FIRST: "the latest first", tables.LATEST_LAST: "the oldest first", None: "in the order printed"}
+
+
 def _losses(pages: list[str]) -> RuleResult:
     own, others = [], []
     for h in _find(pages, _LOSSES):
@@ -438,7 +459,7 @@ def _losses(pages: list[str]) -> RuleResult:
     lost = [v for v in results.values if v < 0]
     text = tables.one_line(pages[results.page - 1])
     row = _on(results.page, text, None, results.start, results.end)
-    each = "" if not results.stated else " Profit after tax, in the order printed: " + ", ".join(f"a loss of {_inr(-v)}" if v < 0 else _inr(v) for v in results.values) + "."
+    each = "" if not results.stated else f" Profit after tax, {_ORDER_OF[tables.latest_place(tables.table_heading(text[: results.start]))]}: " + ", ".join(f"a loss of {_inr(-v)}" if v < 0 else _inr(v) for v in results.values) + "."
     if lost:
         return MEDIUM, f"The company made a loss in {len(lost)} of the {len(results.values)} periods shown (page {results.page}).{each}", [row, *own]
     if others:
@@ -506,16 +527,31 @@ _RPT_ROW = Sought(r"related[\s-]+party\s+transactions?\s+as\s+(?:a\s+)?(?:%|perc
 _RPT_PART = Sought(r"related\s+party\s+transactions?[^.]{0,200}?(\d{1,3}(?:\.\d+)?)\s?%\s+of\s+(?:our\s+)?(?:total\s+)?(?:revenue|income|expenses)")
 
 
+def _related_latest(pages: list[str], hits: list[_Hit]) -> tuple[_Hit, list[float], float | None]:
+    """(hit, share of each period, the latest if it can be told) of the first statement that tells it, else of the first one."""
+    read = []
+    for h in hits:
+        shares = [float(x) for x in re.findall(r"\d{1,3}(?:\.\d+)?", h.match.group(1))]
+        said = h.match.string[h.match.start(): h.match.start(1)]  # "in Fiscal 2021, 2022 and 2023 was"
+        place = (tables.latest_said(said, len(shares)) if len(tables.periods_in(said)) > 1
+                 else tables.latest_place(tables.table_heading(tables.one_line(h.match.string[: h.match.start()]))))
+        read.append((h, shares, shares[0] if len(shares) == 1 else None if place is None else shares[place]))
+    return next((r for r in read if r[2] is not None and len(r[1]) > 1), read[0])
+
+
 def _related_party(pages: list[str]) -> RuleResult:
     hits = _find(pages, _RPT_SHARE) + _find(pages, _RPT_ROW)
     if hits:
-        shares = [float(x) for x in re.findall(r"\d{1,3}(?:\.\d+)?", hits[0].match.group(1))]
-        top = max(float(x) for h in hits for x in re.findall(r"\d{1,3}(?:\.\d+)?", h.match.group(1)))
+        hit, shares, latest = _related_latest(pages, hits)
         listed = ", ".join(f"{x:g}%" for x in shares)
-        level = HIGH if top >= 25 else MEDIUM if top >= 10 else LOW
-        what = ("Related-party transactions came to " + listed + " of revenue in the periods shown"
-                if len(shares) > 1 else f"Related-party transactions came to {listed} of revenue")
-        return level, f"{what} (page {hits[0].page}).", hits
+        level = _level(shares, latest, 25, 10)
+        if len(shares) == 1:
+            what = f"Related-party transactions came to {listed} of revenue"
+        elif latest is None:
+            what = f"Related-party transactions came to {listed} of revenue in the periods shown; we couldn't tell which is the latest"
+        else:
+            what = f"Related-party transactions came to {latest:g}% of revenue in the latest period. All those shown, in the order printed: {listed}"
+        return level, f"{what} (page {hit.page}).", [hit, *(h for h in hits if h is not hit)]
     hits = _find(pages, _RPT_PART)
     if not hits:
         return None

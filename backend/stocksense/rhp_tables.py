@@ -53,6 +53,51 @@ def unit_crore(text: str) -> float:
     return stated_unit(text) or 0.1
 
 
+# ── which period a figure is of ──
+# Most tables print the latest period first, some the oldest. Extraction can also give a heading's columns out of order, so
+# only a heading that runs cleanly one way or the other is believed.
+
+_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+_PERIOD = re.compile(r"(?:\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]{0,6}[\s.,'’-]{0,3}(?:\d{1,2}(?!\d)[\s.,'’-]{0,4})?)?(?<![\d,.])(20[12]\d)(?![\d,]\d|\.\d)", re.I)
+LATEST_FIRST, LATEST_LAST = 0, -1
+HEADING = 1500
+
+
+def periods_in(text: str) -> list[tuple[int, int]]:
+    """(year, month) of each period named, in order; a fiscal year ends in March."""
+    return [(int(year), _MONTHS.index(month.lower()) + 1 if month else 3) for month, year in _PERIOD.findall(text)]
+
+
+def latest_place(heading: str) -> int | None:
+    """Where the latest period's figure stands in a row: first (0), last (-1), or None when the periods named don't tell."""
+    periods = periods_in(heading)
+    if len(periods) < 2 or periods[0] == periods[-1]:
+        return None
+    if periods[0] == max(periods) and periods[-1] == min(periods):
+        return LATEST_FIRST
+    if periods[0] == min(periods) and periods[-1] == max(periods):
+        return LATEST_LAST
+    return None
+
+
+def latest_said(sentence: str, figures: int) -> int | None:
+    """The same for a sentence, whose order can be trusted: "in the five months ended August 31, 2024 and Fiscals 2022, 2023
+    and 2024 was 6.69%, 96.68%, ..." has its latest first, though the rest run upwards."""
+    periods = periods_in(sentence)
+    if len(periods) == figures and periods.count(max(periods)) == 1:
+        return periods.index(max(periods))
+    return latest_place(sentence)
+
+
+def table_heading(above: str, before: str = "") -> str:
+    """What names the periods of a row, from the text above it: from the last "Particulars", on the page `before` if the table began there."""
+    for text in (above, before):
+        began = text.lower().rfind("particulars")
+        if began >= 0:
+            return text[began: began + HEADING]
+    return above[-HEADING:]
+
+
 # ── who sells the shares ─────────────────────────────────────────────────────
 
 @dataclass(frozen=True)
@@ -316,8 +361,8 @@ def cases(pages: list[str], search: int = TABLE_PAGES) -> dict | None:
 # ── net worth ────────────────────────────────────────────────────────────────
 
 # "Net Worth 3449.79", "Net Worth**** 13,771.05", "Net worth (4) (in ₹ million) 59,237.40"; not "Return on Net Worth"
-_NET_WORTH = re.compile(r"(?<!on )Net\s*Worth(?:\d{1,2}(?=\s))?(?:\s*\([^)]{0,30}\)){0,2}[^\d(]{0,20}?(\d[\d,]{0,20}\.\d{1,3})(?!\d|\s?%)", re.I)
-_EQUITY = re.compile(r"Total\s+Equity(?:\s*\([^)]{0,20}\)){0,2}\s+([\d,]{1,20}\.\d+)\s[\d,]{1,20}\.\d+\s", re.I)
+_NET_WORTH = re.compile(r"(?<!on )Net\s*Worth(?:\d{1,2}(?=\s))?(?:\s*\([^)]{0,30}\)){0,2}[^\d(]{0,20}?(\(?\d[\d,]{0,20}\.\d{1,3}\)?(?:\s\(?\d[\d,]{0,20}\.\d{1,3}\)?){0,7})(?!\d|\s?%)", re.I)
+_EQUITY = re.compile(r"Total\s+Equity(?:\s*\([^)]{0,20}\)){0,2}\s+(\d[\d,]{0,20}\.\d{1,3}(?:\s\d[\d,]{0,20}\.\d{1,3}){1,7})(?=\s)", re.I)
 
 
 def _worth_page(letters: str) -> bool:
@@ -329,7 +374,8 @@ def _balance_page(letters: str) -> bool:
 
 
 def net_worth(pages: list[str], search: int = TABLE_PAGES) -> float | None:
-    """The latest net worth, ₹ crore: from the summary of restated financial information, else the balance sheet's total equity."""
+    """The latest net worth, ₹ crore: from the summary of restated financial information, else the balance sheet's total equity.
+    None when the latest period can't be told, as a case's share of an old net worth can be ten times too large."""
     for wanted, pattern, last in ((_worth_page, _NET_WORTH, search), (_balance_page, _EQUITY, RESULTS_PAGES)):
         for i, page in enumerate(pages[:last]):
             if not wanted(letters_of(page)):
@@ -339,9 +385,10 @@ def net_worth(pages: list[str], search: int = TABLE_PAGES) -> float | None:
             if m:
                 # the unit may sit in the row label ("Net worth (4) (in ₹ million)"), the table's heading or the page before
                 per = stated_unit(text[: m.end()]) or stated_unit(one_line(pages[i - 1]) if i else "")
-                value = float(m.group(1).replace(",", "")) * (per or 0)
-                if value > 0:
-                    return value
+                values = [_figure(x) for x in m.group(1).split()]
+                place = LATEST_FIRST if len(values) == 1 else latest_place(table_heading(text[: m.start()], one_line(pages[i - 1]) if i else ""))
+                if place is not None and per and values[place] > 0:
+                    return values[place] * per
     return None
 
 

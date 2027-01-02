@@ -248,13 +248,14 @@ def scan(lake: Lake, ipos: list[dict]) -> pd.DataFrame:
 
 
 def export(df: pd.DataFrame, output: Path = EXPORT) -> dict:
-    """Per IPO: the prospectus link and its medium and high findings, for the IPO page."""
+    """Per IPO: the prospectus link and its medium and high findings, for the IPO page. A sale by the owners is kept at any size:
+    who gets the money is the first thing to know, and silence would read as "all of it goes to the company"."""
     titles = {r.id: r.title for r in rhp.RULES}
     ipos = {}
     for r in df[df["pages"] > 0].to_dict("records"):
         summaries = json.loads(r.get("summaries") or "{}")
         flags = [{"id": rule.id, "title": titles[rule.id], "severity": r[rule.id], "summary": summaries.get(rule.id, "")}
-                 for rule in rhp.RULES if r.get(rule.id) in (rhp.HIGH, rhp.MEDIUM)]
+                 for rule in rhp.RULES if r.get(rule.id) in (rhp.HIGH, rhp.MEDIUM) or (rule.id == "offer-for-sale" and r.get(rule.id) == rhp.LOW)]
         flags.sort(key=lambda f: rhp._ORDER[f["severity"]])
         ipos[r["symbol"]] = {"company": r["company"], "filed": pd.Timestamp(r["filed"]).date().isoformat(),
                              "url": r["url"], "pages": int(r["pages"]), "flags": flags}

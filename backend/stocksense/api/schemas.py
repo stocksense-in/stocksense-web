@@ -988,7 +988,7 @@ class IpoBoard(BaseModel):
 class ProspectusFlag(BaseModel):
     id: str
     title: str
-    severity: str = Field(description="high | medium")
+    severity: str = Field(description="high | medium | low (a past IPO's smaller sale by its owners)")
     summary: str
 
 
@@ -1028,7 +1028,7 @@ class IpoPipeline(BaseModel):
 
 class ListingProspectus(BaseModel):
     url: str = Field(description="The red herring prospectus on SEBI's site")
-    flags: list[ProspectusFlag] = Field(description="Medium and high findings of the prospectus checker")
+    flags: list[ProspectusFlag] = Field(description="Medium and high findings of the prospectus checker, and any sale by the owners")
 
 
 class Listing(BaseModel):
