@@ -5,7 +5,7 @@
 // page, and invest.css shows the one that is wanted.
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
-import { aimFor, badMeans, badOff, fundYears, futureCost, growthPath, heldMix, inCompanies, INFLATION, KINDS, MAX_GOALS, RATES, reaches, savePlan, SPLIT_RULES, startYears, type Goal, type PlanToSave } from '@/lib/goals';
+import { aimFor, badMeans, badOff, directShare, fundYears, futureCost, growthPath, heldMix, inCompanies, INFLATION, KINDS, MAX_GOALS, mix, RATES, reaches, savePlan, SPLIT_RULES, startYears, updateGoal, type Goal, type PlanToSave } from '@/lib/goals';
 import { mainPart, planQuery } from '@/lib/sipStart';
 import { FUND_QUERIES } from '@/lib/funds';
 import { setAside as asideFor } from '@/lib/goalBook';
@@ -13,11 +13,11 @@ import { howLong, monthsToFill, RAISE } from '@/lib/firstMark';
 import { inWords } from '@/lib/inr';
 import { BOTH_SHARES, effectiveMix, EMERGENCY_MONTHS, EXTRA_FUND, horizonFor, MIN_SLICE, planSentence, roughly, SMALL_PART, splitMoney, yearsFor, type Asset, type Mode } from '@/lib/invest';
 import { placed, type Month } from '@/lib/money';
-import { useMoney } from '@/lib/moneyStore';
 import { pageHref, PATHS } from '@/lib/nav';
 import { amountGiven, confirmed, fromRisk, type Risk } from '@/lib/profileBook';
 import { RULES } from '@/lib/profileRules';
 import { useProfile } from '@/lib/profileStore';
+import { fitNew, listFrom } from '@/lib/whole';
 import { withoutCompanies } from '@/lib/withoutCompanies';
 import type { OnNav } from '../NextApp';
 import { PageHeader } from '../shell/Shell';
@@ -29,6 +29,7 @@ import { Disclosure } from '../ui/Disclosure';
 import { RupeeInput } from '../ui/Field';
 import { Icon } from '../ui/Icon';
 import { Segmented } from '../ui/Tabs';
+import { Skeleton } from '../ui/State';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
 import { laterSheet } from '../ui/later';
@@ -36,6 +37,8 @@ import { FirstMark, FUND_RATES } from './plan/FirstMark';
 import { keep, kept, type Form } from './invest/form';
 import { MoneyHint } from './invest/MoneyHint';
 import { PlanFunds } from './invest/PlanFunds';
+import { WholeNote } from './invest/WholeNote';
+import { useWhole } from './money/useWhole';
 import { DepositOrFund } from './plan/DepositOrFund';
 import { AimNote, ASSET, Choice, DoItSteps, focusOn, partsOf, percent, RISK_CHOICES, RISK_QUESTION, rupees, SplitList, useSettled, YearsField, yearsText } from './plan/parts';
 import './invest.css';
@@ -62,7 +65,7 @@ const yesNo = (v: boolean | undefined) => (v === undefined ? undefined : v ? 'ye
 
 export function InvestPage({ onNav }: { onNav: OnNav }) {
   const { profile, update: setProfile } = useProfile();
-  const money = useMoney();
+  const money = useWhole(), { whole } = money;
   const { state: goals, current: currentGoals, update: setGoals } = money;
   const [form, setForm] = useState<Form>(kept);
   const [badAmount, setBadAmount] = useState(false);
@@ -74,7 +77,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   const set = (patch: Partial<Form>) => setForm(keep(patch));
 
   // ── answers ──
-  const fund = goals?.goals.find(g => g.kind === 'emergency');
+  const fund = money.goals.find(g => g.kind === 'emergency');
   // Starts from what they have told us: an amount, or what they can put in each month.
   const given = profile !== null && amountGiven(profile);
   const mode: Mode = form.mode ?? (!given && goals?.monthlyBudget ? 'monthly' : 'once');
@@ -97,7 +100,14 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   };
 
   // ── the plan ──
-  const { slices: full, emergencyMonths, target } = splitMoney({ amount, mode, years, risk, emergencyGap: gap }, SPLIT_RULES);
+  const asked = { amount, mode, years, risk, emergencyGap: gap }, usual = splitMoney(asked, SPLIT_RULES), { emergencyMonths, target } = usual;
+  // For someone who has money already, this goes where the whole lacks something. Nothing is sold for it, and its own years still set the most in shares.
+  const toInvest = amount - usual.slices.filter(s => s.asset === 'emergency').reduce((a, s) => a + s.amount, 0), from = startYears(years, risk);
+  const sameAs = JSON.stringify([mode, amount, years, risk]), pinned = form.saved?.of === sameAs && goals?.goals.some(g => g.id === form.saved!.id) ? form.saved.fit : undefined;
+  const fit = pinned !== undefined ? pinned : whole ? fitNew({ whole, amount: toInvest, once: mode === 'once', own: target, rest: profile ? mix(startYears(yearsFor(profile.horizon), risk), risk) : target, directShare: directShare(from, risk, 1e6, 0), risk, day: money.day, mix }) : null;
+  const byWhole = fit ? splitMoney(asked, { ...SPLIT_RULES, mix: () => fit.mix }).slices : usual.slices, fitted = fit?.companies ? withoutCompanies(byWhole) : byWhole;
+  const sizes = (xs: typeof fitted) => xs.map(s => `${s.kind} ${s.amount}`).join(), differs = sizes(fitted) !== sizes(usual.slices), fits = differs && !form.alone;
+  const full = fits ? fitted : usual.slices;
   const slices = form.funds ? withoutCompanies(full) : full, offered = full.find(s => s.asset === 'stocks')?.amount ?? 0;
   const firstPart = mode === 'monthly' ? mainPart(slices, k => !!FUND_QUERIES[k]) : null;
   const sumOf = (a: Asset) => slices.filter(s => s.asset === a).reduce((x, s) => x + s.amount, 0);
@@ -111,7 +121,9 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
   const held = effectiveMix(slices.filter(s => s.asset !== 'emergency'));
   const inShares = held.equity * invested;
   const per = mode === 'monthly' ? ' a month' : '';
-  const later = heldMix(effectiveMix(slices), amount > 0 ? emergency / amount : 0, startYears(years, risk), risk);
+  const byYears = heldMix(effectiveMix(slices), amount > 0 ? emergency / amount : 0, from, risk), less = effectiveMix(slices);
+  // A plan with fewer shares than usual keeps them until the date asks for fewer still.
+  const later = fits ? (left: number) => { const m = byYears(left); return m.equity > less.equity ? less : m; } : byYears;
   const grow = (badly: boolean) => reaches(mode === 'monthly' ? amount : 0, mode === 'once' ? amount : 0, growthPath(Math.round(years * 12), later, badly ? { off: badOff } : undefined));
   const putIn = mode === 'monthly' ? amount * 12 * years : amount;
   const sentence = planSentence({ mode, slices, owes: form.owes }, rupees);
@@ -222,8 +234,11 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
                   <p className="nx-note">Both are fine. The index fund is less work, and single companies can fall further.{form.funds ? ' If you save this as a goal, the goal shows this part as companies again: you can still put that money in the index fund.' : ''}</p>
                 </div>
               ) : null}
-              {invested > 0 ? <AimNote years={years} target={target} slices={slices} mode={mode} /> : null}
+              {whole === undefined ? <Skeleton h={72} /> : fit && invested > 0 ? <WholeNote fit={fit} least={!!whole?.least} mode={mode} years={years} invested={invested} shares={inShares} usual={effectiveMix(usual.slices.filter(s => s.asset !== 'emergency')).equity * invested} differs={differs} alone={!!form.alone} onAlone={v => set({ alone: v })} /> : null}
+              {whole === null ? <p className="nx-note">Some prices didn’t load, so this doesn’t count what you own. <button type="button" className="nx-text-link" onClick={money.own.retry}>Try again</button></p> : null}
+              {invested > 0 && !fits ? <AimNote years={years} target={target} slices={slices} mode={mode} /> : null}
               <DepositOrFund held={effectiveMix(slices)} />
+              {fits && fit!.companies && usual.slices.some(s => s.asset === 'stocks') && held.equity > 0 ? <p className="nx-note">You hold as much in single companies as a plan this size has for them, so the shares part is all in funds.</p> : null}
               {why && (why === 'soon' || held.equity > 0) ? <p className="nx-note">{NO_COMPANIES[why]}{why === 'soon' ? '' : <> Curious about one? <Link className="nx-text-link" href={pageHref('themes')}>Read about a theme</Link>, and <Link className="nx-text-link" href={PATHS.paper}>practise</Link> before using real money.</>}</p> : null}
               {invested > 0 ? (
                 <div className="iv-grow">
@@ -253,7 +268,7 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
       <StockSheet open={sheet === 'stocks'} onClose={() => setSheet(null)} onFund={() => { set({ funds: true }); setSheet(null); focusOn('iv-companies'); }} amount={sumOf('stocks')} mode={mode} risk={risk} years={years} sectors={profile?.sectors ?? []} />
       <PractiseSheet open={practising} onClose={() => setPractising(false)} slices={slices} mode={mode} answers={{ risk, years, sectors: profile?.sectors ?? NONE }} />
       <MoneySheet open={seeing} onClose={() => setSeeing(false)} />
-      <SaveDialog open={saving} promised={p => { const s = savePlan(currentGoals(), p)?.state; return s ? money.monthOf(s) : null; }} onClose={() => setSaving(false)} goals={goals?.goals ?? []} amount={amount} onOpenGoal={id => onNav('goals', `?goal=${id}`)} aim={aimFor(mode === 'once' ? invested : 0, mode === 'monthly' ? invested : 0, years, risk)} years={years}
+      <SaveDialog open={saving} promised={p => { const s = savePlan(currentGoals(), p)?.state; return s ? money.monthOf(s) : null; }} onClose={() => setSaving(false)} goals={money.goals} amount={amount} onOpenGoal={id => onNav('goals', `?goal=${id}`)} aim={aimFor(mode === 'once' ? invested : 0, mode === 'monthly' ? invested : 0, years, risk)} years={years}
         plan={{
           emergency: gap > 0 ? { target: EMERGENCY_MONTHS * expenses, saved: setAside + (mode === 'once' ? emergency : 0), years: filled ?? Math.max(1, Math.ceil((emergencyMonths ?? 0) / 12)) } : undefined,
           invested: invested > 0 ? { target: 0, saved: mode === 'once' ? invested : 0, years } : undefined,
@@ -262,10 +277,13 @@ export function InvestPage({ onNav }: { onNav: OnNav }) {
         onSave={p => {
           const done = savePlan(currentGoals(), p);
           if (!done) return false;
-          setGoals(mode === 'once' ? placed(done.state, money.now, money.capital, amount) : done.state);
+          // A fund that goes by what is in What I own has this beside that.
+          const there = mode === 'once' && emergency > 0 ? whole?.places.find(p => p.linked && p.goal.kind === 'emergency') : undefined;
+          const state = there ? updateGoal(done.state, there.goal.id, { away: { rupees: Math.round(there.value - there.inList) + emergency, from: listFrom(money.own.state) } }) : done.state;
+          setGoals(mode === 'once' ? placed(state, money.now, money.capital, amount) : state);
           toast('Plan saved in this browser');
           // Pinned: saving may have filled an emergency fund, and the plan on screen shouldn't then count that money as extra.
-          set({ mode, amount, ready, expenses: spends, setAside, saved: { id: done.id, as: answers } });
+          set({ mode, amount, ready, expenses: spends, setAside, saved: { id: done.id, as: answers, fit, of: sameAs } });
           return true;
         }} />
     </>
@@ -339,6 +357,7 @@ function HowItWorks({ mode }: { mode: Mode }) {
       <p><strong>The split.</strong> More years and more comfort with falls mean more in shares. Money needed within three years stays out of them. The index fund gets the largest share, small companies the smallest.</p>
       <p><strong>Minimums.</strong> Funds that ask for more than a part has are left out when another passes. The minimums are AMFI’s, for a one-time purchase. We don’t have SIP minimums, which are often lower.</p>
       <p><strong>Few funds.</strong> One fund each for shares, bonds and gold. A part in shares under {rupees(SMALL_PART[mode])}{mode === 'monthly' ? ' a month' : ''}, or in gold under {rupees(MIN_SLICE[mode])}, goes to bonds, so folding it doesn’t add risk. A second or third share fund joins once it would hold {rupees(EXTRA_FUND[mode])}{mode === 'monthly' ? ' a month' : ''}. Some index funds that pass our checks take ₹100 at a time. {mode === 'monthly' ? <>A plan that aims for {percent(BOTH_SHARES)} or more in shares starts with one fund that holds both, until bonds can have {rupees(MIN_SLICE.monthly)} of their own.</> : `A plan that aims for ${percent(BOTH_SHARES)} or more in shares starts with one fund that holds both, from ${rupees(MIN_SLICE.once)}, until bonds can have ${rupees(MIN_SLICE.once)} of their own.`} Parts are rounded to ₹100 and add up to your amount.</p>
+      <p><strong>What you have already.</strong> What I own, your goals and what you have to invest are added up, each rupee once. A goal’s money counts by that goal’s date. This money then goes where the whole has less than planned, in proportion. It never has more in shares than its own years allow, and money needed within three years has none. {mode === 'monthly' ? 'For a monthly amount we look a year ahead. ' : ''}Once saved as a goal, it shows the usual split for its years.</p>
       <p><strong>A goal gets the same split.</strong> The same amount and years give the same answer on A goal. Two things differ on purpose: here part of the money can fill your emergency fund first, and a goal you follow moves to bonds as its date nears.</p>
       <p><strong>Growth.</strong> The rates are rough long-run figures, not forecasts, before tax and fund costs. Prices are taken to rise {percent(INFLATION)} a year.</p>
       <p>Everyone with the same answers sees the same plan. New to this? <Link className="nx-text-link" href={PATHS.course}>Start the course</Link>, or <Link className="nx-text-link" href={PATHS.goals}>plan for a goal</Link>.</p>
