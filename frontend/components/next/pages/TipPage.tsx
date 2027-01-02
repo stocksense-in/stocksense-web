@@ -1,9 +1,9 @@
 'use client';
 // Check a tip: what the message says about itself, what the figures say about the share, and what stays unanswered.
-import { useSearchParams } from 'next/navigation';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useTipsBefore } from '@/lib/tipCountStore';
 import { FIRST_COUNT, NO_TIP, tipHref, tipSymbol, type Tip } from '@/lib/tipStart';
+import { FirstVisit, useQuery } from '../Opening';
 import { PageHeader } from '../shell/Shell';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -24,7 +24,7 @@ import './tip.css';
 const loadRules = () => import('./tip/rules');
 
 export function TipPage() {
-  const symbol = tipSymbol(useSearchParams());
+  const symbol = tipSymbol(useQuery());
   const { got, retry } = useTip(symbol);
   // The pasted text is held here and handed only to the rules in lib/. Nothing that talks to the network may take it: see lib/tipPrivacy.test.ts.
   const [message, setMessage] = useState('');
@@ -74,7 +74,7 @@ export function TipPage() {
   return (
     <>
       <PageHeader title="Check a tip" sub="Someone told you to buy a share. See what the message and the figures say before you act on it." action={typeof got === 'object' ? <Button icon="share" onClick={share}>Share</Button> : undefined} />
-      <div className="nx-stack tp">
+      <FirstVisit meanwhile={<Card><SkeletonRows rows={5} what="the page" /></Card>}><div className="nx-stack tp">
         <Paste message={message} status={heard} wrong={wrong} onMessage={paste} onNeed={need} />
         {rules && read ? <rules.WhichShare shares={read.shares} names={names} chosen={symbol} onPick={pick} onRetry={loadNames} onNone={tip.unlisted ? undefined : () => setTip(t => ({ ...t, unlisted: true }))} /> : null}
         {rules && read ? <rules.Message tip={tip} list={said} read={read.reading} /> : null}
@@ -94,7 +94,7 @@ export function TipPage() {
             <p>The count of past rises starts at every month-end since 2011. Shares are grouped by how much of them was traded at that time, because we don’t have their market value for past dates. Delisted companies are included at their last price, so a company that went to nothing after it stopped trading looks a little better than it was. Shares under ₹1 are left out.</p>
           </Disclosure>
         </Card>
-      </div>
+      </div></FirstVisit>
     </>
   );
 }

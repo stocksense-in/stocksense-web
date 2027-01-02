@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { Link } from '../ui/Link';
 import { useCallback, useState, type ReactNode } from 'react';
 import { PATHS } from '@/lib/nav';
 import { useNoConnection } from '@/lib/offlineStore';

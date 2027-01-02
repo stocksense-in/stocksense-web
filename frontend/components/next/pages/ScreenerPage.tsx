@@ -1,6 +1,5 @@
 'use client';
-import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { Link } from '../ui/Link';
 import { useRef, useState } from 'react';
 import type { ScreenPage } from '@/lib/api';
 import { PATHS } from '@/lib/nav';
@@ -14,6 +13,7 @@ import { useScreens } from '@/lib/screensStore';
 import { onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { openSearch } from '../shell/Search';
+import { FirstVisit, FirstWords, useQuery } from '../Opening';
 import { PageHeader } from '../shell/Shell';
 import { Chip } from '../ui/Badge';
 import { Button, IconButton } from '../ui/Button';
@@ -42,7 +42,7 @@ function visit(s: Screen, { page = 1, push }: { page?: number; push?: boolean } 
 }
 
 export function ScreenerPage() {
-  const params = useSearchParams();
+  const params = useQuery();
   const { screen, chosen } = shownScreen(params);
   const page = pageIn(params);
   const query = chosen ? toQuery(screen) : '';
@@ -74,9 +74,9 @@ export function ScreenerPage() {
 
   return (
     <>
-      <PageHeader title="Stocks" sub={chosen ? undefined : 'Start from an idea, or set your own numbers. The list follows.'}
+      <PageHeader title="Stocks" sub={chosen ? undefined : <FirstWords>Start from an idea, or set your own numbers. The list follows.</FirstWords>}
         action={<div className={chosen ? 'sc-find sc-find-later' : 'sc-find'}><Button icon="search" onClick={openSearch}>Search a company</Button></div>} />
-      <div className="nx-stack sc">
+      <FirstVisit meanwhile={<Card><SkeletonRows rows={8} what="companies" /></Card>}><div className="nx-stack sc">
         <section aria-labelledby="sc-ideas">
           <h2 id="sc-ideas" className={chosen ? 'nx-sr' : 'sc-ideas-title'}>Start from an idea</h2>
           <ul className={chosen ? 'sc-strip' : 'sc-ideas'} onFocus={e => e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' }) /* half in view is enough for the browser, and hides the focus ring */}>
@@ -109,7 +109,7 @@ export function ScreenerPage() {
         </div>
 
         <div className="sc-bar"><Button variant="primary" icon="funnel" onClick={() => { setTries(t => t + 1); setSheet('filters'); }}>Filters{filterCount(screen.filters) ? ` (${filterCount(screen.filters)})` : ''}</Button></div>
-      </div>
+      </div></FirstVisit>
 
       <FilterSheet key={tries} open={sheet === 'filters'} start={screen} sectors={sectors} onClose={() => setSheet(null)} onShow={s => { setSheet(null); visit(s); toResults(); }} />
       <MyScreens open={sheet === 'screens'} onClose={() => setSheet(null)} onOpen={q => open(fromQuery(q))} current={query} sectorLabel={sectorLabel} />

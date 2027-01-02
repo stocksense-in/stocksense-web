@@ -1,7 +1,7 @@
 // The four headline indices, and when their prices were taken. The classic dashboard keeps its own copy
 // (it is frozen); anything new should use this one.
 import { api, type IndexQuote } from './api';
-import { closeDay, parseTime } from './market';
+import { closeDay, inIndia, parseTime } from './market';
 import { currentLate } from './pricesAsOfStore';
 
 export const INDICES = [
@@ -29,6 +29,6 @@ export function pricesTaken(quotes: { updated_at: string | null; price_at?: stri
   const at = (quotes ?? []).map(q => parseTime(q.price_at ?? q.updated_at)).reduce<Date | null>((a, b) => (b && (!a || b > a) ? b : a), null);
   if (!at) return null;
   const closed = closeDay(at);
-  const when = (closed ?? at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', ...(closed ? {} : { hour: '2-digit', minute: '2-digit', hour12: false }) });
+  const when = inIndia(closed ?? at, !closed);
   return closed ? `close of ${when}` : `${when} IST`;
 }
