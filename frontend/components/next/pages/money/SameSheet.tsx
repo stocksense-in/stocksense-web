@@ -24,7 +24,7 @@ export function SameSheet({ open, onClose, ...p }: Props & { open: boolean; onCl
   const place = p.whole.places.find(x => x.goal.id === picked);
   const close = () => { setPicked(null); onClose(); };
   return (
-    <Dialog kind="sheet" open={open} onClose={close} title={place ? `Which of these is ${goalName(place.goal)}?` : 'Your money, counted once'}>
+    <Dialog kind="sheet" open={open} onClose={close} title={place ? `Where is the money for ${goalName(place.goal)}?` : 'Your money, counted once'}>
       {place ? <Which key={place.goal.id} place={place} {...p} onBack={() => setPicked(null)} /> : <All {...p} onPick={setPicked} onClose={close} />}
     </Dialog>
   );

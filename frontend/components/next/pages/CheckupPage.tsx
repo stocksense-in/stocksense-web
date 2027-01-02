@@ -188,7 +188,7 @@ export function CheckupPage() {
           {c.failed && !c.pricing ? <Card><ErrorState title="We couldn’t load prices" onRetry={c.retry}>Your list is safe in this browser. Check your connection and try again.</ErrorState></Card> : null}
           <Card className="cu-worth" aria-label={late ? `Worth${onDay(late)}` : 'Worth now'}>
             <div>
-              <p className="cu-label">{late ? `Worth, with share prices${onDay(late)}` : 'Worth now'}{hasVirtual(s) ? <Badge>Includes virtual money</Badge> : asksSame ? <Badge>At least</Badge> : null}</p>
+              <p className="cu-label">{late ? `Worth, with share prices${onDay(late)}` : 'Worth now'}{hasVirtual(s) ? <Badge>Includes virtual money</Badge> : w.least ? <Badge>At least</Badge> : null}</p>
               {c.pricing ? <Skeleton w={190} h={40} /> : <p className="cu-total nx-num">{!blind && (whole > 0 || !t.missing.length) ? rupees(whole) : '–'}</p>}
             </div>
             <div className="cu-gain">

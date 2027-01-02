@@ -45,7 +45,7 @@ export function MoneyCard({ money: { goals, month: m, now: n, whole: w, own }, o
         {w === null ? <p className="nx-note">Some prices didn’t load, so what you own isn’t counted here. <button type="button" className="nx-text-link" onClick={own.retry}>Try again</button></p> : null}
         {asks ? <button type="button" className="pl-heed mo-heed" aria-haspopup="dialog" onClick={onSame}><Icon name="info" size={18} /><span>What you own and what you have here may be the same money. We count it once. <strong>Say which is which</strong></span></button>
           : listed ? <p className="nx-note">With {rupees(w!.list)} from What I own. <button type="button" className="nx-text-link" aria-haspopup="dialog" onClick={onSame}>See what is where</button></p> : null}
-        {n.ask ? (
+        {n.ask && !asks ? (
           <button type="button" className="pl-heed mo-heed" aria-haspopup="dialog" onClick={onEdit}><Icon name="info" size={18} /><span>Your profile has {rupees(n.ask.profile)} to invest. It isn’t counted here yet. <strong>{n.goals > 0 ? 'Is it in these goals already?' : 'Which amount is right?'}</strong></span></button>
         ) : null}
       </div>
