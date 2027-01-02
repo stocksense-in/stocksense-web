@@ -10,6 +10,10 @@ any quarter the company has filed, the figure has no word and isn't in the score
 For every company, `before`: its best four quarters together that ended a year or more before the last. A P/E under 4 on a profit like that
 is a low price; on one many times as large it is a one-off (one_offs.py again).
 
+`only`: the one quarter all of its last year's profit came from, when the other three together made none and the same quarter of the two
+years before earned under half as much. SIL earned ₹80 crore in June 2026 and lost money in every quarter around it. A return of 39% is
+true of that year and says nothing of the next, so it isn't called strong. Nath Bio-Genes earns its year each June: that is a season.
+
 `export` (part of `python -m stocksense financials-export`) writes the `partial` of backend/data/earnings.json.
 """
 
@@ -26,6 +30,7 @@ ENOUGH = 4       # quarters with a margin, ever: to know what its best is
 ALL = 100.0      # % margin: more than the sales has a rule of its own (one_offs.py)
 MORE = 10.0      # points of margin above its best ever
 RECENT_DAYS = 290  # since the last quarter filed
+AGAIN = 0.5      # of its profit, in the same quarter of one of the two years before: it is the season
 
 
 def entry(q: pd.DataFrame) -> dict | None:
@@ -59,6 +64,20 @@ def best_before(q: pd.DataFrame) -> float | None:
     return round(max(years), 3) if years else None
 
 
+def only_quarter(q: pd.DataFrame) -> dict | None:
+    """The quarter that made all of the last four's profit, where nothing says it comes every year."""
+    profit = {pd.Timestamp(r.period_end).to_period("Q"): float(r.net_profit) for r in q.dropna(subset=["net_profit"]).itertuples()}
+    last = max(profit, default=None)
+    if last is None or not all(last - k in profit for k in range(4)):
+        return None
+    best = max((last - k for k in range(4)), key=profit.get)
+    others = sum(profit[last - k] for k in range(4)) - profit[best]
+    before = [profit[best - k] for k in (4, 8) if best - k in profit]
+    if others > 0 or others + profit[best] <= 0 or not before or max(before) >= AGAIN * profit[best]:
+        return None
+    return {"to": last.end_time.date().isoformat(), "day": best.end_time.date().isoformat(), "profit": round(profit[best], 3), "others": round(others, 3)}
+
+
 def export(results: pd.DataFrame) -> dict[str, dict]:
     """symbol → entry and `before`, from the group's results where the last quarter has them, else the company's own."""
     df = filing_metrics._prepare(results).sort_values(["symbol", "consolidated", "period_end"])
@@ -66,9 +85,9 @@ def export(results: pd.DataFrame) -> dict[str, dict]:
     for symbol, rows in df[["symbol", "consolidated", "period_end", "revenue", "net_profit"]].groupby("symbol"):
         last = rows[rows["period_end"] == rows["period_end"].max()]
         q = rows[rows["consolidated"].astype(bool) == bool(last["consolidated"].astype(bool).any())]
-        found, before = entry(q) or {}, best_before(q)
-        if found or before is not None:
-            out[symbol] = {**found, **({"before": before} if before is not None else {})}
+        found = {**(entry(q) or {}), "before": best_before(q), "only": only_quarter(q)}
+        if found := {k: v for k, v in found.items() if v is not None}:
+            out[symbol] = found
     return out
 
 

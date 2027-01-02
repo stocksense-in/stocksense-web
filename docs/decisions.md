@@ -10,8 +10,10 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 ### 104. A quarter unlike its neighbours counts when its own filing bears it out
 - **The problem:** a quarter with over four times, or under a quarter of, the sales around it was taken for a slip and left out. 1,888 were. Nath Bio-Genes sells its seed in June every year, so every June was missing, and decision 97's first version took its score away for resting on the quarter we had thrown out ourselves. Godrej Properties, S Chand, DLF and Bajaj Holdings lost quarters the same way.
 - **Chosen:** decision 67's test for the lockdown quarter now holds for any quarter: depreciation as in the quarters around, EPS × the company's own shares = profit, and lines that add up. Where the same quarter a year away sold about as much, that is its season, and the depreciation has only to be less than a year's would be. 965 of the 1,888 stand, of 247 companies.
+- **The other side of it:** a real quarter can still be the only one. SIL made ₹80 crore in June 2026 and lost money in every quarter around it, and would have had a strong return of 39%. Where one quarter that isn't the season made all of a year's profit, no figure of that year is called strong. Fair and weak words stay, so nobody misses a warning. 49 companies are like this, and five scores change.
 - **Why now:** decision 67 left the others out because we knew too little about them. Since March 2025 a filing also gives the year so far, which the rule doesn't use. Of 215 quarters it lets stand that can be checked that way, the profits agree in 209 and the sales in 197. The others changed their sales later.
 - **Other options:** keep only seasons, which leaves out real one-off sales, such as the flats handed over in one quarter; ask the year so far itself, which older filings don't give; raise "four times", which lets slips in.
+- **What moved:** against the site before this and decision 97, 17 companies have no score any more, two gain one, and 18 move by more than 3 points.
 - **Limits:** 923 stay out, and most of the recent ones are probably right too: the year so far agrees with 92 of 103. Their EPS or a line doesn't fit, so we don't say so. A slip that keeps all three would be let in.
 - **Undo:** `borne_out` in `backend/stocksense/filing_faults.py`; then rebuild the results and run `financials-export`.
 
@@ -25,7 +27,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   - **Dividends are counted in today's shares.**
   - **No note says cheap or expensive,** and headlines with price targets or "stocks to buy" are left out.
 - **Other options:** drop Yahoo's figures wherever a quarter is missing, which takes them from about 400 companies, most of them right; correct each company by hand; estimate growth without the part that left, which no filing gives; keep tips in the news with a warning, which still passes them on.
-- **Limits:** about 20 companies have no score now, and a few of them may have earned theirs. 10 points, twice and a quarter are judgements. The tip filter goes by words and will miss some. The classic pages use the same checks and notes, so their words change with these. What was found and not fixed is in the list.
+- **Limits:** 17 companies have no score now, and a few of them may have earned theirs. 10 points, twice and a quarter are judgements. The tip filter goes by words and will miss some. The classic pages use the same checks and notes, so their words change with these. What was found and not fixed is in the list.
 - **Undo:** each part is a commit of its own. Without `partial` in `backend/data/earnings.json` the first rule does nothing, and the second doubts every P/E under 4.
 
 ### 96. One amount has one meaning, and the plan says how much of it is for single companies

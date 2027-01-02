@@ -17,6 +17,8 @@ The figures the company filed stay as they are. The word beside each, and the sc
   • a P/E under SUSPICIOUS_PE, with no gain filed, on a profit over twice its best of the years before: a year's profit of more than a quarter of
     what the whole company is worth. Its margin and return are that same profit, so none of the three has a word (Setco: P/E 0.7, a return of 806%; decision 97).
   • a figure from Yahoo that can only be true if a quarter we don't have was better than any the company filed (partial.py): no word.
+  • a strong word needs more than one quarter behind it: none when a single one, which isn't its season, made all of the year's profit
+    (partial.py, `only`; decision 104). A fair or a weak word stays, so that nobody misses a warning.
   • a one-off cost changes nothing. The word goes by the profit as filed, and the text says what it was before the cost.
     A company chooses what it calls exceptional, and a cost taken out would let it look better than what it earned.
 
@@ -240,7 +242,17 @@ def _unfounded(row: dict, sources: dict, rest: dict | None, today: date) -> dict
     if partial.rests_on_the_missing(rest, shown["margin"] if (sources.get("margin") or [None])[0] == "yahoo" else None, today):
         return {"missing": {"to": rest["to"], "have": rest["have"], "profit": rest["profit"]},
                 "of": {m: None for m, v in shown.items() if v is not None and (sources.get(m) or [None])[0] == "yahoo"}}
-    return _too_low(row, sources, rest)
+    return _too_low(row, sources, rest) or _one_quarter(row, sources, rest)
+
+
+def _one_quarter(row: dict, sources: dict, rest: dict | None) -> dict | None:
+    """The figures that would be called strong on a year whose profit all came from one quarter."""
+    only = (rest or {}).get("only")
+    if not only or row.get("sector") in NEWAGE_SECTORS:
+        return None
+    shown = {"margin": row.get("net_margin"), "roe": row.get("roe"), "pe": row.get("pe_ratio")}
+    of = {m: None for m, v in shown.items() if v is not None and v > 0 and (sources.get(m) or [None])[-1] == only["to"] and _word(m, v, row.get("sector")) == "strong"}
+    return {"only": only, "of": of} if of else None
 
 
 def _too_low(row: dict, sources: dict, rest: dict | None, part: float = 1.0) -> dict | None:
@@ -399,6 +411,10 @@ def _no_filing(found: dict) -> str | None:
         made = f"{'a loss' if m['profit'] < 0 else 'a profit'} of {exceptional._rupees(abs(m['profit']))}"
         return (f"This is Yahoo Finance’s. The {('two', 'three')[m['have'] - 2]} quarters we have of the last four, to {date.fromisoformat(m['to']):%B %Y}, add up to {made}, "
                 "and it can only be true if what is missing was far better than any quarter the company has filed. That is usually a one-off gain")
+    if only := found.get("only"):
+        rest = f"lost {exceptional._rupees(-only['others'])}" if only["others"] < 0 else "earned nothing"
+        return (f"All of the profit in its last four quarters came from one, {exceptional._rupees(only['profit'])} in {date.fromisoformat(only['day']):%B %Y}. The other three together {rest}, "
+                "and the same quarter of the years before earned far less. It may not come again")
     if found.get("low_pe"):
         return (f"In one year it earned more than a quarter of what the whole company is worth{', and far more than in any year before that we have' if found.get('before') is not None else ''}. That can be a one-off gain, such as land sold or a "
                 "debt forgiven, or an unusually good spell in its business that may not last. The filings we have don’t settle which")

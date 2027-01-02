@@ -83,3 +83,26 @@ def test_a_small_known_gain_doesnt_explain_a_profit_far_larger():
     found = {"profit": 200.0, "gain": 20.0, "keep": 0.0, "to": "2026-09-30", "by": [["2026-09-30", "exceptional", 20.0]]}
     assert one_offs.lasting(found, row(), None, TODAY, {"before": 30.0}).get("low_pe") == 2.0
     assert "low_pe" not in one_offs.lasting({**found, "gain": 180.0}, row(), None, TODAY, {"before": 30.0})  # without this one the P/E is 20
+
+
+def test_a_years_profit_from_one_quarter():
+    once = quarters(profit=-5.0, at={-2: (200.0, 80.0)})
+    assert partial.only_quarter(once) == {"to": "2026-09-30", "day": "2026-06-30", "profit": 80.0, "others": -15.0}
+    assert partial.only_quarter(quarters()) is None and partial.only_quarter(quarters(profit=-5.0)) is None
+    assert partial.only_quarter(quarters(profit=-5.0, at={-2: (200.0, 80.0), -6: (150.0, 45.0)})) is None  # last June too: its season
+    assert partial.only_quarter(quarters(profit=-5.0, at={-2: (200.0, 80.0)}, missing=(-3,))) is None
+    assert partial.only_quarter(once.tail(4)) is None  # nothing to compare it with
+
+
+def test_one_quarter_earns_no_strong_word_and_keeps_a_weak_one():
+    from stocksense.market import stock_from_row
+
+    only = partial.only_quarter(quarters(profit=-5.0, at={-2: (200.0, 80.0)}))
+    good = row(pe_ratio=40.0, roe=39.0, net_margin=2.0)
+    good["one_offs"] = one_offs.lasting(None, good, None, TODAY, {"before": 300.0, "only": only})
+    assert good["one_offs"]["of"] == {"roe": None}
+    assert one_offs.note(stock_from_row(good), "roe") == (
+        "All of the profit in its last four quarters came from one, ₹80 crore in June 2026. The other three together lost ₹15 crore, "
+        "and the same quarter of the years before earned far less. It may not come again, so this is marked unclear.")
+    assert one_offs.lasting(None, row(pe_ratio=40.0, roe=2.0, net_margin=2.0), None, TODAY, {"only": only}) is None
+    assert one_offs.lasting(None, row(pe_ratio=40.0, roe=39.0, sources={"roe": ["filings", "2026-06-30"]}), None, TODAY, {"only": only}) is None  # of another year
