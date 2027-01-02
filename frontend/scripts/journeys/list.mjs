@@ -293,7 +293,7 @@ async function sipMended(me) {
   await me.press('SIP', radio);
   await me.pick("I'm paid on", 'The 1st');
   await me.pick('Take the SIP on', 'The 5th');
-  await me.press('Not at all', radio);
+  await me.pick('Raise it each year by', 'Not at all');
   await me.press('Twice the instalment', radio);
   await me.press('Next: the first purchase');
   await me.press(/11 am/, radio);
