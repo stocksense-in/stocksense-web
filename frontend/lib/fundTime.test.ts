@@ -42,3 +42,11 @@ test('bond funds that swing or can lose a borrower ask for longer than a liquid 
   const years = (category: string) => waitFor({ name: 'X', group: 'Debt', category }).years;
   assert.deepEqual(['Liquid', 'Overnight', 'Corporate Bond', 'Gilt', 'Long Term', 'Credit Risk'].map(years), [null, null, 1, 3, 3, 3]);
 });
+
+test('a fund of funds or a retirement plan that names its shares waits as long as shares do', () => {
+  const years = (name: string, category: string) => waitFor({ name, group: 'Fund of Funds', category }).years;
+  assert.equal(years('Mirae Asset S&P 500 Top 50 ETF Fund of Fund', 'FoF Domestic'), 5);
+  assert.equal(years('HDFC Retirement Fund - Equity Plan', 'Retirement'), 5);
+  assert.equal(years('HDFC Retirement Fund - Hybrid-Debt Plan', 'Retirement'), null);
+  assert.equal(years('Kotak Income Plus Arbitrage Omni FOF', 'FoF Domestic'), null);
+});

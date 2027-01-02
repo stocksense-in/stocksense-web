@@ -40,6 +40,9 @@ export function endNote(f: Named, today: string): string | null {
 /** `years`: the least that money should be able to wait, where the kind itself says so. */
 export interface Wait { years: number | null; text: string }
 
+/** Words by which a fund of funds, or a retirement fund's plan, says it holds shares. */
+const NAMED_SHARES = /\bequity\b|\bnifty|\bbse\b|factor|sector|bharat 22|s&p|nyse|hang seng/i;
+
 const FIVE = 'This kind is for money you won’t need for five years or more.';
 const SAFE = 'It isn’t a deposit: the value can dip, and nobody guarantees it.';
 const WAITS: Record<string, Wait> = {
@@ -66,6 +69,7 @@ export function waitFor(f: Named): Wait {
   if (endsOn(f)) return { years: null, text: '' }; // endNote says it
   if (f.tracks === 'Gold' || f.tracks === 'Silver') return { years: 5, text: `${f.tracks} earns nothing by itself and can stay down for years. Keep it to a small part of money that can wait.` };
   if (bondsOnly(f) || f.group === 'Debt') return { years: 1, text: `It can dip for some months when interest rates rise, so it suits money that can wait a year or more. ${SAFE}` };
+  if (NAMED_SHARES.test(f.name) && !/hybrid|debt/i.test(f.name) && !/plus arbitrage/i.test(f.name)) return { years: 5, text: `Shares can stay down for years. ${FIVE}` };
   if (f.group === 'Equity' || f.category === 'Index Fund (Equity)' || f.category === 'Index Fund (Hybrid)' || f.category === 'FoF Overseas') {
     return { years: 5, text: `Shares can stay down for years. ${FIVE}` };
   }
