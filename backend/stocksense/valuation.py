@@ -41,6 +41,13 @@ SECTOR_INDEX = {
 }
 
 
+def standing(cheaper_days: float) -> str:
+    """Where today stands in its own past. Not "cheap" or "expensive": a low P/E can also come before a fall in profits."""
+    return ("high by its own history" if cheaper_days >= 80 else "above its usual level" if cheaper_days >= 60
+            else "around its usual level" if cheaper_days > 40 else "below its usual level" if cheaper_days > 20
+            else "low by its own history")
+
+
 def summarise(pe: pd.Series) -> dict | None:
     """pe: index P/E by date. Today's value against its own history."""
     s = pe.dropna()
@@ -52,14 +59,11 @@ def summarise(pe: pd.Series) -> dict | None:
         return None
     latest = float(s.iloc[-1])
     cheaper_days = float((s < latest).mean() * 100)
-    reading = ("expensive by its own history" if cheaper_days >= 80 else "above its usual level" if cheaper_days >= 60
-               else "around its usual level" if cheaper_days > 40 else "below its usual level" if cheaper_days > 20
-               else "cheap by its own history")
     return {
         "as_of": str(s.index[-1].date()), "since": str(s.index[0].date()), "years": round(years, 1),
         "pe": round(latest, 1), "median_pe": round(float(s.median()), 1),
         "p25_pe": round(float(s.quantile(0.25)), 1), "p75_pe": round(float(s.quantile(0.75)), 1),
-        "higher_than_pct_of_days": round(cheaper_days), "reading": reading,
+        "higher_than_pct_of_days": round(cheaper_days), "reading": standing(cheaper_days),
     }
 
 
@@ -91,14 +95,15 @@ def sector_note(sector: str, doc: dict | None) -> str | None:
     if not doc:
         return None
     idx = doc.get("sector_index", {}).get(sector)
-    who = f"The {SECTOR_LABELS.get(sector, sector)} sector" if idx else "The market as a whole"
+    # The index is its largest companies, weighed by size. The median beside a company's own P/E counts every company once, so the two differ
+    who = f"The largest {SECTOR_LABELS.get(sector, sector)} companies, taken together by size," if idx else "The 50 large companies of the NIFTY, taken together by size,"
     summary = doc.get("indices", {}).get(idx or doc.get("market_index"))
     if not summary:
         return None
     # With delayed prices on (stocksense/delayed.py), the file says which day it stops at
-    when = f"traded at a P/E of {summary['pe']:.0f} on {day_words(summary['as_of'])}" if doc.get("prices_to") else f"trades at a P/E of {summary['pe']:.0f} today"
-    return (f"{who} {when} against a median of {summary['median_pe']:.0f} "
-            f"since {summary['since'][:4]} — {summary['reading']} (higher than on {summary['higher_than_pct_of_days']}% "
+    when = f"traded at a P/E of {summary['pe']:.1f} on {day_words(summary['as_of'])}" if doc.get("prices_to") else f"trade at a P/E of {summary['pe']:.1f} today"
+    return (f"{who} {when} against a median of {summary['median_pe']:.1f} "
+            f"since {summary['since'][:4]} — {standing(summary['higher_than_pct_of_days'])} (higher than on {summary['higher_than_pct_of_days']}% "
             "of days). Valuations everywhere move with interest rates and the economic cycle.")
 
 

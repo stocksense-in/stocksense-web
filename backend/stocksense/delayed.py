@@ -36,6 +36,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import earnings
+from . import filed as filed_rules
 from . import one_offs
 from .config import DATA_DIR
 from .exact import exact, half_up
@@ -274,7 +275,7 @@ def _pe(row: dict, price: float, value: float | None, profits: dict | None, day:
 
 
 def settle(rows: list[dict], doc: dict | None, filed: dict | None, promoters: dict | None, whole_market: bool,
-           today: date | None = None) -> list[dict]:
+           today: date | None = None, dividends: dict | None = None) -> list[dict]:
     """
     Copies of the `stocks` rows with every price-derived column as it stood on the day of `doc` (prices.json), or empty
     where it doesn't say. Margin, return on equity, growth and promoter holding stay the newest filed. The live price
@@ -284,7 +285,7 @@ def settle(rows: list[dict], doc: dict | None, filed: dict | None, promoters: di
     counts = (filed or {}).get("counts") or {}
     day = date.fromisoformat(doc["as_of"]) if doc else None
     out = []
-    for row, now in zip(rows, earnings.settle(rows, filed, today=today, rescore=False, promoters=promoters)):
+    for row, now in zip(rows, earnings.settle(rows, filed, today=today, rescore=False, promoters=promoters, dividends=dividends)):
         new = {**now, **dict.fromkeys(ROW_PRICES), "price_at": None, "pe_from": None, "pe_to": None}
         q = quotes.get(row.get("symbol"))
         if q and day:
@@ -298,7 +299,10 @@ def settle(rows: list[dict], doc: dict | None, filed: dict | None, promoters: di
             new["one_off"] = None  # exceptional items in the newest four quarters, not in the four behind this P/E
         # The P/E may be on four other quarters than the margin and the return on equity beside it
         new["one_offs"] = one_offs.lasting(((filed or {}).get("one_offs") or {}).get(row.get("symbol")), new,
-                                           ((filed or {}).get("companies") or {}).get(row.get("symbol")), today or date.today())
+                                           ((filed or {}).get("companies") or {}).get(row.get("symbol")), today or date.today(),
+                                           ((filed or {}).get("partial") or {}).get(row.get("symbol")))
+        if filed_rules.in_a_year(new.get("split_up"), today or date.today()):
+            new["dividend_yield"] = None  # paid by the company it was; the year's range in prices.json is adjusted for it
         out.append(new)
     if doc and whole_market:  # fewer companies can't be scored against their peers, and the saved scores hold today's P/E
         from .blend import rescore_rows

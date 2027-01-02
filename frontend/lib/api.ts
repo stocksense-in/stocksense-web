@@ -53,6 +53,8 @@ export interface StockOut {
   updated_at: string | null; // when its fundamentals were read
   price_at?: string | null; // when `price` was taken
   stale: boolean;
+  used_up?: string | null; // losses have used up the owners' money, by the balance sheet of this date: no debt to equity or ROE then
+  split_up?: string | null; // the day a part of it became a company of its own, within four years
   one_off_gain?: OneOffGain | null; // only when one makes a figure look better than the ordinary business
   insolvency?: InsolvencyCase | null; // only for companies with a case of their own to mention
   watch?: Watch | null; // NSE's extra-watch lists; missing when we don't know
@@ -368,7 +370,7 @@ export interface SharesAlike {
 
 export interface FiledSource { source: string; date: string | null; link: string | null }
 export interface SalesSplit extends FiledSource {
-  by: 'business' | 'region' | 'product'; group: boolean; to: string | null;
+  by: 'business' | 'region' | 'product' | 'customer'; group: boolean; to: string | null;
   parts: { name: string; share: number }[];
   /** % of the total its parts sold to each other; null when small. */
   internal: number | null;

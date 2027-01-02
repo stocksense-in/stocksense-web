@@ -30,5 +30,5 @@ test('it is only called one-off when the company files it apart', () => {
   const guess = { ...s, one_off_gain: { ...s.one_off_gain, filed: false } };
   assert.deepEqual([gainName(s), withoutLine(s, 'roe')], ['One-off gain', 'Without a one-off gain: 11.3% to 20.1%']);
   assert.deepEqual([gainName(guess), withoutLine(guess, 'roe')], ['May be one-off', 'Without what may be one-off: 11.3%']);
-  assert.deepEqual([withoutLine(s, 'margin'), withoutLine(s, 'pe')], [null, null]);
+  assert.deepEqual([withoutLine(s, 'margin'), withoutLine(s, 'pe')], ['Some or most of it may not come again', null]);
 });

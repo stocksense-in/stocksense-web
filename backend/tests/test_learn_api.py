@@ -10,9 +10,9 @@ VALUATION = {
     "sector_index": {"it": "NIFTY_IT"},
     "indices": {
         "NIFTY_50": {"pe": 20.6, "median_pe": 22.1, "since": "2021-04-01", "higher_than_pct_of_days": 3,
-                     "reading": "cheap by its own history"},
+                     "reading": "low by its own history"},
         "NIFTY_IT": {"pe": 19.4, "median_pe": 27.4, "since": "2021-04-01", "higher_than_pct_of_days": 6,
-                     "reading": "cheap by its own history"},
+                     "reading": "low by its own history"},
     },
 }
 
@@ -31,7 +31,7 @@ def test_stock_breakdown_explains_every_metric_in_three_layers(client):
     assert roe["label"] == "Return on equity" and roe["verdict"] in {"strong", "fair", "weak"}
     assert roe["healthy_range"].startswith("Strong:")
     assert roe["peers"]["better_than_pct"] is not None and roe["peers"]["text"].startswith("Better than")
-    assert parts["pe"]["market_note"].startswith("The IT Services sector trades at a P/E of 19")
+    assert parts["pe"]["market_note"].startswith("The largest IT Services companies, taken together by size, trade at a P/E of 19.4 today")
     assert parts["roe"]["market_note"] is None  # valuation context is about P/E
 
 
@@ -48,7 +48,7 @@ def test_points_sum_to_the_blended_score(client, market):
 def test_learn_metrics_for_a_sector(client):
     body = client.get("/learn/metrics", params={"sector": "it"}).json()
     assert body["sector_label"] == "IT Services"
-    assert body["market_note"].startswith("The IT Services sector")
+    assert body["market_note"].startswith("The largest IT Services companies")
     assert set(body["stages"]) == {"loss-making", "high growth", "steady"}
     metrics = {m["metric"]: m for m in body["metrics"]}
     assert set(metrics) == {"pe", "roe", "de", "margin", "promoter", "cagr"}

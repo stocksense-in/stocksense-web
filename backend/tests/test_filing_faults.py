@@ -138,7 +138,7 @@ LOCKED = date(2020, 6, 30)
 def test_marutis_lockdown_quarter_stands_and_its_year_is_added_up():
     df = as_filed("MARUTI", MARUTI, 151.0, 5.0)
     assert ingest_results.suspect(df).tolist() == [False] * 4 + [True] + [False] * 4  # a quarter of its usual sales
-    assert filing_faults.lockdown(df).tolist() == [False] * 4 + [True] + [False] * 4
+    assert filing_faults.borne_out(df, df["period_end"] == LOCKED).tolist() == [False] * 4 + [True] + [False] * 4
     done = ingest_results.clean(df)
     assert not done["suspect"].any()
     year = next(y for y in financials.build(done)["companies"]["MARUTI"]["years"] if y["fiscal_year"] == 2021)
@@ -147,7 +147,8 @@ def test_marutis_lockdown_quarter_stands_and_its_year_is_added_up():
 
 def test_a_lockdown_quarter_its_own_filing_doesnt_bear_out_stays_out():
     def stands(**values):
-        return bool(filing_faults.lockdown(put(as_filed("MARUTI", MARUTI, 151.0, 5.0), LOCKED, **values)).any())
+        df = put(as_filed("MARUTI", MARUTI, 151.0, 5.0), LOCKED, **values)
+        return bool(filing_faults.borne_out(df, df["period_end"] == LOCKED).any())
 
     assert stands()
     assert not stands(depreciation=7.8)       # an amount in the wrong unit takes the depreciation with it
@@ -157,10 +158,41 @@ def test_a_lockdown_quarter_its_own_filing_doesnt_bear_out_stays_out():
     assert stands(eps=8.26)                   # a loss per share without its minus sign, as PVR's
 
 
-def test_the_same_fall_in_any_other_quarter_is_still_out_of_line():
+def test_the_same_fall_stands_in_any_other_quarter_too():
     df = as_filed("MARUTI", MARUTI, 151.0, 5.0)
     df["period_end"] = [date(d.year + 2, d.month, d.day) for d in df["period_end"]]
-    assert ingest_results.clean(df)["suspect"].sum() == 1
+    assert not ingest_results.clean(df)["suspect"].any()
+    assert ingest_results.clean(put(df, date(2022, 6, 30), revenue=1106.5))["suspect"].sum() == 1
+
+
+# Consolidated, ₹ crore: seed is sold in June
+SEED = [("2025-06-30", 280.2, 0.1, 241.9, 1.4, 38.4, 38.2, 20.06), ("2025-09-30", 39.8, 0.1, 35.6, 1.5, 4.3, 4.2, 2.16), ("2025-12-31", 66.0, 0.1, 58.7, 1.5, 7.4, 7.2, 3.80),
+        ("2026-03-31", 45.7, 0.1, 41.9, 1.5, 3.9, 3.8, 2.17), ("2026-06-30", 322.8, 0.2, 290.2, 2.6, 32.8, 32.7, 17.18), ("2026-09-30", 37.3, 0.1, 35.0, 1.5, 2.4, 2.3, 1.20)]
+
+
+def stands(rows, end, capital=19.0, face=10.0, **values):
+    df = as_filed("SEED", rows, capital, face)
+    return bool(filing_faults.borne_out(put(df, end, **values), df["period_end"] == end).any())
+
+
+def test_a_season_stands():
+    df = as_filed("SEED", SEED, 19.0, 10.0)
+    assert ingest_results.suspect(df).sum() == 2 and not ingest_results.clean(df)["suspect"].any()
+    assert stands(SEED, date(2026, 6, 30))                       # depreciation is up by more than a steady quarter's
+    assert not stands(SEED[1:], date(2026, 6, 30))               # and without last June nothing says it is the season
+    assert stands(SEED, date(2026, 6, 30), depreciation=0.1)     # a holding company's
+
+
+def test_a_year_filed_as_a_quarter_is_no_season():
+    both = [(end, *(values if not end.endswith("06-30") else [v * 4 if k == 3 else v for k, v in enumerate(values)])) for end, *values in SEED]
+    assert not stands(both, date(2026, 6, 30), depreciation=6.0)
+
+
+def test_capital_and_face_value_the_wrong_way_round_in_one_quarter():
+    df = as_filed("SEED", SEED, 19.0, 10.0)
+    june = df["period_end"] == date(2026, 6, 30)
+    df = put(df, date(2026, 9, 30), paid_up_capital=10.0, face_value=19.0)
+    assert filing_faults.borne_out(df, june).any()
 
 
 def test_nine_months_are_found_with_a_quarter_missing_from_the_year_before():
