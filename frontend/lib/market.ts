@@ -1,5 +1,7 @@
 // Whether NSE is trading, and how old the prices on screen are. Pure, tested in lib/market.test.ts.
 
+import { dayMonth } from './dates.ts';
+
 const IST_OFFSET_MIN = 330;
 export const OPEN_MIN = 9 * 60 + 15; // 09:15 IST
 export const CLOSE_MIN = 15 * 60 + 30; // 15:30 IST
@@ -61,9 +63,11 @@ export function closeDay(at: Date): Date | null {
 
 export interface MarketStatus { open: boolean; label: string; prices: string; title: string }
 
-const fmt = (d: Date, withTime: boolean) => d.toLocaleString('en-IN', {
-  timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', ...(withTime ? { hour: '2-digit', minute: '2-digit', hour12: false } : {}),
-});
+/** "11 Dec" or "11 Dec, 10:07", in India. */
+export const inIndia = (d: Date, withTime: boolean): string => {
+  const t = new Date(d.getTime() + IST_OFFSET_MIN * 60_000);
+  return dayMonth(t) + (withTime ? `, ${t.toISOString().slice(11, 16)}` : '');
+};
 
 /** The top-bar badge: the session by the clock, and when the prices shown were taken. */
 export function marketStatus(now: Date, asOf: string | null | undefined): MarketStatus {
@@ -71,7 +75,7 @@ export function marketStatus(now: Date, asOf: string | null | undefined): Market
   const at = parseTime(asOf);
   const closed = at && closeDay(at);
   const sameDay = at ? ist(at).date === ist(now).date : false;
-  const prices = !at ? '' : closed ? `Close ${fmt(closed, false)}` : `Prices ${fmt(at, true)}`;
+  const prices = !at ? '' : closed ? `Close ${inIndia(closed, false)}` : `Prices ${inIndia(at, true)}`;
   const shutFor = holiday(now);
   const label = open ? 'Market open' : shutFor ? 'Market holiday' : 'Market closed';
   const title = [
@@ -79,8 +83,8 @@ export function marketStatus(now: Date, asOf: string | null | undefined): Market
       : muhurat(shutFor) ? `No normal trading today: ${shutFor}. NSE opens only for about an hour, called Muhurat trading.`
       : shutFor ? `NSE is shut today: ${shutFor}.`
       : 'NSE trades 09:15–15:30 IST, Monday to Friday, except on exchange holidays.',
-    at ? (closed ? `Prices shown are the closing prices of ${fmt(closed, false)}.`
-      : `Prices shown were taken at ${fmt(at, true)} IST${sameDay ? '' : ', on an earlier day'}.`) : '',
+    at ? (closed ? `Prices shown are the closing prices of ${inIndia(closed, false)}.`
+      : `Prices shown were taken at ${inIndia(at, true)} IST${sameDay ? '' : ', on an earlier day'}.`) : '',
   ].filter(Boolean).join(' ');
   return { open, label, prices, title };
 }

@@ -1,6 +1,7 @@
 // Which day the prices are from when the site shows old ones on purpose (STOCKSENSE_DELAYED_PRICES on the API, see
 // docs/launch-checklist.md). The API says so on every answer, in a header; without the header prices are current and
 // nothing here applies. Pure, tested in lib/pricesAsOf.test.ts. What the site heard last is in lib/pricesAsOfStore.ts.
+import { dayMonth } from './dates.ts';
 import type { MarketStatus } from './market';
 
 export const HEADER = 'X-Prices-As-Of';
@@ -28,12 +29,10 @@ export function readLate(header: string | null | undefined): Late | null {
 /** Whether two answers' prices are from the same day, with the same splits allowed for. */
 export const sameDay = (a: Late | null, b: Late | null): boolean => !a === !b && a?.day === b?.day && a?.shares === b?.shares;
 
-const words = (day: string, month: 'long' | 'short') =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month, ...(month === 'long' ? { year: 'numeric' } : {}) });
 /** "23 November 2026" */
-export const longDay = (day: string): string => words(day, 'long');
+export const longDay = (day: string): string => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
 /** "23 Nov" */
-export const lateDay = (day: string): string => words(day, 'short');
+export const lateDay = (day: string): string => dayMonth(new Date(`${day}T00:00:00Z`));
 
 /** `live` when prices are current; otherwise what `old` makes of the day, or `none` when there isn't one. */
 export function dated(late: Late | null, live: string, old: (day: string) => string, none: string): string {
