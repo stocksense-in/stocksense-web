@@ -122,6 +122,10 @@ class StockOut(BaseModel):
     pe_to: str | None = Field(None, description="The last of the four quarters behind the P/E, when it comes from filings")
     one_off_gain: OneOffGain | None = Field(None, description="Only when a one-off gain makes a figure here look better than the ordinary business. "
                                                               "The words, the score, and sorting and filtering by a figure go by what is left without it")
+    split_up: str | None = Field(None, description="The day a part of it became a company of its own (a demerger), within four years. For a year after it there is no "
+                                                   "52-week range or dividend yield, and sales that fell across it give no growth")
+    used_up: str | None = Field(None, description="Only when losses have used up the owners' money, or all but: the date of the balance sheet that says so. "
+                                                  "Debt to equity and return on equity are null then, which isn't a gap in the data")
     insolvency: InsolvencyCase | None = Field(None, description="Only for companies with an insolvency case of their own to mention")
     was: Was | None = Field(None, description="Only in /stocks/search: the earlier symbol searched for, which led here")
     watch: Watch | None = Field(None, description="NSE's extra-watch lists; null when we don't know, which isn't the same as being on none")
@@ -175,7 +179,7 @@ class ScreenPage(BaseModel):
 
 class PeerContext(BaseModel):
     """Where the company's value sits among its sector peers (layer 1)."""
-    group: str = Field(description="e.g. 'IT Services companies', or 'all NSE companies' for small sectors")
+    group: str = Field(description="e.g. 'IT Services companies', or 'companies on NSE' for small sectors")
     peers: int
     p25: float
     median: float
@@ -449,7 +453,7 @@ class SalesPart(BaseModel):
 
 
 class SalesSplit(FiledSource):
-    by: str = Field(description="business, region or product")
+    by: str = Field(description="business, region, product or customer (the parts name who pays it, not what it does)")
     group: bool = Field(description="True when the figures cover the company and its subsidiaries")
     to: str | None = Field(None, description="Last day of the year they cover; null for an annual report's table")
     parts: list[SalesPart]
@@ -1308,6 +1312,7 @@ class EtfGapNow(BaseModel):
 class Etf(BaseModel):
     """An exchange-traded fund on NSE, as in a list."""
     symbol: str
+    was: list[str] = Field([], description="Symbols it used to have")
     name: str
     amc: str
     kind: str = Field(description="shares | gold | silver | bonds | cash | foreign | mixed")
@@ -1316,6 +1321,7 @@ class Etf(BaseModel):
     pays_out: bool = Field(description="An overnight fund that pays out what it earns, so its NAV stands still and it has no returns here")
     price: float = Field(description="Last close, as traded")
     price_date: str
+    split: str | None = Field(None, description="First day of the newest units, when they were ever split")
     gap: EtfGapNow | None = Field(description="Null when AMFI gave no NAV for a day it traded on lately")
     traded: int = Field(description="Rupees traded on the middle day of the last `sessions`")
     quiet: int = Field(description="Of those sessions, how many had under ₹1 lakh traded, or nothing")

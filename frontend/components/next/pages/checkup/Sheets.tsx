@@ -5,7 +5,9 @@ import { fundHref } from '@/lib/addresses';
 import { useState } from 'react';
 import { fmtCrore, fmtRupees } from '@/lib/api';
 import type { Check } from '@/lib/checklist';
-import { type Finding, fundSplit, type Holding, type Row, type StockHolding } from '@/lib/checkup';
+import { fundSplit, type Row } from '@/lib/worth';
+import type { Holding, StockHolding } from '@/lib/holdings';
+import type { Finding } from '@/lib/checkup';
 import { companyHref } from '@/lib/company';
 import { fmtDate } from '@/lib/mf';
 import { readNote, type BuyNote, type Reading } from '@/lib/notes';
@@ -24,7 +26,8 @@ import { LessonLink } from '../course/LessonLink';
 import { HoldingNote } from '../notes/Notes';
 import { ruleWords } from '../funds/shared';
 import { CommissionCost } from '../regular/Regular';
-import { Gain, isVirtual, LevelMark, rupees, share, Virtual } from './shared';
+import { EtfPart, Resplit } from './EtfPart';
+import { FindingRow, Gain, isVirtual, rupees, share, Virtual } from './shared';
 import type { Checks } from './useChecks';
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -58,19 +61,6 @@ export function AllBody({ checks, onOpen }: { checks: Finding[]; onOpen: (id: st
   return <ul className="nx-list cu-findings">{checks.map(f => <FindingRow key={f.id} f={f} onOpen={onOpen} />)}</ul>;
 }
 
-/** `lead`: the most important one also says what people do about it, without opening it. */
-export function FindingRow({ f, onOpen, lead }: { f: Finding; onOpen: (id: string) => void; lead?: boolean }) {
-  return (
-    <li>
-      <button type="button" className="cu-finding" onClick={() => onOpen(f.id)}>
-        <LevelMark level={f.level} />
-        <span><strong>{f.title}</strong><small>{f.reason}</small>{lead ? <small className="cu-lead">{f.usually}</small> : null}</span>
-        <Icon name="chevron-right" size={18} />
-      </button>
-    </li>
-  );
-}
-
 export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onReadAgain, onNote, onPlan }: {
   h: Holding; r: Row; c: Checks; profile: Profile | null; onRemove: () => void; retry: () => void;
   /** For the note on why it was bought. */ reading: Reading | null | undefined; onReadAgain: () => void; onNote: (n: BuyNote | null, said: string) => void;
@@ -82,7 +72,7 @@ export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onRead
     return (
       <div className="nx-stack cu-sheet" role="group" aria-label={`Remove ${r.label}`}>
         <p><strong>Remove {r.label} from this list?</strong></p>
-        <p>This changes only what’s saved here, not your real {h.kind === 'stock' ? 'shares' : 'fund'}.</p>
+        <p>This changes only what’s saved here, not your real {h.kind === 'stock' ? 'shares' : h.kind === 'etf' ? 'units' : 'fund'}.</p>
         <div className="nx-row"><Button variant="primary" onClick={onRemove}>Remove</Button><Button autoFocus onClick={() => setAsking(false)}>Keep</Button></div>
       </div>
     );
@@ -90,24 +80,28 @@ export function HoldingBody({ h, r, c, profile, onRemove, retry, reading, onRead
   const quote = h.kind === 'stock' ? c.quotes[h.symbol] : null;
   const fund = h.kind === 'fund' ? c.funds[h.code] : null, regular = h.kind === 'fund' && h.plan === 'regular';
   const nav = regular ? fund?.regular : fund;
+  const etf = h.kind === 'etf' ? c.etfs[h.symbol] : null;
   return (
     <div className="nx-stack cu-sheet">
       {isVirtual(h) ? <p><Virtual /> Brought in from Practice.</p> : null}
       <Facts items={[
         ...(h.kind === 'stock'
           ? [{ label: 'Shares', value: h.qty.toLocaleString('en-IN') }, { label: 'Average price paid', value: fmtRupees(h.avg) }, { label: h.kind === 'stock' && late ? `Price${onDay(late)}` : 'Price now', value: quote?.price != null ? fmtRupees(quote.price) : 'No price yet' }]
+          : h.kind === 'etf'
+          ? [{ label: 'Units', value: h.qty.toLocaleString('en-IN') }, { label: 'Average price paid', value: fmtRupees(h.avg) }, { label: etf ? `Price at the close, ${fmtDate(etf.price_date)}` : 'Price', value: etf ? fmtRupees(etf.price) : 'No price yet' }]
           : h.units != null
             ? [{ label: 'Units', value: h.units.toLocaleString('en-IN') }, { label: `Value of one unit${nav ? `, ${fmtDate(nav.nav_date)}` : ''}`, value: nav ? fmtRupees(nav.nav) : 'No value yet' }]
             : []),
         ...(h.kind === 'fund' ? [{ label: 'Plan', value: regular ? 'Regular, sold with a commission' : 'Direct' }] : []),
         { label: 'Put in', value: rupees(r.invested) },
-        { label: h.kind === 'fund' && !r.fromNav ? 'Worth, as you entered it' : h.kind === 'stock' ? dated(late, 'Worth now', d => `Worth on ${d}`, 'Worth') : 'Worth now', value: r.value == null ? '–' : rupees(r.value) },
+        { label: h.kind === 'fund' && !r.fromNav ? 'Worth, as you entered it' : h.kind === 'stock' ? dated(late, 'Worth now', d => `Worth on ${d}`, 'Worth') : h.kind === 'etf' ? 'Worth at that price' : 'Worth now', value: r.value == null ? '–' : rupees(r.value) },
         { label: 'Gain in total', value: <Gain value={r.gain} pct={r.gainPct} /> },
         { label: 'Share of everything', value: share(r.weight) },
       ]} />
       {h.kind === 'stock' && r.gainPct != null && r.gainPct <= DOWN ? <Down pct={r.gainPct} /> : null}
       {h.kind === 'stock' ? <NoteSection h={h} r={r} reading={reading} onReadAgain={onReadAgain} onNote={onNote} /> : null}
-      {h.kind === 'stock' ? <StockChecks symbol={h.symbol} c={c} profile={profile} retry={retry} /> : <>
+      {h.kind === 'etf' && etf ? <Resplit e={etf} gainPct={r.gainPct} /> : null}
+      {h.kind === 'etf' ? <EtfPart symbol={h.symbol} e={etf} value={r.value} closed={c.etfResults.find(x => x.id === h.id)?.closed} retry={retry} /> : h.kind === 'stock' ? <StockChecks symbol={h.symbol} c={c} profile={profile} retry={retry} /> : <>
         {regular && fund ? <CommissionCost fund={fund} value={r.value} gain={r.gain} /> : null}
         <FundChecks code={h.code} c={c} retry={retry} regular={regular} />
         {onPlan && (regular || fund?.regular) ? (
@@ -201,10 +195,10 @@ function FundChecks({ code, c, retry, regular }: { code: number; c: Checks; retr
     <>
       <section>
         <h3>The goal planner’s rule</h3>
-        {!k.kind ? <p>{f.category === 'Sectoral/Thematic'
+        {k.kind === null ? <p>{f.category === 'Sectoral/Thematic'
           ? 'A sector or theme fund bets on one part of the economy, so comparing it with funds that bet on other parts says little. What matters more is how large a slice it is.'
           : 'There is no like-for-like rule for this kind of fund. Its factsheet shows what it holds.'}</p>
-          : !k.verdict ? <ErrorState title="Checks not available" onRetry={retry}>The other funds of its kind didn’t load.</ErrorState>
+          : !k.kind || !k.verdict ? <ErrorState title="Checks not available" onRetry={retry}>{k.kind ? 'The other funds of its kind didn’t load.' : 'The rule for it didn’t load. Check your connection.'}</ErrorState>
           : <><p>{k.verdict.why}</p><p className="nx-note">{ruleWords(k.kind.query, k.byCost)}{regular ? ' These are the direct plan’s figures. The regular plan holds the same things and earns less, by the commission.' : ''}</p></>}
       </section>
       <section><h3>How it counts in your mix</h3><p>{f.category}.{note ? ` ${note}` : ''}</p></section>

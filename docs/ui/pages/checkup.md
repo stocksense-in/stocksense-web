@@ -168,6 +168,18 @@ A fourth part of the add sheet, **Whole list**, and a second button when the pag
 
 The layouts are in `docs/holdings-files-2026-12.md`; the reading in `lib/sheetFile.ts` and `lib/bringIn.ts`; the saving in `bringInto` in `lib/checkup.ts`.
 
+## Added after this spec: ETFs
+
+**Share or ETF** is one search, since both stand side by side in a demat account. A list that is brought in matches ETFs by ISIN, by a symbol they have or had, or by name.
+
+- **Worth** is units at the last close. The row says how far that is from what they hold, or that few people trade it, or that it no longer trades.
+- **Never one company.** It counts as shares, bonds or gold by what it holds; one of a single industry also counts in that sector. "What counts as what" says so for each.
+- **Findings:** a gap of 5% or more, hardly any trading, one that has closed, and two that do the same job, or an ETF and a fund on one index.
+- **After a split of its units** the number and the price typed in are both old. The sheet says so and has a field to put them right.
+- **Tax if you sold** goes by what it holds. One whose kind we can't tell is named as left out.
+
+The rules are in `lib/etfHeld.ts`; why, in decision 100.
+
 ## Changed after this spec: what is worth a look
 
 - **Order:** a share that can't be sold now; too much in one, two or three companies; a share under extra watch; the mix; regular plans; funds that do the same job; funds behind their kind; companies that miss checks.

@@ -5,8 +5,9 @@ import { badMeans, INFLATION, PLANNER, type Goal } from '@/lib/goals';
 import { inTodaysMoney, leads, monthsBetween, replan, sooner, timeLeft, verdict } from '@/lib/goalTrack';
 import { Chip } from '../../ui/Badge';
 import { RupeeInput } from '../../ui/Field';
-import { percent, rupees } from '../plan/parts';
-import { about, monthOf, MOST, range, Sheet, type Followed } from './FollowSheets';
+import { percent, rupees } from '../plan/basics';
+import { Sheet } from './FollowSheets';
+import { about, monthOf, MOST, range, type Followed } from './words';
 
 const upTo100 = (v: number) => Math.ceil(v / 100 - 1e-9) * 100;
 

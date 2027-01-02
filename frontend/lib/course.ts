@@ -7,31 +7,15 @@
 // Nor are tax rates: {short}, {long} and the like are filled in from lib/rules.ts by lib/rulesLessons.ts.
 //
 // The names of the lessons and the progress through them are in lib/courseOutline.ts, without these texts: a page that only
-// counts lessons or links to one takes them from there, and spares a phone 28 kB. They can be had from here too.
-import type { CourseId } from './courseOutline';
+// counts lessons or links to one takes them from there. What a lesson's page does with its text is in lib/courseLesson.ts, and the
+// server hands it the one lesson it shows. So no page loads this file as it opens, and a phone is spared 19 kB. Both can be had from here too.
+import { AFTER_GROUPS, GROUPS, type Lesson, type LessonGroup } from './courseLesson.ts';
+import type { CourseId } from './courseOutline.ts';
 import { TEXT_DAY } from './rules.ts';
 import { withRules } from './rulesLessons.ts';
-import type { Page } from './types';
 
+export * from './courseLesson.ts';
 export * from './courseOutline.ts';
-
-export interface QuizOption { text: string; correct?: true }
-export interface Question { q: string; options: QuizOption[]; why: string }
-export interface CourseLink { label: string; page: Page; /** What else goes in the address, such as a tab. */ query?: string }
-export interface LessonGroup { title: string; ids: string[] }
-
-export interface Lesson {
-  id: string;
-  title: string;
-  minutes: number;
-  body: string[];
-  takeaway: string;
-  quiz: Question[];
-  tryIt: CourseLink;          // the one thing to go and do after the lesson
-  links?: CourseLink[];       // pages to read more on
-  charges?: true;             // show the charges on a delivery trade (lesson 4)
-  words?: string;             // what else search should find it by
-}
 
 const FIRST_COURSE: Lesson[] = [
   {
@@ -434,12 +418,6 @@ export const lessonsOn = (day: string): Lesson[] => withRules(FIRST_COURSE, day)
 export const LESSONS: Lesson[] = lessonsOn(TEXT_DAY);
 
 /** How the new interface groups the list. Display only: nothing is locked. */
-export const GROUPS: LessonGroup[] = [
-  { title: 'Get ready', ids: ['why-invest', 'options', 'demat'] },
-  { title: 'Buy your first share', ids: ['buying', 'reading', 'sizing'] },
-  { title: 'Keep going', ids: ['sips', 'mistakes', 'taxes'] },
-];
-
 // ── The second course: what comes after the first purchase ──
 //
 // The rules and figures here were checked against official sources on 22 December 2026. They are listed, lesson
@@ -804,12 +782,6 @@ const AFTER_COURSE: Lesson[] = [
 ];
 export const AFTER_LESSONS: Lesson[] = withRules(AFTER_COURSE);
 
-export const AFTER_GROUPS: LessonGroup[] = [
-  { title: 'Look after what you own', ids: ['results', 'checking', 'selling'] },
-  { title: 'Choose with more care', ids: ['choosing-fund', 'regular-direct', 'small-companies', 'ipos'] },
-  { title: 'Protect yourself', ids: ['tips'] },
-];
-
 // ── The two courses ──
 
 export interface Course { id: CourseId; title: string; lessons: Lesson[]; groups: LessonGroup[]; minutes: number }
@@ -824,24 +796,6 @@ export const START: Course = { id: 'start', title: 'Your first trade', lessons: 
 export const AFTER: Course = { id: 'after', title: 'After your first buy', lessons: AFTER_LESSONS, groups: AFTER_GROUPS, minutes: minutes(AFTER_LESSONS) };
 export const COURSES: Course[] = [START, AFTER];
 
-/** What the "Try it" button says for the page a lesson sends people to. */
-export const TRY_LABEL: Partial<Record<Page, string>> = {
-  profile: 'Open My profile', invest: 'Make a plan', analysis: 'Open a company', paper: 'Open Practice', screener: 'Open the filters', goals: 'Plan a goal',
-  checkup: 'Open What I own', funds: 'Open the funds', premium: 'See the companies', ipo: 'See the IPOs',
-};
-
-/** What the new look asks for where the classic line names a page by its old name, or asks for a trade that nobody
- *  needs to make in order to learn the thing. */
-const TRY: Record<string, CourseLink> = {
-  'why-invest': { label: 'Answer five questions about your own money, all at once or a little each month, and see a first plan. You can change it later', page: 'invest' },
-  buying: { label: 'Fill in a practice order and read its charges. Place it only if you want to', page: 'paper' },
-  reading: { label: 'Open a company, find these six numbers, and finish the two sentences about it', page: 'analysis' },
-  sizing: { label: 'Start a practice order, change the number of shares, and watch how much of your money it would be. You don’t have to place it', page: 'paper' },
-  mistakes: { label: 'In Practice, write down why you own each company. If the only reason is a tip or a rising price, that’s worth knowing', page: 'paper' },
-  taxes: { label: 'In Practice, press Sell on a company and read what you’d keep after charges and tax. You don’t have to sell it', page: 'paper' },
-};
-export const tryOf = (l: Lesson): CourseLink => TRY[l.id] ?? l.tryIt;
-
 /** A lesson of either course. */
 export const lessonById = (id: string): Lesson | undefined => COURSES.flatMap(c => c.lessons).find(l => l.id === id);
 
@@ -850,30 +804,12 @@ export const courseOf = (l: Lesson): Course => COURSES.find(c => c.lessons.inclu
 /** Its place in its own course: 1 for the first lesson. */
 export const numberOf = (l: Lesson): number => courseOf(l).lessons.indexOf(l) + 1;
 
-/** A paragraph's opening term ("Fixed deposits (FDs):") apart from the rest, so it can stand out. */
-export function splitLead(text: string): [lead: string, rest: string] {
-  const m = /^[^.:]{3,45}:(?= )/.exec(text);
-  return m ? [m[0], text.slice(m[0].length)] : ['', text];
-}
-
 // ── The way back: ?from=course&lesson=buying on a page a lesson sends people to. A lesson's own address is in lib/addresses.ts ──
-
-export const fromLessonQuery = (id: string, more?: string) => `?from=course&lesson=${id}${more ? `&${more}` : ''}`;
 
 type Params = { get(name: string): string | null } | null;
 export const lessonFromParams = (p: Params): Lesson | null => lessonById(p?.get('lesson') ?? '') ?? null;
 /** The lesson to go back to, when this page was opened from one. */
 export const cameFromLesson = (p: Params): Lesson | null => (p?.get('from') === 'course' ? lessonFromParams(p) : null);
-
-// ── Quiz ──
-
-/** Correct answers, given the index chosen for each question (null for unanswered). */
-export function score(lesson: Lesson, answers: (number | null)[]): number {
-  return lesson.quiz.reduce((n, q, i) => {
-    const a = answers[i];
-    return n + (a != null && q.options[a]?.correct ? 1 : 0);
-  }, 0);
-}
 
 // ── Worked numbers (the lesson text quotes them; the tests check they agree) ──
 
@@ -890,21 +826,3 @@ export function sipValue(monthly: number, ratePct: number, years: number): numbe
 }
 
 export const rupees = (x: number) => '₹' + Math.round(x).toLocaleString('en-IN');
-
-// ── Charges (lesson 4), from the rates the Paper Trading simulator uses ──
-
-export interface ChargeRates { stt: number; exchange: number; sebi: number; stamp: number; gst: number; dp: number }
-
-const pct = (rate: number) => `${+(rate * 100).toPrecision(6)}%`;
-
-/** One plain line per charge on an equity delivery trade, with its rate. */
-export function chargesExplained(r: ChargeRates): string[] {
-  return [
-    `Securities transaction tax (STT): ${pct(r.stt)} of the trade value, on both the buy and the sell.`,
-    `Stamp duty: ${pct(r.stamp)} of the value, on the buy only.`,
-    `Exchange transaction charge: ${pct(r.exchange)} of the value, both ways.`,
-    `SEBI turnover fee: ${pct(r.sebi)} of the value, both ways.`,
-    `GST: ${pct(r.gst)} on the exchange charge and SEBI fee (and on brokerage, if your broker charges any).`,
-    `Depository (DP) charge: ₹${r.dp.toFixed(2)} for each stock you sell on a day, whatever the amount, so it weighs most on small sales: about ${(100 * r.dp / 2000).toFixed(1)}% of a ₹2,000 sale.`,
-  ];
-}

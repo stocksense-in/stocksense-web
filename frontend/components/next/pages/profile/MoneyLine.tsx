@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useMoney } from '@/lib/moneyStore';
 import { MoneySheet } from '../money/MoneySheet';
 import { Button } from '../../ui/Button';
-import { rupees } from '../plan/parts';
+import { rupees } from '../plan/basics';
 
 export function MoneyLine() {
   const { known, month: m, now: n, capital } = useMoney();

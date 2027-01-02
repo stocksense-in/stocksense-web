@@ -7,6 +7,43 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 2 January 2027
 
+### 104. A quarter unlike its neighbours counts when its own filing bears it out
+- **The problem:** a quarter with over four times, or under a quarter of, the sales around it was taken for a slip and left out. 1,888 were. Nath Bio-Genes sells its seed in June every year, so every June was missing, and decision 97's first version took its score away for resting on the quarter we had thrown out ourselves. Godrej Properties, S Chand, DLF and Bajaj Holdings lost quarters the same way.
+- **Chosen:** decision 67's test for the lockdown quarter now holds for any quarter: depreciation as in the quarters around, EPS × the company's own shares = profit, and lines that add up. Where the same quarter a year away sold about as much, that is its season, and the depreciation has only to be less than a year's would be. 965 of the 1,888 stand, of 247 companies.
+- **The other side of it:** a real quarter can still be the only one. SIL made ₹80 crore in June 2026 and lost money in every quarter around it, and would have had a strong return of 39%. Where one quarter that isn't the season made all of a year's profit, no figure of that year is called strong. Fair and weak words stay, so nobody misses a warning. 49 companies are like this, and five scores change.
+- **Why now:** decision 67 left the others out because we knew too little about them. Since March 2025 a filing also gives the year so far, which the rule doesn't use. Of 215 quarters it lets stand that can be checked that way, the profits agree in 209 and the sales in 197. The others changed their sales later.
+- **Other options:** keep only seasons, which leaves out real one-off sales, such as the flats handed over in one quarter; ask the year so far itself, which older filings don't give; raise "four times", which lets slips in.
+- **What moved:** against the site before this and decision 97, 17 companies have no score any more, two gain one, and 18 move by more than 3 points.
+- **Limits:** 923 stay out, and most of the recent ones are probably right too: the year so far agrees with 92 of 103. Their EPS or a line doesn't fit, so we don't say so. A slip that keeps all three would be let in.
+- **Undo:** `borne_out` in `backend/stocksense/filing_faults.py`; then rebuild the results and run `financials-export`.
+
+### 97. A figure that a company's own filings contradict has no word and no part in the score
+- **The problem:** two made-up sceptics read 33 company pages and checked 57 figures against the filings ([the list](ui/company-read-2027-01.md)). What was copied was copied right. What the site made of it was sometimes the opposite of the truth: equity used up by losses was "missing data", shares tied up with lenders were "none pledged", and a company that filed losses in every quarter we have was "Strong" on a margin from Yahoo.
+- **Chosen:**
+  - **Yahoo's margin must be possible.** Where one or two of the last four quarters aren't filed, the filed ones say how good the missing ones would have to be. If that is 10 points above the best quarter the company ever filed, the figures from that profit are shown, marked unclear and left out of the score (`backend/stocksense/partial.py`). This extends decision 78 to gains nobody names.
+  - **The same for a year's profit above a quarter of the company's value** (a P/E under 4), unless it is at most twice the best year before. Lenders and refineries that always earn this much keep their words.
+  - **Used-up equity is an answer, not a gap,** and fails the question on debt. "None pledged" needs both of the filing's figures to be nil.
+  - **After a demerger** there is no year's range and no yield for a year. The growth stays in the score, because without it scores rose by up to 12 points, and the page gives the reason beside it.
+  - **Dividends are counted in today's shares.**
+  - **No note says cheap or expensive,** and headlines with price targets or "stocks to buy" are left out.
+- **Other options:** drop Yahoo's figures wherever a quarter is missing, which takes them from about 400 companies, most of them right; correct each company by hand; estimate growth without the part that left, which no filing gives; keep tips in the news with a warning, which still passes them on.
+- **Limits:** 17 companies have no score now, and a few of them may have earned theirs. 10 points, twice and a quarter are judgements. The tip filter goes by words and will miss some. The classic pages use the same checks and notes, so their words change with these. What was found and not fixed is in the list.
+- **Undo:** each part is a commit of its own. Without `partial` in `backend/data/earnings.json` the first rule does nothing, and the second doubts every P/E under 4.
+
+### 100. An ETF somebody owns is counted as what it holds, and priced at what it would sell for
+- **The gap:** the ETF pages were on their own. An ETF in a broker's list was named and left out, so the total was short, and Practice couldn't buy one.
+- **A kind of holding of its own** (`etf`), beside shares and funds. Counting it as a share would have called NIFTYBEES "one company is 60% of everything"; counting it as a fund would have priced it at its NAV, which nobody is paid.
+- **Worth = units at the market price.** The gap to the value is said beside it, and from 5% it is a finding, with the rupees that are only gap. Valuing at NAV would hide the gap from the person who has to sell through it.
+- **Its place in the whole goes by what it holds:** shares, bonds or gold. It is never "one company". One industry's ETF adds to that industry, together with shares of it. An ETF by a theme with many industries in it (CPSE, consumption) adds to none, and the page says so.
+- **Tax by kind:** Indian shares as shares; gold, silver and foreign ones 12 months, then 12.5% with no free part; bonds always at the income rate, but for units from before April 2023, which count as gold does (a debt fund of that age needs 24 months, an ETF is listed and needs 12). Two kinds aren't worked out, because what we hold doesn't tell: half shares and half bonds, and REITs. The page asks or says so. The holding period and the STT are two lines in the rules table (`lib/rules.ts`).
+- **Old symbols** lead to today's ETF, and a list keeps the symbol it has, so a goal that follows it isn't lost.
+- **Practice** charges STT as on an ETF: none on buying, 0.001% on selling one of Indian shares, none on the rest. It starts without a safety sale and asks for no reasons, as both are about companies; the habits and the look back on a sale leave ETFs out. We know the day units were split but not into how many, so the safety sale pauses then and the page says why.
+- **In a plan,** one line under the NIFTY 50 index fund says that an ETF can copy the same index, and what differs. It leads to the list by index, never to one ETF.
+- **Each rupee once:** `frontend/lib/countedOnce.test.ts` makes 5,600 lists of shares, ETFs, funds, cash and goals, and the total has to be the sum of the parts every time. It found an old fault: with both plans of a fund in two goals, selling one made both goals count the other. Mended.
+- **Other options:** splitting a broad ETF into its companies, to find HDFC Bank twice. Funds aren't split either, and we hold no list of what ETFs own. An ETF tab of its own in the add sheet: people look for it among their shares, so one search finds both.
+- **Limits:** payouts of the few ETFs that pay out aren't added in Practice. Prices are the last close. ETFs that trade only on BSE aren't known. No beginner has tried it.
+- **Undo:** the commits stand alone, but lists saved since may hold `etf` holdings, which an older version drops. Keep `parse` in `lib/holdings.ts` reading them.
+
 ### 96. One amount has one meaning, and the plan says how much of it is for single companies
 - **The problem:** two made-up beginners were walked through the main path ([the list](ui/beginner-read-2027-01.md)). With ₹3 lakh, Money to invest put about ₹33,000 in three companies, while Fits my profile and every company's page put all of it in ten, ₹30,000 in each. Someone with ₹500 a month was told what ₹10,000 buys.
 - **Why:** decision 40 kept two rules, because the profile asked how much could go into shares. Decision 86 then used the same answer as everything there is to invest.
@@ -16,6 +53,18 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** ask for a second amount, only for shares, which is one more number to keep in step; size by all the money and explain it in small print, which is what was there; hide the list below the amount, which takes away something to learn from.
 - **Limits:** the amount from which a plan holds companies is our rule, not a tested one. An amount saved under the old question is now read as everything there is. The classic pages keep their own sizes.
 - **Undo:** `useShareMoney` in `frontend/lib/shareMoneyStore.ts` is the one place the pages ask.
+
+### 95. Pages bring only what is seen first, and the rest comes when it is needed
+- **The problem:** every feature added a little to the scripts a page loads before it can be used. Check what you own was at 248 kB and six more were over 210. About 139 kB of each is React, Next and what every page shares, and can't shrink.
+- **Chosen:** sheets, later steps, charts below the fold and rules that read an answer load once the page has settled, with the first touch, or beside the answer they read. What is saved in the browser (a profile, goals, one lesson) is apart from the rules about it. The ten heaviest pages lost 10 to 59 kB each.
+- **Kept in the page on purpose:**
+  - The views of the course and the steps of the first order. Loaded late they weren't in the offline copy, and the course stopped working without a connection.
+  - Check what you own once it is filled. It is what most people open that page for.
+  - The profile's form on Fits my profile: it is the first thing tapped there.
+- **Limits:** every page's is now about 5% above its weight, down from up to 20 kB of room. A new page may weigh as much as the heaviest one.
+- **A late part that can't be had** says so and can be tried again. Before, a lost connection could take the whole page down.
+- **Other options:** a second bundle for old phones, which is twice the testing; loading a part only when tapped, which makes the first tap wait on a slow connection; splitting further for a kB or two a page, which costs more in reading the code than it saves.
+- **Undo:** the commits go page by page. The limits are in `frontend/scripts/page-size.mjs`.
 
 ## 1 January 2027
 

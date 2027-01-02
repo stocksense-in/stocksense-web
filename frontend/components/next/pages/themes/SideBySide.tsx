@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { fmtCrore, type ThemeCompany } from '@/lib/api';
 import { companyHref } from '@/lib/company';
 import { compareHref, MAX_COMPARE } from '@/lib/links';
-import { LENDERS } from '@/lib/profile';
+import { LENDERS } from '@/lib/profileBook';
 import { SIZE_WORDS, sizeOf } from '@/lib/screens';
 import { PART_WORDS, partOf } from '@/lib/themes';
 import { rupees } from '@/lib/inr';

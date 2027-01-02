@@ -1,0 +1,56 @@
+// A goal's days, what is put aside for it and which holdings are its own. Every page that adds up someone's money needs these; whether a goal is
+// on course is lib/goalTrack.ts, which passes these on.
+import type { Goal, Planner, Track, TrackUpdate } from './goals';
+import type { Holding, HoldingsState } from './holdings';
+
+const DAY_MS = 86_400_000;
+/** The day in India, where the prices are from. */
+export const today = (now: Date = new Date()): string => new Date(now.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+export const daysBetween = (a: string, b: string): number => Math.round((Date.parse(b) - Date.parse(a)) / DAY_MS);
+
+/** The same day `n` months on, or the last day of a shorter month. */
+export function addMonths(day: string, n: number): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
+}
+
+/** Months from a to b, with the part of a month as a fraction. 0 when b isn't later. */
+export function monthsBetween(a: string, b: string): number {
+  if (b <= a) return 0;
+  const [ay, am] = a.split('-').map(Number), [by, bm] = b.split('-').map(Number);
+  let whole = (by - ay) * 12 + bm - am;
+  if (addMonths(a, whole) > b) whole--;
+  const from = addMonths(a, whole);
+  return whole + daysBetween(from, b) / daysBetween(from, addMonths(a, whole + 1));
+}
+
+/** Today's price of something that will cost `cost` on `by`. */
+export const inTodaysMoney = (cost: number, by: string, now: string, p: Planner): number => cost / (1 + p.inflation) ** (monthsBetween(now, by) / 12);
+
+/** The last update of the plan being followed now; one from before it was changed doesn't count twice. */
+export const latest = (t: Track): TrackUpdate | null => t.updates.filter(u => u.on >= t.from).at(-1) ?? null;
+
+/** What a goal counts as its own money: the last figure entered when it is followed, else what was saved for it. */
+export const setAside = (g: Goal): number => (g.track ? latest(g.track)?.value ?? g.track.lump : g.saved);
+
+const fundKey = (code: number | string, regular: boolean): string => `fund:${code}${regular ? '-R' : ''}`;
+/** A regular plan has a key of its own: someone can hold both plans of a fund, for different goals. */
+export const holdingKey = (h: Holding): string => (h.kind === 'fund' ? fundKey(h.code, h.plan === 'regular') : `${h.kind}:${h.symbol}`);
+/** A goal's keys as the list stands now: when a holding is put right from direct to regular, or back, the goal keeps it. `others` are the
+ *  other goals: someone with both plans of a fund in two goals who sells one has sold that goal's, and the plan that is left stays the other's alone. */
+export function currentKeys(keys: string[], s: HoldingsState | null, others: Goal[] = []): string[] {
+  const have = new Set((s?.holdings ?? []).map(holdingKey));
+  return [...new Set(keys.map(k => {
+    const code = /^fund:(\d+)(-R)?$/.exec(k);
+    if (!code || have.has(k)) return k;
+    const twin = fundKey(code[1], !code[2]);
+    return have.has(twin) && !ownerOf(others, twin) ? twin : k;
+  }))];
+}
+/** Practice shares and ETFs are virtual money, so they can't pay for a real goal. */
+export const isReal = (h: Holding): boolean => h.kind === 'fund' || h.from !== 'paper';
+export const realHoldings = (s: HoldingsState | null): Holding[] => s?.holdings.filter(isReal) ?? [];
+
+/** The goal a holding belongs to, if any. */
+export const ownerOf = (goals: Goal[], key: string): Goal | null => goals.find(g => g.track?.holds.includes(key)) ?? null;

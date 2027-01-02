@@ -84,7 +84,7 @@ SERIES = ("EQ", "BE", "BZ")
 STAND_IN = ("pe", "margin", "promoter", "cagr")
 F1_RANK, F1_SAME = 0.80, 2 / 3
 RESAMPLES, SEED = 5000, 7
-# The site's profile screens (frontend lib/profile.ts RULES): ₹ crore, score, holdings shown.
+# The site's profile screens (frontend lib/profileRules.ts RULES): ₹ crore, score, holdings shown.
 SCREENS = {"conservative": (100_000, 60), "moderate": (30_000, 55), "aggressive": (5_000, 50)}
 CAPS = {"conservative": ("large",), "moderate": ("large", "mid"), "aggressive": ("large", "mid", "small")}
 SHOWN = 12

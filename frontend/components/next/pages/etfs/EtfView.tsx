@@ -6,7 +6,7 @@ import {
   alikeSaid, apart, EASE, easeOf, type EtfDetail, FOREIGN_HOURS, followed, followWords, fundsAlike, fundSearch, gapLevel, gapSaid, gapWords, notAlike, pastSaid, sellSaid, shelfLabel, shelfOf, signed, size, strayed,
 } from '@/lib/etf';
 import { rupees } from '@/lib/inr';
-import { etfHref } from '@/lib/links';
+import { etfHref, practiceHref } from '@/lib/links';
 import { pageHref } from '@/lib/nav';
 import { useKnown } from '../../known';
 import { PageHeader } from '../../shell/Shell';
@@ -54,7 +54,7 @@ export function EtfView({ symbol }: { symbol: string }) {
   }
   return (
     <>
-      <PageHeader title={data.name} sub={`${data.symbol}, ${shelfLabel(data).toLowerCase()}. ${followWords(data)}`} crumbs={[{ label: 'ETFs', href: etfHref() }, { label: data.symbol }]} />
+      <PageHeader title={data.name} sub={`${data.symbol}, ${shelfLabel(data).toLowerCase()}. ${followWords(data)}`} crumbs={[{ label: 'ETFs', href: etfHref() }, { label: data.symbol }]} action={data.price == null ? undefined : <ButtonLink href={practiceHref(data.symbol, null)}>Try it with practice money</ButtonLink>} />
       <div className="nx-stack ef">
         <GapCard e={data} />
         <div className="ef-two"><SellCard e={data} /><FundCard e={data} /></div>

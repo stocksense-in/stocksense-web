@@ -3,13 +3,15 @@
 // one (lib/checklist.ts for companies, the goal planner's rule for funds).
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
-import { checklist, tally, type Check } from '@/lib/checklist';
-import { fundKind, fundVerdict, type FundKind, type FundQuote, type FundResult, type FundVerdict, type HoldingsState, type StockResult } from '@/lib/checkup';
-import { loadFunds } from '@/lib/fundLoader';
-import { FUND_QUERIES, MIN_PERIODS, pickFunds, SHOW } from '@/lib/funds';
+import type { Check } from '@/lib/checklist';
+import { easeOf, type EtfQuote, quotesFor } from '@/lib/etfHeld';
+import type { FundQuote } from '@/lib/worth';
+import type { HoldingsState } from '@/lib/holdings';
+import type { EtfResult, FundResult, StockResult } from '@/lib/checkup';
 import { onOtherDay } from '@/lib/pricesAsOfStore';
-import { LENDERS } from '@/lib/profile';
+import { LENDERS } from '@/lib/profileBook';
 import { whileSeen } from '@/lib/whileSeen';
+import type { FundCheck } from './judge';
 
 const REFRESH_MS = 60_000;
 
@@ -22,13 +24,15 @@ function throttled<T>(fn: () => Promise<T>): Promise<T> {
     if (active < 3) run(); else waiting.push(run);
   });
 }
+/** What judges them comes beside the first answers, so that an empty list doesn't load it. */
+const rules = () => import('./judge');
 const cache = new Map<string, Promise<Check[] | null>>();
 onOtherDay(() => cache.clear());
 function loadChecks(symbol: string): Promise<Check[] | null> {
   const had = cache.get(symbol);
   if (had) return had;
   const p = throttled(async () => {
-    const d = await api.stock(symbol);
+    const [{ checklist }, d] = await Promise.all([rules(), api.stock(symbol)]);
     if (!d) return null;
     const [fin, holders, events] = await Promise.all([
       d.available.financials ? api.financials(symbol) : null,
@@ -36,36 +40,29 @@ function loadChecks(symbol: string): Promise<Check[] | null> {
       d.available.events ? api.events(symbol) : null,
     ]);
     return checklist({ stock: d.stock, score: d.score, fin, holders, events, lender: !!d.stock.sector && LENDERS.has(d.stock.sector) });
-  });
+  }).catch(() => null);
   p.then(r => { if (r === null) cache.delete(symbol); });
   cache.set(symbol, p);
   return p;
 }
 
-/** `kind: null` when there is no like-for-like rule for the fund; `verdict: null` when the others didn't load. */
-export interface FundCheck { kind: FundKind | null; verdict: FundVerdict | null; byCost?: boolean }
-
-export async function checkFund(quote: FundQuote): Promise<FundCheck> {
-  const kind = fundKind(quote, FUND_QUERIES);
-  if (!kind) return { kind, verdict: null };
-  const peers = await loadFunds(kind.query);
-  if (!peers) return { kind, verdict: null };
-  const all = [...peers.filter(f => f.code !== quote.code), quote];
-  const ranked = pickFunds(all, kind.query, all.length);
-  return { kind, verdict: fundVerdict(quote, kind, ranked, SHOW, MIN_PERIODS), byCost: ranked[0]?.byCost };
-}
+/** A fund's check. Its `kind` is undefined when the rules themselves didn't come. */
+export const checkFund = (quote: FundQuote): Promise<FundCheck> => rules().then(m => m.checkFund(quote)).catch((): FundCheck => ({ kind: undefined, verdict: null }));
 
 const unique = (xs: (string | number)[]) => [...new Set(xs)].sort().join(',');
 
 export function useChecks(s: HoldingsState) {
   const symbols = useMemo(() => unique(s.holdings.flatMap(h => (h.kind === 'stock' ? [h.symbol] : []))), [s.holdings]);
   const codes = useMemo(() => unique(s.holdings.flatMap(h => (h.kind === 'fund' ? [h.code] : []))), [s.holdings]);
+  const etfSymbols = useMemo(() => unique(s.holdings.flatMap(h => (h.kind === 'etf' ? [h.symbol] : []))), [s.holdings]);
   const [attempt, setAttempt] = useState(0);
 
   // undefined: not asked yet; null: asked, and there is no price.
   const [quotes, setQuotes] = useState<Record<string, StockOut | null>>({});
   const [funds, setFunds] = useState<Record<number, FundQuote | null>>({});
-  const [failed, setFailed] = useState(false);
+  const [etfs, setEtfs] = useState<Record<string, EtfQuote | null>>({});
+  const [gone, setGone] = useState<Record<string, string>>({}); // an ETF that stopped trading: its last day
+  const [failed, setFailed] = useState(false), [etfsFailed, setEtfsFailed] = useState(false);
 
   useEffect(() => {
     if (!symbols) return;
@@ -93,6 +90,19 @@ export function useChecks(s: HoldingsState) {
     return () => ctl.abort();
   }, [codes, attempt]);
 
+  // Once: their prices are the last close, as their values are.
+  useEffect(() => {
+    if (!etfSymbols) return;
+    const ctl = new AbortController(), list = etfSymbols.split(',');
+    api.etfsOf(etfSymbols, ctl.signal).then(got => {
+      if (ctl.signal.aborted) return;
+      setEtfsFailed(!got);
+      setGone(Object.fromEntries((got?.closed ?? []).map(c => [c.symbol, c.last_day])));
+      setEtfs(old => { const now = quotesFor(list, got?.etfs ?? []); return { ...old, ...Object.fromEntries(list.map(k => [k, now[k] ?? old[k] ?? null])) }; });
+    });
+    return () => ctl.abort();
+  }, [etfSymbols, attempt]);
+
   // Each company's checks, as they arrive.
   const [stockChecks, setStockChecks] = useState<Record<string, Check[] | null>>({});
   useEffect(() => {
@@ -111,31 +121,34 @@ export function useChecks(s: HoldingsState) {
   const retry = useCallback(() => {
     // Only what failed goes back to loading.
     const clean = <T,>(old: Record<string | number, T | null>) => Object.fromEntries(Object.entries(old).filter(([, v]) => v !== null)) as Record<string | number, T | null>;
-    setQuotes(clean); setFunds(clean); setStockChecks(clean);
-    setFundChecks(old => Object.fromEntries(Object.entries(old).filter(([, v]) => !v.kind || v.verdict)));
-    setFailed(false);
+    setQuotes(clean); setFunds(clean); setStockChecks(clean); setEtfs(clean);
+    setFundChecks(old => Object.fromEntries(Object.entries(old).filter(([, v]) => v.kind === null || v.verdict)));
+    setFailed(false); setEtfsFailed(false);
     setAttempt(a => a + 1);
   }, []);
 
-  const pricing = s.holdings.some(h => (h.kind === 'stock' ? quotes[h.symbol] === undefined : funds[h.code] === undefined));
+  const pricing = s.holdings.some(h => (h.kind === 'fund' ? funds[h.code] : h.kind === 'etf' ? etfs[h.symbol] : quotes[h.symbol]) === undefined);
   const fundCodes = codes ? codes.split(',').map(Number) : [];
   const fundsFailed = fundCodes.length > 0 && fundCodes.every(c => funds[c] === null);
-  const stocks: StockResult[] = [], fundResults: FundResult[] = [];
+  const stocks: StockResult[] = [], fundResults: FundResult[] = [], etfResults: EtfResult[] = [];
   let checking = 0;
   for (const h of s.holdings) {
     if (h.kind === 'stock') {
       const list = stockChecks[h.symbol];
       if (list === undefined) checking++;
       else if (list) {
-        const t = tally(list);
-        stocks.push({ id: h.id, judged: list.length - t.na, failed: list.filter(c => c.status === 'fail').map(c => ({ question: c.question, reason: c.reason })) });
+        stocks.push({ id: h.id, judged: list.filter(c => c.status !== 'na').length, failed: list.filter(c => c.status === 'fail').map(c => ({ question: c.question, reason: c.reason })) });
       }
+    } else if (h.kind === 'etf') {
+      const q = etfs[h.symbol];
+      if (q) etfResults.push({ id: h.id, kind: q.kind, gap: q.gap, ease: easeOf(q.traded, q.quiet) });
+      else if (gone[h.symbol]) etfResults.push({ id: h.id, kind: null, gap: null, ease: null, closed: gone[h.symbol] });
     } else {
       const c = fundChecks[h.code];
       if (c === undefined) { if (funds[h.code] !== null) checking++; }
       else if (c.verdict) fundResults.push({ id: h.id, passes: c.verdict.passes, miss: c.verdict.miss, beat: c.kind?.query.style === 'passive' ? null : funds[h.code]?.rolling_3y_beat_pct ?? null });
     }
   }
-  return { quotes, funds, stockChecks, fundChecks, stocks, fundResults, pricing, checking, failed: failed || fundsFailed, retry };
+  return { quotes, funds, etfs, stockChecks, fundChecks, stocks, fundResults, etfResults, pricing, checking, failed: failed || fundsFailed || etfsFailed, retry };
 }
 export type Checks = ReturnType<typeof useChecks>;

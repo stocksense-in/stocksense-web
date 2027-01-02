@@ -14,7 +14,7 @@ export default async function Image({ params }: { params: Promise<{ symbol: stri
   const symbol = symbolIn((await params).symbol);
   const c = symbol ? await company(symbol) : null;
   if (!c) notFound();
-  const s = c.detail.stock, shown = facts({ symbol: s.symbol, name: s.name, sector: s.sector_label, results: c.fin, holders: c.holders, dividends: c.divs, measures: [] });
+  const s = c.detail.stock, shown = facts({ symbol: s.symbol, name: s.name, sector: s.sector_label, usedUp: s.used_up, results: c.fin, holders: c.holders, dividends: c.divs, measures: [] });
   return picture({
     over: [`${s.symbol} on NSE`, s.sector_label].filter(Boolean).join(', '), title: shortName(s.name, s.symbol), facts: shown, keep: KEEP,
     line: shown.length ? 'Is it profitable, what does it owe, who owns it?' : 'What it has filed, and how to read it',

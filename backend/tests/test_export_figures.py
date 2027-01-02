@@ -1,4 +1,4 @@
-"""The exports were made faster (docs/decisions.md 70) without changing a figure. The file they are held to was written by the code before that."""
+"""The exports were made faster (docs/decisions.md 70) without changing a figure. The file they are held to was written by the code before that; since then only its dividends changed, to one share of today (decision 97)."""
 
 import json
 from datetime import date

@@ -1,10 +1,12 @@
 'use client';
-// Adding a holding: shares, a mutual fund or cash, or a whole list from a file. Everything typed here stays in this browser.
+// Adding a holding: shares or an ETF, a mutual fund or cash, or a whole list from a file. Everything typed here stays in this browser.
 import { useEffect, useRef, useState } from 'react';
-import { api, fmtRupees, type StockOut } from '@/lib/api';
-import { addFund, addStock, type HoldingsState, MAX_HOLDINGS, replacedByPaper, setCash } from '@/lib/checkup';
+import { api, fmtRupees } from '@/lib/api';
+import { addEtf, addFund, addStock, type HoldingsState, MAX_HOLDINGS, replacedByPaper, setCash } from '@/lib/checkup';
+import type { Etf } from '@/lib/etf';
+import { etfSplit } from '@/lib/etfHeld';
 import type { FundSummary } from '@/lib/mf';
-import { wasText } from '@/lib/oldSymbol';
+
 import type { Portfolio } from '@/lib/paper';
 import { planChoices, planWords, type PlanChoice } from '@/lib/regular';
 import { Badge } from '../../ui/Badge';
@@ -13,13 +15,19 @@ import { Input, RupeeInput } from '../../ui/Field';
 import { Icon } from '../../ui/Icon';
 import { Segmented } from '../../ui/Tabs';
 import { WhichPlan } from '../regular/Regular';
-import { BringIn, type OnBring } from './BringIn';
+import { laterPanel } from '../../ui/later';
+import type { OnBring } from './BringIn';
+import { findListed, type Listed, listedName, ListedRow } from './listed';
 import { Picker } from './Picker';
+
+/** Reading a broker's file takes as much code as the rest of the page's sheets together. */
+export const loadFile = () => import('./BringIn');
+const BringIn = laterPanel('the way to bring a list in', () => loadFile().then(m => m.BringIn), true);
 
 export type AddTab = 'shares' | 'fund' | 'cash' | 'file';
 type Errors = Partial<Record<'pick' | 'qty' | 'price' | 'put' | 'amount', string>>;
 
-const findShares = (words: string, signal: AbortSignal) => api.search(words, signal).then(r => r?.slice(0, 6) ?? null);
+
 /** Each fund found, as the plans someone could hold. "Regular" or "direct" among the words picks one. */
 const findFunds = async (text: string, signal: AbortSignal): Promise<PlanChoice<FundSummary>[] | null> => {
   const { words, plan } = planWords(text);
@@ -39,7 +47,7 @@ export function AddSheet({ s, update, tab: first, practice, onImport, onBring }:
   const replaced = practice ? replacedByPaper(s, practice) : [];
   return (
     <div className="nx-stack cu-add">
-      <Segmented label="What to add" value={tab} onChange={t => { setTab(t); setAdded(null); }} options={[{ id: 'shares', label: 'Shares' }, { id: 'fund', label: 'Mutual fund' }, { id: 'cash', label: 'Cash' }, { id: 'file', label: 'Whole list' }]} />
+      <Segmented label="What to add" value={tab} onChange={t => { setTab(t); setAdded(null); }} options={[{ id: 'shares', label: 'Share or ETF' }, { id: 'fund', label: 'Mutual fund' }, { id: 'cash', label: 'Cash' }, { id: 'file', label: 'Whole list' }]} />
       <p role="status" className="cu-added" hidden={!added}>{added ? <><Icon name="check" size={18} />{added}</> : null}</p>
       {full && tab !== 'cash' && tab !== 'file' ? <p className="nx-note">The list holds up to {MAX_HOLDINGS} holdings. You can still add to ones already in it.</p> : null}
       {tab === 'shares' ? <SharesForm key={round} s={s} save={save} /> : tab === 'fund' ? <FundForm key={round} s={s} save={save} /> : tab === 'file' ? <BringIn s={s} onBring={onBring} /> : <CashForm s={s} save={save} />}
@@ -65,28 +73,33 @@ function useErrors() {
 
 const count = (text: string) => { const t = text.replace(/[,\s]/g, ''); return t ? Number(t) : NaN; };
 
+const WHAT: Record<Etf['kind'], string> = { shares: 'shares of many companies', gold: 'gold', silver: 'silver', bonds: 'bonds', cash: 'loans for a day at a time', foreign: 'shares of foreign companies', mixed: 'shares and bonds' };
+
 function SharesForm({ s, save }: { s: HoldingsState; save: (s: HoldingsState, name: string) => void }) {
   const { form, errors, setErrors } = useErrors();
-  const [stock, setStock] = useState<StockOut | null>(null);
+  const [picked, setPicked] = useState<Listed | null>(null), stock = picked?.x ?? null, unit = picked?.etf ? 'unit' : 'share';
   const [qty, setQty] = useState('');
   const [price, setPrice] = useState<number | null>(null);
   const submit = () => {
     const n = count(qty), e: Errors = {};
-    if (!stock) e.pick = 'Search for the company and choose it from the list.';
-    if (!Number.isInteger(n) || n < 1) e.qty = 'Enter a whole number of shares, at least 1.';
-    if (price === null || !(price > 0)) e.price = 'Enter the average price you paid for one share.';
+    if (!stock) e.pick = 'Search for the company or ETF and choose it from the list.';
+    if (!Number.isInteger(n) || n < 1) e.qty = `Enter a whole number of ${unit}s, at least 1.`;
+    if (price === null || !(price > 0)) e.price = `Enter the average price you paid for one ${unit}.`;
     if (!stock || Object.keys(e).length) return setErrors(e);
-    const next = addStock(s, { symbol: stock.symbol, qty: n, avg: price! });
-    if (next === s) return setErrors({ pick: s.holdings.length >= MAX_HOLDINGS ? `The list holds up to ${MAX_HOLDINGS} holdings.` : 'We can’t add that with these figures. Check the shares and the price.' });
+    // One in the list by an earlier symbol gets these units added, not a second line.
+    const before = picked!.etf ? s.holdings.find(h => h.kind === 'etf' && picked!.etf && picked!.x.was?.includes(h.symbol)) : undefined;
+    const next = (picked!.etf ? addEtf : addStock)(s, { symbol: before?.kind === 'etf' ? before.symbol : stock.symbol, qty: n, avg: price! });
+    if (next === s) return setErrors({ pick: s.holdings.length >= MAX_HOLDINGS ? `The list holds up to ${MAX_HOLDINGS} holdings.` : `We can’t add that with these figures. Check the ${unit}s and the price.` });
     save(next, `Added ${stock.name ?? stock.symbol}. Add another?`);
   };
   return (
     <form ref={form} className="nx-stack" noValidate onSubmit={e => { e.preventDefault(); submit(); }}>
-      <Picker<StockOut> label="Company" placeholder="Name or NSE symbol" min={2} load={findShares} name={x => x.name ?? x.symbol} picked={stock} onPick={setStock} error={errors.pick}
-        row={x => <><span className="nx-clip">{x.name ?? x.symbol}</span><small>{x.symbol}{x.was ? `, ${wasText(x.was)}` : ''}{x.price != null ? `, ${fmtRupees(x.price)}` : ''}</small></>} />
-      <Input label="How many shares" inputMode="numeric" value={qty} onChange={e => setQty(e.target.value)} error={errors.qty} />
+      <Picker<Listed> label="Company or ETF" placeholder="Name or NSE symbol" min={2} load={findListed} name={listedName} picked={picked} onPick={setPicked} error={errors.pick}
+        hint={picked?.etf ? `An ETF: it holds ${WHAT[picked.x.kind]}. ${etfSplit(picked.x).note ?? ''}`.trim() : undefined}
+        row={p => <ListedRow p={p} />} />
+      <Input label={`How many ${unit}s`} inputMode="numeric" value={qty} onChange={e => setQty(e.target.value)} error={errors.qty} />
       <RupeeInput label="Average price you paid for one" value={price} onChange={setPrice} error={errors.price} hint="On your broker’s holdings page, often called average or buy price." />
-      <Button type="submit" variant="primary" block>Add shares</Button>
+      <Button type="submit" variant="primary" block>Add {unit}s</Button>
     </form>
   );
 }

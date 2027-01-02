@@ -2,7 +2,7 @@
 // The answers: the message, the share, the target, and what is known at the end. Every word comes from lib/tipCheck.
 import { Link } from '../../ui/Link';
 import type { ReactNode } from 'react';
-import { practiceHref } from '@/lib/checklist';
+import { practiceHref } from '@/lib/links';
 import { companyHref } from '@/lib/company';
 import { lessonHref } from '@/lib/addresses';
 import { pageHref } from '@/lib/nav';

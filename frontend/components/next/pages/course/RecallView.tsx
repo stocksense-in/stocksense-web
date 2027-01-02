@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { lessonPartHref } from '@/lib/addresses';
-import { lessonById, type Lesson } from '@/lib/course';
+import type { Lesson } from '@/lib/courseLesson';
 import { pageHref } from '@/lib/nav';
 import { pick, type Recall } from '@/lib/recall';
 import type { RecallQuestion } from '@/lib/recallQuestions';
@@ -17,13 +17,16 @@ import { ErrorState, SkeletonRows } from '../../ui/State';
 import { Options } from './Quiz';
 import '../recall.css';
 
-// The questions aren't part of every lesson's page: CoursePage fetches them once a lesson is finished.
-const load = () => import('@/lib/recallQuestions');
-type Bank = Awaited<ReturnType<typeof load>>;
+/** The questions, and the lessons they come from. Neither is part of the course's pages: CoursePage fetches them once a lesson is finished. */
+export const loadBank = async () => {
+  const [{ RECALL, partOf }, { lessonById }] = await Promise.all([import('@/lib/recallQuestions'), import('@/lib/course')]);
+  return { RECALL, partOf, lessonById };
+};
+type Bank = Awaited<ReturnType<typeof loadBank>>;
 
 interface Ask { lesson: Lesson; q: RecallQuestion; /** The part of the lesson that explains it. */ href: string }
 
-const asksFor = ({ RECALL, partOf }: Bank, saved: Recall, lessons: string[]): Ask[] => lessons.flatMap(id => {
+const asksFor = ({ RECALL, partOf, lessonById }: Bank, saved: Recall, lessons: string[]): Ask[] => lessons.flatMap(id => {
   const lesson = lessonById(id), mine = RECALL[id] ?? [];
   const q = mine.find(x => x.id === pick(saved.lessons[id], mine.map(m => m.id)));
   return lesson && q ? [{ lesson, q, href: lessonPartHref(id, partOf(lesson, q)) }] : [];
@@ -32,7 +35,7 @@ const asksFor = ({ RECALL, partOf }: Bank, saved: Recall, lessons: string[]): As
 export function RecallView() {
   const recall = useRecall();
   const [bank, setBank] = useState<Bank | null>();
-  useEffect(() => { if (bank === undefined) load().then(setBank, () => setBank(null)); }, [bank]);
+  useEffect(() => { if (bank === undefined) loadBank().then(setBank, () => setBank(null)); }, [bank]);
   return (
     <div className="rc">
       <Link href={pageHref('course')} className="cp-back"><Icon name="chevron-right" size={18} />All lessons</Link>

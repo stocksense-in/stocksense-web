@@ -13,7 +13,13 @@ export interface StockHolding { id: number; kind: 'stock'; symbol: string; qty: 
  *  `plan` is only there for a regular plan. `code` is the direct plan's either way: the fund's page, its checks and
  *  its place in the mix are the same for both, and lists saved before there was a `plan` are direct plans. */
 export interface FundHolding { id: number; kind: 'fund'; code: number; name: string; invested: number; units: number | null; value: number | null; bought?: string; plan?: 'regular' }
-export type Holding = StockHolding | FundHolding;
+/** Units of an exchange-traded fund, held in a demat account like shares and priced like them. What they count as follows from what the
+ *  ETF holds (lib/etfHeld.ts). The symbol stays as it was saved, even when NSE has changed it since. */
+export interface EtfHolding extends Omit<StockHolding, 'kind'> { kind: 'etf' }
+export type Holding = StockHolding | FundHolding | EtfHolding;
+/** Held as a whole number at an average price, in a demat account. */
+export type DematHolding = StockHolding | EtfHolding;
+export const isDemat = (h: Holding): h is DematHolding => h.kind !== 'fund';
 
 /** `cashFrom` marks virtual cash the same way; `complete` is set when someone says the list is everything they own. */
 export interface HoldingsState { version: 1; holdings: Holding[]; cash: number; nextId: number; cashFrom?: 'paper'; complete?: true }
@@ -32,13 +38,18 @@ export const finite = (v: unknown, lo: number, hi: number): v is number => typeo
 /** Add shares; a symbol already held becomes one holding with the combined quantity and average price,
  *  the way a broker's holdings page shows it. Real and virtual shares are never added together: the
  *  newer entry takes the place of the other kind. */
-export function addStock(s: HoldingsState, o: { symbol: string; qty: number; avg: number; from?: 'paper'; note?: BuyNote }): HoldingsState {
+export const addStock = (s: HoldingsState, o: Units): HoldingsState => addUnits(s, 'stock', o);
+/** Units of an ETF, by the same rules. */
+export const addEtf = (s: HoldingsState, o: Units): HoldingsState => addUnits(s, 'etf', o);
+
+interface Units { symbol: string; qty: number; avg: number; from?: 'paper'; note?: BuyNote }
+function addUnits(s: HoldingsState, kind: DematHolding['kind'], o: Units): HoldingsState {
   const symbol = o.symbol.trim().toUpperCase();
   if (!SYMBOL_RE.test(symbol) || !Number.isInteger(o.qty) || o.qty < 1 || !finite(o.avg, 0.01, 1e7)) return s;
-  const held = s.holdings.find((h): h is StockHolding => h.kind === 'stock' && h.symbol === symbol);
+  const held = s.holdings.find((h): h is DematHolding => h.kind === kind && h.symbol === symbol);
   const from: Pick<StockHolding, 'from' | 'note'> = { ...(o.from === 'paper' && { from: o.from }), ...(o.note && { note: o.note }) };
   if (held && held.from !== from.from) {
-    const next: StockHolding = { id: held.id, kind: 'stock', symbol, qty: o.qty, avg: o.avg, ...from };
+    const next: DematHolding = { id: held.id, kind, symbol, qty: o.qty, avg: o.avg, ...from };
     return { ...s, holdings: s.holdings.map(h => (h.id === held.id ? next : h)) };
   }
   if (held) {
@@ -48,7 +59,7 @@ export function addStock(s: HoldingsState, o: { symbol: string; qty: number; avg
     return { ...s, holdings: s.holdings.map(h => (h.id === held.id ? { ...undated(held), qty, avg, ...(o.note && { note: o.note }) } : h)) };
   }
   if (s.holdings.length >= MAX_HOLDINGS) return s;
-  return { ...s, holdings: [...s.holdings, { id: s.nextId, kind: 'stock', symbol, qty: o.qty, avg: o.avg, ...from }], nextId: s.nextId + 1 };
+  return { ...s, holdings: [...s.holdings, { id: s.nextId, kind, symbol, qty: o.qty, avg: o.avg, ...from }], nextId: s.nextId + 1 };
 }
 
 /** Add a fund. One already listed gets the amounts added when both entries are measured the same way
@@ -89,7 +100,7 @@ export function parse(raw: string | null): HoldingsState | null {
     const ids: number[] = [], days: (string | null)[] = [];
     for (const h of v.holdings.slice(0, MAX_HOLDINGS)) {
       const before = s.holdings.length;
-      if (h?.kind === 'stock' && typeof h.symbol === 'string') s = addStock(s, { symbol: h.symbol, qty: h.qty, avg: h.avg, from: h.from, note: typeof h.note === 'object' && h.note ? h.note : undefined });
+      if ((h?.kind === 'stock' || h?.kind === 'etf') && typeof h.symbol === 'string') s = addUnits(s, h.kind, { symbol: h.symbol, qty: h.qty, avg: h.avg, from: h.from, note: typeof h.note === 'object' && h.note ? h.note : undefined });
       else if (h?.kind === 'fund') {
         s = addFund(s, { code: h.code, name: typeof h.name === 'string' ? h.name : '', invested: h.invested,
           units: h.units ?? null, value: h.value ?? null, ...(h.plan === 'regular' && { plan: h.plan }) });
@@ -108,4 +119,10 @@ export function parse(raw: string | null): HoldingsState | null {
   } catch {
     return null;
   }
+}
+
+/** The day all of a holding was bought, or null to forget it. A day that isn't one changes nothing. */
+export function setBought(s: HoldingsState, id: number, day: string | null): HoldingsState {
+  if (day !== null && !isDay(day)) return s;
+  return { ...s, holdings: s.holdings.map(h => (h.id !== id ? h : day === null ? undated(h) : { ...h, bought: day })) };
 }

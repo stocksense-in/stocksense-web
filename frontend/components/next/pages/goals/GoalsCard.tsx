@@ -8,7 +8,7 @@ import { useMoney } from '@/lib/moneyStore';
 import { ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Icon } from '../../ui/Icon';
-import { rupees } from '../plan/parts';
+import { rupees } from '../plan/basics';
 import '../goals.css';
 
 const SHOW = 3;

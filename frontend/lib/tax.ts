@@ -6,6 +6,7 @@
 // basic exemption limit someone's other income leaves unused, losses brought from earlier years, fund exit loads,
 // and shares or units bought before 1 February 2018, for which an older rule can lower the gain.
 import type { Portfolio, Trade } from './paper';
+import { sttRate } from './paperBook.ts';
 import { dayInIndia, nextFrom, rulesOfYear, rulesOn, TEXT_DAY, yearOf, type TaxYear } from './rules.ts';
 import { bondsOnly } from './fundTime.ts';
 
@@ -17,8 +18,10 @@ export const slabsOn = (day: string): number[] => rulesOfYear(day).slabs;
 export const DEFAULT_SLAB = Math.max(...rulesOn(TEXT_DAY).slabs);
 
 /** How something is taxed. `equity`: listed shares, and funds that hold 65% or more in Indian ones. `debt`: funds with
- *  more than 65% in bonds. `other`: the rest, such as gold and overseas funds. */
-export type TaxKind = 'equity' | 'debt' | 'other';
+ *  more than 65% in bonds. `other`: the rest, such as gold and overseas funds. `listed`: what would be `other`, but trades
+ *  on an exchange, as gold, silver and foreign ETFs do: long-term as soon as shares are, not as late as the funds of the same kind.
+ *  `listedDebt`: the same for bond ETFs, which matters for units from before April 2023; later ones are never long-term either way. */
+export type TaxKind = 'equity' | 'debt' | 'other' | 'listed' | 'listedDebt';
 export type Term = 'short' | 'long';
 
 /** `day` is the day of the sale; without one, the day the year is looked at. */
@@ -60,10 +63,11 @@ function dayAfter(bought: string, months: number): string {
   const last = new Date(Date.UTC(y, month + 1, 0)).getUTCDate();
   return iso(y, month, Math.min(d, last) + 1);
 }
-/** The same by the rules of one day; null for debt funds bought since April 2023, which never become long-term. */
+/** The same by the rules of one day; null for debt funds and bond ETFs bought since April 2023, which never become long-term. */
 function longBy(bought: string, kind: TaxKind, day: string): string | null {
   const r = rulesOn(day);
-  return kind === 'debt' && bought >= r.debtFrom ? null : dayAfter(bought, kind === 'equity' ? r.months.equity : r.months.other);
+  if ((kind === 'debt' || kind === 'listedDebt') && bought >= r.debtFrom) return null;
+  return dayAfter(bought, kind === 'equity' ? r.months.equity : kind === 'listed' || kind === 'listedDebt' ? r.monthsListed : r.months.other);
 }
 
 export const termOf = (bought: string, sold: string, kind: TaxKind): Term => {
@@ -170,8 +174,8 @@ export function partsOf(taken: Lot[], price: number, fees: number, day: string, 
   });
 }
 
-/** Charges on a delivery trade of this day that count against the gain: all of them but STT. */
-export const deductible = (charges: number, value: number, day: string): number => Math.max(0, r2(charges - r2(value * rulesOn(day).stt)));
+/** Charges on a delivery trade of this day that count against the gain: all of them but STT, whose rate for an ETF is another. */
+export const deductible = (charges: number, value: number, day: string, stt = rulesOn(day).stt): number => Math.max(0, r2(charges - r2(value * stt)));
 
 export interface SaleTax {
   tax: number;          // ₹ this sale adds to the year's tax; below 0 when its loss lowers the tax on other gains
@@ -210,7 +214,8 @@ export function practiceHistory(p: Portfolio): History[] {
   const out: History[] = [];
   for (const symbol of new Set([...p.positions.map(x => x.symbol), ...p.trades.map(t => t.symbol)])) {
     const held = p.positions.find(x => x.symbol === symbol);
-    const h: History = { key: symbol, name: held?.name ?? p.applied?.find(a => a.symbol === symbol)?.name ?? symbol, kind: 'equity', lots: null, sales: [] };
+    const etf = held?.etf ?? p.trades.find(t => t.symbol === symbol && t.etf)?.etf, kind: TaxKind | null = !etf ? 'equity' : etf === 'unsure' ? null : etf;
+    const h: History = { key: symbol, name: held?.name ?? p.applied?.find(a => a.symbol === symbol)?.name ?? symbol, kind, lots: null, sales: [] };
     let lots: Lot[] | null = [];
     const events = [
       ...p.trades.filter(t => t.symbol === symbol).map(t => ({ day: pricedOn(t), order: t.id, trade: t, action: null })),
@@ -218,12 +223,12 @@ export function practiceHistory(p: Portfolio): History[] {
       ...(p.applied ?? []).filter(a => a.symbol === symbol && a.shares).map(a => ({ day: a.exDate, order: 0, trade: null, action: a })),
     ].sort((a, b) => a.day.localeCompare(b.day) || a.order - b.order);
     for (const { trade: t, action: a } of events) {
-      if (t?.side === 'BUY') lots?.push({ day: dayInIndia(t.at), qty: t.qty, cost: t.price, fees: deductible(t.charges, t.qty * t.price, dayInIndia(t.at)) / t.qty });
+      if (t?.side === 'BUY') lots?.push({ day: dayInIndia(t.at), qty: t.qty, cost: t.price, fees: deductible(t.charges, t.qty * t.price, dayInIndia(t.at), sttRate('BUY', dayInIndia(t.at), etf)) / t.qty });
       else if (t) {
         const day = dayInIndia(t.at), sold: ReturnType<typeof take> | null = lots && take(lots, t.qty);
         if (sold?.short) lots = null;
         else if (sold) lots = sold.left;
-        h.sales.push({ id: t.id, day, parts: lots && sold ? partsOf(sold.taken, t.price, deductible(t.charges, t.qty * t.price, day), day, 'equity') : null });
+        h.sales.push({ id: t.id, day, parts: lots && sold && kind ? partsOf(sold.taken, t.price, deductible(t.charges, t.qty * t.price, day, sttRate('SELL', day, etf)), day, kind) : null });
       } else if (a && lots) {
         const now = lots.reduce((s, l) => s + l.qty, 0);
         if (a.bonus == null || now < a.before) { lots = null; continue; }
@@ -286,8 +291,8 @@ export function practiceSale(p: Portfolio, key: string, o: { qty: number; price:
   if (h && !h.kind) return { ok: false, why: 'kind' };
   const cut = h?.lots ? take(h.lots, o.qty) : null;
   if (!h?.kind || !cut || cut.short > 0.01) return { ok: false, why: 'history' };
-  const fund = key.startsWith('fund:');
-  const parts = partsOf(cut.taken, o.price, fund ? 0 : deductible(o.charges, o.qty * o.price, today), today, h.kind);
+  const fund = key.startsWith('fund:'), etf = p.positions.find(x => x.symbol === key)?.etf;
+  const parts = partsOf(cut.taken, o.price, fund ? 0 : deductible(o.charges, o.qty * o.price, today, sttRate('SELL', today, etf)), today, h.kind);
   const year = soldIn(p, history, yearOf(today)), earlier = year.sales.flatMap(s => s.parts);
   return { ok: true, kind: h.kind, parts, sale: saleTax(parts, o.got, earlier, slab, today), partial: year.cut || year.unknown.length > 0, counted: earlier.length > 0 };
 }

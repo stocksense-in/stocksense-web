@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { fmtCrore, fmtNum, fmtPct, type StockOut } from '@/lib/api';
 import { companyHref } from '@/lib/company';
 import { compareHref } from '@/lib/links';
-import { LENDERS } from '@/lib/profile';
+import { LENDERS } from '@/lib/profileBook';
 import { firstOrder, rowFigures, type Screen, SIZE_WORDS, sizeOf, type Sort } from '@/lib/screens';
 import { scoreVerdict } from '@/lib/today';
 import { WatchTag } from '../stock/ExtraWatch';
@@ -25,7 +25,7 @@ const FIGURES = {
   roe: { label: 'ROE', full: 'Return on equity', show: (s: StockOut) => (s.roe === null ? null : fmtPct(s.roe)) },
   de: { label: 'Debt', full: 'Debt to equity', show: (s: StockOut) => (s.de === null ? null : `${fmtNum(s.de, 2)}×`) },
 };
-const why = (s: StockOut, k: keyof typeof FIGURES) => (k === 'de' && s.sector && LENDERS.has(s.sector) ? 'Not used for lenders' : k === 'pe' ? noPe(s) : 'Not reported');
+const why = (s: StockOut, k: keyof typeof FIGURES) => (k === 'de' && s.sector && LENDERS.has(s.sector) ? 'Not used for lenders' : (k === 'de' || k === 'roe') && s.used_up ? 'Owners’ money used up' : k === 'pe' ? noPe(s) : 'Not reported');
 
 /** A dash that says why it is one. */
 const Missing = ({ children }: { children: string }) => <span className="sc-missing"><span aria-hidden="true">–</span><small>{children}</small></span>;

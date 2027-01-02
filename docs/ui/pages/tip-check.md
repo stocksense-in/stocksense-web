@@ -41,6 +41,7 @@ phones), then fraud and how it works. When the message itself is reason to stop,
 | Over 20,000 characters | Says that only the first 20,000 are read |
 | The connection drops before the answer for the group has loaded | A line says so in its place; the rest of the page works |
 | List of companies away | Says so, with **Try again**. The signs are still read, and the share can be searched for |
+| The rules that read a message haven't come yet | They are fetched with the first touch of the box. Skeleton rows until then; if they can't be had, the page says so, offers another try, and says to send no money meanwhile |
 | Loading | Skeleton rows under the message's notes |
 | API away | An error with **Try again**. The notes on the message still work |
 | Part of it away | The rest, and an error that says some figures didn't load. A missing part is never shown as good news |

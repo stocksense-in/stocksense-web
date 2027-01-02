@@ -5,8 +5,8 @@ import { badOff, FLAT, KINDS, monthlySip, PLANNER, plan, type GoalsState, type O
 import { inShort, leads } from '@/lib/goalTrack';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
-import { rupees } from '../plan/parts';
-import { about } from './FollowSheets';
+import { rupees } from '../plan/basics';
+import { about } from './words';
 
 const flat: Off = () => FLAT;
 

@@ -25,7 +25,8 @@ export const gainName = (s: Lifted): string => (s.one_off_gain?.filed === false 
 /** "Without a one-off gain: 4.2% to 6.4%", for a line under the figure. Null when there is nothing to add. */
 export function withoutLine(s: Lifted, id: OfProfit): string | null {
   const without = withoutGain(s, id);
-  return without === null || without === 'not known' ? null : `Without ${s.one_off_gain?.filed === false ? 'what may be one-off' : 'a one-off gain'}: ${without}`;
+  if (without === 'not known') return 'Some or most of it may not come again'; // or 0.7× would stand here like any other P/E
+  return without === null ? null : `Without ${s.one_off_gain?.filed === false ? 'what may be one-off' : 'a one-off gain'}: ${without}`;
 }
 
 /** The figure to sort by: with a gain in it, the least that is left. Null, so last, when that isn't known or is a loss. */

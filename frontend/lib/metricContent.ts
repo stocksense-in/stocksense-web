@@ -1,4 +1,7 @@
+import { METRIC_KEYS, METRIC_NAMES } from './metricNames.ts';
 import type { MetricKey } from './types';
+
+export { METRIC_KEYS } from './metricNames.ts';
 
 /** Plain-language background for each scored metric: why it matters, and traps to look out for.
  * General teaching only — every figure on the site comes from the API, never from here. */
@@ -14,7 +17,7 @@ export interface MetricExplainer {
 export const METRIC_CONTENT: Record<MetricKey, MetricExplainer> = {
   pe: {
     question: 'How much do you pay for profits?',
-    name: 'P/E',
+    name: METRIC_NAMES.pe,
     meaning: 'What you pay for each ₹1 of the profit it makes in a year.',
     why: "P/E compares a share's price with the company's profit per share over the last year: it is what the market pays for today's profits. A high P/E means buyers expect profits to grow; a low one means they expect little growth, or some trouble. The number alone can't tell you whether those expectations are right — the company's growth and its sector can.",
     risks: [
@@ -26,7 +29,7 @@ export const METRIC_CONTENT: Record<MetricKey, MetricExplainer> = {
 
   roe: {
     question: 'How well does it use its money?',
-    name: 'Return on equity (ROE)',
+    name: METRIC_NAMES.roe,
     meaning: 'The profit it makes in a year on each ₹100 its owners have in it.',
     why: 'Return on equity is the profit a company earns on the money its shareholders have put in and left in the business. A company that keeps a high ROE for years can fund its growth from its own profits, without borrowing much or issuing new shares. One good year says much less than a steady record.',
     risks: [
@@ -37,7 +40,7 @@ export const METRIC_CONTENT: Record<MetricKey, MetricExplainer> = {
 
   de: {
     question: 'How much has it borrowed?',
-    name: 'Debt to equity',
+    name: METRIC_NAMES.de,
     meaning: 'What it has borrowed for each ₹1 its owners have in it.',
     why: "Debt to equity shows how much of the business is paid for with borrowed money rather than the owners' money. Interest and repayments are due whether sales are good or bad, so a heavily borrowed company has less room to get through a bad year, and higher interest rates cost it more. Debt that funds growth can be fine; what matters is whether profits cover the interest comfortably.",
     risks: [
@@ -49,7 +52,7 @@ export const METRIC_CONTENT: Record<MetricKey, MetricExplainer> = {
 
   margin: {
     question: 'How much of each sale does it keep?',
-    name: 'Net profit margin',
+    name: METRIC_NAMES.margin,
     meaning: 'What is left from each ₹100 of sales after every cost and tax.',
     why: 'Net margin is the share of each sale left as profit after every cost, interest and tax. A company that holds its margin while it grows usually has some pricing power: customers keep paying even when its costs rise. If sales grow but margins keep shrinking, profits grow more slowly than sales, or not at all.',
     risks: [
@@ -61,7 +64,7 @@ export const METRIC_CONTENT: Record<MetricKey, MetricExplainer> = {
 
   promoter: {
     question: 'Do its owners hold a big share?',
-    name: 'Promoter holding',
+    name: METRIC_NAMES.promoter,
     meaning: 'The part of the company its founders or parent company own.',
     why: "Promoter holding is the share owned by the founders or the parent company. A large stake means the people running the company gain or lose along with other shareholders. It says something about alignment, not about how good the business is, and the way it changes over time says more than today's level.",
     risks: [
@@ -73,7 +76,7 @@ export const METRIC_CONTENT: Record<MetricKey, MetricExplainer> = {
 
   cagr: {
     question: 'Is it growing?',
-    name: 'Revenue growth',
+    name: METRIC_NAMES.cagr,
     meaning: 'How much its sales have grown each year over the last three years.',
     why: 'Revenue growth shows whether the business is getting bigger. Margins can only improve so far, so lasting profit growth needs sales growth underneath it. Growth that comes with steady margins and a good ROE is worth more than growth bought with discounts or borrowed money.',
     risks: [
@@ -83,9 +86,6 @@ export const METRIC_CONTENT: Record<MetricKey, MetricExplainer> = {
     ],
   },
 };
-
-/** The order they are taught in. */
-export const METRIC_KEYS: MetricKey[] = ['pe', 'roe', 'de', 'margin', 'promoter', 'cagr'];
 
 /** "#roe" → 'roe': the metric an address points at. */
 export const metricFromHash = (hash: string): MetricKey | null => METRIC_KEYS.find(k => `#${k}` === hash) ?? null;

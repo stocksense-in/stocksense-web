@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { endNote, waitFor } from '@/lib/fundTime';
 import { type FundDetail, kindOf, lockIn, sidesHref } from '@/lib/mf';
 import { Card, SectionHeader } from '../../ui/Card';
-import { minimumNote } from '../plan/FundSheet';
+import { minimumNote } from '../plan/usePicks';
 
 export function BeforeYouBuy({ f }: { f: FundDetail }) {
   const lock = lockIn(f.category);

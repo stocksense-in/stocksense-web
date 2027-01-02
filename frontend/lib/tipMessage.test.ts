@@ -5,7 +5,8 @@ import { buildIndex, findShares } from './findShare.ts';
 import { FINAL, FRESH, LAST, LATER, TUNED, UNSEEN, type Sample } from './fixtures/tipSamples.ts';
 import { CHAT, CHAT_NEW, DESI, DESI_NEW } from './fixtures/tipSamplesHindi.ts';
 import { ASKS, CLAIMS, fromMessage, signs } from './tipCheck.ts';
-import { MOST, plain, readMessage, targetFor } from './tipMessage.ts';
+import { plain, readMessage, targetFor } from './tipMessage.ts';
+import { MOST } from './tipStart.ts';
 
 const names = JSON.parse(readFileSync(new URL('./fixtures/names.json', import.meta.url), 'utf8'));
 const index = buildIndex({ names, was: { ZOMATO: 'ETERNAL' }, sme: [] });
