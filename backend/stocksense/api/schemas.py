@@ -1290,6 +1290,7 @@ class EtfGapNow(BaseModel):
 class Etf(BaseModel):
     """An exchange-traded fund on NSE, as in a list."""
     symbol: str
+    was: list[str] = Field([], description="Symbols it used to have")
     name: str
     amc: str
     kind: str = Field(description="shares | gold | silver | bonds | cash | foreign | mixed")
@@ -1298,6 +1299,7 @@ class Etf(BaseModel):
     pays_out: bool = Field(description="An overnight fund that pays out what it earns, so its NAV stands still and it has no returns here")
     price: float = Field(description="Last close, as traded")
     price_date: str
+    split: str | None = Field(None, description="First day of the newest units, when they were ever split")
     gap: EtfGapNow | None = Field(description="Null when AMFI gave no NAV for a day it traded on lately")
     traded: int = Field(description="Rupees traded on the middle day of the last `sessions`")
     quiet: int = Field(description="Of those sessions, how many had under ₹1 lakh traded, or nothing")

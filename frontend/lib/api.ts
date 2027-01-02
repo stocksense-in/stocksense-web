@@ -5,6 +5,7 @@
 
 import { sharing } from './flights';
 import type { EtfDetail, EtfList } from './etf';
+import type { EtfQuote } from './etfHeld';
 import type { FundCategories, FundDetail, FundList } from './mf';
 import { parseTime } from './market';
 import type { Directory } from './bringIn';
@@ -58,6 +59,7 @@ export interface StockOut {
   insolvency?: InsolvencyCase | null; // only for companies with a case of their own to mention
   watch?: Watch | null; // NSE's extra-watch lists; missing when we don't know
   was?: Was | null; // only from search: the earlier symbol searched for, which led here
+  etf?: EtfQuote; // not from the API: an ETF in a practice portfolio, see lib/practiceQuotes.ts
   idea?: { traded: number | null; fall: Trading['fall']; pledged: number | null } | null; // only with `ideas`: what could go wrong
 }
 
@@ -699,6 +701,8 @@ export const api = {
   trading: (s: string, signal?: AbortSignal) => get<Trading>(`/stocks/${sym(s)}/trading`, signal),
   etfs: (signal?: AbortSignal) => get<EtfList>('/etfs', signal),
   etfSearch: (q: string, limit: number, signal?: AbortSignal) => get<EtfList>(`/etfs?q=${encodeURIComponent(q)}&limit=${limit}`, signal),
+  /** The ETFs somebody owns. An earlier symbol finds its ETF, and one that has gone is in `closed`. */
+  etfsOf: (symbols: string, signal?: AbortSignal) => get<EtfList>(`/etfs?symbols=${encodeURIComponent(symbols)}`, signal),
   etf: (s: string, signal?: AbortSignal) => get<EtfDetail>(`/etfs/${sym(s)}`, signal),
   themes: (signal?: AbortSignal) => get<Themes>('/themes', signal),
   theme: (id: string, signal?: AbortSignal) => get<ThemeDetail>(`/themes/${encodeURIComponent(id)}`, signal),

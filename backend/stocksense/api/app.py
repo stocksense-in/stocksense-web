@@ -1404,12 +1404,16 @@ def create_app(
 
     @app.get("/etfs", response_model=schemas.EtfList, tags=["ETFs"])
     def etf_list(request: Request, q: str | None = Query(None, min_length=1, max_length=60, description="A symbol, or words in the name or the index"),
+                 symbols: str | None = Query(None, max_length=2000, description="Only these comma-separated symbols, today's or earlier ones: up to 100 that someone owns"),
                  limit: int = Query(1000, ge=1, le=1000)):
         """
         Exchange-traded funds on NSE, the most traded first. `gap` is the market price over the value of what a unit holds
         (NAV), on the newest day with both. Returns are of the NAV. Past figures describe what happened, not what will.
         """
         doc = request.app.state.etfs() or {}
+        if symbols is not None:
+            found, closed = etf_mod.owned(doc, symbols)
+            return {"as_of": doc.get("as_of"), "nav_to": doc.get("nav_to"), "etfs": [etf_mod.brief(e) for e in found], "closed": closed}
         found = etf_mod.search(doc, q, limit) if q else sorted(doc.get("etfs", []), key=lambda e: (-e["traded"]["typical"], e["symbol"]))[:limit]
         return {"as_of": doc.get("as_of"), "nav_to": doc.get("nav_to"), "etfs": [etf_mod.brief(e) for e in found], "closed": [] if q else doc.get("closed", [])}
 

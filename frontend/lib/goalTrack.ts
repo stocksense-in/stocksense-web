@@ -307,8 +307,8 @@ export function claim(s: GoalsState, id: number, keys: string[]): GoalsState {
 export interface Held { value: number; invested: number; missing: string[]; mix: Mix | null }
 
 /** What the chosen real holdings are worth, what they cost, and their mix. `missing` have no price today. */
-export function held(s: HoldingsState | null, rows: Row[], keys: string[]): Held {
-  const wanted = currentKeys(keys, s);
+export function held(s: HoldingsState | null, rows: Row[], keys: string[], others: Goal[] = []): Held {
+  const wanted = currentKeys(keys, s, others);
   const ids = new Set(realHoldings(s).filter(h => wanted.includes(holdingKey(h))).map(h => h.id));
   const mine = rows.filter(r => ids.has(r.id));
   const priced = mine.filter(r => r.value !== null);

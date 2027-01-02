@@ -13,7 +13,11 @@ export interface Position {
   stopPct: number | null;
   openedAt: string;     // ISO date of the first buy
   note?: BuyNote;       // why it was bought (lib/notes.ts); read it with readNote()
+  etf?: EtfTag;         // only for units of an ETF
 }
+
+/** How an ETF's gain is taxed, kept with the order because the charges follow it too. `unsure` where it can't be told (lib/etfHeld.ts). */
+export type EtfTag = 'equity' | 'listedDebt' | 'listed' | 'unsure';
 
 export type Side = 'BUY' | 'SELL';
 
@@ -32,7 +36,11 @@ export interface Trade {
   note?: BuyNote;       // SELL only: the note the shares had, kept because the position may be gone
   why?: SaleWhy;        // SELL only: what led to it, when the person said
   stood?: Stood;        // SELL only: how each reason stood that day, so that it can be looked back on
+  etf?: EtfTag;         // only for units of an ETF
 }
+
+/** The sales to look back on. Not those of an ETF: nobody is asked why they bought one, and looking back is about one company. */
+export const toLookBackOn = (trades: Trade[]): Trade[] => trades.filter(t => t.side === 'SELL' && !t.etf);
 
 /** What each share held became or received on an ex-date, from the API. */
 export interface ShareAction {
@@ -123,10 +131,14 @@ export interface Charges { stt: number; exchange: number; sebi: number; stamp: n
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
-/** Charges on a delivery trade of this day. */
-export function charges(side: Side, value: number, day: string): Charges {
+/** The rate of STT on a trade in shares, or in an ETF of this kind: on those, only the sale of one of Indian shares. Where the kind can't be told,
+ *  as if it were one of those: it comes to ₹1 in a lakh. */
+export const sttRate = (side: Side, day: string, etf?: EtfTag): number => (!etf ? rulesOn(day).stt : side === 'SELL' && (etf === 'equity' || etf === 'unsure') ? rulesOn(day).sttEtf : 0);
+
+/** Charges on a delivery trade of this day. `etf` only for units of one: the rest of the charges are the same as on shares. */
+export function charges(side: Side, value: number, day: string, etf?: EtfTag): Charges {
   const CHARGES = rulesOn(day);
-  const stt = value * CHARGES.stt;
+  const stt = value * sttRate(side, day, etf);
   const exchange = value * CHARGES.exchange;
   const sebi = value * CHARGES.sebi;
   const stamp = side === 'BUY' ? value * CHARGES.stamp : 0;
@@ -137,10 +149,10 @@ export function charges(side: Side, value: number, day: string): Charges {
 }
 
 /** The most whole shares this cash buys at this price, charges included. */
-export function affordable(cash: number, price: number, day: string): number {
+export function affordable(cash: number, price: number, day: string, etf?: EtfTag): number {
   if (!(price > 0) || !(cash > 0)) return 0;
   let n = Math.floor(cash / price);
-  while (n > 0 && n * price + charges('BUY', n * price, day).total > cash + 1e-9) n--;
+  while (n > 0 && n * price + charges('BUY', n * price, day, etf).total > cash + 1e-9) n--;
   return n;
 }
 

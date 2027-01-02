@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { setBought, type HoldingsState } from '@/lib/holdings';
 import { fmtDate } from '@/lib/dates';
+import { type EtfQuote, etfTaxKind } from '@/lib/etfHeld';
 import type { Portfolio } from '@/lib/paper';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { dayInIndia, fundKey, fundKind, heldNow, practiceHistory, soldIn, yearOf, yearTax, type History, type Holding } from '@/lib/tax';
@@ -58,7 +59,7 @@ function Sketch({ title, sold, now, waiting, children }: { title: string; sold?:
           {shown.some(x => x.kind !== 'equity') ? <div className="tx-free"><SlabSelect value={slab} onChange={setSlab} day={today} /></div> : null}
         </>
       )}
-      {kind.length ? <p className="nx-note">Left out: {names(kind)}. Funds of this kind can be taxed in different ways, so the category alone doesn’t tell.</p> : null}
+      {kind.length ? <p className="nx-note">Left out: {names(kind)}. Funds and ETFs of this kind can be taxed in different ways, and what we know of them doesn’t tell which.</p> : null}
       {history.length ? <p className="nx-note">Left out: {names(history)}. Some of the trades or share changes behind it aren’t saved here, so it can’t be worked out.</p> : null}
       {price.length && !waiting ? <p className="nx-note">Left out: {names(price)}, with no price right now.</p> : null}
       {sold?.cut ? <p className="nx-note">The oldest trades of this year are no longer kept, so sales made then aren’t counted.</p> : null}
@@ -87,22 +88,24 @@ export function PracticeTaxYear({ p, prices, waiting }: { p: Portfolio; prices: 
 }
 
 /** For real holdings, once someone gives the day they bought them. */
-export function OwnedTaxYear({ s, update, values, categories, waiting }: {
+export function OwnedTaxYear({ s, update, values, categories, etfs, waiting }: {
   s: HoldingsState; update: (s: HoldingsState) => void; values: { id: number; label: string; invested: number; value: number | null }[];
-  categories: Record<number, string | null | undefined>; waiting: boolean;
+  categories: Record<number, string | null | undefined>; etfs: Record<string, EtfQuote | null | undefined>; waiting: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const today = dayInIndia(new Date());
-  const real = s.holdings.filter(h => !(h.kind === 'stock' && h.from === 'paper'));
+  const real = s.holdings.filter(h => h.kind === 'fund' || h.from !== 'paper');
+  // One that didn't load has no price either, which is what is said of it then.
+  const kindOf = (h: (typeof real)[number]): History['kind'] => { if (h.kind === 'stock' || waiting) return 'equity'; if (h.kind === 'fund') return fundKind(categories[h.code], h.name); const e = etfs[h.symbol]; return e ? etfTaxKind(e) : 'equity'; };
   if (!real.length) return null;
   const row = (id: number) => values.find(v => v.id === id);
   const history: History[] = [], price = new Map<string, number>();
   for (const h of real) {
     const v = row(h.id);
     if (!h.bought || h.bought > today || !v) continue;
-    const key = String(h.id), qty = h.kind === 'stock' ? h.qty : h.units ?? 1;
+    const key = String(h.id), qty = h.kind === 'fund' ? h.units ?? 1 : h.qty;
     if (v.value !== null) price.set(key, v.value / qty);
-    history.push({ key, name: v.label, kind: h.kind === 'stock' ? 'equity' : waiting ? 'equity' : fundKind(categories[h.code], h.name), sales: [], lots: [{ day: h.bought, qty, cost: v.invested / qty, fees: 0 }] });
+    history.push({ key, name: v.label, kind: kindOf(h), sales: [], lots: [{ day: h.bought, qty, cost: v.invested / qty, fees: 0 }] });
   }
   const got = heldNow(history, k => price.get(k) ?? null, today);
   const now: Now = { ...got, holdings: got.holdings.map(h => ({ ...h, whole: real.some(x => String(x.id) === h.key && x.kind === 'fund' && x.units === null) })) };
@@ -119,7 +122,7 @@ export function OwnedTaxYear({ s, update, values, categories, waiting }: {
         <div className="tx-dates">
           <p>Leave it empty if you bought on several days: one date would give the wrong tax. Dates stay in this browser.</p>
           {real.map(h => (
-            <Input key={h.id} type="date" label={row(h.id)?.label ?? (h.kind === 'stock' ? h.symbol : h.name)} defaultValue={h.bought ?? ''} min="1990-01-01" max={today}
+            <Input key={h.id} type="date" label={row(h.id)?.label ?? (h.kind === 'fund' ? h.name : h.symbol)} defaultValue={h.bought ?? ''} min="1990-01-01" max={today}
               onChange={e => { const v = e.target.value; if (!v || (v >= '1990-01-01' && v <= today)) update(setBought(s, h.id, v || null)); }} />
           ))}
         </div>

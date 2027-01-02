@@ -161,7 +161,7 @@ What StockSense keeps, what it sends, and to whom.
 | Looking back at finished lessons: when each comes back, which questions were asked and which was missed, and when you pressed “Not now” | `stocksense.recall` | `frontend/lib/recallStore.ts` |
 | The profile: the amount to invest, for how long, comfort with risk, and chosen sectors | `stocksense.profile` | `frontend/lib/profileStore.ts` |
 | Goals: names, amounts, years, savings, what you can put away a month, what you have outside them, and the updates entered while following one | `stocksense.goals` | `frontend/lib/goalsStore.ts` |
-| Shares, funds and cash entered in “What I own”: quantities, prices paid, dates, and notes on why | `stocksense.holdings` | `frontend/lib/holdingsStore.ts` |
+| Shares, ETFs, funds and cash entered in “What I own”: quantities, prices paid, dates, and notes on why | `stocksense.holdings` | `frontend/lib/holdingsStore.ts` |
 | Whether Home shows the path for people who already own shares, and which of its checks were read | `stocksense.owner` | `frontend/lib/ownerStore.ts` |
 | The practice portfolio: virtual cash, holdings, every practice trade, notes on why, and how those reasons stood at a sale | `stocksense.paper` | `frontend/lib/paperStore.ts` |
 | Companies on the watchlist | `stocksense.watchlist` | `frontend/lib/watchlist.ts` |
@@ -184,8 +184,8 @@ What StockSense keeps, what it sends, and to whom.
 
 | Statement | Rests on |
 |---|---|
-| The companies and funds you look at. A page about what you own, practise with or watch asks for all of them, so one request can hold your whole list. It holds names only: never quantities, amounts, prices paid or notes. | `frontend/components/next/pages/checkup/useChecks.ts`<br>`frontend/components/next/pages/HomePage.tsx`<br>`frontend/components/next/pages/changes/useChanges.ts` |
-| A broker’s file or a table you bring into “What I own” is read in your browser, and isn’t sent. We skip people’s names and account numbers. The shares and funds you then add are asked about by name, as above. | `frontend/lib/sheetFile.ts`<br>`frontend/lib/bringIn.ts`<br>`frontend/components/next/pages/checkup/BringIn.tsx` |
+| The companies, ETFs and funds you look at. A page about what you own, practise with or watch asks for all of them, so one request can hold your whole list. It holds names only: never quantities, amounts, prices paid or notes. | `frontend/components/next/pages/checkup/useChecks.ts`<br>`frontend/components/next/pages/HomePage.tsx`<br>`frontend/components/next/pages/changes/useChanges.ts` |
+| A broker’s file or a table you bring into “What I own” is read in your browser, and isn’t sent. We skip people’s names and account numbers. The shares, ETFs and funds you then add are asked about by name, as above. | `frontend/lib/sheetFile.ts`<br>`frontend/lib/bringIn.ts`<br>`frontend/components/next/pages/checkup/BringIn.tsx` |
 | A message you paste on “Check a tip” is read in your browser, and isn’t sent. The same goes for one you share with StockSense from another app, as long as the site’s own helper is running in your browser. If it isn’t, as on a first start, the message reaches our server once, which drops it without opening, keeping or logging it, and the page tells you. | `frontend/lib/tipMessage.ts`<br>`frontend/offline/worker.js`<br>`frontend/app/tip-check/shared/route.ts` |
 | In Practice, also the date you first bought one of the shares you still hold there. It is used to look up splits, bonuses and dividends since. | `frontend/lib/practiceActions.ts` |
 | What you type in a search box, while you type. | `frontend/components/next/shell/SearchBox.tsx`<br>`frontend/components/next/pages/checkup/AddSheet.tsx` |

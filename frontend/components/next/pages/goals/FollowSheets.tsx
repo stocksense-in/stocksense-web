@@ -75,9 +75,10 @@ export function UpdateSheet({ goal: g, state, own, onClose, onSave }: { goal: Fo
   const [on, setOn] = useState(now);
   const [put, setPut] = useState<number | null>(null);
   const [typed, setTyped] = useState<number | null | undefined>(undefined);
-  const [picked, setKeys] = useState(t.holds), keys = currentKeys(picked, own.state);
+  const rest = state.goals.filter(x => x.id !== g.id);
+  const [picked, setKeys] = useState(t.holds), keys = currentKeys(picked, own.state, rest);
   const [inShares, setInShares] = useState<number | null | undefined>(undefined);
-  const others = state.goals.filter(x => x.id !== g.id).map(x => (x.track ? { ...x, track: { ...x.track, holds: currentKeys(x.track.holds, own.state) } } : x));
+  const others = rest.map(x => (x.track ? { ...x, track: { ...x.track, holds: currentKeys(x.track.holds, own.state, state.goals.filter(y => y.id !== x.id)) } } : x));
   const [tried, setTried] = useState(false);
   const mine = own.state?.holdings ?? [];
   const chosen = keys.filter(k => mine.some(h => holdingKey(h) === k));
