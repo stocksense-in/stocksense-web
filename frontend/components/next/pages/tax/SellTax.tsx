@@ -11,7 +11,7 @@ import { useLate } from '@/lib/pricesAsOfStore';
 import { Disclosure } from '../../ui/Disclosure';
 import { Facts } from '../../ui/Stat';
 import { Gain } from '../practice/money';
-import { LotTable, Rates, rs, SlabSelect } from './parts';
+import { LotTable, LowIncome, Rates, rs, SlabSelect } from './parts';
 import '../tax.css';
 
 interface Sale { p: Portfolio; id: string; qty: number; price: number; charges: number; got: number; pnl: number }
@@ -50,6 +50,7 @@ export function SellTax({ sale, unit, extra, after }: { sale: Sale; unit: 'share
             : tax < 1 ? 'No tax to add: the gain is covered by this year’s free part or by losses.'
             : `The gain for tax is ${rs(gain)}. It differs a little from what you made, because STT doesn’t count as a cost.`}
             {bill.counted ? ' Your other sales this financial year are counted.' : ''}{bill.partial ? ' Some of this year’s other sales couldn’t be counted, so this may be off.' : ''}</p>
+          {tax >= 1 ? <LowIncome /> : null}
           <LotTable caption={`Tax by purchase, oldest ${unit} first`} rows={parts.map((x, i) => ({ ...x, key: String(i) }))} />
           <Rates parts={parts} slab={slab} day={today} />
           <p>Practice doesn’t take the tax from your cash. In real life nobody takes it at the sale either: you pay it yourself, so it’s money to set aside. <Link href={lessonHref('taxes')} className="nx-text-link">The lesson on taxes</Link></p>

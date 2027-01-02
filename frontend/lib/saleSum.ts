@@ -23,9 +23,10 @@ export function saleSumWords(s: SaleSum, fee: number): string {
   return `${price}, and charges for buying and selling took ${rs(s.charges)}.${small}`;
 }
 
-/** The gain the tax is counted on, which isn't what reaches the bank less what was paid. */
-export function taxSumWords(parts: { value: number; cost: number; fees: number; gain: number }[], notCounted: number): string {
-  const sum = (k: 'value' | 'cost' | 'fees') => parts.reduce((s, x) => s + x[k], 0);
-  const fees = sum('fees');
-  return `For tax, that is the ${rs(sum('value'))} it sells for, less the ${rs(sum('cost'))} you paid${fees >= 0.5 ? ` and ${rs(fees)} of charges` : ''}.${notCounted >= 0.5 ? ` Another ${rs(notCounted)}, a tax on the sale itself called STT, doesn’t count.` : ''}`;
+/** The gain the tax is counted on, which isn't what reaches the bank less what was paid. The charges are what is left between the other
+ *  figures as they are shown, so that a reader who adds them up gets the same. `left`: charges that the law doesn't take off. */
+export function taxSumWords(parts: { value: number; cost: number; gain: number }[], left: number): string {
+  const sum = (k: 'value' | 'cost' | 'gain') => Math.round(parts.reduce((s, x) => s + x[k], 0));
+  const gain = sum('gain'), fees = sum('value') - sum('cost') - gain;
+  return `For tax this counts as a ${gain < 0 ? 'loss' : 'gain'} of ${rs(gain)}: the ${rs(sum('value'))} it sells for, less the ${rs(sum('cost'))} you paid${fees >= 1 ? ` and ${rs(fees)} of charges` : ''}.${left >= 0.5 ? ' STT, a small tax on the sale itself, can’t be taken off.' : ''}`;
 }

@@ -16,7 +16,7 @@ import { ProgressBar } from '../../ui/Meter';
 import { Stat, StatGrid } from '../../ui/Stat';
 import { Skeleton } from '../../ui/State';
 import { Gain } from '../practice/money';
-import { LotTable, Rates, rs, SlabSelect } from './parts';
+import { LotTable, LowIncome, Rates, rs, SlabSelect } from './parts';
 import '../tax.css';
 
 type Sold = ReturnType<typeof soldIn>;
@@ -55,6 +55,7 @@ function Sketch({ title, sold, now, waiting, children }: { title: string; sold?:
             <p className="nx-note">Only for listed shares and share funds. What isn’t used by 31 March doesn’t carry over.</p>
           </div>
           {soFar.carry.short + soFar.carry.long >= 1 ? <p>Losses not yet set against a gain: {rs(soFar.carry.short + soFar.carry.long)}. With a return filed on time, they can be used in the next {count(rules.carryYears)} years.</p> : null}
+          {all.tax >= 1 || soFar.tax >= 1 ? <LowIncome /> : null}
           {shown.some(x => x.kind !== 'equity') ? <div className="tx-free"><SlabSelect value={slab} onChange={setSlab} day={today} /></div> : null}
         </>
       )}

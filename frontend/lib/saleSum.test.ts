@@ -29,8 +29,8 @@ test('a small sale at an unmoved price says that one fee took it, and a large on
   assert.match(saleSumWords({ price: 40, charges: 0 }, CHARGES.dp), /^The price alone made ₹40\.$/);
 });
 
-test('the gain for tax is said as a sum that adds up', () => {
-  const parts = [{ value: 2972.5, cost: 2800, fees: 16.1, gain: 156.4 }];
-  assert.equal(taxSumWords(parts, 2.97), 'For tax, that is the ₹2,973 it sells for, less the ₹2,800 you paid and ₹16 of charges. Another ₹3, a tax on the sale itself called STT, doesn’t count.');
-  assert.equal(taxSumWords([{ value: 100, cost: 90, fees: 0, gain: 10 }], 0), 'For tax, that is the ₹100 it sells for, less the ₹90 you paid.');
+test('the gain for tax is said as a sum that adds up, to the rupee', () => {
+  // 2,972.50 less 2,800 and 16.10 is 156.40. Rounded one by one they'd give 157.
+  assert.equal(taxSumWords([{ value: 2972.5, cost: 2800, gain: 156.4 }], 2.97), 'For tax this counts as a gain of ₹156: the ₹2,973 it sells for, less the ₹2,800 you paid and ₹17 of charges. STT, a small tax on the sale itself, can’t be taken off.');
+  assert.equal(taxSumWords([{ value: 100, cost: 130, gain: -30 }], 0), 'For tax this counts as a loss of ₹30: the ₹100 it sells for, less the ₹130 you paid.');
 });

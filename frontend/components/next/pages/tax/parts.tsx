@@ -20,6 +20,12 @@ export function SlabSelect({ value, onChange, day }: { value: number; onChange: 
     options={slabs.map(s => ({ id: String(s), label: s ? `${s}%` : 'I pay no income tax' }))} />;
 }
 
+/** A first year's pay can be under the amount nobody pays tax on. What is left of that amount covers gains like these, which the sums here leave
+ *  out. The rebate, which brings the tax on a larger salary to nothing, doesn't cover them, and the two are easily taken for one another. */
+export function LowIncome() {
+  return <p className="nx-note"><strong>Earning little this year?</strong> The first part of everyone’s yearly income is in the 0% tax slab. If you live in India and your pay doesn’t fill that slab, the gain goes into what is left of it, and this tax can be less, or nothing. If you pay no tax only because of the rebate, you’d still owe it. We don’t know your income, so this isn’t counted.</p>;
+}
+
 /** One row for each purchase. Names are for a list of several holdings. */
 export function LotTable({ rows, caption }: { rows: (Part & { name?: string; key: string; sold?: true; whole?: boolean })[]; caption: string }) {
   const named = rows.some(r => r.name);
