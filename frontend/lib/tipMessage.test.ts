@@ -144,3 +144,18 @@ test('money to a number, quiet buying and an order with its size, in everyday wo
   ]) assert.ok(found(m).includes(id), m);
   for (const m of ['Paise Ramesh ke number pe bhej dena, dinner ka', 'I placed an order for 2 chairs', 'paise kisi number pe mat bhejo shares ke liye']) assert.deepEqual(found(m), [], m);
 });
+
+test('an opening time written with a dot isn’t a price, and a price after “kal” still is', () => {
+  const now = (m: string) => read(m).now.map(x => x.price);
+  assert.deepEqual(now('Bhai SUZLON le lo. Kal subah 9.15 pe buy karna'), []);
+  assert.deepEqual(now('Buy tomorrow at 9.20'), []);
+  assert.deepEqual(now('Suzlon abhi 31.50 ka hai'), [31.5]);
+  assert.deepEqual(now('Buy Vodafone at 9.15'), [9.15]);
+});
+
+test('a message about an IPO is known as one, and a sure gain on its first day is a promise', () => {
+  const r = read('Apply in this IPO, GMP is 80%, sure listing gain');
+  assert.ok(r.ipo && r.found.sure);
+  assert.ok(!read('Buy INFY, target 2000').ipo);
+  assert.ok(!read('Meet me at the hipoint cafe').ipo);
+});

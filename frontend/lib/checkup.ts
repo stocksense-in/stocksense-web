@@ -407,7 +407,7 @@ export function allChecks(o: {
         reason: several ? `${names(heavy.slice(0, 3).map(r => `${r.label} ${near(r.weight ?? 0, LIMITS.stock.ok)}`))}${heavy.length > 3 ? `, and ${heavy.length - 3} more` : ''}. Under ${whole(LIMITS.stock.ok)} each is usually comfortable.`
           : `${big.label}. Under ${whole(LIMITS.stock.ok)} is usually comfortable.`,
         range: `${l === 'ok' ? '' : `If ${big.label} halved, you would lose about ${near(v / 2, 0)} of everything. `}Under ${whole(LIMITS.stock.ok)} is usually comfortable: then even if it halves, you lose less than ${whole(LIMITS.stock.ok / 2)}. Over ${whole(LIMITS.stock.high)}, one bad year in that company can set everything back.`,
-        usually: l === 'ok' ? SPREAD_OUT : `${SPREAD_OUT} It takes about ${about((big.value as number) / line - o.whole)} of new money elsewhere to bring ${big.label} under ${whole(line)} that way, so for most people it is a matter of time.`,
+        usually: l === 'ok' ? SPREAD_OUT : `${SPREAD_OUT} It takes about ${about((big.value as number) / line - o.whole)} of new money elsewhere to bring ${big.label} under ${whole(line)} that way${v > LIMITS.stock.high ? `, and more to bring it under ${whole(LIMITS.stock.ok)}` : ''}, so for most people it is a matter of time.`,
         ...(l !== 'ok' && costs(big.id, several ? `${big.label}: ` : '')),
       });
     }
@@ -512,7 +512,7 @@ export function allChecks(o: {
     out.push({
       id: `stock-${s.id}`, level: n ? 'watch' : 'ok', holding: s.id, ...(n && many && { part: 'stocks' }),
       title: n ? `${label(s.id)} misses ${n} of ${s.judged} checks` : `${label(s.id)} misses none of its ${s.judged} checks`,
-      reason: n ? `${s.failed[0].question.replace(/[^?.]$/, '$&.')}${n > 1 ? ` And ${n - 1} more.` : ''} Ideally none.` : 'None is what to look for.',
+      reason: n ? `${s.failed[0].question.replace(/[^?.]$/, '$&.')}${n > 1 ? ` And ${n - 1} more.` : ''} Ideally none.` : 'None missed is what you’d hope for. It doesn’t say the price will rise.',
       range: seven,
       usually: 'People usually read up on the missed check first, and hold off adding more until they understand it.',
     });
