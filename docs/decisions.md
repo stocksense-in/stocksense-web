@@ -50,7 +50,7 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
   - **A bond fund that once fell more than 5% isn't suggested** (liquid 1%, arbitrage 2%), however good its record since.
   - **A comparison says what it leaves out.** Averages can't start before July 2018 without counting survivors only. Funds that copy one index can, so theirs does.
 - **Other options:** keep AMFI's categories and add a warning, which leaves a wrong number in large type; sort funds into kinds by hand, which goes stale; show no comparison for any sectoral fund, which hides 281 fair ones; start every average in 2016, which flatters the funds that closed.
-- **Limits:** kinds and what a fund holds go by its name, as AMFI doesn't publish holdings. The limits (five funds, 5%, a jump far above every similar fund) are judgements. About ten funds that changed hands aren't matched. One fund's fall of 30% in 2019 is probably a slip in AMFI's file, and is shown as published.
+- **Limits:** kinds and what a fund holds go by its name, as AMFI doesn't publish holdings. The limits (five funds, 5%, a jump far above every similar fund) are judgements. About nine funds that changed hands aren't matched. One fund's fall of 30% in 2019 is probably a slip in AMFI's file, and is shown as published.
 - **Undo:** `MIXED` and `narrower` in `backend/stocksense/mf_kinds.py`, `moved` in `mf_peers.py`, `one_offs` in `mf.py`, `maxFallOf` in `frontend/lib/funds.ts`; then rebuild `backend/data/mf.json`.
 
 ### 100. An ETF somebody owns is counted as what it holds, and priced at what it would sell for
