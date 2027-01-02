@@ -7,6 +7,17 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 2 January 2027
 
+### 102. A niche is filled from what companies file about their own sales, and a lumped line says "at most"
+- **Themes read the split of sales** filed with results, not only orders, annual-report tables and calls. 63 companies come into the ten themes, among them Syngene, Cohance and most cable makers, and one leaves. Each is quoted from its own filing, as before.
+- **Six new themes:** electronics makers, speciality chemicals, sugar and ethanol, hospitals and blood tests, hotels, and exchanges, fund houses and wealth managers. Only filed sales and work count there, because an order for a hospital is mostly won by a builder.
+- **A line that holds other things** ("motors, generators, transformers, 89%") gives the most a theme can be. The page says "at most", and the company isn't counted among those who state a share. Before, it said "at least".
+- **Find by work tells a niche from the line around it.** 27 rows are new. Surgical gloves now find nobody, and say so, instead of a maker of leather gloves. 72 companies whose filings are too wide are classed by hand and marked as our word.
+- **Money stands beside each company:** what one share costs, and how much of the sum typed that is. The sum isn't saved or sent.
+- **The screener's ideas** leave out shares on NSE's watch lists. "Healthy across all six numbers" is gone, because a score is an average, and one idea for small companies is new.
+- **Other options:** themes by Yahoo's industry, which is quick but can't be quoted and is often wrong; a figure split by guess inside a lumped line; hiding small or little-traded companies, which are the ones people came for. They are shown with that said.
+- **Limits:** the rules are words, so some companies are missed, most of all where a filing says only "chemicals" or "engineering". Of 40 phrases written afterwards, 29 of 38 expected companies came.
+- **Undo:** take `business` out of `themes.write()` and the six `filed=True` themes out of `THEMES`, then run the export; the rows at the top of `workWords.ts` and `_KNOWN` in `work.py` can go one by one. What was read: [ui/niche-read-2027-01.md](ui/niche-read-2027-01.md).
+
 ### 104. A quarter unlike its neighbours counts when its own filing bears it out
 - **The problem:** a quarter with over four times, or under a quarter of, the sales around it was taken for a slip and left out. 1,888 were. Nath Bio-Genes sells its seed in June every year, so every June was missing, and decision 97's first version took its score away for resting on the quarter we had thrown out ourselves. Godrej Properties, S Chand, DLF and Bajaj Holdings lost quarters the same way.
 - **Chosen:** decision 67's test for the lockdown quarter now holds for any quarter: depreciation as in the quarters around, EPS × the company's own shares = profit, and lines that add up. Where the same quarter a year away sold about as much, that is its season, and the depreciation has only to be less than a year's would be. 965 of the 1,888 stand, of 247 companies.

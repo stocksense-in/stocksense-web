@@ -6,14 +6,16 @@ import { api } from '@/lib/api';
 import { crore } from '@/lib/inr';
 import { BUSINESS, companyHref } from '@/lib/company';
 import { pageHref } from '@/lib/nav';
-import { Found, GROUPS, Lists, muchWords, sellWords, sizeWords, type Answer, type Asked, type Line, type Much, type Result } from '@/lib/work';
-import { STARTS } from '@/lib/workStarts';
+import { apartFrom, Found, GROUPS, Lists, muchWords, oneShare, sellWords, sizeWords, type Answer, type Asked, type Line, type Much, type Result } from '@/lib/work';
+import { amountGiven } from '@/lib/profileBook';
+import { useProfile } from '@/lib/profileStore';
+import { MORE, STARTS } from '@/lib/workStarts';
 import { askedFor, askFor, onAsk } from '@/lib/workStore';
 import { PageHeader } from '../shell/Shell';
 import { Button, ButtonLink } from '../ui/Button';
 import { Card, SectionHeader } from '../ui/Card';
 import { Disclosure } from '../ui/Disclosure';
-import { Input } from '../ui/Field';
+import { Input, RupeeInput } from '../ui/Field';
 import { Icon } from '../ui/Icon';
 import { Link } from '../ui/Link';
 import { EmptyState, ErrorState, SkeletonRows } from '../ui/State';
@@ -55,6 +57,9 @@ export function WorkPage() {
     const asked = ready.lists.ask(text, ready.found.filed);
     return { asked, got: ready.found.search(asked) };
   }, [ready, text]);
+  const { profile } = useProfile();
+  const [money, setMoney] = useState<number | null | undefined>(undefined); // what they type here is kept by nothing
+  const amount = money !== undefined ? money : profile && amountGiven(profile) ? profile.capital : null;
   const top = useRef<HTMLDivElement>(null);
   // The button pressed goes with the list it was in, so its answer's title takes over.
   const pick = (label: string) => { askFor(label); top.current?.scrollIntoView({ block: 'start' }); focusOn('wk-title'); };
@@ -77,7 +82,7 @@ export function WorkPage() {
         <p role="status" className="nx-sr">{said}</p>
         {ready === undefined && text ? <Card><SkeletonRows rows={5} what="what companies do" /></Card>
           : ready === null ? <Card><ErrorState title="We couldn’t load what companies do" onRetry={retry}>Your saved data is safe. Check your connection and try again.</ErrorState></Card>
-          : answer && ready ? <Results key={text} ready={ready} asked={answer.asked} got={answer.got} pick={pick} /> : null}
+          : answer && ready ? <Results key={text} ready={ready} asked={answer.asked} got={answer.got} pick={pick} amount={amount} setAmount={setMoney} /> : null}
 
         {text ? <Card><Starts ready={ready} pick={pick} again /></Card> : null}
         <How ready={ready} />
@@ -100,6 +105,11 @@ function Starts({ ready, pick, again = false }: { ready: Ready | null | undefine
           </button></li>
         ))}
       </ul>
+      <Disclosure summary="More kinds of work">
+        <div className="wk-more-kinds">{MORE.map(g => (
+          <div key={g.title}><h3>{g.title}</h3><ul className="wk-chips">{g.labels.map(l => <li key={l}><button type="button" className="nx-chip" onClick={() => pick(l)}>{l}</button></li>)}</ul></div>
+        ))}</div>
+      </Disclosure>
     </div>
   );
 }
@@ -109,11 +119,11 @@ const companies = (n: number) => `${n} ${n === 1 ? 'company' : 'companies'}`;
 const titleOf = (asked: Asked, { relaxed }: Answer) => (relaxed ? relaxed.kept : asked.terms.map(t => t.label).join(' and ')) || `“${asked.text}”`;
 const ORDER: Much[] = ['main', 'part', 'named', 'kind', 'small', 'deal'];
 
-function Results({ ready, asked, got, pick }: { ready: Ready; asked: Asked; got: Answer; pick: (label: string) => void }) {
+function Results({ ready, asked, got, pick, amount, setAmount }: { ready: Ready; asked: Asked; got: Answer; pick: (label: string) => void; amount: number | null; setAmount: (v: number | null) => void }) {
   const { results, relaxed, silent } = got;
   const does = doing(results).length, classed = results.filter(r => r.much === 'kind').length, deals = results.length - does - classed;
   const order: Much[] = asked.buyers ? ['deal', 'main', 'part', 'named', 'kind', 'small'] : ORDER;
-  const near = [...new Set([...(asked.unsure?.choices ?? []), ...(results.length ? [] : asked.terms.flatMap(t => (t.near.length ? t.near : t.known && asked.terms.length > 1 ? [t.label] : [])))])];
+  const near = [...new Set([...(asked.unsure?.choices ?? []), ...apartFrom(asked), ...(results.length ? [] : asked.terms.flatMap(t => t.near))])].filter(c => c !== named);
   return (
     <>
       <Card aria-labelledby="wk-title" className="wk-sum">
@@ -128,10 +138,11 @@ function Results({ ready, asked, got, pick }: { ready: Ready; asked: Asked; got:
         </div>
         {asked.unsure ? <p>{asked.unsure.say}</p> : null}
         {asked.notes.map(n => <p key={n}>{n}</p>)}
-        {near.length ? <ul className="wk-chips" aria-label={results.length ? 'Or did you mean' : 'Look at these instead'}>{near.map(c => <li key={c}><button type="button" className="nx-chip" onClick={() => pick(c)}>{c}</button></li>)}</ul> : null}
+        {near.length ? <ul className="wk-chips" aria-label={!results.length ? 'Look at these instead' : asked.terms.length > 1 ? 'Look at one of them alone' : 'Or did you mean'}>{near.map(c => <li key={c}><button type="button" className="nx-chip" onClick={() => pick(c)}>{c}</button></li>)}</ul> : null}
+        {results.some(r => r.company.price != null) ? <Money results={results} amount={amount} setAmount={setAmount} /> : null}
         {!results.length && asked.terms.length && !near.length ? <EmptyState icon="search" title="Try a wider word" actions={<ButtonLink size="sm" href={pageHref('themes')}>Look through the themes</ButtonLink>}>“Snacks” finds more than “bhujia packets”, because filings use wide words.</EmptyState> : null}
       </Card>
-      {order.map(much => { const rows = results.filter(r => r.much === much); return rows.length ? <Group key={much} much={much} rows={rows} folded={much === 'deal' && !asked.buyers && does > 0} /> : null; })}
+      {order.map(much => { const rows = results.filter(r => r.much === much); return rows.length ? <Group key={much} much={much} rows={rows} amount={amount} folded={much === 'deal' && !asked.buyers && does > 0} /> : null; })}
       {silent.length ? (
         <Card aria-labelledby="wk-silent">
           <SectionHeader id="wk-silent" title="The word is in their name" sub="But what we hold of their filings doesn’t say they do it. A name can be old, or about something else." />
@@ -144,8 +155,19 @@ function Results({ ready, asked, got, pick }: { ready: Ready; asked: Asked; got:
   );
 }
 
+/** Shares are bought whole, so a small sum can't buy every one of these. */
+function Money({ results, amount, setAmount }: { results: Result[]; amount: number | null; setAmount: (v: number | null) => void }) {
+  const priced = results.filter(r => r.company.price != null), within = amount ? priced.filter(r => r.company.price! <= amount).length : 0;
+  return (
+    <div className="wk-money">
+      <RupeeInput label="Money you have to invest" value={amount} max={1e9} placeholder="5,000" hint="To set the price of one share beside it. We don’t save or send it." onChange={setAmount} />
+      <p role="status">{amount ? `It covers one share of ${within === priced.length ? (priced.length === 1 ? 'this company' : `each of these ${priced.length}`) : `${within} of these ${priced.length}`}. That isn’t a reason to buy one: with all of it in one company, one bad year there can take most of it.` : ''}</p>
+    </div>
+  );
+}
+
 const FIRST = 8;
-function Group({ much, rows, folded }: { much: Much; rows: Result[]; folded: boolean }) {
+function Group({ much, rows, folded, amount }: { much: Much; rows: Result[]; folded: boolean; amount: number | null }) {
   const [all, setAll] = useState(false), [open, setOpen] = useState(!folded);
   const g = GROUPS[much], id = `wk-${much}`, shown = all ? rows : rows.slice(0, FIRST);
   return (
@@ -153,7 +175,7 @@ function Group({ much, rows, folded }: { much: Much; rows: Result[]; folded: boo
       <SectionHeader id={id} title={<span>{g.title} <span className="wk-n">{rows.length}<span className="nx-sr"> {rows.length === 1 ? 'company' : 'companies'}</span></span></span>} sub={g.sub} action={folded ? <Button size="sm" aria-expanded={open} aria-controls={`${id}-list`} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}</Button> : undefined} />
       {open ? (
         <div id={`${id}-list`}>
-          <ul className="nx-list wk-list">{shown.map(r => <Row key={r.company.symbol} r={r} />)}</ul>
+          <ul className="nx-list wk-list">{shown.map(r => <Row key={r.company.symbol} r={r} amount={amount} />)}</ul>
           {rows.length > FIRST ? <div className="wk-more"><Button size="sm" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${rows.length}`}</Button></div> : null}
         </div>
       ) : null}
@@ -161,8 +183,8 @@ function Group({ much, rows, folded }: { much: Much; rows: Result[]; folded: boo
   );
 }
 
-function Row({ r }: { r: Result }) {
-  const c = r.company, much = muchWords(r), sell = sellWords(c.typical);
+function Row({ r, amount }: { r: Result; amount: number | null }) {
+  const c = r.company, one = oneShare(c.price, amount), much = muchWords(r), sell = sellWords(c.typical);
   // Its page shows the sentence on what it does at the top, and the rest in the card on how it earns its money.
   const there = r.lines.every(l => l.kind !== 'part' && l.kind !== 'only' && l.kind !== 'listed' && l.kind !== 'buyers') ? '' : BUSINESS;
   return (
@@ -170,6 +192,7 @@ function Row({ r }: { r: Result }) {
       <div className="wk-who">
         <Link href={companyHref(c.symbol) + there} className="sc-name">{c.name}</Link>
         <p className="nx-item-sub">{c.symbol}. {sizeWords(c.cap)}{c.cap != null ? `, worth ${crore(c.cap)}` : ''}</p>
+        {one ? <p className={one.care ? 'wk-sell wk-care' : 'wk-sell'}>{one.care ? <Icon name="alert" size={14} /> : null}{one.text}</p> : null}
         <p className={sell.care ? 'wk-sell wk-care' : 'wk-sell'}>{sell.care ? <Icon name="alert" size={14} /> : null}{sell.text}</p>
         <InsolvencyTag stock={{ insolvency: c.insolvency ?? null }} /><WatchTag stock={{ watch: c.watch ?? null, insolvency: c.insolvency ?? null }} />
       </div>

@@ -20,7 +20,7 @@ export const PAGE_COMMANDS: PageCommand[] = [
   { page: 'profile', codes: ['PROF'], label: 'My profile', words: 'investment risk horizon capital' },
   { page: 'checkup', codes: ['CHECK'], label: 'What I own', words: 'portfolio check-up checkup holdings diversification' },
   { page: 'premium', codes: ['NICHE'], label: 'Stocks that fit my profile', words: 'niche shortlist premium' },
-  { page: 'themes', codes: ['THEME'], label: 'Themes', words: 'niche defence railways solar wind ev battery batteries power grid transformers data centres water cables pharma sector small companies' },
+  { page: 'themes', codes: ['THEME'], label: 'Themes', words: 'niche defence railways solar wind ev battery batteries power grid transformers data centres water cables pharma roads electronics chemicals sugar ethanol hospitals hotels exchanges funds sector small companies' },
   { page: 'work', codes: ['WORK', 'MAKES'], label: 'Find companies by what they do', words: 'who makes makers manufacturers products business work industry niche sells supplies find by work' },
   { page: 'tip', codes: ['TIP'], label: 'Check a tip', words: 'whatsapp telegram message friend scam fraud operator guaranteed multibagger target price video advice sebi' },
   { page: 'changes', codes: ['CHANGED', 'NEW'], label: 'What changed', words: 'news results filings dividends portfolio since last visit updates' },

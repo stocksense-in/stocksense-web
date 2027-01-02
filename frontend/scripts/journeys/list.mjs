@@ -773,6 +773,8 @@ async function work(me) {
   await me.press('Find', button);
   await me.heading('Jewellery');
   await me.sees('of its sales');
+  await me.type('Money you have to invest', '500');
+  await me.sees(/more than your ₹500/);
   await me.press(/^Titan/, link);
   await me.arrives(/^\/stocks\/TITAN/);
   await me.sees('How it earns its money');

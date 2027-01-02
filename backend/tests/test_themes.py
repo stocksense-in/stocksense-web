@@ -84,10 +84,50 @@ def test_share_of_sales_from_the_annual_report():
     rows = th.product_table(BRSR)
     assert [p for _, p in rows] == [41, 24, 35]
     # The third line lumps signalling with more of other things, so its 35% isn't claimed for railways
-    assert th.share_in_report(th.BY_ID["railways"], rows) == (24, "Metro Cars/ Maintenance equipment: 24% of turnover")
+    assert th.share_in_report(th.BY_ID["railways"], rows) == (24, "Metro Cars/ Maintenance equipment: 24% of turnover", False)
     assert th.share_in_report(th.BY_ID["water"], rows) is None
     assert th.product_table(BRSR.replace("41%", "91%")) == []  # doesn't add up: misread, so not used
     assert th.product_table("Our products and services") == []
+
+
+def test_a_line_that_lumps_other_things_gives_the_most_and_not_the_least():
+    def share(theme, *rows):
+        return th.share_in_report(th.BY_ID[theme], list(rows))
+
+    lump = "Manufacture of electric motors, generators, transformers and electricity distribution and control apparatus"
+    assert share("power-grid", (lump, 89.1))[::2] == (89.1, True)
+    # A line of its own is used when there is one, and only that: now it is the least
+    assert share("power-grid", (lump, 60.0), ("Manufacture and sale of transformers", 30.0))[::2] == (30.0, False)
+    # Words that name no other business don't make it a lump, nor does what is sold in the same breath
+    assert share("cables", ("Wires and Cables", 70.0))[::2] == (70.0, False)
+    assert share("hotels", ("Amusement parks and Resort", 70.3))[::2] == (70.3, True)
+    assert share("investing-firms", ("Broking and related services", 80.0)) is None  # its customers invest; it doesn't run an exchange or a fund
+
+
+LINK = "INTEGRATED_FILING_INDAS_1_14112026192642_iXBRL_WEB.html"
+
+
+def business_doc(**companies):
+    return {"companies": {s: {k: {"source": "Results for Sep 2026", "link": LINK, **v} for k, v in bits.items()} for s, bits in companies.items()}}
+
+
+def test_what_a_company_files_about_its_own_sales_counts():
+    stocks = {"CDMO": {"name": "A", "industry": "Diagnostics & Research"}, "MIXED": {"name": "B", "industry": "Specialty Chemicals"}, "LENDER": {"name": "C", "industry": "Credit Services"},
+              "SHOP": {"name": "D", "industry": "Department Stores"}, "HOTEL": {"name": "E", "industry": "Lodging"}}
+    doc = business_doc(CDMO={"only": {"name": "Contract Research and Manufacturing Services"}},
+                       MIXED={"sales": {"by": "business", "rows": [["Speciality Chemicals", 40.0], ["Sugar", 60.0]]}},
+                       LENDER={"only": {"name": "NBFC-Renewable Energy"}, "about": {"quote": "We lend to hotels and hospitals."}},
+                       SHOP={"sales": {"by": "region", "rows": [["Hotels", 90.0]]}}, HOTEL={"about": {"quote": "The Group is engaged only in the business of hoteliering."}},
+                       DELISTED={"only": {"name": "Defence"}})
+    found = {k: v.evidence[0] for k, v in th.from_business(doc, stocks).items()}
+    assert {k: (e.kind, e.share) for k, e in found.items()} == {("contract-pharma", "CDMO"): ("only", 100.0), ("speciality-chemicals", "MIXED"): ("sales", 40.0),
+                                                              ("sugar-ethanol", "MIXED"): ("sales", 60.0), ("hotels", "HOTEL"): ("does", None)}
+    assert found["hotels", "HOTEL"].day == date(2026, 11, 14)  # the day is in the address when the file has none
+
+
+def test_a_split_of_sales_is_shown_before_a_remark():
+    shown = th.show([ev("share", share=42), ev("sales", share=82.3), ev("order", quote="wins ₹12 crore order")])
+    assert [(e.kind, e.share) for e in shown][0] == ("sales", 82.3)
 
 
 def test_what_a_call_says():
