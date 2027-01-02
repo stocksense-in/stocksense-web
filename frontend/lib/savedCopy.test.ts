@@ -287,6 +287,17 @@ test('keeping both adds what isn’t here, and what is in both stays as it is he
   assert.deepEqual(planOf(readHere(b), copy, 'both').writes, {}, 'a second time adds nothing');
 });
 
+test('what of a goal is in the list comes along, and is asked again when it joins another list', () => {
+  const g = goal(1, { saved: 40_000, holds: ['stock:TCS'], away: { rupees: 5_000, from: 3 } }), file = { version: 1, goals: [g], nextId: 2, monthlyBudget: null, looseIn: 'list' } as GoalsState;
+  const copy = opened(withSaved({ 'stocksense.goals': file })), fresh = new Browser({});
+  assert.ok(bring(fresh, copy).done.ok);
+  assert.deepEqual(json(fresh, 'goals'), file);
+  const b = new Browser({ goals: { version: 1, goals: [goal(1, { name: 'Bike', holds: ['stock:TCS'] })], nextId: 2, monthlyBudget: null } });
+  assert.ok(bring(b, copy, 'both').done.ok);
+  const both = (json(b, 'goals') as GoalsState).goals;
+  assert.deepEqual(both.map(x => [x.name, x.holds, x.away]), [['Bike', ['stock:TCS'], undefined], ['Car', undefined, undefined]]); // a share belongs to one goal
+});
+
 test('what is in no goal comes along, is asked again when goals join others, and alone is still worth keeping', () => {
   const state = (over: Partial<GoalsState>): GoalsState => ({ version: 1, goals: [], nextId: 1, monthlyBudget: null, ...over });
   const join = (here: GoalsState | null, file: GoalsState) => { const b = new Browser(here ? { goals: here } : {}), copy = opened(withSaved({ 'stocksense.goals': file })), { plan } = bring(b, copy, 'both'); assert.deepEqual(planOf(readHere(b), copy, 'both').writes, {}); return { loose: json(b, 'goals').loose, note: plan.rows[0].note }; };
