@@ -17,7 +17,7 @@ import { useGoals } from '@/lib/goalsStore';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { dated, LAG_DAYS, longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
-import { FirstVisit, FirstWords, useQuery } from '../Opening';
+import { FirstVisit, FirstWords, useQuery, useRead } from '../Opening';
 import { PageHeader } from '../shell/Shell';
 import { Badge } from '../ui/Badge';
 import { Button, IconButton } from '../ui/Button';
@@ -62,7 +62,7 @@ const navDays = (d: { from: string; to: string }) => d.from === d.to ? `on ${fmt
 export function PaperTradingPage() {
   const late = useLate();
   useLater(loadRest);
-  const params = useQuery();
+  const params = useQuery(), read = useRead();
   const { portfolio: p, update, reset, current } = usePaperPortfolio();
   const { sales, came, splitOff, check, dismiss, seen, clear } = useSafetySales();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -91,7 +91,7 @@ export function PaperTradingPage() {
     setTimeout(() => { if (document.activeElement === document.body) document.getElementById('content')?.focus({ preventScroll: true }); });
   };
 
-  const wanted = [...(p?.positions ?? []).map(x => x.symbol), ...(!p || order?.step === 'pick' ? STARTERS.map(s => s.symbol) : []), ...(order?.symbol ? [order.symbol] : [])];
+  const wanted = [...(p?.positions ?? []).map(x => x.symbol), ...((!p && read) || order?.step === 'pick' ? STARTERS.map(s => s.symbol) : []), ...(order?.symbol ? [order.symbol] : [])];
   const { quotes, offline, retry } = useQuotes(wanted, check);
   const [historyTry, setHistoryTry] = useState(0);
   // Funds sold since are asked for too: the value by day needs them.
@@ -116,7 +116,6 @@ export function PaperTradingPage() {
         action={p ? <div className="nx-row pt-wide"><Button onClick={buyFund}>Buy a fund</Button><Button variant="primary" disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div> : undefined} />
       <div className="nx-stack pt">
         <InsolvencyNotices stocks={(p?.positions ?? []).map(x => quotes[x.symbol])} />
-        {came.length ? <CameNotice came={came} onClose={seen} /> : null}
         {splitOff.map(x => <Card key={x.symbol + x.exDate} className="pt-notice" role="status"><Icon name="info" /><p>{x.name ?? x.symbol} changed its shares on {fmtDate(x.exDate)} in a way Practice can’t copy, such as splitting off a business. Its price may have dropped for that reason, so its safety sale is paused.</p></Card>)}
         {sales.map(s => <SafetySaleNotice key={s.trade.id} sale={s} onClose={() => dismiss(s.trade.id)} />)}
         {offline ? <Card><ErrorState title="Prices aren’t loading" onRetry={again}>{p ? 'So share orders and safety sales are paused. Your portfolio is saved.' : 'You can place a practice order once they’re back.'}</ErrorState></Card> : null}
@@ -127,6 +126,8 @@ export function PaperTradingPage() {
               <Total p={p} prices={prices} waiting={waiting} history={history} />
               <Habits p={p} prices={prices} />
             </div>
+            {/* It comes with the prices. Above the total it would push down what is being read, and it asks for nothing. */}
+            {came.length ? <CameNotice came={came} onClose={seen} /> : null}
             <Holdings p={p} quotes={quotes} offline={offline} readings={readings} onNote={setNoteOf} onOrder={(side, symbol) => setDraft(newDraft(side, symbol))} onFund={(side, code) => setFundDraft(newFundDraft(side, code))} onBuy={buyMore} />
             <Fold label="Tax this year, if it were real" lazy><PracticeTaxYear p={p} prices={prices} waiting={waiting} /></Fold>
             <Card>
@@ -136,7 +137,7 @@ export function PaperTradingPage() {
               <Button variant="quiet" size="sm" className="pt-reset" onClick={() => setAsking(true)}>Start again with {fmtRupees(START_CASH)}</Button>
             </Card>
           </>
-        ) : <FirstVisit meanwhile={<Card><SkeletonRows rows={5} what="your portfolio" /></Card>}><FirstTime quotes={quotes} offline={offline} onPick={s => setDraft(newDraft('BUY', s))} onSearch={buyMore} onFund={buyFund} /></FirstVisit>}
+        ) : <FirstVisit meanwhile={<Card><SkeletonRows rows={12} what="your portfolio" /></Card>}><FirstTime quotes={quotes} offline={offline} onPick={s => setDraft(newDraft('BUY', s))} onSearch={buyMore} onFund={buyFund} /></FirstVisit>}
         <p className="pt-lesson">Thinking of real money? <Link href="/first-order" className="nx-text-link">Rehearse a broker’s order screen</Link> first.</p>
       </div>
       <div className="nx-footbar pt-bar"><Button onClick={buyFund}>Buy a fund</Button><Button variant="primary" disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div>

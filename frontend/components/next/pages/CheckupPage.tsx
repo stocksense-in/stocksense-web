@@ -94,7 +94,7 @@ export function CheckupPage() {
   const close = () => { setSheet(null); if (linked) { setLeft(linked); window.history.replaceState(null, '', '/checkup'); } };
 
   const priced = useMemo(() => rows(s, nonNull(c.quotes), nonNull(c.funds)), [s, c.quotes, c.funds]);
-  const t = totals(priced, s.cash);
+  const t = totals(priced, s.cash), put = priced.reduce((sum, r) => sum + r.invested, 0);
   // Prices didn't load: a total, shares or a mix worked out from what is left would be wrong, so none is shown.
   const blind = c.failed && t.missing.length > 0;
   const rs = useMemo(() => (blind ? priced.map(r => ({ ...r, weight: null })) : priced), [priced, blind]);
@@ -176,9 +176,10 @@ export function CheckupPage() {
               {c.pricing ? <Skeleton w={190} h={40} /> : <p className="cu-total nx-num">{!blind && (t.whole > 0 || !t.missing.length) ? rupees(t.whole) : '–'}</p>}
             </div>
             <div className="cu-gain">
-              {c.pricing ? <Skeleton w={170} h={20} /> : t.value > 0 && !blind ? <Gain value={t.gain} pct={t.gainPct} period="in total" /> : null}
+              {c.pricing ? <Skeleton w={170} h={28} /> : t.value > 0 && !blind ? <Gain value={t.gain} pct={t.gainPct} period="in total" /> : null}
               <p className="cu-label">
-                {c.pricing ? <Skeleton w={130} h={16} /> : <>{[t.value > 0 && !blind ? `Put in ${rupees(t.invested)}` : '', t.cash > 0 ? `${t.value > 0 && !blind ? 'plus ' : ''}${rupees(t.cash)} in cash` : ''].filter(Boolean).join(', ')}</>}
+                {/* While prices are on their way: what went in is known, and it keeps this line's room. */}
+                {[c.pricing || (t.value > 0 && !blind) ? `Put in ${rupees(c.pricing ? put : t.invested)}` : '', t.cash > 0 ? `${c.pricing || (t.value > 0 && !blind) ? 'plus ' : ''}${rupees(t.cash)} in cash` : ''].filter(Boolean).join(', ')}
                 <InfoTip term="Gain">On paper until you sell, and taxed then. Over a year or more, compare it with a fixed deposit (about 7% a year) or the Nifty 50. Over a few months it says little.</InfoTip>
               </p>
             </div>
@@ -282,7 +283,8 @@ function Look({ c, blind, found, checks, spread, count, profile, mixKnown, ask, 
             : settled && checks.length ? <p><strong>Nothing stands out.</strong>{company ? ` ${company.title}${close ? ', and your mix is close to your plan' : ''}.` : ''}{spread ? ' Come back in a few months.' : ''}</p>
             : settled && count ? <p>There isn’t enough to check yet.</p>
             : !count ? <p>Cash only so far. Add a share or a fund to have it checked.</p> : null}
-          {c.checking ? <p className="cu-wait">Still checking {holdings(c.checking)}…</p> : null}
+          {/* The rows that were there while prices loaded give way one by one: without them the list below jumps up, and down again with each answer. */}
+          {c.checking ? <><p className="cu-wait">Still checking {holdings(c.checking)}…</p>{found.length < 3 ? <SkeletonRows rows={TOP + 2 - 2 * found.length} what="the checks" /> : null}</> : null}
           {!spread && count ? (
             <div className="cu-more">
               <p>Add the rest to see how it’s spread. {count < SPREAD_FROM ? 'With one or two, a big share in one company says little.' : ''}</p>
