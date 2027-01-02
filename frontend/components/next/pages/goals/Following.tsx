@@ -78,7 +78,7 @@ export function Following({ goal: g, risk, spare, state, current, update }: { go
   const over = now >= t.by;
   const short = c && c.state !== 'early' && !enough(c, t) && !(c.state === 'past' && c.value >= t.cost);
   const ways = c && short ? options(t, g.kind, c, now, PLANNER) : null;
-  const actual = t.holds.length && own.rows ? held(own.state, own.rows, t.holds).mix : null;
+  const actual = t.holds.length && own.rows ? held(own.state, own.rows, t.holds, state.goals.filter(x => x.id !== g.id)).mix : null;
   const mix = glide(t, g.kind, now, PLANNER), left = monthsBetween(now, t.by);
   const look = care(g, now, mix, own.failed ? null : actual);
   const fell = c && short && daysBetween(c.on, now) <= RECENT_DAYS ? fall(t, g.kind, c, PLANNER) : null;

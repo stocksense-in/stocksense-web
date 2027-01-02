@@ -19,6 +19,7 @@ import { Mark, NoteReview } from '../notes/Notes';
 import { useReadings } from '../notes/useReadings';
 import { Choice } from '../plan/basics';
 import { Step, useShut } from '../sip/parts';
+import { EtfFacts } from './EtfFacts';
 import { abroad, useHolding, type SellStep } from './parts';
 
 /** The reasons about the company itself: for these, its facts are in the open. */
@@ -26,7 +27,7 @@ const ABOUT_IT: Why[] = ['gone', 'fell', 'rose', 'said'];
 
 export function WhyStep({ s, set, onNext, onBack }: SellStep) {
   const id = useId(), why = s.why, look = why ? lookFor(why, s.what.kind) : null;
-  const facts = s.what.symbol ? <Company s={s} /> : s.what.code ? <Fund s={s} /> : null;
+  const facts = s.what.kind === 'etf' && s.what.symbol ? <EtfFacts s={s} from={since(s, dayInIndia(new Date()))} /> : s.what.symbol ? <Company s={s} /> : s.what.code ? <Fund s={s} /> : null;
   return (
     <Step title={`Why are you selling ${s.what.name}?`} sub="Each answer shows what to look at. None of them is wrong." missing={why ? null : 'Choose the one that is closest.'} next="Next: how much" onNext={onNext} onBack={onBack}>
       <div>
@@ -45,7 +46,7 @@ export function WhyStep({ s, set, onNext, onBack }: SellStep) {
             : why === 'fell' || why === 'rose' || why === 'gone' ? <p><Link className="nx-text-link" href={lessonHref('selling')}>When to sell, and when not to</Link>, a 5-minute lesson.</p> : null}
         </section>
       ) : null}
-      {why && facts ? (ABOUT_IT.includes(why) ? facts : <Disclosure summary={s.what.kind === 'stock' ? 'How the company is doing' : 'How the fund has done'}>{facts}</Disclosure>)
+      {why && facts ? (ABOUT_IT.includes(why) ? facts : <Disclosure summary={s.what.kind === 'stock' ? 'How the company is doing' : s.what.kind === 'etf' ? 'How the ETF has done' : 'How the fund has done'}>{facts}</Disclosure>)
         : why && ABOUT_IT.includes(why) ? <p className="nx-note">You typed this one in yourself, so we have no figures for it. Look at its latest results and filings before you decide.</p> : null}
     </Step>
   );
@@ -62,7 +63,7 @@ function NeedBy({ s, set }: Pick<SellStep, 's' | 'set'>) {
         <RupeeInput label="How much in hand?" value={s.need} onChange={need => set({ need: need && need > 0 ? need : null })} />
       </div>
       {by && by >= today ? (
-        <p><strong>{last ? `The last day that works is about ${fmtDate(last)}.` : `That may be too soon: sold today, the money may reach your bank only by ${fmtDate(now.bank)}.`}</strong> {last ? `Sold then, the money should be in your bank by ${fmtDate(by)}. Leave a few days spare: ${w.kind === 'stock' ? 'an order may not fill' : 'a transfer can be late'}.` : w.kind === 'stock' ? 'Ask your broker how soon it pays out.' : 'Liquid funds are often quicker. Ask the fund house.'}
+        <p><strong>{last ? `The last day that works is about ${fmtDate(last)}.` : `That may be too soon: sold today, the money may reach your bank only by ${fmtDate(now.bank)}.`}</strong> {last ? `Sold then, the money should be in your bank by ${fmtDate(by)}. Leave a few days spare: ${w.kind !== 'fund' ? 'an order may not fill' : 'a transfer can be late'}.` : w.kind !== 'fund' ? 'Ask your broker how soon it pays out.' : 'Liquid funds are often quicker. Ask the fund house.'}
           {years > 3 ? ' That is years away, so there is time to take it out in parts.' : ''}</p>
       ) : by ? <p>That day has passed.</p> : null}
     </>

@@ -390,20 +390,63 @@ async function holdings(me) {
   await me.go('/checkup');
   await me.press('Bring in a whole list');
   await me.give(sample('zerodha-kite.csv'));
-  await me.press('Bring in 5 holdings');
-  await me.sees('5 holdings are in your list');
+  await me.press('Bring in 6 holdings');
+  await me.sees('6 holdings are in your list');
   await me.press('Keep them');
   await me.reload();
-  await me.heading('Holdings (5)');
+  await me.heading('Holdings (6)');
   await me.press('ITC Limited', button);
   await me.press('Remove from this list');
   await me.press('Remove', button);
-  await me.heading('Holdings (4)');
+  await me.heading('Holdings (5)');
   await me.press('Remove everything');
   await me.press('Remove all');
   await me.heading('See how your investments hold together');
   await me.reload();
   await me.heading('See how your investments hold together');
+}
+
+/** Two ETFs added by hand, one by a symbol it had before, then thinking of selling one, then buying one with practice money. */
+async function ownEtf(me) {
+  await me.go('/checkup');
+  for (const [words, name, qty, paid] of [['setfgold', /^SBI Gold ETF/, '10', '80'], ['niftybees', /Nippon India ETF Nifty 50 BeES/, '100', '250']]) {
+    await me.press('Add a holding', button);
+    await me.type('Company or ETF', words);
+    await me.press(name, { role: 'option' });
+    await me.type('How many units', qty);
+    await me.type('Average price you paid for one', paid);
+    await me.press('Add units', button);
+    await me.sees(/Added/);
+    await me.press('Close', button);
+  }
+  await saves(me, 'holdings', 'both', 'v => v.holdings.length === 2 && v.holdings.every(h => h.kind === "etf")');
+  await me.reload();
+  await me.heading('Holdings (2)');
+  await me.press(/^SBI Gold ETF/, button);
+  await me.press('Before you sell', link);
+  await me.arrives(/^\/sell/);
+  await me.sees('SBI Gold ETF');
+  await me.press('Next: why');
+  await me.press(/^It has risen/, radio);
+  await me.sees('It holds gold');
+  await me.press('Next: how much');
+  await me.press('All of it', radio);
+  await me.press(/^Next: what you.d get/);
+  await me.heading('What reaches your bank');
+  await me.go('/etfs/NIFTYBEES');
+  await me.press('Try it with practice money', link);
+  await me.type('How many units?', '5');
+  await me.press('Review order');
+  await me.press('Place practice order');
+  await me.sees('You own 5 units of Nippon India ETF Nifty 50 BeES');
+  await saves(me, 'paper', 'its kind', 'v => v.positions[0].etf === "equity"');
+  await me.press('See my portfolio');
+  await me.press('Sell', button);
+  await me.type('How many units?', '2');
+  await me.press('Review order');
+  await me.press('Place practice order');
+  await me.sees('You still own 3 units');
+  await me.holds('making sure nobody is told off for a reason we never asked for', () => !document.body.innerText.includes('How you decided'));
 }
 
 // ── Looking things up ─────────────────────────────────────────────────────
@@ -866,6 +909,7 @@ export const JOURNEYS = [
   { id: 'shared', up: shared, down: sharedDown },
   { id: 'practice', up: practice, down: orderDown },
   { id: 'holdings', up: holdings, down: holdingsDown },
+  { id: 'own-etf', up: ownEtf },
   { id: 'screener', up: screener },
   { id: 'work', up: work, down: workDown },
   { id: 'fund', up: fund },

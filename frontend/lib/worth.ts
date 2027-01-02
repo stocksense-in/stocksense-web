@@ -1,6 +1,7 @@
 // What each holding is worth at the latest prices, and how much of a fund counts as shares, bonds and gold. lib/checkup.ts passes this on.
+import { etfSplit, industryOf, type EtfQuote } from './etfHeld.ts';
 import type { Fund } from './funds';
-import type { HoldingsState } from './holdings';
+import type { Holding, HoldingsState } from './holdings';
 
 // ── what the API says about each holding ────────────────────────────────────
 
@@ -45,7 +46,7 @@ export function fundSplit(f: Pick<FundQuote, 'group' | 'category' | 'tracks'>): 
 
 export interface Row {
   id: number;
-  kind: 'stock' | 'fund';
+  kind: Holding['kind'];
   key: string;           // symbol, or the fund's AMFI code
   label: string;
   invested: number;
@@ -53,7 +54,7 @@ export interface Row {
   gain: number | null;
   gainPct: number | null;
   weight: number | null; // share of everything (priced holdings plus cash), 0–1
-  sector: string | null; // stocks: the API's sector label
+  sector: string | null; // stocks: the API's sector label; an ETF of one industry: that one
   split: Split;
   fromNav: boolean;      // funds: valued as units × the latest NAV
   plan?: 'regular';      // funds: a regular plan, valued at its own NAV
@@ -61,8 +62,13 @@ export interface Row {
 
 const STOCK_SPLIT: Split = { equity: 1, debt: 0, gold: 0 };
 
-export function rows(s: HoldingsState, stocks: Record<string, StockQuote | undefined>, funds: Record<number, FundQuote | undefined>): Row[] {
+/** An ETF is worth its units at the market price, which is what they would fetch, not the value of what they hold. */
+export function rows(s: HoldingsState, stocks: Record<string, StockQuote | undefined>, funds: Record<number, FundQuote | undefined>, etfs: Record<string, EtfQuote | undefined> = {}): Row[] {
   const out: Row[] = s.holdings.map(h => {
+    if (h.kind === 'etf') {
+      const q = etfs[h.symbol];
+      return row(h.id, 'etf', h.symbol, q?.name ?? h.symbol, h.qty * h.avg, q && q.price > 0 ? h.qty * q.price : null, q ? industryOf(q) : null, q ? etfSplit(q).split : HALF, false);
+    }
     if (h.kind === 'stock') {
       const q = stocks[h.symbol];
       const invested = h.qty * h.avg;
