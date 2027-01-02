@@ -64,7 +64,7 @@ _KNOWN = {
     "HCG": "cancer hospitals", "KRSNAA": "diagnostic centres for scans and blood tests", "MOLBIO": "diagnostic machines and test kits", "INDRAMEDCO": "hospitals",
     # travel and food
     "IXIGO": "online travel booking", "EASEMYTRIP": "online travel booking", "YATRA": "online travel booking", "MHRIL": "holiday resorts (hotels)", "SAPPHIRE": "restaurants (fast food)", "VADILALIND": "ice cream", "BECTORFOOD": "biscuits and bread",
-    "NESTLEIND": "noodles, coffee, chocolate and baby food", "TASTYBITE": "ready-to-eat food", "GRANDOAK": "liquor (spirits)",
+    "NESTLEIND": "noodles, coffee, chocolate and baby food", "GRANDOAK": "liquor (spirits)",
     # vehicles
     "OLECTRA": "electric buses", "JBMA": "electric buses, car and bike parts (auto parts)", "SONACOMS": "car and electric vehicle parts (auto parts)", "FIEMIND": "vehicle lights (auto parts)", "VARROC": "car and bike parts (auto parts)", "FMGOETZE": "engine parts (auto parts)",
     "RML": "car parts (auto parts)", "WHEELS": "vehicle wheels (auto parts)", "LGBBROSLTD": "motorcycle chains (auto parts)", "UNIPARTS": "tractor parts (auto parts)", "UNIMECH": "aircraft parts (aerospace)", "HAL": "military aircraft and helicopters (defence)", "IRCON": "railway construction",

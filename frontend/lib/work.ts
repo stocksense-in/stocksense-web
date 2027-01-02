@@ -351,4 +351,4 @@ export const GROUPS: Record<Much, { title: string; sub: string }> = {
   deal: { title: 'It sells to them, or told NSE about an order', sub: 'This says who buys or what was ordered. It doesn’t say how much of the company hangs on it.' },
 };
 
-export { EASY, HARD, sellWords, sizeWords } from './sellWords.ts';
+export { EASY, HARD, oneShare, sellWords, sizeWords } from './sellWords.ts';

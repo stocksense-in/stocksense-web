@@ -793,7 +793,7 @@ def create_app(
             case = ((cases or {}).get("companies") or {}).get(s.symbol)
             typical = traded.get(s.symbol, {}).get("typical")
             rows.append({"symbol": s.symbol, "name": s.name, "cap": None if s.market_cap is None else round(s.market_cap),
-                         "typical": None if typical is None else round(typical), "says": lines,
+                         "typical": None if typical is None else round(typical), "price": s.price, "says": lines,
                          "watch": watch_mod.of(lists, s.symbol) if watch_mod.watched(lists, s.symbol) else None,
                          "insolvency": {**case, "link": events_mod.full_link(case.get("link"))} if case else None})
         return {"generated_at": doc.get("generated_at"), "watch_as_of": lists["as_of"] if lists else None, "sources": list(sources), "companies": rows}

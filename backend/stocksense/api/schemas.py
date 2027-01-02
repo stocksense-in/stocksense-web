@@ -655,6 +655,7 @@ class WorkCompany(BaseModel):
     name: str
     cap: int | None = Field(description="Worth, ₹ crore")
     typical: int | None = Field(description="Rupees traded on a typical day; null when we don't know")
+    price: float | None = Field(None, description="What one share costs, in rupees")
     says: list[tuple[str, str, float | None, int, str | None]] = Field(description="[kind, the filing's words, % of sales, index in `sources`, link]. Kinds: "
         "part (of its sales, by its results) | only (the one business it reports) | listed (its annual report's table of products) | about (a sentence on "
         "what it does) | named (a business its latest results name, without a year's share) | buyers (who buys) | told (an order or a product it told NSE of) | "

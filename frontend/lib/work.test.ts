@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import type { Work, WorkCompany, WorkLine } from './api.ts';
 import { HOLDING } from './tipCheck.ts';
-import { apart, apartFrom, EASY, Found, HARD, Lists, muchWords, sellWords, sizeWords, stem, tokens } from './work.ts';
-import { STARTS } from './workStarts.ts';
+import { apart, apartFrom, EASY, Found, HARD, Lists, muchWords, oneShare, sellWords, sizeWords, stem, tokens } from './work.ts';
+import { MORE, STARTS } from './workStarts.ts';
 import { askedFor, askFor, onAsk } from './workStore.ts';
 import { UNSURE, WORDS } from './workWords.ts';
 
@@ -151,10 +151,26 @@ test('the lines for size and selling are the rest of the site’s', () => {
   assert.deepEqual([null, 100, 6000, 40_000, 200_000].map(sizeWords), ['Size not known', 'Very small', 'Small', 'Mid-sized', 'Large']);
 });
 
+test('one share is set beside the money someone has', () => {
+  assert.equal(oneShare(null, 5000), null); // an older API, or no price today
+  assert.deepEqual(oneShare(1234.5, null), { text: 'One share costs ₹1,235', care: false });
+  assert.deepEqual(oneShare(1234, 1000), { text: 'One share costs ₹1,234, more than your ₹1,000', care: true });
+  assert.deepEqual(oneShare(17.36, 5000), { text: 'One share costs ₹17.36, under 1% of your ₹5,000', care: false });
+  assert.equal(oneShare(1000, 5000)?.care, true);
+});
+
+test('each class written by hand for a company is one the list finds', () => {
+  const known = /_KNOWN = \{([\s\S]*?)\n\}/.exec(readFileSync(new URL('../../backend/stocksense/work.py', import.meta.url), 'utf8'))![1];
+  const pairs = [...known.matchAll(/"([^"]+)": "([^"]+)"/g)].map(m => [m[1], m[2]]);
+  assert.ok(pairs.length > 70);
+  const all = found(...pairs.map(([s, text]) => company(s, [['kind', text]]))), got = new Set(WORDS.flatMap(w => all.search(lists.ask(w.label)).results.map(r => r.company.symbol)));
+  assert.deepEqual(pairs.filter(([s]) => !got.has(s)), []);
+});
+
 test('the list holds together', () => {
   const labels = WORDS.map(w => w.label);
   assert.equal(new Set(labels).size, labels.length);
-  for (const l of [...STARTS.map(s => s.label), ...UNSURE.flatMap(u => [...u.choices, ...(u.take ? [u.take] : [])]), ...WORDS.flatMap(w => w.near?.split('|') ?? [])]) assert.ok(labels.includes(l), l);
+  for (const l of [...STARTS.map(s => s.label), ...MORE.flatMap(g => g.labels), ...UNSURE.flatMap(u => [...u.choices, ...(u.take ? [u.take] : [])]), ...WORDS.flatMap(w => w.near?.split('|') ?? [])]) assert.ok(labels.includes(l), l);
   for (const l of labels) assert.deepEqual(means(l).slice(0, 1), [l], l); // a chip with this label finds it
   const words = [...WORDS.flatMap(w => [w.note ?? '']), ...UNSURE.map(u => u.say), ...STARTS.map(s => s.line)].join(' ');
   assert.doesNotMatch(words, /\b(best|recommend\w*|top pick|should buy)\b/i);

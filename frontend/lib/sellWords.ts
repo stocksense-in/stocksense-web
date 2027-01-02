@@ -14,3 +14,14 @@ export function sellWords(typical: number | null | undefined): { text: string; c
   if (typical < HARD) return { text: 'Hard to sell: very little is traded', care: true };
   return typical < EASY ? { text: 'Little traded: a few large orders move the price', care: true } : { text: 'Traded enough to sell a small holding in a day', care: false };
 }
+
+const rs = (v: number): string => `₹${v.toLocaleString('en-IN', { maximumFractionDigits: v < 100 ? 2 : 0 })}`;
+/** What one share costs beside the money someone has. Null without a price. A fifth of it or more is said to be a lot, because shares are bought whole. */
+export function oneShare(price: number | null | undefined, amount: number | null): { text: string; care: boolean } | null {
+  if (price == null || !(price > 0)) return null;
+  const cost = `One share costs ${rs(price)}`;
+  if (!amount || amount <= 0) return { text: cost, care: false };
+  if (price > amount) return { text: `${cost}, more than your ${rs(amount)}`, care: true };
+  const part = (100 * price) / amount;
+  return { text: `${cost}, ${part < 1 ? 'under 1%' : `${Math.round(part)}%`} of your ${rs(amount)}`, care: part >= 20 };
+}
