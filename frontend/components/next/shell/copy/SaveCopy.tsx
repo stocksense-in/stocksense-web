@@ -64,6 +64,7 @@ function Save() {
   return (
     <form className="nx-stack" onSubmit={(e: FormEvent) => { e.preventDefault(); void make('save'); }}>
       <p>A file with everything this browser keeps for you. Open it on another phone or computer, or here again if something is lost. It’s made in your browser, and isn’t sent to us.</p>
+      <p><strong>To move to another phone:</strong> send this file to yourself. On that phone, open StockSense, not the file, and choose “Bring a copy in”. It’s on the front page and in Settings.</p>
       <Facts items={rows.map(r => ({ label: r.label, value: r.says }))} />
       {unread}
       <p className="kc-note"><Icon name="eye" size={18} /><span>{locking ? <><strong>Without the password nobody can open it, and we can’t either.</strong> If you forget it, this copy is lost.</>
