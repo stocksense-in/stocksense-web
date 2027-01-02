@@ -452,7 +452,7 @@ async function byHand(me) {
   await me.press(/^Navi Nifty 50/, { role: 'option' });
   await me.type('Put in altogether', '2000');
   await me.type('Worth today', '2040');
-  await me.press(/^Add (the |this )?(fund|units)/);
+  await me.press('Add fund', button);
   await me.press('Close', button);
   await me.reload();
   await me.heading('Holdings (2)');

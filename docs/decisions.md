@@ -7,6 +7,19 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 2 January 2027
 
+### 103. An end names what to change, and a sum on the screen adds up as it is shown
+- **The problem:** one made-up beginner walked the paths the first read didn't reach ([the list](ui/beginner-read-2-2027-01.md)). Nothing was broken, but several ends gave a verdict without a way to act on it, and several sums couldn't be checked with the figures beside them.
+- **Chosen, for every page that was walked:**
+  - An end that finds something worth changing has a button to that step.
+  - A gain or a loss is written out from the rounded figures on the screen. What is left over from rounding goes to the charges, so the sum may differ from the exact one by a rupee.
+  - A yearly rate for less than a year's money is given in rupees.
+  - A tip that names no company gets the questions and steps for a stranger, not those for a share.
+- **Unused tax-free income** is mentioned beside each tax and not worked out. A small earner was told to set aside tax they may not owe. The rebate is named in the same breath, because it doesn't help and is easily taken for the same thing.
+- **The front page can bring a copy in.** It is where a new phone starts, and it has no Settings.
+- **Other options:** ask for income on the tax pages, which is one more private thing to type for a few rupees; send a new phone to Settings through another page, which is two more taps for somebody who is already lost; point the lessons on selling and tax away from Practice, which loses the practice.
+- **Limits:** one reader, no real beginner. A time of day such as 9.15 after "today" is no longer read as a price, so a share that really costs ₹9.15 "today" loses that one comparison.
+- **Undo:** each part is a commit of its own.
+
 ### 96. One amount has one meaning, and the plan says how much of it is for single companies
 - **The problem:** two made-up beginners were walked through the main path ([the list](ui/beginner-read-2027-01.md)). With ₹3 lakh, Money to invest put about ₹33,000 in three companies, while Fits my profile and every company's page put all of it in ten, ₹30,000 in each. Someone with ₹500 a month was told what ₹10,000 buys.
 - **Why:** decision 40 kept two rules, because the profile asked how much could go into shares. Decision 86 then used the same answer as everything there is to invest.
