@@ -75,6 +75,8 @@ says little ("loan app"). The page always says which half it left out. The secon
 29 of the 43 expected companies came. So it is still **one new question in five that is answered wrongly**, and it will stay near that while the list is written by hand. Five of the six wrong ones were mended afterwards, with two of the three empty ones; "surgical gloves" still finds
 a maker of leather gloves, and the page says that it left out "surgical". Those 30 are no test any more.
 
+**January 2027, niches.** 190 more phrases (`--niches`) brought 183 of 293 expected companies, and 272 after 27 narrower lines of work, 71 companies classed by hand and better reading of split, joined and misspelt words. Of 40 phrases written afterwards, 29 of 38 expected companies came. Each result now shows what one share costs. The reading is in [ui/niche-read-2027-01.md](ui/niche-read-2027-01.md).
+
 ## What it misses
 
 - 368 companies gave us no words of their own (149 of them have our class), and the page says so under every answer. Companies with the word in their name, but not in their filings, are listed apart.

@@ -154,7 +154,7 @@ function Money({ results, amount, setAmount }: { results: Result[]; amount: numb
   return (
     <div className="wk-money">
       <RupeeInput label="Money you have to invest" value={amount} max={1e9} placeholder="5,000" hint="To set the price of one share beside it. We don’t save or send it." onChange={setAmount} />
-      <p role="status">{amount ? `It covers one share of ${within === priced.length ? (priced.length === 1 ? 'this company' : `each of these ${priced.length}`) : `${within} of these ${priced.length}`}. That isn’t a reason to buy one: putting all of it in one company is the biggest risk a small sum can take.` : ''}</p>
+      <p role="status">{amount ? `It covers one share of ${within === priced.length ? (priced.length === 1 ? 'this company' : `each of these ${priced.length}`) : `${within} of these ${priced.length}`}. That isn’t a reason to buy one: with all of it in one company, one bad year there can take most of it.` : ''}</p>
     </div>
   );
 }

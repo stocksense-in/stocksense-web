@@ -158,5 +158,5 @@ COPY: dict[str, dict] = {
 LEFT_OUT: list[dict[str, str]] = [
     {"name": "Drones", "why": "Only a few listed companies have filed work with drones, and for most it is one product or a handful of orders. The short texts filed by one whose main business is drones don't mention them, so a list would miss it."},
     {"name": "Space and nuclear power", "why": "A few engineering companies have filed an order for one or the other. For each it looks like a small part of the business, and none gives a figure for it alone. An order doesn't make a company a space or nuclear company."},
-    {"name": "Semiconductors", "why": "Most filings are plans, agreements to talk and approvals. In the two that state a share of sales for them, it is under 5%."},
+    {"name": "Semiconductors", "why": "Most filings are plans, agreements to talk and approvals. In the three that state a share of sales for them, it is under 5%."},
 ]
