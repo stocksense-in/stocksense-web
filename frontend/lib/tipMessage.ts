@@ -28,6 +28,10 @@ export interface Reading {
 /** Lower case, without accents, bold letters, emoji or invisible characters. `at[i]` is where character i was in `original`. */
 export interface Plain { text: string; at: number[]; original: string; cut: boolean }
 
+/** All that plain() leaves besides letters, their marks and numbers. */
+const SIGNS = '₹%.,:;!?@#$&+=/()\'"|<>\\-';
+const KEPT = new RegExp(`^[\\p{L}\\p{M}\\p{N}${SIGNS}]+$`, 'u');
+
 export function plain(message: string): Plain {
   const cut = message.length > MOST;
   const original = cut ? message.slice(0, MOST) : message;
@@ -48,7 +52,7 @@ export function plain(message: string): Plain {
     else {
       // NFKD turns bold and full-width letters into plain ones and takes accents and the Hindi dot off their letters.
       const flat = c.normalize('NFKD').replace(/[\u0300-\u036f\u093c\ufe0e\ufe0f]/g, '').toLowerCase();
-      put(/^[\p{L}\p{M}\p{N}₹%.,:;!?@#$&+=/()'"|<>-]+$/u.test(flat) ? flat : flat ? ' ' : '', i);
+      put(KEPT.test(flat) ? flat : flat ? ' ' : '', i);
     }
     i += c.length;
   }
@@ -61,9 +65,11 @@ export function plain(message: string): Plain {
   return { text, at, original, cut };
 }
 
-const LETTER = '\\p{L}\\p{M}\\p{N}';
-/** Whole words in any script. \b knows only a to z, and older phones can't look behind, so the character before is matched too. */
-const words = (body: string, flags: 'gu' | 'u' = 'gu') => new RegExp(`(^|[^${LETTER}])(${body})(?![${LETTER}])`, flags);
+/** What can stand around a word in a text from plain(). Naming these few instead of every letter there is (\p{L}) makes a hundred patterns many times
+ *  quicker: with the letters a cheap phone stood still for a second when they loaded, and again for each message. */
+const GAP = `\\n ${SIGNS}`;
+/** Whole words in any script, in a text from plain(). \b knows only a to z, and older phones can't look behind, so the character before is matched too. */
+const words = (body: string, flags: 'gu' | 'u' = 'gu') => new RegExp(`(^|[${GAP}])(${body})(?![^${GAP}])`, flags);
 
 const MOST_QUOTED = 140;
 /** The message's own words around a match: the whole line or sentence when it is short, otherwise a few words either side. */
