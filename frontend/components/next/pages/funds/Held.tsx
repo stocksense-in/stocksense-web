@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import { fmtRupees } from '@/lib/api';
 import { held, type How, lengthsFor, mySip, openingLength, outOf, readSip, startMonths, type Stretch, type Worth } from '@/lib/held';
-import { type AverageFund, fmtDate, type FundDetail, kindOf, pct, similarName, usualYears } from '@/lib/mf';
+import { type AverageFund, CRASH, fmtDate, type FundDetail, kindOf, pct, similarName, usualYears } from '@/lib/mf';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Disclosure } from '../../ui/Disclosure';
 import { RupeeInput, Select } from '../../ui/Field';
@@ -52,6 +52,7 @@ export function HeldCard({ f }: { f: FundDetail }) {
     ...(average ? [{ key: 'average', label: `Average of ${similar}`, num: true, cell: (r: typeof rows[number]) => yearly(r.s.average) }] : []),
     ...(nifty ? [{ key: 'nifty', label: 'NIFTY 50 index funds', num: true, cell: (r: typeof rows[number]) => yearly(r.s.nifty) }] : []),
   ];
+  const since = average ? from(f, average) : undefined;
   const gaps = rows.some(r => (average && r.s.average === null) || (nifty && r.s.nifty === null));
   return (
     <Card className="fh">
@@ -73,10 +74,11 @@ export function HeldCard({ f }: { f: FundDetail }) {
         summary={`Return a year over ${long(years)} by starting date, from ${yearly(h.worst.yearly)} for a start in ${short(h.worst.start)} to ${yearly(h.best.yearly)} for one in ${short(h.best.start)}.`} />
 
       <ul className="fh-points">
-        {h.average && average ? <li>It did better than the average of {similar} in <strong>{outOf(h.average.ahead, h.average.of)}</strong> stretches we can compare.</li> : null}
+        {h.average && average ? <li>It did better than the average of {similar} in <strong>{outOf(h.average.ahead, h.average.of)}</strong> stretches we can compare.{h.average.of < n ? ` The other ${n - h.average.of} start before ${since ? month(since) : 'the average does'}, when there is no fair average to hold it against, so how it did in those isn’t in this.` : ''}</li> : null}
         {h.nifty ? <li>It did better than NIFTY 50 index funds, which simply copy 50 of the largest companies, in <strong>{outOf(h.nifty.ahead, h.nifty.of)}</strong>.</li> : null}
+        {f.one_off ? <li>Every stretch that holds the week to {fmtDate(f.one_off.date)} got a gain of {pct(f.one_off.pct, 0)} that isn’t likely to come again.</li> : null}
         <li>{lowest(h.lowest, how)}</li>
-        <li>Many of these starts tell the same story, because the stretches overlap: {h.separate === 1 ? `there isn’t room in this history for two of them` : `${h.separate} fit in this history`} without sharing dates.{!holdsShares(f) ? '' : f.history_from < '2020-02-01' ? ' There is one deep market crash in it, in 2020.' : ' It starts after the crash of 2020, so it hasn’t been through a fall that deep.'}</li>
+        <li>Many of these starts tell the same story, because the stretches overlap: {h.separate === 1 ? `there isn’t room in this history for two of them` : `${h.separate} fit in this history`} without sharing dates.{!holdsShares(f) ? '' : f.history_from < '2020-02-01' ? ' There is one deep market crash in it, in 2020.' : ` ${f.launched && f.launched < '2020-01-01' ? 'We hold its values only from after the crash of 2020, so that fall isn’t in this.' : (f.max_drawdown ?? 0) <= CRASH ? '' : 'It starts after the crash of 2020, so it hasn’t been through a fall that deep.'}`}</li>
       </ul>
       <Disclosure summary="How we worked this out">
         {average ? <Averaged a={average} since={from(f, average)} /> : <p>We show no average for this kind, because {f.average === undefined ? 'the figures haven’t been worked out yet' : 'its funds hold such different things that an average would mislead, or too few of them follow the same index'}.</p>}

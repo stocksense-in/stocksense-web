@@ -61,6 +61,11 @@ def test_the_average_counts_a_closed_fund_until_it_closed():
     assert everyone.iloc[-1] / everyone.iloc[-2] - 1 == pytest.approx(0.002)
 
 
+def test_the_average_of_one_index_starts_with_the_data():
+    weeks = pd.DataFrame({c: nav(0.002) for c in range(1, 7)}, index=WEEKS)
+    assert mf_peers.average(weeks, list(range(1, 7)), WEEKS[0]).index[0] == WEEKS[0]
+
+
 def test_no_average_for_a_few_funds_or_a_short_time():
     weeks = pd.DataFrame({c: nav(0.002) for c in range(1, 5)}, index=WEEKS)
     assert mf_peers.average(weeks, [1, 2, 3, 4]).empty

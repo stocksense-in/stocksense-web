@@ -1,4 +1,5 @@
 // What each holding is worth at the latest prices, and how much of a fund counts as shares, bonds and gold. lib/checkup.ts passes this on.
+import { bondsOnly } from './fundTime.ts';
 import { etfSplit, industryOf, type EtfQuote } from './etfHeld.ts';
 import type { Fund } from './funds';
 import type { Holding, HoldingsState } from './holdings';
@@ -24,10 +25,20 @@ const HYBRID: Record<string, { split: Split; note: string }> = {
   'Equity Savings': { split: { equity: 0.3, debt: 0.7, gold: 0 }, note: 'Mostly hedged; usually 20–40% in shares that move with the market: counted as 30%.' },
   'Multi Asset Allocation': { split: { equity: 0.5, debt: 0.4, gold: 0.1 }, note: 'At least three kinds of asset: counted as 50% shares, 10% gold, 40% bonds.' },
 };
+const ALL_SHARES: Split = { equity: 1, debt: 0, gold: 0 }, ALL_BONDS: Split = { equity: 0, debt: 1, gold: 0 };
+/** What a fund of funds holds, by the words SEBI has its name carry. First match wins. */
+const FOF: [RegExp, Split][] = [
+  [/gold and silver|gold silver/i, { equity: 0, debt: 0, gold: 1 }],
+  [/multi[ -]*asset/i, HYBRID['Multi Asset Allocation'].split],
+  [/aggressive hybrid/i, HYBRID['Aggressive Hybrid'].split],
+  [/conservative hybrid/i, HYBRID['Conservative Hybrid'].split],
+  [/income plus arbitrage|bharat bond|g-?sec|\bliquid\b|\bdebt\b/i, ALL_BONDS],
+  [/\bequity\b|\bnifty|\bbse\b|factor|sector|bharat 22|s&p|nyse|hang seng|msci/i, ALL_SHARES],
+];
 const HALF: Split = { equity: 0.5, debt: 0.5, gold: 0 };
 
 /** How a fund's value is counted in the mix, and a note when that is an approximation. */
-export function fundSplit(f: Pick<FundQuote, 'group' | 'category' | 'tracks'>): { split: Split; note: string | null } {
+export function fundSplit(f: Pick<FundQuote, 'group' | 'category' | 'tracks'> & { name?: string }): { split: Split; note: string | null } {
   if (f.tracks === 'Gold' || f.tracks === 'Silver') {
     return { split: { equity: 0, debt: 0, gold: 1 }, note: f.tracks === 'Silver' ? 'Silver is counted with gold, as a precious metal.' : null };
   }
@@ -35,7 +46,13 @@ export function fundSplit(f: Pick<FundQuote, 'group' | 'category' | 'tracks'>): 
   if (f.group === 'Debt') return { split: { equity: 0, debt: 1, gold: 0 }, note: null };
   if (f.group === 'Index Fund') {
     if (f.category.includes('(Equity)')) return { split: { equity: 1, debt: 0, gold: 0 }, note: null };
-    if (f.category.includes('(Debt)')) return { split: { equity: 0, debt: 1, gold: 0 }, note: null };
+    if (f.category.includes('(Debt)') || bondsOnly({ ...f, name: f.name ?? '' })) return { split: { equity: 0, debt: 1, gold: 0 }, note: null };
+    const parts = /\b([1-9]\d):([1-9]\d)\b/.exec(f.name ?? ''); // "Nifty LargeMidcap250 Plus 8-13 yr G-Sec 70:30": shares first
+    if (parts && Number(parts[1]) + Number(parts[2]) === 100) return { split: { equity: Number(parts[1]) / 100, debt: Number(parts[2]) / 100, gold: 0 }, note: null };
+  }
+  if (f.category === 'FoF Domestic' && f.name) {
+    const holds = FOF.find(([name]) => name.test(f.name!));
+    if (holds) return { split: holds[1], note: 'Counted by the kind of funds its name says it holds.' };
   }
   if (f.group === 'Hybrid' && HYBRID[f.category]) return HYBRID[f.category];
   if (f.category === 'FoF Overseas') return { split: { equity: 1, debt: 0, gold: 0 }, note: 'Mostly shares of foreign companies: counted with equity.' };

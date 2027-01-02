@@ -92,7 +92,7 @@ export function KindView({ kind, cats, retry }: { kind: Kind; cats: Loaded<FundC
   const group = cats ? groupCategories(cats.categories).find(g => g.kind === kind) : undefined;
   return (
     <Card>
-      <SectionHeader title="Choose a kind" sub="Funds of one kind can be compared fairly. The figure is the typical fund’s return a year, over 3 years." />
+      <SectionHeader title="Choose a kind" sub="Funds of one kind can be compared fairly. The figure is the typical fund’s return a year, over 3 years; a dash means its funds are too different to have one." />
       {!cats ? <SkeletonRows rows={8} what="the kinds of fund" />
         : !group ? <EmptyState title="No funds of this kind right now" />
         : <ul className="nx-list fp-links">{group.categories.map(c => <CategoryRow key={c.category} c={c} />)}</ul>}

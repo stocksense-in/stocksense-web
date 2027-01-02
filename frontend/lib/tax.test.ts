@@ -77,6 +77,9 @@ test('funds are taxed by what they hold, and it says so when that can’t be tol
   assert.equal(fundKind('Index Fund (Equity)', 'X NASDAQ 100 Index Fund'), 'other');
   assert.equal(fundKind('FoF Domestic', 'X Gold ETF FoF'), 'other');
   assert.equal(fundKind('FoF Domestic', 'X Nifty 50 ETF FoF'), null);
+  assert.equal(fundKind('FoF Domestic', 'Mirae Asset MSCI India Capital Markets Select ETF FOF'), null); // Indian companies: not foreign for being MSCI's list
+  assert.equal(fundKind('Index Fund (Hybrid)', 'DSP Nifty SDL Plus G-Sec Jun 2028 30:70 Index Fund'), 'debt'); // bonds and nothing else
+  assert.equal(fundKind('Index Fund (Hybrid)', 'HDFC Nifty LargeMidcap250 Plus 8-13 yr G-sec 70:30 Index Fund'), null);
   assert.equal(fundKind('FoF Overseas'), 'other');
   assert.equal(fundKind('Balanced Advantage'), null);
   assert.equal(fundKind('Sectoral/Thematic', 'X US Technology Fund'), null);

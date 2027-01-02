@@ -488,9 +488,9 @@ export function allChecks(o: {
     out.push({
       id: `fund-${f.id}`, level: f.passes ? 'ok' : 'watch', holding: f.id,
       title: f.passes ? `${label(f.id)} passes the planner’s checks`
-        : (f.beat ?? 0) < 50 ? `${label(f.id)} has been behind similar funds more often than not` : `${label(f.id)} has been ahead of similar funds only half of the time`,
-      reason: line,
-      range: 'We look at every 3-year stretch in the fund’s history and count how often it did better than the middle fund of its kind. Over half is the usual line; over 60% is a strong record.',
+        : f.miss === 'fell' ? `${label(f.id)} once lost money it had lent` : (f.beat ?? 0) < 50 ? `${label(f.id)} has been behind similar funds more often than not` : `${label(f.id)} has been ahead of similar funds only half of the time`,
+      reason: f.miss === 'fell' ? 'It fell further than interest rates alone move a bond fund.' : line,
+      range: f.miss === 'fell' ? 'When a borrower fails to pay, a bond fund writes the loan off and its value drops at once. Some of that money can come back years later. Funds of government bonds and strong companies rarely fall more than 5%.' : 'We look at every 3-year stretch in the fund’s history and count how often it did better than the middle fund of its kind. Over half is the usual line; over 60% is a strong record.',
       usually: 'People usually compare it with similar funds before putting in more.',
       ...(!f.passes && costs(f.id)),
     });
