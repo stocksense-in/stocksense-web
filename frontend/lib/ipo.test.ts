@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import type { Ipo, Listing, PipelineIssue } from './api.ts';
-import { answers, chanceText, companyKey, findEntry, foundIn, fullName, ipoEntries, issueFor, lotShares, QUESTIONS, timesText, timetable, whenText } from './ipo.ts';
+import { answers, chanceText, companyKey, findEntry, foundIn, fullName, ipoEntries, issueFor, lotShares, QUESTIONS, timesText, timetable, unreadText, whenText } from './ipo.ts';
 
 const flag = { id: 'f', title: 'Depends on a few customers', severity: 'medium', summary: '', track_record: null };
 const issue = (company: string, more: Partial<PipelineIssue> = {}): PipelineIssue =>
@@ -137,6 +137,17 @@ test('the five questions cover every check once', () => {
   const rules = [...readFileSync(new URL('../../backend/stocksense/rhp.py', import.meta.url), 'utf8').matchAll(/Rule\("([a-z-]+)"/g)].map(m => m[1]);
   assert.ok(rules.length >= 10, 'the rules were found in the backend');
   assert.deepEqual(QUESTIONS.flatMap(q => q.rules).sort(), rules.sort());
+});
+
+test('what was read is told, and what could not be read is said', () => {
+  const read = issue('A Limited', { clear_ids: ['offer-for-sale'], notes: { 'offer-for-sale': 'All the shares are new ones.' }, unread_ids: ['losses', 'criminal-proceedings', 'litigation'] });
+  const by = (list: ReturnType<typeof answers>) => Object.fromEntries(list.map(a => [a.question.id, a]));
+  const a = by(answers(read, null));
+  assert.deepEqual([a.money.notes, a.money.unread], [['All the shares are new ones.'], null]);
+  assert.deepEqual([a.profit.unread, a.profit.clear], ['We couldn’t read the profit of each year, so look yourself.', false]);
+  assert.equal(a.law.unread, 'We couldn’t read the table of cases, so look yourself.'); // once, for its two checks
+  assert.deepEqual(by(answers(read, 'both')).money.notes, []); // NSE says owners sell too: the two never contradict each other
+  assert.equal(unreadText(['offer-for-sale', 'losses']), 'We couldn’t read who is selling the shares or the profit of each year, so look yourself.');
 });
 
 test('findings land under their question, and silence is never called clear', () => {

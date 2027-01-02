@@ -81,7 +81,7 @@ function Check({ entry: e, check, onRetry }: { entry: IpoEntry; check: CheckStat
   const found = foundIn(i);
   const known = answers(i, e.ipo?.seller);
   const other = i.flags.filter(f => !known.some(k => k.flags.includes(f)));
-  const checks = i.flags.length + i.clear + i.low;
+  const checks = i.flags.length + i.clear + i.low + (i.unread_ids?.length ?? 0);
   return (
     <Card>
       {title}
@@ -99,13 +99,14 @@ function Check({ entry: e, check, onRetry }: { entry: IpoEntry; check: CheckStat
 function Questions({ list }: { list: Answer[] }) {
   return (
     <ul className="nx-list ip-asks">
-      {list.map(({ question: q, seller, flags, minor, clear }) => (
+      {list.map(({ question: q, seller, flags, minor, notes, unread, clear }) => (
         <li key={q.id}>
           <h4>{q.ask}</h4>
           {seller ? <p>{seller}</p> : null}
           {flags.map(f => <Flag key={f.id} f={f} />)}
-          {minor.map(m => <p key={m}>Minor: {m}</p>)}
-          {clear ? <p>{q.none}</p> : null}
+          {[...notes, ...minor].map(m => <p key={m}>{m}</p>)}
+          {clear && !notes.length ? <p>{q.none}</p> : null}
+          {unread ? <p>{unread}</p> : null}
           <p className="nx-note">{q.gap ? `${q.gap} ` : ''}{q.why} Look under “{q.look}”.</p>
         </li>
       ))}

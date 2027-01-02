@@ -131,14 +131,19 @@ def _inr(crore: float) -> str:
     return f"₹{crore:,.1f} crore" if 0 < crore < 9.95 else f"₹{round(crore):,} crore"
 
 
+def _about(crore: float) -> str:
+    return _inr(crore) if crore < 0.05 else f"about {_inr(crore)}"
+
+
 MOST_LETTERS = 50_000  # on a real page: a full one has about 5,000
 
 
-def may_matter(number: int, letters: str) -> bool:
-    """Whether a rule could find anything on this page (0-based), told from its letters without their spaces.
-    When in doubt, yes: the page is then laid out and the rules read it as ever."""
-    return (len(letters) > MOST_LETTERS or any(s.loose.search(letters) for s in Sought.every)
-            or tables.may_hold_table(number, letters))
+def may_matter(number: int, letters: str) -> int:
+    """How many pages to lay out for this one (0-based), told from its letters without their spaces: 0 when no rule could find
+    anything on it, 2 when the page before counts as well. When in doubt, 1: the rules then read it as ever."""
+    if tables.may_hold_table(number, letters):
+        return 2  # the unit of its figures can stand where the table began
+    return int(len(letters) > MOST_LETTERS or any(s.loose.search(letters) for s in Sought.every))
 
 
 def _on(page: int, text: str, match: re.Match | None, start: int, end: int) -> _Hit:
@@ -333,9 +338,9 @@ def _litigation(pages: list[str]) -> RuleResult:
         steps = (0.10 * worth, 0.02 * worth) if worth else (100, 10)
         level = HIGH if amount >= steps[0] else MEDIUM if amount >= steps[1] or their_amount >= steps[0] else LOW
         part = f", {100 * amount / worth:.1f}% of its net worth of {_inr(worth)}" if worth and amount else ""
-        text = (_count(cases, "case", "cases") if cases else "No case") + " pending against the company and its subsidiaries" + (f", involving about {_inr(amount)}{part}" if amount else "")
+        text = (_count(cases, "case", "cases") if cases else "No case") + " pending against the company and its subsidiaries" + (f", involving {_about(amount)}{part}" if amount else "")
         if theirs:
-            text += f"; {_count(theirs, 'case', 'cases')} against its promoters or directors" + (f", about {_inr(their_amount)}" if their_amount else "")
+            text += f"; {_count(theirs, 'case', 'cases')} against its promoters or directors" + (f", {_about(their_amount)}" if their_amount else "")
         return level, f"{text} (litigation summary, page {page}).", hits
     hits = _find(pages, _PENDING)
     if not hits:
@@ -466,7 +471,7 @@ _RELEASED = re.compile(r"(?:pledges?|shares|encumbrances?)\b[^.]{0,120}?\b(?:bee
 
 def _closer(text: str) -> str:
     """"n one of" as "none of": extraction parts a word's first letter."""
-    return re.sub(r"\bn\s(?=one\b)", "n", text)
+    return re.sub(r"\bn\s(?=one\b)", "n", text, flags=re.I)
 
 
 def _promoter_pledge(pages: list[str]) -> RuleResult:
@@ -636,10 +641,10 @@ LEAST_LETTERS = 200  # in a whole document; with fewer it is a scan
 
 
 def pdf_pages(data: bytes, page_done: Callable[[int, int], None] = lambda done, pages: None,
-              wanted: Callable[[int, str], bool] | None = None) -> list[str]:
+              wanted: Callable[[int, str], int] | None = None) -> list[str]:
     """
     Text of each page. With `wanted`, the letters of every page are read first (quick_pdf), and a page it turns down comes
-    back empty. `page_done` hears before each page how many have been read, of how many: a second round, of the pages that
+    back empty; it says how many pages, this one the last, are to be laid out. `page_done` hears before each page how many have been read, of how many: a second round, of the pages that
     are laid out, starts again at 0. It may end the reading with a ScanError. Raises ScanError with a user-facing message
     when the PDF can't be read.
     """
@@ -654,14 +659,14 @@ def pdf_pages(data: bytes, page_done: Callable[[int, int], None] = lambda done, 
         count, found = len(reader.pages), 0
         pages, to_lay_out = [""] * count, range(count)
         if wanted:
-            to_lay_out, quick = [], Letters()
+            chosen, counts, quick = set(), [], Letters()
             for number, page in enumerate(reader.pages):
                 page_done(number, count)
                 letters = quick.of(page)
-                if letters is None or wanted(number, letters):
-                    to_lay_out.append(number)
-                else:
-                    found += len(letters)
+                chosen.update(range(max(0, number + 1 - (2 if letters is None else wanted(number, letters))), number + 1))
+                counts.append(len(letters or ""))
+            to_lay_out = sorted(chosen)
+            found = sum(n for number, n in enumerate(counts) if number not in chosen)
             del quick
         for done, number in enumerate(to_lay_out):
             page_done(done, len(to_lay_out))

@@ -40,11 +40,18 @@ export function Result({ result, name, onAnother, heading }: { result: ScanResul
               </Disclosure>
             </Card>
           ) : null}
+          {result.unread?.length ? (
+            <Card>
+              <h2 className="rp-sum">Couldn’t be read ({result.unread.length})</h2>
+              <p className="nx-prose">The program didn’t find the figures for these, so it can’t say either way. Look for them yourself.</p>
+              <ul className="rp-clear">{result.unread.map(c => <li key={c.id}>{c.title}</li>)}</ul>
+            </Card>
+          ) : null}
           {result.clear.length ? (
             <Card>
-              <Disclosure summary={<h2 className="rp-sum">Checked and not found ({result.clear.length})</h2>}>
-                <ul className="rp-clear">{result.clear.map(c => <li key={c.id}>{c.title}</li>)}</ul>
-                <p className="nx-note">Not found means the program saw no sign of it. The risk can still be there.</p>
+              <Disclosure summary={<h2 className="rp-sum">Nothing to warn of ({result.clear.length})</h2>}>
+                <ul className="rp-clear">{result.clear.map(c => <li key={c.id}>{c.title}{c.note ? `: ${c.note}` : ''}</li>)}</ul>
+                <p className="nx-note">This means the program saw no sign of it. The risk can still be there.</p>
               </Disclosure>
             </Card>
           ) : null}

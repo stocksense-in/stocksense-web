@@ -38,6 +38,8 @@ test('the result in one sentence', () => {
   assert.equal(say(['high', 'high'], 0), '2 things to read closely, all of them serious.');
   assert.equal(say(['low'], 11), 'Nothing serious, and 1 minor point. 11 other checks found nothing.');
   assert.equal(say([], 12), 'We found nothing in 12 checks of 412 pages.');
+  const some = { pages: 412, findings: [], clear: clear(8), unread: clear(4) };
+  assert.equal(resultSentence(some), 'We found nothing in 8 checks of 412 pages. 4 checks couldn’t be made.'); // never "nothing in 12"
 });
 
 test('long quotes are cut at a word', () => {

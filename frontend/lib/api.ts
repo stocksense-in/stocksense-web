@@ -532,6 +532,8 @@ export interface PipelineIssue {
   pages: number; flags: PipelineFlag[]; clear: number; low: number;
   /** Which checks those were. Missing from files written before 25 Dec 2026. */
   minor?: { id: string; summary: string }[]; clear_ids?: string[];
+  /** Checks that couldn't find the figures they need, and what was read where nothing was wrong, by check. Since 2 Jan 2027. */
+  unread_ids?: string[]; notes?: Record<string, string>;
   /** NSE symbol once it has listed and StockSense tracks it */
   symbol?: string | null;
 }
@@ -546,7 +548,8 @@ export interface ScanFinding {
   track_record?: string | null;
 }
 
-export interface ScanResult { pages: number; findings: ScanFinding[]; clear: { id: string; title: string }[] }
+export interface ScanResult { pages: number; findings: ScanFinding[]; clear: ScanCheck[]; /** Checks that couldn't find the figures they need: not the same as nothing found */ unread?: ScanCheck[] }
+export interface ScanCheck { id: string; title: string; note?: string | null }
 
 /** Upload a prospectus PDF to the scanner. Returns the result or the API's error message. */
 export async function scanProspectus(file: File, signal?: AbortSignal): Promise<{ result: ScanResult } | { error: string }> {

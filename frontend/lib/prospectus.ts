@@ -31,14 +31,16 @@ export function byLevel(findings: ScanFinding[]): { main: ScanFinding[]; minor: 
 /** "4 things to read closely, 2 of them serious. 8 other checks found nothing." */
 export function resultSentence(r: ScanResult): string {
   const { main, minor } = byLevel(r.findings);
+  const unread = r.unread?.length ?? 0;
   const checks = r.findings.length + r.clear.length;
   const pages = `${r.pages.toLocaleString('en-IN')} ${r.pages === 1 ? 'page' : 'pages'}`;
-  if (!r.findings.length) return `We found nothing in ${checks} checks of ${pages}.`;
+  const silent = unread ? ` ${unread} ${unread === 1 ? 'check' : 'checks'} couldn’t be made.` : '';
+  if (!r.findings.length) return `We found nothing in ${checks} checks of ${pages}.${silent}`;
   const serious = main.filter(f => f.severity === 'high').length;
   const lead = !main.length ? `Nothing serious, and ${minor.length} minor ${minor.length === 1 ? 'point' : 'points'}.`
     : `${main.length} ${main.length === 1 ? 'thing' : 'things'} to read closely${!serious ? '' : main.length === 1 ? ', and it’s serious' : serious === main.length ? ', all of them serious' : `, ${serious} of them serious`}.`;
   const rest = r.clear.length ? ` ${r.clear.length} other ${r.clear.length === 1 ? 'check' : 'checks'} found nothing.` : '';
-  return lead + rest;
+  return lead + rest + silent;
 }
 
 export const QUOTE_MAX = 300;
