@@ -3,20 +3,23 @@
 import Link from 'next/link';
 import { KINDS, PLANNER } from '@/lib/goals';
 import { inShort, lookDue, staleFor, today } from '@/lib/goalTrack';
+import { useGoals } from '@/lib/goalsStore';
 import { PATHS } from '@/lib/nav';
-import { useMoney } from '@/lib/moneyStore';
 import { ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Icon } from '../../ui/Icon';
 import { rupees } from '../plan/basics';
+import { useWhole } from '../money/useWhole';
 import '../goals.css';
 
 const SHOW = 3;
 
 export function GoalsCard() {
-  const { state, month: m } = useMoney();
+  const { state } = useGoals();
+  // By what they own today, as on the goal itself. Prices are asked for only when a goal goes by them.
+  const { goals: live, month: m } = useWhole(!!state?.goals.some(g => g.track?.holds.length));
   const now = today();
-  const all = (state?.goals ?? []).filter(g => g.track).map(g => ({ g, stale: staleFor(g.track!, now), due: lookDue(g.track!, now) }));
+  const all = live.filter(g => g.track).map(g => ({ g, stale: staleFor(g.track!, now), due: lookDue(g.track!, now) }));
   if (!all.length) return null;
   return (
     <Card>

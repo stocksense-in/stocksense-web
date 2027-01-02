@@ -2,23 +2,24 @@
 // The one place to change what someone can put away and what they have. Every page that asks for either starts from these.
 import { useState } from 'react';
 import { setAside } from '@/lib/goalBook';
-import { useMoney } from '@/lib/moneyStore';
 import { unsettle, type Answer } from '@/lib/money';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { RupeeInput } from '../../ui/Field';
 import { Sideways } from '../../ui/Sideways';
 import { toast } from '../../ui/Toast';
+import { Skeleton } from '../../ui/State';
 import { Choice, rupees } from '../plan/basics';
 import { goalName, MOST } from './parts';
+import { useWhole } from './useWhole';
 
 export function MoneySheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return <Dialog kind="sheet" open={open} onClose={onClose} title="Your money"><Body onClose={onClose} /></Dialog>;
 }
 
 function Body({ onClose }: { onClose: () => void }) {
-  const money = useMoney();
-  const { month: kept, now: n, goals, capital } = money;
+  const money = useWhole();
+  const { month: kept, now: n, goals, capital, whole } = money;
   const [typedMonthly, setMonthly] = useState<number | null | undefined>(undefined);
   const [typedRest, setRest] = useState<number | null | undefined>(undefined);
   const [answer, setAnswer] = useState<Answer['id'] | undefined>(undefined);
@@ -26,8 +27,9 @@ function Body({ onClose }: { onClose: () => void }) {
   const monthly = typedMonthly === undefined ? kept.budget : typedMonthly;
   const chosen = n.ask?.answers.find(a => a.id === answer);
   const rest = typedRest === undefined ? chosen?.rest ?? n.rest : typedRest;
-  const m = money.monthOf({ ...money.current(), monthlyBudget: monthly && monthly > 0 ? monthly : null });
-  const total = n.safety + n.goals + (rest ?? 0);
+  const m = money.monthOf({ ...money.current(), goals, monthlyBudget: monthly && monthly > 0 ? monthly : null });
+  const w = whole && money.wholeIf(rest), listed = w ? w.free - w.invest.away : 0;
+  const total = w ? w.total : n.safety + n.goals + (rest ?? 0);
   const say: Record<Answer['id'], string> = {
     same: `Yes, it’s the same money. I have ${rupees(n.safety + n.goals + (n.ask?.answers.find(a => a.id === 'same')?.rest ?? 0))} in all`,
     apart: n.goals > 0 ? `No, it’s other money. I have ${rupees(n.safety + n.goals + (n.ask?.profile ?? 0))} in all` : `${rupees(n.ask?.profile ?? 0)}, as in my profile`,
@@ -63,15 +65,16 @@ function Body({ onClose }: { onClose: () => void }) {
               {m.parts.map(p => (
                 <tr key={p.goal.id}><th scope="row">{goalName(p.goal)}</th><td className="nx-num">{rupees(p.gets)}{p.gets < p.need ? <small>of {rupees(p.need)}</small> : null}</td><td className="nx-num">{rupees(setAside(p.goal))}</td></tr>
               ))}
-              <tr><th scope="row">Not in a goal</th><td className="nx-num">{m.budget === null ? '–' : rupees(m.left)}</td><td className="nx-num">{rest === null ? '–' : rupees(rest)}</td></tr>
+              <tr><th scope="row">Not in a goal</th><td className="nx-num">{m.budget === null ? '–' : rupees(m.left)}</td><td className="nx-num">{rest === null ? '–' : rupees(w ? w.invest.away : rest)}{w && rest && w.invest.away < rest ? <small>of {rupees(rest)}</small> : null}</td></tr>
+              {listed >= 1 ? <tr><th scope="row">In What I own, in no goal</th><td className="nx-num">–</td><td className="nx-num">{rupees(listed)}</td></tr> : null}
             </tbody>
-            <tfoot><tr><th scope="row">In all</th><td className="nx-num">{rupees(m.budget ?? m.asked)}</td><td className="nx-num">{rupees(total)}</td></tr></tfoot>
+            <tfoot><tr><th scope="row">In all</th><td className="nx-num">{rupees(m.budget ?? m.asked)}</td><td className="nx-num">{whole === undefined ? <Skeleton w={70} /> : rupees(total)}</td></tr></tfoot>
           </table></Sideways>
         </div>
       ) : null}
       {m.short > 0 ? <p className="nx-note">When there isn’t enough for all, the emergency fund comes first and then the goal you need soonest.</p> : null}
       {goals.filter(g => setAside(g) > 0).length > 1 ? <p className="nx-note">Each goal counts its own money. If two of them hold the same rupees, lower one. When you move money into a goal, lower what is in none.</p> : null}
-      <p className="nx-note">What you list in What I own isn’t added, because it may be the same money. All of this stays in this browser.</p>
+      <p className="nx-note">{whole === null ? 'Some prices didn’t load, so What I own isn’t counted here. ' : w && w.list > 0 ? `What I own is counted once${w.least ? ': money that may be in it too isn’t added until you say, on A goal or on What I own' : ''}. ` : ''}All of this stays in this browser.</p>
       <div className="nx-row"><Button type="submit" variant="primary">Save</Button><Button onClick={onClose}>Cancel</Button></div>
     </form>
   );

@@ -13,7 +13,13 @@ export interface Goal {
   saved: number;   // already set aside for it
   split?: 2;       // how its money is split: 2 is splitMoney() in lib/invest.ts (decision 68). Absent in goals saved before, which keep the older split
   track?: Track;   // set once it is being followed (lib/goalTrack.ts); absent in goals saved before that
+  holds?: string[]; // what they own that is this goal's, while it isn't followed; after that it is in the track
+  away?: Away;     // what of it isn't in the list of What I own (lib/whole.ts). Absent until they say
 }
+
+/** Money of a goal that is somewhere else than in the list: so many rupees beside what the goal has there, or all of it. `from` is the list's
+ *  next number when they said so: something added since may have been bought with it, and then we ask again. */
+export interface Away { rupees: number | 'all'; from: number }
 
 /** One line someone enters: what the goal's money was worth that day and everything put in until then. `shares` is the part
  *  of the value in shares and share funds, when they know it; absent in updates saved before it was asked. */
@@ -43,6 +49,8 @@ export interface GoalsState {
   toldBad?: boolean;
   /** What they said is in no goal, and what the profile's amount was then (lib/money.ts). Absent until they say. */
   loose?: { of: number | null; rest: number };
+  /** Whether that is in the list of What I own too, or other money: then the list's next number when they said so. Absent until they say. */
+  looseIn?: 'list' | number;
 }
 
 export const KINDS: { id: GoalKind; label: string; years: number; target: number }[] = [
@@ -92,18 +100,18 @@ export function parse(raw: string | null): GoalsState | null {
       .slice(0, MAX_GOALS)
       .map((g: Goal) => {
         const track = parseTrack(g.track);
-        return clean({ id: g.id, kind: g.kind, name: g.name ?? '', target: +g.target, years: +g.years, saved: +g.saved, ...(g.split === 2 && { split: 2 as const }), ...(track && { track }) });
+        return clean({ id: g.id, kind: g.kind, name: g.name ?? '', target: +g.target, years: +g.years, saved: +g.saved, ...(g.split === 2 && { split: 2 as const }), ...(track ? { track } : isHolds(g.holds) && { holds: keysOf(g.holds) }), ...(isAway(g.away) && { away: { rupees: g.away.rupees, from: g.away.from } }) });
       });
     // One holding belongs to one goal: the first that claims it.
     const taken = new Set<string>();
-    for (const { track } of goals) {
-      if (!track) continue;
-      track.holds = track.holds.filter(k => !taken.has(k));
-      track.holds.forEach(k => taken.add(k));
+    for (const g of goals) {
+      const keys = (g.track?.holds ?? g.holds ?? []).filter(k => !taken.has(k));
+      keys.forEach(k => taken.add(k));
+      if (g.track) g.track.holds = keys; else if (keys.length) g.holds = keys; else delete g.holds;
     }
     const nextId = Math.max(Number.isInteger(v.nextId) ? v.nextId : 1, ...goals.map(g => g.id + 1));
     const budget = Number.isFinite(v.monthlyBudget) && v.monthlyBudget > 0 ? v.monthlyBudget : null;
-    return { version: 1, goals, nextId, monthlyBudget: budget, ...(v.toldBad === true && { toldBad: true }), ...(isLoose(v.loose) && { loose: { of: v.loose.of, rest: v.loose.rest } }) };
+    return { version: 1, goals, nextId, monthlyBudget: budget, ...(v.toldBad === true && { toldBad: true }), ...(isLoose(v.loose) && { loose: { of: v.loose.of, rest: v.loose.rest } }), ...((v.looseIn === 'list' || isId(v.looseIn)) && { looseIn: v.looseIn }) };
   } catch {
     return null;
   }
@@ -111,6 +119,12 @@ export function parse(raw: string | null): GoalsState | null {
 
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
 const isRupees = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1e13;
+
+const isId = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0;
+const isAway = (v: unknown): v is Away => !!v && typeof v === 'object' && ((v as Away).rupees === 'all' || isRupees((v as Away).rupees)) && isId((v as Away).from);
+const isHolds = (v: unknown): v is unknown[] => Array.isArray(v) && v.length > 0;
+/** "fund:119551", "stock:TCS", "etf:NIFTYBEES", and "cash:LIST" for the cash in the list. */
+const keysOf = (v: unknown[]): string[] => [...new Set(v.filter((k): k is string => typeof k === 'string' && /^(stock|fund|etf|cash):[A-Z0-9&_-]{1,20}$/.test(k)))];
 
 const isLoose = (v: GoalsState['loose']) => !!v && typeof v === 'object' && isRupees(v.rest) && (v.of === null || isRupees(v.of));
 
@@ -130,10 +144,12 @@ function parseTrack(v: unknown): Track | null {
   if (!seen || ![seen.target, seen.years, seen.saved].every(isRupees)) return null;
   const updates = (Array.isArray(t.updates) ? t.updates : [])
     .filter(u => u && isDay(u.on) && isRupees(u.value) && isRupees(u.put)).map(u => ({ on: u.on, value: u.value, put: u.put, ...(isRupees(u.shares) && { shares: Math.min(u.shares, u.value) }) }));
-  const holds = (Array.isArray(t.holds) ? t.holds : []).filter(k => typeof k === 'string' && /^(stock|fund|etf):[A-Z0-9&_-]{1,20}$/.test(k));
+  const holds = keysOf(Array.isArray(t.holds) ? t.holds : []);
   return {
     began: isDay(t.began) && t.began <= t.from ? t.began : t.from, from: t.from, by: t.by, cost: t.cost, lump: t.lump, put: t.put, sip: t.sip, risk: t.risk,
-    seen: { target: seen.target, years: seen.years, saved: seen.saved }, updates: tidyUpdates(updates), holds: [...new Set(holds)],
+    seen: { target: seen.target, years: seen.years, saved: seen.saved }, updates: tidyUpdates(updates), holds,
     ...(isDay(t.looked) && { looked: t.looked }),
   };
 }
+
+export const goalName = (g: Goal): string => g.name.trim() || (KINDS.find(k => k.id === g.kind)?.label ?? 'Goal');

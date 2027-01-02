@@ -4,15 +4,15 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { addGoal, badMeans, directShare, feesNote, INFLATION, KINDS, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, type Goal, type GoalKind, type Risk } from '@/lib/goals';
+import { addGoal, badMeans, directShare, feesNote, INFLATION, KINDS, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, withLess, type Goal, type GoalKind, type Risk } from '@/lib/goals';
 import { useFirstSip } from '@/lib/firstSipStore';
-import { inShort, setAside } from '@/lib/goalTrack';
+import { inShort, setAside, withTrack } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
 import { EMERGENCY_MONTHS, EXTRA_FUND, goalMoney, horizonFor, MIN_SLICE, SMALL_PART } from '@/lib/invest';
-import { unsettle } from '@/lib/money';
-import { useMoney } from '@/lib/moneyStore';
+import { unsettle, type Part } from '@/lib/money';
 import { PATHS } from '@/lib/nav';
 import { RULES } from '@/lib/profileRules';
+import type { Place } from '@/lib/whole';
 import { useProfile } from '@/lib/profileStore';
 import { PageHeader } from '../shell/Shell';
 import { Button, ButtonLink } from '../ui/Button';
@@ -31,6 +31,7 @@ import { Spending } from './goals/Spending';
 import type { Followed } from './goals/words';
 import { MoneyCard } from './money/MoneyCard';
 import { goalName as nameOf, MOST } from './money/parts';
+import { useWhole } from './money/useWhole';
 import { FirstMark } from './plan/FirstMark';
 import { GoalSplit, SavedSplit } from './plan/GoalSplit';
 import { RiskSheet } from './plan/RiskSheet';
@@ -43,16 +44,18 @@ const Following = laterPanel('how this goal is doing', () => following().then(m 
 const StartSheet = laterSheet(() => followSheets().then(m => m.StartSheet));
 const MoneySheet = laterSheet(() => import('./money/MoneySheet').then(m => m.MoneySheet));
 const FitSheet = laterSheet(() => import('./money/FitSheet').then(m => m.FitSheet));
+const SameSheet = laterSheet(() => import('./money/SameSheet').then(m => m.SameSheet));
 
-type Panel = 'add' | 'money' | 'risk' | 'fit' | null;
+type Panel = 'add' | 'money' | 'risk' | 'fit' | 'same' | null;
 const byYear = (g: Goal) => (g.track ? Number(g.track.by.slice(0, 4)) : new Date().getFullYear() + g.years);
 /** A cost years away isn't known to the rupee. */
 const about = (v: number) => rupees(Math.round(v / (v >= 100_000 ? 1000 : 100)) * (v >= 100_000 ? 1000 : 100));
 const sipText = (sip: number) => (sip > 0 ? `${rupees(sip)} a month` : 'Nothing more needed');
 
 export function GoalsPage() {
-  const money = useMoney();
-  const { state, update, current, goals, risk, day, month } = money, budget = month.budget;
+  // The goals are as of today: one that has something in What I own goes by what that is worth now.
+  const money = useWhole();
+  const { state, update, current, goals, risk, day, month, whole } = money, budget = month.budget;
   const { profile } = useProfile();
   useLater(following); // the sheets come with it
   const asked = Number(useSearchParams().get('goal'));
@@ -63,6 +66,7 @@ export function GoalsPage() {
 
   const asks = new Map(month.parts.map(p => [p.goal.id, p.need]));
   const open = goals.find(g => g.id === (picked === undefined ? asked : picked)) ?? (wide ? goals[0] : undefined);
+  const place = whole?.places.find(p => p.goal.id === open?.id), part = month.parts.find(p => p.goal.id === open?.id), same = () => setPanel('same');
   const close = () => setPanel(null);
 
   const add = (kind: GoalKind) => {
@@ -77,12 +81,12 @@ export function GoalsPage() {
   const editor = open?.track ? (
     <div className="gl-edit" key={`${open.id}-followed`}>
       {wide ? <h2>{nameOf(open)}</h2> : null}
-      <Following goal={open as Followed} risk={risk} spare={month.left} state={state!} current={current} update={update} />
+      <Following goal={state!.goals.find(g => g.id === open.id) as Followed} live={open as Followed} own={money.own} place={place} onSame={same} risk={risk} spare={month.left} state={state!} current={current} update={update} />
       <Input label="Name" value={open.name} maxLength={60} onChange={e => update(updateGoal(current(), open.id, { name: e.target.value }))} />
       <div><Button variant="quiet" size="sm" icon="close" onClick={() => setRemoving(open)}>Remove this goal</Button></div>
     </div>
   ) : open ? (
-    <Editor key={open.id} goal={open} risk={risk} wide={wide} budget={budget} onChange={patch => update(updateGoal(current(), open.id, patch))} onRemove={() => setRemoving(open)} />
+    <Editor key={open.id} goal={open} place={place} part={part} onSame={same} onMoney={() => setPanel('money')} risk={risk} wide={wide} budget={budget} onChange={patch => update(updateGoal(current(), open.id, patch))} onRemove={() => setRemoving(open)} />
   ) : null;
 
   return (
@@ -101,7 +105,7 @@ export function GoalsPage() {
         {state!.toldBad ? null : <BadChanged state={state!} risk={risk} now={day} onClose={() => { update({ ...current(), toldBad: true }); focusOn(`goal-${(open ?? goals[0]).id}`); }} />}
         <div className="gl">
           <div className="nx-stack">
-            <MoneyCard money={money} onEdit={() => setPanel('money')} onFit={() => setPanel('fit')} />
+            <MoneyCard money={money} onEdit={() => setPanel('money')} onFit={() => setPanel('fit')} onSame={same} />
             <Card pad={false} aria-label="Your goals">
               <ul className="nx-list gl-list">
                 {goals.map(g => {
@@ -140,6 +144,7 @@ export function GoalsPage() {
         {goals.length >= MAX_GOALS ? <p>You have {MAX_GOALS} goals, the most we keep. Remove one to add another.</p> : <KindList onPick={add} />}
       </Dialog>
       <MoneySheet open={panel === 'money'} onClose={close} />
+      {whole ? <SameSheet open={panel === 'same'} onClose={close} money={money} whole={whole} list={money.own.state} rows={money.own.rows ?? []} /> : null}
       <FitSheet open={panel === 'fit'} onClose={close} onEdit={() => setPanel('money')} onOpenGoal={id => { setPicked(id); focusOn(`goal-${id}`); }} />
       <RiskSheet open={panel === 'risk'} onClose={close} horizon={horizonFor(open?.years ?? 7)} />
       <Dialog open={removing !== null} onClose={() => setRemoving(null)} title={removing ? `Remove “${nameOf(removing)}”?` : ''}
@@ -167,7 +172,18 @@ function KindList({ onPick }: { onPick: (k: GoalKind) => void }) {
   );
 }
 
-function Editor({ goal: g, risk, wide, budget, onChange, onRemove }: { goal: Goal; risk: Risk; wide: boolean; budget: number | null; onChange: (patch: Partial<Goal>) => void; onRemove: () => void }) {
+/** Whether what they can put away pays for this goal, by the same sums as Your money above. */
+function OnTrack({ g, part, budget, risk, onMoney }: { g: Goal; part: Part; budget: number | null; risk: Risk; onMoney: () => void }) {
+  const say = (text: string, then?: string) => <p className="gl-track"><strong>{text}</strong>{then ? ` ${then}` : ''}</p>;
+  if (part.need === 0) return null; // the line above says so
+  if (budget === null) return <p className="gl-track"><button type="button" className="nx-text-link" aria-haspopup="dialog" onClick={onMoney}>Say what you can put away</button> to see whether you’re on track.</p>;
+  if (part.gets >= part.need) return say('On track.', `The ${rupees(budget)} a month you can put away covers this${part.need < budget ? ' beside your other goals' : ''}.`);
+  const { aim, years } = withLess(g, part.gets, risk);
+  if (part.gets <= 0) return say('Not on track yet.', `Your other goals come first and take all of the ${rupees(budget)} a month.${aim > 0 ? ` What is saved reaches about ${about(aim)} in today’s money by ${byYear(g)}.` : ''}`);
+  return say('Not on track yet.', `${rupees(part.gets)} a month is left for it. That reaches about ${about(aim)} in today’s money by ${byYear(g)}${years === null ? '' : `, or all of it by ${new Date().getFullYear() + Math.round(years)}`}.`);
+}
+
+function Editor({ goal: g, place, part, onSame, onMoney, risk, wide, budget, onChange, onRemove }: { goal: Goal; place: Place | undefined; part: Part | undefined; onSame: () => void; onMoney: () => void; risk: Risk; wide: boolean; budget: number | null; onChange: (patch: Partial<Goal>) => void; onRemove: () => void }) {
   const [bad, setBad] = useState(g.target <= 0);
   const [starting, setStarting] = useState(false);
   const [sipDone] = useFirstSip();
@@ -188,7 +204,10 @@ function Editor({ goal: g, risk, wide, budget, onChange, onRemove }: { goal: Goa
       <div className="gl-inputs">
         <RupeeInput label="Costs today" value={bad ? null : g.target} max={MOST} error={bad ? 'Enter what it costs today.' : null}
           onChange={v => { if (v && v > 0) { setBad(false); onChange({ target: v }); } else setBad(true); }} />
-        <RupeeInput label="Saved so far" value={g.saved} max={MOST} onChange={v => onChange({ saved: v ?? 0 })} />
+        {place?.linked ? (
+          <div className="nx-field"><span className="nx-label">Saved so far</span><p className="gl-owned"><strong className="nx-num">{rupees(g.saved)}</strong> {place.away > 0 ? `${rupees(place.inList)} in What I own, ${rupees(place.away)} elsewhere` : 'in What I own'}</p>
+            <button type="button" className="nx-text-link" aria-haspopup="dialog" onClick={onSame}>Change what’s in it</button></div>
+        ) : <RupeeInput label="Saved so far" value={g.saved} max={MOST} onChange={v => onChange({ saved: v ?? 0 })} />}
         <div className="gl-years"><YearsField label="Years away" value={g.years} max={50} onChange={v => onChange({ years: v })} /></div>
       </div>
 
@@ -199,6 +218,7 @@ function Editor({ goal: g, risk, wide, budget, onChange, onRemove }: { goal: Goa
         ) : <p className="gl-enough">You’ve already saved enough if returns match our estimate.</p>}
         <p>It will cost about {about(p.cost)} by {byYear(g)}, as prices rise.
           <InfoTip term="Future cost">Prices rise about {percent(INFLATION)} a year, so ₹100 of things today costs about ₹{Math.round(100 * (1 + INFLATION) ** 10)} in ten years.{g.kind === 'education' ? ` ${feesNote()}` : ''}</InfoTip></p>
+        {part ? <OnTrack g={g} part={part} budget={budget} risk={risk} onMoney={onMoney} /> : null}
         {p.sipIfBad > 0 ? <p>To get there even in a bad stretch: {rupees(monthlySip(p.sipIfBad))} a month. <InfoTip term="A bad stretch">{badMeans(g.years)}</InfoTip></p> : null}
         {g.kind === 'emergency' && sip > 0 ? (
           <FirstMark expenses={Math.round(g.target / EMERGENCY_MONTHS)} saved={g.saved} monthly={Math.min(sip, budget ?? sip)} budgeted={budget !== null && budget < sip}>
@@ -230,7 +250,7 @@ function Editor({ goal: g, risk, wide, budget, onChange, onRemove }: { goal: Goa
         </div>
       )}
       {g.kind === 'other' ? null : name}
-      {starting ? <StartSheet open goal={g} risk={risk} onClose={() => setStarting(false)} onSave={track => { onChange({ track }); toast('Following this goal'); focusOn(`gf-${g.id}`); }} /> : null}
+      {starting ? <StartSheet open goal={g} risk={risk} onClose={() => setStarting(false)} onSave={track => { onChange(withTrack(g, track)); toast('Following this goal'); focusOn(`gf-${g.id}`); }} /> : null}
       <div><Button variant="quiet" size="sm" icon="close" onClick={onRemove}>Remove this goal</Button></div>
       <p className="nx-sr" role="status">{said}</p>
     </div>

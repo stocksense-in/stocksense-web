@@ -12,11 +12,14 @@ Decision 86. Before it, five pages asked for amounts on their own. This is where
 | The amount typed on Money to invest | not kept | | that page, until the site is closed |
 | Amounts in the two rehearsals | `stocksense.firstSip`, `stocksense.firstOrder`, as part of the rehearsal | the rehearsals | the rehearsals: a made-up purchase is no promise |
 | A sale being thought through | `stocksense.sell` | Before you sell | that page. Its last step reads the goals, the emergency fund and what is in no goal from here, and changes none of them |
-| What I own | `stocksense.holdings` | What I own | not added: it may be the same money as a goal's |
+| What I own | `stocksense.holdings` | What I own | What I own, A goal, Money to invest |
+| Which of it is a goal's | `holds` on the goal, or `track.holds` once it is followed | the sheet "Your money, counted once", an update | the same pages |
+| What a goal has somewhere else | `away` on the goal: the rupees, or all of it, and the next number in the list when it was said | the same sheet, an update, a saved one-time plan | the same pages |
+| Whether what there is to invest is in the list | `looseIn` in `stocksense.goals` | the same sheet | the same pages |
 
 **What the profile's amount means** (decision 96): everything there is to invest, not only the part for shares. How much of it is for companies someone picks is the plan's answer, from `shareMoney` in `frontend/lib/shareMoney.ts`. Fits my profile, My profile, company pages and Compare all take it from there.
 
-`loose` is the only new thing. Goals saved without it load as they were, and older code ignores it.
+Goals saved without `loose`, `holds`, `away` or `looseIn` load as they were, and older code ignores them.
 
 ## How it adds up (`frontend/lib/money.ts`)
 
@@ -25,6 +28,14 @@ Decision 86. Before it, five pages asked for amounts on their own. This is where
 - **The profile's amount and the goals' savings may be the same money.** When both are there and nobody has said, the profile's amount isn't added, and the card asks. The emergency fund isn't part of that question, because the profile asks to leave it out.
 - **"It's other money"** holds when the profile's amount changes later. **"It's the same money"** is asked again then, because the new part may be either.
 - **Saving a one-time plan as a goal** moves its amount out of what is in no goal. Removing a goal that held money asks again.
+
+## With what they own beside it (`frontend/lib/whole.ts`, decision 107)
+
+- **The whole** = the list (real holdings and real cash) + what isn't in the list. It is also the goals + what is in no goal. Practice never counts.
+- **Until somebody says,** a goal's money is taken to be in the list, as far as the list has room. The total is then the least it can be, and the pages write "at least".
+- **Asked again:** when something is added to the list after "it's other money", and when a goal's last update is well above what it has in the list.
+- **Today's value** of a goal is only shown. It is never saved as an update.
+- **New money** (`fitNew` in `frontend/lib/wholePlan.ts`): what the whole lacks in shares, bonds and gold, in proportion, with no more in shares than the money's own years allow.
 
 ## When goals ask for too much
 
