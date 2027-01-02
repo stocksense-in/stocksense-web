@@ -46,7 +46,7 @@ export function BringIn({ s, onBring }: { s: HoldingsState; onBring: OnBring }) 
   };
   const open = (o: Opened) => (o.ok ? take(readTables(o.tables), o.tables) : setError(o.why));
   const pick = async (f: File | undefined) => {
-    if (!f) return;
+    if (!f || busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -66,12 +66,12 @@ export function BringIn({ s, onBring }: { s: HoldingsState; onBring: OnBring }) 
           <p>Use the holdings file from your broker, or paste the table. You’ll see what we read before anything is saved.</p>
           <p className="cu-private"><Icon name="check" size={18} /><span><strong>The file never leaves this browser.</strong> We keep only names, numbers held and amounts, and skip account numbers, PANs and people’s names. For prices, we then ask our server about the shares, ETFs and funds by name, never the amounts.</span></p>
           <div>
-            <input ref={input} type="file" id="cu-file" className="nx-sr cu-file" accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e => pick(e.target.files?.[0])} disabled={busy || !index} />
+            <input ref={input} type="file" id="cu-file" className="nx-sr cu-file" accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e => pick(e.target.files?.[0])} disabled={!index} aria-describedby={error ? 'cu-file-wrong' : undefined} aria-invalid={error ? true : undefined} />
             <label htmlFor="cu-file" className="nx-btn nx-btn-primary nx-btn-block" aria-disabled={busy || !index}>{busy ? 'Reading…' : index ? 'Choose a CSV or Excel file' : 'Getting ready…'}</label>
           </div>
           <TextArea label="Or paste the table" rows={4} spellCheck={false} value={text} onChange={e => { setText(e.target.value); setError(null); }} hint="One holding on each line: its name, how many you hold, and the average price." placeholder={'Infosys Ltd   10   1,450.50'} />
           <Button block disabled={!text.trim() || !index} onClick={() => open(openText(text))}>Read what I pasted</Button>
-          {error ? <p className="nx-error" role="alert"><Icon name="alert" size={16} />{error}</p> : null}
+          {error ? <p className="nx-error" id="cu-file-wrong" role="alert"><Icon name="alert" size={16} />{error}</p> : null}
           <Disclosure summary="Where to find the file">
             <p><strong>Zerodha.</strong> In Console, open Portfolio, then Holdings, and choose XLSX beside Download.</p>
             <p><strong>Groww.</strong> In your profile, open Reports. Under Holdings, choose the statement for stocks or the one for mutual funds.</p>

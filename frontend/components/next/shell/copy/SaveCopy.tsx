@@ -1,6 +1,6 @@
 'use client';
 // Saving a copy of what this browser keeps, as a file. It is made here and given to the person: nothing of it is sent. Rules: lib/savedCopy.ts.
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { canLock, lock, SHORTEST } from '@/lib/copyLock';
 import { noteCopy } from '@/lib/copyStore';
 import { contents, fileName, fileText, type Here, readHere, rowsOf } from '@/lib/savedCopy';
@@ -30,8 +30,9 @@ export function SaveCopy({ open, onClose }: { open: boolean; onClose: () => void
 function Save() {
   const [here] = useState(look), [share] = useState(canShare);
   const [locking, setLocking] = useState(false), [password, setPassword] = useState(''), [again, setAgain] = useState('');
-  const [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false), [said, setSaid] = useState<string | null>(null);
-  const ready = useRef<{ for: string; file: File } | null>(null);
+  const [error, setError] = useState<{ says: string; at?: 'first' | 'again' } | null>(null), [busy, setBusy] = useState(false), [said, setSaid] = useState<string | null>(null);
+  const ready = useRef<{ for: string; file: File } | null>(null), form = useRef<HTMLFormElement>(null);
+  useEffect(() => { if (error?.at) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(); }, [error]);
 
   if (!here) return <p>This browser refuses to keep anything for this site, so there is nothing to copy. It may be a private window, or a setting.</p>;
   const rows = rowsOf(here.values);
@@ -40,8 +41,8 @@ function Save() {
 
   const make = async (way: 'save' | 'share') => {
     setError(null); setSaid(null);
-    if (locking && password.length < SHORTEST) { setError(`Use at least ${SHORTEST} characters. A few words are easy to remember and hard to guess.`); return; }
-    if (locking && password !== again) { setError('The two passwords aren’t the same.'); return; }
+    if (locking && password.length < SHORTEST) { setError({ at: 'first', says: `Use at least ${SHORTEST} characters. A few words are easy to remember and hard to guess.` }); return; }
+    if (locking && password !== again) { setError({ at: 'again', says: 'The two passwords aren’t the same. Type this one again.' }); return; }
     setBusy(true);
     const old = ready.current?.file;
     try {
@@ -56,13 +57,13 @@ function Save() {
     } catch (e) {
       const name = e instanceof Error ? e.name : '';
       if (name === 'NotAllowedError' && ready.current?.file !== old) setSaid('The file is ready. Press Share once more.');
-      else if (name !== 'AbortError') setError(way === 'share' ? 'This device couldn’t share the file. Save it instead.' : 'This browser couldn’t make the file. Try again.');
+      else if (name !== 'AbortError') setError({ says: way === 'share' ? 'This device couldn’t share the file. Save it instead.' : 'This browser couldn’t make the file. Try again.' });
     }
     setBusy(false);
   };
 
   return (
-    <form className="nx-stack" onSubmit={(e: FormEvent) => { e.preventDefault(); void make('save'); }}>
+    <form ref={form} className="nx-stack" onSubmit={(e: FormEvent) => { e.preventDefault(); void make('save'); }}>
       <p>A file with everything this browser keeps for you. Open it on another phone or computer, or here again if something is lost. It’s made in your browser, and isn’t sent to us.</p>
       <Facts items={rows.map(r => ({ label: r.label, value: r.says }))} />
       {unread}
@@ -71,11 +72,11 @@ function Save() {
       {canLock() ? <Switch label="Lock it with a password" checked={locking} onChange={v => { setLocking(v); setError(null); setSaid(null); }} /> : null}
       {locking ? (
         <>
-          <Input type="password" label="A new password, only for this file" autoComplete="new-password" value={password} onChange={e => { setPassword(e.target.value); setError(null); }} hint="Never the one for your bank, broker or e-mail." />
-          <Input type="password" label="The same password again" autoComplete="new-password" value={again} onChange={e => { setAgain(e.target.value); setError(null); }} />
+          <Input type="password" label="A new password, only for this file" autoComplete="new-password" value={password} onChange={e => { setPassword(e.target.value); setError(null); }} hint="Never the one for your bank, broker or e-mail." error={error?.at === 'first' ? error.says : null} />
+          <Input type="password" label="The same password again" autoComplete="new-password" value={again} onChange={e => { setAgain(e.target.value); setError(null); }} error={error?.at === 'again' ? error.says : null} />
         </>
       ) : null}
-      {error ? <p className="nx-error" role="alert"><Icon name="alert" size={16} />{error}</p> : null}
+      {error && !error.at ? <p className="nx-error" role="alert"><Icon name="alert" size={16} />{error.says}</p> : null}
       <div className="kc-do">
         <Button type="submit" variant="primary" busy={busy}>Save the file</Button>
         {share ? <Button icon="share" disabled={busy} onClick={() => void make('share')}>Share</Button> : null}

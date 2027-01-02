@@ -34,7 +34,16 @@ test('nothing is set smaller than 13px, apart from type inherited from classic p
   for (const file of ['app/next.css', ...pages]) {
     const css = read(file).split('.nx-legacy {')[0];
     for (const [, px] of css.matchAll(/font-size: ([\d.]+)px/g)) assert.ok(Number(px) >= 13, `${file}: ${px}px`);
+    for (const [, rem] of css.matchAll(/(?:font-size|--nx-t-\w+): ([\d.]*)rem/g)) assert.ok(Number(rem) * 16 >= 13, `${file}: ${rem}rem`);
   }
+});
+
+test('text grows with the size chosen in the browser', () => {
+  // The classic stylesheet fixes the root at 13px: without this line every rem below would be smaller, and none would follow the browser.
+  assert.match(read('app/next.css'), /\[data-ui="next"\] \{\s*font-size: 100%;/);
+  assert.equal([...read('app/next.css').matchAll(/--nx-t-\w+: [\d.]*(px|rem)/g)].filter(m => m[1] === 'px').length, 0);
+  // In px only where the drawing around it is measured in px too: the words on a chart's axes.
+  for (const file of ['app/next.css', ...pages]) for (const [rule] of read(file).split('.nx-legacy {')[0].matchAll(/[^{};]*\{[^{}]*font-size: [\d.]+px/g)) assert.match(rule, /text \{/, `${file}: ${rule.trim()}`);
 });
 
 const lum = (hex: string) => {

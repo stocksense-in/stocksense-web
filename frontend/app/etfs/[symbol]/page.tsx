@@ -24,7 +24,9 @@ async function named(params: Props['params']): Promise<EtfDetail> {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const e = await named(params);
-  const enough = (await addresses('etfs')).etfs.some(x => x.symbol === e.symbol && x.enough);
+  // The list is kept for hours, so right after a deployment it can be one from before there were ETFs: no reason to fail the page
+  const list = await addresses('etfs').catch(() => null);
+  const enough = !list || list.etfs.some(x => x.symbol === e.symbol && x.enough);
   return ownMeta({ path: etfHref(e.symbol), title: etfTitle(e), description: etfDescription(e), index: enough });
 }
 

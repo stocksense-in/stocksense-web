@@ -47,6 +47,7 @@ export function Picker<T>({ label, placeholder, hint, error, min, load, name, ro
           } else if (e.key === 'Enter') { e.preventDefault(); pick(items[hi]); }
           else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setText(''); setFound(null); }
         }} />
+      <p role="status" className="nx-sr">{done && !picked ? note ?? `${items.length} found. Use the arrow keys, then Enter.` : ''}</p>
       <div role="listbox" id={id} aria-label={label} className="cu-options" hidden={!open}>
         {items.map((x, i) => (
           <div key={i} id={`${id}-${i}`} role="option" aria-selected={i === hi} onPointerMove={() => setHi(i)} onClick={() => pick(x)}>{row(x)}</div>

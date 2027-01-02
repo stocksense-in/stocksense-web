@@ -11,7 +11,7 @@ import '../insolvency.css';
 
 function Filing({ c, name }: { c: InsolvencyCase; name: string }) {
   return (
-    <p className="nx-note">Its filing of {caseDay(c.date)}: “{c.quote}”{' '}
+    <p className="nx-note">Its filing of {caseDay(c.date)}{c.quote ? <>: “{c.quote}”</> : '.'}{' '}
       {c.link ? <a href={c.link} target="_blank" rel="noreferrer" className="nx-text-link">Open the filing<span className="nx-sr"> from {name}, in a new tab</span></a> : null}
     </p>
   );

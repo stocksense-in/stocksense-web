@@ -30,7 +30,7 @@ async function named(params: Props['params']): Promise<Company> {
 /** Only what may be put into words. The price, and what is worked out from it, goes no further than this. */
 function factsOf({ detail, fin, holders, divs }: Company): CompanyFacts {
   const { stock: s, score } = detail;
-  return { symbol: s.symbol, name: s.name, sector: s.sector_label, results: fin, holders, dividends: divs, measures: score.breakdown };
+  return { symbol: s.symbol, name: s.name, sector: s.sector_label, usedUp: s.used_up, results: fin, holders, dividends: divs, measures: score.breakdown };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

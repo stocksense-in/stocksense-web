@@ -48,6 +48,10 @@ jobs:
       - run: npm run journeys -- --shots=${{ runner.temp }}/journeys
         env:
           PYTHON: python
+      # Once more with the keyboard only, on the site that is already built.
+      - run: npm run journeys:keys -- --no-build --shots=${{ runner.temp }}/journeys
+        env:
+          PYTHON: python
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

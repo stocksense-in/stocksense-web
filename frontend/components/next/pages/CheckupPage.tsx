@@ -51,6 +51,7 @@ import { goalName } from './money/parts';
 import { wholeWith } from './money/useWhole';
 import { InsolvencyNotices } from './stock/Insolvency';
 import { NOTES_CHECKED, useReadings, type Readings } from './notes/useReadings';
+import { focusOn } from '../ui/KeepFocus';
 import { LessonLink } from './course/LessonLink';
 import './checkup.css';
 
@@ -157,6 +158,7 @@ export function CheckupPage() {
     close();
     setBrought({ before, after: JSON.stringify(after), added: items.length - out.length, out });
     window.scrollTo({ top: 0 });
+    focusOn('cu-brought');
   };
   const remove = (r: Row) => {
     const before = current();
@@ -257,7 +259,7 @@ interface Brought { before: HoldingsState; after: string; added: number; out: st
 /** Stays until something else changes the list: a toast is gone before anyone has looked the new list over. */
 function BroughtIn({ b, cash, undo, done }: { b: Brought; cash: boolean; undo: () => void; done: () => void }) {
   return (
-    <Card tone="brass" className="cu-brought" role="status">
+    <Card tone="brass" className="cu-brought" id="cu-brought" role="group" aria-label="Brought in" tabIndex={-1}>
       <div>
         <p><strong>{b.added} {b.added === 1 ? 'holding is' : 'holdings are'} in your list.</strong> Look them over below.{cash ? null : ' Cash isn’t in a holdings file, so add it if you set some aside to invest.'}</p>
         {b.out.length ? <p>Not added: {list(b.out)}. Either there was no more room, or it is in your list by its value while the file has its units. Add {b.out.length === 1 ? 'it' : 'them'} by hand.</p> : null}

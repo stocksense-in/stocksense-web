@@ -1,6 +1,6 @@
 'use client';
 // Choosing by behaviour, a year field, the names of the parts of a plan, and small hooks.
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { fmtRupees } from '@/lib/api';
 import type { Asset } from '@/lib/invest';
 import type { Risk } from '@/lib/profileBook';
@@ -10,17 +10,7 @@ export const rupees = (v: number) => fmtRupees(Math.round(v), 0);
 export const percent = (v: number) => `${Math.round(v * 100)}%`;
 export const yearsText = (n: number) => `${n} year${n === 1 ? '' : 's'}`;
 
-/** Moves focus once the change that shows the element is on the page. A step whose code is still coming is waited for, as long as focus hasn't gone
- *  somewhere else meanwhile. */
-export function focusOn(id: string) {
-  const until = Date.now() + 10_000;
-  const look = () => {
-    const it = document.getElementById(id);
-    if (it) it.focus();
-    else if (document.activeElement === document.body && Date.now() < until) setTimeout(look, 50);
-  };
-  setTimeout(look, 0);
-}
+export { focusOn } from '../../ui/KeepFocus';
 
 /** Risk asked as what someone would do, which they know, instead of a label they would have to guess. */
 export const RISK_CHOICES: { id: Risk; label: string }[] = [
@@ -95,16 +85,5 @@ export const ASSET: Record<Asset, { name: string; color: string }> = {
 /** "Index Fund (NIFTY 50)" → "Index fund (NIFTY 50)". */
 export const kindName = (kind: string) => kind.replace(/ Fund\b/g, ' fund');
 
-/** Text for a live region: the latest wording once it has stopped changing, and nothing on arrival. */
-export function useSettled(text: string, wait = 500): string {
-  const first = useRef(text);
-  const [said, setSaid] = useState('');
-  useEffect(() => {
-    if (text === first.current && !said) return;
-    const t = setTimeout(() => setSaid(text), wait);
-    return () => clearTimeout(t);
-  }, [text, wait, said]);
-  return said;
-}
-
+export { useSettled } from '../../ui/useSettled';
 export { useWide } from '../../ui/useWide';

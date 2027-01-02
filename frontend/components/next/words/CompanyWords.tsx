@@ -19,7 +19,7 @@ export function CompanyWords({ facts: c, insolvency, similar }: { facts: Company
       {warning ? <div className="ww-warn"><h3>{warning.head}</h3><p>{warning.text}</p></div> : null}
       <div className="ww-parts">
         {parts(c).map(p => <section key={p.id}><h3>{p.title}</h3>{p.text.map(t => <p key={t}>{t}</p>)}</section>)}
-        {c.results ? null : <p>We have no results filed by {name} that we can read yet, so we can’t say whether it makes money. That can happen with a company that listed recently.</p>}
+        {c.results ? null : <p>We have no results filed by {name} that we can read yet, so we can’t say whether it makes money. Its annual report has them.</p>}
       </div>
       {/* The page above shows the same measures, so here they are folded. They stay in the HTML. */}
       <Disclosure summary="What its score is made of">

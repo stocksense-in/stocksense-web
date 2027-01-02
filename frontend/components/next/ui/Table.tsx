@@ -2,6 +2,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { nextSort, sortRows, type Dir, type SortValue } from '@/lib/table';
 import { Icon } from './Icon';
+import { Sideways } from './Sideways';
 
 export interface Column<T> {
   key: string;
@@ -27,8 +28,7 @@ export function Table<T>({ caption, columns, rows, rowKey, current, initialSort,
   const [sort, setSort] = useState(initialSort ?? null);
   const by = columns.find(c => c.key === sort?.key)?.sort;
   const shown = useMemo(() => (sort && by ? sortRows(rows, by, sort.dir) : rows), [rows, sort, by]);
-  return (
-    <div className={`${tall ? 'nx-table-tall' : 'nx-table-scroll'}${flush ? ' nx-table-flush' : ''}`} tabIndex={tall ? 0 : undefined} role={tall ? 'region' : undefined} aria-label={tall ? caption : undefined}>
+  const table = (
       <table className={`nx-table${phone === 'cards' ? ' nx-table-cards' : ''}`}>
         <caption className="nx-sr">{caption}</caption>
         <thead>
@@ -37,7 +37,7 @@ export function Table<T>({ caption, columns, rows, rowKey, current, initialSort,
               <th key={c.key} scope="col" className={c.num ? 'nx-td-num' : undefined} aria-sort={sort?.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
                 {c.sort
                   ? <button type="button" className="nx-sort" onClick={() => setSort(s => nextSort(s, c.key, !!c.num))}>{c.label}<Icon name="arrow-down" size={14} /></button>
-                  : c.label}
+                  : c.label || <span className="nx-sr">What you can do</span>}
                 {c.tip}
               </th>
             ))}
@@ -51,6 +51,7 @@ export function Table<T>({ caption, columns, rows, rowKey, current, initialSort,
           ))}
         </tbody>
       </table>
-    </div>
   );
+  const edge = flush ? ' nx-table-flush' : '';
+  return tall ? <div className={`nx-table-tall${edge}`} tabIndex={0} role="region" aria-label={caption}>{table}</div> : <Sideways label={caption} className={`nx-table-scroll${edge}`}>{table}</Sideways>;
 }

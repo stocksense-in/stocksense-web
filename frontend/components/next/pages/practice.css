@@ -43,7 +43,7 @@
   .pt-company .pt-two { display: -webkit-box; }
   .pt-qty {
     display: grid; grid-template-columns: minmax(0, 1fr) 46px 46px; gap: 0 var(--nx-2); align-items: start;
-    .nx-iconbtn { width: 46px; height: 46px; margin-top: 27px; border: 1px solid var(--nx-line-strong); }
+    .nx-iconbtn { width: 46px; height: 46px; margin-top: calc(1.3125rem + 6px); border: 1px solid var(--nx-line-strong); }
   }
   .pt-chips { --nx-gap: var(--nx-2); }
 

@@ -109,7 +109,7 @@ def test_a_doubtful_sheet_needs_yahoo_to_agree():
 
 def test_no_debt_to_equity_without_equity_or_for_banks():
     assert debt(19197.6, equity=-75.5) == (None, "no_equity") and debt(9.0, used_up=True) == (None, "no_equity")
-    assert debt(5.0, sector="bank") == (None, None) and filed.debt("finance", 1.0, {"to": "2026-09-30", "kind": "insurance"}, TODAY) == (None, [None, None])
+    assert debt(5.0, sector="bank") == (None, "not_used") and filed.debt("finance", 1.0, {"to": "2026-09-30", "kind": "insurance"}, TODAY) == (None, ["not_used", None])
 
 
 # ── the export ──────────────────────────────────────────────────────────────
@@ -231,3 +231,18 @@ def test_price_to_book_and_yield_are_checked_against_filings():
     assert "pb_ratio" not in of(row(pb_ratio=0.5), n=6.4), "new shares were sold since"
     assert of(row(symbol="NONE", pb_ratio=5.0, dividend_yield=3.0)) == {"dividend_yield": 0.0}
     assert of(row(symbol="OTHER", pb_ratio=5.0)) == {} == of(row(pb_ratio=5.0), d={**paid, "generated": "2026-10-01"})
+
+
+def test_what_a_demerger_makes_incomparable():
+    paid = {"capital_actions": [{"ex_date": "2026-04-30", "kind": "restructuring", "subject": "Demerger"}, {"ex_date": "2026-06-30", "kind": "rights", "subject": "Rights 1:4"}]}
+    today = date(2027, 1, 2)
+    day = filed.split_up(paid, today)
+    assert day == "2026-04-30" and filed.split_up(None, today) is None
+    assert filed.split_up({"capital_actions": [{"ex_date": "2026-08-21", "kind": "restructuring", "subject": "Scheme Of Arrangement - Bonus Ncrps 4:1"}]}, today) is None
+    row = {"week52_high": 795.0, "week52_low": 216.0, "dividend_yield": 7.0, "revenue_cagr_3yr": -18.6, "sources": {"cagr": ["yahoo", None], "roe": ["filings", "2026-09-30"]}}
+    out = filed.of_one_business(row, day, today)
+    assert (out["week52_high"], out["week52_low"], out["dividend_yield"]) == (None,) * 3 and out["split_up"] == day
+    assert out["revenue_cagr_3yr"] == -18.6  # without it the score would rise
+    later = filed.of_one_business(row, "2024-07-10", today)  # by then the range and the yield are its own again
+    assert later["week52_high"] == 795.0 and later["dividend_yield"] == 7.0
+    assert filed.of_one_business(row, None, today) is row
