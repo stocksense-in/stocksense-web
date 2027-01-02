@@ -7,7 +7,8 @@ import { addMonths, course, holdingKey, realHoldings, setAside, start } from './
 import { emptyHoldings, parse as parseList, type HoldingsState } from './holdings.ts';
 import { effectiveMix, splitMoney, type Mode } from './invest.ts';
 import { now } from './money.ts';
-import { asOfToday, CASH_KEY, fitNew, listFrom, planned, planOf, wholeOf, type Given, type Parts, type Whole } from './whole.ts';
+import { asOfToday, CASH_KEY, listFrom, planOf, wholeOf, type Given, type Parts, type Whole } from './whole.ts';
+import { fitNew, planned } from './wholePlan.ts';
 import { rows, type FundQuote, type StockQuote } from './worth.ts';
 
 const DAY = '2027-01-02', RISKS: Risk[] = ['conservative', 'moderate', 'aggressive'];

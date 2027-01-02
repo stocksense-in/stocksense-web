@@ -1,8 +1,8 @@
 'use client';
 // For someone who owns things already: what they have, what it comes to with this money, and why this much of it goes into shares. The sums are in
-// fitNew() in lib/whole.ts.
+// fitNew() in lib/wholePlan.ts.
 import type { Mode } from '@/lib/invest';
-import type { Fit } from '@/lib/whole';
+import type { Fit } from '@/lib/wholePlan';
 import { Choice, percent, rupees, yearsText } from '../plan/basics';
 
 const SAYS: Record<Fit['says'], (o: { shares: string; usual: string; years: number }) => string> = {

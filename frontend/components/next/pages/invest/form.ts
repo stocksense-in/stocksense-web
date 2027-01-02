@@ -1,7 +1,7 @@
 // The answers on Money to invest, kept while the site is open, so that reading about a fund and coming back doesn't lose them. Another
 // page can put an amount here before it leads there. Nothing of it is saved or in an address.
 import type { Mode } from '@/lib/invest';
-import type { Fit } from '@/lib/whole';
+import type { Fit } from '@/lib/wholePlan';
 
 export interface Form {
   step: number; view?: 'ask' | 'plan';

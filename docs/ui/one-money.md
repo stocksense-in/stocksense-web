@@ -35,7 +35,7 @@ Goals saved without `loose`, `holds`, `away` or `looseIn` load as they were, and
 - **Until somebody says,** a goal's money is taken to be in the list, as far as the list has room. The total is then the least it can be, and the pages write "at least".
 - **Asked again:** when something is added to the list after "it's other money", and when a goal's last update is well above what it has in the list.
 - **Today's value** of a goal is only shown. It is never saved as an update.
-- **New money** (`fitNew`): what the whole lacks in shares, bonds and gold, in proportion, with no more in shares than the money's own years allow.
+- **New money** (`fitNew` in `frontend/lib/wholePlan.ts`): what the whole lacks in shares, bonds and gold, in proportion, with no more in shares than the money's own years allow.
 
 ## When goals ask for too much
 
