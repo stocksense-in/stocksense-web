@@ -17,6 +17,7 @@ import { due, noteStatus, readNote, review } from '@/lib/notes';
 import { pricesTaken } from '@/lib/indices';
 import { dated, lateDay, onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
+import { etfSplit, etfTaxKind } from '@/lib/etfHeld';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { HORIZONS } from '@/lib/profileBook';
 import { RULES } from '@/lib/profileRules';
@@ -91,10 +92,10 @@ export function CheckupPage() {
   const query = useSearchParams(), why = query?.get('why')?.toUpperCase() ?? null, look = query?.get('look') === 'company';
   const linked = why ?? (look ? '?company' : null);
   const [left, setLeft] = useState<string | null>(null);
-  const linkedTo = why && linked !== left ? s.holdings.find(h => h.kind === 'stock' && h.symbol === why) : undefined;
+  const linkedTo = why && linked !== left ? s.holdings.find(h => h.kind !== 'fund' && h.symbol === why) : undefined;
   const close = () => { setSheet(null); if (linked) { setLeft(linked); window.history.replaceState(null, '', '/checkup'); } };
 
-  const priced = useMemo(() => rows(s, nonNull(c.quotes), nonNull(c.funds)), [s, c.quotes, c.funds]);
+  const priced = useMemo(() => rows(s, nonNull(c.quotes), nonNull(c.funds), nonNull(c.etfs)), [s, c.quotes, c.funds, c.etfs]);
   const t = totals(priced, s.cash);
   // Prices didn't load: a total, shares or a mix worked out from what is left would be wrong, so none is shown.
   const blind = c.failed && t.missing.length > 0;
@@ -107,7 +108,7 @@ export function CheckupPage() {
   const cost = (id: number) => {
     const r = rs.find(x => x.id === id), f = r?.kind === 'fund' ? c.funds[Number(r.key)] : null;
     if (!r) return null;
-    const kind = r.kind === 'stock' ? 'equity' as const : taxKind(f?.category, f?.name);
+    const e = r.kind === 'etf' ? c.etfs[r.key] : null, kind = r.kind === 'stock' ? 'equity' as const : r.kind === 'etf' ? e && etfTaxKind(e) : taxKind(f?.category, f?.name);
     return leavingCost({ holding: r.kind, gain: r.gain, kind, range: taxRange(r.gain ?? 0, kind, todayInIndia()), elss: /^ELSS/i.test(f?.category ?? ''), day: r.kind === 'stock' && late?.day ? lateDay(late.day) : null });
   };
   const watched: WatchResult[] = s.holdings.flatMap(h => {
@@ -115,7 +116,7 @@ export function CheckupPage() {
     // Insolvency has its own notice at the top, which says more.
     return w && (stop || !warns(q?.insolvency)) ? [{ id: h.id, stop, head: w.head, means: w.means, why: w.why }] : [];
   });
-  const checks = c.pricing || blind ? [] : allChecks({ rows: rs, whole: t.whole, gaps, complete: s.complete, stocks: c.stocks, funds: c.fundResults, regular: commissions(s, rs, c.funds), watched, overlaps: overlaps(s, c.funds), cost });
+  const checks = c.pricing || blind ? [] : allChecks({ rows: rs, whole: t.whole, gaps, complete: s.complete, stocks: c.stocks, funds: c.fundResults, regular: commissions(s, rs, c.funds), watched, overlaps: overlaps(s, c.funds, c.etfs), etfs: c.etfResults, cost });
   const found = findings(checks);
   const spread = judgesSpread(rs.length, s.complete);
   const biggest = checks.some(f => f.id === 'company');
@@ -194,13 +195,14 @@ export function CheckupPage() {
           </div>
 
           <Holdings rs={rs} c={c} s={s} readings={readings} whole={blind ? 0 : t.whole} open={id => setSheet({ is: 'holding', id })} cash={() => add('cash')} clear={() => setSheet({ is: 'clear' })} />
-          {blind || !s.holdings.some(h => !isVirtual(h)) ? null : <OwnedTaxYear s={s} update={update} values={rs} waiting={c.pricing} categories={Object.fromEntries(Object.entries(c.funds).map(([k, f]) => [k, f?.category]))} />}
+          {blind || !s.holdings.some(h => !isVirtual(h)) ? null : <OwnedTaxYear s={s} update={update} values={rs} waiting={c.pricing} categories={Object.fromEntries(Object.entries(c.funds).map(([k, f]) => [k, f?.category]))} etfs={c.etfs} />}
           <LessonLink id="checking" ask="How often should you look?" />
 
           <Card>
             <Disclosure summary="How this works">
-              <p>Shares are valued at the {dated(late, 'latest NSE price', d => `NSE price of ${d}`, 'NSE price')}, and funds at the latest unit value of the plan you hold, direct or regular, or the amount you entered. What you type is kept in this browser, and clearing its data removes it. To show prices and checks, this page asks our server about those shares and funds by name. Amounts, dates and notes are never sent, and neither is a file you bring in.</p>
-              <p>A large share in one broad fund is normal, because the fund holds dozens of companies. So “one company” and “one sector” count only the shares you hold directly.</p>
+              <p>Shares are valued at the {dated(late, 'latest NSE price', d => `NSE price of ${d}`, 'NSE price')}, ETFs at their last close on NSE, and funds at the latest unit value of the plan you hold, direct or regular, or the amount you entered. What you type is kept in this browser, and clearing its data removes it. To show prices and checks, this page asks our server about those shares, ETFs and funds by name. Amounts, dates and notes are never sent, and neither is a file you bring in.</p>
+              <p>A large share in one broad fund is normal, because the fund holds dozens of companies. So “one company” counts only the shares you hold directly. “One sector” counts those and any ETF that holds a single sector.</p>
+              <p>An ETF counts as what it holds: shares, bonds or gold. It is worth what its units would sell for, which can be more or less than what they hold.</p>
               <p>Each company goes through the seven questions on its Checklist tab. Each fund is judged by the goal planner’s rule for its kind. Your plan’s mix comes from your profile. None of this says to buy or sell anything.</p>
               <p>Past returns say what happened, not what will.</p>
             </Disclosure>
@@ -215,7 +217,7 @@ export function CheckupPage() {
           : sheet.is === 'finding' ? (finding ? <FindingBody f={finding} rows={rs} onHolding={id => setSheet({ is: 'holding', id })} /> : null)
           : sheet.is === 'clear' ? (
             <div className="nx-stack cu-sheet">
-              <p>This changes only what’s saved here, not your real shares or funds.</p>
+              <p>This changes only what’s saved here, not your real shares, ETFs or funds.</p>
               <div className="nx-row"><Button variant="primary" onClick={removeAll}>Remove all</Button><Button onClick={close}>Keep</Button></div>
             </div>
           ) : held && heldRow ? <HoldingBody key={held.id} h={held} r={heldRow} c={c} profile={profile} onRemove={() => remove(heldRow)} retry={c.retry}
@@ -252,12 +254,12 @@ function Empty({ add }: { add: (tab: AddTab) => void }) {
     <div className="nx-stack cu">
       <Card>
         <EmptyState h="h2" icon="pie" title="See how your investments hold together" actions={<><Button variant="primary" icon="plus" onClick={() => add('shares')}>Add a holding</Button><Button onClick={() => add('file')}>Bring in a whole list</Button></>}>
-          Add a share or fund by hand, or bring in the list your broker lets you download. It stays in this browser.
+          Add a share, ETF or fund by hand, or bring in the list your broker lets you download. It stays in this browser.
         </EmptyState>
       </Card>
       <Card>
         <Disclosure summary="Where to find these numbers">
-          <p><strong>Shares.</strong> Your broker’s holdings page lists each company with its quantity and average price.</p>
+          <p><strong>Shares and ETFs.</strong> Your broker’s holdings page lists each one with its quantity and average price.</p>
           <p><strong>Mutual funds.</strong> The statement (CAS) from CAMS or KFintech lists the units you hold and the amount you put in, across every fund company. Bought it in an app? The app shows both on the fund’s own page, often as “units” and “invested”.</p>
         </Disclosure>
       </Card>
@@ -282,7 +284,7 @@ function Look({ c, blind, found, checks, spread, count, profile, mixKnown, ask, 
           {found.length ? <ul className="nx-list cu-findings">{found.slice(0, found.length > TOP + 1 ? TOP : TOP + 1).map((f, i) => <FindingRow key={f.id} f={f} onOpen={open} lead={i === 0} />)}</ul>
             : settled && checks.length ? <p><strong>Nothing stands out.</strong>{company ? ` ${company.title}${close ? ', and your mix is close to your plan' : ''}.` : ''}{spread ? ' Come back in a few months.' : ''}</p>
             : settled && count ? <p>There isn’t enough to check yet.</p>
-            : !count ? <p>Cash only so far. Add a share or a fund to have it checked.</p> : null}
+            : !count ? <p>Cash only so far. Add a share, an ETF or a fund to have it checked.</p> : null}
           {c.checking ? <p className="cu-wait">Still checking {holdings(c.checking)}…</p> : null}
           {!spread && count ? (
             <div className="cu-more">
@@ -308,7 +310,8 @@ function Spread({ rs, m, cash, whole, gaps, plan, loading, c }: {
     { part: 'equity', name: 'Shares', have: m.stocks + m.equityFunds }, { part: 'debt', name: 'Bonds and cash', have: m.debtFunds + m.cash }, { part: 'gold', name: 'Gold', have: m.gold },
   ].map(p => ({ ...p, share: p.have / whole, gap: gaps.find(g => g.part === p.part) })).filter(p => p.have > 0 || p.gap?.target);
   const sector = sectorShares(rs, whole)[0];
-  const notes = rs.flatMap(r => { const f = r.kind === 'fund' ? c.funds[Number(r.key)] : null; const n = f ? fundSplit(f).note : f === null && r.value != null ? 'Its details didn’t load, so it’s counted as half shares and half bonds.' : null; return n ? [{ name: r.label, note: n }] : []; });
+  const held = new Set(rs.map(r => r.kind)), through = held.has('etf') ? held.has('fund') ? 'funds and ETFs' : 'ETFs' : 'funds';
+  const notes = rs.flatMap(r => { const f = r.kind === 'fund' ? c.funds[Number(r.key)] : null, e = r.kind === 'etf' ? c.etfs[r.key] : null; const n = e ? etfSplit(e).note : f ? fundSplit(f).note : r.kind === 'fund' && f === null && r.value != null ? 'Its details didn’t load, so it’s counted as half shares and half bonds.' : null; return n ? [{ name: r.label, note: n }] : []; });
   return (
     <Card className="cu-spread">
       <SectionHeader title="How it’s spread" />
@@ -319,10 +322,10 @@ function Spread({ rs, m, cash, whole, gaps, plan, loading, c }: {
             {...(p.gap && { low: Math.max(0, p.gap.target - LIMITS.mix.ok), high: Math.min(1, p.gap.target + LIMITS.mix.ok), mid: p.gap.target })} />
         </div>
       ))}
-      <Facts items={[...(sector ? [{ label: 'Biggest sector, by shares you hold', value: `${sector.sector}, ${share(sector.share)}` }] : []), ...(cash > 0 ? [{ label: 'Cash', value: `${rupees(cash)}, ${share(cash / whole)}` }] : [])]} />
+      <Facts items={[...(sector ? [{ label: held.has('etf') ? 'Biggest sector, by shares and ETFs of one sector' : 'Biggest sector, by shares you hold', value: `${sector.sector}, ${share(sector.share)}` }] : []), ...(cash > 0 ? [{ label: 'Cash', value: `${rupees(cash)}, ${share(cash / whole)}` }] : [])]} />
       <Disclosure summary="What counts as what">
         {plan ? <p>{plan}</p> : null}
-        <p>Shares: {rupees(m.stocks)} held directly and {rupees(m.equityFunds)} through funds. Bonds and cash: {rupees(m.debtFunds)} through funds and {rupees(m.cash)} in cash.{m.gold > 0 ? ` Gold: ${rupees(m.gold)}.` : ''}</p>
+        <p>Shares: {rupees(m.stocks)} held directly and {rupees(m.equityFunds)} through {through}. Bonds and cash: {rupees(m.debtFunds)} through {through} and {rupees(m.cash)} in cash.{m.gold > 0 ? ` Gold: ${rupees(m.gold)}.` : ''}</p>
         {notes.map(n => <p key={n.name}><strong>{n.name}.</strong> {n.note}</p>)}
       </Disclosure>
     </Card>
@@ -345,8 +348,8 @@ function Holdings({ rs, c, s, readings, whole, open, cash, clear }: {
   const order = sorted(rs, c.pricing ? 'added' : by);
   const shown = all ? order : order.slice(0, FIRST);
   const held = (r: Row) => s.holdings.find(h => h.id === r.id);
-  const waiting = (r: Row) => (r.kind === 'stock' ? c.quotes[r.key] : c.funds[Number(r.key)]) === undefined && r.value == null;
-  const detail = (r: Row) => { const h = held(r); return h?.kind === 'stock' ? `${h.qty.toLocaleString('en-IN')} ${h.qty === 1 ? 'share' : 'shares'}` : c.funds[Number(r.key)]?.category ?? 'Mutual fund'; };
+  const waiting = (r: Row) => (r.kind === 'stock' ? c.quotes[r.key] : r.kind === 'etf' ? c.etfs[r.key] : c.funds[Number(r.key)]) === undefined && r.value == null;
+  const detail = (r: Row) => { const h = held(r); return h?.kind === 'stock' ? `${h.qty.toLocaleString('en-IN')} ${h.qty === 1 ? 'share' : 'shares'}` : h?.kind === 'etf' ? `ETF, ${h.qty.toLocaleString('en-IN')} ${h.qty === 1 ? 'unit' : 'units'}` : c.funds[Number(r.key)]?.category ?? 'Mutual fund'; };
   const worth = (r: Row): ReactNode => (waiting(r) ? <Skeleton w={70} /> : r.value == null ? <span className="cu-none">No price yet</span> : rupees(r.value));
   const cashShare = whole > 0 ? s.cash / whole : null, late = useLate();
 

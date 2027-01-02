@@ -25,7 +25,7 @@ test('the table runs forward, and each entry says what changed and why', () => {
     assert.ok(i === 0 || e.from > TABLE[i - 1].from, `${e.from} comes after ${TABLE[i - 1]?.from}`);
     assert.ok(e.why.length > 20 && Object.keys(e.set).length > 0, e.from);
     const r = rulesOn(e.from);
-    for (const k of ['short', 'long', 'longOther', 'cess', 'stt', 'sttSameDay', 'sttFund', 'stamp', 'stampSameDay', 'stampFund', 'gst', 'exchange', 'sebi'] as const) assert.ok(r[k] >= 0 && r[k] < 1, `${e.from}: ${k} is a part of the whole, so 20% is 0.20`);
+    for (const k of ['short', 'long', 'longOther', 'cess', 'stt', 'sttSameDay', 'sttFund', 'sttEtf', 'stamp', 'stampSameDay', 'stampFund', 'gst', 'exchange', 'sebi'] as const) assert.ok(r[k] >= 0 && r[k] < 1, `${e.from}: ${k} is a part of the whole, so 20% is 0.20`);
     assert.ok(r.slabs.every(s => Number.isInteger(s) && s >= 0 && s < 100), `${e.from}: slabs are whole percentages`);
   });
   assert.ok(CHECKED.on <= today, 'checked on a day that has been');

@@ -19,7 +19,7 @@ const rs = (v: number) => `₹${Math.round(Math.abs(v)).toLocaleString('en-IN')}
 export function saleSumWords(s: SaleSum, fee: number): string {
   const price = Math.abs(s.price) < 0.5 ? 'The price hasn’t moved since you bought' : s.price > 0 ? `The price alone made ${rs(s.price)}` : `The price alone lost ${rs(s.price)}`;
   if (s.charges < 0.5) return `${price}.`;
-  const small = s.charges < fee * 1.5 ? ` Nearly all of that is one fee of about ${rs(fee)} for taking shares out of your demat account, the account that holds them. It’s the same for 1 share or 1,000, so it weighs most on a small sale.` : '';
+  const small = s.charges < fee * 1.5 ? ` Nearly all of that is one fee of about ${rs(fee)} for taking shares out of your demat account, the account that holds them. It’s the same however many you sell, so it weighs most on a small sale.` : '';
   return `${price}, and charges for buying and selling took ${rs(s.charges)}.${small}`;
 }
 

@@ -10,6 +10,7 @@ export interface Rules {
   long: number;           // the same, held longer (s. 198)
   longOther: number;      // everything else, held longer than `months.other` (s. 197)
   months: { equity: number; other: number }; // a gain is long-term when something was held for more than this many months
+  monthsListed: number;   // the same for what isn't shares but trades on an exchange: gold, silver and foreign ETFs, and bond ETFs from before `debtFrom` (taxed by `longOther` after it)
   debtFrom: string;       // debt fund units bought from this day are always taxed at the slab rate (s. 76)
   oldCostBefore: string;  // something bought before this day can have a lower gain by an older rule, which isn't worked out here (s. 72)
   // ── by the financial year: what holds on its last day holds for all of it, as in 2024-25 ──
@@ -26,6 +27,7 @@ export interface Rules {
   stt: number;            // securities transaction tax on delivery trades, both ways: the one charge that can't be deducted (s. 72(3))
   sttSameDay: number;     // the same on shares sold the day they were bought, on the sale only
   sttFund: number;        // the same on units of a share fund sold back to the fund
+  sttEtf: number;         // the same on selling units of an ETF of Indian shares on the exchange; buying them, and every other kind of ETF, is free of it
   stamp: number;          // stamp duty on buying shares to keep
   stampSameDay: number;   // the same on shares sold the day they were bought
   stampFund: number;      // the same on buying fund units
@@ -42,9 +44,9 @@ export interface Entry {
 }
 
 const FIRST: Rules = {
-  short: 0.20, long: 0.125, longOther: 0.125, months: { equity: 12, other: 24 }, debtFrom: '2023-04-01', oldCostBefore: '2018-02-01',
+  short: 0.20, long: 0.125, longOther: 0.125, months: { equity: 12, other: 24 }, monthsListed: 12, debtFrom: '2023-04-01', oldCostBefore: '2018-02-01',
   exempt: 125_000, cess: 0.04, slabs: [0, 5, 10, 15, 20, 25, 30], carryYears: 8, advanceFrom: 10_000, advanceBy: ['06-15', '09-15', '12-15', '03-15'], elssYears: 3, tdsFrom: 50_000, tdsSenior: 100_000,
-  stt: 0.001, sttSameDay: 0.00025, sttFund: 0.00001, stamp: 0.00015, stampSameDay: 0.00003, stampFund: 0.00005,
+  stt: 0.001, sttSameDay: 0.00025, sttFund: 0.00001, sttEtf: 0.00001, stamp: 0.00015, stampSameDay: 0.00003, stampFund: 0.00005,
   gst: 0.18, exchange: 0.0000297, sebi: 0.000001, dp: 15.93,
 };
 

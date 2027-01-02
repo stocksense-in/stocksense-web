@@ -20,7 +20,14 @@ async function actionsFor(p: Portfolio): Promise<Record<string, ShareAction[]> |
   return got.symbols;
 }
 
-type Quote = Pick<StockOut, 'symbol' | 'price' | 'price_at' | 'updated_at'>;
+type Quote = Pick<StockOut, 'symbol' | 'price' | 'price_at' | 'updated_at' | 'etf'>;
+
+/** For an ETF only the day its units were split is known, not into how many: said, and nothing is sold on the fall in price. */
+function withEtfs(actions: Record<string, ShareAction[]> | null, stocks: Quote[]): Record<string, ShareAction[]> | null {
+  if (!actions) return null;
+  const split = stocks.flatMap(({ symbol, etf }): [string, ShareAction[]][] => (etf?.split && !actions[symbol]?.some(a => a.shares) ? [[symbol, [...(actions[symbol] ?? []), { ex_date: etf.split, shares: null, dividend: null, other: 'split', subject: 'Split of units' }]]] : []));
+  return split.length ? { ...actions, ...Object.fromEntries(split) } : actions;
+}
 
 /** Which day an order at this price fills at. With old prices on the site, also up to when they allow for splits. */
 export function pricedBy(s: Pick<Quote, 'price_at' | 'updated_at'> | null | undefined): Priced {
@@ -34,7 +41,7 @@ export interface Settled { came: Applied[]; hit: Trade[]; splitOff: { symbol: st
 /** `current` is read again after the ex-dates load, so an order placed meanwhile isn't lost. */
 export async function settle(current: () => Portfolio, update: (p: Portfolio) => void, stocks: Quote[]): Promise<Settled | null> {
   if (!current().positions.length) return null;
-  const actions = await actionsFor(current());
+  const actions = withEtfs(await actionsFor(current()), stocks);
   const saved = current();
   // Old prices on the site already allow for the splits and bonuses since, so those are due now, not when the prices get there.
   const late = currentLate(), dayFor = (s: Quote) => dayOf(s.price_at ?? s.updated_at);

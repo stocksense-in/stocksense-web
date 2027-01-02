@@ -2,7 +2,12 @@
 // what it did. Figures come from the API (backend/stocksense/etf.py). Pure, tested in lib/etf.test.ts.
 import { fmtDate } from './dates.ts';
 import { rupees } from './inr.ts';
+import { easeOf, gapLevel, gapWords, NOTE, size, tracksOf } from './etfHeld.ts';
+import type { Ease } from './etfHeld.ts';
 import type { Fact } from './tipCheck';
+
+export { easeOf, gapLevel, gapWords, NOTE, size, WARN } from './etfHeld.ts';
+export type { Ease, GapLevel } from './etfHeld.ts';
 
 export type EtfKind = 'shares' | 'gold' | 'silver' | 'bonds' | 'cash' | 'foreign' | 'mixed';
 export type EtfGroup = 'broad' | 'smaller' | 'theme' | 'rule';
@@ -14,6 +19,7 @@ export interface Etf {
   gap: { pct: number; date: string; typical: number } | null;
   /** Rupees on the middle day of the last `sessions`. */ traded: number; /** Of those, days with under ₹1 lakh. */ quiet: number; sessions: number;
   return_1y: number | null; return_3y: number | null; fall: number | null;
+  /** Symbols it had before, and the first day of its newest units. Missing from an older API. */ was?: string[]; split?: string | null;
 }
 export interface EtfList { as_of: string | null; nav_to: string | null; etfs: Etf[]; closed: { symbol: string; name: string | null; last_day: string }[] }
 export interface EtfGap {
@@ -72,18 +78,11 @@ export function followWords(e: { kind: EtfKind; group: EtfGroup | null; follows:
 
 // ── price and value ─────────────────────────────────────────────────────────
 
-/** % from which the gap is worth a note, and from which it is a warning. */
-export const NOTE = 2, WARN = 5;
-export type GapLevel = 'near' | 'note' | 'warn';
-/** Rounded as it is shown, so that "2%" always counts as 2%. */
-export const gapLevel = (pct: number): GapLevel => { const a = Math.abs(Number(pct.toFixed(1))); return a >= WARN ? 'warn' : a >= NOTE ? 'note' : 'near'; };
 
 const num = (v: number, digits: number) => v.toLocaleString('en-IN', { maximumFractionDigits: digits });
-/** 72%, 2.9%, 0.08%: as many digits as matter. No sign. */
-export const size = (v: number): string => { const a = Math.abs(v); return `${num(a, a >= 20 ? 0 : a >= 1 ? 1 : 2)}%`; };
+
 export const signed = (v: number, digits = 1): string => `${Number(v.toFixed(digits)) < 0 ? '−' : ''}${Math.abs(v).toFixed(digits)}%`;
-/** "72% above", "0.1% below", "level". */
-export const gapWords = (pct: number): string => (Math.abs(pct) < 0.005 ? 'the same' : `${size(pct)} ${pct > 0 ? 'above' : 'below'}`);
+
 const money = (v: number) => `₹${v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** What ₹1,000 bought at that price, in what the units hold. */
@@ -128,9 +127,7 @@ export function strayed(g: EtfGap): string {
 
 // ── selling ─────────────────────────────────────────────────────────────────
 
-const LITTLE = 1e7, SCARCE = 1e6;
-export type Ease = 'easy' | 'little' | 'hard';
-export const easeOf = (traded: number, quiet: number): Ease => (traded < SCARCE || quiet >= 6 ? 'hard' : traded < LITTLE ? 'little' : 'easy');
+
 export const EASE: Record<Ease, string> = { easy: 'Traded a lot', little: 'Little traded', hard: 'Hardly traded' };
 
 export function sellSaid(t: EtfDetail['traded']): Said {
@@ -178,12 +175,10 @@ export function notAlike(e: Pick<EtfDetail, 'returns' | 'pays_out'>): string {
 
 // ── an index fund instead ───────────────────────────────────────────────────
 
-const TRACKS: Record<string, string> = {
-  'Nifty 50': 'NIFTY 50', 'Nifty Next 50': 'NIFTY Next 50', 'BSE Sensex': 'BSE Sensex', 'Nifty 100': 'NIFTY 100', 'Nifty 500': 'NIFTY 500', 'Nifty Midcap 150': 'NIFTY Midcap 150', 'Nifty Smallcap 250': 'NIFTY Smallcap 250', Gold: 'Gold', Silver: 'Silver',
-};
+
 /** The query of the funds page's list that follows the same thing, and its name. We mark funds for a few indices only, so null doesn't mean there is none. */
 export function fundsAlike(follows: string | null): { query: string; label: string } | null {
-  const tracks = follows ? TRACKS[follows] : undefined;
+  const tracks = tracksOf(follows);
   if (!tracks) return null;
   const of = tracks === 'Gold' || tracks === 'Silver';
   return { query: new URLSearchParams({ category: of ? 'FoF Domestic' : 'Index Fund (Equity)', tracks }).toString(), label: of ? `${tracks} funds` : `${tracks} index funds` };

@@ -1,5 +1,6 @@
 import { fmtRupees } from '@/lib/api';
 import type { Finding, Holding, Row } from '@/lib/checkup';
+import { gapLevel, gapWords } from '@/lib/etfHeld';
 import { Badge } from '../../ui/Badge';
 import { Icon } from '../../ui/Icon';
 import type { Checks } from './useChecks';
@@ -21,7 +22,7 @@ export function Gain({ value, pct, period }: { value: number | null; pct: number
   );
 }
 
-export const isVirtual = (h: Holding | undefined) => h?.kind === 'stock' && h.from === 'paper';
+export const isVirtual = (h: Holding | undefined) => !!h && h.kind !== 'fund' && h.from === 'paper';
 export const Virtual = () => <Badge>Virtual</Badge>;
 
 /** Where one holding's checks stand, in a few words. */
@@ -32,6 +33,15 @@ export function status(r: Row, c: Checks): { text: string; mark: 'ok' | 'look' |
     if (!got || !got.judged) return { text: 'Checks not available', mark: 'none' };
     const closer = c.stockChecks[r.key]?.filter(x => x.status === 'watch').length ?? 0, also = closer ? `, ${closer} worth a look` : '';
     return { text: got.failed.length ? `Misses ${got.failed.length} of ${got.judged} checks${also}` : closer ? `Passes ${got.judged - closer} of ${got.judged} checks${also}` : `Passes all ${got.judged} checks`, mark: got.failed.length ? 'look' : 'ok' };
+  }
+  if (r.kind === 'etf') {
+    if (c.etfs[r.key] === undefined) return { text: 'Checking…', mark: 'none' };
+    const e = c.etfResults.find(x => x.id === r.id);
+    if (!e) return { text: 'Checks not available', mark: 'none' };
+    if (e.closed) return { text: 'No longer traded', mark: 'look' };
+    if (e.ease === 'hard') return { text: 'Hardly traded', mark: 'look' };
+    if (!e.gap) return { text: 'Its value isn’t known', mark: 'none' };
+    return gapLevel(e.gap.pct) === 'near' ? { text: 'Price near what it holds', mark: 'ok' } : { text: `Price ${gapWords(e.gap.pct)} what it holds`, mark: 'look' };
   }
   const f = c.funds[Number(r.key)], k = c.fundChecks[Number(r.key)];
   if (f === null) return { text: 'Checks not available', mark: 'none' };
