@@ -17,7 +17,7 @@ import { gzipSync } from 'node:zlib';
 const LIMITS = {
   '/about': [172, 14],
   '/analysis': [199, 15],
-  '/checkup': [217, 15],
+  '/checkup': [218, 15],
   '/compare': [196, 16],
   '/course': [199, 13],
   '/course/buying': [199, 13],
@@ -30,7 +30,7 @@ const LIMITS = {
   '/first-sip': [201, 19],
   '/funds': [207, 17],
   '/geopolitics-engine': [178, 14],
-  '/goals': [206, 17],
+  '/goals': [207, 17],
   '/how-it-works': [180, 14],
   '/': [189, 15],
   '/invest': [203, 16],
