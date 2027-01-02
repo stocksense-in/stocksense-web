@@ -17,6 +17,7 @@ summaries (`concall_summary.py`, a local language model) are added to the export
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter
 from dataclasses import asdict, dataclass
 from datetime import date
@@ -111,9 +112,30 @@ def fiscal_year(day: date) -> int:
     return day.year + 1 if day.month >= 4 else day.year
 
 
+# Some PDFs keep "ti", "tt" and "ft" as one letter and say it is another one. No English word begins with the last two, so a space before them is a slip;
+# before "ti" it is one only when what follows can't begin a word ("opera Ɵons", but "one Ɵme").
+_JOINED = [(re.compile(r"(?<=[a-z]) (?=[ƩŌ][a-z])|(?<=[a-z]) (?=Ɵ(?:on|ve|ng|es|c)[a-z]*)"), ""), (re.compile("Ɵ"), "ti"), (re.compile("Ʃ"), "tt"), (re.compile("Ō"), "ft")]
+
+
+def letters(text: str) -> str:
+    """Words as the page prints them: "revenue contribuƟon" is "revenue contribution"."""
+    for pattern, by in _JOINED:
+        text = pattern.sub(by, text)
+    return re.sub("[\ufb00-\ufb06]", lambda m: unicodedata.normalize("NFKC", m[0]), text)
+
+
+def lettered(value):
+    """The same for every text in a company's entry, for transcripts read before this was known."""
+    if isinstance(value, str):
+        return letters(value)
+    if isinstance(value, dict):
+        return {k: v if k == "link" else lettered(v) for k, v in value.items()}
+    return [lettered(v) for v in value] if isinstance(value, list) else value
+
+
 def _clean_lines(pages: list[str]) -> list[list[str]]:
     """Each page's lines without running headers and footers (on a third or more of pages) or page numbers."""
-    lines = [[BULLETS.sub("", ln).strip() for ln in p.splitlines()] for p in pages]
+    lines = [[BULLETS.sub("", letters(ln)).strip() for ln in p.splitlines()] for p in pages]
     counts = Counter(ln for page in lines for ln in set(page) if ln)
     repeated = {ln for ln, n in counts.items() if len(pages) >= 4 and n >= max(3, len(pages) / 3)
                 and _speaker(ln)[0] is None and not ANALYST_LABEL.search(ln + " ")}  # people who speak on many pages aren't running headers

@@ -212,3 +212,10 @@ def test_market_figures_are_not_the_companys():
     texts = [q.text for q in cc.guidance(pages, DAY)]
     assert any("our EBITDA margin to be 20%" in t for t in texts)  # names the industry, but it's about us
     assert not any("refinery" in t or "Government" in t for t in texts)
+
+
+def test_letters_a_pdf_keeps_as_one_are_read_as_printed():
+    for kept, printed in (("revenue contribuƟon", "revenue contribution"), ("the bo Ʃom line", "the bottom line"), ("the one Ɵme correcƟon", "the one time correction"), ("revenue from opera Ɵons grew", "revenue from operations grew"),
+                          ("proﬁt a Ōer tax", "profit after tax"), ("soŌ-pedaled", "soft-pedaled"), ("we did not find it a ƩracƟve", "we did not find it attractive")):
+        assert cc.letters(kept) == printed
+    assert cc.lettered({"text": "proﬁt", "link": "a/ﬁ.pdf", "page": 2, "more": [{"text": "one Ɵme"}]}) == {"text": "profit", "link": "a/ﬁ.pdf", "page": 2, "more": [{"text": "one time"}]}

@@ -227,3 +227,50 @@ test('the price is set against the profit without a one-off gain', () => {
   assert.deepEqual([at({ ...gain, verdict: 'weak', without_one_off: [0, 0] })].map(c => [c.status, c.reason]), [['watch', gain.one_off]]);
   assert.deepEqual([at({ ...gain, verdict: 'unclear', without_one_off: [0, 18] })].map(c => [c.status, c.reason]), [['watch', gain.note]]);
 });
+
+test('profit: old years and years with gaps aren’t called the last ones', () => {
+  const late = profitCheck(fin([[2023, 100], [2024, 120]], [30, 30, 30, 30]));
+  assert.equal(late.status, 'watch');
+  assert.match(late.reason, /no full year after FY24/);
+  const gaps = profitCheck(fin([[2018, 100], [2025, 120], [2026, 150]]));
+  assert.doesNotMatch(gaps.reason, /each of the last/);
+  assert.match(gaps.reason, /FY18, FY25 and FY26.*missing from the filings/);
+});
+
+test('profit: a year made by one quarter is one to look at', () => {
+  const f = fin([[2024, 100], [2025, 120], [2026, 1000]]);
+  f.quarters = [['2025-06-30', 30], ['2025-09-30', 900], ['2025-12-31', 40], ['2026-03-31', 30]].map(([period_end, net_profit]) => ({ period_end: String(period_end), revenue: 250, net_profit: Number(net_profit), eps: null, margin_pct: null }));
+  const c = profitCheck(f);
+  assert.equal(c.status, 'watch');
+  assert.match(c.reason, /one quarter, to .*, made ₹900 Cr of the ₹1,000 Cr in FY26/);
+});
+
+test('debt: money the owners lost fails, and isn’t “not available”', () => {
+  const c = debtCheck(input({ stock: { ...input().stock, de: null, used_up: '2026-09-30' } }));
+  assert.equal(c.status, 'fail');
+  assert.match(c.reason, /used up the money its owners put in/);
+  const insurer = debtCheck(input({ lender: true, fin: { ...fin([[2026, 1]]), kind: 'insurance' } }));
+  assert.equal(insurer.status, 'na');
+  assert.doesNotMatch(insurer.reason, /bad loans/);
+});
+
+test('promoters: “none pledged” is never said while shares are tied up in another way', () => {
+  const h = holders([['2025-09-30', 56], ['2026-09-30', 56]], 0);
+  Object.assign(h.quarters[0], { promoter_encumbered_pct: 100 });
+  Object.assign(h.quarters[1], { promoter_encumbered_pct: 100 });
+  const c = promoterCheck(h, null);
+  assert.equal(c.status, 'watch');
+  assert.match(c.reason, /100% of the promoters' shares are pledged or tied up/);
+  assert.doesNotMatch(c.reason + c.figure, /pledged none|pledged 0%/);
+  Object.assign(h.quarters[0], { promoter_encumbered_pct: 4 });
+  Object.assign(h.quarters[1], { promoter_encumbered_pct: 4 });
+  const small = promoterCheck(h, null);
+  assert.equal(small.status, 'pass');
+  assert.match(small.reason, /4% of it pledged or tied up/);
+});
+
+test('price: a P/E nobody can work out isn’t put down to a loss', () => {
+  const c = priceCheck(input({ stock: { ...input().stock, pe: null, pe_from: null } }));
+  assert.doesNotMatch(c.reason, /without a profit/i);
+  assert.equal(c.status, 'na');
+});

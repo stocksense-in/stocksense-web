@@ -18,7 +18,7 @@ def test_summary_reads_today_against_comparable_history():
     recent = pe_frame("NIFTY_IT", list(np.linspace(18, 22, 1040)) + [30.0])
     s = v.summarise(pd.concat([old, recent]).set_index("date")["pe"])
     assert s["since"] == "2021-04-01" and s["pe"] == 30.0
-    assert s["higher_than_pct_of_days"] == 100 and s["reading"] == "expensive by its own history"
+    assert s["higher_than_pct_of_days"] == 100 and s["reading"] == "high by its own history"
     assert s["median_pe"] == pytest.approx(20.0, abs=0.1)
 
 
@@ -31,9 +31,9 @@ def test_build_and_sector_note():
               pe_frame("NIFTY_FMCG", list(np.linspace(38, 44, 1040)) + [31.0])]
     doc = v.build(pd.concat(frames))
     assert doc["sector_index"] == {"fmcg": "NIFTY_FMCG"}
-    assert doc["indices"]["NIFTY_FMCG"]["reading"] == "cheap by its own history"
+    assert doc["indices"]["NIFTY_FMCG"]["reading"] == "low by its own history"
     note = v.sector_note("fmcg", doc)
-    assert note.startswith("The FMCG sector trades at a P/E of 31") and "since 2021" in note
-    assert v.sector_note("electronics", doc).startswith("The market as a whole")  # no index → market
+    assert note.startswith("The largest FMCG companies, taken together by size, trade at a P/E of 31") and "since 2021" in note
+    assert v.sector_note("electronics", doc).startswith("The 50 large companies of the NIFTY")  # no index → market
     assert v.sector_note("it", None) is None
     json.dumps(doc)  # publishable as-is

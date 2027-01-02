@@ -41,7 +41,7 @@ def test_higher_roe_beats_more_peers(benches):
 
 def test_small_sector_falls_back_to_market(benches):
     ctx = bm.peer_context("pe", 65.0, "fmcg", benches)
-    assert ctx["group"] == "all NSE companies" and ctx["peers"] == 14
+    assert ctx["group"] == "companies on NSE" and ctx["peers"] == 14
 
 
 def test_loss_making_pe_shows_range_but_isnt_ranked(benches):
@@ -61,12 +61,11 @@ def test_stage():
     assert bm.stage(stock(cagr=None)) == "unknown"
 
 
-def test_growth_adjusted_pe():
-    assert bm.growth_adjusted_pe(stock(pe=30, cagr=30))["reading"] == "cheap for its growth"
-    assert bm.growth_adjusted_pe(stock(pe=45, cagr=30))["reading"] == "reasonable for its growth"
-    assert bm.growth_adjusted_pe(stock(pe=60, cagr=10))["reading"] == "expensive for its growth"
-    assert bm.growth_adjusted_pe(stock(pe=-10, cagr=30)) is None
-    assert bm.growth_adjusted_pe(stock(sector="newage", pe=200, cagr=40)) is None
+def test_no_note_calls_a_share_cheap_or_expensive():
+    for pe in (5, 30, 45, 200):
+        for cagr in (2, 30, 374):
+            note = bm.stage_note("pe", stock(pe=pe, cagr=cagr)) or ""
+            assert "cheap" not in note and "expensive" not in note
 
 
 def test_stage_note_for_pe():

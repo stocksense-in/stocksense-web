@@ -19,16 +19,18 @@ it out (`readable`). A year missing a quarter isn't added up, so no yearly figur
                         A lower line would hide real ones: Reliance Communications lost ₹2,000 crore a quarter in a
                         business it had closed, on almost no sales and with an EPS that leaves it out.
 
-One quarter is out of line and real: April to June 2020, when the lockdown shut cinemas, hotels, showrooms and car plants. Maruti
-sold cars for ₹4,107 crore instead of about ₹18,700 crore. The lake's rule for figures out of line (jobs/ingest_results.py) can't
-tell that from a slip, so `lockdown` asks the filing itself, and lets it stand only when three things hold that a slip breaks:
+A figure out of line can be real. April to June 2020 is, when the lockdown shut cinemas, hotels and car plants: Maruti sold cars for
+₹4,107 crore instead of about ₹18,700 crore. So is Nath Bio-Genes's every June, when farmers buy seed, and the quarter in which Godrej
+Properties hands over the flats it has built. The lake's rule for figures out of line (jobs/ingest_results.py) can't tell them from a
+slip, so `borne_out` asks the filing itself, and lets it stand only when three things hold that a slip breaks:
 
-    depreciation        is what it is in the quarters around it. The plants were shut, not sold; an amount in the wrong unit, or
-                        another company's, takes the depreciation with it
+    depreciation        is what it is in the quarters around it. The plants were shut, not sold; an amount in the wrong unit, another
+                        company's, or a whole year's takes the depreciation with it. Where the same quarter a year before or after
+                        sold about as much, that is its season, and the depreciation has only to be less than a year's would be
     EPS                 times the company's own number of shares, from the filings beside it, makes the profit
     the lines           add up: sales and other income less costs are the profit before tax
 
-The rules were fixed before looking at which companies they touch (docs/decisions.md 49 and 67). The lake keeps every filing.
+The rules were fixed before looking at which companies they touch (docs/decisions.md 49, 67 and 104). The lake keeps every filing.
 """
 
 from __future__ import annotations
@@ -50,7 +52,9 @@ STEADY = (0.7, 1.35)       # the same for depreciation, which hardly moves
 FALLS_BACK = 0.75          # the next quarter, and the same quarter a year before and after, are under this much of it
 IMPOSSIBLE = 100_000       # ₹ crore
 
-LOCKDOWN = pd.Timestamp("2020-06-30")
+SEASON = (0.5, 2.0)        # the same quarter a year away, in this one's sales
+UNDER_A_YEAR = 2.5         # quarters of depreciation: a year filed as a quarter has four
+SMALL = 0.01               # of the sales: a holding company has next to no depreciation
 SAME_SHARES = 0.1          # an EPS of a few paise is rounded, and shares are issued between quarters
 ADDS_UP = 0.02             # of the costs
 
@@ -113,27 +117,34 @@ def year_so_far(df: pd.DataFrame) -> pd.Series:
     return whole.reindex(df.index).fillna(False).astype(bool)
 
 
-def lockdown(df: pd.DataFrame) -> pd.Series:
-    """True for April to June 2020 where the filing itself shows that its low sales are real."""
+def borne_out(df: pd.DataFrame, ask: pd.Series) -> pd.Series:
+    """True for the filings of `ask` which show themselves that figures far off their neighbours' are real."""
     out = pd.Series(False, index=df.index)
     if not {"depreciation", "eps", "net_profit", "paid_up_capital", "face_value", "revenue", "total_expenses", "profit_before_tax"} <= set(df.columns):
         return out
-    d = _in_order(df)
-    for i in d.index[(d["_end"] == LOCKDOWN) & (pd.to_numeric(d["revenue"], errors="coerce") > 0)]:
-        row = d.loc[i]
-        near = d[(d["symbol"] == row["symbol"]) & (d["consolidated"] == row["consolidated"])]
-        apart = (near["_end"].dt.year - 2020) * 12 + near["_end"].dt.month - 6
-        beside = near[apart.isin((-6, -3, 3, 6))]
-        worn, face = beside["depreciation"].median(), pd.to_numeric(beside["face_value"], errors="coerce")
-        shares = (beside["paid_up_capital"] / face.where(face > 0))[apart.abs() <= 3].median()
-        costs, other = row["total_expenses"], row["other_income"] if pd.notna(row.get("other_income")) else 0.0
-        numbers = [worn, shares, row["depreciation"], row["eps"], row["net_profit"], costs, row["profit_before_tax"]]
-        if any(pd.isna(v) for v in numbers) or not (worn > 0 and shares > 0 and costs > 0 and row["eps"]):
-            continue
-        made = abs(row["net_profit"] / (row["eps"] * shares))  # some file a loss per share without its minus sign
-        gap, odd = row["revenue"] + other - costs - row["profit_before_tax"], row.get("exceptional_items")
-        adds_up = min(abs(gap), abs(gap + odd) if pd.notna(odd) else abs(gap)) <= ADDS_UP * costs
-        out[i] = STEADY[0] <= row["depreciation"] / worn <= STEADY[1] and abs(made - 1) <= SAME_SHARES and adds_up
+    ends = pd.to_datetime(df["period_end"])
+    month = ends.dt.year * 12 + ends.dt.month
+    sales, face = pd.to_numeric(df["revenue"], errors="coerce"), pd.to_numeric(df["face_value"], errors="coerce")
+    shares = df["paid_up_capital"] / face.where(face > 0)
+    asked = ask & (sales > 0)
+    if not asked.any():
+        return out
+    for _, near in df[df["symbol"].isin(df.loc[asked, "symbol"])].groupby(["symbol", "consolidated"]):
+        for i in near.index[asked[near.index]]:
+            row, apart = df.loc[i], month[near.index] - month[i]
+            costs, other = row["total_expenses"], row["other_income"] if pd.notna(row.get("other_income")) else 0.0
+            if any(pd.isna(v) for v in (row["depreciation"], row["eps"], row["net_profit"], costs, row["profit_before_tax"])) or not (costs > 0 and row["eps"]):
+                continue
+            worn = df["depreciation"][near.index][apart.isin((-6, -3, 3, 6))].median()
+            steady = worn > 0 and STEADY[0] <= row["depreciation"] / worn <= STEADY[1]
+            a_year_away = sales[near.index][apart.isin((-12, 12))]
+            season = (a_year_away / sales[i]).between(*SEASON).any() and row["depreciation"] <= max(UNDER_A_YEAR * worn if worn > 0 else 0.0, SMALL * sales[i])
+            # Some file a loss per share without its minus sign, and some its capital and face value the wrong way round for a quarter
+            counts = [shares[near.index][(apart != 0) & (apart.abs() <= months)].median() for months in (3, 12)]
+            fits = any(n > 0 and abs(abs(row["net_profit"] / (row["eps"] * n)) - 1) <= SAME_SHARES for n in counts)
+            gap, odd = sales[i] + other - costs - row["profit_before_tax"], row.get("exceptional_items")
+            adds_up = min(abs(gap), abs(gap + odd) if pd.notna(odd) else abs(gap)) <= ADDS_UP * costs
+            out[i] = bool((steady or season) and fits and adds_up)
     return out
 
 

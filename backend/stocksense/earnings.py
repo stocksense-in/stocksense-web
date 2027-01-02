@@ -50,6 +50,7 @@ from . import share_count
 from .config import DATA_DIR
 from .filing_metrics import MAX_AGE_DAYS
 from .files import write_atomic
+from .scoring import NEWAGE_SECTORS
 
 OUTPUT = DATA_DIR / "earnings.json"
 FAR_APART = 1.5     # beyond this many times apart, the filing's figure must be backed up
@@ -212,7 +213,7 @@ def entry(quarters: pd.DataFrame, latest: dict, actions: pd.DataFrame | None = N
 
 
 def write(companies: dict[str, dict], today: date, output: Path = OUTPUT, extra: dict[str, dict] | None = None) -> dict:
-    """`extra`: more parts keyed by symbol: `counts` (share_count.py), `sheets` (balance.py), `listed` (own_data.py), `one_offs` (one_offs.py)."""
+    """`extra`: more parts keyed by symbol: `counts` (share_count.py), `sheets` (balance.py), `listed` (own_data.py), `one_offs` (one_offs.py), `partial` (partial.py)."""
     doc = {"generated": today.isoformat(), "unit": "₹ crore; shares in crore",
            "source": "Owners' profit over the last four quarters, from company filings with NSE", "companies": companies, **(extra or {})}
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -297,7 +298,7 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
     from .blend import rescore_rows  # here, so the engine's export doesn't load the scoring
 
     companies = (doc or {}).get("companies")
-    counts, sheets, listed, gains = ((doc or {}).get(k) or {} for k in ("counts", "sheets", "listed", "one_offs"))
+    counts, sheets, listed, gains, parts = ((doc or {}).get(k) or {} for k in ("counts", "sheets", "listed", "one_offs", "partial"))
     if not companies:
         return rows
     today = today or date.today()
@@ -318,8 +319,9 @@ def settle(rows: list[dict], doc: dict | None, today: date | None = None, rescor
                 row.update(others.of_price(row, filed, sheets.get(symbol), dividends, today))
             row["one_off"] = (filed or {}).get("one_off")
             row["how"] = {**(filed or {}).get("how", {}), **({"de": how} if (how := (sheets.get(symbol) or {}).get("how")) else {})} or None
-            row["one_offs"] = one_offs.lasting(gains.get(symbol), row, filed, today)
+            row["one_offs"] = one_offs.lasting(gains.get(symbol), row, filed, today, parts.get(symbol))
             row = others.without_odd_margin(row)
+            row = others.of_one_business(row, others.split_up(((dividends or {}).get("companies") or {}).get(symbol), today), today)
         out.append(row)
     if rescore:
         for row, score in zip(out, rescore_rows(out)):
@@ -353,7 +355,9 @@ def note(stock, alone: bool = False) -> str | None:
         return (f"Worked out from the company's own filings: its market value divided by its profit over the four quarters to {to}, "
                 + (one_offs.left_out(stock) or "leaving out a gain that didn't come from its continuing business."))
     if stock.pe_from == LOSS:
-        return f"The company's filings add up to a loss over the four quarters to {to}, so there is no P/E.{how(stock, 'profit')}{inside} The score gives it no points here."
+        # A young internet company isn't judged on its P/E at all (blend.py)
+        scored = "The score leaves it out." if getattr(stock, "sector", None) in NEWAGE_SECTORS else "The score gives it no points here."
+        return f"The company's filings add up to a loss over the four quarters to {to}, so there is no P/E.{how(stock, 'profit')}{inside} {scored}"
     if stock.pe_from == UNCLEAR and alone:
         return (f"No P/E is shown: the figures in the company's filings to {to} don't agree with each other well enough. "
                 "The score leaves it out.")
