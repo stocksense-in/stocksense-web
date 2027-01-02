@@ -7,6 +7,14 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 2 January 2027
 
+### 104. A quarter unlike its neighbours counts when its own filing bears it out
+- **The problem:** a quarter with over four times, or under a quarter of, the sales around it was taken for a slip and left out. 1,888 were. Nath Bio-Genes sells its seed in June every year, so every June was missing, and decision 97's first version took its score away for resting on the quarter we had thrown out ourselves. Godrej Properties, S Chand, DLF and Bajaj Holdings lost quarters the same way.
+- **Chosen:** decision 67's test for the lockdown quarter now holds for any quarter: depreciation as in the quarters around, EPS × the company's own shares = profit, and lines that add up. Where the same quarter a year away sold about as much, that is its season, and the depreciation has only to be less than a year's would be. 965 of the 1,888 stand, of 247 companies.
+- **Why now:** decision 67 left the others out because we knew too little about them. Since March 2025 a filing also gives the year so far, which the rule doesn't use. Of 215 quarters it lets stand that can be checked that way, the profits agree in 209 and the sales in 197. The others changed their sales later.
+- **Other options:** keep only seasons, which leaves out real one-off sales, such as the flats handed over in one quarter; ask the year so far itself, which older filings don't give; raise "four times", which lets slips in.
+- **Limits:** 923 stay out, and most of the recent ones are probably right too: the year so far agrees with 92 of 103. Their EPS or a line doesn't fit, so we don't say so. A slip that keeps all three would be let in.
+- **Undo:** `borne_out` in `backend/stocksense/filing_faults.py`; then rebuild the results and run `financials-export`.
+
 ### 97. A figure that a company's own filings contradict has no word and no part in the score
 - **The problem:** two made-up sceptics read 33 company pages and checked 57 figures against the filings ([the list](ui/company-read-2027-01.md)). What was copied was copied right. What the site made of it was sometimes the opposite of the truth: equity used up by losses was "missing data", shares tied up with lenders were "none pledged", and a company that filed losses in every quarter we have was "Strong" on a margin from Yahoo.
 - **Chosen:**

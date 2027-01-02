@@ -400,8 +400,8 @@ def _no_filing(found: dict) -> str | None:
         return (f"This is Yahoo Finance’s. The {('two', 'three')[m['have'] - 2]} quarters we have of the last four, to {date.fromisoformat(m['to']):%B %Y}, add up to {made}, "
                 "and it can only be true if what is missing was far better than any quarter the company has filed. That is usually a one-off gain")
     if found.get("low_pe"):
-        return (f"In one year it earned more than a quarter of what the whole company is worth{', and far more than in any year before that we have' if found.get('before') is not None else ''}. That usually comes from a one-off gain, such as land sold or a "
-                "debt forgiven, and the filings we have don’t name one that explains it")
+        return (f"In one year it earned more than a quarter of what the whole company is worth{', and far more than in any year before that we have' if found.get('before') is not None else ''}. That can be a one-off gain, such as land sold or a "
+                "debt forgiven, or an unusually good spell in its business that may not last. The filings we have don’t settle which")
     return None
 
 
