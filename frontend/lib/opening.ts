@@ -8,7 +8,7 @@ export const SAVED: Record<string, string[]> = {
   '/funds': [],
   '/screener': ['stocksense.profile', 'stocksense.screens'],
   '/goals': ['stocksense.goals'],
-  '/checkup': ['stocksense.holdings'],
+  '/checkup': ['stocksense.holdings', 'stocksense.goals', 'stocksense.profile'],
   '/paper-trading': ['stocksense.paper'],
   '/tip-check': [],
 };

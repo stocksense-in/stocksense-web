@@ -111,8 +111,8 @@ const courseOf = (c: typeof START_OUTLINE) => asked(raw => parseProgress(raw, c)
 
 // What a join does is told to the person in the same words everywhere: it adds what isn't here, and what is in both stays as it is here.
 
-/** A goal apart from its number and from which holdings it claims: joining gives those out again. */
-const without = (g: Goal) => canon({ ...drop(g, 'id'), track: g.track && { ...g.track, holds: [] } });
+/** A goal apart from its number and from which holdings it claims: joining gives those out again. What isn't in the list was said of another list. */
+const without = (g: Goal) => canon({ ...drop(drop(drop(g, 'id'), 'holds'), 'away'), track: g.track && { ...g.track, holds: [] } });
 /** The same in any order of its fields. */
 const canon = (v: Json): string => JSON.stringify(v, (_, x: Json) => (isObject(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 
@@ -123,7 +123,7 @@ function goalsToAdd(here: GoalsState, file: GoalsState): { goals: Goal[]; from: 
   for (const g of file.goals) {
     const same = mine.get(without(g));
     if (same !== undefined) from.set(g.id, same);
-    else if (here.goals.length + goals.length < MAX_GOALS) { goals.push({ ...g, id: next }); from.set(g.id, next++); }
+    else if (here.goals.length + goals.length < MAX_GOALS) { goals.push({ ...drop(g, 'away'), id: next }); from.set(g.id, next++); }
   }
   return { goals, from };
 }

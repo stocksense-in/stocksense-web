@@ -15,20 +15,20 @@ the worst five seconds, while this is the sum of all.
 
 | Page | Words | First screen | A tap works | Longest freeze | Movement |
 |---|---|---|---|---|---|
-| Home | 1,401 → 1,100 | 3,773 → 3,474 | 3,423 → 3,113 | 531 → 456 | 0.001 → 0.001 |
-| A company | 1,252 → 1,244 | 4,384 → 4,188 | 3,887 → 3,714 | 497 → 432 | 0.012 → 0.012 |
-| A fund | 1,284 → 1,316 | 4,160 → 4,294 | 4,160 → 4,294 | 635 → 580 | 0.002 → 0.002 |
-| Funds | 3,571 → 1,422 | 3,571 → 1,422 | 3,571 → 2,944 | 508 → 677 | 0.018 → 0 |
-| Stocks | 3,474 → 1,467 | 3,474 → 1,467 | 3,474 → 2,947 | 495 → 697 | 0 → 0 |
-| Start investing | 1,372 → 1,451 | 1,372 → 1,451 | 3,162 → 2,999 | 661 → 674 | 0 → 0 |
-| First order | 1,500 → 1,468 | 3,778 → 3,549 | 3,432 → 3,312 | 663 → 685 | 0.012 → 0.012 |
-| A goal | 3,760 → 1,357 | 3,760 → 1,357 | 3,760 → 3,128 | 478 → 626 | 0 → 0 |
-| What I own, filled | 4,004 → 1,192 | 5,146 → 6,033 | 4,004 → 3,558 | 447 → 549 | 0.698 → 0.26 |
-| Practice, filled | 3,954 → 1,344 | 5,998 → 5,179 | 3,954 → 3,321 | 463 → 579 | 0.116 → 0.006 |
-| Check a tip | 2,931 → 1,279 | 2,931 → 1,279 | 2,931 → 2,526 | 1,490 → 581 | 0 → 0 |
-| A lesson | 1,340 → 1,340 | 1,340 → 1,340 | 2,663 → 2,665 | 625 → 624 | 0 → 0 |
+| Home | 1,138 → 1,138 | 3,839 → 3,596 | 3,513 → 3,181 | 489 → 618 | 0.001 → 0.001 |
+| A company | 1,196 → 1,196 | 4,417 → 4,324 | 3,923 → 3,859 | 505 → 453 | 0.012 → 0.012 |
+| A fund | 1,360 → 1,388 | 4,011 → 4,196 | 4,011 → 4,196 | 573 → 549 | 0.002 → 0.002 |
+| Funds | 3,425 → 1,414 | 3,425 → 1,414 | 3,425 → 3,026 | 506 → 674 | 0.018 → 0 |
+| Stocks | 3,556 → 1,495 | 3,556 → 1,495 | 3,556 → 3,001 | 533 → 737 | 0 → 0 |
+| Start investing | 1,475 → 1,426 | 1,475 → 1,426 | 3,234 → 3,009 | 674 → 687 | 0 → 0 |
+| First order | 1,252 → 1,276 | 3,493 → 3,258 | 3,110 → 3,044 | 555 → 550 | 0.012 → 0.012 |
+| A goal | 3,426 → 1,392 | 3,426 → 1,392 | 3,426 → 3,076 | 430 → 614 | 0 → 0 |
+| What I own, filled | 3,835 → 1,248 | 4,951 → 6,202 | 3,835 → 3,535 | 478 → 532 | 0.624 → 0.197 |
+| Practice, filled | 3,948 → 1,285 | 6,141 → 5,312 | 3,948 → 3,318 | 455 → 601 | 0.116 → 0.006 |
+| Check a tip | 3,142 → 1,372 | 3,142 → 1,372 | 3,142 → 2,694 | 1,462 → 643 | 0 → 0 |
+| A lesson | 1,460 → 1,388 | 1,460 → 1,388 | 2,706 → 2,705 | 710 → 631 | 0 → 0 |
 
-Bytes stay the same, 310 to 506 kB in all: when the pages behind links are fetched changed, not how much. An answer to a tap, once the page is quiet, takes 70 to 130 ms, but 390 on Stocks (it
+Bytes stay nearly the same, 313 to 523 kB in all, and up to 19 kB more on some pages, part of it from what main gained since: when the pages behind links are fetched changed, not how much. An answer to a tap, once the page is quiet, takes 70 to 130 ms now, but about 340 on Stocks (it
 opens the search) and about 460 on A goal (it draws the whole goal).
 
 ## What cost the most, and what was done
@@ -50,7 +50,7 @@ Not worth doing: the fonts (48 kB, one file, already asked for first) and images
 
 ## Limits of these figures
 
-- **The table is older than the final code.** It was measured before two merges with main and before the last change to What I own, which put the line "Still checking" back below the findings. One visit after that change moved 0.197 instead of 0.26. The merged site hasn't been measured three times over.
+- **The two builds differ by more than these changes.** The older one is main before this work. The newer one also holds what main gained meanwhile, up to decision 103. Decision 107, which adds a person's goals to What I own, came after the measuring.
 - This is a fast computer slowed down, not a phone. Compare the two columns, not the milliseconds with a stopwatch. The first drawing of each page (450 to 700 ms in "longest freeze") holds about 280 ms of Windows looking up its own fonts, which a phone does differently.
 - The line is slowed inside the browser, and opening a connection costs nothing there. The real site also sends Brotli over HTTP/2.
 - "First screen" of What I own is later than before because its placeholders now stay until the checks are done. Before, one line of text said that they weren't.

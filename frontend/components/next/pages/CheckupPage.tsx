@@ -6,7 +6,9 @@ import {
   allChecks, assetMix, bringInto, emptyHoldings, type Finding, findings, fundSplit, hasVirtual, type HoldingsState, HORIZON_YEARS, importPaper, judgesSpread, leavingCost, LIMITS, mixGap, removeHolding, type Row, rows, setNote,
   overlaps, sectorShares, setPlan, setComplete, SPREAD_FROM, totals, type WatchResult,
 } from '@/lib/checkup';
+import { holdingKey, isReal, ownerOf } from '@/lib/goalBook';
 import { mix, startYears } from '@/lib/goals';
+import { goalName } from '@/lib/goalsSaved';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { watchWords } from '@/lib/extraWatch';
 import { useHoldings } from '@/lib/holdingsStore';
@@ -22,9 +24,12 @@ import { HORIZONS } from '@/lib/profileBook';
 import { RULES } from '@/lib/profileRules';
 import { useProfile } from '@/lib/profileStore';
 import { commissions } from '@/lib/regular';
+import { useMoney } from '@/lib/moneyStore';
 import { todayInIndia } from '@/lib/rules';
 import { fundKind as taxKind, taxRange } from '@/lib/tax';
 import { FirstVisit, useQuery, useRead } from '../Opening';
+import type { Parts } from '@/lib/whole';
+import { planned } from '@/lib/wholePlan';
 import { PageHeader } from '../shell/Shell';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -33,6 +38,7 @@ import { Dialog } from '../ui/Dialog';
 import { Disclosure } from '../ui/Disclosure';
 import { Select } from '../ui/Field';
 import { Meter } from '../ui/Meter';
+import { Icon } from '../ui/Icon';
 import { Facts } from '../ui/Stat';
 import { EmptyState, ErrorState, Skeleton, SkeletonRows } from '../ui/State';
 import { type Column, Table } from '../ui/Table';
@@ -43,6 +49,7 @@ import type { AddTab } from './checkup/AddSheet';
 import type { OnBring } from './checkup/BringIn';
 import { FindingRow, Gain, isVirtual, rupees, share, Status, status, Virtual } from './checkup/shared';
 import { useChecks } from './checkup/useChecks';
+import { wholeWith } from './money/wholeWith';
 import { InsolvencyNotices } from './stock/Insolvency';
 import { NOTES_CHECKED, useReadings, type Readings } from './notes/useReadings';
 import { focusOn } from '../ui/KeepFocus';
@@ -55,6 +62,7 @@ const AddSheet = laterPanel('the form', () => addSheet().then(m => m.AddSheet), 
 const AllBody = laterPanel('the checks', () => sheets().then(m => m.AllBody), true);
 const FindingBody = laterPanel('what this means', () => sheets().then(m => m.FindingBody), true);
 const HoldingBody = laterPanel('this holding', () => sheets().then(m => m.HoldingBody), true);
+const SameSheet = laterSheet(() => import('./money/SameSheet').then(m => m.SameSheet));
 const ProfileSheet = laterSheet(() => import('./profile/ProfileSheet').then(m => m.ProfileSheet));
 const OwnedTaxYear = laterPanel('the tax if you sold', () => import('./tax/TaxYear').then(m => m.OwnedTaxYear));
 const loadSheets = () => Promise.all([addSheet().then(m => m.loadFile()), sheets()]);
@@ -79,11 +87,11 @@ export function CheckupPage() {
   useLater(loadSheets);
   const { state, update, clear, current } = useHoldings();
   const { portfolio } = usePaperPortfolio();
-  const { profile } = useProfile();
+  const { profile } = useProfile(), money = useMoney();
   const s = useMemo(() => state ?? emptyHoldings(), [state]);
   const c = useChecks(s);
   const [picked, setSheet] = useState<Sheet>(null);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState(false), [same, setSame] = useState(false);
   const [brought, setBrought] = useState<Brought | null>(null);
   const saving = useSavingWorks();
   // ?why=INFY, from What changed, opens that holding. ?look=company, from Home, opens how much is in the biggest one.
@@ -97,12 +105,18 @@ export function CheckupPage() {
   const t = totals(priced, s.cash), put = priced.reduce((sum, r) => sum + r.invested, 0);
   // Prices didn't load: a total, shares or a mix worked out from what is left would be wrong, so none is shown.
   const blind = c.failed && t.missing.length > 0;
-  const rs = useMemo(() => (blind ? priced.map(r => ({ ...r, weight: null })) : priced), [priced, blind]);
-  const m = assetMix(rs, s.cash);
+  // Goals and what there is to invest may be somewhere else than in this list: then they are part of the whole too, once (lib/whole.ts).
+  const w = wholeWith(money, s, priced), whole = t.whole + w.away;
+  const rs = useMemo(() => priced.map(r => ({ ...r, weight: blind || r.value == null || !(whole > 0) ? null : r.value / whole })), [priced, blind, whole]);
+  const listed = assetMix(rs, s.cash), a = w.awayParts;
+  const m = { stocks: listed.stocks, equityFunds: listed.equityFunds + a.equity, debtFunds: listed.debtFunds + a.debt, gold: listed.gold + a.gold, cash: listed.cash + a.cash, total: whole };
   // "5+ years" is a floor; the shorter answers are dates, read as the planner reads them.
   const span = profile ? HORIZON_YEARS[profile.horizon] : 0;
   const target = profile ? mix(profile.horizon === '5y' ? span : startYears(span, profile.risk), profile.risk) : null;
-  const gaps = target ? mixGap(m, target) : [];
+  // Each goal's money goes by that goal's own time, and the rest by the profile.
+  const plan = target && profile && w.goals > 0 && whole > 0 ? planned(w.places, whole, target, profile.risk, money.day, mix) : null;
+  const aim = plan ? { equity: plan.equity / whole, debt: plan.debt / whole, gold: plan.gold / whole } : target;
+  const gaps = aim ? mixGap(m, aim) : [];
   const cost = (id: number) => {
     const r = rs.find(x => x.id === id), f = r?.kind === 'fund' ? c.funds[Number(r.key)] : null;
     if (!r) return null;
@@ -114,7 +128,7 @@ export function CheckupPage() {
     // Insolvency has its own notice at the top, which says more.
     return w && (stop || !warns(q?.insolvency)) ? [{ id: h.id, stop, head: w.head, means: w.means, why: w.why }] : [];
   });
-  const checks = c.pricing || blind ? [] : allChecks({ rows: rs, whole: t.whole, gaps, complete: s.complete, stocks: c.stocks, funds: c.fundResults, regular: commissions(s, rs, c.funds), watched, overlaps: overlaps(s, c.funds, c.etfs), etfs: c.etfResults, cost });
+  const checks = c.pricing || blind ? [] : allChecks({ rows: rs, whole, gaps, complete: s.complete, stocks: c.stocks, funds: c.fundResults, regular: commissions(s, rs, c.funds), watched, overlaps: overlaps(s, c.funds, c.etfs), etfs: c.etfResults, cost });
   const found = findings(checks);
   const spread = judgesSpread(rs.length, s.complete);
   const biggest = checks.some(f => f.id === 'company');
@@ -125,6 +139,7 @@ export function CheckupPage() {
   useEffect(() => { if (showsChecks) markSeen('checks'); }, [showsChecks]);
   useEffect(() => { if (showsBiggest) markSeen('spread'); }, [showsBiggest]);
   const empty = s.holdings.length === 0 && s.cash === 0;
+  const asksSame = w.invest.ask || w.places.some(p => p.ask);
 
   const add = (tab: AddTab = 'shares') => setSheet({ is: 'add', tab });
   const undoable = (text: string, before = current()) => toast(text, { label: 'Undo', run: () => update(before) });
@@ -166,35 +181,38 @@ export function CheckupPage() {
     <>
       <PageHeader title="What I own" sub={empty ? read ? undefined : <span className="nx-backwords">Share prices: on their way. Saved only in this browser.</span> : `${asOf ? `Share prices: ${asOf}. ` : c.pricing ? 'Share prices: on their way. ' : ''}${saving ? 'Saved only in this browser.' : 'Your browser isn’t saving this, so it will be forgotten when you leave.'}`}
         action={empty ? undefined : <span className="cu-desk"><Button variant="primary" icon="plus" onClick={() => add()}>Add a holding</Button></span>} />
-      {empty ? <FirstVisit meanwhile={<Card><SkeletonRows rows={5} what="your list" /></Card>}><Empty add={add} /></FirstVisit> : (
+      {empty ? <FirstVisit meanwhile={<Card><SkeletonRows rows={5} what="your list" /></Card>}><Empty add={add} elsewhere={w.away} /></FirstVisit> : (
         <div className="nx-stack cu">
           {brought && brought.after === JSON.stringify(s) ? <BroughtIn b={brought} cash={s.cash > 0} undo={() => { update(brought.before); setBrought(null); toast('Your list is as it was'); }} done={() => setBrought(null)} /> : null}
           <InsolvencyNotices stocks={quotes} />
           {c.failed && !c.pricing ? <Card><ErrorState title="We couldn’t load prices" onRetry={c.retry}>Your list is safe in this browser. Check your connection and try again.</ErrorState></Card> : null}
           <Card className="cu-worth" aria-label={late ? `Worth${onDay(late)}` : 'Worth now'}>
             <div>
-              <p className="cu-label">{late ? `Worth, with share prices${onDay(late)}` : 'Worth now'}{hasVirtual(s) ? <Badge>Includes virtual money</Badge> : null}</p>
-              {c.pricing ? <Skeleton w={190} h={40} /> : <p className="cu-total nx-num">{!blind && (t.whole > 0 || !t.missing.length) ? rupees(t.whole) : '–'}</p>}
+              <p className="cu-label">{late ? `Worth, with share prices${onDay(late)}` : 'Worth now'}{hasVirtual(s) ? <Badge>Includes virtual money</Badge> : w.least ? <Badge>At least</Badge> : null}</p>
+              {c.pricing ? <Skeleton w={190} h={40} /> : <p className="cu-total nx-num">{!blind && (whole > 0 || !t.missing.length) ? rupees(whole) : '–'}</p>}
             </div>
             <div className="cu-gain">
               {c.pricing ? <Skeleton w={170} h={28} /> : t.value > 0 && !blind ? <Gain value={t.gain} pct={t.gainPct} period="in total" /> : null}
               <p className="cu-label">
                 {/* While prices are on their way: what went in is known, and it keeps this line's room. */}
-                {[c.pricing || (t.value > 0 && !blind) ? `Put in ${rupees(c.pricing ? put : t.invested)}` : '', t.cash > 0 ? `${c.pricing || (t.value > 0 && !blind) ? 'plus ' : ''}${rupees(t.cash)} in cash` : ''].filter(Boolean).join(', ')}
+                {[c.pricing || (t.value > 0 && !blind) ? `Put in ${rupees(c.pricing ? put : t.invested)}` : '', t.cash > 0 ? `${c.pricing || (t.value > 0 && !blind) ? 'plus ' : ''}${rupees(t.cash)} in cash` : '', w.away > 0 && !blind && !c.pricing ? `${t.value > 0 || t.cash > 0 ? 'plus ' : ''}${rupees(w.away)} that isn’t in this list` : ''].filter(Boolean).join(', ')}
                 <InfoTip term="Gain">On paper until you sell, and taxed then. Over a year or more, compare it with a fixed deposit (about 7% a year) or the Nifty 50. Over a few months it says little.</InfoTip>
               </p>
             </div>
             {!c.pricing && !blind && t.missing.length ? <p className="cu-missing">No price yet for {list(t.missing)}. {t.missing.length === 1 ? 'It’s' : 'They’re'} left out of the total.</p> : null}
+            {c.pricing || blind ? null : asksSame ? (
+              <button type="button" className="cu-same" aria-haspopup="dialog" onClick={() => setSame(true)}><Icon name="info" size={18} /><span>{w.places.some(p => p.ask) ? 'Your goals’ money' : 'The money you have to invest'} may be in this list too. We count it once. <strong>Say which is which</strong></span></button>
+            ) : w.goals > 0 || w.away > 0 ? <p className="cu-missing">{w.goals > 0 ? `${rupees(w.goals)} of it is set aside for ${w.places.filter(p => p.value > 0).length === 1 ? goalName(w.places.find(p => p.value > 0)!.goal) : 'your goals'}. ` : ''}<button type="button" className="nx-text-link" aria-haspopup="dialog" onClick={() => setSame(true)}>See what is where</button></p> : null}
           </Card>
 
           <div className="cu-split">
             <Look c={c} blind={blind} found={found} checks={checks} spread={spread} count={s.holdings.length} profile={!!profile} mixKnown={gaps.length > 0}
               ask={() => setAsking(true)} open={id => setSheet({ is: 'finding', id })} all={() => setSheet({ is: 'all' })} add={() => add()} everything={() => update(setComplete(current(), true))} />
-            {!blind && (spread || !s.holdings.length) ? <Spread rs={rs} m={m} cash={s.cash} whole={t.whole} gaps={gaps} loading={c.pricing} c={c}
-              plan={profile && target ? `Your plan is ${pc(target.equity)} shares, ${pc(target.debt)} bonds and cash and ${pc(target.gold)} gold: ${RULES[profile.risk].label.toLowerCase()}, over ${HORIZONS.find(h => h.id === profile.horizon)?.label}.${profile.horizon === '5y' ? ' We read “5+ years” as five to seven; a longer time allows more in shares.' : ''}` : null} /> : null}
+            {!blind && (spread || !s.holdings.length) ? <Spread rs={rs} m={m} away={w.away > 0 ? a : null} cash={m.cash} whole={whole} gaps={gaps} loading={c.pricing} c={c}
+              plan={profile && target ? `Your plan is ${pc(target.equity)} shares, ${pc(target.debt)} bonds and cash and ${pc(target.gold)} gold: ${RULES[profile.risk].label.toLowerCase()}, over ${HORIZONS.find(h => h.id === profile.horizon)?.label}.${profile.horizon === '5y' ? ' We read “5+ years” as five to seven; a longer time allows more in shares.' : ''}${plan ? ' That is for what is in no goal. A goal’s money goes by that goal’s own date, and all of it together is the plan shown above.' : ''}` : null} /> : null}
           </div>
 
-          <Holdings rs={rs} c={c} s={s} readings={readings} whole={blind ? 0 : t.whole} open={id => setSheet({ is: 'holding', id })} cash={() => add('cash')} clear={() => setSheet({ is: 'clear' })} />
+          <Holdings rs={rs} c={c} s={s} readings={readings} whole={blind ? 0 : whole} goalOf={h => { const g = ownerOf(money.goals, holdingKey(h)); return g && isReal(h) ? goalName(g) : null; }} open={id => setSheet({ is: 'holding', id })} cash={() => add('cash')} clear={() => setSheet({ is: 'clear' })} />
           {blind || !s.holdings.some(h => !isVirtual(h)) ? null : <OwnedTaxYear s={s} update={update} values={rs} waiting={c.pricing} categories={Object.fromEntries(Object.entries(c.funds).map(([k, f]) => [k, f?.category]))} etfs={c.etfs} />}
           <LessonLink id="checking" ask="How often should you look?" />
 
@@ -225,6 +243,7 @@ export function CheckupPage() {
             onPlan={held.kind !== 'fund' || s.holdings.some(h => h.kind === 'fund' && h.id !== held.id && h.code === held.code) ? undefined
               : plan => { const before = current(); update(setPlan(before, held.id, plan)); undoable(`Now a ${plan} plan`, before); }} /> : null}
       </Dialog>
+      <SameSheet open={same} onClose={() => setSame(false)} money={money} whole={w} list={s} rows={priced} />
       <ProfileSheet open={asking} onClose={() => setAsking(false)} />
     </>
   );
@@ -249,13 +268,14 @@ function BroughtIn({ b, cash, undo, done }: { b: Brought; cash: boolean; undo: (
   );
 }
 
-function Empty({ add }: { add: (tab: AddTab) => void }) {
+function Empty({ add, elsewhere }: { add: (tab: AddTab) => void; /** What their goals and profile have. */ elsewhere: number }) {
   return (
     <div className="nx-stack cu">
       <Card>
         <EmptyState h="h2" icon="pie" title="See how your investments hold together" actions={<><Button variant="primary" icon="plus" onClick={() => add('shares')}>Add a holding</Button><Button onClick={() => add('file')}>Bring in a whole list</Button></>}>
           Add a share, ETF or fund by hand, or bring in the list your broker lets you download. It stays in this browser.
         </EmptyState>
+        {elsewhere > 0 ? <p className="cu-elsewhere">Your goals and profile have <strong className="nx-num">{rupees(elsewhere)}</strong> so far. List what that money is in, say which is for which goal, and it counts once.</p> : null}
       </Card>
       <Card>
         <Disclosure summary="Where to find these numbers">
@@ -302,8 +322,8 @@ function Look({ c, blind, found, checks, spread, count, profile, mixKnown, ask, 
   );
 }
 
-function Spread({ rs, m, cash, whole, gaps, plan, loading, c }: {
-  rs: Row[]; m: ReturnType<typeof assetMix>; cash: number; whole: number; gaps: ReturnType<typeof mixGap>; plan: string | null; loading: boolean; c: ReturnType<typeof useChecks>;
+function Spread({ rs, m, away, cash, whole, gaps, plan, loading, c }: {
+  rs: Row[]; m: ReturnType<typeof assetMix>; /** What of `m` isn’t in the list. */ away: Parts | null; cash: number; whole: number; gaps: ReturnType<typeof mixGap>; plan: string | null; loading: boolean; c: ReturnType<typeof useChecks>;
 }) {
   if (loading) return <Card className="cu-spread"><SectionHeader title="How it’s spread" /><SkeletonRows rows={3} what="the spread" /></Card>;
   if (!(whole > 0)) return null;
@@ -326,7 +346,8 @@ function Spread({ rs, m, cash, whole, gaps, plan, loading, c }: {
       <Facts items={[...(sector ? [{ label: held.has('etf') ? 'Biggest sector, by shares and ETFs of one sector' : 'Biggest sector, by shares you hold', value: `${sector.sector}, ${share(sector.share)}` }] : []), ...(cash > 0 ? [{ label: 'Cash', value: `${rupees(cash)}, ${share(cash / whole)}` }] : [])]} />
       <Disclosure summary="What counts as what">
         {plan ? <p>{plan}</p> : null}
-        <p>Shares: {rupees(m.stocks)} held directly and {rupees(m.equityFunds)} through {through}. Bonds and cash: {rupees(m.debtFunds)} through {through} and {rupees(m.cash)} in cash.{m.gold > 0 ? ` Gold: ${rupees(m.gold)}.` : ''}</p>
+        <p>{away ? 'In this list. ' : ''}Shares: {rupees(m.stocks)} held directly and {rupees(m.equityFunds - (away?.equity ?? 0))} through {through}. Bonds and cash: {rupees(m.debtFunds - (away?.debt ?? 0))} through {through} and {rupees(m.cash - (away?.cash ?? 0))} in cash.{m.gold - (away?.gold ?? 0) >= 1 ? ` Gold: ${rupees(m.gold - (away?.gold ?? 0))}.` : ''}</p>
+        {away ? <p>Not in this list: {[away.equity >= 1 ? `${rupees(away.equity)} in shares` : '', away.debt >= 1 ? `${rupees(away.debt)} in bonds` : '', away.gold >= 1 ? `${rupees(away.gold)} in gold` : '', away.cash >= 1 ? `${rupees(away.cash)} in cash` : ''].filter(Boolean).join(', ')}. A goal’s money counts the way its plan splits it, or as its last update says. An emergency fund and money to invest count as cash.</p> : null}
         {notes.map(n => <p key={n.name}><strong>{n.name}.</strong> {n.note}</p>)}
       </Disclosure>
     </Card>
@@ -341,7 +362,8 @@ function noteWords(h: ReturnType<typeof emptyHoldings>['holdings'][number] | und
   return `${status === 'Why I bought it' ? 'Has your note' : status}${due(note, today?.facts.quarter ?? null, new Date()) ? '. Time to read it again' : ''}`;
 }
 
-function Holdings({ rs, c, s, readings, whole, open, cash, clear }: {
+function Holdings({ rs, c, s, readings, whole, goalOf, open, cash, clear }: {
+  /** The goal a holding is for. */ goalOf: (h: HoldingsState['holdings'][number]) => string | null;
   rs: Row[]; c: ReturnType<typeof useChecks>; s: ReturnType<typeof emptyHoldings>; readings: Readings; whole: number; open: (id: number) => void; cash: () => void; clear: () => void;
 }) {
   const [by, setBy] = useState<Sort>('value');
@@ -350,7 +372,8 @@ function Holdings({ rs, c, s, readings, whole, open, cash, clear }: {
   const shown = all ? order : order.slice(0, FIRST);
   const held = (r: Row) => s.holdings.find(h => h.id === r.id);
   const waiting = (r: Row) => (r.kind === 'stock' ? c.quotes[r.key] : r.kind === 'etf' ? c.etfs[r.key] : c.funds[Number(r.key)]) === undefined && r.value == null;
-  const detail = (r: Row) => { const h = held(r); return h?.kind === 'stock' ? `${h.qty.toLocaleString('en-IN')} ${h.qty === 1 ? 'share' : 'shares'}` : h?.kind === 'etf' ? `ETF, ${h.qty.toLocaleString('en-IN')} ${h.qty === 1 ? 'unit' : 'units'}` : c.funds[Number(r.key)]?.category ?? 'Mutual fund'; };
+  const detail = (r: Row) => { const h = held(r), goal = h && goalOf(h); return `${kindOf(r)}${goal ? `, for ${goal}` : ''}`; };
+  const kindOf = (r: Row) => { const h = held(r); return h?.kind === 'stock' ? `${h.qty.toLocaleString('en-IN')} ${h.qty === 1 ? 'share' : 'shares'}` : h?.kind === 'etf' ? `ETF, ${h.qty.toLocaleString('en-IN')} ${h.qty === 1 ? 'unit' : 'units'}` : c.funds[Number(r.key)]?.category ?? 'Mutual fund'; };
   const worth = (r: Row): ReactNode => (waiting(r) ? <Skeleton w={70} /> : r.value == null ? <span className="cu-none">No price yet</span> : rupees(r.value));
   const cashShare = whole > 0 ? s.cash / whole : null, late = useLate();
 

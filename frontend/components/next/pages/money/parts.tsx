@@ -1,10 +1,9 @@
 'use client';
 // What the pages that show someone's money share: the groups it goes into, and names.
-import { KINDS, type Goal } from '@/lib/goalsSaved';
 import type { Group } from '@/lib/money';
 import '../money.css';
 
-export const goalName = (g: Goal) => g.name.trim() || (KINDS.find(k => k.id === g.kind)?.label ?? 'Goal');
+export { goalName } from '@/lib/goalsSaved';
 export const MOST = 1e11;
 
 type Where = Group | 'free';
