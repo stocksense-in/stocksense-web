@@ -241,13 +241,17 @@ export function readVolatility(value: number | null, median: number | null | und
   return { tone: 'fair', text: `About as bumpy as the typical fund of its kind (${pct(median)}).` };
 }
 
+/** As deep as the typical share fund fell in early 2020, or nearly: a young silver or Taiwan fund has been through worse than that. */
+export const CRASH = -30;
+
 /** The worst fall against the category's (both negative): a fall a tenth smaller than the median reads as shallower. */
 export function readDrawdown(value: number | null, median: number | null | undefined, historyFrom?: string | null, launched?: string | null): Reading {
   if (value == null) return { tone: null, text: 'Not enough history yet.' };
   const late = historyFrom && historyFrom > '2020-04-30'
     ? launched && launched < '2020-01-01' ? ` We hold its values only from ${historyFrom.slice(0, 4)}, so what it did in the 2020 crash isn’t in this.`
-      : ' Its record starts after the 2020 crash, so it hasn’t been through a fall that deep.' : '';
+      : value <= CRASH ? '' : ' Its record starts after the 2020 crash, so it hasn’t been through a fall that deep.' : '';
   if (median == null || median >= 0) return { tone: null, text: late.trim() };
+  if (value > -0.5 && median > -0.5) return { tone: null, text: '' }; // neither falls at all to speak of
   const r = Math.abs(value - median) < 0.5 ? 1 : value / median;
   if (r < 0.9) return { tone: 'good', text: `A shallower fall than the typical fund of its kind (${pct(median, 0)}).${late}` };
   if (r > 1.1) return { tone: 'weak', text: `A deeper fall than the typical fund of its kind (${pct(median, 0)}).${late}` };

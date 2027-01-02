@@ -149,6 +149,9 @@ function NavCard({ f }: { f: FundDetail }) {
   );
 }
 
+/** A fund with nothing like it to stand beside. */
+const alone = (f: FundDetail) => !!f.mixed && !f.kin && !f.tracks;
+
 function Measures({ f, median, tracker }: { f: FundDetail; median: Medians | null; tracker: boolean }) {
   const list: { m: Measure; label: string; per?: string; digits: number; reading: Reading; needs: number; means: ReactNode; more?: ReactNode }[] = [
     { m: 'return_3y', label: '3-year return', per: 'a year', digits: 1, needs: 3, reading: readReturn(f.one_off?.return_3y ?? f.return_3y, median?.return_3y, 3),
@@ -171,9 +174,9 @@ function Measures({ f, median, tracker }: { f: FundDetail; median: Medians | nul
         return (
           <div key={x.m} className="fd-measure">
             <h2>{x.label}<InfoTip term={x.label}>{x.means}{x.reading.text ? <><br /><br />{minus(x.reading.text)}</> : null}</InfoTip></h2>
-            <p className="fd-value">{value == null ? missing(f, x.needs) : show(value)}{value != null && x.per ? <span> {x.per}</span> : null}</p>
+            <p className="fd-value">{value == null ? (alone(f) && x.m === 'rolling_3y_beat_pct' ? 'Not compared' : missing(f, x.needs)) : show(value)}{value != null && x.per ? <span> {x.per}</span> : null}</p>
             {at != null && s ? <Meter label={`${x.label}${typical === null ? '' : `, typical fund ${show(typical)}`}`} value={at} {...s} format={v => minus(pct(v, Math.abs(v) % 1 ? x.digits || 1 : 0))} /> : null}
-            <p>{inShort(x.m, x.reading.tone) ?? (value == null ? 'It needs a longer record.' : x.m === 'max_drawdown' && typical !== null ? 'Barely falls, like others of its kind' : x.m === 'rolling_3y_beat_pct' ? 'Too early to say' : tracker ? 'No typical figure for this index' : 'Nothing to compare it with')}{typical === null ? '' : <span className="fd-typical"> Typical fund: {show(typical)}</span>}</p>
+            <p>{inShort(x.m, x.reading.tone) ?? (value == null && !(alone(f) && x.m === 'rolling_3y_beat_pct') ? 'It needs a longer record.' : alone(f) ? 'Nothing fair to compare it with' : x.m === 'max_drawdown' && typical !== null ? 'Barely falls, like others of its kind' : x.m === 'rolling_3y_beat_pct' ? 'Too early to say' : tracker ? 'No typical figure for this index' : 'Nothing to compare it with')}{typical === null ? '' : <span className="fd-typical"> Typical fund: {show(typical)}</span>}</p>
             {x.more ? <p className="nx-note">{x.more}</p> : null}
           </div>
         );

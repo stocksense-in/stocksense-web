@@ -10,7 +10,9 @@ known (25 December 2026), direct_growth() picks a plan within 0.02 points a year
 
 The average. Money spread evenly over every fund of a kind and evened out again each week; when a fund closes, its
 money is spread over the rest. It starts in COMPLETE_FROM: funds that closed before SEBI's categories took effect
-have none on file, so an earlier average would again be of survivors only.
+have none on file, so an earlier average would again be of survivors only. Funds that copy one index are the exception: all
+of them did what the index did, so theirs starts with the data. Starting it in 2018 too left out the one stretch in which
+small and mid cap funds fell behind the NIFTY 50, and "ahead in all 183" was said of one that was behind in 77 of the 80 before.
 
 The fall of similar funds. A fund that opened in 2022 never went through the crash of 2020, so the middle of every
 fund's worst fall makes a kind look calmer than it is. similar_falls() compares each fund only with those that were
@@ -103,10 +105,10 @@ def moved(closed: pd.DataFrame, closed_navs: pd.DataFrame, known: pd.DataFrame, 
     return found[~found["old"].duplicated(keep=False)].reset_index(drop=True)
 
 
-def average(weeks: pd.DataFrame, codes: list[int]) -> pd.Series:
-    """The average of these funds as an index by week: 100 to start, in the first week from COMPLETE_FROM after which
+def average(weeks: pd.DataFrame, codes: list[int], since: pd.Timestamp = COMPLETE_FROM) -> pd.Series:
+    """The average of these funds as an index by week: 100 to start, in the first week from `since` after which
     MIN_FUNDS of them have a return. Empty when that leaves under MIN_WEEKS."""
-    sub = weeks.loc[weeks.index >= COMPLETE_FROM, [c for c in codes if c in weeks.columns]]
+    sub = weeks.loc[weeks.index >= since, [c for c in codes if c in weeks.columns]]
     moves = sub / sub.shift() - 1   # a fund counts in the weeks it has both NAVs
     moves = moves.where(moves.abs() <= MAX_WEEK)
     enough = (moves.notna().sum(axis=1) >= MIN_FUNDS).to_numpy()

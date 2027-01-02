@@ -280,7 +280,7 @@ test('a headline never calls a fund steady that fell hard, nor hides a gain that
 
 test('hundredths between two liquid funds are nobody’s news', () => {
   assert.equal(readVolatility(0.35, 0.24).tone, 'fair');
-  assert.equal(readDrawdown(-0.07, -0.02).tone, 'fair');
+  assert.equal(readDrawdown(-0.07, -0.02).tone, null);
   assert.equal(readDrawdown(-2.2, -1.1).tone, 'weak');
   assert.equal(readConsistency(95, 26).tone, null);
 });
@@ -288,6 +288,7 @@ test('hundredths between two liquid funds are nobody’s news', () => {
 test('a fund opened before the crash of 2020 is never said to have opened after it', () => {
   assert.match(readDrawdown(-12, -30, '2022-12-02', '2014-04-22').text, /only from 2022/);
   assert.match(readDrawdown(-12, -30, '2022-12-02', '2022-11-22').text, /starts after the 2020 crash/);
+  assert.doesNotMatch(readDrawdown(-46, -40, '2021-12-14', '2021-11-22').text, /2020/); // it has been through as much since
 });
 
 test('a list of funds that don’t compare opens on the longest record, never on a return', () => {

@@ -420,7 +420,7 @@ def averages(weeks: pd.DataFrame, info: pd.DataFrame, current: set[int]) -> list
     last = weeks.apply(pd.Series.last_valid_index)
     out = []
     for (by, name), codes in sorted(_peer_groups(info, [c for c in weeks.columns if c in info.index]).items()):
-        index = mf_peers.average(weeks, codes)
+        index = mf_peers.average(weeks, codes, weeks.index[0]) if by == "tracks" else mf_peers.average(weeks, codes)
         if index.empty:
             continue
         closed = sum(1 for c in codes if c not in current and last[c] is not None and last[c] > index.index[0])

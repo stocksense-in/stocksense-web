@@ -1,6 +1,6 @@
 // A mutual fund in plain words, written by fixed rules from AMFI's figures: for the page a search or a shared link opens, its
 // title, its description and its picture. Pure, tested in lib/fundWords.test.ts.
-import { type FundDetail, oneOffNote, similarName } from './mf.ts';
+import { CRASH, type FundDetail, oneOffNote, similarName } from './mf.ts';
 
 export type FundFacts = Pick<FundDetail, 'code' | 'name' | 'amc' | 'category' | 'tracks' | 'nav_date' | 'launched' | 'history_from' | 'return_3y' | 'return_5y' | 'rolling_3y_beat_pct' | 'rolling_3y_periods'
   | 'max_drawdown' | 'similar_drawdown' | 'drawdown_peak' | 'drawdown_trough' | 'category_median' | 'category_funds' | 'regular'
@@ -37,7 +37,7 @@ function fall(f: FundFacts): string[] {
   const when = f.drawdown_peak && f.drawdown_trough ? `, between ${month(f.drawdown_peak)} and ${month(f.drawdown_trough)}` : '';
   const alike = f.similar_drawdown != null && !copies(f) ? ` The middle fund of its kind fell ${pct(f.similar_drawdown, 0)} over the same years.` : '';
   const young = f.history_from > '2020-02-29' ? f.launched && f.launched < '2020-01-01' ? ` We hold its values only from ${month(f.history_from)}, so what it did in the crash of early 2020 isn’t here.`
-    : ' It opened after the crash of early 2020, so it hasn’t been through one like that.' : '';
+    : f.max_drawdown <= CRASH ? '' : ' It opened after the crash of early 2020, so it hasn’t been through one like that.' : '';
   const digits = f.max_drawdown > -5 ? 1 : 0, left = Math.round(10_000 * (1 + f.max_drawdown / 100) / 10) * 10;
   return [
     `At worst it lost ${pct(f.max_drawdown, digits)} from a high point to the next low${when}, by each week’s last value.${alike}${young}`,
