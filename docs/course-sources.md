@@ -294,7 +294,7 @@ Checked on **23 December 2026**. Every address the page links to was opened that
 
 ## The IPO page (`/ipo`)
 
-Checked on 25 December 2026. "How applying works", the chance shown beside the bids, and the note on the grey market premium rest on these.
+Checked on 25 December 2026. "New to IPOs?" (added 2 January 2027; the lot and the draw are the rows on steps below), "How applying works", the chance shown beside the bids, and the note on the grey market premium rest on these.
 
 | Where | What it says | Source | How |
 |---|---|---|---|

@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, type IpoPipeline, type Listing } from '@/lib/api';
 import { companyHref } from '@/lib/company';
-import { findEntry, foundIn, ipoEntries, ipoHref, issueFor, shortDay, whenText, type IpoEntry } from '@/lib/ipo';
+import { findEntry, foundIn, ipoEntries, ipoHref, issueFor, shortDay, toRead, whenText, type IpoEntry } from '@/lib/ipo';
 import { latest, underWater } from '@/lib/ipoRecord';
 import { ist } from '@/lib/market';
 import { PATHS } from '@/lib/nav';
@@ -66,6 +66,7 @@ export function IPOPage() {
     <div className="ip" data-one={id ? true : undefined}>
       <PageHeader title="IPOs" sub="Companies selling shares to the public for the first time." action={<Segmented label="Which board" value={on} onChange={setOn} options={BOARDS} />} />
       <div className="nx-stack ip-all">
+        <First />
         <LessonLink id="ipos" ask="Thinking of applying?" />
         <SureGain record={record} />
         <div className="ip-split">
@@ -172,11 +173,13 @@ function Recent({ listings, pipeline, on, retry }: { listings: Listing[] | null 
                 { key: 'flags', label: 'Prospectus check', cell: l => {
                   const c = flagsOf(l, pipeline);
                   if (!c) return <span className="ip-none">Not checked</span>;
-                  const n = c.flags.length;
+                  const { serious, ownersSold } = toRead(c.flags);
+                  const n = serious.length;
                   return (
                     <span className="ip-flagcell nx-alone">
                       <a href={c.url} target="_blank" rel="noopener noreferrer" className="nx-text-link">{n ? `${n} to read closely` : 'Nothing serious found'}<span className="nx-sr"> in the prospectus of {l.name} (opens SEBI’s site)</span></a>
-                      {n ? <small>{c.flags.slice(0, 2).map(f => f.title).join('; ')}{n > 2 ? `; and ${n - 2} more` : ''}</small> : null}
+                      {n ? <small>{serious.slice(0, 2).map(f => f.title).join('; ')}{n > 2 ? `; and ${n - 2} more` : ''}</small> : null}
+                      {ownersSold ? <small>Owners sold some of the shares</small> : null}
                     </span>
                   );
                 } },
@@ -188,12 +191,25 @@ function Recent({ listings, pipeline, on, retry }: { listings: Listing[] | null 
   );
 }
 
+/** For someone who has never applied: what it is, what it takes, and where to begin. In the open, above the list. */
+function First() {
+  return (
+    <Card className="ip-first">
+      <h2>New to IPOs?</h2>
+      <div className="nx-stack nx-prose">
+        <p>In an IPO a company, or its owners, sells shares to the public for the first time. Afterwards the shares trade on the exchange, where anyone can buy them.</p>
+        <p>You apply for at least one lot, which costs ₹10,000 to ₹15,000 on the main board. If too many people apply, a draw decides who gets any. Nobody can promise that the price will rise on the first day.</p>
+        <p>Before you apply, open the prospectus and read three parts: “Objects of the Offer” for who gets the money, “Restated Financial Information” for the profit of each year, and “Risk Factors”.</p>
+      </div>
+    </Card>
+  );
+}
+
 function HowItWorks({ pipeline }: { pipeline: IpoPipeline | null }) {
   return (
     <div className="ip-how">
       <Disclosure summary={<h2 className="ip-sum">How this works</h2>}>
         <div className="nx-stack nx-prose">
-          <p><strong>What an IPO is.</strong> A company, or its owners, sells shares to the public for the first time. Afterwards the shares trade on the exchange.</p>
           <p><strong>The prospectus check.</strong> Each main board prospectus filed with SEBI{pipeline ? ` in the last ${pipeline.window_days} days` : ''} is read by a program that looks for a fixed list of warning signs. It can miss things, and a warning sign isn’t a verdict.</p>
           <p><strong>Matching.</strong> Dates and bids come from NSE, prospectuses from SEBI. They are joined only when the company’s name is the same in both. Otherwise the row says “Prospectus not checked”.</p>
           <p><strong>SME board.</strong> Smaller companies with lighter rules. You need over ₹2 lakh to apply today. SEBI agreed in December 2026 to lower that to ₹1 lakh, but the change isn’t in force yet. Prices can swing hard after listing.</p>

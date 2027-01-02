@@ -146,7 +146,7 @@ export interface Question { id: QuestionId; ask: string; why: string; look: stri
 
 /** Five questions, each with the chapter that answers it. Between them they cover every rule of the prospectus check. */
 export const QUESTIONS: Question[] = [
-  { id: 'money', ask: 'Who gets the money?', why: 'Money for new shares can build the business. Money for old shares goes to people who are leaving, at least partly.', look: 'Objects of the Offer', rules: ['offer-for-sale', 'general-corporate-purposes'], none: 'Our check saw no large sale by owners and no vague plans for the money.' },
+  { id: 'money', ask: 'Who gets the money?', why: 'Money for new shares can build the business. Money for old shares goes to people who are leaving, at least partly.', look: 'Objects of the Offer', rules: ['offer-for-sale', 'general-corporate-purposes'], none: 'Our check saw nothing to warn of in who sells and what the money is for.' },
   { id: 'profit', ask: 'Does it make a profit, and from whom?', why: 'Read three years, not the last one alone. A company often looks its best just before it sells shares.', look: 'Restated Financial Information', rules: ['losses', 'negative-cash-flow', 'customer-concentration', 'supplier-concentration'], none: 'Our check saw no losses, no cash draining away and no heavy reliance on a few customers or suppliers.' },
   { id: 'debt', ask: 'What does it owe?', why: 'Interest is paid before owners get anything. Compare the loans with a year’s profit.', look: 'Financial Indebtedness', rules: ['promoter-pledge'], none: 'Our check saw no shares pledged by the founders.', gap: 'Our check doesn’t add up a company’s loans.' },
   { id: 'law', ask: 'Is it in court, or in trouble with a regulator?', why: 'Every large company has some cases. What matters is their size beside its net worth, and who is accused.', look: 'Outstanding Litigation and Material Developments', rules: ['criminal-proceedings', 'litigation', 'regulatory-action'], none: 'Our check saw no criminal case, large lawsuit or action by a regulator.' },
@@ -160,19 +160,39 @@ export const SELLER: Record<Seller, string> = {
   both: 'Some goes to the company for new shares, and some to owners who are selling theirs.',
 };
 
-export interface Answer { question: Question; seller: string | null; flags: PipelineIssue['flags']; minor: string[]; /** Every one of its rules ran and found nothing. */ clear: boolean }
+export interface Answer { question: Question; seller: string | null; flags: PipelineIssue['flags']; minor: string[]; /** What the prospectus says where there is nothing to warn of. */ notes: string[]; /** What we couldn't read, so nobody takes our silence for a clean answer. */ unread: string | null; /** Every one of its rules ran and found nothing. */ clear: boolean }
+
+/** What to read closely, apart from a smaller sale by the owners, which is told but is nothing to warn of. */
+export function toRead<F extends { id: string; severity: string }>(flags: F[]): { serious: F[]; ownersSold: boolean } {
+  return { serious: flags.filter(f => f.severity !== 'low'), ownersSold: flags.some(f => f.id === 'offer-for-sale' && f.severity === 'low') };
+}
+
+const UNREAD: Record<string, string> = {
+  'offer-for-sale': 'who is selling the shares', losses: 'the profit of each year', 'criminal-proceedings': 'the table of cases', litigation: 'the table of cases',
+  'customer-concentration': 'the share of the largest customers', 'supplier-concentration': 'the share of the largest suppliers',
+};
+
+/** "We couldn't read the table of cases, so look for it yourself." */
+export function unreadText(ids: string[]): string | null {
+  const what = [...new Set(ids.map(i => UNREAD[i]).filter(Boolean))];
+  return what.length ? `We couldn’t read ${what.length > 1 ? `${what.slice(0, -1).join(', ')} or ${what[what.length - 1]}` : what[0]}, so look yourself.` : null;
+}
 
 /** What is known about each question for one issue. An unread prospectus, or an older file without the details, gives no "clear". */
 export function answers(issue: PipelineIssue | null, seller: string | null | undefined): Answer[] {
   const read = issue?.pages ? issue : null;
   const ids = new Set(read?.clear_ids ?? []);
   // NSE says owners are selling: the check having missed the amounts isn't a finding.
-  if (seller === 'owners' || seller === 'both') ids.delete('offer-for-sale');
+  const ownersSell = seller === 'owners' || seller === 'both';
+  if (ownersSell) ids.delete('offer-for-sale');
+  const notes = (rule: string) => (ownersSell || seller === 'company') && rule === 'offer-for-sale' ? [] : read?.notes?.[rule] ? [read.notes[rule]] : []; // NSE's word stands above already
   return QUESTIONS.map(q => ({
     question: q,
     seller: q.id === 'money' && seller && seller in SELLER ? SELLER[seller as Seller] : null,
     flags: (read?.flags ?? []).filter(f => q.rules.includes(f.id)).sort((a, b) => Number(b.severity === 'high') - Number(a.severity === 'high')),
     minor: (read?.minor ?? []).filter(m => q.rules.includes(m.id)).map(m => m.summary),
+    notes: q.rules.flatMap(notes),
+    unread: unreadText((read?.unread_ids ?? []).filter(r => q.rules.includes(r) && !(r === 'offer-for-sale' && seller))),
     clear: q.rules.every(r => ids.has(r)),
   }));
 }

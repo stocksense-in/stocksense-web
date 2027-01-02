@@ -6,6 +6,7 @@
 
 ## Content order
 
+0. **New to IPOs?** What one is, the least it costs, the draw, and the three parts of the prospectus to read first.
 1. **Been told an IPO is a sure gain?** How many past ones ended the first day below the issue price, and how many 40% above. A closed note on the grey market premium.
 2. **Open now**, then **Coming up**: one list, warnings first in each row. On wide screens the first main board one is open beside it.
 3. **An IPO, opened:** what to find out from the prospectus (five questions, with what the check found under each) → dates, price, size → who is bidding, and the least a small investor's chance can be → how applying works.

@@ -111,11 +111,11 @@ def test_fonts_are_let_go_when_there_are_many(monkeypatch):
 
 def test_the_quick_way_finds_exactly_what_the_whole_text_does():
     filler = [["Our bakeries sell bread and biscuits in many towns of the south, and we intend to open more of them each year."] * 4]
-    data = make_pdf(filler * 5 + SAMPLE_DRHP + filler * 5)
+    data = make_pdf(filler * 10 + SAMPLE_DRHP + filler * 5)
     pages = rhp.pdf_pages(data, wanted=rhp.may_matter)
-    assert [bool(p) for p in pages] == [False] * 5 + [True] * 3 + [False] * 5
+    assert [bool(p) for p in pages] == [True] * 8 + [False] * 2 + [True] * 3 + [False] * 5  # the cover is always read
     whole = rhp.scan_pages(rhp.pdf_pages(data))
-    assert rhp.scan_pdf(data) == whole and whole.pages == 13 and len(whole.findings) >= 5
+    assert rhp.scan_pdf(data) == whole and whole.pages == 18 and len(whole.findings) >= 5
 
 
 SENTENCES = [
@@ -126,6 +126,7 @@ SENTENCES = [
     "restated net loss for the year", "negative cash flows from operations", "our Promoter Group holds equity shares that have been pledged",
     "related-party transactions (net) as a percentage of our total revenue from oper ations was 13.34%, 11.07% and 12.14%",
     "related party transactions were 14% of our total revenue", "a qualified opinion", "auditors have included certain qualifications",
+    "our company will not receive any proceeds from the offer", "related party transactions as a percentage of revenue from operations (%) 25.98 26.44 36.68",
     "emphasis of matters", "show-cause notices", "show cause notice", "penalties have been levied",
 ]
 

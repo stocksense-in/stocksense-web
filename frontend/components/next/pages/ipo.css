@@ -55,7 +55,7 @@
   @media (max-width: 1023px) {
     .ip-split { grid-template-columns: minmax(0, 1fr); }
     .ip:not([data-one]) .ip-one { display: none; }
-    .ip[data-one] :is(.ip-list, .ip-recent, .ip-how, .ip-sure, .ip-past) { display: none; }
+    .ip[data-one] :is(.ip-first, .ip-list, .ip-recent, .ip-how, .ip-sure, .ip-past) { display: none; }
     .ip[data-one] > .nx-pagehead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .ip-back { display: inline-flex; }
   }

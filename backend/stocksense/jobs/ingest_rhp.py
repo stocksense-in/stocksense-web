@@ -32,7 +32,7 @@ from pathlib import Path
 import httpx
 import pandas as pd
 
-from .. import rhp
+from .. import rhp, rhp_tables
 from ..config import DATA_DIR
 from ..lake import Lake, write_atomic
 from ..log import get_logger
@@ -203,7 +203,7 @@ def extract(lake: Lake, workers: int = 6) -> int:
 def litigation_numbers(pages: list[str]) -> dict:
     """The litigation summary table as numbers: cases and amounts against the company, its promoters,
     directors and subsidiaries, and the amount as a share of net worth (None where not found)."""
-    table, worth = rhp.litigation_table(pages), rhp.net_worth_crore(pages)
+    table, worth = rhp_tables.cases(pages), rhp_tables.net_worth(pages)
     out = {"lit_table": table is not None, "net_worth_cr": worth, "lit_cases": None, "lit_criminal": None,
            "lit_amount_cr": None, "lit_share": None}
     if table:
@@ -248,13 +248,14 @@ def scan(lake: Lake, ipos: list[dict]) -> pd.DataFrame:
 
 
 def export(df: pd.DataFrame, output: Path = EXPORT) -> dict:
-    """Per IPO: the prospectus link and its medium and high findings, for the IPO page."""
+    """Per IPO: the prospectus link and its medium and high findings, for the IPO page. A sale by the owners is kept at any size:
+    who gets the money is the first thing to know, and silence would read as "all of it goes to the company"."""
     titles = {r.id: r.title for r in rhp.RULES}
     ipos = {}
     for r in df[df["pages"] > 0].to_dict("records"):
         summaries = json.loads(r.get("summaries") or "{}")
         flags = [{"id": rule.id, "title": titles[rule.id], "severity": r[rule.id], "summary": summaries.get(rule.id, "")}
-                 for rule in rhp.RULES if r.get(rule.id) in (rhp.HIGH, rhp.MEDIUM)]
+                 for rule in rhp.RULES if r.get(rule.id) in (rhp.HIGH, rhp.MEDIUM) or (rule.id == "offer-for-sale" and r.get(rule.id) == rhp.LOW)]
         flags.sort(key=lambda f: rhp._ORDER[f["severity"]])
         ipos[r["symbol"]] = {"company": r["company"], "filed": pd.Timestamp(r["filed"]).date().isoformat(),
                              "url": r["url"], "pages": int(r["pages"]), "flags": flags}

@@ -7,7 +7,7 @@
 ## Content order
 
 **Before:** what you get → choose a file → where to find one → already checked for you → what we look for (closed).
-**After:** the count in one sentence → warnings, most serious first → checked and not found → check another.
+**After:** the count in one sentence → warnings, most serious first → what couldn't be read → nothing to warn of → check another.
 
 ## Wireframe: phone
 

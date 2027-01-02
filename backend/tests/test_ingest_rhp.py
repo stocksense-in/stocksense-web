@@ -108,3 +108,12 @@ def test_export_keeps_medium_and_high_findings(tmp_path):
     assert list(doc["ipos"]) == ["AAA"]  # BBB wasn't scanned
     assert [(f["id"], f["severity"]) for f in doc["ipos"]["AAA"]["flags"]] == [("losses", "high"), ("customer-concentration", "medium")]
     assert json.loads((tmp_path / "ipo_prospectus.json").read_text(encoding="utf-8"))["ipos"]["AAA"]["filed"] == "2023-12-10"
+
+
+def test_export_keeps_a_small_sale_by_the_owners(tmp_path):
+    import pandas as pd
+
+    df = pd.DataFrame([{"symbol": "AAA", "company": "AAA Ltd", "filed": pd.Timestamp("2024-10-28"), "url": "u1", "pages": 400,
+                        "offer-for-sale": "low", "related-party": "low", "summaries": json.dumps({"offer-for-sale": "Owners sell shares too."})}])
+    flags = ingest_rhp.export(df, tmp_path / "ipo_prospectus.json")["ipos"]["AAA"]["flags"]
+    assert [(f["id"], f["severity"], f["summary"]) for f in flags] == [("offer-for-sale", "low", "Owners sell shares too.")]
