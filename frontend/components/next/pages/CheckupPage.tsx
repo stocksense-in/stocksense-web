@@ -74,8 +74,6 @@ function sorted(rs: Row[], by: Sort): Row[] {
 /** Fetched when there is something to note, so that the page doesn't carry it. Without a connection the step on Home stays open. */
 const markSeen = (what: Seen) => { import('@/lib/ownerStore').then(m => m.markSeen(what)).catch(() => {}); };
 
-/** False in the server's HTML, where the saved list can't be known: someone with holdings shouldn't see "add your first" flash by. */
-
 export function CheckupPage() {
   const read = useRead(), late = useLate();
   useLater(loadSheets);
