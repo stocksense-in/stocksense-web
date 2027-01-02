@@ -6,12 +6,12 @@ import { categories, SPLIT_RULES, type Goal, type Risk } from '@/lib/goals';
 import { apportion, effectiveMix, goalMoney, MIN_SLICE, splitBefore, splitMoney, worthChanging, type Asset, type Mode } from '@/lib/invest';
 import { useProfile } from '@/lib/profileStore';
 import { Button } from '../../ui/Button';
+import { laterSheet } from '../../ui/later';
 import { Icon } from '../../ui/Icon';
-import { StockSheet } from '../invest/StockSheet';
 import { DepositOrFund } from './DepositOrFund';
 import { AimNote, ASSET, kindName, partsOf, rupees, SplitList, type Part } from './parts';
-import { laterSheet } from '../../ui/later';
 
+const StockSheet = laterSheet(() => import('../invest/StockSheet').then(m => m.StockSheet));
 const FundSheet = laterSheet(() => import('./FundSheet').then(m => m.FundSheet));
 
 const SAY: Record<Asset, string> = { emergency: 'the emergency fund', equity: 'shares', both: 'one fund that holds shares and bonds', stocks: 'shares you pick yourself', debt: 'bonds', gold: 'gold' };

@@ -3,53 +3,57 @@
 // It counts what the built HTML of each page names: its scripts, styles and fonts, compressed as `next start` does. What a page fetches
 // later (answers from the API, code for sheets and tabs) isn't here; scripts/page-speed.mjs measures that in a browser.
 //
-// Limits are kB, set on 25 December 2026 about 6% above what the page weighed then (styles 20%). When one fails, look first for a module the page
+// Limits are kB, set on 2 January 2027 about 5% above what the page weighed then. When one fails, look first for a module the page
 // shouldn't load as it opens: a data file, a long text or another page's rules, brought in for one small function (docs/ui/design-system.md,
-// "Speed"). Raise a limit only for something the page needs at once.
+// "Speed"). Raise a limit only for something the page needs at once. After making a page lighter, lower its limit too (--table shows them all).
+//
+// A dynamic() inside a page that is itself loaded with one is left out of the HTML, even for what the page shows first. Such a part isn't counted
+// here, and the offline copy doesn't get it either: see "Speed" before moving something the page opens with.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 /** Scripts and styles. */
 const LIMITS = {
-  '/about': [171, 14],
-  '/analysis': [199, 16],
-  '/checkup': [259, 19],
-  '/compare': [203, 18],
-  '/course': [221, 14],
-  '/course/buying': [221, 14],
-  '/crash': [190, 16],
-  '/dashboard': [204, 16],
-  '/disclaimer': [167, 14],
-  '/find-by-work': [185, 16],
-  '/first-order': [206, 19],
-  '/first-sip': [229, 20],
-  '/funds': [211, 17],
+  '/about': [172, 14],
+  '/analysis': [199, 15],
+  '/checkup': [217, 15],
+  '/compare': [196, 16],
+  '/course': [199, 13],
+  '/course/buying': [199, 13],
+  '/crash': [187, 16],
+  '/dashboard': [206, 16],
+  '/disclaimer': [168, 14],
+  '/etfs': [183, 14],
+  '/find-by-work': [190, 14],
+  '/first-order': [203, 18],
+  '/first-sip': [201, 19],
+  '/funds': [207, 17],
   '/geopolitics-engine': [178, 14],
-  '/goals': [245, 17],
-  '/how-it-works': [179, 14],
-  '/': [188, 16],
-  '/invest': [206, 16],
-  '/ipo': [187, 15],
-  '/learn': [191, 15],
-  '/login': [167, 13],
-  '/offline': [150, 11],
-  '/paper-trading': [254, 16],
-  '/premium': [199, 18],
-  '/privacy': [167, 14],
-  '/profile': [179, 15],
-  '/rhp-analyser': [177, 14],
-  '/screener': [194, 15],
-  '/sell': [220, 22],
-  '/spot-the-trouble': [190, 16],
-  '/terms': [167, 14],
-  '/themes': [181, 16],
-  '/tip-check': [235, 18],
-  '/what-changed': [218, 14],
+  '/goals': [206, 17],
+  '/how-it-works': [180, 14],
+  '/': [189, 15],
+  '/invest': [203, 16],
+  '/ipo': [189, 14],
+  '/learn': [189, 14],
+  '/login': [168, 13],
+  '/offline': [149, 10],
+  '/paper-trading': [209, 15],
+  '/premium': [206, 17],
+  '/privacy': [168, 14],
+  '/profile': [188, 14],
+  '/rhp-analyser': [178, 14],
+  '/screener': [196, 15],
+  '/sell': [199, 20],
+  '/spot-the-trouble': [187, 16],
+  '/terms': [168, 14],
+  '/themes': [179, 15],
+  '/tip-check': [181, 16],
+  '/what-changed': [199, 14],
 };
-/** Every page that isn't named above, such as a new one. */
-const OTHERS = [230, 19];
-const FONTS = 52, HTML = 15;
+/** Every page that isn't named above, such as a new one: no heavier than the heaviest of these. */
+const OTHERS = [217, 20];
+const FONTS = 49, HTML = 14;
 
 const dir = process.argv.slice(2).find(a => !a.startsWith('--')) ?? '.next', app = join(dir, 'server/app');
 const size = new Map();

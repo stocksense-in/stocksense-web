@@ -1,6 +1,6 @@
 'use client';
 import { useSearchParams } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { compareHref, parseCompare } from '@/lib/compare';
 import { PageHeader } from '../shell/Shell';
 import { Button } from '../ui/Button';
@@ -8,13 +8,18 @@ import { Card } from '../ui/Card';
 import { Chip } from '../ui/Badge';
 import { Disclosure } from '../ui/Disclosure';
 import { ErrorState, SkeletonRows } from '../ui/State';
+import { laterPanel } from '../ui/later';
 import { toast } from '../ui/Toast';
 import { Chooser } from './compare/Chooser';
 import { FigureSections, Questions } from './compare/Figures';
-import { Difference, PriceTogether, WithYourMoney } from './compare/Together';
+import { Difference, PriceTogether } from './compare/Together';
 import { useCompare, type Company } from './compare/useCompare';
 import './checkup.css'; // the search box's list
 import './compare.css';
+
+/** The sums that divide somebody's money are only for the end of a comparison, so they come beside its figures. */
+const withYourMoney = () => import('./compare/WithYourMoney').then(m => m.WithYourMoney);
+const WithYourMoney = laterPanel('your money', withYourMoney);
 
 /** Pairs that show what comparing is for. Well-known companies, not picks. */
 const EXAMPLES = [
@@ -27,6 +32,9 @@ export function ComparePage() {
   const heading = useRef<HTMLHeadingElement>(null);
   const [said, setSaid] = useState('');
   const go = (next: string[]) => window.history.pushState(null, '', compareHref(next));
+
+  const some = symbols.length > 0;
+  useEffect(() => { if (some) withYourMoney().catch(() => {}); }, [some]);
 
   const loaded = symbols.map(s => got[s]);
   const companies = loaded.filter((c): c is Company => typeof c === 'object');

@@ -11,8 +11,8 @@ import { due, noteStatus, ownRecord, readNote, reasonWords, review, type RecordR
 import { pricesTaken } from '@/lib/indices';
 import { fmtDate } from '@/lib/dates';
 import {
-  boughtAfter, dayOf, dividendsOf, fundsAsOf, fundWorth, habits, HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, pricedTotal, setNote, START_CASH, STARTERS, stopPrice, tradeCount,
-  tradesCsv, valuation, type DayValue, type FundPosition, type FundTrade, type Mission, type Portfolio, type Position, type Trade, type Applied,
+  boughtAfter, dividendsOf, fundsAsOf, fundWorth, habits, HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, pricedTotal, setNote, START_CASH, STARTERS, stopPrice, toLookBackOn, tradeCount,
+  tradesCsv, valuation, type FundPosition, type FundTrade, type Mission, type Portfolio, type Position, type Trade, type Applied,
 } from '@/lib/paper';
 import { useGoals } from '@/lib/goalsStore';
 import { usePaperPortfolio } from '@/lib/paperStore';
@@ -26,7 +26,7 @@ import { Dialog } from '../ui/Dialog';
 import { Disclosure } from '../ui/Disclosure';
 import { Fold } from '../ui/Fold';
 import { Icon } from '../ui/Icon';
-import { LineChart } from '../ui/LineChart';
+import { laterPanel, laterSheet, useLater } from '../ui/later';
 import { ProgressBar } from '../ui/Meter';
 import { Price } from '../ui/Price';
 import { Stat, StatGrid } from '../ui/Stat';
@@ -34,20 +34,26 @@ import { EmptyState, ErrorState, Loading, Skeleton } from '../ui/State';
 import { Table } from '../ui/Table';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
-import { toLookBackOn } from '@/lib/lookBack';
-import { LookBack, lookAtHolding, lookAtSale } from './notes/LookBack';
-import { HoldingNote } from './notes/Notes';
 import { NOTES_CHECKED, useReadings, type Readings } from './notes/useReadings';
-import { FundOrderSheet, newFundDraft, type FundDraft } from './practice/FundOrderSheet';
+import { newDraft, newFundDraft, type Draft, type FundDraft } from './practice/draft';
 import { FundsLeftOut, units } from './practice/fundWords';
-import { newDraft, OrderSheet, SafetyTip, Starters, type Draft } from './practice/OrderSheet';
-import { InsolvencyNotices } from './stock/Insolvency';
-import { Gain, many, paise, pct, shares, signed, Virtual } from './practice/money';
+import { day, Gain, many, paise, pct, shares, signed, Virtual } from './practice/money';
+import { SafetyTip, Starters } from './practice/Starters';
 import { useFunds, useHistory, useQuotes, useSafetySales, type SafetySale } from './practice/usePractice';
-import { PracticeTaxYear } from './tax/TaxYear';
+import { InsolvencyNotices } from './stock/Insolvency';
+import './notes/notes.css'; // the links that open a note
 import './practice.css';
 
-const day = (at: string | number) => new Date(typeof at === 'number' ? at * 1000 : at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+// What opens from the page, and what only a portfolio with some days behind it shows.
+const looks = () => import('./practice/Looks'), taxYear = () => import('./tax/TaxYear');
+const OrderSheet = laterSheet(() => import('./practice/OrderSheet').then(m => m.OrderSheet));
+const FundOrderSheet = laterSheet(() => import('./practice/FundOrderSheet').then(m => m.FundOrderSheet));
+const HeldNote = laterPanel('your note', () => looks().then(m => m.HeldNote), true);
+const SaleReview = laterPanel('this sale', () => looks().then(m => m.SaleReview), true);
+const PracticeTaxYear = laterPanel('the tax this year', () => taxYear().then(m => m.PracticeTaxYear));
+const ValueChart = laterPanel('the chart', () => import('./practice/ValueChart').then(m => m.ValueChart), true, <div className="pt-chart"><Skeleton h={300} /></div>);
+const loadRest = () => Promise.all([looks(), taxYear()]);
+
 const rupees = (v: number) => fmtRupees(v, 0);
 const SHOWN = 10, TRADES_SHOWN = 15;
 /** "on 18 Dec 2026", or "from 17 Dec 2026 to 18 Dec 2026" when the funds aren't all at the same day. */
@@ -55,6 +61,7 @@ const navDays = (d: { from: string; to: string }) => d.from === d.to ? `on ${fmt
 
 export function PaperTradingPage() {
   const late = useLate();
+  useLater(loadRest);
   const params = useSearchParams();
   const { portfolio: p, update, reset, current } = usePaperPortfolio();
   const { sales, came, splitOff, check, dismiss, seen, clear } = useSafetySales();
@@ -97,10 +104,7 @@ export function PaperTradingPage() {
 
   const prices = Object.fromEntries(Object.entries(quotes).map(([s, q]) => [s, q?.price ?? null]));
   const waiting = !!p && !offline && p.positions.some(x => quotes[x.symbol] === undefined);
-  const quoted = noted ? quotes[noted.symbol] : undefined;
-  const notedLook = p && noted ? lookAtHolding(p, noted, quoted?.price, dayOf(quoted?.price_at ?? quoted?.updated_at), history.nifty, readings[noted.symbol]) : null;
   const sale = p?.trades.find(t => t.id === saleOf);
-  const saleLook = p && sale ? lookAtSale(p, sale, history.nifty) : null;
   const buyMore = () => setDraft(newDraft('BUY', null));
   const buyFund = () => setFundDraft(newFundDraft('BUY', null));
   const navs = p ? fundsAsOf(p) : null;
@@ -124,7 +128,7 @@ export function PaperTradingPage() {
               <Habits p={p} prices={prices} />
             </div>
             <Holdings p={p} quotes={quotes} offline={offline} readings={readings} onNote={setNoteOf} onOrder={(side, symbol) => setDraft(newDraft(side, symbol))} onFund={(side, code) => setFundDraft(newFundDraft(side, code))} onBuy={buyMore} />
-            <Fold label="Tax this year, if it were real"><PracticeTaxYear p={p} prices={prices} waiting={waiting} /></Fold>
+            <Fold label="Tax this year, if it were real" lazy><PracticeTaxYear p={p} prices={prices} waiting={waiting} /></Fold>
             <Card>
               <Sales p={p} onLook={setSaleOf} />
               <Trades p={p} />
@@ -137,14 +141,14 @@ export function PaperTradingPage() {
       </div>
       <div className="nx-footbar pt-bar"><Button onClick={buyFund}>Buy a fund</Button><Button variant="primary" disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div>
 
-      <OrderSheet draft={order} onDraft={setDraft} onClose={close} quotes={quotes} offline={offline} onRetry={again} portfolio={p} reading={order?.symbol ? readings[order.symbol] : undefined} onReadAgain={readAgain} nifty={history.nifty}
+      <OrderSheet open={!!order} draft={order} onDraft={setDraft} onClose={close} quotes={quotes} offline={offline} onRetry={again} portfolio={p} reading={order?.symbol ? readings[order.symbol] : undefined} onReadAgain={readAgain} nifty={history.nifty}
         onPlace={place => {
           const r = place(current(), new Date());
           if (!r.ok) return { error: r.error };
           update(r.portfolio);
           return { trade: r.trade };
         }} />
-      <FundOrderSheet draft={fundOrder} onDraft={setFundDraft} onClose={close} quotes={funds} onRetry={retryFunds} portfolio={p}
+      <FundOrderSheet open={!!fundOrder} draft={fundOrder} onDraft={setFundDraft} onClose={close} quotes={funds} onRetry={retryFunds} portfolio={p}
         onPlace={place => {
           const r = place(current(), new Date());
           if (!r.ok) return { error: r.error };
@@ -152,11 +156,11 @@ export function PaperTradingPage() {
           return { trade: r.trade };
         }} />
       <Dialog open={!!noted} onClose={() => { setNoteOf(null); leave(); }} kind="sheet" title={noted ? `Why I bought ${noted.name ?? noted.symbol}` : ''}>
-        {noted ? <HoldingNote key={noted.symbol} symbol={noted.symbol} note={readNote(noted.note)} reading={readings[noted.symbol]} gainPct={gainOf(noted, prices[noted.symbol])} boughtOn={noted.openedAt} onRetry={readAgain} look={notedLook ? <LookBack look={notedLook} /> : undefined}
+        {p && noted ? <HeldNote key={noted.symbol} p={p} x={noted} quote={quotes[noted.symbol]} nifty={history.nifty} reading={readings[noted.symbol]} gainPct={gainOf(noted, prices[noted.symbol])} onRetry={readAgain}
           onSave={(n, said) => { update(setNote(current(), noted.symbol, n)); toast(said); }} /> : null}
       </Dialog>
       <Dialog open={!!sale} onClose={() => setSaleOf(null)} kind="sheet" title={sale ? `Looking back: ${soldName(p!, sale)}` : ''}>
-        {sale ? <SaleReview t={sale} look={saleLook} loading={history.nifty === undefined} /> : null}
+        {p && sale ? <SaleReview p={p} t={sale} nifty={history.nifty} /> : null}
       </Dialog>
       <Dialog open={asking} onClose={() => setAsking(false)} title={`Start again with ${fmtRupees(START_CASH)}?`}
         foot={<><Button onClick={() => setAsking(false)}>Keep my portfolio</Button><Button variant="primary" onClick={() => { reset(); clear(); setAsking(false); }}>Clear and start again</Button></>}>
@@ -275,28 +279,6 @@ function Benchmark({ p, mine, history }: { p: Portfolio; mine: number | null; hi
       {history.sameDay ? <>Up to {fmtDate(history.sameDay.day)}, the last day we can value everything you own, you did {pct(history.sameDay.mine)} and NIFTY 50 did {pct(market)}.</> : <>NIFTY 50 did {pct(market)} in the same time.</>}{tip}{' '}
       {ahead === null ? null : points === '0.0' ? level : ahead > 0 ? up : down}
     </p>
-  );
-}
-
-function ValueChart({ days, funds }: { days: DayValue[]; funds: boolean }) {
-  const first = days[0], last = days[days.length - 1];
-  const nifty = days.some(d => d.nifty !== null);
-  const summary = `Your practice portfolio went from ${rupees(first.value)} on ${day(first.t)} to ${rupees(last.value)} on ${day(last.t)}, ${pct((last.value / first.value - 1) * 100)}.`
-    + (nifty && last.nifty !== null && first.nifty ? ` The same money in NIFTY 50 would be ${rupees(last.nifty)}, ${pct((last.nifty / first.nifty - 1) * 100)}.` : '');
-  return (
-    <div className="pt-chart">
-      <LineChart height={220} x={days.map(d => d.t)} formatX={v => day(v as number)} format={rupees} summary={summary}
-        series={[{ label: 'You', values: days.map(d => d.value) }, ...(nifty ? [{ label: 'Same money in NIFTY 50', values: days.map(d => d.nifty) }] : [])]} />
-      {funds ? <p className="nx-note">Funds move here once a week and at their latest value, as those are the values we keep.</p> : null}
-      <Disclosure summary="Show as table">
-        <Table caption="Value at each day’s close" phone="scroll" rows={[...days].reverse()} rowKey={d => String(d.t)} tall={days.length > 12}
-          columns={[
-            { key: 'day', label: 'Day', cell: d => d === first ? `${day(d.t)}, first trade` : day(d.t) },
-            { key: 'you', label: 'You', num: true, cell: d => rupees(d.value) },
-            { key: 'nifty', label: 'NIFTY 50', num: true, cell: d => d.nifty === null ? 'Not known' : rupees(d.nifty) },
-          ]} />
-      </Disclosure>
-    </div>
   );
 }
 
@@ -469,19 +451,6 @@ function Sales({ p, onLook }: { p: Portfolio; onLook: (id: number) => void }) {
         <Record p={p} />
       </div>
     </Disclosure>
-  );
-}
-
-function SaleReview({ t, look, loading }: { t: Trade; look: ReturnType<typeof lookAtSale>; loading: boolean }) {
-  const note = readNote(t.note);
-  return (
-    <div className="nx-stack">
-      <p className="nx-prose">You sold {shares(t.qty)} on {day(t.at)} at {fmtRupees(t.price)}{t.pnl === null ? '.' : <>: <Gain value={t.pnl} /> after charges.</>}</p>
-      {note?.reasons.length ? <p className="nx-prose">Your {note.reasons.length === 1 ? 'reason' : 'reasons'} for buying: {reasonWords(note.reasons)}.</p> : null}
-      {note?.words ? <blockquote className="nt-words">{note.words}</blockquote> : null}
-      {look ? <LookBack look={look} /> : loading ? <Loading what="the days in between"><Skeleton h={20} /><Skeleton w="80%" h={20} /></Loading>
-        : <p className="nx-note">Your trades no longer go back to when you bought these shares, so the two can’t be compared.</p>}
-    </div>
   );
 }
 

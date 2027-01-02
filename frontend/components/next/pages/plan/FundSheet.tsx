@@ -1,9 +1,7 @@
 'use client';
 // The funds behind one part of a plan: which pass the checks, why, and what would remove them.
 // The checks are in lib/funds.ts; nothing here ranks or filters on its own.
-import { useEffect, useState } from 'react';
-import { loadFunds } from '@/lib/fundLoader';
-import { dropOut, FUND_QUERIES, nextInLine, overMinimum, picksFor, rule, type Fund as FundData, type Pick } from '@/lib/funds';
+import { dropOut, FUND_QUERIES, nextInLine, rule, type Pick } from '@/lib/funds';
 import { choose, type Mode } from '@/lib/invest';
 import { etfHref } from '@/lib/links';
 import { Dialog } from '../../ui/Dialog';
@@ -11,7 +9,8 @@ import { Disclosure } from '../../ui/Disclosure';
 import { Link } from '../../ui/Link';
 import { FundRow } from '../../ui/Rows';
 import { ErrorState, SkeletonRows } from '../../ui/State';
-import { kindName, rupees } from './parts';
+import { kindName, rupees } from './basics';
+import { minimumNote, usePicks } from './usePicks';
 
 export interface FundPart { kind: string; why: string; amount?: number; merged?: string[] }
 
@@ -24,39 +23,6 @@ export function FundSheet({ open, onClose, title, parts, mode, shared }: {
   mode?: Mode; shared?: Shared;
 }) {
   return <Dialog kind="sheet" open={open} onClose={onClose} title={title}><Body parts={parts} mode={mode} shared={shared} /></Dialog>;
-}
-
-/** What to know about a fund's minimum before putting `amount` in it; null when it takes that much. AMFI's list has the
- *  minimum for a one-time purchase only, so a monthly amount below it may still be fine. */
-export function minimumNote(fund: FundData, amount: number, mode: Mode): string | null {
-  if (fund.min_investment === null) return 'We don’t have its minimum. Check it with the fund house first.';
-  const min = overMinimum(fund, amount);
-  if (min === null) return null;
-  return mode === 'monthly' ? `Needs ${rupees(min)} or more as a one-time purchase. A SIP can often start lower: check with the fund house.`
-    : `Needs ${rupees(min)} or more to start. This part can wait and be added with your next amount.`;
-}
-
-/** The funds that pass for each kind and take its amount, ready to choose from; `dearer` counts those that pass but ask for
- *  more. undefined while loading; a kind is null when its funds didn't load. */
-export function usePicks(parts: { kind: string; amount?: number }[]): { picks: Record<string, Pick[] | null> | undefined; dearer: Record<string, number>; failed: boolean; retry: () => void } {
-  const key = parts.map(p => p.kind).join('|');
-  const [attempt, setAttempt] = useState(0);
-  const [loaded, setLoaded] = useState<Record<string, FundData[] | null> | undefined>(undefined);
-  useEffect(() => {
-    let alive = true;
-    Promise.all(key.split('|').map(async kind => {
-      const q = FUND_QUERIES[kind];
-      return [kind, q ? await loadFunds(q) : null] as const;
-    })).then(all => { if (alive) setLoaded(Object.fromEntries(all)); });
-    return () => { alive = false; };
-  }, [key, attempt]);
-  const retry = () => { setLoaded(undefined); setAttempt(a => a + 1); };
-  const found = parts.filter(p => loaded?.[p.kind]).map(p => [p.kind, picksFor(loaded![p.kind]!, FUND_QUERIES[p.kind], p.amount)] as const);
-  return {
-    picks: loaded && { ...Object.fromEntries(Object.keys(loaded).filter(k => !loaded[k]).map(k => [k, null])), ...Object.fromEntries(found.map(([k, f]) => [k, f.picks])) },
-    dearer: Object.fromEntries(found.map(([k, f]) => [k, f.dearer])),
-    failed: loaded !== undefined && Object.values(loaded).some(f => f === null), retry,
-  };
 }
 
 function Body({ parts, mode, shared }: { parts: FundPart[]; mode?: Mode; shared?: Shared }) {

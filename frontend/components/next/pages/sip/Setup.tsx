@@ -6,7 +6,7 @@ import { useSavingWorks } from '@/lib/browserStorage';
 import { asked, LEAST, MADE_UP, mainPart, MOST, type Run, type SipFund } from '@/lib/firstSip';
 import { FUND_QUERIES } from '@/lib/funds';
 import { categories, KINDS, monthlySip, plan, SPLIT_RULES, startYears, type Goal, type Risk } from '@/lib/goals';
-import { monthsBetween, today } from '@/lib/goalTrack';
+import { monthsBetween, today } from '@/lib/goalBook';
 import { useMoney } from '@/lib/moneyStore';
 import { goalMoney, splitBefore, splitMoney } from '@/lib/invest';
 import type { FundSummary } from '@/lib/mf';
@@ -18,7 +18,7 @@ import { Disclosure } from '../../ui/Disclosure';
 import { RupeeInput, Select } from '../../ui/Field';
 import { ErrorState, Loading, Skeleton } from '../../ui/State';
 import { Picker } from '../checkup/Picker';
-import { kindName, percent, rupees, YearsField } from '../plan/parts';
+import { kindName, percent, rupees, YearsField } from '../plan/basics';
 import { fundByCode, fundOfKind, madeUp, priced } from './fund';
 
 /** Somewhere the numbers can come from: a goal, the plan someone just made, or an example. */

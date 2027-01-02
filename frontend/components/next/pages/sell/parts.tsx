@@ -1,6 +1,6 @@
 'use client';
 import { useMemo } from 'react';
-import { isReal } from '@/lib/goalTrack';
+import { isReal } from '@/lib/goalBook';
 import { useHoldings } from '@/lib/holdingsStore';
 import type { Holding } from '@/lib/holdings';
 import { charges } from '@/lib/paperBook';

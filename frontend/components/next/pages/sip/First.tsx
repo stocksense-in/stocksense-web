@@ -1,14 +1,14 @@
 'use client';
 import { dayLabel } from '@/lib/calendar';
 import { buys, firstDate, isLiquid, paysCommission, planName, pricing, statementBy, workingAfter, workingFrom, type When } from '@/lib/firstSip';
-import { today } from '@/lib/goalTrack';
+import { today } from '@/lib/goalBook';
 import { rulesOn, TEXT_DAY } from '@/lib/rules';
 import { pct } from '@/lib/rulesWords';
 import { fundKind } from '@/lib/tax';
 import { Disclosure } from '../../ui/Disclosure';
 import { Facts } from '../../ui/Stat';
 import { navText, paise } from '../practice/money';
-import { rupees } from '../plan/parts';
+import { rupees } from '../plan/basics';
 import { Ask, nth, Rehearsal, Step, useShut, type StepProps } from './parts';
 
 export function FirstStep({ run, set, onNext, onBack }: StepProps) {

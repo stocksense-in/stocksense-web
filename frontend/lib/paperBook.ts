@@ -39,6 +39,9 @@ export interface Trade {
   etf?: EtfTag;         // only for units of an ETF
 }
 
+/** The sales to look back on. Not those of an ETF: nobody is asked why they bought one, and looking back is about one company. */
+export const toLookBackOn = (trades: Trade[]): Trade[] => trades.filter(t => t.side === 'SELL' && !t.etf);
+
 /** What each share held became or received on an ex-date, from the API. */
 export interface ShareAction {
   ex_date: string;

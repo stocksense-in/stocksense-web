@@ -120,3 +120,9 @@ export function parse(raw: string | null): HoldingsState | null {
     return null;
   }
 }
+
+/** The day all of a holding was bought, or null to forget it. A day that isn't one changes nothing. */
+export function setBought(s: HoldingsState, id: number, day: string | null): HoldingsState {
+  if (day !== null && !isDay(day)) return s;
+  return { ...s, holdings: s.holdings.map(h => (h.id !== id ? h : day === null ? undated(h) : { ...h, bought: day })) };
+}

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { lessonById } from './course.ts';
-import { basisOf, lookBack, readStood, spanOf, toLookBackOn, type Basis, type LookInput } from './lookBack.ts';
+import { basisOf, lookBack, readStood, spanOf, type Basis, type LookInput } from './lookBack.ts';
 import type { BuyNote, ReasonId, Stand } from './notes.ts';
-import { applyActions, buy, habits, newPortfolio, parse, sell, spellOf, type Close, type Portfolio, type Spell } from './paper.ts';
+import { applyActions, buy, habits, newPortfolio, parse, sell, spellOf, toLookBackOn, type Close, type Portfolio, type Spell } from './paper.ts';
 
 const note = (reasons: ReasonId[], stands: Partial<Record<ReasonId, Stand>> = {}, more: Partial<BuyNote> = {}): BuyNote =>
   ({ v: 1, at: '2026-11-12T06:00:00.000Z', reasons, sellIf: [], then: { stands } as BuyNote['then'], ...more });

@@ -4,9 +4,10 @@ import { test } from 'node:test';
 
 import type { CompanyEvents, Financials, Holders, HolderQuarter, ScoreDetail, ScorePart } from './api.ts';
 import {
-  checklist, type ChecklistInput, crore, debtCheck, filingsCheck, practiceFund, practiceFundHref, practiceHref, practiceParams, priceCheck, profitCheck,
+  checklist, type ChecklistInput, debtCheck, filingsCheck, practiceFund, practiceFundHref, practiceHref, practiceParams, priceCheck, profitCheck,
   promoterCheck, scoreCheck, sharesFor, sizeCheck, tally,
 } from './checklist.ts';
+import { crore } from './inr.ts';
 
 const scorePart = (metric: string, value: number | null, median: number | null, over: Partial<ScorePart> = {}): ScorePart => ({
   metric, value, score: null, peer_score: null, absolute_score: null, weight: 0.15, points: null,

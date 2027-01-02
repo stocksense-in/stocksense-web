@@ -8,12 +8,13 @@ import { PageHeader } from '../shell/Shell';
 import { Card } from '../ui/Card';
 import { Disclosure } from '../ui/Disclosure';
 import { Loading, Skeleton } from '../ui/State';
+// The later steps are part of the page and not fetched after it: this page is kept for reading offline with what its HTML names.
 import { After } from './order/After';
 import { Checks } from './order/Checks';
 import { DayView } from './order/DayView';
 import { Setup } from './order/Setup';
 import { TicketForm } from './order/TicketForm';
-import { focusOn } from './plan/parts';
+import { focusOn } from './plan/basics';
 import './checkup.css';
 import './plan.css';
 import './order.css';

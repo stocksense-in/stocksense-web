@@ -1,10 +1,11 @@
 'use client';
 import { useState } from 'react';
-import { fromRisk, RULES, type Horizon, type Risk } from '@/lib/profile';
+import { fromRisk, type Horizon, type Risk } from '@/lib/profileBook';
+import { RULES } from '@/lib/profileRules';
 import { useProfile } from '@/lib/profileStore';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
-import { Choice, RISK_CHOICES, RISK_QUESTION } from './parts';
+import { Choice, RISK_CHOICES, RISK_QUESTION } from './basics';
 
 /** Changes the profile's risk from a page that uses it. Applied when saved. */
 export function RiskSheet({ open, onClose, horizon }: { open: boolean; onClose: () => void; /** For a first profile: the time this page is planning for. */ horizon: Horizon }) {

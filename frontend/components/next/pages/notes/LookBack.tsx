@@ -1,9 +1,9 @@
 'use client';
 // Looking back on a practice buy: how it was decided, then how it turned out, then the two side by side. The rules and
 // the wording are in lib/lookBack.ts; the days, the rupees and NIFTY 50 come from spellOf() in lib/paper.ts.
-import { lookBack, outcomeOf, readStood, toLookBackOn, type Look } from '@/lib/lookBack';
+import { lookBack, outcomeOf, readStood, type Look } from '@/lib/lookBack';
 import { daysBetween, plannedSale, readNote, review, type Reading, type Stood } from '@/lib/notes';
-import { boughtAfter, spellOf, type Close, type Portfolio, type Position, type Trade } from '@/lib/paper';
+import { boughtAfter, spellOf, toLookBackOn, type Close, type Portfolio, type Position, type Trade } from '@/lib/paper';
 import { currentLate } from '@/lib/pricesAsOfStore';
 import { LessonLink } from '../course/LessonLink';
 import { Mark } from './Notes';

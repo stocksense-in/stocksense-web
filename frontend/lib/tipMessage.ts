@@ -1,7 +1,7 @@
 // Takes a pasted tip apart (/tip-check): what it claims, how it presses, and in which words. Plain rules, no language model, and
 // nothing here can send, save or log anything: it gets a string and gives back an object. lib/tipMessage.test.ts holds it to that.
 // Pure functions with only type imports. Which company a message means is found by lib/findShare.ts.
-import type { Ask, Claim, Period } from './tipCheck';
+import { MOST, type Ask, type Claim, type Period } from './tipStart.ts';
 
 export type Found = Claim | Ask;
 /** `from` is where the words begin in the message as it was pasted. */
@@ -25,7 +25,6 @@ export interface Reading {
 
 // ── one plain spelling, with the way back ───────────────────────────────────
 
-export const MOST = 20_000; // characters read: about ten pages
 /** Lower case, without accents, bold letters, emoji or invisible characters. `at[i]` is where character i was in `original`. */
 export interface Plain { text: string; at: number[]; original: string; cut: boolean }
 
