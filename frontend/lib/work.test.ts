@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import type { Work, WorkCompany, WorkLine } from './api.ts';
 import { HOLDING } from './tipCheck.ts';
-import { apart, EASY, Found, HARD, Lists, muchWords, sellWords, sizeWords, stem, tokens } from './work.ts';
+import { apart, apartFrom, EASY, Found, HARD, Lists, muchWords, sellWords, sizeWords, stem, tokens } from './work.ts';
 import { STARTS } from './workStarts.ts';
 import { askedFor, askFor, onAsk } from './workStore.ts';
 import { UNSURE, WORDS } from './workWords.ts';
@@ -36,6 +36,27 @@ test('a slip is read and said, and a word the filings use is never called a slip
   assert.deepEqual([a.terms[0].label, a.read], ['Cement', [['cemant', 'cement']]]);
   assert.deepEqual(lists.ask('cemant', new Set(['cemant'])).read, []);
   assert.deepEqual(lists.ask('tea').read, []); // too short to guess at
+});
+
+test('a line of work inside a wider one has its own answer, or says that nobody files it', () => {
+  const power = company('NTPC', [['only', 'Generation of solar power']]), panel = company('PANEL', [['only', 'Manufacture of solar PV Modules']]), whisky = company('WHISKY', [['only', 'Alcohol and Alcoholic Beverages']]), leather = company('HIDE', [['part', 'Industrial leather hand gloves', 66]]),
+    broker = company('BROKER', [['only', 'Broking']]), depository = company('CDSL', [['part', 'Depository Activity', 84]]), pills = company('PILLS', [['only', 'Pharmaceuticals']]), cdmo = company('CDMO', [['only', 'Contract Research and Manufacturing Services']]);
+  assert.deepEqual([order('solar panel', power, panel), order('solar', power, panel)], [['PANEL main'], ['NTPC main', 'PANEL main']]);
+  assert.deepEqual([order('beer', whisky), order('surgical gloves', leather), order('leather gloves', leather)], [[], [], ['HIDE main']]);
+  assert.deepEqual([order('stock exchange', broker, depository), order('contract drug maker', pills, cdmo)], [['CDSL main'], ['CDMO main']]);
+  assert.ok(lists.term('Surgical gloves').near.length > 1); // and then it offers what is close
+});
+
+test('a word written as two, two as one, or wrong inside a longer phrase', () => {
+  for (const [said, label] of [['foot wear', 'Shoes'], ['semi conductor', 'Chips and semiconductors'], ['datacenter', 'Data centres'], ['solarpanel', 'Solar modules and cells'], ['solar pannel', 'Solar modules and cells'], ['gold lone', 'Gold loans'], ['chai patti', 'Tea'],
+    ['bijli ki taar', 'Wires and cables'], ['pani ka pump', 'Pumps'], ['ghar ka paint', 'Paints'], ['khoon ki janch', 'Blood tests and labs'], ['mahila loan group', 'Small loans for villages'], ['naukri dene wali company', 'Staffing and jobs']] as const) assert.equal(means(said)[0], label, said);
+});
+
+test('of two things asked for together, each can be looked at alone', () => {
+  assert.deepEqual(apartFrom(lists.ask('sugar and ethanol')), ['Sugar', 'Ethanol and biofuel']);
+  assert.deepEqual([apartFrom(lists.ask('sugar')), apartFrom(lists.ask('purple sugar'))], [[], ['Sugar']]);
+  // "Manager" and "distributor" are never what is left of "tea manager".
+  assert.deepEqual(ask('tea distributor', company('D', [['only', 'Distributor of steel']])).results, []);
 });
 
 test('words that mean several things ask which', () => {

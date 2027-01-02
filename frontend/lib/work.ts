@@ -56,7 +56,7 @@ const pieces = (text: string): string[] => text.replace(/\([A-Z&-]{2,6}\)/g, ' '
 const FILLER = new Set(tokens(`who what which whom where how is are was do does did the a an of in on at our my your their his her we i you me it its and or for from with by to any some all that this these those there
   company companies firm firms stock stocks share business businesses maker makers make makes making made manufacture manufacturer manufacturers manufacturing manufactures produce produces producer producers build builds building-of sell sells selling seller sellers supply supplies supplier suppliers
   provide provides provider run runs running find show list name names tell please want need looking search related involved works working work deal deals dealing india indian listed nse bse about like thing things stuff use used uses using buy get good best top big small
-  liye liya kaun kaunsi kaunsa kon konsi kya hai hain he ka ki ke ko se me mein wala wale wali vala vale vali banane banata banati banate banti bante bechne bechta bechti bechte bechna banana-wale karne karta karti chahiye mera meri mere hamara hamare hamari jo`));
+  liye liya kaun kaunsi kaunsa kon konsi kya hai hain he ka ki ke ko se me mein wala wale wali vala vale vali banane banata banati banate banti bante bechne bechta bechti bechte bechna banana-wale karne karta karti chahiye mera meri mere hamara hamare hamari jo saman samaan dene dena deti dete deta karwane saaf`));
 /** Where a thing is used says little about what it is. Dropped when nothing has both. */
 const PLACES = new Set(tokens('farm field khet home house ghar office shop school village city town road kitchen room roof garden car vehicle train hospital factory family children kid baby women men old new daily cheap local large little'));
 /** These places are things as well when they come last: "eye hospital" is a hospital. */
@@ -66,7 +66,7 @@ const SOFT = new Set(tokens(`app website site online portal platform shop store 
   power energy trading trader investment engineering manufacturing industrial digital business work dukaan dukan karkhana`));
 /** Too general to be looked for alone: "pregnancy test" must not become every sort of test. Nothing found is better than that. */
 const GENERAL = new Set(tokens(`test testing tester lab laboratory hall track machine machinery equipment device instrument system part component material set kit tool centre stand holder cover case board sheet line body model point base block bar frame
-  room ground gate station counter seat powder liquid raw special supply accessory meter cutter maker design training package pack packet piece pipe-line park ticket coil division`));
+  room ground gate station counter seat powder liquid raw special supply accessory meter cutter maker design training package pack packet piece pipe-line park ticket coil division manager management distributor distribution group portal tube patti parts`));
 /** "Batteries for cars": what stands before these words is the thing, and what follows is its use. */
 const USE = new Set(['for', 'of', 'from', 'in', 'on', 'with', 'without', 'to', 'used']);
 const SUPPLIES = /\b(?:(?:sell|sells|selling|sold|suppl(?:y|ies|ier|iers|ying)|suppliers?|vendors?|deliver\w*|works?|working)\s+(?:\w+\s+){0,2}?(?:to|for|with)|(?:orders?|contracts?)\s+(?:from|for)|customers?\s+(?:is|are|of))\b/i;
@@ -119,6 +119,8 @@ export class Lists {
   private doubt = new Map<string, Unsure>();
   private longest = 1;
   readonly vocabulary = new Set<string>();
+  /** "datacenter" and "footwear" the way they are written apart, by the letters alone. */
+  private run = new Map<string, string[]>();
   /** Words of longer everyday phrases, which are no slips either. */
   private inside = new Set<string>();
   constructor(words: Word[], unsure: Unsure[]) {
@@ -136,13 +138,25 @@ export class Lists {
     if (!to.has(key)) to.set(key, what);
     this.longest = Math.max(this.longest, t.length);
     if (t.length === 1) this.vocabulary.add(t[0]);
-    else t.forEach(w => this.inside.add(w));
+    else { t.forEach(w => this.inside.add(w)); if (!this.run.has(t.join(''))) this.run.set(t.join(''), t); }
   }
   term(label: string): Term { const t = this.terms.get(label); if (!t) throw new Error(`No word “${label}”`); return t; }
 
+  /** One word written as two ("semi conductor"), or two as one ("datacenter"), the way the lists have it. */
+  private mend(words: string[]): string[] {
+    const out: string[] = [];
+    for (let i = 0; i < words.length; i++) {
+      const [a, b] = [words[i], words[i + 1]];
+      if (b && !this.say.has(`${a} ${b}`) && !(this.vocabulary.has(a) && this.vocabulary.has(b)) && this.vocabulary.has(stem(a + b)) && a.length > 2 && b.length > 2) { out.push(stem(a + b)); i++; continue; }
+      const apart = a.length >= 7 && !this.vocabulary.has(a) && !this.inside.has(a) ? this.run.get(a.replace(/center$/, 'centre')) : undefined;
+      out.push(...(apart ?? [a]));
+    }
+    return out;
+  }
+
   /** What someone typed, as things to look for. `filed`: every word the filings use, so a real word isn't taken for a slip. */
   ask(text: string, filed: ReadonlySet<string> = new Set()): Asked {
-    const buyers = SUPPLIES.test(text), all = tokens(text);
+    const buyers = SUPPLIES.test(text), all = this.mend(tokens(text));
     const whole = this.say.get(all.join(' ')); // "make up" is a thing, though "make" alone is filler
     const asked: Asked = { text: text.trim(), terms: [], instead: [], buyers: false, read: [], unsure: null, notes: [] };
     const add = (w: Word) => { const t = this.term(w.label); if (!asked.terms.includes(t)) { asked.terms.push(t); if (w.note) asked.notes.push(w.note); } };
@@ -151,7 +165,7 @@ export class Lists {
     const known = (w: string) => this.vocabulary.has(w) || this.inside.has(w) || filed.has(w) || this.doubt.has(w);
     const kept = all.map((_, i) => i).filter(i => !FILLER.has(all[i]) || this.say.has(`${all[i]} ${all[i + 1]}`)), words = kept.map(i => all[i]).map(w => {
       if (known(w) || PLACES.has(w) || GENERAL.has(w) || SOFT.has(w)) return w;
-      const meant = nearest(w, this.vocabulary);
+      const meant = nearest(w, this.vocabulary) ?? (w.length > 5 ? nearest(w, this.inside) : null); // "pannel" is only in "solar panel"
       if (meant) asked.read.push([w, meant]);
       return meant ?? w;
     });
@@ -186,6 +200,9 @@ function fewer(parts: { term: Term; said: string; use: boolean }[], all: number)
   const sets = [parts.filter(p => !soft(p)), things.filter(p => !soft(p)), [thing]].map(list => [...new Set(list.map(p => p.term))]);
   return sets.filter((s, i) => s.length < all && !sets.slice(0, i).some(o => o.length === s.length));
 }
+
+/** Of two things asked for together, each by itself. "Electric cable" and "sugar and ethanol" find few who say both, and the makers of one are easily missed. */
+export const apartFrom = (asked: Asked): string[] => (asked.terms.length > 1 ? asked.terms.filter(t => t.known).map(t => t.label) : []);
 
 // ── what was found ──────────────────────────────────────────────────────────
 

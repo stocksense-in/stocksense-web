@@ -6,7 +6,7 @@ import { api } from '@/lib/api';
 import { crore } from '@/lib/checklist';
 import { BUSINESS, companyHref } from '@/lib/company';
 import { pageHref } from '@/lib/nav';
-import { Found, GROUPS, Lists, muchWords, sellWords, sizeWords, type Answer, type Asked, type Line, type Much, type Result } from '@/lib/work';
+import { apartFrom, Found, GROUPS, Lists, muchWords, sellWords, sizeWords, type Answer, type Asked, type Line, type Much, type Result } from '@/lib/work';
 import { STARTS } from '@/lib/workStarts';
 import { askedFor, askFor, onAsk } from '@/lib/workStore';
 import { PageHeader } from '../shell/Shell';
@@ -106,7 +106,7 @@ function Results({ ready, asked, got, pick }: { ready: Ready; asked: Asked; got:
   const { results, relaxed, silent } = got;
   const named = relaxed ? relaxed.kept : asked.terms.map(t => t.label).join(' and '), does = doing(results).length, classed = results.filter(r => r.much === 'kind').length, deals = results.length - does - classed;
   const order: Much[] = asked.buyers ? ['deal', 'main', 'part', 'named', 'kind', 'small'] : ORDER;
-  const near = [...new Set([...(asked.unsure?.choices ?? []), ...(results.length ? [] : asked.terms.flatMap(t => (t.near.length ? t.near : t.known && asked.terms.length > 1 ? [t.label] : [])))])];
+  const near = [...new Set([...(asked.unsure?.choices ?? []), ...apartFrom(asked), ...(results.length ? [] : asked.terms.flatMap(t => t.near))])].filter(c => c !== named);
   return (
     <>
       <Card aria-labelledby="wk-title" className="wk-sum">
@@ -121,7 +121,7 @@ function Results({ ready, asked, got, pick }: { ready: Ready; asked: Asked; got:
         </div>
         {asked.unsure ? <p>{asked.unsure.say}</p> : null}
         {asked.notes.map(n => <p key={n}>{n}</p>)}
-        {near.length ? <ul className="wk-chips" aria-label={results.length ? 'Or did you mean' : 'Look at these instead'}>{near.map(c => <li key={c}><button type="button" className="nx-chip" onClick={() => pick(c)}>{c}</button></li>)}</ul> : null}
+        {near.length ? <ul className="wk-chips" aria-label={!results.length ? 'Look at these instead' : asked.terms.length > 1 ? 'Look at one of them alone' : 'Or did you mean'}>{near.map(c => <li key={c}><button type="button" className="nx-chip" onClick={() => pick(c)}>{c}</button></li>)}</ul> : null}
         {!results.length && asked.terms.length && !near.length ? <EmptyState icon="search" title="Try a wider word" actions={<ButtonLink size="sm" href={pageHref('themes')}>Look through the themes</ButtonLink>}>“Snacks” finds more than “bhujia packets”, because filings use wide words.</EmptyState> : null}
       </Card>
       {order.map(much => { const rows = results.filter(r => r.much === much); return rows.length ? <Group key={much} much={much} rows={rows} folded={much === 'deal' && !asked.buyers && does > 0} /> : null; })}

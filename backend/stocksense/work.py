@@ -52,7 +52,29 @@ _NOT_SO = frozenset("""
     ADVIKCA ASHIKAG FEDDERSHOL IITL SONAL ELITECON EBIX HINDALUMI FSL RELIABLE""".split())
 
 # Read by hand (January 2027): well-known companies whose filings name their work too widely to find it by: "Financing", "Agri", "defence platforms".
-_KNOWN = {"MUTHOOTFIN": "gold loans", "KRBL": "basmati rice", "MAZDOCK": "warships and submarines (shipbuilding)", "IDEAFORGE": "drones", "ATHERENERG": "electric scooters"}
+_KNOWN = {
+    "MUTHOOTFIN": "gold loans", "KRBL": "basmati rice", "MAZDOCK": "warships and submarines (shipbuilding)", "IDEAFORGE": "drones", "ATHERENERG": "electric scooters",
+    # water, pumps, machines
+    "SHAKTIPUMP": "pumps", "WPIL": "pumps", "KIRLOSBROS": "pumps", "WABAG": "water treatment", "IONEXCHANG": "water treatment", "JASH": "water treatment equipment", "EUREKAFORB": "water purifiers and vacuum cleaners",
+    "KRN": "heat exchangers", "ANUP": "heat exchangers", "INOXWIND": "wind turbines (wind power)", "JYOTICNC": "CNC machines (machine tools)", "GENUSPOWER": "electric meters", "TRIVENIPT": "gearboxes", "PRAJIND": "machinery for ethanol plants",
+    "ESABINDIA": "welding rods and machines", "GMMPFAUDLR": "equipment for chemical plants (process equipment)", "KENNAMET": "cutting tools (machine tools)",
+    # lenders
+    "FUSION": "microfinance", "SPANDANA": "microfinance", "SATIN": "microfinance", "MUTHOOTMF": "microfinance", "FIVESTAR": "small business loans", "SHRIRAMFIN": "vehicle loans",
+    # health
+    "HCG": "cancer hospitals", "KRSNAA": "diagnostic centres for scans and blood tests", "MOLBIO": "diagnostic machines and test kits", "INDRAMEDCO": "hospitals",
+    # travel and food
+    "IXIGO": "online travel booking", "EASEMYTRIP": "online travel booking", "YATRA": "online travel booking", "MHRIL": "holiday resorts (hotels)", "SAPPHIRE": "restaurants (fast food)", "VADILALIND": "ice cream", "BECTORFOOD": "biscuits and bread",
+    "NESTLEIND": "noodles, coffee, chocolate and baby food", "TASTYBITE": "ready-to-eat food", "GRANDOAK": "liquor (spirits)",
+    # vehicles
+    "OLECTRA": "electric buses", "JBMA": "electric buses, car and bike parts (auto parts)", "SONACOMS": "car and electric vehicle parts (auto parts)", "FIEMIND": "vehicle lights (auto parts)", "VARROC": "car and bike parts (auto parts)", "FMGOETZE": "engine parts (auto parts)",
+    "RML": "car parts (auto parts)", "WHEELS": "vehicle wheels (auto parts)", "LGBBROSLTD": "motorcycle chains (auto parts)", "UNIPARTS": "tractor parts (auto parts)", "UNIMECH": "aircraft parts (aerospace)", "HAL": "military aircraft and helicopters (defence)", "IRCON": "railway construction",
+    # electronics
+    "NETWEB": "servers and supercomputers", "TONBO": "night sights and cameras (defence electronics)", "AVANTEL": "radio and satellite equipment (defence electronics)", "DIXON": "electronics manufacturing", "RPTECH": "computers and laptops (distribution)",
+    # homes, packing, metals, farm
+    "HAWKINCOOK": "pressure cookers", "CELLO": "plastic kitchenware", "TIMEX": "watches", "CERA": "sanitaryware and taps (bathroom fittings)", "VARMORA": "tiles", "LUXIND": "innerwear (hosiery garments)", "MAHLIFE": "property development (real estate)",
+    "EMBDL": "property development (real estate)", "EPL": "toothpaste tubes (packaging)", "GRAVITA": "lead recycling", "NRL": "metal recycling", "SUNFLAG": "steel", "SNOWMAN": "cold storage", "LASERPOWER": "wires and cables", "LUMINO": "cables and conductors",
+    "RALLIS": "pesticides and seeds", "NACLIND": "pesticides", "CRYSTALCP": "pesticides",
+}
 
 WHY = {"wide": "its filings name its work too widely to find it by", "customers": "its split of sales names its customers, not its work", "places": "its split of sales names places, not its work",
        "letters": "its split of sales uses names of its own that don’t say what it does", None: "no filing of its that we hold says what it does in words we could read"}
