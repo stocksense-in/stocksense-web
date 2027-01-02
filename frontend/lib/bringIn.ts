@@ -186,8 +186,9 @@ export interface Directory {
   old?: Became[];
   etfs?: { symbol: string; name: string; isin: string; was: string[] }[];
 }
-export type Choice = { kind: 'stock'; symbol: string; name: string } | { kind: 'fund'; code: number; name: string; plan: PlanKind };
-export const choiceKey = (c: Choice): string => (c.kind === 'stock' ? c.symbol : `${c.code}-${c.plan}`);
+/** `was`: symbols an ETF had before, one of which the list may have it by. */
+export type Choice = { kind: 'stock'; symbol: string; name: string } | { kind: 'etf'; symbol: string; name: string; was?: string[] } | { kind: 'fund'; code: number; name: string; plan: PlanKind };
+export const choiceKey = (c: Choice): string => (c.kind === 'fund' ? `${c.code}-${c.plan}` : c.symbol);
 
 export interface Line {
   id: number;
@@ -197,7 +198,7 @@ export interface Line {
   choices: Choice[];
   qty: number | null; avg: number | null; invested: number | null; value: number | null;
   /** How many there are in all is unclear: without and with the pledged ones. */ counts?: [number, number];
-  /** An ETF we know. It has a page, and can't be counted here yet. */ etf?: { symbol: string; name: string };
+
   /** Another option of the fund, whose units have another price: only the file's value can be used. */ byValue?: true;
 }
 
@@ -217,11 +218,14 @@ interface Word { choice: Choice; tokens: string[] }
 const etfWords = (s: string) => s.toUpperCase().replace(/[^A-Z0-9&+]+/g, ' ').trim();
 
 /** The directory, ready to look things up in. */
-export interface Index { byIsin: Map<string, Choice>; issuer: Map<string, Choice[]>; symbol: Map<string, Choice>; company: Map<string, Choice[]>; fund: Map<string, Choice[]>; entries: Word[]; often: Map<string, number>; count: number; /** By old symbol, and by the ISIN and the name it had. */ old: Map<string, Became>; regular: Set<number>; /** By ISIN, by every symbol it has or had, and by its name. */ etf: Map<string, { symbol: string; name: string }> }
+export interface Index { byIsin: Map<string, Choice>; issuer: Map<string, Choice[]>; symbol: Map<string, Choice>; company: Map<string, Choice[]>; fund: Map<string, Choice[]>; entries: Word[]; often: Map<string, number>; count: number; /** By old symbol, and by the ISIN and the name it had. */ old: Map<string, Became>; regular: Set<number>; /** By ISIN, by every symbol it has or had, and by its name. */ etf: Map<string, Choice>; etfs: Word[] }
 
 export function indexOf(d: Directory): Index {
-  const x: Index = { byIsin: new Map(), issuer: new Map(), symbol: new Map(), company: new Map(), fund: new Map(), entries: [], often: new Map(), count: 0, old: new Map(), regular: new Set(d.funds.filter(f => f.regular).map(f => f.code)), etf: new Map() };
-  for (const now of [false, true]) for (const e of d.etfs ?? []) for (const k of now ? [e.isin, e.symbol, etfWords(e.name)] : e.was) x.etf.set(k, { symbol: e.symbol, name: e.name });
+  const x: Index = { byIsin: new Map(), issuer: new Map(), symbol: new Map(), company: new Map(), fund: new Map(), entries: [], often: new Map(), count: 0, old: new Map(), regular: new Set(d.funds.filter(f => f.regular).map(f => f.code)), etf: new Map(), etfs: [] };
+  const etfs = (d.etfs ?? []).map(e => ({ e, choice: { kind: 'etf', symbol: e.symbol, name: e.name, ...(e.was.length && { was: e.was }) } as Choice }));
+  for (const now of [false, true]) for (const { e, choice } of etfs) for (const k of now ? [e.isin, e.symbol, etfWords(e.name)] : e.was) x.etf.set(k, choice);
+  // Kept apart from the rest: a company's name that we don't know shouldn't bring up funds of its industry.
+  x.etfs = etfs.map(({ e, choice }) => ({ choice, tokens: [...new Set(words(`${e.name} ${e.symbol}`).split(' ').filter(w => w && w !== 'etf'))] }));
   const enter = (choice: Choice, text: string) => {
     const tokens = [...new Set(text.split(' ').filter(Boolean))];
     x.entries.push({ choice, tokens });
@@ -268,7 +272,7 @@ function nearest(x: Index, text: string, kind: Choice['kind'] | null, limit: num
   // A short form such as "Consultanc" or "Serv" weighs as the word it starts.
   const same = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a)));
   const found: { choice: Choice; score: number }[] = [];
-  for (const e of x.entries) {
+  for (const e of kind === 'etf' ? x.etfs : x.entries) {
     if (kind && e.choice.kind !== kind) continue;
     let hit = 0, all = 0;
     for (const t of e.tokens) { const w = weight(t); all += w; if (mine.some(m => same(m, t))) hit += w; }
@@ -290,7 +294,9 @@ export function find(x: Index, text: string, planWords: PlanWords): Choice[] {
   const symbol = x.symbol.get(text.trim().toUpperCase()), { words: said, plan } = planWords(text);
   const near = nearest(x, companyWords(text), 'stock', 5, 0.2), funds = bothPlans(x, nearest(x, fundWords(said), 'fund', 4, 0.2)).filter(c => c.kind !== 'fund' || !plan || c.plan === plan);
   const looksFund = /\bfund\b/i.test(text) || (!near.length && !symbol);
-  const all = [...(symbol ? [symbol] : now(x, x.old.get(text.trim().toUpperCase()) ?? x.old.get(companyWords(text)))), ...(looksFund ? [...funds, ...near] : [...near, ...funds])];
+  const etf = x.etf.get(text.trim().toUpperCase()), etfs = etf ? [etf] : nearest(x, words(text.replace(/\betfs?\b/gi, ' ')), 'etf', 3, ETF.test(text) ? 0.15 : 0.3);
+  if (etf || ETF.test(text)) return [...etfs, ...(symbol ? [symbol] : [])].slice(0, 8);
+  const all = [...(symbol ? [symbol] : now(x, x.old.get(text.trim().toUpperCase()) ?? x.old.get(companyWords(text)))), ...(looksFund ? [...funds, ...near] : [...near, ...funds]).slice(0, etfs.length ? 5 : 8), ...etfs];
   return all.filter((c, i) => all.findIndex(o => choiceKey(o) === choiceKey(c)) === i).slice(0, 8);
 }
 
@@ -306,11 +312,12 @@ export function matchLines(raws: Raw[], x: Index, planWords: PlanWords): Line[] 
     if (r.wide) return say('missing', 'This line has more values than there are headings, so we can’t tell which is which. A comma inside a number can do that.', [], { qty: null, avg: null, invested: null, value: null });
     if (r.qty === null || (r.qty ?? 0) < 0) return say('missing', 'We can’t read how many you hold on this line.');
     const m = identify(r, x, planWords);
-    if (m.status === 'missing') return say('missing', m.why, [], m.etf && { etf: m.etf });
+    if (m.status === 'missing') return say('missing', m.why);
 
-    const stock = m.choices.every(c => c.kind === 'stock');
-    if (stock && r.qty === undefined) return say('missing', 'This line doesn’t say how many shares you hold.');
-    if (stock && !Number.isInteger(r.qty)) return say('missing', `It says ${r.qty} shares, and shares come in whole numbers.`);
+    // Units of an ETF are held in a demat account as shares are.
+    const stock = m.choices.every(c => c.kind !== 'fund'), what = m.choices.every(c => c.kind === 'etf') ? 'units' : 'shares';
+    if (stock && r.qty === undefined) return say('missing', `This line doesn’t say how many ${what} you hold.`);
+    if (stock && !Number.isInteger(r.qty)) return say('missing', `It says ${r.qty} ${what}, and ${what === 'units' ? 'units of an ETF' : what} come in whole numbers.`);
     if (!stock && !r.qty && !base.value) return say('missing', 'This line doesn’t say how many units you hold or what they are worth.');
     if (m.byValue && !base.value) return say('missing', 'It is the option that pays out dividends (IDCW). We only have unit values for growth options, and the file doesn’t say what this is worth.');
 
@@ -325,7 +332,7 @@ export function matchLines(raws: Raw[], x: Index, planWords: PlanWords): Line[] 
   });
 }
 
-interface Found { status: Line['status']; why: string; choices: Choice[]; byValue?: true; etf?: Line['etf'] }
+interface Found { status: Line['status']; why: string; choices: Choice[]; byValue?: true }
 
 function identify(r: Raw, x: Index, planWords: PlanWords): Found {
   const no = (why: string): Found => ({ status: 'missing', why, choices: [] });
@@ -357,14 +364,19 @@ function identify(r: Raw, x: Index, planWords: PlanWords): Found {
   }
 
   const etf = (good && x.etf.get(good)) || (symbol && !listed && x.etf.get(symbol)) || (!good && !listed && r.name && !x.symbol.has(etfWords(r.name)) && x.etf.get(etfWords(r.name))) || undefined;
-  if (etf) return { ...no(`This is an ETF, ${etf.name}. What I own counts shares and mutual funds, and not ETFs yet.`), etf };
+  if (etf) {
+    const typed = r.isin && !good;
+    return typed ? which('Its ISIN has a mistake in it. The rest fits this ETF.', [etf]) : yes(good && x.etf.get(good) ? 'Matched by its ISIN' : symbol && x.etf.get(symbol) ? (etf.kind === 'etf' && etf.symbol !== symbol ? `Matched by its old symbol, ${symbol}` : 'Matched by its NSE symbol') : 'Matched by its full name', etf);
+  }
 
   const { words: name, plan } = planWords(r.name ?? r.symbol ?? '');
   const fundLike = !!good || /\b(fund|scheme|fof|elss|idcw)\b/i.test(text) || (plan !== null && /\bplan\b/i.test(text));
   const typo = r.isin && !good ? 'Its ISIN has a mistake in it. ' : '';
   if (ETF.test(text) || (symbol && /(BEES|ETF)$/.test(symbol))) {
     const exact = x.fund.get(fundWords(name));
-    if (!exact) return no('This looks like an exchange-traded fund (ETF). What I own counts shares and mutual funds, and not ETFs yet.');
+    const near = exact ? [] : nearest(x, words(name.replace(/\betfs?\b/gi, ' ')), 'etf', 3, 0.45);
+    if (near.length) return which(`${good ? 'We don’t have an ETF with this ISIN. An ETF gets a new one when its units are split, so check that the number of units and the average price are today’s.' : 'Not an exact name.'} It is close to ${near.length === 1 ? 'this one' : 'these'}.`, near);
+    if (!exact) return no('This looks like an exchange-traded fund (ETF), but not one that we have. It may have closed, or trade only on BSE.');
   }
   if (/^SGB/i.test(symbol ?? '') || /\bsovereign gold bond/i.test(text)) return no('This is a gold bond. The check-up covers shares and mutual funds only.');
 
@@ -399,6 +411,7 @@ function identify(r: Raw, x: Index, planWords: PlanWords): Found {
 export interface Answer { choice?: Choice | null; qty?: number; cost?: number | null }
 export type Item =
   | { kind: 'stock'; symbol: string; name: string; qty: number; avg: number }
+  | { kind: 'etf'; symbol: string; name: string; qty: number; avg: number; was?: string[] }
   | { kind: 'fund'; code: number; name: string; plan?: 'regular'; units: number | null; value: number | null; invested: number };
 export type Want = 'choice' | 'count' | 'cost';
 
@@ -413,10 +426,10 @@ export function settle(l: Line, a: Answer | undefined): { item?: Item; want?: Wa
   const qty = l.counts ? a?.qty ?? null : l.qty;
   if (l.counts && qty === null) return { want: 'count' };
   const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
-  if (c.kind === 'stock') {
+  if (c.kind !== 'fund') {
     if (!qty || !Number.isInteger(qty)) return {};
     const avg = l.avg ?? (l.invested !== null ? l.invested / qty : a?.cost ?? null);
-    return avg !== null && avg >= 0.01 ? { item: { kind: 'stock', symbol: c.symbol, name: c.name, qty, avg: r4(avg) } } : { want: 'cost' };
+    return avg !== null && avg >= 0.01 ? { item: { ...c, qty, avg: r4(avg) } } : { want: 'cost' };
   }
   const units = l.byValue ? null : qty, value = units === null ? l.value : null;
   if (units === null && value === null) return {};

@@ -89,9 +89,10 @@ export function collect(paper: Portfolio | null, holdings: HoldingsState | null,
   };
   for (const h of holdings?.holdings ?? []) {
     if (h.kind === 'fund') fund(h.code, h.name, 'own');
-    else company(h.symbol, null, h.from === 'paper' ? 'practice' : 'own');
+    // An ETF has no results, owners or checks to have changed.
+    else if (h.kind === 'stock') company(h.symbol, null, h.from === 'paper' ? 'practice' : 'own');
   }
-  for (const p of paper?.positions ?? []) company(p.symbol, p.name, 'practice');
+  for (const p of paper?.positions ?? []) if (!p.etf) company(p.symbol, p.name, 'practice');
   for (const f of paper?.funds ?? []) fund(f.code, f.name, 'practice');
   for (const s of watched) company(s, null, 'watch');
   const first = (h: { who: Who[] }) => Math.min(...h.who.map(w => WHO_ORDER.indexOf(w)));
