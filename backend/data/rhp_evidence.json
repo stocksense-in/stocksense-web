@@ -6,41 +6,41 @@
  "outcome": "return over the six months after listing, minus NIFTY 50's",
  "rules": {
   "customer-concentration": {
-   "flagged": 177,
-   "clear": 260,
+   "flagged": 171,
+   "clear": 266,
    "verdict": "no clear difference",
-   "median_flagged": -0.0597,
-   "median_clear": -0.0126,
-   "weak_flagged": 0.452,
-   "weak_clear": 0.412,
-   "diff": -0.0471,
-   "lo": -0.1183,
-   "hi": 0.042,
+   "median_flagged": -0.0508,
+   "median_clear": -0.0193,
+   "weak_flagged": 0.444,
+   "weak_clear": 0.417,
+   "diff": -0.0315,
+   "lo": -0.1098,
+   "hi": 0.068,
    "listing": {
-    "flagged": 193,
+    "flagged": 187,
     "verdict": "no clear difference",
-    "diff": 0.0354,
-    "lo": -0.021,
-    "hi": 0.1166
+    "diff": 0.0353,
+    "lo": -0.0215,
+    "hi": 0.1215
    }
   },
   "supplier-concentration": {
-   "flagged": 84,
-   "clear": 353,
+   "flagged": 83,
+   "clear": 354,
    "verdict": "no clear difference",
-   "median_flagged": -0.0485,
-   "median_clear": -0.0241,
-   "weak_flagged": 0.429,
-   "weak_clear": 0.428,
-   "diff": -0.0243,
-   "lo": -0.1188,
-   "hi": 0.0974,
+   "median_flagged": -0.0508,
+   "median_clear": -0.0283,
+   "weak_flagged": 0.434,
+   "weak_clear": 0.427,
+   "diff": -0.0225,
+   "lo": -0.1179,
+   "hi": 0.1013,
    "listing": {
-    "flagged": 97,
+    "flagged": 96,
     "verdict": "no clear difference",
-    "diff": 0.0142,
-    "lo": -0.0549,
-    "hi": 0.1153
+    "diff": 0.0186,
+    "lo": -0.0515,
+    "hi": 0.1178
    }
   },
   "criminal-proceedings": {
@@ -58,27 +58,27 @@
     "flagged": 154,
     "verdict": "no clear difference",
     "diff": -0.0263,
-    "lo": -0.0809,
-    "hi": 0.0402
+    "lo": -0.0808,
+    "hi": 0.0403
    }
   },
   "litigation": {
-   "flagged": 159,
-   "clear": 278,
+   "flagged": 157,
+   "clear": 280,
    "verdict": "no clear difference",
-   "median_flagged": -0.0667,
-   "median_clear": -0.0119,
-   "weak_flagged": 0.459,
-   "weak_clear": 0.41,
-   "diff": -0.0548,
-   "lo": -0.1361,
-   "hi": 0.0243,
+   "median_flagged": -0.0657,
+   "median_clear": -0.0126,
+   "weak_flagged": 0.452,
+   "weak_clear": 0.414,
+   "diff": -0.0531,
+   "lo": -0.135,
+   "hi": 0.0275,
    "listing": {
-    "flagged": 172,
+    "flagged": 170,
     "verdict": "no clear difference",
     "diff": -0.0544,
-    "lo": -0.1167,
-    "hi": 0.0046
+    "lo": -0.1182,
+    "hi": 0.0018
    }
   },
   "offer-for-sale": {
@@ -97,7 +97,7 @@
     "verdict": "no clear difference",
     "diff": -0.0405,
     "lo": -0.0998,
-    "hi": 0.0246
+    "hi": 0.0248
    }
   },
   "general-corporate-purposes": {
@@ -120,8 +120,8 @@
     "flagged": 119,
     "verdict": "worse",
     "diff": -0.079,
-    "lo": -0.135,
-    "hi": -0.0123
+    "lo": -0.1347,
+    "hi": -0.0124
    }
   },
   "negative-cash-flow": {
@@ -140,7 +140,7 @@
     "verdict": "no clear difference",
     "diff": -0.0046,
     "lo": -0.0878,
-    "hi": 0.0502
+    "hi": 0.0507
    }
   },
   "promoter-pledge": {
@@ -158,27 +158,27 @@
     "flagged": 12,
     "verdict": "no clear difference",
     "diff": -0.033,
-    "lo": -0.2028,
-    "hi": 0.1827
+    "lo": -0.2017,
+    "hi": 0.1815
    }
   },
   "related-party": {
-   "flagged": 40,
-   "clear": 397,
+   "flagged": 27,
+   "clear": 410,
    "verdict": "no clear difference",
-   "median_flagged": -0.1031,
-   "median_clear": -0.0243,
-   "weak_flagged": 0.5,
-   "weak_clear": 0.421,
-   "diff": -0.0787,
-   "lo": -0.1621,
-   "hi": 0.0809,
+   "median_flagged": -0.1156,
+   "median_clear": -0.0329,
+   "weak_flagged": 0.519,
+   "weak_clear": 0.422,
+   "diff": -0.0827,
+   "lo": -0.1586,
+   "hi": 0.09,
    "listing": {
-    "flagged": 42,
+    "flagged": 29,
     "verdict": "no clear difference",
-    "diff": -0.0213,
-    "lo": -0.1236,
-    "hi": 0.0758
+    "diff": -0.0101,
+    "lo": -0.1553,
+    "hi": 0.194
    }
   },
   "auditor-remarks": {

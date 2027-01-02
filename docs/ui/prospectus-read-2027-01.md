@@ -54,6 +54,27 @@ Most unread case tables are from before 2022, when prospectuses had no such tabl
 - **A lender's cash goes out because it lends.** That is said, and it isn't a warning.
 - **The studies of past IPOs rested on the old flags,** so the study was made again on the same 468. No flag goes with a worse six months. On the first day, past losses go with a weaker close; criminal cases and large litigation, which did before, no longer do.
 
+## The latest period, not the first column
+
+Found after the above, on two well-known prospectuses. Most tables print the latest period first, and the rules took that for granted. Some run the other way, and Waaree Energies' cases were weighed against its net worth of two years before: 5.9% of ₹427 crore, where it is 0.6% of ₹4,552 crore. Swiggy's dealings with related firms were called high for 253% of revenue in fiscal 2022; in the latest quarter they were 6.55%.
+
+Now the periods in the table's heading say which figure is the latest. If they don't run cleanly one way, another page is tried, and after that no share is given. Over all 498 files:
+
+| What | Changed |
+|---|---|
+| Net worth | 13 of 384 had an older year's figure. For 9 more it is no longer given, as the latest or its unit can’t be told; at least one of those (KFin) had been right |
+| Level of the cases | 6: one up, five down |
+| Level of related-party dealings | 23 of 82, all downwards; 16 were high |
+| Level of customers | 15 of 227; 9 were high |
+| Level of suppliers | 11 of 114; 10 were high |
+| Profits | No level, as a loss in any period counts. The text now says which end is the latest |
+
+Money for general purposes, pledged shares and the cases have no periods to confuse. Twenty of the changed ones were compared with the page's text. One was wrong: "our top five and top ten brought 38.6% and 55.7%" was read as two periods, and is mended. Where the latest can't be told, a high level needs every period to be high, and the text says we couldn't tell. That is so for 14 of the 498.
+
+Where the net worth's own row can't be used, the total equity of the balance sheet stands in for it, which also holds other owners' part of the subsidiaries. So Waaree's is ₹4,552 crore and not the ₹4,472 crore of its own row.
+
+A past IPO's smaller sale by its owners was left out of the page on purpose, as it is nothing to warn of. Silence read as "all of it goes to the company", so it is now told, apart from what to read closely.
+
 ## Does the page help somebody decide
 
 It had the steps, the lot and its price, a fair word on the chance of getting any, how often the first day ended below the issue price, and the chapter that answers each question. What an IPO *is* stood in a closed fold at the very bottom. Now a short card at the top says what it is, what the least costs, that a draw decides, that nobody can promise a rise, and which three parts to read first. The profit of each period stands under "Does it make a profit". The word "Minor" is gone from before findings that needn't be minor.
