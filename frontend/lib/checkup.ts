@@ -10,6 +10,8 @@ import type { BuyNote } from './notes';
 import type { Portfolio } from './paper';
 import { addFund, addStock, emptyHoldings, finite, isDay, MAX_RUPEES, undated } from './holdings.ts';
 import type { FundHolding, Holding, HoldingsState, StockHolding } from './holdings.ts';
+import { bondsOnly } from './fundTime.ts';
+import { fellTooFar, maxFallOf, recordAge } from './funds.ts';
 import { ordinal } from './inr.ts';
 import { rulesOn, TEXT_DAY } from './rules.ts';
 import { count, monthYear, time } from './rulesWords.ts';
@@ -154,10 +156,20 @@ const HYBRID: Record<string, { split: Split; note: string }> = {
   'Equity Savings': { split: { equity: 0.3, debt: 0.7, gold: 0 }, note: 'Mostly hedged; usually 20–40% in shares that move with the market: counted as 30%.' },
   'Multi Asset Allocation': { split: { equity: 0.5, debt: 0.4, gold: 0.1 }, note: 'At least three kinds of asset: counted as 50% shares, 10% gold, 40% bonds.' },
 };
+const ALL_SHARES: Split = { equity: 1, debt: 0, gold: 0 }, ALL_BONDS: Split = { equity: 0, debt: 1, gold: 0 };
+/** What a fund of funds holds, by the words SEBI has its name carry. First match wins. */
+const FOF: [RegExp, Split][] = [
+  [/gold and silver|gold silver/i, { equity: 0, debt: 0, gold: 1 }],
+  [/multi[ -]*asset/i, HYBRID['Multi Asset Allocation'].split],
+  [/aggressive hybrid/i, HYBRID['Aggressive Hybrid'].split],
+  [/conservative hybrid/i, HYBRID['Conservative Hybrid'].split],
+  [/income plus arbitrage|bharat bond|g-?sec|\bliquid\b|\bdebt\b/i, ALL_BONDS],
+  [/\bequity\b|\bnifty|\bbse\b|factor|sector|bharat 22|s&p|nyse|hang seng|msci/i, ALL_SHARES],
+];
 const HALF: Split = { equity: 0.5, debt: 0.5, gold: 0 };
 
 /** How a fund's value is counted in the mix, and a note when that is an approximation. */
-export function fundSplit(f: Pick<FundQuote, 'group' | 'category' | 'tracks'>): { split: Split; note: string | null } {
+export function fundSplit(f: Pick<FundQuote, 'group' | 'category' | 'tracks'> & { name?: string }): { split: Split; note: string | null } {
   if (f.tracks === 'Gold' || f.tracks === 'Silver') {
     return { split: { equity: 0, debt: 0, gold: 1 }, note: f.tracks === 'Silver' ? 'Silver is counted with gold, as a precious metal.' : null };
   }
@@ -165,7 +177,13 @@ export function fundSplit(f: Pick<FundQuote, 'group' | 'category' | 'tracks'>): 
   if (f.group === 'Debt') return { split: { equity: 0, debt: 1, gold: 0 }, note: null };
   if (f.group === 'Index Fund') {
     if (f.category.includes('(Equity)')) return { split: { equity: 1, debt: 0, gold: 0 }, note: null };
-    if (f.category.includes('(Debt)')) return { split: { equity: 0, debt: 1, gold: 0 }, note: null };
+    if (f.category.includes('(Debt)') || bondsOnly({ ...f, name: f.name ?? '' })) return { split: { equity: 0, debt: 1, gold: 0 }, note: null };
+    const parts = /\b([1-9]\d):([1-9]\d)\b/.exec(f.name ?? ''); // "Nifty LargeMidcap250 Plus 8-13 yr G-Sec 70:30": shares first
+    if (parts && Number(parts[1]) + Number(parts[2]) === 100) return { split: { equity: Number(parts[1]) / 100, debt: Number(parts[2]) / 100, gold: 0 }, note: null };
+  }
+  if (f.category === 'FoF Domestic' && f.name) {
+    const holds = FOF.find(([name]) => name.test(f.name!));
+    if (holds) return { split: holds[1], note: 'Counted by the kind of funds its name says it holds.' };
   }
   if (f.group === 'Hybrid' && HYBRID[f.category]) return HYBRID[f.category];
   if (f.category === 'FoF Overseas') return { split: { equity: 1, debt: 0, gold: 0 }, note: 'Mostly shares of foreign companies: counted with equity.' };
@@ -376,7 +394,7 @@ export interface FundVerdict {
   listed: boolean;      // one of the funds the goal planner shows for its kind
   why: string;
   /** Why it doesn't pass: too short a record to judge, or behind similar funds too often. */
-  miss?: 'new' | 'behind';
+  miss?: 'new' | 'behind' | 'fell';
 }
 
 /** Whether a held fund passes, read from `ranked`: lib/funds.ts pickFunds() over its category's funds
@@ -397,10 +415,13 @@ export function fundVerdict(held: Fund, kind: FundKind, ranked: FundPick[], show
     }
     return { passes: true, rank: idx + 1, of: ranked.length, listed, why: head + tail + detail };
   }
-  const age = held.age_years;
+  const age = recordAge(held);
   let why: string, miss: FundVerdict['miss'] = 'new';
   if (age == null || age < q.minAge) {
     why = `${age == null ? 'Its age isn\'t known' : `${age.toFixed(1)} years old`}: the rule wants ${q.minAge}+ years of history, so the record covers good markets and bad.`;
+  } else if (fellTooFar(held, q)) {
+    miss = 'fell';
+    why = `It once fell ${pct(Math.abs(held.max_drawdown!))}. A bond fund that falls more than ${maxFallOf(q)}% has usually lost money it lent, and the rule leaves it out.`;
   } else if (held.return_3y == null) {
     why = 'No 3-year return yet, so there is nothing to compare.';
   } else if (q.style !== 'passive' && ((held.rolling_3y_periods ?? 0) < minPeriods || held.rolling_3y_beat_pct == null)) {
@@ -629,9 +650,9 @@ export function allChecks(o: {
     out.push({
       id: `fund-${f.id}`, level: f.passes ? 'ok' : 'watch', holding: f.id,
       title: f.passes ? `${label(f.id)} passes the planner’s checks`
-        : (f.beat ?? 0) < 50 ? `${label(f.id)} has been behind similar funds more often than not` : `${label(f.id)} has been ahead of similar funds only half of the time`,
-      reason: line,
-      range: 'We look at every 3-year stretch in the fund’s history and count how often it did better than the middle fund of its kind. Over half is the usual line; over 60% is a strong record.',
+        : f.miss === 'fell' ? `${label(f.id)} once lost money it had lent` : (f.beat ?? 0) < 50 ? `${label(f.id)} has been behind similar funds more often than not` : `${label(f.id)} has been ahead of similar funds only half of the time`,
+      reason: f.miss === 'fell' ? 'It fell further than interest rates alone move a bond fund.' : line,
+      range: f.miss === 'fell' ? 'When a borrower fails to pay, a bond fund writes the loan off and its value drops at once. Some of that money can come back years later. Funds of government bonds and strong companies rarely fall more than 5%.' : 'We look at every 3-year stretch in the fund’s history and count how often it did better than the middle fund of its kind. Over half is the usual line; over 60% is a strong record.',
       usually: 'People usually compare it with similar funds before putting in more.',
       ...(!f.passes && costs(f.id)),
     });

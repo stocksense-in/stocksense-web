@@ -38,7 +38,7 @@ export function status(r: Row, c: Checks): { text: string; mark: 'ok' | 'look' |
   if (!k) return { text: 'Checking…', mark: 'none' };
   if (!k.kind) return { text: 'Not compared', mark: 'none' };
   if (!k.verdict) return { text: 'Checks not available', mark: 'none' };
-  return k.verdict.passes ? { text: 'Passes', mark: 'ok' } : k.verdict.miss === 'behind' ? { text: 'Behind similar funds', mark: 'look' } : { text: 'Too new to judge', mark: 'none' };
+  return k.verdict.passes ? { text: 'Passes', mark: 'ok' } : k.verdict.miss === 'behind' ? { text: 'Behind similar funds', mark: 'look' } : k.verdict.miss === 'fell' ? { text: 'Once fell far', mark: 'look' } : { text: 'Too new to judge', mark: 'none' };
 }
 
 export function Status({ r, c }: { r: Row; c: Checks }) {

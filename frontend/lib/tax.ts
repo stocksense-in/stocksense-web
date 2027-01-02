@@ -7,6 +7,7 @@
 // and shares or units bought before 1 February 2018, for which an older rule can lower the gain.
 import type { Portfolio, Trade } from './paper';
 import { dayInIndia, nextFrom, rulesOfYear, rulesOn, TEXT_DAY, yearOf, type TaxYear } from './rules.ts';
+import { bondsOnly } from './fundTime.ts';
 
 export { dayInIndia, yearOf, type TaxYear } from './rules.ts';
 
@@ -27,7 +28,7 @@ const r2 = (x: number) => Math.round(x * 100) / 100;
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
 const IST_MS = 5.5 * 3_600_000;
 
-const ABROAD = /\b(US|U\.S\.|USA|America\w*|NYSE|NASDAQ|FANG|S&P|Global|World|International|Overseas|China|Chinese|Hang Seng|Taiwan|Japan|Asean|Asia\w*|Europe\w*|Brazil|Emerging Markets?|MSCI)\b/i;
+const ABROAD = /\b(US|U\.S\.|USA|America\w*|NYSE|NASDAQ|FANG|S&P|Global|World|International|Overseas|China|Chinese|Hang Seng|Taiwan|Japan|Asean|Asia\w*|Europe\w*|Brazil|Emerging Markets?|MSCI(?! India))\b/i;
 const METAL = /\b(gold|silver)\b/i;
 
 /** How a fund is taxed, from its SEBI category; null where funds of that category differ, so it can't be told. */
@@ -36,7 +37,7 @@ export function fundKind(category: string | null | undefined, name = ''): TaxKin
   if (!c) return null;
   if (c === 'fof overseas') return 'other';
   if (c === 'fof domestic') return METAL.test(name) || ABROAD.test(name) ? 'other' : null;
-  if (c === 'index fund (debt)') return 'debt';
+  if (c === 'index fund (debt)' || bondsOnly({ name, group: '', category: category ?? '' })) return 'debt';
   if (c === 'index fund (equity)') return ABROAD.test(name) ? 'other' : 'equity';
   if (['aggressive hybrid', 'arbitrage', 'equity savings'].includes(c)) return 'equity';
   if (c === 'balanced hybrid') return 'other';
