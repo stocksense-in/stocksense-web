@@ -1,7 +1,7 @@
 import pytest
 
 from pdf_fixture import SAMPLE_DRHP, make_pdf
-from stocksense import rhp
+from stocksense import rhp, rhp_tables
 
 
 def test_finds_expected_red_flags_with_pages():
@@ -83,14 +83,14 @@ FOOTNOTED_NET_WORTH = "Summary of restated financial information (in Rs. million
 
 
 def test_litigation_table_reads_cases_against_each():
-    table = rhp.litigation_table(["Cover page", LITIGATION_PAGE])
+    table = rhp_tables.cases(["Cover page", LITIGATION_PAGE])
     assert table["page"] == 2
     company = table["rows"]["company"]
     assert (company["criminal"], company["tax"], company["regulatory"], company["civil"]) == (0, 9, 2, 1)
     assert company["amount_cr"] == pytest.approx(215.54)  # ₹2,155.40 million
     assert table["rows"]["directors"]["criminal"] == 1  # footnote mark ignored
-    assert rhp.net_worth_crore([FINANCIALS_PAGE]) == pytest.approx(1140.653)
-    assert rhp.net_worth_crore([FOOTNOTED_NET_WORTH]) == pytest.approx(187.05)  # not the return on net worth
+    assert rhp_tables.net_worth([FINANCIALS_PAGE]) == pytest.approx(1140.653)
+    assert rhp_tables.net_worth([FOOTNOTED_NET_WORTH]) == pytest.approx(187.05)  # not the return on net worth
 
 
 def test_rules_use_the_table_not_boilerplate():

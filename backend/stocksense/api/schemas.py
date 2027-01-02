@@ -916,10 +916,17 @@ class Finding(BaseModel):
     track_record: str | None = Field(None, description="How past IPOs with this flag did in the six months after listing")
 
 
+class Check(BaseModel):
+    id: str
+    title: str
+    note: str | None = Field(None, description="What was read, where the prospectus says it in figures")
+
+
 class ScanResult(BaseModel):
     pages: int
     findings: list[Finding]
-    clear: list[dict]
+    clear: list[Check] = Field(description="Checks that ran and found nothing to warn of")
+    unread: list[Check] = Field(default_factory=list, description="Checks that couldn't find the figures they need: not the same as nothing found")
 
 
 class Health(BaseModel):
@@ -1002,6 +1009,8 @@ class PipelineIssue(BaseModel):
     low: int = Field(description="Low-severity findings")
     minor: list[MinorFinding] = Field(default_factory=list, description="The low-severity findings")
     clear_ids: list[str] = Field(default_factory=list, description="The checks that found nothing")
+    unread_ids: list[str] = Field(default_factory=list, description="The checks that couldn't find the figures they need")
+    notes: dict[str, str] = Field(default_factory=dict, description="For a check that found nothing to warn of: what was read, by the check's id")
     symbol: str | None = Field(None, description="NSE symbol once the company has listed and StockSense tracks it")
 
 

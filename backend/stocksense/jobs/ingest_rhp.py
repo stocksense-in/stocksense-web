@@ -32,7 +32,7 @@ from pathlib import Path
 import httpx
 import pandas as pd
 
-from .. import rhp
+from .. import rhp, rhp_tables
 from ..config import DATA_DIR
 from ..lake import Lake, write_atomic
 from ..log import get_logger
@@ -203,7 +203,7 @@ def extract(lake: Lake, workers: int = 6) -> int:
 def litigation_numbers(pages: list[str]) -> dict:
     """The litigation summary table as numbers: cases and amounts against the company, its promoters,
     directors and subsidiaries, and the amount as a share of net worth (None where not found)."""
-    table, worth = rhp.litigation_table(pages), rhp.net_worth_crore(pages)
+    table, worth = rhp_tables.cases(pages), rhp_tables.net_worth(pages)
     out = {"lit_table": table is not None, "net_worth_cr": worth, "lit_cases": None, "lit_criminal": None,
            "lit_amount_cr": None, "lit_share": None}
     if table:

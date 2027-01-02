@@ -177,7 +177,8 @@ def scanned(item: dict, pages: list[str] | None) -> dict:
     flags.sort(key=lambda f: rhp._ORDER[f["severity"]])
     minor = [{"id": f.id, "summary": f.summary} for f in result.findings if f.severity == rhp.LOW]
     return {**out, "pages": result.pages, "flags": flags, "clear": len(result.clear), "low": len(minor),
-            "minor": minor, "clear_ids": [c["id"] for c in result.clear]}
+            "minor": minor, "clear_ids": [c["id"] for c in result.clear], "unread_ids": [c["id"] for c in result.unread],
+            "notes": {c["id"]: c["note"] for c in result.clear if c.get("note")}}
 
 
 def export(issues: list[dict], output: Path | None = None, now: datetime | None = None) -> dict:
