@@ -34,8 +34,10 @@ export function WhyStep({ s, set, onNext, onBack }: SellStep) {
         <h3 id={id} className="nx-sr">Why you’re selling</h3>
         <Choice labelledBy={id} value={why ?? undefined} onChange={w => set({ why: w })} options={WHYS.map(w => ({ id: w.id, label: <span className="fo-option"><b>{w.label}</b><small>{w.about}</small></span> }))} />
       </div>
+      {/* Only that it is there: the arrow keys pass over several answers, and each has a page of words. */}
+      <p role="status" className="nx-sr">{look ? `Below: ${look.title}` : ''}</p>
       {why && look ? (
-        <section className="fs-follows" aria-live="polite">
+        <section className="fs-follows">
           <h3>{look.title}</h3>
           {look.lines.map(x => <p key={x}>{x}</p>)}
           {why === 'need' ? <NeedBy s={s} set={set} /> : null}

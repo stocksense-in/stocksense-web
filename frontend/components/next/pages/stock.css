@@ -62,7 +62,7 @@
   @media (max-width: 767px) {
     .sp, .sp-top, .sp-side { --nx-gap: var(--nx-4); gap: var(--nx-4); }
     /* One row, the main one first: Watch and Compare give up their icons for it. */
-    .sp-actions { flex-wrap: nowrap; --nx-gap: var(--nx-2); .nx-btn { padding-inline: var(--nx-3); svg { display: none; } } .nx-btn-primary { order: -1; flex: 1; } }
+    .sp-actions { @media (min-width: 22.4em) { flex-wrap: nowrap; } --nx-gap: var(--nx-2); .nx-btn { padding-inline: var(--nx-3); svg { display: none; } } .nx-btn-primary { order: -1; flex: 1; } }
     .sp-parts { grid-template-columns: minmax(0, 1fr); }
     .sp-recent li { grid-template-columns: auto minmax(0, 1fr); > :last-child { grid-column: 1 / -1; } }
     .sp-checks li { grid-template-columns: minmax(0, 1fr); gap: var(--nx-2); }

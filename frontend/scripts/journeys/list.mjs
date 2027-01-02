@@ -199,6 +199,8 @@ async function sell(me) {
   await me.press('Before you sell', link);
   await me.arrives(/^\/sell/);
   await me.heading('Infosys Limited');
+  await me.press('Next: why');
+  await me.sentBack('Shares', 'whole number of shares');
   await me.type('Shares', '20');
   await me.type('Paid for one share', '900');
   await me.press('Next: why');
@@ -781,6 +783,9 @@ async function keepCopy(me) {
     await me.press('Save a copy', button);
     await me.press('Lock it with a password', { role: 'switch' });
     await me.type('A new password, only for this file', 'mango-rickshaw-seven');
+    await me.type('The same password again', 'mango-rickshaw');
+    await me.press('Save the file', button);
+    await me.sentBack('The same password again', 'aren’t the same');
     await me.type('The same password again', 'mango-rickshaw-seven');
     await me.press('Save the file', button);
     await me.sees('Your browser is saving stocksense-copy-');
@@ -837,6 +842,8 @@ async function work(me) {
   await me.press('Find', button);
   await me.heading('Jewellery');
   await me.sees('of its sales');
+  await me.type('Money you have to invest', '500');
+  await me.sees(/more than your ₹500/);
   await me.press(/^Titan/, link);
   await me.arrives(/^\/stocks\/TITAN/);
   await me.sees('How it earns its money');
@@ -865,6 +872,40 @@ async function tryAgain(me) {
     await me.press('Try again', button);
     await me.shown(right);
   }
+}
+
+/** Sheets whose code comes after the page: pressed before it is there, on a weak signal and with none. The focus goes in, and back to the button. */
+async function lateSheets(me) {
+  await me.go('/goals');
+  await me.press('Car', button);
+  await saves(me, 'goals', 'the car', 'v => v.goals.length === 1');
+  const real = /^(?!Not here yet)./;
+  let late = 0;
+  for (const [path, press, title, first] of [
+    ['/goals', 'Say what you can put away', 'Your money'], ['/goals', 'Follow this goal', real, /^Car/], ['/goals', /^Shares .*₹/, real, /^Car/],
+    ['/checkup', 'Add a holding', 'Add a holding'], ['/paper-trading', 'Infosys', real],
+  ]) {
+    const open = async () => { await me.go(path); if (first) await me.press(first, button); await me.shown(press, button); };
+    // No signal: the sheet says so, and the same press again brings it.
+    await open();
+    await me.noConnection(true);
+    await me.press(press, button);
+    await me.focusIn(/./);
+    const without = await me.has('Try again', button);
+    await me.noConnection(false);
+    if (without) { late++; await me.press('Try again', button); await me.focusIn(title); }
+    await me.key('Escape');
+    await me.focusAt(press);
+    // A weak one: it comes late.
+    await open();
+    await me.slow(1500);
+    await me.press(press, button);
+    await me.focusIn(title);
+    await me.key('Escape');
+    await me.focusAt(press);
+    await me.slow(0);
+  }
+  if (!late) throw new Error('no sheet was pressed before its code came, so this tried nothing');
 }
 
 // ── With the API unreachable ──────────────────────────────────────────────
@@ -953,5 +994,6 @@ export const JOURNEYS = [
   { id: 'keep-copy', up: keepCopy, down: keepCopy },
   { id: 'look-round', up: lookRound, down: lookRound },
   { id: 'try-again', up: tryAgain },
+  { id: 'late-sheets', up: lateSheets },
   { id: 'says-so', down: saysSo },
 ];

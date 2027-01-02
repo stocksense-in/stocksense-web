@@ -39,7 +39,7 @@ export function Paste({ message, status, wrong, onMessage, onNeed }: { message: 
         <div className="nx-row">
           {message ? <Button size="sm" onClick={() => onMessage('')}>Clear the message</Button> : <><Button size="sm" onClick={() => void take()}>Paste</Button><Button size="sm" variant="quiet" onClick={() => { onNeed(); onMessage(EXAMPLE); }}>Try it with a made-up message</Button></>}
         </div>
-        {refused && !message ? <p role="alert" className="nx-note">We found no text to paste, or your browser didn’t allow it. Press and hold in the box, then tap Paste.</p> : null}
+        {refused && !message ? <p role="alert" className="nx-note">We found no text to paste, or your browser didn’t allow it. Press and hold in the box, then tap Paste. With a keyboard, go to the box and press Ctrl and V.</p> : null}
         <p role="status" className="nx-sr">{status}</p>
         {message.length > MOST ? <p className="nx-note">It is very long. We read the first {MOST.toLocaleString('en-IN')} characters.</p> : null}
       </div>

@@ -20,6 +20,17 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** one reader, no real beginner. A time of day such as 9.15 after "today" is no longer read as a price, so a share that really costs ₹9.15 "today" loses that one comparison.
 - **Undo:** each part is a commit of its own.
 
+### 102. A niche is filled from what companies file about their own sales, and a lumped line says "at most"
+- **Themes read the split of sales** filed with results, not only orders, annual-report tables and calls. 63 companies come into the ten themes, among them Syngene, Cohance and most cable makers, and one leaves. Each is quoted from its own filing, as before.
+- **Six new themes:** electronics makers, speciality chemicals, sugar and ethanol, hospitals and blood tests, hotels, and exchanges, fund houses and wealth managers. Only filed sales and work count there, because an order for a hospital is mostly won by a builder.
+- **A line that holds other things** ("motors, generators, transformers, 89%") gives the most a theme can be. The page says "at most", and the company isn't counted among those who state a share. Before, it said "at least".
+- **Find by work tells a niche from the line around it.** 27 rows are new. Surgical gloves now find nobody, and say so, instead of a maker of leather gloves. 72 companies whose filings are too wide are classed by hand and marked as our word.
+- **Money stands beside each company:** what one share costs, and how much of the sum typed that is. The sum isn't saved or sent.
+- **The screener's ideas** leave out shares on NSE's watch lists. "Healthy across all six numbers" is gone, because a score is an average, and one idea for small companies is new.
+- **Other options:** themes by Yahoo's industry, which is quick but can't be quoted and is often wrong; a figure split by guess inside a lumped line; hiding small or little-traded companies, which are the ones people came for. They are shown with that said.
+- **Limits:** the rules are words, so some companies are missed, most of all where a filing says only "chemicals" or "engineering". Of 40 phrases written afterwards, 29 of 38 expected companies came.
+- **Undo:** take `business` out of `themes.write()` and the six `filed=True` themes out of `THEMES`, then run the export; the rows at the top of `workWords.ts` and `_KNOWN` in `work.py` can go one by one. What was read: [ui/niche-read-2027-01.md](ui/niche-read-2027-01.md).
+
 ### 104. A quarter unlike its neighbours counts when its own filing bears it out
 - **The problem:** a quarter with over four times, or under a quarter of, the sales around it was taken for a slip and left out. 1,888 were. Nath Bio-Genes sells its seed in June every year, so every June was missing, and decision 97's first version took its score away for resting on the quarter we had thrown out ourselves. Godrej Properties, S Chand, DLF and Bajaj Holdings lost quarters the same way.
 - **Chosen:** decision 67's test for the lockdown quarter now holds for any quarter: depreciation as in the quarters around, EPS × the company's own shares = profit, and lines that add up. Where the same quarter a year away sold about as much, that is its season, and the depreciation has only to be less than a year's would be. 965 of the 1,888 stand, of 247 companies.
@@ -56,6 +67,18 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** splitting a broad ETF into its companies, to find HDFC Bank twice. Funds aren't split either, and we hold no list of what ETFs own. An ETF tab of its own in the add sheet: people look for it among their shares, so one search finds both.
 - **Limits:** payouts of the few ETFs that pay out aren't added in Practice. Prices are the last close. ETFs that trade only on BSE aren't known. No beginner has tried it.
 - **Undo:** the commits stand alone, but lists saved since may hold `etf` holdings, which an older version drops. Keep `parse` in `lib/holdings.ts` reading them.
+
+### 98. Every path is walked with the keyboard only, and the browser's text size is followed
+- **The problem:** the audit of December looked at each page as it opens. Walking the paths by keyboard showed what it can't: the focus was lost at each step of Before you sell, after "No, thanks", "Keep them", "Try again" and the like; a whole panel of text was read out on every arrow key; a wrong password or price wasn't tied to its field. Text was fixed in px, so a larger size chosen in the browser did nothing.
+- **Focus is looked after in one place.** `KeepFocus` in the shell acts only when the control somebody used has gone, and then goes to the nearest named part. Other option: a `focusOn` in every handler, which is right where the better place is known and is forgotten everywhere else.
+- **Busy buttons stay enabled** and ignore the press. A disabled button drops the focus.
+- **A message with Undo stays a minute** for somebody using the keyboard, twelve seconds otherwise, and waits while it has the focus or the pointer.
+- **Text in rem.** The words in the header and the tab bar grow only as far as the bar allows, because they stand beside icons and five of them share a phone's width. Charts keep their size.
+- **Tests:** the journeys run a second time in CI with the keyboard only (`journeys:keys`). At 200% text, 320px, in the dark and in high contrast they are run by hand (README), which keeps CI short.
+- **Page weight:** the shared parts grew by about 1 kB on every page, within the limits of decision 95.
+- **Limits:** the tests read what Chrome tells a screen reader. Nobody has listened to one, and no phone, Safari or Firefox was tried.
+- **Undo:** take `KeepFocus` out of `Shell.tsx`; for the text size, put the px back in `--nx-t-*`.
+
 
 ### 96. One amount has one meaning, and the plan says how much of it is for single companies
 - **The problem:** two made-up beginners were walked through the main path ([the list](ui/beginner-read-2027-01.md)). With ₹3 lakh, Money to invest put about ₹33,000 in three companies, while Fits my profile and every company's page put all of it in ten, ₹30,000 in each. Someone with ₹500 a month was told what ₹10,000 buys.

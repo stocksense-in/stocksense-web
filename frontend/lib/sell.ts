@@ -100,17 +100,19 @@ export const MAX_BUYS = 120; // ten years of a monthly SIP
 /** Bought this long ago, anything there can be a long-term gain on is one. */
 const LONG_AGO = '2018-02-01';
 
-/** What is wrong with the purchases, or null. */
-export function buysProblem(buys: Buy[], kind: What['kind'], today: string): string | null {
-  if (!buys.length) return 'Add at least one purchase.';
-  for (const b of buys) {
-    if (!above0(b.qty) || (kind !== 'fund' && !Number.isInteger(b.qty))) return kind === 'fund' ? 'Type the units for each purchase.' : `Type a whole number of ${kind === 'stock' ? 'shares' : 'units'} for each purchase.`;
-    if (!(b.price >= 0 && Number.isFinite(b.price))) return `Type what you paid for one ${kind === 'stock' ? 'share' : 'unit'} each time.`;
-    if (b.day !== null && !isDay(b.day)) return 'One of the dates isn’t a real day.';
-    if (b.day !== null && b.day > today) return 'A purchase can’t be later than today.';
+/** The first thing wrong with the purchases, and the field it is about: purchase `i`, or -1 when there is none. Null when all is well. */
+export function buysProblemAt(buys: Buy[], kind: What['kind'], today: string): { i: number; field: keyof Buy; says: string } | null {
+  if (!buys.length) return { i: -1, field: 'qty', says: 'Add at least one purchase.' };
+  for (const [i, b] of buys.entries()) {
+    if (!above0(b.qty) || (kind !== 'fund' && !Number.isInteger(b.qty))) return { i, field: 'qty', says: kind === 'fund' ? 'Type the units for each purchase.' : `Type a whole number of ${kind === 'stock' ? 'shares' : 'units'} for each purchase.` };
+    if (!(b.price >= 0 && Number.isFinite(b.price))) return { i, field: 'price', says: `Type what you paid for one ${kind === 'stock' ? 'share' : 'unit'} each time.` };
+    if (b.day !== null && !isDay(b.day)) return { i, field: 'day', says: 'One of the dates isn’t a real day.' };
+    if (b.day !== null && b.day > today) return { i, field: 'day', says: 'A purchase can’t be later than today.' };
   }
-  return buys.length > 1 && buys.some(b => b.day === null) ? 'With more than one purchase, each needs its day: the oldest are sold first.' : null;
+  const i = buys.length > 1 ? buys.findIndex(b => b.day === null) : -1;
+  return i < 0 ? null : { i, field: 'day', says: 'With more than one purchase, each needs its day: the oldest are sold first.' };
 }
+export const buysProblem = (buys: Buy[], kind: What['kind'], today: string): string | null => buysProblemAt(buys, kind, today)?.says ?? null;
 
 export const owned = (buys: Buy[]): number => r6(buys.reduce((s, b) => s + b.qty, 0));
 export const paidFor = (buys: Buy[]): number => r2(buys.reduce((s, b) => s + b.qty * b.price, 0));

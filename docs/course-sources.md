@@ -375,3 +375,14 @@ Checked on **2 January 2027**. The figures of today's rules are in `frontend/lib
 | The market | 4 of 15 days up, −2.5% to +4.7%, typically 1.1% against 0.5% | Our own count from NSE's index closes: `backend/stocksense/budget_days.py` | Counted |
 
 **Couldn't be opened:** indiabudget.gov.in and the pages of pib.gov.in refuse automated reading, nseindia.com timed out. The history before 2024 rests on news and explainers, not on the Acts.
+
+## The theme on sugar and ethanol
+
+Checked on **2 January 2027**, for `backend/stocksense/theme_words.py`.
+
+| Where | What it says | Source | How |
+|---|---|---|---|
+| The government decides a lot | The Union cabinet sets the least that mills pay for cane (the FRP), each season | https://www.angelone.in/news/economy/sugarcane-frp-raised-to-365-quintal-for-2026-27-season-farmers-to-benefit-from-higher-returns | Read |
+| The same | On 16 October 2026 the state oil companies' tender for November 2026 to October 2027 left out ethanol from cane juice, sugar, syrup and B-heavy molasses; C-heavy molasses and grain stay in | https://www.oneindia.com/india/sugar-prices-surge-stocks-fall-why-india-is-shifting-its-ethanol-policy-8239759.html | Read |
+
+Look at the second again when the tender for the year from November 2027 comes out.

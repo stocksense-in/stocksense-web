@@ -140,7 +140,7 @@ export interface ThemeTrading { typical: number; fall: Trading['fall'] }
 export interface QuietAndBusy { since: string; years: number; quiet: SharesOverYears; busy: SharesOverYears }
 export interface SharesOverYears { from: number; to: number | null; cases: number; lower: number; halved: number; stopped: number }
 /** A company in a theme. `near`: its industry is close to it, otherwise it may be only a part of what it does. `order` and `trading` are missing from an older API. */
-export interface ThemeCompany { stock: StockOut; near: boolean; share: number | null; filings: number; latest: string; red_flags: number; order?: ThemeOrder | null; trading?: ThemeTrading | null; evidence: ThemeEvidence[] }
+export interface ThemeCompany { stock: StockOut; near: boolean; share: number | null; /** Other things are in the same line, so `share` is the most it can be. */ mixed?: boolean; filings: number; latest: string; red_flags: number; order?: ThemeOrder | null; trading?: ThemeTrading | null; evidence: ThemeEvidence[] }
 export interface ThemeDetail extends ThemeSummary {
   what: string; why: string; wrong: { title: string; text: string }[]; counts: string;
   generated_at: string | null; since: string | null; market_pe: TypicalPe; members: ThemeCompany[];
@@ -433,7 +433,7 @@ export interface Dividends {
 /** [kind, the filing's words, % of sales, index in `sources`, link]. `part`, `only` and `listed` are rows of a table; `about`, `buyers` and `told` are sentences. */
 export type WorkLine = ['part' | 'only' | 'listed' | 'about' | 'named' | 'buyers' | 'told' | 'kind', string, number | null, number, string | null];
 /** A field the API has nothing for is left out. */
-export interface WorkCompany { symbol: string; name: string; /** ₹ crore */ cap?: number | null; /** Rupees traded on a typical day. */ typical?: number | null; says?: WorkLine[]; watch?: Watch | null; insolvency?: InsolvencyCase | null }
+export interface WorkCompany { symbol: string; name: string; /** ₹ crore */ cap?: number | null; /** Rupees traded on a typical day. */ typical?: number | null; /** What one share costs. Missing from an older API. */ price?: number | null; says?: WorkLine[]; watch?: Watch | null; insolvency?: InsolvencyCase | null }
 /** GET /stocks/work: what every company says it does, for lib/work.ts to search in the browser. */
 export interface Work { generated_at: string | null; watch_as_of: string | null; sources: string[]; companies: WorkCompany[] }
 

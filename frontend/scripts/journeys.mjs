@@ -5,6 +5,8 @@
 //   npm run journeys -- --only=plan,search    these journeys only; add --phase=up or --phase=down for one half
 //   npm run journeys -- --times=10            ten times over, then says which failed now and then
 //   npm run journeys -- --now=2027-03-31T10:00+05:30   as if it were then, in the browser: a market day, a year's last evening
+//   npm run journeys -- --keys --only=sell   without a mouse: Tab, arrows, Enter and Space, and what would stop such a person (journeys/keyboard.mjs)
+//   npm run journeys -- --looks --width=320   looks at every step's screen too, as ui-audit.mjs does; --dark, --text=200 (larger text), --forced (high contrast colours of the system, and reduced motion), --looks=contrast,small; --film=folder keeps a picture of each step, and its words in the order a screen reader meets them
 //   … --jobs=4   how many side by side   --shots=folder   where pictures of failures go   --say   prints each step
 // It needs Chrome (BROWSER_PATH), and a Python with backend/requirements-api.txt: PYTHON, or backend/.venv. The API answers from
 // backend/data and made-up news and closes (backend/tests/journeys_api.py), so nothing outside this computer is asked.
@@ -15,6 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch, sleep } from './browser.mjs';
 import { JOURNEYS } from './journeys/list.mjs';
+import { KEYBOARD } from './journeys/keyboard.mjs';
 import { aheadBy, person } from './journeys/person.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('=')).map(([k, v]) => [k, v ?? true]));
@@ -22,7 +25,8 @@ const front = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), bac
 const SITE_PORT = Number(args.port ?? 3002), API_PORT = Number(args['api-port'] ?? 8003);
 const site = `http://127.0.0.1:${SITE_PORT}`, api = `http://127.0.0.1:${API_PORT}`;
 const times = Number(args.times ?? 1), jobs = Number(args.jobs ?? 4), shots = args.shots ?? path.join(tmpdir(), 'stocksense-journeys');
-const LONGEST = 120_000; // one journey, with every wait in it
+const LONGEST = args.keys || args.looks ? 300_000 : 120_000; // one journey, with every wait in it
+const LOOKS = ['sideways', 'cut', 'overlap', 'small', 'small-main', 'contrast', 'heading', 'label', 'picture', 'scroll'];
 
 const chosen = JOURNEYS.filter(j => !args.only || args.only.split(',').includes(j.id));
 if (!chosen.length) { console.error(`No such journey. There are: ${JOURNEYS.map(j => j.id).join(', ')}`); process.exit(1); }
@@ -68,16 +72,46 @@ if (args.now && !Date.parse(args.now)) { console.error('--now takes a moment, su
 const results = [], links = new Map();
 /** A page that has frozen answers nothing, not even what is on it: then say so, and go on to the next journey. */
 const within = (ms, it, otherwise) => { let t; return Promise.race([it, new Promise(yes => { t = setTimeout(() => yes(otherwise), ms); })]).finally(() => clearTimeout(t)); };
+/** The page as the accessibility tree has it: a line for each thing, with its role, name, value and state. */
+async function reading(tab) {
+  const { nodes } = await tab.cdp('Accessibility.getFullAXTree'), by = new Map(nodes.map(n => [n.nodeId, n])), out = [];
+  const say = (n, depth, named) => {
+    const role = n.role?.value, name = n.name?.value ?? '', quiet = n.ignored || /^(generic|none|InlineTextBox|RootWebArea|LayoutTable\w*)$/.test(role);
+    if (!quiet && !(role === 'StaticText' && named.includes(name.trim()))) {
+      const state = (n.properties ?? []).filter(p => /checked|pressed|expanded|selected|disabled|invalid|current|valuetext|live/.test(p.name) && !['false', false, 'off', ''].includes(p.value.value)).map(p => `${p.name}=${p.value.value}`);
+      out.push('  '.repeat(depth) + [role === 'StaticText' ? '' : role, name && `“${name}”`, n.value?.value !== undefined && `= ${n.value.value}`, n.description?.value && `(${n.description.value})`, ...state].filter(Boolean).join(' '));
+      depth++;
+    }
+    for (const id of n.childIds ?? []) if (by.has(id)) say(by.get(id), depth, quiet ? named : name || named);
+  };
+  say(nodes[0], 0, '');
+  return out.join('\n');
+}
 /** One person walks one journey in a browser of their own (a context: nothing saved is shared). */
 async function walk(browser, journey, phase) {
-  const from = Date.now(), tab = await browser.open({ width: 375, height: 812, fresh: true, before: clock });
-  const me = person(tab, { site, api, patience: process.env.CI ? 30_000 : 15_000, note: s => { if (args.say) console.log(`  ${journey.id}: ${s}`); } });
+  const from = Date.now(), tab = await browser.open({ width: Number(args.width ?? 375), height: 812, fresh: true, seed: args.dark ? { 'stocksense.theme': 'dark' } : {}, before: clock + (args.keys ? KEYBOARD : '') });
+  if (args.text) await tab.cdp('Page.setFontSizes', { fontSizes: { standard: 16 * Number(args.text) / 100 } });
+  if (args.forced) await tab.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-reduced-motion', value: 'reduce' }] });
+  const me = person(tab, { site, api, patience: process.env.CI ? 30_000 : 15_000, keys: !!args.keys, looks: args.looks === true ? LOOKS : args.looks?.split(',') ?? false, note: s => { if (args.say) console.log(`  ${journey.id}: ${s}`); } });
   const faults = [];
-  let timer;
+  let timer, n = 0;
+  if (args.film) {
+    mkdirSync(args.film, { recursive: true });
+    me.film = async () => {
+      // A picture of the whole page puts the browser's text size back to usual, so at another size it is of the screen only.
+      const height = args.text ? 812 : await tab.run(() => (document.querySelector('dialog[open]') ? innerHeight : Math.min(4000, document.documentElement.scrollHeight)));
+      const { data } = await tab.cdp('Page.captureScreenshot', { format: 'jpeg', quality: 60, captureBeyondViewport: !args.text, clip: { x: 0, y: args.text ? await tab.run(() => scrollY) : 0, width: tab.width, height, scale: 1 } });
+      const name = path.join(args.film, `${journey.id}-${String(++n).padStart(2, '0')}`);
+      writeFileSync(`${name}.jpg`, Buffer.from(data, 'base64'));
+      writeFileSync(`${name}.txt`, await reading(tab));
+    };
+  }
   await tab.cdp('Runtime.addBinding', { name: '__trail' });
   await tab.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `for (const n of ['online', 'offline', 'pagehide', 'click']) addEventListener(n, e => __trail(n + (n === 'click' ? ' on ' + e.target.tagName : '') + ' at ' + location.pathname + (navigator.onLine ? '' : ', offline')), true)` });
   try {
     await Promise.race([journey[phase](me), new Promise((_, no) => { timer = setTimeout(() => no(new Error(`${me.step}: the whole journey took too long`)), LONGEST); })]);
+    const size = args.text && await tab.run(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+    if (args.text && Math.round(size) !== Math.round(16 * args.text / 100)) faults.push(`the text was ${size}px at the end, so this wasn't a walk at ${args.text}%`);
   } catch (e) {
     faults.push(`stuck ${e.message}`);
     mkdirSync(shots, { recursive: true });

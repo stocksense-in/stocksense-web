@@ -13,7 +13,7 @@
   /* the money, and the rule under it */
   .cr-money { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--nx-4) var(--nx-10); flex-wrap: wrap; margin-bottom: var(--nx-5); }
   .cr .cr-money h2 { font-size: var(--nx-t-md); font-weight: 500; color: var(--nx-ink-2); }
-  .cr-value { font-size: 52px; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .cr-value { font-size: 3.25rem; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; }
   .cr-gain { font-size: var(--nx-t-md); > span:last-child { color: var(--nx-ink-2); } }
   .cr-split { display: flex; gap: var(--nx-3) var(--nx-8); flex-wrap: wrap; dt { font-size: var(--nx-t-sm); color: var(--nx-ink-3); } dd { font-weight: 600; } }
 
@@ -64,7 +64,7 @@
     .cr-quiet .nx-btn { min-height: 44px; }
   }
   @media (max-width: 767px) {
-    .cr-value { font-size: 40px; }
+    .cr-value { font-size: 2.5rem; }
     .cr[data-playing] .nx-pagehead { margin-bottom: var(--nx-3); p { display: none; } h1 { font-size: var(--nx-t-lg); } }
     .cr-play { --nx-gap: var(--nx-5); }
     .cr-money { margin-bottom: var(--nx-3); }

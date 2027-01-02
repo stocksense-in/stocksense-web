@@ -89,4 +89,5 @@
     .cu > .nx-card:last-of-type { order: 2; }
   }
   @media (max-width: 767px) { .cu { --nx-gap: var(--nx-4); } .cu-worth { flex-direction: column; align-items: flex-start; gap: var(--nx-1); } }
+  @media (max-width: 16em) { .cu-status { white-space: normal; } .cu-row { grid-template-columns: minmax(0, 1fr); .nx-item-end { text-align: left; > .nx-change { justify-content: flex-start; } } } }
 }
