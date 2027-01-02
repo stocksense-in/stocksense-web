@@ -74,7 +74,7 @@ function Rehearse() {
       </ol>
       {!run ? <Setup query={query} open={linked && saved.now?.stage !== 'done' ? saved.now : null} onCarryOn={() => go(s => s)} onStart={r => go(s => start(s, r))} />
         : View ? <View key={run.stage} run={run} set={set} onNext={() => go(s => move(s, 1))} onBack={back} />
-          : <Done run={run} onBack={back} onAgain={() => go(s => ({ ...s, now: null }))} />}
+          : <Done run={run} onGo={stage => go(s => (s.now ? { ...s, now: { ...s.now, stage } } : s))} onBack={back} onAgain={() => go(s => ({ ...s, now: null }))} />}
       {View ? null : soon ? <Disclosure summary="For later: the list before real money"><Checks saved={saved} update={update} /></Disclosure> : <Checks saved={saved} update={update} />}
     </div>
   );
