@@ -2,6 +2,8 @@
 
 The prospectus checker (`backend/stocksense/rhp.py`) reads a red herring prospectus and raises 12 kinds of red flag. This note covers whether those flags would have warned you off IPOs that went on to do badly. The full tables are in `ml/reports/ipo-flags-2026-11-29.md` (all prospectuses) and `ml/reports/ipo-flags-2026-11-28.md` (the first 305).
 
+**Made again on 2 January 2027** after the rules were corrected ([what was wrong](ui/prospectus-read-2027-01.md)). The tables are in `ml/reports/ipo-flags-2027-01-02.md`. Over six months no flag goes with worse shares, as before. On listing day, criminal cases and large litigation no longer stand apart, and past losses do: 8 points lower (95% interval −13.5 to −1.2). What follows is the first study, on the old flags.
+
 ## What was tested
 
 - **IPOs.** 471 mainboard IPOs on NSE whose issue opened between January 2016 and November 2026 were matched to their prospectus on SEBI's site. The match is by company name, within 120 days of the issue opening. 468 prospectuses are downloaded and scanned; the other three can't be read (one is a scanned image, two are password-protected). Follow-on offers are left out, including Ruchi Soya's 2022 offer, which wasn't called an FPO but came 19 years after the company listed. (SEBI's site was unreachable from the college network for two days; the first run of this study, on 28 Nov, had 305 prospectuses.)

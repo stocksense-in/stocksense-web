@@ -7,6 +7,17 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 2 January 2027
 
+### 106. The prospectus check says what it read, and when it couldn't read
+- **The problem:** fifteen prospectuses read by hand were compared with what we say of them ([the list](ui/prospectus-read-2027-01.md)). Of 180 answers 89 were right. A sale by existing owners was missed in two of every three prospectuses, and half of those called loss-making had made a profit in every period shown.
+- **Facts come from the prospectus's own tables:** the cover for who sells, the statement of profit and loss for losses, the table of cases for cases. A sentence is used only where the table isn't found, and must be about the company itself.
+- **A third answer, "couldn't be read",** beside a warning and nothing found. "Not found" for something we never saw is the worst thing this page could say to a beginner.
+- **A case counts against whoever would pay it.** A director's case is told, but isn't measured against the company's net worth.
+- **The sale has a level only when the split is known.** If it waits for the price, the page gives both parts and says so.
+- **The study of past IPOs was made again,** as its flags had changed. One of its findings changed with them: only past losses now go with a weaker first day.
+- **Other options:** a language model to read each prospectus, which can't be checked or repeated and can't run on a stranger's file within our limits; to hide the checks that are often unread, which hides what a reader should look up.
+- **Limits:** tables are laid out in many ways, so some stay unread. No SME prospectus was tested.
+- **Undo:** `rhp_tables.py` and the rules that call it; the data files go back with the commit.
+
 ### 103. An end names what to change, and a sum on the screen adds up as it is shown
 - **The problem:** one made-up beginner walked the paths the first read didn't reach ([the list](ui/beginner-read-2-2027-01.md)). Nothing was broken, but several ends gave a verdict without a way to act on it, and several sums couldn't be checked with the figures beside them.
 - **Chosen, for every page that was walked:**
