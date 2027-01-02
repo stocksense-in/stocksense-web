@@ -9,6 +9,7 @@ import {
 } from '@/lib/checkup';
 import { holdingKey, isReal, ownerOf } from '@/lib/goalBook';
 import { mix, startYears } from '@/lib/goals';
+import { goalName } from '@/lib/goalsSaved';
 import { useSavingWorks } from '@/lib/browserStorage';
 import { watchWords } from '@/lib/extraWatch';
 import { useHoldings } from '@/lib/holdingsStore';
@@ -47,7 +48,6 @@ import type { AddTab } from './checkup/AddSheet';
 import type { OnBring } from './checkup/BringIn';
 import { FindingRow, Gain, isVirtual, rupees, share, Status, status, Virtual } from './checkup/shared';
 import { useChecks } from './checkup/useChecks';
-import { goalName } from './money/parts';
 import { wholeWith } from './money/useWhole';
 import { InsolvencyNotices } from './stock/Insolvency';
 import { NOTES_CHECKED, useReadings, type Readings } from './notes/useReadings';

@@ -151,3 +151,5 @@ function parseTrack(v: unknown): Track | null {
     ...(isDay(t.looked) && { looked: t.looked }),
   };
 }
+
+export const goalName = (g: Goal): string => g.name.trim() || (KINDS.find(k => k.id === g.kind)?.label ?? 'Goal');

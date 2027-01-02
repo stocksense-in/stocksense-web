@@ -57,9 +57,9 @@ function All({ money, whole: w, list, onPick, onClose }: Props & { onPick: (id: 
             <span className="gl-name">{goalName(p.goal)}<small>{words(p, listed)}</small></span><strong className="nx-num">{rupees(p.value)}</strong>
             {listed ? (
               <span className="nx-row">
-                <Button size="sm" onClick={() => onPick(p.goal.id)}>{p.ask ? 'Choose which' : 'Change'}<span className="nx-sr">: {goalName(p.goal)}</span></Button>
-                {p.ask === 'same' || p.ask === 'since' ? <Button size="sm" variant="quiet" onClick={() => say(updateGoal(claim(money.current(), p.goal.id, []), p.goal.id, { away: { rupees: 'all', from } }), `${goalName(p.goal)} is other money`)}>None of it<span className="nx-sr">: {goalName(p.goal)}</span></Button> : null}
-                {p.ask === 'rest' ? <Button size="sm" variant="quiet" onClick={() => say(updateGoal(money.current(), p.goal.id, { away: { rupees: 0, from } }), `${goalName(p.goal)} goes by your list`)}>No, that’s all<span className="nx-sr">: {goalName(p.goal)}</span></Button> : null}
+                <Button size="sm" onClick={() => onPick(p.goal.id)}>{p.ask ? 'Choose which' : 'Change'}<span className="nx-sr"> for {goalName(p.goal)}</span></Button>
+                {p.ask === 'same' || p.ask === 'since' ? <Button size="sm" variant="quiet" onClick={() => say(updateGoal(claim(money.current(), p.goal.id, []), p.goal.id, { away: { rupees: 'all', from } }), `${goalName(p.goal)} is other money`)}>None of it<span className="nx-sr"> for {goalName(p.goal)}</span></Button> : null}
+                {p.ask === 'rest' ? <Button size="sm" variant="quiet" onClick={() => say(updateGoal(money.current(), p.goal.id, { away: { rupees: 0, from } }), `${goalName(p.goal)} goes by your list`)}>No, that’s all<span className="nx-sr"> for {goalName(p.goal)}</span></Button> : null}
               </span>
             ) : null}
           </li>

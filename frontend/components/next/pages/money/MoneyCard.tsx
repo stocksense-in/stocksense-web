@@ -40,7 +40,7 @@ export function MoneyCard({ money: { goals, month: m, now: n, whole: w, own }, o
         ) : null}
       </div>
       <div className="mo-line">
-        <p>{w?.least && asks ? 'You have now, at least' : 'You have now'} {w === undefined ? <Skeleton w={120} h={24} /> : <strong className="nx-num">{rupees(w ? w.total : n.total)}</strong>}</p>
+        <p>{w?.least ? 'You have now, at least' : 'You have now'} {w === undefined ? <Skeleton w={120} h={24} /> : <strong className="nx-num">{rupees(w ? w.total : n.total)}</strong>}</p>
         {w === undefined ? null : <Spread sums={grouped(w ? w.places.map(p => ({ goal: p.goal, value: p.value })) : goals.map(goal => ({ goal, value: setAside(goal) })), w ? w.free : n.rest ?? 0)} />}
         {w === null ? <p className="nx-note">Some prices didn’t load, so what you own isn’t counted here. <button type="button" className="nx-text-link" onClick={own.retry}>Try again</button></p> : null}
         {asks ? <button type="button" className="pl-heed mo-heed" aria-haspopup="dialog" onClick={onSame}><Icon name="info" size={18} /><span>What you own and what you have here may be the same money. We count it once. <strong>Say which is which</strong></span></button>
