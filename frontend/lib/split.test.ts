@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import { fundSplit } from './checkup.ts';
 import { FUND_QUERIES } from './funds.ts';
-import { addGoal, categories, emptyState, fundsOnly, inCompanies, mix, monthlySip, parse, plan, PLANNER, SPLIT_RULES, startYears, updateGoal, type Risk } from './goals.ts';
+import { addGoal, categories, emptyState, fundsOnly, inCompanies, KINDS, mix, monthlySip, parse, plan, PLANNER, SPLIT_RULES, startYears, updateGoal, type Risk } from './goals.ts';
 import { glide, start } from './goalTrack.ts';
 import {
   aimGap, BOTH_KIND, BOTH_SHARES, effectiveMix, EMERGENCY_KIND, EXTRA_FUND, goalMoney, MIN_SLICE, sharesFrom, SMALL_PART, splitBefore, splitMoney, STOCKS, worthChanging, type Mode, type Money, type Slice,
@@ -234,5 +234,15 @@ test('240,000 random cases: no rule is broken, and more time or money never take
     assert.ok(then >= held - 100 - 1e-6, `${says}: ${then} of ${more.amount}, ${held} before`);
     const bolder = RISKS[RISKS.indexOf(m.risk) + 1];
     if (bolder) assert.ok(rupeesIn({ ...m, risk: bolder }) >= held - 1e-6, `${says}: ${bolder}, less in shares`);
+  }
+});
+
+test('money needed within three years never goes to shares, whoever asks: any amount, any goal, however bold', () => {
+  for (const amount of [1, 100, 500, 5_000, 100_000, 50_00_000]) for (const mode of MODES) for (const risk of RISKS) for (const kind of [undefined, ...KINDS.map(k => k.id)]) {
+    for (const years of [0.25, 0.5, 1, 1.5, 2, 2.5, 3]) {
+      const s = split({ amount, mode, years, risk, kind });
+      assert.equal(shares(s.slices), 0, `₹${amount} ${mode}, ${years} years, ${risk}, ${kind}`);
+      assert.ok(s.slices.every(x => FUND_QUERIES[x.kind]?.style === 'debt'), s.slices.map(x => x.kind).join());
+    }
   }
 });

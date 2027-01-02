@@ -66,6 +66,18 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** 17 companies have no score now, and a few of them may have earned theirs. 10 points, twice and a quarter are judgements. The tip filter goes by words and will miss some. The classic pages use the same checks and notes, so their words change with these. What was found and not fixed is in the list.
 - **Undo:** each part is a commit of its own. Without `partial` in `backend/data/earnings.json` the first rule does nothing, and the second doubts every P/E under 4.
 
+### 101. A fund is compared only with funds like it, or with none
+- **The problem:** two made-up sceptics read 33 fund pages and worked out 248 figures again from AMFI's files ([the list](ui/fund-read-2027-01.md)). The figures were right. What the site concluded was often not: a pharma fund was "ahead of similar funds 98% of the time" because the similar funds were banks.
+- **Chosen:**
+  - **Narrower kinds.** In categories that hold unlike things (sectoral, funds of funds, index funds of bonds), a fund is compared with those whose names say they hold the same, if there are five. Otherwise the page says there is nothing fair to compare it with. 479 funds lose a figure.
+  - **A record survives a change of fund company** when the old values meet the new ones within days. 51 funds get their fall of 2020 back. The page says whose work it was.
+  - **A gain that came in one week isn't a yearly return.** 14 funds, mostly written-off loans that paid back. Shown with and without, and judged without.
+  - **A bond fund that once fell more than 5% isn't suggested** (liquid 1%, arbitrage 2%), however good its record since.
+  - **A comparison says what it leaves out.** Averages can't start before July 2018 without counting survivors only. Funds that copy one index can, so theirs does.
+- **Other options:** keep AMFI's categories and add a warning, which leaves a wrong number in large type; sort funds into kinds by hand, which goes stale; show no comparison for any sectoral fund, which hides 281 fair ones; start every average in 2016, which flatters the funds that closed.
+- **Limits:** kinds and what a fund holds go by its name, as AMFI doesn't publish holdings. The limits (five funds, 5%, a jump far above every similar fund) are judgements. About nine funds that changed hands aren't matched. One fund's fall of 30% in 2019 is probably a slip in AMFI's file, and is shown as published.
+- **Undo:** `MIXED` and `narrower` in `backend/stocksense/mf_kinds.py`, `moved` in `mf_peers.py`, `one_offs` in `mf.py`, `maxFallOf` in `frontend/lib/funds.ts`; then rebuild `backend/data/mf.json`.
+
 ### 100. An ETF somebody owns is counted as what it holds, and priced at what it would sell for
 - **The gap:** the ETF pages were on their own. An ETF in a broker's list was named and left out, so the total was short, and Practice couldn't buy one.
 - **A kind of holding of its own** (`etf`), beside shares and funds. Counting it as a share would have called NIFTYBEES "one company is 60% of everything"; counting it as a fund would have priced it at its NAV, which nobody is paid.

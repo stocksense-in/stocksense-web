@@ -9,7 +9,7 @@ export type Loaded<T> = T | null | undefined;
 /** The four kinds by what people need them for. */
 export const KIND_NAMES: Record<Kind, { need: string; what: string; title: string }> = {
   equity: { need: 'Growth over 5+ years', what: 'Shares of companies', title: 'Funds that hold shares' },
-  debt: { need: 'Steadier, for 1 to 3 years', what: 'Bonds and deposits', title: 'Funds that hold bonds and deposits' },
+  debt: { need: 'Steadier, for up to 3 years', what: 'Bonds and deposits', title: 'Funds that hold bonds and deposits' },
   hybrid: { need: 'A mix of both', what: 'Shares, bonds and sometimes gold in one fund', title: 'Funds that mix shares and bonds' },
   other: { need: 'Gold, overseas and others', what: 'Funds that hold other funds, and ones for retirement or children', title: 'Gold, overseas and other funds' },
 };
