@@ -52,6 +52,12 @@ test('a word written as two, two as one, or wrong inside a longer phrase', () =>
     ['bijli ki taar', 'Wires and cables'], ['pani ka pump', 'Pumps'], ['ghar ka paint', 'Paints'], ['khoon ki janch', 'Blood tests and labs'], ['mahila loan group', 'Small loans for villages'], ['naukri dene wali company', 'Staffing and jobs']] as const) assert.equal(means(said)[0], label, said);
 });
 
+test('a customer’s line doesn’t keep the makers out when one word of the question is nowhere else', () => {
+  const makes = company('MAKES', [['only', 'Hospitals']]), sells = company('SELLS', [['buyers', 'We sell to private hospitals.']]);
+  assert.deepEqual([order('private hospital', makes, sells), order('private hospital', sells)], [['MAKES main', 'SELLS deal'], ['SELLS deal']]);
+  assert.deepEqual(order('who sells to private hospitals', makes, sells), ['SELLS deal']);
+});
+
 test('of two things asked for together, each can be looked at alone', () => {
   assert.deepEqual(apartFrom(lists.ask('sugar and ethanol')), ['Sugar', 'Ethanol and biofuel']);
   assert.deepEqual([apartFrom(lists.ask('sugar')), apartFrom(lists.ask('purple sugar'))], [[], ['Sugar']]);

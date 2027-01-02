@@ -280,9 +280,12 @@ export class Found {
 
   search(asked: Asked): Answer {
     let results = asked.terms.length ? this.match(asked.terms, asked.buyers) : [], relaxed: Answer['relaxed'] = null, terms = asked.terms;
-    for (const t of results.length ? [] : asked.instead) {
-      results = this.match(t, asked.buyers);
-      if (!results.length) continue;
+    // Someone's customer or order isn't an answer to "private hospital" when a company's own work is, without the word "private".
+    const does = (list: Result[]) => list.some(r => asked.buyers || r.much !== 'deal');
+    for (const t of does(results) ? [] : asked.instead) {
+      const less = this.match(t, asked.buyers);
+      if (!less.length || results.length && !does(less)) continue;
+      results = less;
       relaxed = { kept: t.map(x => x.label).join(' and '), left: terms.filter(x => !t.includes(x)).map(x => x.label).join(' and ') };
       terms = t;
       break;
