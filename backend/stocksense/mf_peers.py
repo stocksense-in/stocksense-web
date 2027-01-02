@@ -12,7 +12,7 @@ The average. Money spread evenly over every fund of a kind and evened out again 
 money is spread over the rest. It starts in COMPLETE_FROM: funds that closed before SEBI's categories took effect
 have none on file, so an earlier average would again be of survivors only. Funds that copy one index are the exception: all
 of them did what the index did, so theirs starts with the data. Starting it in 2018 too left out the one stretch in which
-small and mid cap funds fell behind the NIFTY 50, and "ahead in all 183" was said of one that was behind in 77 of the 80 before.
+small and mid cap funds fell behind the NIFTY 50, and "ahead in all 183" was said of one that was behind in 74 of the 80 before.
 
 The fall of similar funds. A fund that opened in 2022 never went through the crash of 2020, so the middle of every
 fund's worst fall makes a kind look calmer than it is. similar_falls() compares each fund only with those that were
