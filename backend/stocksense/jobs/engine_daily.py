@@ -129,10 +129,10 @@ def default_steps(lake: Lake, days: int, today: date) -> list[Step]:
         # Calls follow results by a week or two; only filings not yet saved are downloaded
         Step("transcripts", lambda: ingest_transcripts.run(lake=lake, rests=RESULTS_RESTS), weekly=True),
         Step("concalls_export", lambda: concalls.write(lake), weekly=True),
-        # Reads three years of filings, the annual reports and the calls (about a minute), so it comes last
-        Step("themes_export", lambda: themes.write(lake, today=today), weekly=True),
-        # Reads the same reports and results again (a few minutes), nothing downloaded
+        # Reads the annual reports and the results again (a few minutes), nothing downloaded
         Step("business_export", lambda: business.write(lake, today=today), weekly=True),
+        # Reads three years of filings, the annual reports, the calls and the file above (two minutes), so it comes after it
+        Step("themes_export", lambda: themes.write(lake, today=today), weekly=True),
         # Only while the site shows prices at least 30 days old (STOCKSENSE_DELAYED_PRICES). Some are made from files written above
         *([Step("delayed_export", lambda: delayed.write(lake))] if get_settings().delayed_prices else []),
         # Off until the site is public (STOCKSENSE_PUBLISH_DATA). Last, so the bundle holds everything written above

@@ -13,7 +13,7 @@ import { Facts } from '../../ui/Stat';
 import { InfoTip } from '../../ui/Tooltip';
 import { useOwned } from '../goals/useOwned';
 import { goalName } from '../money/parts';
-import { Choice, percent, rupees } from '../plan/parts';
+import { Choice, percent, rupees, useSettled } from '../plan/basics';
 import { Step } from '../sip/parts';
 import { billsFor, leastKept, many, qtyOf, stepOf, unit, useAsk, useHolding, type SellStep } from './parts';
 
@@ -35,6 +35,8 @@ export function MuchStep({ s, set, onNext, onBack }: SellStep) {
   const share = total === null ? null : partOfAll(value, sold, total);
   const small = total === null ? null : qtyForPart(BIG_SHARE, value, total, w.price, step);
 
+  // Said once the figures stand still: the buttons beside the field change it without a word.
+  const said = useSettled(wrong || !sold ? '' : `${many(w, qty)}, worth ${rupees(sold)}.${share ? ` ${percent(share.now)} of everything now, ${percent(share.moved)} after.` : ''}`, 800);
   const need = s.why === 'need' ? s.need : null, forNeed = need ? qtyForCash(need, all, step, q => leastKept(billsFor(ask(q)))) : null;
   const tidy = (x: number) => (w.kind !== 'fund' ? Math.max(1, Math.round(x)) : Math.round(x * 1000) / 1000);
   const quick = [
@@ -49,6 +51,7 @@ export function MuchStep({ s, set, onNext, onBack }: SellStep) {
   return (
     <Step title="How much of it?" sub={`You have ${many(w, all)}, worth ${rupees(value)}.`} missing={wrong} next="Next: what you’d get" onNext={onNext} onBack={onBack}>
       <section className="fs-ask">
+        <p role="status" className="nx-sr">{said}</p>
         <h3 id={id} className="nx-sr">How much to sell</h3>
         <Choice labelledBy={id} value={part ? 'part' : 'all'} onChange={v => { setPart(v === 'part'); if (v === 'all') { set({ qty: null }); } else if (!(n > 0 && n < all)) take(tidy(all / 2)); }}
           options={[{ id: 'all', label: 'All of it' }, { id: 'part', label: 'A part' }]} />
@@ -69,7 +72,7 @@ export function MuchStep({ s, set, onNext, onBack }: SellStep) {
           hint={s.total === null && total !== null ? `From What I own.${held > 0 && !goal ? ` Your goals hold ${rupees(held)}: add that here if it is other money.` : ' Change it if you have more elsewhere.'}` : undefined}
           error={total !== null && total < value - 0.5 ? `That is less than this holding alone, ${rupees(value)}.` : null} /></div>
         {share && !wrong ? (
-          <div className="fs-follows" aria-live="polite">
+          <div className="fs-follows">
             <Facts items={[
               { label: 'Part of everything now', value: percent(share.now) },
               { label: 'After, if the money stays invested elsewhere', value: percent(share.moved) },

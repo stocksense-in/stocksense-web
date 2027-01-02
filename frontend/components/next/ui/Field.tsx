@@ -3,12 +3,12 @@ import { useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { groupIndian, inWords, parseAmount } from '@/lib/inr';
 import { Icon, type IconName } from './Icon';
 
-interface Labelled { label: string; hint?: ReactNode; error?: string | null; tip?: ReactNode; hideLabel?: boolean }
+interface Labelled { label: string; /** More of the name, for those who can't see the sign beside the field. */ unit?: string; hint?: ReactNode; error?: string | null; tip?: ReactNode; hideLabel?: boolean }
 
-function Field({ id, label, hint, error, tip, hideLabel, children }: Labelled & { id: string; children: ReactNode }) {
+function Field({ id, label, unit, hint, error, tip, hideLabel, children }: Labelled & { id: string; children: ReactNode }) {
   return (
     <div className="nx-field">
-      <span className={hideLabel ? 'nx-sr' : 'nx-label'}><label htmlFor={id}>{label}</label>{tip}</span>
+      <span className={hideLabel ? 'nx-sr' : 'nx-label'}><label htmlFor={id}>{label}{unit ? <span className="nx-sr">, {unit}</span> : null}</label>{tip}</span>
       {children}
       {error ? <p className="nx-error" id={`${id}-note`} role="alert"><Icon name="alert" size={16} />{error}</p>
         : hint ? <p className="nx-hint" id={`${id}-note`}>{hint}</p> : null}
@@ -51,7 +51,7 @@ export function RupeeInput({ value, onChange, min = 0, max, label, hint, error, 
   const [draft, setDraft] = useState<string | null>(null);
   const bad = draft !== null && draft.trim() !== '' && parseAmount(draft) === null;
   const words = value === null ? '' : inWords(value);
-  const f = { label, tip, hideLabel, error: error ?? (bad ? 'Type an amount such as 50,000 or 1.5 lakh.' : null), hint: hint ?? (words ? `₹${words}` : undefined) };
+  const f = { label, unit: 'in rupees', tip, hideLabel, error: error ?? (bad ? 'Type an amount such as 50,000 or 1.5 lakh.' : null), hint: hint ?? (words ? `₹${words}` : undefined) };
   return (
     <Field id={id} {...f}>
       <div className="nx-input" data-invalid={!!f.error}>
@@ -93,7 +93,7 @@ export function Slider({ label, hint, tip, value, onChange, min, max, step = 1, 
   const id = useId();
   return (
     <div className="nx-field">
-      <div className="nx-row nx-row-between"><span className="nx-label"><label htmlFor={id}>{label}</label>{tip}</span><output htmlFor={id} className="nx-num"><strong>{format(value)}</strong></output></div>
+      <div className="nx-row nx-row-between"><span className="nx-label"><label htmlFor={id}>{label}</label>{tip}</span><output htmlFor={id} aria-live="off" className="nx-num"><strong>{format(value)}</strong></output></div>
       <input id={id} className="nx-slider" type="range" min={min} max={max} step={step} value={value} aria-valuetext={format(value)}
         aria-describedby={hint ? `${id}-note` : undefined} onChange={e => onChange(Number(e.target.value))}
         style={{ '--nx-at': `${((value - min) / (max - min || 1)) * 100}%` } as React.CSSProperties} />

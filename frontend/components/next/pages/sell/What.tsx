@@ -1,6 +1,6 @@
 'use client';
 // What is being sold: from What I own, from a search, or typed by hand. Then when it was bought, since tax is counted by purchase.
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { api, type StockOut } from '@/lib/api';
 import { currentKeys, holdingKey, isReal } from '@/lib/goalBook';
 import { useGoals } from '@/lib/goalsStore';
@@ -10,7 +10,7 @@ import type { Holding } from '@/lib/holdings';
 import type { FundDetail, FundSummary } from '@/lib/mf';
 
 import { planChoices, planWords, type PlanChoice } from '@/lib/regular';
-import { buysProblem, MAX_BUYS, owned, paidFor, priceOf, sipBuys, type Buy, type fromHash, type Saved, type What } from '@/lib/sell';
+import { buysProblem, buysProblemAt, MAX_BUYS, owned, paidFor, priceOf, sipBuys, type Buy, type fromHash, type Saved, type What } from '@/lib/sell';
 import { dayInIndia, fundKind, type TaxKind } from '@/lib/tax';
 import { Button, IconButton } from '../../ui/Button';
 import { Card } from '../../ui/Card';
@@ -153,7 +153,7 @@ function Purchases({ start, onBack, onDone }: { start: Start; onBack: () => void
   const [kind, setKind] = useState<TaxKind | null>(w.tax);
   const [lines, setLines] = useState<Line[]>(() => (start.buys.length ? start.buys : [null]).map((b, i) => ({ key: i, day: b?.day ?? '', qty: b ? String(b.qty) : '', price: b ? String(b.price) : '' })));
   const [tried, setTried] = useState(false);
-  const errorId = useId();
+  const errorId = useId(), form = useRef<HTMLFormElement>(null);
   const buys: Buy[] = lines.map(l => ({ day: l.day || null, qty: num(l.qty), price: num(l.price) }));
   const wrong = { name: name.trim() ? null : 'Type a name for it.', price: num(price) > 0 ? null : `Type the price of one ${one}.`, kind: kind ? null : 'Choose what it mostly holds.', buys: buysProblem(buys, w.kind, today) };
   const bad = wrong.name ?? wrong.price ?? wrong.kind ?? wrong.buys;
@@ -162,28 +162,32 @@ function Purchases({ start, onBack, onDone }: { start: Start; onBack: () => void
   const submit = () => {
     setTried(true);
     if (!bad) onDone({ ...w, name: name.trim(), price: num(price), tax: kind }, buys);
+    else setTimeout(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
   };
+  // What is wrong with the purchases is said once, at the foot, and belongs to the fields it is about.
+  const at = tried && wrong.buys ? buysProblemAt(buys, w.kind, today) : null;
+  const off = (i: number, field: 'day' | 'qty' | 'price') => (at?.i === i && at.field === field ? { 'aria-invalid': true, 'aria-describedby': `${errorId}-wrong` } : {});
   const edited = w.price !== null && num(price) !== w.price;
 
   return (
     <Card>
-      <form className="nx-stack fs-step" noValidate onSubmit={e => { e.preventDefault(); submit(); }}>
+      <form ref={form} className="nx-stack fs-step" noValidate onSubmit={e => { e.preventDefault(); submit(); }}>
         <div className="fs-title"><h2 id="sip-at" tabIndex={-1}>{typed ? (stock ? 'Your shares' : 'Your fund') : w.name}</h2><p>Tax is counted for each purchase, the oldest first. Your {stock || etf ? 'broker’s app or contract notes show' : 'account statement shows'} the days and prices.</p></div>
         {start.failed ? <p className="nx-note">Its latest price didn’t load, so type it here. The sums work without a connection.</p> : null}
         {typed ? <Input label={stock ? 'Company' : 'Fund'} value={name} maxLength={120} onChange={e => setName(e.target.value)} error={tried ? wrong.name : null} /> : null}
         <div className="se-price"><Input label={`Price of one ${one} now`} inputMode="decimal" maxLength={14} value={price} onChange={e => setPrice(e.target.value)} error={tried ? wrong.price : null}
           hint={w.at && !edited ? `${stock ? pricedAt(w.at) : `${etf ? 'Price at the close' : 'Value of one unit'} on ${new Date(`${w.at.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`}. Your app may show a newer one.` : undefined} /></div>
         {typed && stock ? <p className="nx-note">For an ETF, go back and search for it: it is taxed by what it holds, not as a share.</p> : null}
-        {!stock && w.tax === null ? <Select label="What does it mostly hold?" value={kind ?? ''} onChange={v => setKind((v || null) as TaxKind | null)} options={(etf ? ETF_KINDS : KINDS).map(k => ({ id: k.id, label: k.label }))}
-          hint={tried && wrong.kind ? wrong.kind : etf ? 'This decides how it is taxed, and we can’t tell for this one. Its factsheet says, on the fund house’s website.' : 'This decides how it is taxed. The fund’s page or factsheet says.'} /> : null}
+        {!stock && w.tax === null ? <Select label="What does it mostly hold?" value={kind ?? ''} error={tried ? wrong.kind : null} onChange={v => setKind((v || null) as TaxKind | null)} options={(etf ? ETF_KINDS : KINDS).map(k => ({ id: k.id, label: k.label }))}
+          hint={etf ? 'This decides how it is taxed, and we can’t tell for this one. Its factsheet says, on the fund house’s website.' : 'This decides how it is taxed. The fund’s page or factsheet says.'} /> : null}
 
         <section className="nx-stack se-buys" aria-labelledby={`${errorId}-h`}>
           <h3 id={`${errorId}-h`}>When you bought</h3>
           {lines.map((l, i) => (
             <div key={l.key} id={`${errorId}-${l.key}`} className="se-buy" role="group" aria-label={`Purchase ${i + 1}`}>
-              <Input label={lines.length > 1 ? 'Day' : 'Day (leave empty if you don’t know)'} type="date" min="1990-01-01" max={today} value={l.day} onChange={e => setLine(l.key, { day: e.target.value })} />
-              <Input label={stock ? 'Shares' : 'Units'} inputMode={stock || etf ? 'numeric' : 'decimal'} maxLength={14} value={l.qty} onChange={e => setLine(l.key, { qty: e.target.value })} />
-              <Input label={`Paid for one ${one}`} inputMode="decimal" maxLength={14} value={l.price} onChange={e => setLine(l.key, { price: e.target.value })} />
+              <Input label={lines.length > 1 ? 'Day' : 'Day (leave empty if you don’t know)'} type="date" min="1990-01-01" max={today} value={l.day} {...off(i, 'day')} onChange={e => setLine(l.key, { day: e.target.value })} />
+              <Input label={stock ? 'Shares' : 'Units'} inputMode={stock || etf ? 'numeric' : 'decimal'} maxLength={14} value={l.qty} {...off(i, 'qty')} onChange={e => setLine(l.key, { qty: e.target.value })} />
+              <Input label={`Paid for one ${one}`} inputMode="decimal" maxLength={14} value={l.price} {...off(i, 'price')} onChange={e => setLine(l.key, { price: e.target.value })} />
               {lines.length > 1 ? <IconButton icon="close" label={`Remove purchase ${i + 1}`} onClick={() => setLines(lines.filter(x => x.key !== l.key))} /> : null}
             </div>
           ))}
@@ -195,7 +199,7 @@ function Purchases({ start, onBack, onDone }: { start: Start; onBack: () => void
           </Disclosure>
         </section>
         <div className="fs-bar">
-          {tried && bad ? <p className="fs-missing" role="alert"><Icon name="alert" size={16} />{bad}</p> : null}
+          {tried && bad ? <p className="fs-missing" id={`${errorId}-wrong`} role="alert"><Icon name="alert" size={16} />{bad}</p> : null}
           <Button variant="quiet" onClick={onBack}>Choose something else</Button>
           <Button type="submit" variant="primary">Next: why</Button>
         </div>

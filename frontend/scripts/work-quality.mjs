@@ -1,14 +1,15 @@
 // How good "Find by work" is: asks the questions in work-queries.mjs and prints the first companies for a person to read, with what
 // was expected and didn't come, and what came and shouldn't. Needs an API with this data:
-//   node --no-warnings scripts/work-quality.mjs [http://127.0.0.1:8000] [--show=5] [--only=word] [--fresh]
+//   node --no-warnings scripts/work-quality.mjs [http://127.0.0.1:8000] [--show=5] [--only=word] [--fresh | --niches]
 import { Found, Lists, muchWords } from '../lib/work.ts';
 import { UNSURE, WORDS } from '../lib/workWords.ts';
 import { STARTS } from '../lib/workStarts.ts';
 import { FRESH } from './work-fresh.mjs';
+import { NICHES } from './work-niches.mjs';
 import { QUERIES } from './work-queries.mjs';
 
 const args = process.argv.slice(2), option = name => args.find(a => a.startsWith(`--${name}=`))?.split('=')[1];
-const api = args.find(a => /^http/.test(a)) ?? 'http://127.0.0.1:8000', show = Number(option('show') ?? 5), only = option('only'), list = args.includes('--fresh') ? FRESH : QUERIES;
+const api = args.find(a => /^http/.test(a)) ?? 'http://127.0.0.1:8000', show = Number(option('show') ?? 5), only = option('only'), list = args.includes('--fresh') ? FRESH : args.includes('--niches') ? NICHES : QUERIES;
 const answer = await fetch(`${api}/stocks/work`);
 if (!answer.ok) throw new Error(`${api} answered ${answer.status}`);
 const work = await answer.json(), found = new Found(work), lists = new Lists(WORDS, UNSURE), has = new Set(work.companies.filter(c => c.says?.some(l => l[0] !== 'kind')).map(c => c.symbol));

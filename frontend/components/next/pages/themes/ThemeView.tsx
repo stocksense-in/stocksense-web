@@ -131,7 +131,7 @@ export function ThemeView({ id }: { id: string }) {
 
         {data.members.length ? (
           <Card aria-labelledby="th-part">
-            <SectionHeader id="th-part" title="How much of these companies is really this theme?" sub="Being on the list means a filing shows some work in it. It can be all of the business or one order." />
+            <SectionHeader id="th-part" title="How much of these companies is really this theme?" sub="Being on the list means a filing shows some work in it. It can be the whole business or one order." />
             <BarList max={data.members.length} items={parts.rows.map(x => ({ label: PART_WORDS[x.part].label, value: x.count, shown: x.count }))} />
             <p className="th-text th-after">{parts.text}</p>
           </Card>
@@ -155,7 +155,7 @@ export function ThemeView({ id }: { id: string }) {
             <SideBySide members={groups.flatMap(g => g.members)} closed={closed.length} yours={perStock ?? asked.amount} />
           </>
         ) : groups.map(g => (
-          <Companies key={g.size} title={GROUP_WORDS[g.size].title} sub={late ? GROUP_WORDS[g.size].sub.replace(' today', '') : GROUP_WORDS[g.size].sub} members={byPart(g.members)} perStock={perStock} today={today}>
+          <Companies key={g.size} title={GROUP_WORDS[g.size].title} sub={late ? GROUP_WORDS[g.size].sub.replace(' today', '') : GROUP_WORDS[g.size].sub} members={byPart(g.members)} perStock={perStock} amount={asked.amount} today={today}>
             {g.size === 'small' ? <SmallRisks small={small} odds={data.odds} /> : null}
           </Companies>
         ))}
@@ -167,7 +167,7 @@ export function ThemeView({ id }: { id: string }) {
           <Disclosure summary="How this works">
             <div className="nx-stack pf-how">
               <div><h3>What counts here</h3><p>{data.counts}</p></div>
-              <div><h3>Where it comes from</h3><p>Filings with NSE{data.since ? ` since ${filedOn(data.since)}` : ''}, annual reports and earnings calls, read by fixed rules{data.generated_at ? `, last on ${filedOn(data.generated_at)}` : ''}. The words in quotes are the company’s own, with small gaps where NSE’s copy lost a character. Prices, scores and P/E are {late ? (onDay(late) ? `those of${onDay(late).replace(' on', '')}` : 'the ones shown here') : 'today’s'}.</p></div>
+              <div><h3>Where it comes from</h3><p>Filings with NSE{data.since ? ` since ${filedOn(data.since)}` : ''}, the split of sales filed with results, annual reports and earnings calls, read by fixed rules{data.generated_at ? `, last on ${filedOn(data.generated_at)}` : ''}. The words in quotes are the company’s own, with small gaps where NSE’s copy lost a character. Prices, scores and P/E are {late ? (onDay(late) ? `those of${onDay(late).replace(' on', '')}` : 'the ones shown here') : 'today’s'}.</p></div>
               <div><h3>An order beside a year of sales</h3><p>When a quoted filing gives one clear value for an order, we set it beside the company’s sales of its last four quarters. It isn’t the theme’s share of sales: an order can take years to deliver, and there may be others.</p></div>
               <div><h3>What it can miss</h3><p>Companies whose filings don’t say what an order was for. About one company in twenty-five is placed wrongly, so open the filing before you rely on it.</p></div>
             </div>

@@ -11,6 +11,7 @@ import { Disclosure } from '../ui/Disclosure';
 import { ErrorState, SkeletonRows } from '../ui/State';
 import { useLoaded } from '../ui/later';
 import { toast } from '../ui/Toast';
+import { useSettled } from '../ui/useSettled';
 import { EXAMPLE, Paste } from './tip/Paste';
 import { TipForm } from './tip/TipForm';
 import { useShared } from './tip/useShared';
@@ -66,7 +67,8 @@ export function TipPage() {
   };
 
   const said = rules ? rules.signs(tip) : [];
-  const heard = !read ? '' : [`Warning signs found: ${said.length}.`, read.shares ? `Names found: ${read.shares.sure.length + read.shares.ask.length + read.shares.sme.length + read.shares.etfs.length}.` : ''].join(' ').trim();
+  const counted = !read ? '' : [`Warning signs found: ${said.length}.`, read.shares ? `Names found: ${read.shares.sure.length + read.shares.ask.length + read.shares.sme.length + read.shares.etfs.length}.` : ''].join(' ').trim();
+  const heard = useSettled(counted, 800); // the count changes letter by letter while somebody types
   const before = useTipsBefore(!!read && message !== EXAMPLE && said.length > 0);
 
   return (

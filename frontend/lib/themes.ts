@@ -28,14 +28,15 @@ export type Part = 'most' | 'some' | 'near' | 'side';
 const PARTS: Part[] = ['most', 'some', 'near', 'side'];
 export const HALF = 50, TENTH = 10; // % of sales
 
-export function partOf(m: Pick<ThemeCompany, 'share' | 'near'>): Part {
+export function partOf(m: Pick<ThemeCompany, 'share' | 'near' | 'mixed'>): Part {
+  if (m.share !== null && m.mixed) return m.near && m.share >= TENTH ? 'near' : 'side';
   if (m.share !== null) return m.share >= HALF ? 'most' : m.share >= TENTH ? 'some' : 'side';
   return m.near ? 'near' : 'side';
 }
 
 /** Companies with more of their business in the theme first, as far as they say; the order within a part is kept.
  *  It says how much a company belongs here, not how good it is. */
-export function byPart<T extends Pick<ThemeCompany, 'share' | 'near'>>(members: T[]): T[] {
+export function byPart<T extends Pick<ThemeCompany, 'share' | 'near' | 'mixed'>>(members: T[]): T[] {
   return PARTS.flatMap(p => members.filter(m => partOf(m) === p));
 }
 
@@ -47,10 +48,10 @@ export const PART_WORDS: Record<Part, { label: string; short: string }> = {
 };
 
 /** What a group of companies has in common with the theme, and the sentence that follows from it. */
-export function partCounts(members: Pick<ThemeCompany, 'share' | 'near'>[]): { rows: { part: Part; count: number }[]; text: string } {
+export function partCounts(members: Pick<ThemeCompany, 'share' | 'near' | 'mixed'>[]): { rows: { part: Part; count: number }[]; text: string } {
   const count = (p: Part) => members.filter(m => partOf(m) === p).length;
   const rows = PARTS.map(part => ({ part, count: count(part) })).filter(r => r.count > 0);
-  const all = members.length, side = count('side'), stated = members.filter(m => m.share !== null).length;
+  const all = members.length, side = count('side'), stated = members.filter(m => m.share !== null && !m.mixed).length;
   const say = stated === 0 ? 'None of them states how much of its sales comes from this.' : `Only ${stated} of ${all} ${stated === 1 ? 'states' : 'state'} how much of ${stated === 1 ? 'its' : 'their'} sales comes from this.`;
   if (all === 0) return { rows, text: '' };
   if (stated > all / 2) return { rows, text: `${stated} of ${all} state how much of their sales comes from this.` };
@@ -136,8 +137,13 @@ export function moneyAnswer(m: OwnMoney): MoneyAnswer {
 const pct = (n: number) => `${n < 10 ? Number(n.toFixed(1)) : Math.round(n)}%`;
 
 /** How much of the business the theme is: the filing's own figure, or a plain "not stated". */
-export function shareWords(m: Pick<ThemeCompany, 'share' | 'near' | 'evidence'> & { stock: { industry: string | null } }): { main: string; sub: string } {
+export function shareWords(m: Pick<ThemeCompany, 'share' | 'near' | 'mixed' | 'evidence'> & { stock: { industry: string | null } }): { main: string; sub: string } {
   if (m.share !== null) {
+    const from = m.evidence.find(e => e.kind === 'only' || e.kind === 'sales');
+    if (from?.kind === 'only') return m.mixed ? { main: 'Part of the one business it reports', sub: 'Other things are in the same name, and it gives no figure for this alone' }
+      : { main: 'The one business it reports', sub: 'It files no split of its sales, so small parts of other work may be in it' };
+    if (m.mixed) return { main: `At most ${pct(m.share)} of sales`, sub: 'Other things are in the same line, and it gives no figure for this alone' };
+    if (from && !from.source.startsWith('Annual')) return { main: `At least ${pct(m.share)} of sales`, sub: 'From the split of sales filed with its results. More may be under other names' };
     // An annual report lists products line by line, and only lines that are clearly the theme are added up.
     const report = !m.evidence.some(e => e.kind === 'share' && e.source.startsWith('Earnings call'));
     return report
@@ -147,6 +153,14 @@ export function shareWords(m: Pick<ThemeCompany, 'share' | 'near' | 'evidence'> 
   const industry = m.stock.industry;
   if (m.near) return { main: 'Share of sales not stated', sub: industry ? `Its industry is close to this: ${industry}` : '' };
   return { main: 'Share of sales not stated', sub: industry ? `This may be only a part of what it does. Its industry: ${industry}` : 'This may be only a part of what it does' };
+}
+
+/** The same for a narrow column. Null when no figure is stated. */
+export function shareShort(m: Pick<ThemeCompany, 'share' | 'mixed' | 'evidence'>): { main: string; sub: string } | null {
+  if (m.share === null) return null;
+  if (m.evidence.some(e => e.kind === 'only')) return m.mixed ? { main: 'Part of it', sub: 'its one reported business' } : { main: 'All', sub: 'its one reported business' };
+  const call = m.evidence.some(e => e.kind === 'share' && e.source.startsWith('Earnings call'));
+  return { main: `${m.mixed ? 'At most ' : call ? '' : 'At least '}${Math.round(m.share)}%`, sub: 'of its sales' };
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -163,7 +177,7 @@ export function oldNews(latest: string, today: string): string | null {
   return age > 365 ? `The newest filing that shows this is from ${filedOn(latest)}. Check that it still does it` : null;
 }
 
-export const KIND_WORDS: Record<string, string> = { order: 'Work it won', making: 'What it made or opened', share: 'Its share of sales', says: 'What it told investors' };
+export const KIND_WORDS: Record<string, string> = { order: 'Work it won', making: 'What it made or opened', share: 'Its share of sales', says: 'What it told investors', sales: 'Its split of sales', only: 'The one business it reports', does: 'What it says it does' };
 
 /** What the theme costs today against every company we cover. Null when too few companies have a P/E. */
 export function priceWords(theme: TypicalPe, market: TypicalPe): { head: string; text: string } | null {

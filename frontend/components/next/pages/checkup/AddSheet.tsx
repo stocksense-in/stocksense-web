@@ -48,7 +48,7 @@ export function AddSheet({ s, update, tab: first, practice, onImport, onBring }:
   return (
     <div className="nx-stack cu-add">
       <Segmented label="What to add" value={tab} onChange={t => { setTab(t); setAdded(null); }} options={[{ id: 'shares', label: 'Share or ETF' }, { id: 'fund', label: 'Mutual fund' }, { id: 'cash', label: 'Cash' }, { id: 'file', label: 'Whole list' }]} />
-      <p role="status" className="cu-added" hidden={!added}>{added ? <><Icon name="check" size={18} />{added}</> : null}</p>
+      <p role="status" className={added ? 'cu-added' : 'nx-sr'}>{added ? <><Icon name="check" size={18} />{added}</> : null}</p>
       {full && tab !== 'cash' && tab !== 'file' ? <p className="nx-note">The list holds up to {MAX_HOLDINGS} holdings. You can still add to ones already in it.</p> : null}
       {tab === 'shares' ? <SharesForm key={round} s={s} save={save} /> : tab === 'fund' ? <FundForm key={round} s={s} save={save} /> : tab === 'file' ? <BringIn s={s} onBring={onBring} /> : <CashForm s={s} save={save} />}
       {tab !== 'file' && practice && practice.positions.length ? (
