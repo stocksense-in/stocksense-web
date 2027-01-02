@@ -13,6 +13,8 @@
   .cu-period { font-weight: 400; color: var(--nx-ink-3); }
   .cu-missing { flex-basis: 100%; font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
   .cu-none { color: var(--nx-ink-3); font-weight: 400; }
+  .cu-same { display: flex; gap: var(--nx-2); flex-basis: 100%; margin-top: var(--nx-2); padding: var(--nx-3); text-align: left; font-size: var(--nx-t-sm); border: 1px solid var(--nx-alert-line); border-radius: var(--nx-r-sm); background: var(--nx-alert-tint); svg { flex-shrink: 0; margin-top: 2px; color: var(--nx-alert); } strong { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; } }
+  .cu-elsewhere { margin-top: var(--nx-4); text-align: center; text-wrap: balance; color: var(--nx-ink-2); strong { color: var(--nx-ink); } }
 
   .cu-finding {
     display: grid; grid-template-columns: 18px minmax(0, 1fr) 18px; gap: var(--nx-3); align-items: center; width: 100%; padding: var(--nx-3) 0; text-align: left;
