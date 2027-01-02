@@ -168,6 +168,12 @@ export function person(tab, { site, api, patience = 15000, note = () => {}, keys
     if (off) allowed.push(/ERR_INTERNET_DISCONNECTED/);
   };
 
+  /** Every answer takes this long to start, as on a weak signal; 0 is as usual. */
+  me.slow = async ms => {
+    me.step = ms ? 'on a weak signal' : 'with a good signal again'; note(me.step);
+    await tab.cdp('Network.emulateNetworkConditions', { offline: false, latency: ms, downloadThroughput: -1, uploadThroughput: -1 });
+  };
+
   /** Comes back after some days: every page from now on has a later clock. */
   me.later = async days => {
     me.step = `coming back after ${days} days`; note(me.step);
@@ -259,6 +265,17 @@ export function person(tab, { site, api, patience = 15000, note = () => {}, keys
     }),
     /** Waits for something that can be pressed, without pressing it. */
     shown: (want, o = {}) => until(`waiting for ${say(want)} to be there`, () => find(want, { roles: PRESSABLE, ...o })),
+    /** Waits until the focus is in the open sheet with this title; or, without one, on the control with this name and in no sheet. */
+    focusIn: title => until(`waiting for the focus in the sheet ${say(title)}`, async () => {
+      const at = await tab.run(() => { const d = [...document.querySelectorAll('dialog[open]')].at(-1), by = d?.getAttribute('aria-labelledby'); return { title: d && (d.getAttribute('aria-label') ?? document.getElementById(by)?.textContent ?? ''), in: !!d?.contains(document.activeElement) && document.activeElement.checkVisibility() }; });
+      if (!fits(at.title ?? '', title)) throw new Error(at.title ? `the sheet open is “${at.title}”` : 'no sheet is open');
+      if (!at.in) throw new Error('the focus is behind it');
+    }),
+    focusAt: name => until(`waiting for the focus on ${say(name)}`, async () => {
+      const at = await tab.run(() => { const e = document.activeElement; return { open: !!document.querySelector('dialog[open]'), name: e === document.body ? '' : e.getAttribute('aria-label') ?? e.innerText.replace(/\s+/g, ' ').trim() }; });
+      if (at.open) throw new Error('a sheet is still open');
+      if (!fits(at.name, name)) throw new Error(at.name ? `it is on “${at.name.slice(0, 60)}”` : 'it is nowhere');
+    }),
     /** Waits until the field the page sends somebody back to has the focus, is marked wrong, and its message belongs to it. */
     sentBack: (field, why) => until(`waiting to be sent back to ${say(field)}`, async () => {
       const at = await tab.run(() => { const e = document.activeElement; return { name: (e?.getAttribute('aria-label') || e?.labels?.[0]?.textContent || '').trim(), wrong: e?.getAttribute('aria-invalid') === 'true', why: (e?.getAttribute('aria-describedby') ?? '').split(' ').map(i => document.getElementById(i)?.textContent ?? '').join(' ') }; });

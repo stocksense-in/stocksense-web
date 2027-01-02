@@ -760,6 +760,40 @@ async function tryAgain(me) {
   }
 }
 
+/** Sheets whose code comes after the page: pressed before it is there, on a weak signal and with none. The focus goes in, and back to the button. */
+async function lateSheets(me) {
+  await me.go('/goals');
+  await me.press('Car', button);
+  await saves(me, 'goals', 'the car', 'v => v.goals.length === 1');
+  const real = /^(?!Not here yet)./;
+  let late = 0;
+  for (const [path, press, title, first] of [
+    ['/goals', 'Say what you can put away', 'Your money'], ['/goals', 'Follow this goal', real, /^Car/], ['/goals', /^Shares .*₹/, real, /^Car/],
+    ['/checkup', 'Add a holding', 'Add a holding'], ['/paper-trading', 'Infosys', real],
+  ]) {
+    const open = async () => { await me.go(path); if (first) await me.press(first, button); await me.shown(press, button); };
+    // No signal: the sheet says so, and the same press again brings it.
+    await open();
+    await me.noConnection(true);
+    await me.press(press, button);
+    await me.focusIn(/./);
+    const without = await me.has('Try again', button);
+    await me.noConnection(false);
+    if (without) { late++; await me.press('Try again', button); await me.focusIn(title); }
+    await me.key('Escape');
+    await me.focusAt(press);
+    // A weak one: it comes late.
+    await open();
+    await me.slow(1500);
+    await me.press(press, button);
+    await me.focusIn(title);
+    await me.key('Escape');
+    await me.focusAt(press);
+    await me.slow(0);
+  }
+  if (!late) throw new Error('no sheet was pressed before its code came, so this tried nothing');
+}
+
 // ── With the API unreachable ──────────────────────────────────────────────
 
 /** Pages that can do nothing without it say so, and never leave someone waiting. */
@@ -842,5 +876,6 @@ export const JOURNEYS = [
   { id: 'keep-copy', up: keepCopy, down: keepCopy },
   { id: 'look-round', up: lookRound, down: lookRound },
   { id: 'try-again', up: tryAgain },
+  { id: 'late-sheets', up: lateSheets },
   { id: 'says-so', down: saysSo },
 ];
