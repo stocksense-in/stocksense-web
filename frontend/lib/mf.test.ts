@@ -297,3 +297,11 @@ test('a list of funds that don’t compare opens on the longest record, never on
   assert.equal(similarName({ by: 'kind', name: 'MNC' }), 'MNC funds');
   assert.equal(similarName({ by: 'kind', name: 'Bond index funds ending in 2027' }), 'bond index funds ending in 2027');
 });
+
+test('a debt fund ahead or behind by hundredths is told that the gap is small', () => {
+  const typical = { return_1y: 6, return_3y: 6.5, return_5y: 5.6, rolling_3y_beat_pct: 50, volatility: 0.2, max_drawdown: 0 };
+  const say = (over: Partial<Fund>) => headline(fund(1, { group: 'Debt', category: 'Overnight', max_drawdown: 0, volatility: 0.2, rolling_3y_periods: 300, ...over }), typical, 1);
+  assert.match(say({ return_3y: 6.45, rolling_3y_beat_pct: 0 }), /^Behind similar funds more often than not, but the gap is small/);
+  assert.match(say({ return_3y: 6.55, rolling_3y_beat_pct: 95 }), /^Ahead of similar funds most of the time, but the gap is small/);
+  assert.equal(say({ return_3y: 6.1, rolling_3y_beat_pct: 0 }), 'Behind similar funds more often than not.');
+});

@@ -549,8 +549,11 @@ export function oneOffNote(f: { one_off?: Fund['one_off']; return_3y: number | n
     + (without != null && whole != null ? ` Without ${o.count === 1 ? 'it' : 'them'} the return over ${years} years is ${pct(without)} a year, not ${pct(whole)}.` : '');
 }
 
+/** Points a year. Liquid and overnight funds differ by hundredths, so one can be ahead 90% of the time and no richer for it. */
+const CLOSE = 0.15;
+
 /** A fund's record in one sentence, from the same readings the page shows. Describes, never judges. */
-export function headline(f: Fund, median: Medians | null, need: number): string {
+export function headline(f: Fund & { group?: string }, median: Medians | null, need: number): string {
   if (readAge(recordAge(f), need).tone === 'weak') return (f.age_years ?? 0) >= need ? `We hold too little of its record to judge: it needs about ${need} years.` : `Too new to judge: it needs about ${need} years of history.`;
   if (isTracker(f)) {
     return f.tracks === 'Gold' || f.tracks === 'Silver'
@@ -564,6 +567,9 @@ export function headline(f: Fund, median: Medians | null, need: number): string 
   if (beat === null && isMixed(f) && !f.kin) return 'Funds listed with it hold very different things, so there is nothing fair to compare it with.';
   const deep = f.max_drawdown != null && f.max_drawdown <= -20 ? ` It fell ${pct(-f.max_drawdown, 0)} at worst.` : '';
   if (beat === null) return 'There isn’t enough to compare it with similar funds yet.';
+  if (f.group === 'Debt' && beat !== 'fair' && fall !== 'weak' && f.return_3y != null && median?.return_3y != null && Math.abs(f.return_3y - median.return_3y) < CLOSE) {
+    return `${beat === 'good' ? 'Ahead of similar funds most of the time' : 'Behind similar funds more often than not'}, but the gap is small: over the last 3 years it returned about the same as the typical one.${deep}`;
+  }
   if (beat === 'good') return `${fall === 'weak' ? 'Often ahead of similar funds, with deeper falls on the way.' : 'Ahead of similar funds most of the time.'}${deep}`;
   return (beat === 'weak' ? 'Behind similar funds more often than not.' : 'Ahead of similar funds about as often as behind.') + deep;
 }
