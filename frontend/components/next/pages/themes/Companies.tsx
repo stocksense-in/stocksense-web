@@ -8,6 +8,8 @@ import { buysLine, lookCloser } from '@/lib/matches';
 import { lateDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { LENDERS } from '@/lib/profile';
+import { sellWords } from '@/lib/sellWords';
+import { rupees } from '@/lib/inr';
 import { filedOn, KIND_WORDS, oldNews, orderWords, shareWords } from '@/lib/themes';
 import { Button } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
@@ -21,8 +23,8 @@ import { ScoreTip } from '../screener/ScoreTip';
 const FIRST = 8;
 
 /** One size of company: each with the filing that puts it here, how much of the business that is, and today's figures. */
-export function Companies({ title, sub, members, perStock, today, children }: {
-  title: string; sub: string; members: ThemeCompany[]; perStock: number | null; today: string; /** Read before the companies, such as the risks. */ children?: ReactNode;
+export function Companies({ title, sub, members, perStock, amount = null, today, children }: {
+  title: string; sub: string; members: ThemeCompany[]; perStock: number | null; /** All they have, for when no part of it should go into one company. */ amount?: number | null; today: string; /** Read before the companies, such as the risks. */ children?: ReactNode;
 }) {
   const [all, setAll] = useState(false);
   const shown = all ? members : members.slice(0, FIRST);
@@ -31,23 +33,26 @@ export function Companies({ title, sub, members, perStock, today, children }: {
       <SectionHeader title={title} sub={sub} />
       {children}
       <div className="th-cols" aria-hidden="true"><span>Company</span><span>In its own words</span><span>How much of the business</span><span>Score</span></div>
-      <ul className="nx-list">{shown.map(m => <Row key={m.stock.symbol} m={m} perStock={perStock} today={today} />)}</ul>
+      <ul className="nx-list">{shown.map(m => <Row key={m.stock.symbol} m={m} perStock={perStock} amount={amount} today={today} />)}</ul>
       {members.length > shown.length ? <div className="th-more"><Button size="sm" onClick={() => setAll(true)}>Show {members.length - shown.length} more</Button></div> : null}
       <p className="nx-note pf-score-note">The score is out of 100<ScoreTip /></p>
     </Card>
   );
 }
 
-function Row({ m, perStock, today }: { m: ThemeCompany; perStock: number | null; today: string }) {
+function Row({ m, perStock, amount, today }: { m: ThemeCompany; perStock: number | null; amount: number | null; today: string }) {
   const s = m.stock;
   const name = s.name ?? s.symbol;
   const share = shareWords(m), order = orderWords(m.order);
   const shares = perStock !== null && s.price ? Math.floor(perStock / s.price) : 0;
   const late = useLate();
   const buys = perStock !== null ? buysLine(shares, s.price, perStock, late?.day && lateDay(late.day)) : null;
+  const dear = perStock === null && amount !== null && s.price !== null && s.price > amount; // the rest of the page says why no part of it should go here
+  const sell = m.trading ? sellWords(m.trading.typical) : null;
   const lender = !!s.sector && LENDERS.has(s.sector);
   const old = oldNews(m.latest, today);
   const care = [
+    ...(sell?.care ? [sell.text] : []),
     ...(m.red_flags ? [`${m.red_flags} red-flag ${m.red_flags === 1 ? 'filing' : 'filings'} in the past year, such as a default or an auditor resigning`] : []),
     ...(s.pe === null ? ['No P/E, usually because it made a loss'] : []),
     ...(!lender && s.de !== null && s.de > 1.5 ? [`Debt is ${s.de.toFixed(1)}× its equity`] : []),
@@ -62,7 +67,7 @@ function Row({ m, perStock, today }: { m: ThemeCompany; perStock: number | null;
         <InsolvencyTag stock={s} />
         <WatchTag stock={s} />
         <p className="nx-item-sub">Worth {fmtCrore(s.market_cap)}, <Price value={s.price} />{s.pe !== null ? <>, P/E {s.pe.toFixed(0)}×</> : null}</p>
-        {buys ? <p className="nx-item-sub">{buys.main}</p> : null}
+        {buys ? <p className="nx-item-sub">{shares < 1 && buys.sub ? `${buys.main}, ${buys.sub.toLowerCase()} for one company` : buys.main}</p> : dear ? <p className="nx-item-sub">One share costs more than your {rupees(amount)}</p> : null}
         <p className="th-links">
           <Link href={compareHref([s.symbol])} className="nx-text-link">Compare<span className="nx-sr"> {name} with another company</span></Link>
           <Link href={practiceHref(s.symbol, shares > 0 ? shares : null)} className="nx-text-link">Practise<span className="nx-sr"> buying {name}</span></Link>
