@@ -540,9 +540,9 @@ export function oneOffNote(f: { one_off?: Fund['one_off']; return_3y: number | n
   const o = f.one_off;
   if (!o) return null;
   const years = o.return_5y !== null ? 5 : 3, without = years === 5 ? o.return_5y : o.return_3y, whole = years === 5 ? f.return_5y : f.return_3y;
-  const when = o.count === 1 ? `In one week, to ${fmtDate(o.date)}, its value jumped ${pct(o.pct, 0)}` : `Its value jumped in ${o.count} separate weeks, the most in the one to ${fmtDate(o.date)}, by ${pct(o.pct, 0)}`;
-  return `${when}, far more than any similar fund. That is usually money coming back from a borrower who had failed to pay, and it comes once.`
-    + (without != null && whole != null ? ` Without it the return over ${years} years is ${pct(without)} a year, not ${pct(whole)}.` : '');
+  const when = o.count === 1 ? `In one week, to ${fmtDate(o.date)}, its value jumped ${pct(o.pct, 0)}` : `Its value jumped in ${o.count} separate weeks, by ${pct(o.pct, 0)} in the largest, to ${fmtDate(o.date)}`;
+  return `${when}, far more than any similar fund. That is usually money coming back from a borrower who had failed to pay, not something it earns year after year.`
+    + (without != null && whole != null ? ` Without ${o.count === 1 ? 'it' : 'them'} the return over ${years} years is ${pct(without)} a year, not ${pct(whole)}.` : '');
 }
 
 /** A fund's record in one sentence, from the same readings the page shows. Describes, never judges. */

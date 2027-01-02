@@ -166,12 +166,13 @@ function Measures({ f, median, tracker }: { f: FundDetail; median: Medians | nul
       {list.filter(x => !(tracker && x.m === 'rolling_3y_beat_pct')).map(x => {
         const value = f[x.m], typical = median?.[x.m] ?? null;
         const show = (v: number) => minus(pct(v, x.digits));
-        const s = value == null ? null : scaleOf(x.m, value, typical);
+        const at = value != null && x.m === 'return_3y' ? f.one_off?.return_3y ?? value : value; // the scale shows the figure the reading compares
+        const s = at == null ? null : scaleOf(x.m, at, typical);
         return (
           <div key={x.m} className="fd-measure">
             <h2>{x.label}<InfoTip term={x.label}>{x.means}{x.reading.text ? <><br /><br />{minus(x.reading.text)}</> : null}</InfoTip></h2>
             <p className="fd-value">{value == null ? missing(f, x.needs) : show(value)}{value != null && x.per ? <span> {x.per}</span> : null}</p>
-            {value != null && s ? <Meter label={`${x.label}${typical === null ? '' : `, typical fund ${show(typical)}`}`} value={value} {...s} format={v => minus(pct(v, Math.abs(v) % 1 ? x.digits || 1 : 0))} /> : null}
+            {at != null && s ? <Meter label={`${x.label}${typical === null ? '' : `, typical fund ${show(typical)}`}`} value={at} {...s} format={v => minus(pct(v, Math.abs(v) % 1 ? x.digits || 1 : 0))} /> : null}
             <p>{inShort(x.m, x.reading.tone) ?? (value == null ? 'It needs a longer record.' : x.m === 'max_drawdown' && typical !== null ? 'Barely falls, like others of its kind' : x.m === 'rolling_3y_beat_pct' ? 'Too early to say' : tracker ? 'No typical figure for this index' : 'Nothing to compare it with')}{typical === null ? '' : <span className="fd-typical"> Typical fund: {show(typical)}</span>}</p>
             {x.more ? <p className="nx-note">{x.more}</p> : null}
           </div>
