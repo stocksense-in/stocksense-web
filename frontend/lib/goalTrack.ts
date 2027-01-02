@@ -4,8 +4,8 @@
 //
 // The path follows the planner's mix at each point: a goal seven years away holds shares now and none in
 // its last three years, so it doesn't earn the first year's rate all the way. plan().sip counts this too.
-import { addMonths, currentKeys, daysBetween, holdingKey, holdsOf, inTodaysMoney, latest, monthsBetween, realHoldings } from './goalBook.ts';
-import type { Bad, Goal, GoalKind, GoalsState, Mix, Planner, Risk, Track } from './goals';
+import { addMonths, currentKeys, daysBetween, holdingKey, inTodaysMoney, latest, monthsBetween, paid, plannedPut, realHoldings, total } from './goalBook.ts';
+import type { Bad, Goal, GoalKind, Mix, Planner, Risk, Track } from './goals';
 import type { HoldingsState } from './holdings';
 import type { Row } from './worth';
 
@@ -36,9 +36,6 @@ function growth(total: number, risk: Risk, kind: GoalKind, p: Planner, bad?: Bad
   };
 }
 
-const total = (t: Pick<Track, 'from' | 'by'>) => Math.max(1, Math.round(monthsBetween(t.from, t.by)));
-/** Monthly payments due by `t`: the first on day one, the last a month before the end. */
-const paid = (t: number, n: number) => Math.min(n, Math.floor(t) + 1);
 
 function valueAt(t: number, n: number, lump: number, sip: number, g: (t: number) => number): number {
   let v = lump * g(t);
@@ -103,11 +100,6 @@ export function replan(g: Goal & { track: Track }, o: { target: number; by: stri
 /** Whether the goal was changed somewhere that doesn't know about the plan (the classic page, a saved plan). */
 export const changedElsewhere = (g: Goal): boolean =>
   !!g.track && (g.target !== g.track.seen.target || g.years !== g.track.seen.years || g.saved !== g.track.seen.saved);
-
-/** Everything that should have been put in by a day, counting what was there at the start. */
-export function plannedPut(t: Track, on: string): number {
-  return on < t.from ? t.put : t.put + t.sip * paid(monthsBetween(t.from, on), total(t));
-}
 
 // ── the answer ──────────────────────────────────────────────────────────────
 
@@ -298,14 +290,6 @@ export function lastStep(t: Track, kind: GoalKind, now: string, p: Planner): { o
 }
 
 // ── what they own ───────────────────────────────────────────────────────────
-
-/** Gives these holdings to one goal; any that belonged to another move. */
-export function claim(s: GoalsState, id: number, keys: string[]): GoalsState {
-  return { ...s, goals: s.goals.map(g => {
-    const holds = g.id === id ? [...new Set(keys)] : holdsOf(g).filter(k => !keys.includes(k));
-    return g.track ? { ...g, track: { ...g.track, holds } } : { ...g, holds: holds.length ? holds : undefined };
-  }) };
-}
 
 export interface Held { value: number; invested: number; missing: string[]; mix: Mix | null }
 

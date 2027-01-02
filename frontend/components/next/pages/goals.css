@@ -30,6 +30,8 @@
   .gl-list .gl-edit { padding: var(--nx-2) var(--nx-4) var(--nx-4); }
   .gl-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--nx-4); align-items: start; }
   .gl-years { grid-column: 1 / -1; }
+  .gl-owned { font-size: var(--nx-t-sm); color: var(--nx-ink-2); strong { display: block; font-size: var(--nx-t-lg); color: var(--nx-ink); } }
+  .gl-track strong { color: var(--nx-ink); }
   .gl-result { display: grid; gap: var(--nx-1); color: var(--nx-ink-2); transition: opacity var(--nx-fast); &[data-stale] { opacity: .5; } }
   .gl-need { color: var(--nx-ink); strong { font-size: var(--nx-t-2xl); line-height: 1.2; } }
   .gl-enough { color: var(--nx-ink); font-size: var(--nx-t-lg); font-weight: 600; }

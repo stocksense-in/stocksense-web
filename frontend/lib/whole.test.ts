@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { directShare, KINDS, mix, parse, PLANNER, SPLIT_RULES, startYears, type Away, type Goal, type GoalsState, type Mix, type Risk } from './goals.ts';
-import { addMonths, course, holdingKey, plannedPut, realHoldings, setAside, start } from './goalTrack.ts';
+import { addMonths, course, holdingKey, realHoldings, setAside, start } from './goalTrack.ts';
 import { emptyHoldings, parse as parseList, type HoldingsState } from './holdings.ts';
 import { effectiveMix, splitMoney, type Mode } from './invest.ts';
 import { now } from './money.ts';
@@ -95,7 +95,7 @@ test('until they say, the total is the least there can be, and no answer makes i
 test('a goal goes by what it has in the list today, on every page', () => {
   let live = 0;
   for (let i = 1; i <= PEOPLE; i++) for (const p of person(i).whole.places) {
-    const g = asOfToday(p, DAY, plannedPut), t = g.track, past = t && (DAY >= t.by || DAY < t.from);
+    const g = asOfToday(p, DAY), t = g.track, past = t && (DAY >= t.by || DAY < t.from);
     if (!p.linked || p.missing.length || p.ask === 'rest' || past) { assert.equal(g, p.goal); continue; }
     assert.ok(Math.abs(setAside(g) - p.value) <= 0.5, `person ${i}: ${setAside(g)} and ${p.value}`);
     if (t) { const c = course(t, g.kind, DAY, PLANNER)!; assert.equal(c.value, Math.round(p.value)); assert.ok(Number.isFinite(c.finish) && c.finish >= 0); assert.deepEqual(t.holds, p.goal.track!.holds); }
@@ -162,7 +162,7 @@ test('a goal sold out of the list is asked about again, and one whose last figur
   const followed: Goal = { ...house, track: { ...t, holds: ['fund:2'], updates: [{ on: '2026-12-02', value: 400_000, put: 300_000 }] } };
   const w = wholeOf(given([followed]));
   assert.deepEqual([w.places[0].ask, w.places[0].value, w.least], ['rest', 100_000, true]);
-  assert.equal(asOfToday(w.places[0], DAY, plannedPut), followed); // and it isn't called behind for that
+  assert.equal(asOfToday(w.places[0], DAY), followed); // and it isn't called behind for that
 });
 
 test('practice money is in no total', () => {

@@ -2,7 +2,7 @@
 // Goals and the list can hold the same rupees. What somebody has told us about that is with the goals (`holds`, `away`, `looseIn`);
 // what they haven't is counted as the same money, so that the total is never more than there is, and the page asks.
 // The planner's mix comes in as an argument. Pure, tested in lib/whole.test.ts.
-import { currentKeys, holdingKey, holdsOf, isReal, latest, monthsBetween, setAside } from './goalBook.ts';
+import { currentKeys, holdingKey, holdsOf, isReal, latest, monthsBetween, plannedPut, setAside } from './goalBook.ts';
 import type { Away, Goal, GoalsState, Mix, Risk } from './goals';
 import type { HoldingsState } from './holdings';
 import type { Row } from './worth';
@@ -38,6 +38,7 @@ export interface Whole {
   goals: number;    // what the places have together
   free: number;     // in no goal, in the list or not
   places: Place[];
+  owners: ReadonlyMap<string, number>; // what in the list is whose: a holding's key and a goal's number
   /** What they have to invest, in no goal: how much of it isn't counted in the list. */
   invest: { rupees: number; away: number; ask: boolean };
   parts: Parts;     // adds up to total
@@ -123,10 +124,10 @@ export function wholeOf(o: Given): Whole {
   // Who can only be in the newest part of the list goes first: then as much is counted once as could be the same money.
   const maybe = new Map<number, number>();
   for (const h of [...half].sort((a, b) => b.from - a.from)) maybe.set(h.goal.id, take(h.open, h.from));
-  const places = half.map(({ open, from: _, asks, ask, ...h }): Place => {
-    const m = maybe.get(h.goal.id)!, away = open - m;
-    if (away > 0) count(awayParts, awayMix(h.goal, o.risk, o.day, o.mix)(away));
-    return { ...h, maybe: m, away, value: h.inList + open, ask: m > 0 ? asks : ask };
+  const places = half.map(({ open, asks, ask, goal, linked, inList, missing }): Place => {
+    const m = maybe.get(goal.id)!, away = open - m;
+    if (away > 0) count(awayParts, awayMix(goal, o.risk, o.day, o.mix)(away));
+    return { goal, linked, inList, missing, maybe: m, away, value: inList + open, ask: m > 0 ? asks : ask };
   });
 
   const rupees = Math.max(0, o.rest ?? 0), inIt = take(rupees, typeof o.looseIn === 'number' ? since(o.looseIn) : 0);
@@ -134,14 +135,14 @@ export function wholeOf(o: Given): Whole {
   awayParts.cash += invest.away;
   count(parts, awayParts);
   const away = sumOf(awayParts), goals = places.reduce((a, p) => a + p.value, 0), total = list + away;
-  return { total, list, away, goals, free: Math.max(0, total - goals), places, invest, parts, awayParts, companies, cash: freeCash, least: !!o.unsure || invest.ask || places.some(p => p.ask) };
+  return { total, list, away, goals, free: Math.max(0, total - goals), places, owners: owner, invest, parts, awayParts, companies, cash: freeCash, least: !!o.unsure || invest.ask || places.some(p => p.ask) };
 }
 
 // ── the goals, by the same figures ──────────────────────────────────────────
 
 /** What a goal has in the list is known to the rupee every day, so the goal goes by that and not by the day something was last typed.
  *  Nothing here is for saving. The payments since the last update are taken as made: nobody has said otherwise. */
-export function asOfToday(p: Place, day: string, plannedPut: (t: NonNullable<Goal['track']>, on: string) => number): Goal {
+export function asOfToday(p: Place, day: string): Goal {
   const g = p.goal, t = g.track;
   if (!p.linked || p.missing.length || p.ask === 'rest') return g;
   const value = Math.round(p.value);

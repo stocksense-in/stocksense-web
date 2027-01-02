@@ -3,10 +3,10 @@
 // moves as the date nears. Every figure and sentence comes from lib/goalTrack.ts.
 import { useMemo, useState, type CSSProperties } from 'react';
 import { moveOut, putRight, saleCost } from '@/lib/goalMix';
-import { badMeans, BAD_LONGEST, INFLATION, PLANNER, updateGoal, type GoalsState, type Mix, type Risk } from '@/lib/goals';
+import { badMeans, BAD_LONGEST, INFLATION, PLANNER, updateGoal, type Goal, type GoalsState, type Mix, type Risk } from '@/lib/goals';
 import {
   addMonths, changedElsewhere, course, daysBetween, EARLY_DAYS, enough, fall, glide, headline, held, inTodaysMoney, lastStep, latest, leads, lookDue, monthsBetween, nextLook, options, path, plannedPut, reasons, RECENT_DAYS,
-  STALE_DAYS, staleFor, sureness, timeLeft, today, verdict, type Glide,
+  STALE_DAYS, staleFor, sureness, timeLeft, today, verdict, withTrack, type Glide,
 } from '@/lib/goalTrack';
 import { inWords } from '@/lib/inr';
 import { apportion, EMERGENCY_MONTHS } from '@/lib/invest';
@@ -14,6 +14,7 @@ import { useLate } from '@/lib/pricesAsOfStore';
 import { sellHref } from '@/lib/sellHref';
 import { rulesOn } from '@/lib/rules';
 import { yearOf } from '@/lib/tax';
+import type { Place } from '@/lib/whole';
 import { Button, IconButton } from '../../ui/Button';
 import { Disclosure } from '../../ui/Disclosure';
 import { Icon } from '../../ui/Icon';
@@ -30,7 +31,7 @@ import { AfterFall, LastYear, MovingOut, PuttingRight, type Moving, type SharesN
 import { ChangeSheet, UpdateSheet, withUpdate, type Change } from './FollowSheets';
 import { about, monthOf, nice, range, type Followed } from './words';
 import { Spending } from './Spending';
-import { useOwned } from './useOwned';
+import type { Owned } from './useOwned';
 import { YearlyLook } from './YearlyLook';
 
 const axis = (v: number) => `₹${inWords(v) || Math.round(v)}`;
@@ -67,25 +68,25 @@ function care(g: Followed, now: string, mix: Glide, actual: Mix | null): { held:
   return { held: h, move: null, right, cost: right?.over && right.months === null ? saleCost(right.rest, { ...m, put }, mix.now.equity, 1, rulesOn(now)) : null };
 }
 
-export function Following({ goal: g, risk, spare, state, current, update }: { goal: Followed; risk: Risk; spare: number; state: GoalsState; current: () => GoalsState; update: (s: GoalsState) => void }) {
+/** `goal` is as it is kept, and `live` the same with today's worth of what it has in What I own: every answer here goes by that. */
+export function Following({ goal: g, live, own, place, onSame, risk, spare, state, current, update }: { goal: Followed; live: Followed; own: Owned; place: Place | undefined; onSame: () => void; risk: Risk; spare: number; state: GoalsState; current: () => GoalsState; update: (s: GoalsState) => void }) {
   const [panel, setPanel] = useState<'update' | 'change' | 'look' | null>(null);
   const [change, setChange] = useState<Change>({});
   const [thenLook, setThenLook] = useState(false);
-  const t = g.track, now = today();
-  const own = useOwned(panel === 'update' || t.holds.length > 0);
-  const c = course(t, g.kind, now, PLANNER);
-  const stale = staleFor(t, now);
+  const t = g.track, now = today(), isLive = live !== g && live.track.updates.at(-1)?.on === now && place?.linked;
+  const c = course(live.track, g.kind, now, PLANNER);
+  const stale = staleFor(live.track, now);
   const over = now >= t.by;
   const short = c && c.state !== 'early' && !enough(c, t) && !(c.state === 'past' && c.value >= t.cost);
-  const ways = c && short ? options(t, g.kind, c, now, PLANNER) : null;
+  const ways = c && short ? options(live.track, g.kind, c, now, PLANNER) : null;
   const actual = t.holds.length && own.rows ? held(own.state, own.rows, t.holds, state.goals.filter(x => x.id !== g.id)).mix : null;
   const mix = glide(t, g.kind, now, PLANNER), left = monthsBetween(now, t.by);
-  const look = care(g, now, mix, own.failed ? null : actual);
-  const fell = c && short && daysBetween(c.on, now) <= RECENT_DAYS ? fall(t, g.kind, c, PLANNER) : null;
+  const look = care(live, now, mix, own.failed ? null : actual);
+  const fell = c && short && daysBetween(c.on, now) <= RECENT_DAYS ? fall(live.track, g.kind, c, PLANNER) : null;
   // With years to go, a fall is no reason to change the plan today: the ways to close the gap wait behind a click.
   const calm = !!fell && mix.now.equity > 0 && !(mix.next && monthsBetween(now, mix.next.on) <= 12);
-  const due = lookDue(t, now), fresh = c !== null && daysBetween(c.on, now) <= STALE_DAYS;
-  const to = over ? null : leads(t, g.kind, now, PLANNER);
+  const due = lookDue(t, now), fresh = isLive || (c !== null && daysBetween(c.on, now) <= STALE_DAYS);
+  const to = over ? null : leads(live.track, g.kind, now, PLANNER);
   const openChange = (from: Change) => { setChange(from); setPanel('change'); };
   const openLook = () => { setThenLook(!fresh); setPanel(fresh ? 'look' : 'update'); };
   const mixSays = g.kind === 'emergency' ? 'All of it stays out of shares: it has to be there on a bad day.'
@@ -93,7 +94,8 @@ export function Following({ goal: g, risk, spare, state, current, update }: { go
       : look.right ? `It has moved away from the plan. The goal says how to bring it back${look.right.months !== null ? ' with new money, without selling' : ''}.`
         : look.held?.known ? 'It is close to the plan. Nothing to do.'
           : mix.now.equity === 0 ? 'The plan has all of this out of shares. Check that yours is.' : `The plan has ${percent(mix.now.equity)} in shares. Enter how much you have there with your next update, and we can compare.`;
-  const why = c && c.state !== 'early' && c.state !== 'past' ? reasons(c, t, rupees, about) : null;
+  // What went in isn't known for today, so why it differs waits for an update.
+  const why = c && !isLive && c.state !== 'early' && c.state !== 'past' ? reasons(c, t, rupees, about) : null;
   const put = (s: GoalsState, said: string) => {
     const before = current().goals.find(x => x.id === g.id);
     update(s);
@@ -101,6 +103,9 @@ export function Following({ goal: g, risk, spare, state, current, update }: { go
     toast(said, before ? { label: 'Undo', run: () => { const cur = current(); update({ ...cur, goals: cur.goals.map(x => (x.id === g.id ? before : x)) }); } } : undefined);
   };
   const keepOld = () => put(updateGoal(current(), g.id, { target: t.seen.target, years: t.seen.years, saved: t.seen.saved }), 'Still following the same plan');
+
+  /** A changed plan starts from today's worth, which was never an update of theirs. */
+  const kept = (next: Goal, x: Goal): Goal => ({ ...next, name: x.name, track: next.track && { ...next.track, updates: t.updates } });
 
   return (
     <div className="gf">
@@ -112,13 +117,14 @@ export function Following({ goal: g, risk, spare, state, current, update }: { go
       <div className="gf-answer">
         <p className="gf-head" id={`gf-${g.id}`} tabIndex={-1} data-state={c?.state}>{c ? headline(c, t, about, !!fell?.since) : over ? 'The date has passed without an update.' : 'Following since ' + nice(t.from) + '.'}</p>
         {c ? (
-          <p>{c.state === 'past' ? `That was on ${nice(c.on)}, your last update.` : <>On {nice(c.on)} you had {rupees(c.value)}{c.state === 'early' ? ` and had put in ${rupees(c.put)}. In the first ${EARLY_DAYS} days, the day a payment goes in matters more than anything else.` : `. The plan expects ${range(c.low, c.normal)} by then.`}</>}</p>
+          <p>{c.state === 'past' ? `That was on ${nice(c.on)}, your last update.` : isLive ? <>Today it has {rupees(c.value)}{place!.away > 0 ? `, ${rupees(place!.inList)} of it in What I own` : ' in What I own'}{c.state === 'early' ? `. In the first ${EARLY_DAYS} days, the day a payment goes in matters more than anything else.` : `. The plan expects ${range(c.low, c.normal)} by now.`} <button type="button" className="nx-text-link" aria-haspopup="dialog" onClick={onSame}>Change what’s in it</button></> : <>On {nice(c.on)} you had {rupees(c.value)}{c.state === 'early' ? ` and had put in ${rupees(c.put)}. In the first ${EARLY_DAYS} days, the day a payment goes in matters more than anything else.` : `. The plan expects ${range(c.low, c.normal)} by then.`}</>}</p>
         ) : over ? null : <p>Add your first update once a payment has gone in: what you’ve put in and what it is worth.{stale !== null ? ` Going by the plan, you’d have put in ${rupees(plannedPut(t, now))} by now.` : ''}</p>}
         {to ? (
           <p>{t.sip > 0 ? `With ${rupees(t.sip)} a month from here` : 'With nothing more put in'}, it’s heading for <strong className="nx-num gf-to">{range(to.low, to.normal)}</strong> in {monthOf(t.by)}, and will cost about {about(t.cost)}. {verdict(to, t.cost, about)}
             <InfoTip term="Where the range comes from">The higher figure takes returns as planned. It isn’t a promise, and good years can do better. {badMeans(left / 12)}</InfoTip></p>
         ) : null}
-        {why && !look.move && !fell ? <p>{sureness(c!)}</p> : null}
+        {(why || isLive) && c && c.state !== 'early' && c.state !== 'past' && !look.move && !fell ? <p>{sureness(c!)}</p> : null}
+        {place?.ask ? <button type="button" className="pl-heed mo-heed" aria-haspopup="dialog" onClick={onSame}><Icon name="info" size={18} /><span>{place.ask === 'rest' ? `What it has in What I own is worth ${rupees(place.inList)}, well under your last figure.` : 'Is this money in What I own too?'} <strong>Say which it is</strong></span></button> : null}
         {due ? (
           <div className="gf-look"><p><strong>Time for your yearly look.</strong> {t.looked ? `The last one was on ${nice(t.looked)}.` : `This plan began on ${nice(t.from)}.`} It takes a few minutes{fresh ? '' : ' and starts with today’s figures'}.</p>
             <Button variant="primary" icon="clock" onClick={openLook}>Take the yearly look</Button></div>
@@ -133,7 +139,7 @@ export function Following({ goal: g, risk, spare, state, current, update }: { go
 
       {fell ? <AfterFall g={g} f={fell} mix={mix} now={now} left={left} later={ways?.later} held={look.move ? null : look.held} about={about} /> : null}
       {look.move && look.held ? <MovingOut m={look.move} spent={g.kind === 'retirement'} held={look.held} sip={t.sip} now={now} about={about} /> : null}
-      {look.right && look.held ? <PuttingRight r={look.right} held={look.held} equity={mix.now.equity} value={t.updates.at(-1)!.value} sip={t.sip} left={left} cost={look.cost} about={about} /> : null}
+      {look.right && look.held ? <PuttingRight r={look.right} held={look.held} equity={mix.now.equity} value={live.track.updates.at(-1)!.value} sip={t.sip} left={left} cost={look.cost} about={about} /> : null}
       {c ? <LastYear g={g} c={c} about={about} /> : null}
 
       {why ? (
@@ -146,7 +152,7 @@ export function Following({ goal: g, risk, spare, state, current, update }: { go
       {ways && calm ? <Disclosure summary="If you’d still like to close the gap now"><Ways ways={ways} sip={t.sip} over={over} onUse={openChange} /></Disclosure>
         : ways ? <section><h3>{over ? 'What can still change' : 'What would close the gap'}</h3><Ways ways={ways} sip={t.sip} over={over} onUse={openChange} /></section> : null}
 
-      <Chart g={g} now={now} />
+      <Chart g={live} now={now} />
       <MixAhead g={g} now={now} m={mix} value={c?.value ?? t.lump} actual={actual} fixing={look.move !== null || look.right !== null} unpriced={t.holds.length > 0 && own.failed} onUse={() => put(updateGoal(current(), g.id, { split: 2 }), 'Using the newer split')} />
       {g.kind === 'retirement' ? <Spending sum={Math.round(inTodaysMoney(t.cost, t.by, now, PLANNER) / 1000) * 1000} risk={t.risk} /> : null}
 
@@ -166,12 +172,12 @@ export function Following({ goal: g, risk, spare, state, current, update }: { go
         <p>We don’t know on which days money went in between two updates, so we spread it evenly. Tax and fund costs aren’t counted. Everything stays in this browser.</p>
       </Disclosure>
       {!over && !due ? <p className="nx-note">Your next yearly look: {monthOf(nextLook(t))}.{c ? <> <button type="button" className="nx-text-link" onClick={openLook}>Take it now</button></> : null}</p> : null}
-      <div><Button variant="quiet" size="sm" onClick={() => { put(updateGoal(current(), g.id, { track: undefined }), 'No longer followed. The goal stays'); focusOn(`goal-${g.id}`); }}>Stop following</Button></div>
+      <div><Button variant="quiet" size="sm" onClick={() => { put(updateGoal(current(), g.id, withTrack(g, undefined)), 'No longer followed. The goal stays'); focusOn(`goal-${g.id}`); }}>Stop following</Button></div>
 
-      {panel === 'update' ? <UpdateSheet goal={g} state={state} own={own} onClose={() => setPanel(null)} onSave={(u, holds) => { put(withUpdate(current(), g, u, holds), 'Update saved'); if (thenLook && daysBetween(u.on, now) <= STALE_DAYS) setPanel('look'); }} /> : null}
-      {panel === 'change' ? <ChangeSheet goal={g} risk={risk} change={change} onClose={() => setPanel(null)} onSave={next => { const s = current(); put({ ...s, goals: s.goals.map(x => (x.id === g.id ? { ...next, name: x.name } : x)) }, 'Following the changed plan'); }} /> : null}
-      {panel === 'look' ? <YearlyLook goal={g} now={now} needs={ways?.sip ?? null} spare={spare} mix={mixSays} onClose={() => setPanel(null)}
-        onSave={(next, changed) => { const s = current(); put({ ...s, goals: s.goals.map(x => (x.id === g.id ? { ...next, name: x.name } : x)) }, changed ? 'Following the changed plan' : 'Looked at for this year'); }} /> : null}
+      {panel === 'update' ? <UpdateSheet goal={g} state={state} own={own} onClose={() => setPanel(null)} onSave={(u, holds, away) => { put(withUpdate(current(), g, u, holds, away), 'Update saved'); if (thenLook && daysBetween(u.on, now) <= STALE_DAYS) setPanel('look'); }} /> : null}
+      {panel === 'change' ? <ChangeSheet goal={live} risk={risk} change={change} onClose={() => setPanel(null)} onSave={next => { const s = current(); put({ ...s, goals: s.goals.map(x => (x.id === g.id ? kept(next, x) : x)) }, 'Following the changed plan'); }} /> : null}
+      {panel === 'look' ? <YearlyLook goal={live} now={now} needs={ways?.sip ?? null} spare={spare} mix={mixSays} onClose={() => setPanel(null)}
+        onSave={(next, changed) => { const s = current(); put({ ...s, goals: s.goals.map(x => (x.id === g.id ? kept(next, x) : x)) }, changed ? 'Following the changed plan' : 'Looked at for this year'); }} /> : null}
     </div>
   );
 }

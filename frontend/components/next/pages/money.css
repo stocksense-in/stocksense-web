@@ -22,4 +22,18 @@
   }
   .mo-share li { display: flex; justify-content: space-between; gap: var(--nx-4); padding: var(--nx-2) 0; }
   .mo-hint { margin-top: var(--nx-3); > div { min-width: 0; } .nx-row { margin-top: var(--nx-2); flex-wrap: wrap; } }
+
+  /* Goals and the list, each rupee once. */
+  .mo-same li {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--nx-1) var(--nx-4); align-items: baseline; padding: var(--nx-3) 0;
+    .gl-name { font-weight: 600; overflow-wrap: anywhere; small { display: block; font-size: var(--nx-t-sm); font-weight: 400; color: var(--nx-ink-2); } }
+    .nx-row { grid-column: 1 / -1; flex-wrap: wrap; margin-top: var(--nx-1); }
+    &.mo-sum { font-weight: 600; border-top: 1px solid var(--nx-line-strong); }
+  }
+  .mo-own {
+    min-width: 0; padding: 0; border: 0;
+    label { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: var(--nx-3); align-items: center; min-height: 48px; padding: var(--nx-2) 0; cursor: pointer; &:has(:disabled) { cursor: default; color: var(--nx-ink-3); } }
+    .gl-name { font-weight: 600; overflow-wrap: anywhere; small { display: block; font-size: var(--nx-t-sm); font-weight: 400; } }
+    input { width: 18px; height: 18px; accent-color: var(--nx-ink); }
+  }
 }

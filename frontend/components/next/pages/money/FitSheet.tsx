@@ -6,7 +6,7 @@ import { updateGoal, withLess, type Goal } from '@/lib/goals';
 import { firstMark, howLong } from '@/lib/firstMark';
 import { EMERGENCY_MONTHS } from '@/lib/invest';
 import { asToday, fixes, shareOut, type Fix, type Part } from '@/lib/money';
-import { RULES, useMoney } from '@/lib/moneyStore';
+import { RULES } from '@/lib/moneyStore';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Disclosure } from '../../ui/Disclosure';
@@ -14,6 +14,7 @@ import { toast } from '../../ui/Toast';
 import { FUND_RATES } from '../plan/FirstMark';
 import { rupees } from '../plan/basics';
 import { goalName } from './parts';
+import { useWhole } from './useWhole';
 
 const SHOW = 3;
 const about = (v: number) => rupees(Math.round(v / (v >= 100_000 ? 1000 : 100)) * (v >= 100_000 ? 1000 : 100));
@@ -23,7 +24,7 @@ export function FitSheet({ open, onClose, onEdit, onOpenGoal }: { open: boolean;
 }
 
 function Body({ onClose, onEdit, onOpenGoal }: { onClose: () => void; onEdit: () => void; onOpenGoal: (id: number) => void }) {
-  const { month: m, risk, day, current, update } = useMoney();
+  const { month: m, risk, day, current, update } = useWhole();
   const [all, setAll] = useState(false);
   const one = fixes(m, risk, day, RULES), each = shareOut(m, risk, day, RULES);
   const inYears = (years: number) => Number(day.slice(0, 4)) + Math.round(years);
