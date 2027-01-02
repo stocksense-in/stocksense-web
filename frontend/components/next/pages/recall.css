@@ -12,7 +12,7 @@
   .rc { display: grid; gap: var(--nx-2); max-width: 720px; h1 { font-size: var(--nx-t-2xl); } .cp-back { justify-self: start; } .nx-card { margin-top: var(--nx-3); } }
   .rc-at { margin-bottom: var(--nx-2); font-size: var(--nx-t-sm); color: var(--nx-ink-3); }
   .rc-ask {
-    legend { max-width: 60ch; font-size: 17px; line-height: 1.5; text-wrap: pretty; overflow-wrap: anywhere; }
+    legend { max-width: 60ch; font-size: 1.0625rem; line-height: 1.5; text-wrap: pretty; overflow-wrap: anywhere; }
     .rc-do { margin-top: var(--nx-5); }
   }
   .rc-result { display: grid; justify-items: start; gap: var(--nx-3); margin-top: var(--nx-5); padding-top: var(--nx-4); border-top: 1px solid var(--nx-line); p { max-width: 68ch; text-wrap: pretty; } &:focus { outline: none; } .nx-btn { margin-top: var(--nx-1); } }

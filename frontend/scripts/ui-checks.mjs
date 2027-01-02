@@ -175,7 +175,7 @@ export function tabStops() {
 
 /** How a control looks, for telling whether focus changed anything. */
 export function face() {
-  window.__face = el => { const s = getComputedStyle(el), b = getComputedStyle(el.closest('.nx-input') ?? el); return [s.outlineStyle === 'none' || !parseFloat(s.outlineWidth) ? '' : s.outlineColor, b.boxShadow, b.borderColor].join('|'); };
+  window.__face = el => { const s = getComputedStyle(el), b = getComputedStyle(el.closest('.nx-input') ?? el); return [b.outlineStyle === 'none' ? '' : b.outlineColor, s.outlineStyle === 'none' || !parseFloat(s.outlineWidth) ? '' : s.outlineColor, b.boxShadow, b.borderColor].join('|'); };
 }
 
 /** The control that has focus now: can it be seen, and is its ring whole? */
@@ -196,7 +196,7 @@ export function focusNow() {
   }
   if (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth)) {
     const grow = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset), sides = new Set();
-    if (grow > 0.5) for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    if (grow > 0.5) for (let p = el.parentElement; p && p !== document.body && !p.querySelector(':scope dialog[open]')?.contains(el); p = p.parentElement) { // what a dialog is written in doesn't clip it
       const o = getComputedStyle(p);
       if (o.overflowX === 'visible' && o.overflowY === 'visible') continue;
       const c = p.getBoundingClientRect();
