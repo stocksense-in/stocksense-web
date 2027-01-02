@@ -194,7 +194,7 @@ function First() {
   return (
     <Card className="ip-first">
       <h2>New to IPOs?</h2>
-      <div className="nx-prose">
+      <div className="nx-stack nx-prose">
         <p>In an IPO a company, or its owners, sells shares to the public for the first time. Afterwards the shares trade on the exchange, where anyone can buy them.</p>
         <p>You apply for at least one lot, which costs ₹10,000 to ₹15,000 on the main board. If too many people apply, a draw decides who gets any. Nobody can promise that the price will rise on the first day.</p>
         <p>Before you apply, open the prospectus and read three parts: “Objects of the Offer” for who gets the money, “Restated Financial Information” for the profit of each year, and “Risk Factors”.</p>
