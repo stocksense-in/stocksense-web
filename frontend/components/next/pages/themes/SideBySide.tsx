@@ -6,7 +6,7 @@ import { companyHref } from '@/lib/company';
 import { compareHref, MAX_COMPARE } from '@/lib/links';
 import { LENDERS } from '@/lib/profile';
 import { SIZE_WORDS, sizeOf } from '@/lib/screens';
-import { PART_WORDS, partOf } from '@/lib/themes';
+import { PART_WORDS, partOf, shareShort } from '@/lib/themes';
 import { rupees } from '@/lib/inr';
 import { ButtonLink } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
@@ -27,9 +27,9 @@ export function SideBySide({ members, closed, yours }: { members: ThemeCompany[]
       <Table caption="The companies of this theme side by side" phone="scroll" tall flush rows={members} rowKey={m => m.stock.symbol} current={m => chosen.includes(m.stock.symbol)} columns={[
         { key: 'name', label: 'Company', sort: m => m.stock.name ?? m.stock.symbol, cell: m => <div className="th-cell"><Link href={companyHref(m.stock.symbol)} className="sc-name">{m.stock.name ?? m.stock.symbol}</Link><WatchTag stock={m.stock} />
           {yours !== null && m.stock.price !== null && m.stock.price > yours ? <small>One share costs more than your {rupees(yours)}</small> : null}</div> },
-        { key: 'part', label: 'How much is this theme', sort: m => m.share ?? (m.near ? 0.2 : 0.1), num: true,
-          tip: <InfoTip term="How much is this theme">The part of its sales the company itself puts in this theme, in its annual report or an earnings call. Most don’t say. An annual report can list more of it under other names.</InfoTip>,
-          cell: m => (m.share !== null ? <>{`${m.evidence.some(e => e.kind === 'share' && e.source.startsWith('Earnings call')) ? '' : 'At least '}${Math.round(m.share)}%`}<small>of its sales</small></> : <><span>Not stated</span><small>{partOf(m) === 'near' ? 'Close industry' : PART_WORDS.side.short}</small></>) },
+        { key: 'part', label: 'How much is this theme', sort: m => (m.mixed ? null : m.share) ?? (m.near ? 0.2 : 0.1), num: true,
+          tip: <InfoTip term="How much is this theme">The part of its sales the company itself puts in this theme, in its results, its annual report or an earnings call. Many don’t say. More of it can be under other names.</InfoTip>,
+          cell: m => (shareShort(m) ? <>{shareShort(m)!.main}<small>{shareShort(m)!.sub}</small></> : <><span>Not stated</span><small>{partOf(m) === 'near' ? 'Close industry' : PART_WORDS.side.short}</small></>) },
         { key: 'cap', label: 'Worth', num: true, sort: m => m.stock.market_cap, cell: m => { const s = sizeOf(m.stock.market_cap); return s ? <>{fmtCrore(m.stock.market_cap)}<small>{SIZE_WORDS[s]}</small></> : none; } },
         { key: 'fall', label: 'Worst fall', num: true, sort: m => m.trading?.fall?.pct ?? null, tip: <InfoTip term="Worst fall">The deepest fall from a high to a low in the last five years, by closing prices. A company listed for a short time has had less time to fall.</InfoTip>,
           cell: m => (m.trading?.fall ? <>−{Math.round(Math.abs(m.trading.fall.pct))}%<small>{m.trading.fall.back_date ? 'Came back since' : 'Not back since'}</small></> : none) },
