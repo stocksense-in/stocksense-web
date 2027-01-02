@@ -137,7 +137,10 @@ test('every idea can be shared, and leaves out red flags where people can see it
   for (const i of IDEAS) {
     assert.deepEqual(fromQuery(toQuery(i.screen)), i.screen);
     assert.equal(i.screen.filters.red_flags, 'none');
-    if (i.screen.filters.cap) assert.match(i.hint, /large companies|lakh crore/i);
+    assert.equal(i.screen.filters.watch, 'none'); // 43 of the 560 under the score's idea were on NSE's watch lists
+    if (i.screen.filters.cap) assert.match(i.hint, /large companies|lakh crore|under ₹30,000 crore/i);
+    if (i.screen.filters.cap === 'small') assert.match(i.hint, /hard to sell/);
+    assert.doesNotMatch(i.label, /\ball\b/i); // a score is an average: it can't promise every number
   }
 });
 
