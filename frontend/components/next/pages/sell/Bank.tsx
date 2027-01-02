@@ -47,7 +47,7 @@ export function BankStep({ s, set, onNext, onBack }: SellStep) {
         ]} />
         <p className="nx-note">{b.tax >= 1 || (other?.tax ?? 0) >= 1 ? 'Nobody takes the tax at the sale. The whole amount reaches you, and the tax is yours to pay later, so set it aside.' : 'There is no tax to set aside for this sale, as far as we can tell.'}{fund ? '' : ` Charges are government and exchange charges, and ${rs2(rulesOn(today).dp)} for taking shares out of your demat account. Your broker may add its own.`}</p>
         {other ? <p>{Math.round(other.tax) === Math.round(b.tax) ? 'You didn’t give the day you bought it. It makes no difference to the tax here.' : `You didn’t give the day you bought it, so this covers both cases. The tax is ${rs(other.tax)} if you’ve held it long enough to count as long-term, and ${rs(b.tax)} if not.`}</p> : null}
-        {b.tax >= 1 || (other?.tax ?? 0) >= 1 ? <LowIncome /> : null}
+        {ask.kind === 'equity' && (b.tax >= 1 || (other?.tax ?? 0) >= 1) ? <LowIncome /> : null}
       </section>
 
       {ask.kind !== 'equity' ? <SlabSelect value={slab} onChange={setSlab} day={today} /> : null}
