@@ -237,3 +237,10 @@ def test_a_page_made_to_be_slow_costs_by_its_length_only(words):
         return best
 
     assert seconds(80_000) < 0.5 + 16 * seconds(10_000)  # eight times the length; were it squared, 64 times
+
+
+def test_a_maker_of_cables_is_not_a_lender():
+    cover = ["ACME CABLES LIMITED. " + "Our offer. " * 200 + "Book running lead managers: BIG BANK LIMITED"] + [""]
+    page = "We have had negative cash flows from operating activities. The disbursement of the subsidy is delayed."
+    assert outcome([*cover, page], "negative-cash-flow")[0] == rhp.MEDIUM
+    assert outcome(["ACME SMALL FINANCE BANK LIMITED", page], "negative-cash-flow")[0] == rhp.LOW

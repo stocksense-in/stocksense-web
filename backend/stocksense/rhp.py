@@ -337,7 +337,7 @@ def _litigation(pages: list[str]) -> RuleResult:
         # a case against a director is the director's to pay, so the company's own cases set the level
         steps = (0.10 * worth, 0.02 * worth) if worth else (100, 10)
         level = HIGH if amount >= steps[0] else MEDIUM if amount >= steps[1] or their_amount >= steps[0] else LOW
-        part = f", {100 * amount / worth:.1f}% of its net worth of {_inr(worth)}" if worth and amount else ""
+        part = f", {max(100 * amount / worth, 0.1):.1f}% of its net worth of {_inr(worth)}" if worth and amount else ""
         text = (_count(cases, "case", "cases") if cases else "No case") + " pending against the company and its subsidiaries" + (f", involving {_about(amount)}{part}" if amount else "")
         if theirs:
             text += f"; {_count(theirs, 'case', 'cases')} against its promoters or directors" + (f", {_about(their_amount)}" if their_amount else "")
@@ -446,11 +446,15 @@ def _losses(pages: list[str]) -> RuleResult:
 _NEGATIVE_CASH_FLOW = Sought(r"(?:negative\s+(?:net\s+)?(?:operating\s+)?cash\s+flows?|net\s+cash\s+outflows?)")
 _HAPPENED = re.compile(r"\b(?:have|has|had|we|company|bank)\b(?:\W+\w+){0,7}?\W+(?:experienced|incurred|recorded|reported|had|sustained|faced|generated|witnessed|been)\b", re.I)
 _OPERATING = re.compile(r"operating|cash\s+(?:out)?flows?\s+from\s+(?:our\s+)?operations", re.I)
-_LENDS = re.compile(r"loan\s+(?:portfolio|book)|assets\s+under\s+management|\bAUM\b|disbursement|onward\s+lending|advances\s+to\s+customers|our\s+borrowers|micro\s?finance", re.I)
+_LENDS = re.compile(r"loan\s+(?:portfolio|book)|assets\s+under\s+management|\bAUM\b|loan\s+disbursement|onward\s+lending|advances\s+to\s+customers|our\s+borrowers|micro\s?finance", re.I)
+
+
+# its own name, before those of the banks that run the issue
+_LENDERS_NAME = re.compile(r"\b(?:financ\w{0,3}|financial\s+services|fincorp|\w{0,12}fin|bank|micro\s?fin\w{0,5})\s+(?:company\s+|corporation\s+|\(?india\)?\s+)?limited", re.I)
 
 
 def _negative_cash_flow(pages: list[str]) -> RuleResult:
-    hits, lender = [], False
+    hits, lender = [], _LENDERS_NAME.search("".join(pages[:1])[:1500]) is not None
     for h in _find(pages, _NEGATIVE_CASH_FLOW):
         said, at = _sentence(pages, h)
         if _HAPPENED.search(said[max(0, at - 160): at]) and _OPERATING.search(said[at: at + 160]):  # not investing, nor "may have"
