@@ -7,6 +7,17 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 2 January 2027
 
+### 105. A page's first visit is in its HTML, and pages behind links wait their turn
+- **The problem:** on a slow phone with mobile data, six pages (Funds, Stocks, A goal, What I own, Practice and Check a tip) showed a grey box for 3 to 4 seconds. Check a tip then froze for 1.5 seconds, and What I own jumped about as its checks came in.
+- **Chosen:**
+  - **The HTML of those six holds what a new visitor sees.** A script in the page's head looks whether something is saved here or the link asks for something, and then shows a placeholder instead. Words can be read after 1.2 to 1.5 seconds.
+  - **Pages behind links are fetched after five seconds,** or at a touch. With the phone's data saver on, only at a touch.
+  - **The tip reader names the signs between words** instead of every letter of every script, and short dates are written by hand.
+  - **Practice keeps its notice of dividends and splits below the total,** so the total doesn't move when prices come.
+- **Other options:** a server that draws each page for each person, which would have to be told what is saved in the browser; the same HTML for everybody, which shows somebody with ten holdings an empty page first; never fetching ahead, which makes every tap wait.
+- **Limits:** somebody with something saved sees the title early, but their own figures hardly sooner. A tap in the first five seconds may wait for its page. What I own still moves, and its last checks come no sooner. The figures are from a slowed computer, not a phone, and from before the last merges: [ui/slow-phone-2027-01.md](ui/slow-phone-2027-01.md).
+- **Undo:** each part is a commit of its own. A page goes back to waiting when its `FirstVisit` is taken out; the five seconds are in `components/next/ui/Link.tsx`.
+
 ### 102. A niche is filled from what companies file about their own sales, and a lumped line says "at most"
 - **Themes read the split of sales** filed with results, not only orders, annual-report tables and calls. 63 companies come into the ten themes, among them Syngene, Cohance and most cable makers, and one leaves. Each is quoted from its own filing, as before.
 - **Six new themes:** electronics makers, speciality chemicals, sugar and ethanol, hospitals and blood tests, hotels, and exchanges, fund houses and wealth managers. Only filed sales and work count there, because an order for a hospital is mostly won by a builder.

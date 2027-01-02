@@ -116,6 +116,13 @@ The measure is a cheap phone on a weak connection. Every page starts with about 
   offline copy wouldn't hold it. So the steps of the first order and the views of the course, which have to open without a connection, are plain imports.
 - **A late part that is kept for offline use** must import nothing that only some pages load, or its file differs from page to page and the kept one doesn't fit. `course/given.tsx` is small for that reason.
 - **The first questions to the API** are asked before the scripts have run: `lib/ahead.ts` lists them by address. When a page's first request changes, change it there too; `page-speed.mjs` fails on one that is wasted.
+- **What a person waits for:** `frontend/scripts/slow-phone.mjs` times twelve pages as a new visitor on a slow phone: words, first screen, first tap that works, longest freeze, movement. `--against=` measures an older build beside it.
+  What it found in January 2027 is in [slow-phone-2027-01.md](slow-phone-2027-01.md).
+- **A page that reads its address** uses `useQuery` from `components/next/Opening.tsx`, never `useSearchParams`, which leaves the whole page out of its HTML. What a first visit sees goes in `FirstVisit`, and what the page
+  keeps in the browser is named in `lib/opening.ts`, so somebody who is back never sees it flash by.
+- **Links** come from `ui/Link`, which fetches the next page after five seconds or at a touch. Next's own fetches it at once, beside the page's own figures.
+- **Dates** come from `lib/dates.ts`. The first `toLocaleDateString` of a page costs a slow phone about 150 ms.
+- **Keep room for what comes late,** and put what may or may not come below what people read first.
 - **Asking again and again:** `whileSeen` instead of `setInterval`, so that a page left open in the background asks for nothing.
 
 ## Adding a page
