@@ -17,7 +17,7 @@ export interface Position {
 }
 
 /** How an ETF's gain is taxed, kept with the order because the charges follow it too. `unsure` where it can't be told (lib/etfHeld.ts). */
-export type EtfTag = 'equity' | 'debt' | 'listed' | 'unsure';
+export type EtfTag = 'equity' | 'listedDebt' | 'listed' | 'unsure';
 
 export type Side = 'BUY' | 'SELL';
 

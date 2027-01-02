@@ -20,7 +20,7 @@ test('STT: none on buying an ETF, a hundredth of a share’s on selling one of s
   const at = (side: 'BUY' | 'SELL', etf?: EtfTag) => Math.round(charges(side, 1_00_000, D1, etf).stt * 100) / 100;
   assert.deepEqual([at('BUY'), at('SELL')], [100, 100]);
   assert.deepEqual([at('BUY', 'equity'), at('SELL', 'equity'), at('SELL', 'unsure')], [0, 1, 1]);
-  for (const k of ['debt', 'listed'] as const) assert.deepEqual([at('BUY', k), at('SELL', k)], [0, 0]);
+  for (const k of ['listedDebt', 'listed'] as const) assert.deepEqual([at('BUY', k), at('SELL', k)], [0, 0]);
   // The rest is as on a share.
   for (const side of ['BUY', 'SELL'] as const) { const a = charges(side, 50_000, D1), b = charges(side, 50_000, D1, 'listed'); assert.deepEqual([b.stamp, b.exchange, b.sebi, b.gst], [a.stamp, a.exchange, a.sebi, a.gst]); }
   assert.equal(sttRate('BUY', D1), 0.001);
@@ -39,7 +39,7 @@ test('an order keeps what kind it was, through saving, more buying and the sale'
 
 test('tax on a practice sale goes by what it holds, and isn’t worked out where that is unsure', () => {
   const kind = (etf?: EtfTag) => practiceHistory(bought(etf))[0].kind;
-  assert.deepEqual([kind(), kind('equity'), kind('listed'), kind('debt'), kind('unsure')], ['equity', 'equity', 'listed', 'debt', null]);
+  assert.deepEqual([kind(), kind('equity'), kind('listed'), kind('listedDebt'), kind('unsure')], ['equity', 'equity', 'listed', 'listedDebt', null]);
   const ask = (etf: EtfTag) => practiceSale(bought(etf), 'X', { qty: 100, price: 120, charges: charges('SELL', 12_000, D1, etf).total }, 30, '2026-09-01');
   const gold = ask('listed'), mixed = ask('unsure'), shares = ask('equity');
   assert.ok(gold.ok && shares.ok && !mixed.ok);

@@ -143,7 +143,7 @@ const KINDS: { id: TaxKind | ''; label: string }[] = [
 ];
 
 /** The same for one on the exchange, where the third kind is taxed as listed things are. */
-const ETF_KINDS: typeof KINDS = [...KINDS.slice(0, 3), { id: 'listed', label: 'Something else: gold, silver, foreign shares or an even mix' }];
+const ETF_KINDS: typeof KINDS = [...KINDS.slice(0, 2), { id: 'listedDebt', label: 'Mostly bonds or deposits (65% or more)' }, { id: 'listed', label: 'Something else: gold, silver, foreign shares or an even mix' }];
 
 function Purchases({ start, onBack, onDone }: { start: Start; onBack: () => void; onDone: (what: What, buys: Buy[]) => void }) {
   const w = start.what, stock = w.kind === 'stock', etf = w.kind === 'etf', one = stock ? 'share' : 'unit', typed = !w.symbol && !w.code;

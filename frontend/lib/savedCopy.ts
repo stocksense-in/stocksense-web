@@ -72,7 +72,7 @@ function only(v: Json, fields: Record<string, Test>): Record<string, Json> | nul
   return out;
 }
 
-const ETF_TAG = is('equity', 'debt', 'listed', 'unsure');
+const ETF_TAG = is('equity', 'listedDebt', 'listed', 'unsure');
 const POSITION = { symbol, name: or(words, nil), sector: or(words, nil), qty: count, avgCost: money, buyCharges: money, 'stopPct?': or(num(0, 100), nil), openedAt: time, 'etf?': ETF_TAG };
 const TRADE = { id, at: time, symbol, side: is('BUY', 'SELL'), qty: count, price: money, charges: money, 'reason?': is('order', 'stop'), 'pnl?': or(anyMoney, nil), 'priceDay?': time, 'sharesDay?': time, 'etf?': ETF_TAG };
 const FUND = { code: id, name: words, category: or(words, nil), units: count, cost: money, buyCharges: money, nav: money, navDate: time, 'openedAt?': time };

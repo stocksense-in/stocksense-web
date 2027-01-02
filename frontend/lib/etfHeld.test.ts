@@ -6,7 +6,7 @@ import type { Etf } from './etf.ts';
 import { allChecks, assetMix, concentration, emptyHoldings, findings, leavingCost, overlaps, parse, rows, sectorShares, setBought, totals, type EtfResult, type FundQuote, type HoldingsState, type StockQuote } from './checkup.ts';
 import { etfSplit, etfTag, etfTaxKind, holds, industryOf, quotesFor } from './etfHeld.ts';
 import { addEtf, addFund, addStock } from './holdings.ts';
-import { longFrom, yearTax } from './tax.ts';
+import { longFrom, termOf, yearTax } from './tax.ts';
 
 const etf = (symbol: string, over: Partial<Etf> = {}): Etf => ({
   symbol, name: `${symbol} ETF`, amc: 'AMC', kind: 'shares', group: 'broad', follows: 'Nifty 50', pays_out: false, price: 100, price_date: '2026-12-31',
@@ -83,10 +83,17 @@ test('a price far from what it holds, few buyers, and one that is gone are worth
 });
 
 test('tax follows what it holds: shares, listed gold and foreign, bonds; and where that can’t be told, nothing is worked out', () => {
-  assert.deepEqual([etf('A'), gold, { kind: 'silver' as const, follows: 'Silver' }, nasdaq, { kind: 'bonds' as const, follows: 'G-Sec' }, { kind: 'cash' as const, follows: 'Rate' }].map(etfTaxKind), ['equity', 'listed', 'listed', 'listed', 'debt', 'debt']);
+  assert.deepEqual([etf('A'), gold, { kind: 'silver' as const, follows: 'Silver' }, nasdaq, { kind: 'bonds' as const, follows: 'G-Sec' }, { kind: 'cash' as const, follows: 'Rate' }].map(etfTaxKind), ['equity', 'listed', 'listed', 'listed', 'listedDebt', 'listedDebt']);
   assert.deepEqual([etfTaxKind({ kind: 'mixed', follows: 'x' }), etfTaxKind({ kind: 'shares', follows: 'Nifty REITs & Realty' }), etfTag({ kind: 'mixed', follows: 'x' })], [null, null, 'unsure']);
   // Twelve months on the exchange, not twenty-four; no free part; the income rate before that.
   assert.equal(longFrom('2026-01-10', 'listed', '2026-12-31'), '2027-01-11');
+  // A bond ETF from before April 2023 is listed, so 12 months are enough; a debt fund of the same day needs 24. Since then neither is ever long-term.
+  assert.deepEqual([longFrom('2023-03-31', 'listedDebt', '2026-12-31'), longFrom('2023-03-31', 'debt', '2026-12-31')], ['2024-04-01', '2025-04-01']);
+  assert.deepEqual([termOf('2023-03-31', '2024-12-31', 'listedDebt'), termOf('2023-03-31', '2024-12-31', 'debt')], ['long', 'short']);
+  for (const k of ['listedDebt', 'debt'] as const) assert.deepEqual([longFrom('2023-04-01', k, '2026-12-31'), termOf('2023-04-01', '2026-12-31', k)], [null, 'short']);
+  assert.equal(yearTax([{ kind: 'listedDebt', term: 'long', gain: 1_000 }], 30, '2026-12-31').tax, 130);
+  assert.match(leavingCost({ holding: 'etf', gain: 500, kind: 'listedDebt', range: null })!, /since April 2023\. On units from before that it is 12\.5%, once held over a year\b/);
+  assert.doesNotMatch(leavingCost({ holding: 'fund', gain: 500, kind: 'debt', range: null })!, /units from before/);
   assert.equal(longFrom('2026-01-10', 'other', '2026-12-31'), '2028-01-11');
   assert.equal(yearTax([{ kind: 'listed', term: 'long', gain: 1_000 }], 30, '2026-12-31').tax, 130);
   assert.equal(yearTax([{ kind: 'listed', term: 'short', gain: 1_000 }], 30, '2026-12-31').tax, 312);

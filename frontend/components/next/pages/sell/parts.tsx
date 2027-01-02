@@ -30,7 +30,7 @@ export function useAsk(s: SellStep['s'], load: boolean): (qty: number) => Ask {
   const [slab] = useSlab();
   return useMemo(() => {
     const w = s.what, kind = w.tax ?? 'equity';
-    const etf = w.kind !== 'etf' ? undefined : kind === 'other' ? 'unsure' as const : kind;
+    const etf = w.kind !== 'etf' ? undefined : kind === 'other' || kind === 'debt' ? 'unsure' as const : kind;
     const fee = (v: number, day: string) => (w.kind !== 'fund' ? charges('SELL', v, day, etf).total : kind === 'equity' ? v * rulesOn(day).sttFund : 0);
     return qty => ({ kind, buys: s.buys, qty, price: w.price, today: dayInIndia(new Date()), slab, earlier: earlierOf(s.others), charges: fee, ...(etf && { etf }), load: load && w.kind === 'fund' && s.load && s.load !== 'none' ? s.load : null });
   }, [s, slab, load]);

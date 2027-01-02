@@ -64,7 +64,7 @@ export function etfSplit(e: Pick<Etf, 'kind' | 'group' | 'follows'>): { split: S
 
 /** How its gain is taxed (lib/tax.ts). Null where we can't tell from what it follows: one that mixes shares and bonds, or that may hold property trusts. */
 export const etfTaxKind = (e: Pick<Etf, 'kind' | 'follows'>): Exclude<EtfTag, 'unsure'> | null =>
-  (e.kind === 'mixed' || /REIT|InvIT/i.test(e.follows ?? '') ? null : e.kind === 'shares' ? 'equity' : e.kind === 'bonds' || e.kind === 'cash' ? 'debt' : 'listed');
+  (e.kind === 'mixed' || /REIT|InvIT/i.test(e.follows ?? '') ? null : e.kind === 'shares' ? 'equity' : e.kind === 'bonds' || e.kind === 'cash' ? 'listedDebt' : 'listed');
 
 /** The same, as a practice order keeps it. */
 export const etfTag = (e: Pick<Etf, 'kind' | 'follows'>): EtfTag => etfTaxKind(e) ?? 'unsure';

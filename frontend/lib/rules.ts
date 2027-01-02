@@ -10,7 +10,7 @@ export interface Rules {
   long: number;           // the same, held longer (s. 198)
   longOther: number;      // everything else, held longer than `months.other` (s. 197)
   months: { equity: number; other: number }; // a gain is long-term when something was held for more than this many months
-  monthsListed: number;   // the same for what isn't shares but trades on an exchange: gold, silver and foreign ETFs (taxed by `longOther` after it)
+  monthsListed: number;   // the same for what isn't shares but trades on an exchange: gold, silver and foreign ETFs, and bond ETFs from before `debtFrom` (taxed by `longOther` after it)
   debtFrom: string;       // debt fund units bought from this day are always taxed at the slab rate (s. 76)
   oldCostBefore: string;  // something bought before this day can have a lower gain by an older rule, which isn't worked out here (s. 72)
   // ── by the financial year: what holds on its last day holds for all of it, as in 2024-25 ──

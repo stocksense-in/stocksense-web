@@ -386,7 +386,7 @@ function whatOf(v: unknown): What | null {
   const w = v as What | null;
   if (!w || typeof w !== 'object' || !oneOf(w.kind, ['stock', 'fund', 'etf'] as const) || !text(w.name, 1) || !num(w.price, 0.0001)) return null;
   return {
-    kind: w.kind, name: text(w.name, 120), price: w.price, tax: w.kind === 'stock' ? 'equity' : oneOf(w.tax, ['equity', 'debt', w.kind === 'etf' ? 'listed' : 'other'] as const) ? w.tax : null,
+    kind: w.kind, name: text(w.name, 120), price: w.price, tax: w.kind === 'stock' ? 'equity' : oneOf<TaxKind>(w.tax, w.kind === 'etf' ? ['equity', 'listedDebt', 'listed'] : ['equity', 'debt', 'other']) ? w.tax : null,
     ...(typeof w.symbol === 'string' && /^[A-Z0-9&_-]{1,20}$/.test(w.symbol) && { symbol: w.symbol }), ...(Number.isInteger(w.code) && w.code! > 0 && { code: w.code }),
     ...(w.plan === 'regular' && { plan: w.plan }), ...(typeof w.category === 'string' && { category: text(w.category, 80) }), ...(typeof w.at === 'string' && { at: text(w.at, 40) }),
     ...(Number.isInteger(w.held) && { held: w.held }),
