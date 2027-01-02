@@ -13,14 +13,19 @@ Per fund:
     return_1y/3y/5y     point to point, annualised (CAGR), %: the latest NAV against the NAV on the
                         same date 1/3/5 years earlier (the last NAV on or before it), as factsheets do
     rolling_3y_beat_pct share of the weekly rolling 3-year periods (over the history held, ~10 years)
-                        in which the fund's 3-year CAGR beat its category's median, %; with
+                        in which the fund's 3-year CAGR beat the median of its category, kin or index, %; with
                         rolling_3y_periods, how many periods that is. The median is over every fund
                         in the category at that time, closed and merged ones included, so it isn't
                         flattered by survivors (mf_peers.py says how those are found)
     volatility          annualised standard deviation of weekly returns over the last 3 years, %
     max_drawdown        the largest fall from a peak over the history held, from weekly NAVs, %
                         (negative), with the peak and trough dates
-    similar_drawdown    the middle worst fall of the similar funds (its category, or for a tracker the funds of the
+    one_off             the largest jump of a bond or mixed fund far beyond its kind in the last 5 years, and its returns
+                        without such weeks (one_offs()); null for most funds
+    kin                 in a category that mixes too much, the narrower kind it is compared within (mf_kinds.py), else null
+    moved               what the fund was called at the house that had it before, and since when it is here; its record
+                        runs through (mf_peers.moved())
+    similar_drawdown    the middle worst fall of the similar funds (its category or kin, or for a tracker the funds of the
                         same index) that were open for all of this fund's history, over the same weeks, %
     age_years           since AMFI's launch date for the scheme (else since its first NAV held)
     expense_ratio       the direct plan's total expense ratio, % a year, as last published, with its
@@ -32,7 +37,8 @@ Per fund:
                         year (mf_regular.py says how it is matched); null when none was matched for certain
 
 Per category: fund count, the median of those figures over current funds, and fall_through_2020: the median
-worst fall of the funds already open before the crash of 2020 (the plain median also has younger, untried ones).
+worst fall of the funds already open before the crash of 2020 (the plain median also has younger, untried ones). A `mixed`
+category has neither: its funds are compared by kin, whose medians are in `kins`.
 
 Per kind of fund (`averages`): the average fund of a category, or of the funds that track one index, as a weekly
 index with closed and merged funds included, from mid-2018 (mf_peers.py).
@@ -55,7 +61,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import mf_peers, mf_regular
+from . import mf_kinds, mf_peers, mf_regular
 from .config import DATA_DIR
 from .lake import Lake, write_atomic
 from .log import get_logger
@@ -116,6 +122,12 @@ def load(lake: Lake) -> tuple[pd.DataFrame, pd.DataFrame]:
     schemes = without_mislabelled(schemes)
     navs = _navs(lake, schemes)
     closed, closed_navs = load_closed(lake, schemes)
+    moves = mf_peers.moved(closed, closed_navs, schemes, navs)
+    log.info("funds another house took over, with their earlier record: %d", len(moves))
+    # Their earlier values go under today's code, and the old code is no longer a fund of its own that closed
+    schemes = schemes.merge(moves.drop(columns="old"), on="code", how="left")
+    closed, renumber = closed[~closed["code"].isin(moves["old"])], dict(zip(moves["old"], moves["code"]))
+    closed_navs = closed_navs.assign(code=closed_navs["code"].map(lambda c: renumber.get(c, c)))
     return pd.concat([schemes, closed], ignore_index=True), pd.concat([navs, closed_navs], ignore_index=True)
 
 
@@ -205,11 +217,9 @@ def tracks(name: str, category: str) -> str | None:
         if _FACTOR.search(name):
             return None
         return next((label for label, pattern in _TRACKS if re.search(pattern, name, re.I)), None)
-    if category == "FoF Domestic":
-        if re.search(r"\bgold\b", name, re.I) and not re.search(r"silver|multi|asset|equity", name, re.I):
-            return "Gold"
-        if re.search(r"\bsilver\b", name, re.I) and not re.search(r"gold|multi|asset|equity", name, re.I):
-            return "Silver"
+    if category == "FoF Domestic" and not re.search(r"multi|equity", name, re.I):
+        gold, silver = re.search(r"\bgold\b", name, re.I), re.search(r"\bsilver\b", name, re.I)
+        return None if bool(gold) == bool(silver) else "Gold" if gold else "Silver"
     return None
 
 
@@ -286,8 +296,48 @@ def max_drawdown(series: pd.Series) -> tuple[float, str, str] | None:
     return float(dd.loc[trough]), peak.date().isoformat(), trough.date().isoformat()
 
 
+ONE_OFF_YEARS = 5
+ONE_OFF = {"Debt": 0.015, "Hybrid": 0.10}  # a week's gain this far beyond the middle fund of its kind isn't interest
+
+
+def one_offs(w: pd.Series, middle: pd.Series, group: str, returns: dict[int, float | None]) -> dict | None:
+    """Weeks of the last 5 years in which a fund jumped far beyond all others of its kind. In a bond fund that is money coming
+    back from a borrower who had failed to pay, or a fund house making a loss good: it happens once, and the people who were
+    there for the loss paid for it. Bank of India Credit Risk Fund shows 28% a year over 5 years; one week in April 2022 made
+    122% of it. Gives the largest (`date`, `pct`), how many there were, and the yearly returns with those weeks growing as the
+    middle fund did. None for a fund without one, and for share funds, which jump for reasons of their own."""
+    if group not in ONE_OFF:
+        return None
+    own = w / w.shift() - 1
+    beyond = (1 + own) / (1 + middle.reindex(w.index)) - 1
+    since = w.index[-1] - pd.DateOffset(years=ONE_OFF_YEARS)
+    jumps = beyond[(beyond > ONE_OFF[group]) & (beyond.index > since)]
+    if jumps.empty:
+        return None
+    top = jumps.idxmax()
+    out = {"date": top.date().isoformat(), "pct": _pct(float(own[top]), 1), "count": len(jumps)}
+    for years, whole in returns.items():
+        inside = jumps[jumps.index > w.index[-1] - pd.DateOffset(years=years)]
+        out[f"return_{years}y"] = None if whole is None or inside.empty else _pct((1 + whole) / float((1 + inside).prod()) ** (1 / years) - 1)
+    return out
+
+
 def _pct(x: float | None, nd: int = 2) -> float | None:
     return None if x is None or (isinstance(x, float) and math.isnan(x)) else round(x * 100, nd)
+
+
+FIRST_FUND = date(1964, 1, 1)  # India's first mutual fund; AMFI gives a few funds a placeholder such as 1 January 1900
+MAX_MINIMUM = 100_000          # AMFI's list has ₹1 lakh to ₹20 crore for a handful of funds: the least for institutions, or out of date
+
+
+def _launched(value) -> date | None:
+    day = _date(value)
+    return day if day and day >= FIRST_FUND else None
+
+
+def _minimum(value) -> float | None:
+    """The smallest one-time purchase, when AMFI's list has one that can be a person's: 0 and a lakh or more can't."""
+    return float(value) if value is not None and not pd.isna(value) and 0 < value < MAX_MINIMUM else None
 
 
 def _nav(x: float) -> float:
@@ -351,14 +401,17 @@ def _fall_through_2020(members: list[dict]) -> float | None:
 
 
 def _peer_groups(info: pd.DataFrame, codes) -> dict[tuple[str, str], list[int]]:
-    """("category", name) or ("tracks", index) -> the funds that compare fairly: trackers of one index with each other,
-    the rest by category, apart from the kinds that mix too much."""
+    """("category", name), ("tracks", index) or ("kind", name) -> the funds that compare fairly: trackers of one index with
+    each other, the rest by category, and in the categories that mix too much by a narrower kind (mf_kinds.py) or not at all."""
     out: dict[tuple[str, str], list[int]] = {}
     for code in codes:
         row = info.loc[code]
-        index = tracks(row["fund"] or row["name"], row["category"])
-        if index or row["category"] not in mf_peers.MIXED:
-            out.setdefault(("tracks", index) if index else ("category", row["category"]), []).append(int(code))
+        name = row["fund"] or row["name"]
+        index, mixed = tracks(name, row["category"]), row["category"] in mf_kinds.MIXED
+        narrow = mf_kinds.narrower(name, row["category"]) if mixed and not index else None
+        if index or narrow or not mixed:
+            key = ("tracks", index) if index else ("kind", narrow) if narrow else ("category", row["category"])
+            out.setdefault(key, []).append(int(code))
     return out
 
 
@@ -367,7 +420,7 @@ def averages(weeks: pd.DataFrame, info: pd.DataFrame, current: set[int]) -> list
     last = weeks.apply(pd.Series.last_valid_index)
     out = []
     for (by, name), codes in sorted(_peer_groups(info, [c for c in weeks.columns if c in info.index]).items()):
-        index = mf_peers.average(weeks, codes)
+        index = mf_peers.average(weeks, codes, weeks.index[0]) if by == "tracks" else mf_peers.average(weeks, codes)
         if index.empty:
             continue
         closed = sum(1 for c in codes if c not in current and last[c] is not None and last[c] > index.index[0])
@@ -385,13 +438,19 @@ def build(schemes: pd.DataFrame, navs: pd.DataFrame, expenses: pd.DataFrame | No
     twins = regular_twins(schemes, daily, regular) if regular else {}
     weeks, labels = weekly(daily)
     info = schemes.drop_duplicates("code").set_index("code")
-    beat = rolling_beat(weeks, info["category"])
+    groups = _peer_groups(info, [c for c in weeks.columns if c in info.index])
+    group_of = {code: key for key, codes in groups.items() for code in codes}
+    beat = rolling_beat(weeks, pd.Series(group_of))
     costs = latest_expenses(expenses)
 
     alive = [int(c) for c in weeks.columns if c in info.index and (as_of - daily[c].last_valid_index()).days <= ALIVE_DAYS]
     similar_fall: dict[int, float] = {}
-    for codes in _peer_groups(info, alive).values():
-        similar_fall.update(mf_peers.similar_falls(weeks, codes))
+    moves = weeks / weeks.shift() - 1
+    middles = {key: moves[codes].median(axis=1) for key, codes in groups.items()}
+    open_now = {key: [c for c in codes if c in set(alive)] for key, codes in groups.items()}
+    for codes in open_now.values():
+        if codes:
+            similar_fall.update(mf_peers.similar_falls(weeks, codes))
 
     funds = []
     for code, s in daily.items():
@@ -403,9 +462,11 @@ def build(schemes: pd.DataFrame, navs: pd.DataFrame, expenses: pd.DataFrame | No
         first_week = int(np.argmax(w.notna().to_numpy())) if w.notna().any() else len(weeks)
         wk = w.iloc[first_week:]
         dd = max_drawdown(wk)
-        launched = _date(row.get("launched"))
+        launched = _launched(row.get("launched"))
         start = launched or s.index[0].date()
-        min_inv = row.get("min_investment")
+        returns = {years: point_return(s, years) for years in (1, 3, 5)}
+        key = group_of.get(code)
+        was = row.get("was")
         b = beat.loc[code] if code in beat.index else None
         cost, cost_date = costs.get(int(code), (None, None))
         funds.append({
@@ -415,11 +476,13 @@ def build(schemes: pd.DataFrame, navs: pd.DataFrame, expenses: pd.DataFrame | No
             "launched": launched.isoformat() if launched else None,
             "history_from": s.index[0].date().isoformat(),
             "age_years": round((as_of.date() - start).days / 365.25, 1),
-            "min_investment": None if min_inv is None or pd.isna(min_inv) else float(min_inv),
+            "moved": {"was": was, "amc": row["was_amc"], "on": _date(row["on"]).isoformat()} if isinstance(was, str) else None,
+            "min_investment": _minimum(row.get("min_investment")),
             "expense_ratio": cost, "expense_ratio_date": cost_date,
             "regular": twins.get(int(code)),
-            "return_1y": _pct(point_return(s, 1)), "return_3y": _pct(point_return(s, 3)),
-            "return_5y": _pct(point_return(s, 5)),
+            **{f"return_{years}y": _pct(r) for years, r in returns.items()},
+            "one_off": one_offs(wk.dropna(), middles[key], row["group"], returns) if key and key[0] == "category" and wk.notna().any() else None,
+            "kin": key[1] if key and key[0] == "kind" and len(open_now[key]) >= MIN_PEERS else None,
             "rolling_3y_beat_pct": None if b is None or pd.isna(b["beat_pct"]) else round(float(b["beat_pct"]), 1),
             "rolling_3y_periods": 0 if b is None else int(b["periods"]),
             "volatility": _pct(volatility(wk)),
@@ -429,21 +492,28 @@ def build(schemes: pd.DataFrame, navs: pd.DataFrame, expenses: pd.DataFrame | No
             "w0": first_week, "w": [None if pd.isna(v) else _nav(v) for v in wk.tolist()],
         })
 
+    kins: dict[str, list[dict]] = {}
+    for f in funds:
+        if f["kin"]:
+            kins.setdefault(f["kin"], []).append(f)
     categories = []
     by_cat: dict[tuple[str, str], list[dict]] = {}
     for f in funds:
         by_cat.setdefault((f["group"], f["category"]), []).append(f)
     for (group, category), members in by_cat.items():
-        categories.append({"group": group, "category": category, "funds": len(members),
-                           "median": {m: _median([f[m] for f in members]) for m in METRICS},
-                           "fall_through_2020": _fall_through_2020(members)})
+        mixed = category in mf_kinds.MIXED  # the middle of silver, bond and share funds says nothing about any of them
+        categories.append({"group": group, "category": category, "funds": len(members), "mixed": mixed,
+                           "median": {m: None if mixed else _median([f[m] for f in members]) for m in METRICS},
+                           "fall_through_2020": None if mixed else _fall_through_2020(members)})
     order = {g: i for i, g in enumerate(GROUP_ORDER)}
     categories.sort(key=lambda c: (order.get(c["group"], len(order)), c["category"]))
     funds.sort(key=lambda f: (f["category"], f["name"].lower()))
     return {"as_of": as_of.date().isoformat(), "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "source": "AMFI daily NAVs (portal.amfiindia.com), growth option of direct plans, each with its regular plan",
             "weeks": [d.date().isoformat() for d in labels], "notes": NOTES,
-            "categories": categories, "averages": averages(weeks, info, set(alive)), "funds": funds}
+            "categories": categories,
+            "kins": [{"name": name, "funds": len(fs), "median": {m: _median([f[m] for f in fs]) for m in METRICS}} for name, fs in sorted(kins.items())],
+            "averages": averages(weeks, info, set(alive)), "funds": funds}
 
 
 def write(lake: Lake, output: Path | None = None) -> dict:
@@ -532,10 +602,12 @@ def fund_detail(doc: dict | None, code: int) -> dict | None:
     weeks = doc.get("weeks", [])[fund["w0"]:]
     cat = next((c for c in doc.get("categories", []) if c["category"] == fund["category"]
                 and c["group"] == fund["group"]), None)
-    index = fund.get("tracks")
-    similar = _beside(doc, "tracks", index, fund) if index else _beside(doc, "category", fund["category"], fund)
+    index, kin = fund.get("tracks"), next((k for k in doc.get("kins", []) if k["name"] == fund.get("kin")), None)
+    similar = _beside(doc, "tracks", index, fund) if index else _beside(doc, "kind", kin["name"], fund) if kin \
+        else _beside(doc, "category", fund["category"], fund)
     shares = fund["group"] == "Equity" or fund["category"] == "Index Fund (Equity)"
     return {**summary(fund), "average": similar,
             "nifty": _beside(doc, "tracks", "NIFTY 50", fund) if shares and index != "NIFTY 50" else None,
-            "category_median": cat["median"] if cat else None, "category_funds": cat["funds"] if cat else 0,
+            "category_median": kin["median"] if kin else cat["median"] if cat else None,
+            "category_funds": kin["funds"] if kin else cat["funds"] if cat else 0, "mixed": bool(cat and cat.get("mixed")),
             "weekly": [{"date": d, "nav": v} for d, v in zip(weeks, fund["w"]) if v is not None]}

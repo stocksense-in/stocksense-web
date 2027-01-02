@@ -2,11 +2,13 @@
 // figure reads against the fund's category, the goal planner's checks for one fund, and the NAV
 // chart's maths. Pure, so `npm test` runs it (lib/mf.test.ts).
 // Data: /mf/categories, /mf/funds, /mf/funds/{code} (backend/stocksense/mf.py).
-import type { Fund, FundQuery, Pick } from './funds';
+import { type Fund, type FundQuery, maxFallOf, MIN_PERIODS, type Pick, recordAge } from './funds.ts';
 import { rulesOn, TEXT_DAY } from './rules.ts';
 import { count } from './rulesWords.ts';
 
-export { fmtDate } from './dates.ts';
+import { fmtDate } from './dates.ts';
+
+export { fmtDate };
 
 // ── API shapes ───────────────────────────────────────────────────────────────
 
@@ -19,8 +21,9 @@ export interface Medians {
   max_drawdown: number | null;
 }
 
-/** `fall_through_2020`: the middle worst fall of the funds already open before that crash. The plain median also has younger, untried ones. */
-export interface FundCategory { group: string; category: string; funds: number; median: Medians; fall_through_2020?: number | null }
+/** `fall_through_2020`: the middle worst fall of the funds already open before that crash. The plain median also has younger, untried ones.
+ *  `mixed`: its funds hold such different things that they have no middle one, and every median is null. */
+export interface FundCategory { group: string; category: string; funds: number; mixed?: boolean; median: Medians; fall_through_2020?: number | null }
 export interface FundCategories { as_of: string | null; notes: Record<string, string>; categories: FundCategory[] }
 
 export interface FundSummary extends Fund {
@@ -32,21 +35,26 @@ export interface FundSummary extends Fund {
   history_from: string;
   drawdown_peak: string | null;
   drawdown_trough: string | null;
+  moved?: Moved | null;
   similar_drawdown?: number | null;    // the middle worst fall of similar funds over the same weeks
 }
+
+/** What a fund was called at the house that had it before another took it over, and the first value under its code of today. */
+export interface Moved { was: string; amc: string; on: string }
 
 export interface FundList { as_of: string | null; total: number; funds: FundSummary[] }
 
 export interface NavPoint { date: string; nav: number }
 
 /** Money spread evenly over every fund of a kind, closed and merged ones included, in the same weeks as the fund's NAVs. */
-export interface AverageFund { by: 'category' | 'tracks'; name: string; funds: number; closed: number; values: (number | null)[] }
+export interface AverageFund { by: 'category' | 'tracks' | 'kind'; name: string; funds: number; closed: number; values: (number | null)[] }
 
 export interface FundDetail extends FundSummary {
   average?: AverageFund | null;        // the average fund of its kind; missing in files written before it existed
   nifty?: AverageFund | null;          // for share funds: the average index fund that copies the NIFTY 50
-  category_median: Medians | null;
+  category_median: Medians | null;     // of its kin where it has one, else of its category
   category_funds: number;
+  mixed?: boolean;                     // its category mixes too much to compare within
   weekly: NavPoint[];
 }
 
@@ -197,27 +205,28 @@ export type Tone = 'good' | 'fair' | 'weak';
 export interface Reading { tone: Tone | null; text: string }
 
 /** The record a fund needs before its figures say much, by kind (the planner's own minimum when it has one). */
-export const minAge = (kind: Kind, q?: FundQuery | null) => q?.minAge ?? (kind === 'equity' ? 5 : 3);
+export const minAge = (kind: Kind, q?: FundQuery | null) => q?.minAge ?? (kind === 'equity' || kind === 'other' ? 5 : 3);
 
-/** A return against the category's median fund: within a twentieth of the median (at least 0.2 pts) reads as in line. */
+/** A return against the middle one of similar funds (the category, or the narrower kind inside a mixed one): within a twentieth of the median (at least 0.2 pts) reads as in line. */
 export function readReturn(value: number | null, median: number | null | undefined, years: 1 | 3 | 5): Reading {
   if (value == null) {
     return { tone: null, text: years === 1 ? 'Less than a year old, so no 1-year return yet.' : `Younger than ${years} years, so no ${years}-year return yet.` };
   }
-  if (median == null) return { tone: null, text: 'Too few funds in the category with this figure to compare.' };
+  if (median == null) return { tone: null, text: 'There are too few similar funds with this figure to compare.' };
   const gap = value - median;
   const tol = Math.max(0.2, Math.abs(median) * 0.05);
-  if (gap > tol) return { tone: 'good', text: `${pts(gap)} ahead of the typical fund in its category (${pct(median)}).` };
-  if (gap < -tol) return { tone: 'weak', text: `${pts(gap)} behind the typical fund in its category (${pct(median)}).` };
-  return { tone: 'fair', text: `In line with the typical fund in its category (${pct(median)}).` };
+  if (gap > tol) return { tone: 'good', text: `${pts(gap)} ahead of the typical fund of its kind (${pct(median)}).` };
+  if (gap < -tol) return { tone: 'weak', text: `${pts(gap)} behind the typical fund of its kind (${pct(median)}).` };
+  return { tone: 'fair', text: `In line with the typical fund of its kind (${pct(median)}).` };
 }
 
 export function readConsistency(value: number | null, periods: number | null): Reading {
   if (value == null) {
-    return { tone: null, text: 'Not measured yet: it needs about 3½ years of history, and five or more funds in the category to compare with each week.' };
+    return { tone: null, text: 'Not measured yet: it needs about 3½ years of history, and five or more similar funds to compare with each week.' };
   }
+  if (periods != null && periods < MIN_PERIODS) return { tone: null, text: `Ahead in ${pct(value, 0)} of only ${periods} 3-year periods, which overlap almost entirely: too early to say.` };
   const over = periods ? ` (${periods.toLocaleString('en-IN')} weekly 3-year periods)` : '';
-  if (value >= 60) return { tone: 'good', text: `Ahead of the category's middle fund in ${pct(value, 0)} of periods${over}: most of the time.` };
+  if (value >= 60) return { tone: 'good', text: `Ahead of the middle fund of its kind in ${pct(value, 0)} of periods${over}: most of the time.` };
   if (value >= 40) return { tone: 'fair', text: `Ahead in ${pct(value, 0)} of periods${over}: about as often as behind.` };
   return { tone: 'weak', text: `Ahead in only ${pct(value, 0)} of periods${over}: behind the typical fund more often than not.` };
 }
@@ -226,22 +235,27 @@ export function readConsistency(value: number | null, periods: number | null): R
 export function readVolatility(value: number | null, median: number | null | undefined): Reading {
   if (value == null) return { tone: null, text: 'Needs a year of weekly NAVs.' };
   if (median == null || median <= 0) return { tone: null, text: '' };
-  const r = value / median;
-  if (r < 0.9) return { tone: 'good', text: `Steadier than the typical fund in its category (${pct(median)}).` };
-  if (r > 1.1) return { tone: 'weak', text: `Swings more than the typical fund in its category (${pct(median)}).` };
-  return { tone: 'fair', text: `About as bumpy as the typical fund in its category (${pct(median)}).` };
+  const r = Math.abs(value - median) < 0.25 ? 1 : value / median; // hundredths between two liquid funds are nothing anybody feels
+  if (r < 0.9) return { tone: 'good', text: `Steadier than the typical fund of its kind (${pct(median)}).` };
+  if (r > 1.1) return { tone: 'weak', text: `Swings more than the typical fund of its kind (${pct(median)}).` };
+  return { tone: 'fair', text: `About as bumpy as the typical fund of its kind (${pct(median)}).` };
 }
 
+/** As deep as the typical share fund fell in early 2020, or nearly: a young silver or Taiwan fund has been through worse than that. */
+export const CRASH = -30;
+
 /** The worst fall against the category's (both negative): a fall a tenth smaller than the median reads as shallower. */
-export function readDrawdown(value: number | null, median: number | null | undefined, historyFrom?: string | null): Reading {
+export function readDrawdown(value: number | null, median: number | null | undefined, historyFrom?: string | null, launched?: string | null): Reading {
   if (value == null) return { tone: null, text: 'Not enough history yet.' };
   const late = historyFrom && historyFrom > '2020-04-30'
-    ? ' Its record starts after the 2020 crash, so it hasn’t been through a fall that deep.' : '';
+    ? launched && launched < '2020-01-01' ? ` We hold its values only from ${historyFrom.slice(0, 4)}, so what it did in the 2020 crash isn’t in this.`
+      : value <= CRASH ? '' : ' Its record starts after the 2020 crash, so it hasn’t been through a fall that deep.' : '';
   if (median == null || median >= 0) return { tone: null, text: late.trim() };
-  const r = value / median;
-  if (r < 0.9) return { tone: 'good', text: `A shallower fall than the typical fund in its category (${pct(median, 0)}).${late}` };
-  if (r > 1.1) return { tone: 'weak', text: `A deeper fall than the typical fund in its category (${pct(median, 0)}).${late}` };
-  return { tone: 'fair', text: `About as deep as the typical fund in its category (${pct(median, 0)}).${late}` };
+  if (value > -0.5 && median > -0.5) return { tone: null, text: '' }; // neither falls at all to speak of
+  const r = Math.abs(value - median) < 0.5 ? 1 : value / median;
+  if (r < 0.9) return { tone: 'good', text: `A shallower fall than the typical fund of its kind (${pct(median, 0)}).${late}` };
+  if (r > 1.1) return { tone: 'weak', text: `A deeper fall than the typical fund of its kind (${pct(median, 0)}).${late}` };
+  return { tone: 'fair', text: `About as deep as the typical fund of its kind (${pct(median, 0)}).${late}` };
 }
 
 export function readAge(years: number | null, need: number): Reading {
@@ -304,9 +318,9 @@ export interface Verdict {
  */
 export function verdict(fund: Fund, kind: string, q: FundQuery, picks: Pick[], show: number, minPeriods: number, minBeat?: number): Verdict {
   const i = picks.findIndex(p => p.fund.code === fund.code);
-  const age = fund.age_years ?? 0;
+  const age = recordAge(fund) ?? 0, most = maxFallOf(q);
   const checks: Check[] = [
-    { label: `${fmtAge(fund.age_years)} of history (needs ${q.minAge}+)`, ok: age >= q.minAge },
+    { label: `${fmtAge(recordAge(fund))} of history (needs ${q.minAge}+)`, ok: age >= q.minAge },
     { label: fund.return_3y == null ? 'No 3-year return yet' : `3-year return ${pct(fund.return_3y)}`, ok: fund.return_3y != null },
   ];
   if (q.style !== 'passive') {
@@ -321,6 +335,7 @@ export function verdict(fund: Fund, kind: string, q: FundQuery, picks: Pick[], s
       checks.push({ label: `Beat similar funds ${pct(fund.rolling_3y_beat_pct, 0)} of the time (needs over ${minBeat}%)`, ok: fund.rolling_3y_beat_pct > minBeat });
     }
   }
+  if (most !== null && fund.max_drawdown != null) checks.push({ label: `Worst fall ${pct(Math.abs(fund.max_drawdown))} (needs under ${most}%)`, ok: fund.max_drawdown >= -most });
   return {
     kind, checks, of: picks.length, passes: i >= 0, rank: i >= 0 ? i + 1 : null, listed: i >= 0 && i < show,
     reason: i >= 0 ? picks[i].reason : null,
@@ -392,9 +407,13 @@ export const sidesHref = (codes: number[]) => `/funds?${openQuery({ ...EMPTY_VIE
 /** Index trackers hold the same things as each other, so how often one beat the rest says little. */
 export const isTracker = (f: { category: string; tracks?: string | null }) => !!f.tracks || /^Index Fund\b/.test(f.category);
 
-/** What a list opens on when the address names no sort: consistency inside a category, except trackers. */
+/** Categories whose funds hold such different things that ranking them on a return only says what went up lately. */
+export const isMixed = (v: { category: string; tracks?: string | null }) => !v.tracks && /^(Index Fund|FoF|Sectoral\/|Retirement|Children)/.test(v.category);
+
+/** What a list opens on when the address names no sort: consistency inside a category, 3-year return among funds that copy one
+ *  index, and the longest record first where the funds don't compare. */
 export const openingSort = (v: { category: string; tracks?: string }): Sort =>
-  v.category && !isTracker(v) ? 'rolling_3y_beat_pct' : DEFAULT_SORT;
+  !v.category ? DEFAULT_SORT : isMixed(v) ? 'age_years' : isTracker(v) ? DEFAULT_SORT : 'rolling_3y_beat_pct';
 
 /** A view from the new page's address. A sort the address names is kept; without one, see openingSort. */
 export function openView(q: string | URLSearchParams): OpenView {
@@ -473,7 +492,7 @@ const CATEGORY_NOTES: Record<string, string> = {
   'Ultra Short to Short Term': 'Lends for about six months to a year.',
   'Index Fund (Debt)': 'Copies a list of bonds, with no manager choosing.',
   'Index Fund (Equity)': 'Copies a list of companies, with no manager choosing. Compare funds that follow the same index.',
-  'Index Fund (Hybrid)': 'Copies a fixed mix of shares and bonds, with no manager choosing.',
+  'Index Fund (Hybrid)': 'Copies a fixed mix of two lists, with no manager choosing. Most hold only bonds; a few are mostly shares.',
   'Children\'s': 'Saves for a child, usually locked in for five years or until they turn 18.',
   'Retirement': 'Saves for retirement, usually locked in for five years or until 60.',
   'FoF Domestic': 'Holds other Indian funds, including gold and silver ones.',
@@ -490,6 +509,7 @@ export const usualYears = (kind: Kind): number => ({ equity: 5, hybrid: 3, debt:
 
 /** The similar funds in a sentence: "Flexi Cap funds", "NIFTY 50 index funds", "gold funds". */
 export function similarName(a: { by: AverageFund['by']; name: string }): string {
+  if (a.by === 'kind') return /funds?\b/i.test(a.name) ? a.name[0].toLowerCase() + a.name.slice(1) : `${/^(MNC|ESG)/.test(a.name) ? a.name : a.name.toLowerCase()} funds`;
   if (a.by === 'category') return /funds?$/i.test(a.name) ? a.name : `${a.name} funds`;
   return a.name === 'Gold' || a.name === 'Silver' ? `${a.name.toLowerCase()} funds` : `${a.name} index funds`;
 }
@@ -519,9 +539,22 @@ export function medianOf(funds: Fund[]): Medians | null {
   };
 }
 
+/** What to say beside a return that holds a gain that came once: what it was, and the return without it. Null when there is none. */
+export function oneOffNote(f: { one_off?: Fund['one_off']; return_3y: number | null; return_5y: number | null }): string | null {
+  const o = f.one_off;
+  if (!o) return null;
+  const years = o.return_5y !== null ? 5 : 3, without = years === 5 ? o.return_5y : o.return_3y, whole = years === 5 ? f.return_5y : f.return_3y;
+  const when = o.count === 1 ? `In one week, to ${fmtDate(o.date)}, its value jumped ${pct(o.pct, 0)}` : `Its value jumped in ${o.count} separate weeks, by ${pct(o.pct, 0)} in the largest, to ${fmtDate(o.date)}`;
+  return `${when}, far more than any similar fund. That is usually money coming back from a borrower who had failed to pay, not something it earns year after year.`
+    + (without != null && whole != null ? ` Without ${o.count === 1 ? 'it' : 'them'} the return over ${years} years is ${pct(without)} a year, not ${pct(whole)}.` : '');
+}
+
+/** Points a year. Liquid and overnight funds differ by hundredths, so one can be ahead 90% of the time and no richer for it. */
+const CLOSE = 0.15;
+
 /** A fund's record in one sentence, from the same readings the page shows. Describes, never judges. */
-export function headline(f: Fund, median: Medians | null, need: number): string {
-  if (readAge(f.age_years, need).tone === 'weak') return `Too new to judge: it needs about ${need} years of history.`;
+export function headline(f: Fund & { group?: string }, median: Medians | null, need: number): string {
+  if (readAge(recordAge(f), need).tone === 'weak') return (f.age_years ?? 0) >= need ? `We hold too little of its record to judge: it needs about ${need} years.` : `Too new to judge: it needs about ${need} years of history.`;
   if (isTracker(f)) {
     return f.tracks === 'Gold' || f.tracks === 'Silver'
       ? `It follows the price of ${f.tracks.toLowerCase()}, so it should move with it, less its cost.`
@@ -529,9 +562,16 @@ export function headline(f: Fund, median: Medians | null, need: number): string 
   }
   const beat = readConsistency(f.rolling_3y_beat_pct, f.rolling_3y_periods).tone;
   const fall = readDrawdown(f.max_drawdown, median?.max_drawdown).tone;
+  if (f.one_off) return `Part of its return came all at once, in ${fmtDate(f.one_off.date).replace(/^\d+ /, '')}, and isn’t likely to come again.`;
+  if (f.rolling_3y_beat_pct !== null && (f.rolling_3y_periods ?? 0) < MIN_PERIODS) return 'It hasn’t been measured against similar funds for long enough to say how it compares.';
+  if (beat === null && isMixed(f) && !f.kin) return 'Funds listed with it hold very different things, so there is nothing fair to compare it with.';
+  const deep = f.max_drawdown != null && f.max_drawdown <= -20 ? ` It fell ${pct(-f.max_drawdown, 0)} at worst.` : '';
   if (beat === null) return 'There isn’t enough to compare it with similar funds yet.';
-  if (beat === 'good') return fall === 'weak' ? 'Often ahead of similar funds, with deeper falls on the way.' : 'Steady, and ahead of similar funds most of the time.';
-  return beat === 'weak' ? 'Behind similar funds more often than not.' : 'About the same as similar funds.';
+  if (f.group === 'Debt' && beat !== 'fair' && fall !== 'weak' && f.return_3y != null && median?.return_3y != null && Math.abs(f.return_3y - median.return_3y) < CLOSE) {
+    return `${beat === 'good' ? 'Ahead of similar funds most of the time' : 'Behind similar funds more often than not'}, but the gap is small: over the last 3 years it returned about the same as the typical one.${deep}`;
+  }
+  if (beat === 'good') return `${fall === 'weak' ? 'Often ahead of similar funds, with deeper falls on the way.' : 'Ahead of similar funds most of the time.'}${deep}`;
+  return (beat === 'weak' ? 'Behind similar funds more often than not.' : 'Ahead of similar funds about as often as behind.') + deep;
 }
 
 export type Measure = 'return_3y' | 'rolling_3y_beat_pct' | 'max_drawdown' | 'volatility';
