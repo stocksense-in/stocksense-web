@@ -188,6 +188,7 @@ _BUYING = re.compile(r"purchase|material|procure|\bcosts?\b|expense|suppl(?:y|ie
 _NOT_A_SHARE = re.compile(r"receivable|debtor|payable|creditor|order\s*book|related\s+part|compared|increase|decrease|growth", re.I)
 _A_TABLE = re.compile(r"%|\bNotes?\b|\bParticulars\b", re.I)  # between the words and the figure: it is another row's
 _PERCENT = r"\d{1,3}(?:\.\d{1,3})?\s?%"
+_THRESHOLD = re.compile(r"(?:more|less|greater|higher|lower)\s+than\s*$|exceed\w{0,3}\s*$|at\s+least\s*$|up\s?to\s*$", re.I)
 _MONEY_OR_SHARE = re.compile(MONEY + r"|" + _PERCENT, re.I)
 _BARE = re.compile(r"(?<![\d,.])[\d,]{1,20}\.\d{1,2}(?![\d.])")
 # a table's row, with an amount and a percentage for each period: "Top 10 customers 1,422.74 42.61 1,074.96 36.87 875.56 48.01"
@@ -238,7 +239,9 @@ def _dependence(pages: list[str], sought: Sought, of: re.Pattern) -> dict[int, t
             if _FULL_STOP.search(about) or (figures and not re.match(r"[\s,]*of\b", before[figures.end():])):
                 continue
         between = after[: figures.start()] if figures and figures.string is after else ""
-        if not figures or _A_TABLE.search(between) or len(_BARE.findall(_MONEY_OR_SHARE.sub("", between))) >= 3 or not of.search(about) or _NOT_A_SHARE.search(about):
+        if figures and _THRESHOLD.search(between) and "." not in figures.group(0):
+            continue  # "don't contribute more than 50%" gives a limit, not their share
+        if not figures or _A_TABLE.search(between) or _NEGATION.search(between) or len(_BARE.findall(_MONEY_OR_SHARE.sub("", between))) >= 3 or not of.search(about) or _NOT_A_SHARE.search(about):
             continue
         shares = [float(x) for x in _ONE_PERCENT.findall(figures.group(0))]
         if 0 < max(shares) <= 100:

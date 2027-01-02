@@ -177,6 +177,7 @@ def test_the_largest_one_is_not_called_the_top_ten():
 @pytest.mark.parametrize("text", [
     "Trade receivables from our top ten customers were 45% of total receivables against revenue.",
     "We lost two clients among our top 10 customers, which contributed 4.80% of our revenue.",
+    "The top 10 customers of our Company do not contribute more than 50% of our revenue, so they are not named.",
     "73.16% Revenue from operations from our top ten customers (₹ in million) 3,110.34 4,258.31",
 ])
 def test_a_share_of_something_else_is_not_taken_and_not_called_clear(text):
