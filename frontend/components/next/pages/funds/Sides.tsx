@@ -25,6 +25,8 @@ const COLORS = ['var(--nx-s1)', 'var(--nx-s2)', 'var(--nx-s3)'];
 const rupees = (v: number) => fmtRupees(Math.round(v), 0);
 const figure = (v: number | null, digits = 1) => (v === null ? '–' : minus(pct(v, digits)));
 const month = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+/** Five years from today leave out the crash of 2020, so a fund that fell further before the dates shown says so. */
+const deeper = (f: FundDetail, s: Side) => f.max_drawdown !== null && f.max_drawdown < s.fall - 3;
 const find = (words: string, signal: AbortSignal) => api.mfFunds({ q: words, limit: 8, sort: 'name' }, signal).then(r => r && r.funds);
 
 export function Sides({ codes, got, retry, go }: { codes: number[]; got: Record<number, Got>; retry: () => void; go: (codes: number[]) => void }) {
@@ -93,7 +95,7 @@ function Beside({ funds }: { funds: FundDetail[] }) {
     { key: 'name', label: 'Fund', cell: r => <span className="cmp-tag" data-n={r.i + 1}>{r.f.name}</span> },
     { key: 'worth', label: `${rupees(START)} became`, num: true, cell: r => <strong>{rupees(START * r.s.worth)}</strong> },
     { key: 'yearly', label: 'A year', num: true, cell: r => figure(r.s.yearly) },
-    { key: 'fall', label: 'Worst fall', num: true, cell: r => (r.s.fall < -0.05 ? <>{figure(r.s.fall, r.s.fall > -1 ? 1 : 0)}<small>{month(r.s.fallFrom)} to {month(r.s.fallTo)}</small></> : 'None') },
+    { key: 'fall', label: 'Worst fall', num: true, cell: r => <>{r.s.fall < -0.05 ? <>{figure(r.s.fall, r.s.fall > -1 ? 1 : 0)}<small>{month(r.s.fallFrom)} to {month(r.s.fallTo)}</small></> : 'None'}{deeper(r.f, r.s) ? <small>{figure(r.f.max_drawdown, 0)} before these dates</small> : null}</> },
     { key: 'swing', label: 'Swings a year', num: true, cell: r => figure(r.s.swing) },
     ...(three ? [{ key: 'three', label: 'Any 3 years', num: true, cell: (r: Row) => <>{figure(r.s.low3)} to {figure(r.s.high3)}<small>a year</small></> }] : []),
     { key: 'min', label: 'One-time minimum', num: true, cell: r => (r.f.min_investment === null ? 'Not known' : rupees(r.f.min_investment)) },
