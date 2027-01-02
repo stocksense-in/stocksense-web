@@ -987,7 +987,7 @@ def create_app(
         kept = [c for c in theme["companies"] if c["symbol"] in stocks]
         return {"id": theme["id"], "name": theme["name"], "line": theme["line"], "companies": len(kept),
                 "smaller": sum(stocks[c["symbol"]].market_cap is not None and stocks[c["symbol"]].market_cap < SMALLER_CR for c in kept),
-                "stated": sum(c["share"] is not None for c in kept),
+                "stated": sum(c["share"] is not None and not c.get("mixed") for c in kept),
                 "pe": themes_mod.typical_pe(stocks[c["symbol"]].pe for c in kept)}
 
     @app.get("/themes", response_model=schemas.Themes, tags=["stocks"])

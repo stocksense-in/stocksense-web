@@ -550,7 +550,7 @@ class ThemeRisk(BaseModel):
 
 
 class ThemeEvidence(BaseModel):
-    kind: str = Field(description="order | making | share (of sales, as stated) | says (in an earnings call)")
+    kind: str = Field(description="order | making | share (of sales, in an annual report or a call) | says (in an earnings call) | sales (its split of sales) | only (the one business it reports) | does (what it says it does)")
     date: str = Field(description="When it was filed")
     quote: str = Field(description="The filing's own words")
     source: str = Field(description="Which document, with the page where there is one")
@@ -591,6 +591,7 @@ class ThemeCompany(BaseModel):
     stock: StockOut
     near: bool = Field(description="Its industry is close to the theme; false means the theme is probably a side of the business")
     share: float | None = Field(description="% of sales the filing states for the theme; null when it isn't stated")
+    mixed: bool = Field(False, description="Other things are in the same line, so `share` is the most it can be and not the least")
     filings: int = Field(description="Filings that show it, on different days")
     latest: str = Field(description="The newest of them")
     red_flags: int = Field(description="Red-flag filings in the past year: defaults, insolvency, an auditor resigning")

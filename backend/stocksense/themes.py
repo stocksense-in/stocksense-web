@@ -11,6 +11,9 @@ A company is in a theme only because of something it filed itself, which the fil
   share    it states how much of its sales the theme brings: the table of products in its annual report
            (BRSR, section A), or a plain sentence in an earnings call
   says     it speaks of "our <theme> business" in an earnings call
+  sales    the split of sales filed with its results, or the products in its annual report, names it (business.json)
+  only     it is the one business it reports
+  does     its own sentence on what it does names it
 
 The word alone never counts. A sentence needs the theme's subject and an act of business together, with the
 company's own name taken out first (Texmaco Rail isn't in railways because of its name), and none of the
@@ -33,7 +36,7 @@ from statistics import median
 import pandas as pd
 
 from .config import DATA_DIR
-from .events import short_link
+from .events import full_link, short_link
 from .log import get_logger
 from .theme_words import COPY, LEFT_OUT
 from .files import write_atomic
@@ -41,10 +44,12 @@ from .files import write_atomic
 log = get_logger(__name__)
 
 OUTPUT = DATA_DIR / "themes.json"
+BUSINESS = DATA_DIR / "business.json"  # the split of sales each company filed, written by `business-export`
 WINDOW_DAYS = 3 * 365     # filings read
 QUOTE_CHARS = 230
 EVIDENCE_SHOWN = 2
 CALLS_READ = 2            # latest earnings calls per company
+MOST = 50.0               # % of sales: from here the industry we hold for a company can't keep it out
 MIN_SHARE = 5.0           # % of sales: a stated share below this doesn't put a company in a theme by itself
 MIN_STOCKS = 1500         # fewer means the database wasn't reached: refuse to write a list from the 69-company snapshot
 
@@ -75,7 +80,7 @@ NOISE = re.compile(
 # Not done yet, or only signed: true of too many companies to mean anything.
 PLAN = re.compile(
     r"\bMoU\b|memorandum of understanding|\bpropos|\bplans?\b|\bto (?:set up|explore|enter|establish|invest)\b|in.principle|terms of reference|"
-    r"foundation stone|bhoomi|breaks ground|\bintends?\b|non.binding|expression of interest|feasib|diversif|land allot|will (?:set|build|invest)", _I)
+    r"foundation stone|revised .{0,20}timeline|bhoomi|breaks ground|\bintends?\b|non.binding|expression of interest|feasib|diversif|land allot|will (?:set|build|invest)", _I)
 OWN_USE = re.compile(r"captive|own (?:use|consumption)|group.captive|open.access|power purchase agreement|\bPPA\b|carbon|green energy (?:for|to power) (?:its|our)|"
                      r"roof ?-?top|(?:energy|power|cuts?) costs?", _I)
 FORECAST = re.compile(r"\bwill\b|\bwould\b|expect|guid|target|\baim|going to|\bshould\b|\bby (?:FY|20)|next \w+ years?|\bcan\b|could|few years back|used to|earlier|looking (?:at|to)|\bnot\b|\?", _I)
@@ -102,6 +107,10 @@ class Theme:
     veto: re.Pattern | None = None       # a sentence that also says this is about something else
     makers: tuple[str, ...] = ()         # with makers_only: the industries that count, when not all of `core`
     firms: bool = False                  # take other firms' names out too ("an order from Inox Solar Limited" isn't solar work)
+    filed: bool = False                  # only what a company files about its own sales and work counts; announcements and calls aren't read, and no industry is barred
+    wide: re.Pattern | None = None       # "Healthcare": too wide by itself, and enough in a `core` industry when it is the one business reported
+    beside: re.Pattern | None = None     # sold in the same breath ("wires and cables"), so a line with both is still about the theme alone
+    user: re.Pattern | None = None       # a line that also says this is a maker of something for the theme ("valves for hospitals"), never the theme
 
 
 def _p(text: str) -> re.Pattern:
@@ -113,15 +122,15 @@ THEMES: list[Theme] = [
         r"\bdefen[cs]e\b|\bDRDO\b|\bDRDL\b|hindustan aeronautics|bharat (?:electronics|dynamics)|\b(?:HAL|BEL|BDL)\b|(?:indian|the) (?:army|navy|air force|coast guard)|"
         r"\bmissiles?\b|torpedo|warships?|\bfrigates?|\bcorvettes?|submarine|\bnaval\b|\bradars?\b|ammunition|artillery|\bmilitary\b|ordnance|armou?red vehicle|\bTejas\b"),
         core=("Aerospace & Defense",), kin=("Metal Fabrication", "Specialty Industrial", "Farm & Heavy"), skip=_p(r"defen[cs]e (?:colony|personnel|pension|accounts|estate|academy)|(?:self|legal|cyber) ?-?defen[cs]e|submarine cables?|\bBEL road|HAL Offshore"),
-        product=_p(r"defen[cs]e|warship|ammunition|missile|radar|fire control|armou?red|aerospace|aircraft|spacecraft|ordnance|high mobility|\btanks? (?:aggregate|part)|navigation|aeronautical"),
-        barred=("Information Technology", "Telecom", "Software - Application", "Real Estate", "Building Materials"), call=r"defen[cs]e|naval"),
+        product=_p(r"defen[cs]e|warship|ammunition|missile|radar|fire control|armou?red|aerospace|aircraft|spacecraft|ordnance|high mobility|\btanks? (?:aggregate|part)|navigation|aeronautical|electronic warfare|weapon|avionic|torpedo|homeland|helicopters?|aero-?engine|\bC4I\b|artillery"),
+        beside=_p(r"\b(?:space|engines?|communication|wireless)\b"), user=_p(r"helicopter services"), barred=("Information Technology", "Telecom", "Software - Application", "Real Estate", "Building Materials"), call=r"defen[cs]e|naval"),
     Theme("railways", _p(
         r"\brailways?\b|\brail(?: |-)(?:infra|vikas|project|coach|wheel|track|line)|metro (?:rail|coach|train|project|line|phase|station)|\bkavach\b|\bwagons?\b|\blocomotives?\b|"
         r"\b(?:RVNL|RITES|IRCON|RDSO|DMRC|NHSRCL|DFCCIL|RailTel|CORE)\b|gauge conversion|rolling stock|vande bharat|\bbogies?\b|\btrain ?sets?\b|\bLHB\b"),
         core=("Railroads",), customer=False, kin=("Engineering", "Metal Fabrication", "Specialty Industrial", "Auto Parts"),
         skip=_p(r"(?:guard|hand|curtain|common|crash|slide) ?-?rails?|railway (?:colony|quarters)|metro (?:cities|city|cash|brands|wholesale|pole)|advertis\w+.{0,60}(?:metro|railway)|"
                                      r"(?:metro|railway).{0,60}advertis\w+|\bcore\b"),
-        product=_p(r"railway|\bmetro\b|wagon|rolling stock|locomotive|\bbogie"),
+        product=_p(r"railway|\bmetro\b|wagon|rolling stock|locomotive|\bbogie|freight (?:rail|car)\b|passenger rail|\brail infra"), user=_p(r"freight transport|container|catering|ticketing|\bwater\b|financ"),
         veto=_p(r"\bsolar\b|roof ?-?top|\bUPS\b|parking|catering|housekeep|manpower|ticketing|wi-?fi|software|bharat ?net|optical|telecom|\bnear\b.{0,40}railway station|charg(?:er|ing)"),
         barred=("Information Technology", "Real Estate", "Software - Application", "Steel", "Utilities", "Communication Equipment"), call=r"railways?|rail|metro|kavach|wagons?"),
     Theme("power-grid", _p(
@@ -129,7 +138,7 @@ THEMES: list[Theme] = [
         r"switch ?gears?|smart (?:prepaid |electricity )?met(?:er|ers|ering)\b|\bAMISP\b|\bRDSS\b|\b\d{2,3}\s?/?\s?\d{0,3}\s?kV\b|\breactors? for .{0,20}grid"),
         core=("Electrical Equipment & Parts", "Engineering & Construction", "Utilities - Regulated Electric", "Specialty Industrial Machinery"),
         skip=_p(r"transformers? model|transformers?[^.;]{0,20}\boils?\b|power ?grid teleservices|\b\d+\s?/?\d*\s?kV[^.]{0,40}cables?|cables?[^.]{0,40}\bkV\b|(?:hydraulic|automatic|manual|vehicle) transmission"),
-        product=_p(r"transformer|switch ?gear|sub-?station|transmission (?:line|tower|of (?:power|electricity))|(?:power|electricity) transmission|smart meter|energy meter|high voltage|electricity distribution|control apparatus"),
+        product=_p(r"transforme|switch ?gear|sub-?station|transmission (?:line|tower|of (?:power|electricity))|(?:power|electricity) transmission|smart meter|energy meter|high voltage|electricity distribution|control apparatus"), beside=_p(r"reactors?|\bpower\b|electric(?:al|ity)"), user=_p(r"\blighting\b"),
         barred=("Information Technology", "Real Estate", "Auto Manufacturers", "Textile", "Chemicals", "Steel"), makers_only=True,
         call=r"transformers?|T&D|power transmission|transmission and distribution|switchgear|smart met(?:er|ering)"),
     Theme("solar-wind", _p(
@@ -137,7 +146,7 @@ THEMES: list[Theme] = [
         core=("Solar", "Utilities - Renewable", "Utilities - Independent Power Producers", "Utilities - Regulated Electric", "Electrical Equipment & Parts",
               "Engineering & Construction", "Specialty Industrial Machinery"),
         firms=True, veto=_p(r"transmission (?:scheme|system|project|corridor|line|order)|evacuation|desalination|conductor|ultra-?pure water|solar and thermal"),
-        skip=_p(r"solar industries|tata power renewable|solar (?:explosives|eclipse|defen[cs]e)"), product=_p(r"solar|photo ?-?voltaic|\bwind\b|renewable"),
+        skip=_p(r"solar industries|tata power renewable|solar (?:explosives|eclipse|defen[cs]e)"), product=_p(r"solar|photo ?-?v[ao]lt|\bwind\b|renewable"), user=_p(r"\bNBFC\b|financ|\bloans?\b"), beside=_p(r"\b(?:PV|cells?|modules?( line)?|hybrid|power|electricity|energy|DCR|SPGS)\b"),
         barred=("Information Technology", "Real Estate", "Textile", "Steel", "Cement", "Building Materials", "Paper", "Chemicals", "Drug", "Auto Parts", "Auto Manufacturers", "Packaging"),
         makers_only=True, call=r"solar|wind|renewables?"),
     Theme("ev-batteries", _p(
@@ -147,7 +156,7 @@ THEMES: list[Theme] = [
         kin=("Engineering", "Solar", "Utilities - Renewable", "Communication", "Railroads"),
         skip=_p(r"\bEV\s?/\s?EBITDA|enterprise value|pumped (?:hydro )?(?:energy )?storage"),
         veto=_p(r"pumped|battery sector|alkaline|dry cell|zinc|\bUPS\b|lead.acid"), firms=True,
-        product=_p(r"electric (?:vehicle|bus|two|three|scooter)|\bEVs?\b|lithium|energy storage"),
+        product=_p(r"electric (?:vehicle|bus|two|three|scooter|mobility)|\bEVs?\b|\be-? ?vehicles?\b|lithium|energy storage"), beside=_p(r"chargers?"), user=_p(r"freight|\bloans?\b"),
         barred=("Information Technology", "Real Estate", "Oil & Gas", "Textile", "Telecom"), makers_only=True, call=r"EVs?|electric vehicles?|electric bus(?:es)?|batter(?:y|ies)|BESS|lithium.ion"),
     Theme("data-centres", _p(r"\bdata ?-?cent(?:er|re)s?\b|\bhyper-?scale\b"),
           core=("Electrical Equipment & Parts", "Engineering & Construction", "Specialty Industrial Machinery", "Computer Hardware", "Communication Equipment",
@@ -161,7 +170,7 @@ THEMES: list[Theme] = [
         r"\bwater (?:supply|treatment|pipelines?|distribution|projects?|infrastructure|and sanitation|& sanitation|transmission|reuse|recycling|management|schemes?|network)|\bsewage\b|\bsewer(?:age)?\b|\b(?:STP|WTP|ETP|CETP)s?\b|"
         r"desalination|jal jeevan|\bJJM\b|\bAMRUT\b|waste ?-?water|drinking water|namami gange|\bZLD\b"),
         core=("Engineering & Construction", "Utilities - Regulated Water", "Pollution & Treatment Controls", "Waste Management", "Specialty Industrial Machinery"), kin=("Infrastructure", "Steel"),
-        skip=_p(r"packaged drinking water|solar water|water (?:heater|purifier|sports)|water supply (?:to|for) (?:its|our)"), product=_p(r"\bwater (?:supply|treatment|project|infra)|waste ?-?water|sewage|desalination|effluent"),
+        skip=_p(r"packaged drinking water|solar water|water (?:heater|purifier|sports)|water supply (?:to|for) (?:its|our)"), product=_p(r"\bwater (?:supply|treatment|project|infra|revital|management)|^water$|waste ?-?water|sewage|desalination|effluent|\(water "), beside=_p(r"\bwater\b"),
         veto=_p(r"\brailway|\btrack\b|ballast|internal water|building portion|highway|\broad\b|solar|packaged"),
         barred=("Information Technology", "Real Estate", "Chemicals", "Textile", "Paper", "Drug"), makers_only=True, call=r"water|wastewater|desalination"),
     Theme("roads", _p(
@@ -170,35 +179,55 @@ THEMES: list[Theme] = [
         core=("Engineering & Construction", "Infrastructure Operations"), firms=True, makers_only=True,
         skip=_p(r"off-?\s?highway|highway (?:aerocity|residential)|(?:near|along|off) (?:the )?[\w ]{0,30}(?:highway|expressway)"),
         veto=_p(r"\bsolar\b|street ?-?lights?|\bash\b|\bEVs?\b|charg(?:er|ing)|software|meter(?:s|ing)|smart met|residential|\boffice supply|parking|\baxles?|\btyres?|advertis|way-?side|accounting|\bmetro\b|\bcables?\b|bio-?bitumen"),
-        product=_p(r"^(?!.*(?:freight|transport|off-?\s?highway)).*(?:\broads?\b|highway|motorway|expressway|\btoll)"),
+        product=_p(r"^(?!.*(?:freight|transport|off-?\s?highway)).*(?:\broads?\b|highway|motorway|expressway|\btoll|\bBOT\b|\bTOT\b|(?<!rental / )\bannuity (?:projects?|business))"), beside=_p(r"annuity|operat\w+|transfer|build|bridges?|construction"), user=_p(r"\bland transport|trailer"),
         barred=("Information Technology", "Real Estate", "Software - Application", "Utilities", "Staffing", "Auto Parts", "Thermal Coal"), call=r"(?<!off-)(?<!off )(?:roads?|highways?)"),
     Theme("contract-pharma", _p(r"\bCR?DMOs?\b|contract (?:development|research|manufactur\w+)(?: and| &|,| organi[sz]ation| services| of| agreement| contract| facility)|custom synthesis"),
           core=("Drug", "Biotechnology", "Specialty Chemicals", "Chemicals", "Diagnostics & Research", "Agricultural Inputs"),
-          product=_p(r"\bCR?DMO\b|contract (?:development|research|manufactur)|custom synthesis"),
+          product=_p(r"\bCR?DMO\b|contract (?:development|research|manufactur)|custom synthesis"), beside=_p(r"research|testing"),
           barred=("Consumer Electronics", "Electronic Components", "Conglomerates", "Information Technology", "Auto", "Furnishings"), call=r"CR?DMO|CMO|contract manufacturing|custom synthesis"),
     Theme("cables", _p(r"\bcables?\b|\boptical fib(?:er|re)s?\b|\bXLPE\b|\b(?:overhead|covered|ACSR|AL-?59|HTLS|aluminium|copper|transposed) conductors?\b"),
           core=("Electrical Equipment & Parts", "Communication Equipment", "Aluminum", "Copper"), kin=("Specialty Industrial",),
           skip=_p(r"cable[ -]?stay(?:ed)?|cable (?:tv|television|network|operator|car|tray|subsidiary)s?|(?:brake|clutch|throttle|control|automotive) cables?|harness|conductors for .{0,25}transformers?"),
-          product=_p(r"\bcables?\b|optical fib|\bconductors?\b|winding wire"), needs=_p(r"suppl|manufactur|export|deliver"),
+          product=_p(r"\bcables?\b|optical fib|\bconductors?\b|winding wire"), beside=_p(r"\b(?:wires?|strips?|electric(?:al)?|power|telecom|communication)\b"), user=_p(r"control levers?|distribution network"), needs=_p(r"suppl|manufactur|export|deliver"),
           barred=("Information Technology", "Real Estate", "Telecom Services", "Auto Parts", "Utilities", "Engineering & Construction"), makers_only=True, call=r"(?:wires? (?:and|&) )?cables?|optical fib(?:er|re)|conductors?"),
+    # These rest only on what a company files about its own sales and work. The same words in announcements are mostly plans, prizes and customers.
+    Theme("electronics-making", _p(r"electronics? (?:system design|manufa\w*turing)|electronics division|\bEMS\b|\bESDM\b|printed circuit|\bPCB|circuit boards?|electronic (?:component|assembl|module|sub-?assembl)"),
+          core=("Electronic Components", "Consumer Electronics", "Computer Hardware", "Electronics & Computer", "Semiconductor"), filed=True, wide=_p(r"^electronic goods$"), beside=_p(r"interface cards|loading"),
+          user=_p(r"\b(?:trading|distribution|retail|sale) (?:of|in)\b|chemical|laminate")),
+    Theme("speciality-chemicals", _p(r"speciali?ty (?:chemical|ingredient|intermediate)|fluoro? ?-?chemical|fluorine chemical|hydrofluoric|performance chemical|fine chemical|surfactant|\bamines?\b|\bcatalysts?\b"),
+          core=("Specialty Chemicals", "Chemicals"), filed=True, beside=_p(r"intermediates?|organics?"), user=_p(r"\b(?:trading|distribution) (?:of|in)\b")),
+    Theme("sugar-ethanol", _p(r"\bsugar\b|\bethanol\b|industrial alcohol|bio-?fuels?\b|bio ?-?diesel"), core=("Confectioners", "Sugar"), filed=True, beside=_p(r"refinery|milling"),
+          user=_p(r"sugar (?:machinery|plants? (?:and|&)|free)|(?:machinery|equipment|boilers?) .{0,40}sugar|brew|liquor")),
+    Theme("hospitals", _p(r"\bhospitals?\b|health ?care services?|medical (?:care|and healthcare services)|\bdiagnostics? (?:service|test|centre|center|lab)|patholog|radiolog|\bclinics?\b"),
+          core=("Medical Care Facilities", "Diagnostics & Research", "Medical Instruments"), beside=_p(r"health ?care|medical|gyn\w+|obstetrics|pa?ediatric|multi-? ?special\w+"), wide=_p(r"^(?:health ?care(?: industry| services?)?|diagnostics?)$"), filed=True,
+          user=_p(r"equipment|devices?|\bkits?\b|reagent|software|pharmac|insurance|furniture|hotel|disposable|construction|supplies|consumable")),
+    Theme("hotels", _p(r"\bhotels?\b|hotelier|hospitality|\bresorts?\b|accommodation"), core=("Lodging", "Resorts"), filed=True, beside=_p(r"membership|food|restaurants?"),
+          user=_p(r"software|SaaS|package|booking|supplies|\bfor (?:the )?hotels?|linen|travel")),
+    Theme("investing-firms", _p(r"(?:stock|commodity|power|energy) exchange|depositor(?:y|ies) (?:activit|service|operation)|listing services?|trading services?$|wealth (?:management|advisory)|asset management|"
+                                r"mutual funds?|sale (?:and distribution )?of financial products|distribution and sale of financial products|investment manage"),
+          core=("Asset Management", "Financial Data & Stock Exchanges", "Capital Markets"), filed=True, beside=_p(r"asset services|financial|capital markets|\bwealth\b|advisory"), user=_p(r"software|debt fund|gain|brok(?:ing|erage)")),
 ]
 BY_ID = {t.id: t for t in THEMES}
 # Left out after reading the filings: the rules let them in, and the filing doesn't show the company at work in the theme.
 READ_AND_LEFT_OUT = {
     ("power-grid", "PROSTARM"),  # orders from a transmission company that don't say for what; it makes UPS systems
     ("defence", "TEMBO"),        # a licence, a ground-breaking and a stock listing; no order or production shown
+    ("contract-pharma", "HNDFDS"),  # makes food and soap for other brands
+    ("solar-wind", "BHAGYANGR"),  # its one filed line is a wind farm, which is what is left after its copper business moved out
+    ("solar-wind", "MTARTECH"),  # parts for nuclear power and fuel cells; wind is one word in its sentence
 }
 
 
 @dataclass
 class Evidence:
-    kind: str       # order | making | share | says
+    kind: str       # order | making | share | says | sales | only | does
     day: date
     quote: str
     link: str | None
     source: str
     share: float | None = None
     vague: bool = False   # only the customer's name puts it in the theme
+    mixed: bool = False   # other things are in the lines behind `share`, so it is the most the theme can be
 
 
 @dataclass
@@ -240,7 +269,7 @@ def name_mask(*names: str | None) -> re.Pattern | None:
 
 
 def _barred(theme: Theme, industry: str) -> bool:
-    return any(industry.startswith(b) or b in industry for b in (*FINANCE, *CONSUMER, *theme.barred))
+    return not theme.filed and any(industry.startswith(b) or b in industry for b in (*FINANCE, *CONSUMER, *theme.barred))
 
 
 def _core(theme: Theme, industry: str) -> bool:
@@ -294,7 +323,7 @@ def from_announcements(ann: pd.DataFrame, stocks: dict[str, dict], rename: dict[
     ann = ann.assign(at=pd.to_datetime(ann["broadcast_at" if "broadcast_at" in ann else "date"])).sort_values(
         ["at", "summary", "attachment"], ascending=[False, True, True])
     masks: dict[tuple, re.Pattern | None] = {}
-    any_subject = [(t, t.subject) for t in THEMES]
+    any_subject = [(t, t.subject) for t in THEMES if not t.filed]
     for r in ann.itertuples():
         symbol = r.symbol if r.symbol in stocks else rename.get(r.symbol)
         if symbol not in stocks or not isinstance(r.summary, str):
@@ -342,19 +371,92 @@ def product_table(page: str) -> list[tuple[str, float]]:
     return rows if rows and 40 <= sum(p for _, p in rows) <= 101.5 else []
 
 
-def share_in_report(theme: Theme, rows: list[tuple[str, float]]) -> tuple[float, str] | None:
-    """Lines of the table that are the theme. A line that lumps it with more of other things is left out:
-    its percentage would claim too much."""
+# Words that name no business of their own, so "Manufacture and sale of transformers" is about transformers alone.
+_EMPTY = re.compile(r"\b(?:the|of|in|and|or|for|by|an?|to|its|such|as|through|like|etc|others?|business(?:es)?|activit\w+|operations?|division|segment|units?|sector|industr\w+|services?|products?|goods|articles?|"
+                    r"manufa\w+|manufactruing|making|produc\w+|process\w*|trading|sales?|selling|suppl\w+|distribution|marketing|exports?|imports?|related|allied|ancillary|associated|various|types?|design\w*|develop\w*|"
+                    r"systems?|solutions?|equipments?|parts?|components?|accessories|spares?|repairs?|maintenance|projects?|works?|epc|infrastructure maintenance|india|technolog\w+|engineering|high|precision|machining|"
+                    r"running|provid\w+|company|domestic|contracts?|[a-e]|\d+)\b|[^a-z]", _I)
+
+
+def share_in_report(theme: Theme, rows: list[tuple[str, float]]) -> tuple[float, str, bool] | None:
+    """(% of sales, the lines, whether they hold other things too). A line that lumps the theme with more of other things is left
+    out. One that lumps it with something else counts only when no line is the theme's alone, and then its share is the most the
+    theme can be, not the least."""
     pattern = theme.product or theme.subject
 
-    def is_theme(name: str) -> bool:
+    def part_of(name: str) -> tuple[bool, bool]:
+        name = re.sub(r"\bO ?& ?M\b", "maintenance", name)
         parts = [x for x in re.split(r"[,;/&()]|\band\b", theme.skip.sub(" ", name) if theme.skip else name) if len(x.strip()) > 2]
-        return bool(parts) and 2 * sum(bool(pattern.search(x)) for x in parts) >= len(parts)
+        ours = [x for x in parts if pattern.search(x)]
+        rest = [x for x in parts if not pattern.search(x) and len(_EMPTY.sub("", theme.beside.sub(" ", x) if theme.beside else x)) > 1]
+        return bool(ours) and len(ours) >= len(rest), bool(rest)
 
-    hits = [(n, p) for n, p in rows if is_theme(n)]
+    hits = [(n, p, *part_of(n)) for n, p in rows if p and not (theme.user and theme.user.search(n))]
+    hits = [h for h in hits if h[2]]
+    alone = [h for h in hits if not h[3]] or hits
     if not hits:
         return None
-    return round(sum(p for _, p in hits), 1), "; ".join(f"{n}: {p:g}% of turnover" for n, p in hits)
+    return round(min(100.0, sum(h[1] for h in alone)), 1), "; ".join(f"{n}: {p:g}% of turnover" for n, p, *_ in alone), alone is hits and any(h[3] for h in hits)
+
+
+# In a company's own sentence, what follows says who uses the thing: "pumps for the sugar industry". And what it no longer does, or may do.
+_FOR_OTHERS = re.compile(r"\b(?:used (?:in|by|for)|for use\b|cater\w*|serving\b|serves\b|customers?\b|clients?\b|applications?\b|sectors?\b|(?:for|to) (?:the |various |a range of )?(?:[\w-]+,? ){0,6}(?:and [\w-]+ )?industr(?:y|ies)\b)", _I)
+
+
+_LINK_DAY = re.compile(r"_(\d{2})(\d{2})(20\d{2})\d{6}_")
+
+
+def _filed_on(bit: dict) -> date | None:
+    """When it was filed. Some results came without a date, and NSE puts it in the name of the file."""
+    if bit.get("date"):
+        return date.fromisoformat(bit["date"])
+    m = _LINK_DAY.search(bit.get("link") or "")
+    return date(int(m[3]), int(m[2]), int(m[1])) if m else None
+
+
+def from_business(doc: dict | None, stocks: dict[str, dict]) -> dict[tuple[str, str], Found]:
+    """(theme, symbol) -> what the company files about its own sales and work: the split of sales with its results, the products in its
+    annual report, the one business it reports, the names in its latest results, or its sentence on what it does. These cover the whole
+    business, where an order is one day."""
+    from .work import BY_CUSTOMER  # its split names who pays, not what it does
+    out: dict[tuple[str, str], Found] = {}
+    more = (doc or {}).get("more") or {}
+    for symbol, entry in {**dict.fromkeys(more, {}), **((doc or {}).get("companies") or {})}.items():
+        if symbol not in stocks:
+            continue
+        industry = stocks[symbol].get("industry") or ""
+        entry = {k: v for k, v in {**entry, "named": more.get(symbol, {}).get("named") or {}}.items() if k in ("sales", "listed", "only", "about", "named") and _filed_on(v)}
+        for theme in THEMES:
+            found = _filed_work(theme, entry, _core(theme, industry), symbol not in BY_CUSTOMER)
+            if found and (not _barred(theme, industry) or (found.share or 0) >= MOST and not found.mixed):
+                out[theme.id, symbol] = Found([found])
+    return out
+
+
+def _filed_work(theme: Theme, entry: dict, core: bool, own_split: bool) -> Evidence | None:
+    def proof(kind: str, bit: dict, text: str, share: float | None = None, mixed: bool = False, near: int = 0) -> Evidence:
+        return Evidence(kind, _filed_on(bit), quote(text, near), full_link(bit["link"]), bit["source"], share, mixed=mixed)
+
+    only = entry.get("only")
+    if only and (hit := share_in_report(theme, [(only["name"], 100.0)])):
+        return proof("only", only, only["name"], 100.0, hit[2])
+    if only and core and theme.wide and theme.wide.search(only["name"]):
+        return proof("only", only, only["name"], 100.0)
+    tables = [(share_in_report(theme, [(n, p) for n, p in bit["rows"]]), bit) for bit in (entry.get("sales"), entry.get("listed")) if own_split and bit and bit.get("by") != "region"]
+    tables = [(hit, bit) for hit, bit in tables if hit]
+    if tables:  # the annual report's finer lines often name more of it than the parts in the results do
+        hit, bit = max(tables, key=lambda x: (not x[0][2], x[0][0]))
+        return proof("sales", bit, hit[1], hit[0], hit[2])
+    named = entry.get("named")
+    if named and (rows := [n for n in named["rows"] if share_in_report(theme, [(n, 1.0)])]):
+        return proof("does", named, "; ".join(rows))
+    about = entry.get("about")
+    if about and core:
+        said = about["quote"][: m.start()] if (m := _FOR_OTHERS.search(about["quote"])) else about["quote"]
+        said = theme.skip.sub(" ", said) if theme.skip else said
+        if (m := (theme.product or theme.subject).search(said)) and not (theme.user and theme.user.search(said)):
+            return proof("does", about, about["quote"], near=m.start())
+    return None
 
 
 _ABOUT = r"(?:about|around|approximately|approx\.?|close to|nearly|roughly|almost|over|more than|upwards of|to|at)?\s*"
@@ -371,7 +473,7 @@ def _call_patterns(theme: Theme) -> tuple[re.Pattern, re.Pattern, re.Pattern]:
 
 _CALL_SENTENCE = re.compile(r"(?<=[a-z0-9)%][.?!])\s+(?=[A-Z])")
 _TELLS = _p(r"\d|\bgrew\b|growth|grown|record|strong|deliver|margin|orders?\b")  # says something about it, not just its name
-CALLS = {t.id: _call_patterns(t) for t in THEMES}
+CALLS = {t.id: _call_patterns(t) for t in THEMES if not t.filed}
 
 
 def from_call(symbol: str, industry: str, pages: list[str], day: date, link: str | None) -> dict[str, Evidence]:
@@ -380,7 +482,7 @@ def from_call(symbol: str, industry: str, pages: list[str], day: date, link: str
     for number, page in enumerate(pages, 1):
         text = " ".join(page.split())
         for theme in THEMES:
-            if _barred(theme, industry) or theme.id in out and out[theme.id].kind == "share" or not re.search(theme.call or theme.subject.pattern, text, _I):
+            if theme.filed or _barred(theme, industry) or theme.id in out and out[theme.id].kind == "share" or not re.search(theme.call or theme.subject.pattern, text, _I):
                 continue
             first, second, ours = CALLS[theme.id]
             for sentence in _CALL_SENTENCE.split(text):
@@ -478,15 +580,15 @@ _AMOUNT = re.compile(r"(?:₹|\bRs\.?|\bINR|\bUSD|US\$)\s*[\d,]+|\bcrores?\b|\bl
 
 
 def _weight(e: Evidence) -> int:
-    return {"share": 6, "order": 4, "making": 3, "says": 1}[e.kind] + (1 if _AMOUNT.search(e.quote) else 0)
+    return {"only": 7, "sales": 6, "share": 6, "order": 4, "making": 3, "does": 2, "says": 1}[e.kind] + (1 if _AMOUNT.search(e.quote) else 0)
 
 
 def belongs(theme: Theme, evidence: list[Evidence], industry: str) -> bool:
     """Whether the filings are enough to say the company works in the theme."""
-    evidence = [e for e in evidence if e.kind != "share" or (e.share or 0) >= MIN_SHARE]
-    if _barred(theme, industry) or not evidence:
+    evidence = [e for e in evidence if e.share is None or e.share >= MIN_SHARE]
+    if not evidence or _barred(theme, industry) and not any((e.share or 0) >= MOST and not e.mixed for e in evidence):
         return False
-    if any(e.kind == "share" for e in evidence):
+    if any(e.share is not None or e.kind == "does" for e in evidence):
         return True
     done = [e for e in evidence if e.kind in ("order", "making")]
     said = [e for e in evidence if e.kind == "says"]
@@ -500,8 +602,10 @@ def belongs(theme: Theme, evidence: list[Evidence], industry: str) -> bool:
 def show(evidence: list[Evidence]) -> list[Evidence]:
     """The one or two filings shown: the stated share first, then the strongest of the newest."""
     newest = sorted(evidence, key=lambda e: (-e.day.toordinal(), -(e.share or 0), e.source, e.quote, e.link or ""))
-    share = next((e for e in newest if e.kind == "share"), None)
-    rest = sorted((e for e in newest if e is not share and e.kind != "share"), key=lambda e: (-_weight(e), -e.day.toordinal()))
+    stated = [e for e in newest if e.share is not None]
+    # What covers the whole group and a whole year goes before one table or one quarter's remark; of two such, the one that names more of it, and of two remarks the newest.
+    share = max(stated, key=lambda e: (not e.mixed, e.kind in ("sales", "only"), e.share if e.kind in ("sales", "only") else 0), default=None)
+    rest = sorted((e for e in newest if e.share is None), key=lambda e: (-_weight(e), -e.day.toordinal()))
     return ([share] if share else []) + rest[:EVIDENCE_SHOWN - (1 if share else 0)]
 
 
@@ -516,10 +620,10 @@ def build(found: dict[tuple[str, str], Found], stocks: dict[str, dict], today: d
             industry = stocks[symbol].get("industry") or ""
             if not belongs(theme, entry.evidence, industry):
                 continue
-            shown = show(entry.evidence)
+            shown = show([e for e in entry.evidence if e.share is None or e.share >= MIN_SHARE])
             companies.append({
                 "symbol": symbol, "near": _core(theme, industry), "filings": len(entry.evidence),
-                "latest": max(e.day for e in entry.evidence).isoformat(), "share": shown[0].share,
+                "latest": max(e.day for e in entry.evidence).isoformat(), "share": shown[0].share, **({"mixed": True} if shown[0].mixed else {}),
                 "evidence": [{"kind": e.kind, "date": e.day.isoformat(), "quote": e.quote, "source": e.source, "link": short_link(e.link)} for e in shown],
             })
         companies.sort(key=lambda c: c["symbol"])
@@ -544,7 +648,7 @@ def _report_evidence(lake, stocks: dict[str, dict], out: dict[tuple[str, str], F
                 if hit:
                     day = pd.to_datetime(str(r.filed).split(" ")[0], format="%d-%b-%Y").date()
                     out.setdefault((theme.id, r.symbol), Found()).evidence.append(
-                        Evidence("share", day, quote(hit[1]), r.url, f"Annual report {r.from_yr}-{str(r.to_yr)[2:]}, page {number}", hit[0]))
+                        Evidence("share", day, quote(hit[1]), r.url, f"Annual report {r.from_yr}-{str(r.to_yr)[2:]}, page {number}", hit[0], mixed=hit[2]))
             break
 
 
@@ -571,7 +675,7 @@ def _call_evidence(lake, stocks: dict[str, dict], out: dict[tuple[str, str], Fou
                 out.setdefault((tid, r.symbol), Found()).evidence.append(e)
 
 
-def collect(lake, stocks: dict[str, dict], today: date) -> dict[tuple[str, str], Found]:
+def collect(lake, stocks: dict[str, dict], today: date, business: dict | None = None) -> dict[tuple[str, str], Found]:
     present = set(lake.datasets())
     since = (today - timedelta(days=WINDOW_DAYS)).isoformat()
     marks = ", ".join("?" for _ in CATEGORIES)
@@ -584,6 +688,8 @@ def collect(lake, stocks: dict[str, dict], today: date) -> dict[tuple[str, str],
     if "transcripts" in present:
         _call_evidence(lake, stocks, found)
         drop_shared_calls(found)
+    for key, entry in from_business(business, stocks).items():
+        found.setdefault(key, Found()).evidence.extend(entry.evidence)
     return found
 
 
@@ -597,10 +703,10 @@ def stock_index() -> dict[str, dict]:
     return stocks
 
 
-def write(lake, output: Path = OUTPUT, today: date | None = None, stocks: dict[str, dict] | None = None) -> dict:
+def write(lake, output: Path = OUTPUT, today: date | None = None, stocks: dict[str, dict] | None = None, business: Path = BUSINESS) -> dict:
     today = today or date.today()
     stocks = stocks or stock_index()
-    doc = build(collect(lake, stocks, today), stocks, today)
+    doc = build(collect(lake, stocks, today, json.loads(business.read_text(encoding="utf-8")) if business.exists() else None), stocks, today)
     output.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(output, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     return doc
