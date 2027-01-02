@@ -22,6 +22,9 @@ import { Quiz } from './Quiz';
 /** Only the lesson on taxes has it, so the others don't fetch it. Without a connection it may be missing: then it says so, and the lesson stays. */
 const BudgetDay = laterPanel('the Budget', () => import('./BudgetDay').then(m => m.BudgetDay), true, <></>);
 
+/** What these ask for can only be done with a share in Practice, and a first reader has none. */
+const NEEDS_SHARES = ['mistakes', 'taxes', 'selling'];
+
 export function LessonView({ lesson }: { lesson: Lesson }) {
   const { hindi, t, text, title, href, list } = useCourseText();
   const says = text(lesson);
@@ -96,6 +99,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
           <div>
             <h2 id="cp-try">{t('Try it')}</h2>
             <p>{t('{line}.', { line: says.tryIt })}</p>
+            {NEEDS_SHARES.includes(lesson.id) ? <p>{t('Nothing in Practice yet? Buy one share there first. It’s virtual money, and it takes about a minute.')}</p> : null}
           </div>
           <ButtonLink href={pageHref(task.page, fromLessonQuery(lesson.id, task.query))} iconEnd="arrow-right">{t(TRY_LABEL[task.page] ?? 'Open it')}</ButtonLink>
         </Card>
@@ -104,7 +108,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
           <p className="cp-links">{t('Never seen a broker’s order screen?')} <Link className="cp-link" href={pageHref('order', fromLessonQuery(lesson.id))}>{t('Rehearse a real order')}</Link>{t(' first.')}</p>
         ) : null}
         {lesson.id === 'sips' || lesson.id === 'regular-direct' ? (
-          <p className="cp-links">{lesson.id === 'sips' ? t('Never started one?') : 'Would you spot it in a list?'} <Link className="cp-link" href={pageHref('sip', fromLessonQuery(lesson.id))}>{t('Rehearse your first SIP')}</Link>{t(', from KYC to selling.')}</p>
+          <p className="cp-links">{lesson.id === 'sips' ? t('Never started one?') : 'No fund yet? See whether you’d pick the right one from a list.'} <Link className="cp-link" href={pageHref('sip', fromLessonQuery(lesson.id))}>{t('Rehearse your first SIP')}</Link>{t(', from KYC to selling.')}</p>
         ) : null}
         {lesson.id === 'mistakes' ? (
           <p className="cp-links">{t('Would you sell in a fall?')} <Link className="cp-link" href={pageHref('crash', fromLessonQuery(lesson.id))}>{t('Live through a real one')}</Link>{t(', one decision at a time.')}</p>

@@ -30,7 +30,7 @@ export function Paste({ message, status, wrong, onMessage, onNeed }: { message: 
   };
   return (
     <Card aria-labelledby="tip-paste">
-      <SectionHeader id="tip-paste" title="Paste the message you were sent" sub="We take it apart with you: which share it means, what it claims, and what it leaves out." />
+      <SectionHeader id="tip-paste" title="Paste the message you were sent" sub="We take it apart with you: which share it means, what it claims, and what it leaves out. Was it a call, a video or a picture? Type what it said, as you remember it." />
       <div className="tp-paste" ref={box}>
         {wrong && !message ? <p role="alert">{WRONG[wrong]}</p> : null}
         <TextArea label="The message" hideLabel rows={message ? 6 : 4} value={message} onFocus={onNeed} onChange={e => { onNeed(); onMessage(e.target.value); }} className="tp-message"

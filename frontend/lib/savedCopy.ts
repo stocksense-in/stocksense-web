@@ -27,7 +27,7 @@ export const FORMAT = 1;
 /** Browsers keep about 5 MB for a site, and a password makes the file a third larger. */
 export const MAX_BYTES = 10 * 1024 * 1024;
 const APP = 'StockSense';
-const ABOUT = 'A copy of what you saved on StockSense. To use it, open StockSense, then Settings, then “Bring a copy in”. Please don’t change this file: it may not open again.';
+const ABOUT = 'A copy of what you saved on StockSense. To use it, open StockSense, not this file, and choose “Bring a copy in”. It’s on the front page and in Settings. Please don’t change this file: it may not open again.';
 
 /** Kept in the browser, and left out of the copy. */
 export const NOT_COPIED: Record<string, string> = {
@@ -345,7 +345,7 @@ const ROWS: Row[] = [
     return list([done && `${done} done`, ticks && many(ticks, 'tick'), !!(order?.why || order?.sell) && 'your reasons']) ?? (crash?.now || spot?.now || order?.now || sip?.now ? 'one begun' : null);
   } },
   { label: 'Settings', mine: false, keys: ['stocksense.theme', 'stocksense.course.lang', 'stocksense.tax.slab', 'stocksense.owner', 'stocksense.changes'], says: v =>
-    list([!!v['stocksense.theme'] && 'theme', !!v['stocksense.course.lang'] && 'lesson language', 'stocksense.tax.slab' in v && 'tax slab', !!(v['stocksense.owner'] || v['stocksense.changes']) && 'what you last looked at']) },
+    list([!!v['stocksense.theme'] && 'theme', !!v['stocksense.course.lang'] && 'lesson language', 'stocksense.tax.slab' in v && 'tax slab', !!(v['stocksense.owner'] || v['stocksense.changes']) && 'which checks and changes you’ve seen']) },
 ];
 const rowOf = (key: string): Row => ROWS.find(r => r.keys.includes(key))!;
 

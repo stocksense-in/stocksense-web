@@ -483,6 +483,7 @@ export const WORDS: Record<string, string> = {
   'In short': 'थोड़े में',
   'Try it': 'करके देखें',
   '{line}.': '{line}।',
+  'Nothing in Practice yet? Buy one share there first. It’s virtual money, and it takes about a minute.': 'Practice में अभी कुछ नहीं है? पहले वहाँ एक शेयर खरीदें। इसमें वर्चुअल पैसे लगते हैं, और करीब एक मिनट।',
   'Make a plan': 'योजना बनाएँ',
   'Open a company': 'कोई कंपनी खोलें',
   'Open Practice': 'Practice खोलें',

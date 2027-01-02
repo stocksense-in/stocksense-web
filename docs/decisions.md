@@ -19,6 +19,19 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Limits:** a holding belongs to one goal as a whole, and so does the cash in the list. Payments to a followed goal are taken as made when planned. Money that isn't in the list is split as its goal's plan is, not as it really is. A plan saved as a goal shows the usual split for its years. The first SIP, Before you sell and the classic pages use a goal's last saved figure. No beginner has tried it.
 - **Undo:** the pages can go back one by one. Goals saved since may hold `holds`, `away` and `looseIn`, which an older version ignores.
 
+### 103. An end names what to change, and a sum on the screen adds up as it is shown
+- **The problem:** one made-up beginner walked the paths the first read didn't reach ([the list](ui/beginner-read-2-2027-01.md)). Nothing was broken, but several ends gave a verdict without a way to act on it, and several sums couldn't be checked with the figures beside them.
+- **Chosen, for every page that was walked:**
+  - An end that finds something worth changing has a button to that step.
+  - A gain or a loss is written out from the rounded figures on the screen. What is left over from rounding goes to the charges, so the sum may differ from the exact one by a rupee.
+  - A yearly rate for less than a year's money is given in rupees.
+  - A tip that names no company gets the questions and steps for a stranger, not those for a share.
+- **Unused tax-free income** is mentioned beside each tax and not worked out. A small earner was told to set aside tax they may not owe. The rebate is named in the same breath, because it doesn't help and is easily taken for the same thing.
+- **The front page can bring a copy in.** It is where a new phone starts, and it has no Settings.
+- **Other options:** ask for income on the tax pages, which is one more private thing to type for a few rupees; send a new phone to Settings through another page, which is two more taps for somebody who is already lost; point the lessons on selling and tax away from Practice, which loses the practice.
+- **Limits:** one reader, no real beginner. A time of day such as 9.15 after "today" is no longer read as a price, so a share that really costs ₹9.15 "today" loses that one comparison.
+- **Undo:** each part is a commit of its own.
+
 ### 102. A niche is filled from what companies file about their own sales, and a lumped line says "at most"
 - **Themes read the split of sales** filed with results, not only orders, annual-report tables and calls. 63 companies come into the ten themes, among them Syngene, Cohance and most cable makers, and one leaves. Each is quoted from its own filing, as before.
 - **Six new themes:** electronics makers, speciality chemicals, sugar and ethanol, hospitals and blood tests, hotels, and exchanges, fund houses and wealth managers. Only filed sales and work count there, because an order for a hospital is mostly won by a builder.
