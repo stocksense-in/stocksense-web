@@ -29,5 +29,5 @@ export function Starters({ quotes, onPick, offline }: { quotes: Quotes; onPick: 
 }
 
 export function SafetyTip() {
-  return <InfoTip term="Safety sale">Also called a stop loss. If the price drops this far, your shares are sold for you. After a sudden fall the sale can happen lower.</InfoTip>;
+  return <InfoTip term="Safety sale">Also called a stop loss. If the price drops this far, your shares are sold for you. After a sudden fall the sale can happen lower. Practice checks it only while this page is open.</InfoTip>;
 }

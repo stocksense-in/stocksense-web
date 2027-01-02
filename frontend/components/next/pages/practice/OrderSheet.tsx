@@ -14,6 +14,7 @@ import {
   affordable, buy, CHARGES, dayOf, DEFAULT_STOP, FIRST_ORDER, newPortfolio, pricedTotal, sell, STARTERS, stopPrice, type Portfolio, type Trade,
 } from '@/lib/paper';
 import { todayInIndia } from '@/lib/rules';
+import { saleSum, saleSumWords } from '@/lib/saleSum';
 import { inr } from '@/lib/rulesWords';
 import { makeNote, readNote, withWhy, type Reading } from '@/lib/notes';
 import { Badge, Chip } from '../../ui/Badge';
@@ -183,7 +184,7 @@ function Form({ id, draft, p, stock, set, offline, onRetry, ready, onReadAgain }
       <div>
         <p className="pt-price"><Price value={price} /><Virtual /></p>
         <p className="nx-note">{pricedAt(stock.price_at ?? stock.updated_at)}{p.held ? `. You own ${shares(p.held.qty)}` : ''}.</p>
-        {late ? <p className="nx-note">This order fills at that price, not at today’s. Real orders fill at the price of the moment, which may be quite different.</p> : inSession(new Date()) ? null : <p className="nx-note">{shutFor ? `The market is shut today (${shutFor}).` : 'The market is closed.'} This order uses the last price.</p>}
+        {late ? <p className="nx-note">This order fills at that price, not at today’s. Real orders fill at the price of the moment, which may be quite different.</p> : inSession(new Date()) ? null : <p className="nx-note">{shutFor ? `The market is shut today (${shutFor}).` : 'The market is closed.'} This order uses the last price. A real one can’t fill before the market opens, and the price may be different by then.</p>}
       </div>
       {buying ? <InsolvencyWarning stock={stock} /> : null}
       {buying || stock.watch?.level === 'stop' ? <WatchWarning stock={stock} /> : null}
@@ -212,7 +213,7 @@ function Form({ id, draft, p, stock, set, offline, onRetry, ready, onReadAgain }
           <span className="nx-label">Sell if it falls by<SafetyTip /></span>
           <div><Segmented<Stop> label="Sell if it falls by" value={p.stop} onChange={stop => set({ stop })} options={[{ id: 'none', label: 'None', name: 'No safety sale' }, { id: 'usual', label: `${DEFAULT_STOP}%` }, { id: 'other', label: 'Other' }]} /></div>
           {p.stop === 'other' ? <Input label="Fall, in %" inputMode="decimal" value={p.otherStop} onChange={e => set({ stop: 'other', otherStop: e.target.value })} error={stopBad ? 'Type a number above 0 and below 100.' : null} /> : null}
-          {limit !== null ? <p className="nx-note">Sells at about {fmtRupees(limit, 0)}{p.held ? ', measured from the average you paid' : ''}.</p> : p.stop === 'none' ? <p className="nx-note">You’d decide when to sell, however far it falls.</p> : null}
+          {limit !== null ? <p className="nx-note">Sells at about {fmtRupees(limit, 0)}{p.held ? ', measured from the average you paid' : ''}, while this page is open.</p> : p.stop === 'none' ? <p className="nx-note">You’d decide when to sell, however far it falls.</p> : null}
         </div>
       ) : null}
 
@@ -250,7 +251,7 @@ function Review({ draft, p, offline, failed }: { draft: Draft; p: Plan; offline:
           ? <>Buy <strong>{shares(trade.qty)}</strong> of {p.name} for <strong>{fmtRupees(total + trade.charges, 0)}</strong> of virtual money{limit === null ? ', with no safety sale.' : <>, and sell if the price falls to about <strong>{fmtRupees(limit, 0)}</strong>.</>}</>
           : <>Sell <strong>{shares(trade.qty)}</strong> of {p.name} for <strong>{fmtRupees(total - trade.charges, 0)}</strong> of virtual money after charges.</>}
       </p>
-      {trade.pnl !== null ? <p className="nx-prose">On these shares that is <Gain value={trade.pnl} /> after every charge, buying and selling.</p> : null}
+      {trade.pnl !== null ? <p className="nx-prose">On these shares that is <Gain value={trade.pnl} /> after every charge, buying and selling.{p.held ? ` ${saleSumWords(saleSum(trade.qty, trade.price, p.held.avgCost, trade.pnl), CHARGES.dp)}` : ''}</p> : null}
       {trade.side === 'SELL' ? <KeepLine sale={saleOf(p.base, trade)} /> : null}
       {draft.side === 'BUY' && !p.note ? <NoteRecap draft={draft.note} reading={p.reading} /> : null}
       <p className="nx-note">{trade.sharesDay && trade.priceDay ? `It fills at the closing price of ${longDay(trade.priceDay)}: this site shows share prices at least ${LAG_DAYS} days late.` : 'The price can move until you place the order; the figures here follow it.'}</p>
@@ -282,7 +283,7 @@ function Done({ trade, name, portfolio, nifty }: { trade: Trade; name: string; p
     <div role="status" className="nx-stack">
       <p className="pt-say">You own <strong>{shares(now?.qty ?? trade.qty)}</strong> of {name}.</p>
       <FilledAt trade={trade} />
-      <p className="nx-prose">The price will move every day; that’s normal. There’s nothing more you need to do today.</p>
+      <p className="nx-prose">The price will move every day; that’s normal. There’s nothing more you need to do today.{now?.stopPct ? ` If it falls to about ${fmtRupees(stopPrice(now)!, 0)}, your safety sale sells it, but only while this page is open. Opened later, it sells at the price of that moment, which can be lower.` : ''}</p>
       <p className="nx-prose">{readNote(now?.note) ? 'Your reasons are saved beside it. In about a month, or when new results come out, we’ll ask you to read them again and see how they’ve held up.' : 'If you like, write down why you bought it. The link is under its name in your portfolio.'}</p>
       <div><Badge icon="check">Practice order placed</Badge></div>
     </div>

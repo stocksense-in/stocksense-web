@@ -286,7 +286,7 @@ function Benchmark({ p, mine, history }: { p: Portfolio; mine: number | null; hi
 const HABITS: Record<string, { title: string; how: string }> = {
   'first-trade': { title: 'First trade', how: 'Buy your first shares.' },
   stops: { title: 'Set a safety sale', how: 'Give every company you own a price at which it’s sold for you.' },
-  reasons: { title: 'Know your reasons', how: 'For every company you own, write down why you bought it and what would make you sell.' },
+  reasons: { title: 'Know your reasons', how: 'For every company you own, write down two things: why you bought it, and what would make you sell.' },
   diversify: { title: 'Spread out', how: 'When you next add a company, choose one from another sector, until you have 3 sectors. There’s no hurry.' },
   sizing: { title: 'No single bet', how: `By the time you own 4 companies, have none over ${MAX_WEIGHT}% of the portfolio.` },
   patience: { title: 'Be patient', how: `Keep one company or fund for ${HOLD_DAYS} days.` },
@@ -294,7 +294,7 @@ const HABITS: Record<string, { title: string; how: string }> = {
 
 function Habit({ m }: { m: Mission }) {
   const of = /^(\d+)\/(\d+)/.exec(m.progress);
-  const text = m.done ? 'Done' : m.progress.replace(/^(\d+)\/(\d+)/, '$1 of $2').replace('with a stop', 'have a safety sale').replace(/^largest/, 'Largest is');
+  const text = m.done ? 'Done' : m.progress.replace(/^(\d+)\/(\d+)/, '$1 of $2').replace('with a stop', 'have a safety sale').replace('written', 'have both').replace(/^largest/, 'Largest is');
   return (
     <>
       <p>{HABITS[m.id]?.how ?? m.desc}</p>
