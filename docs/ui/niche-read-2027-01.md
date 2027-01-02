@@ -4,9 +4,9 @@ Someone says what interests them and how much they have, and looks for lesser-kn
 
 ## What was read
 
-- The ten themes: all 250 places, each against the company's filed split of sales, its one reported business or its own sentence on what it does, and the 247 places that are new.
+- The ten themes: all 250 places, each against the company's filed split of sales, its one reported business or its own sentence on what it does, and the 248 places that are new.
 - Find by work: 190 phrases in beginners' words, misspellings and Hinglish (`frontend/scripts/work-niches.mjs`), with the companies expected for each written down before asking. Then every company under each of the 27 new lines of work.
-- The 475 companies that no line of work found: those worth over about ₹1,500 crore, name by name.
+- The 475 companies that no line of work found: the largest hundred or so, name by name.
 - The screener's five ideas, against every company they return.
 
 ## What was wrong, and what was done
@@ -18,9 +18,9 @@ Someone says what interests them and how much they have, and looks for lesser-kn
 | A company in a theme for what it isn't | Marine Electricals in defence. New ones caught while reading: a lender to solar farms, a cable TV network, a helicopter service, a maker of food for other brands | Words that name a user or a lender (`user`), or the list `READ_AND_LEFT_OUT` |
 | No theme for lines a beginner would ask about | Six | Electronics makers 10, speciality chemicals 38, sugar and ethanol 44, hospitals and blood tests 30, hotels and resorts 42, exchanges, fund houses and wealth managers 21. Only filed sales and work count there |
 | A narrow thing answered by its wider neighbour: solar panels by power producers, surgical gloves by leather gloves, stock exchanges by brokers, beer by whisky makers | 27 lines of work | Rows of their own in `workWords.ts`, standing before the wider ones. Where nobody files it, the page says so and offers what is close |
-| A company whose filings are too wide to find it by ("Financial activities" for a microfinance lender) | 71 | Classed by hand in `work.py`. The page says it is our word and not theirs |
-| Words typed as two, joined, or wrong inside a longer phrase ("foot wear", "datacenter", "solar pannel"), and Hindi filler | 19 phrases | `mend()` and `ask()` in `work.ts` |
-| One odd word hid everything: for "private hospital" only a supplier's customer line came | 3 of 40 fresh phrases | A customer's line no longer counts as an answer when a company's own work does |
+| A company whose filings are too wide to find it by ("Financial activities" for a microfinance lender) | 72 | Classed by hand in `work.py`. The page says it is our word and not theirs |
+| Words typed as two, joined, or wrong inside a longer phrase ("foot wear", "datacenter", "solar pannel"), and Hindi filler | 13 kept in the test | `mend()` and `ask()` in `work.ts` |
+| One odd word hid everything: for "private hospital" only a supplier's customer line came | 2 of 40 fresh phrases | A customer's line no longer counts as an answer when a company's own work does |
 | No word on money in Find by work, and in a theme none for someone with a small sum | Every row | One share's price beside what they have, if they type it. Themes also say when a share is hard to sell |
 | "Healthy across all six numbers" for a score of 65 or more | Of 560 companies, 63 earned under 10% on equity, 93 grew under 5% a year and 25 owed more than their equity | Renamed, and the hint says that one weak number can hide |
 | The screener's ideas held shares on NSE's watch lists | 43 of 560, and 30 of 324 | Left out of all ideas |

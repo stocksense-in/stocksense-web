@@ -5,7 +5,7 @@ import { todayIST } from '@/lib/calendar';
 import { apart } from '@/lib/insolvency';
 import { onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
-import { amountGiven, type Profile } from '@/lib/profile';
+import { amountGiven, type Profile } from '@/lib/profileBook';
 import { useProfile } from '@/lib/profileStore';
 import { sizeOf } from '@/lib/screens';
 import { byPart, countWords, filedOn, GROUP_WORDS, PART_WORDS, partCounts, priceWords, sizeGroups, themeHref } from '@/lib/themes';

@@ -1,6 +1,6 @@
 // The fund someone rehearses with: a real one that passes the checks or that they choose, and what its regular plan costs.
 import { api } from '@/lib/api';
-import { fundSplit } from '@/lib/checkup';
+import { fundSplit } from '@/lib/worth';
 import { MADE_UP, middle, type SipFund } from '@/lib/firstSip';
 import { FUND_QUERIES, picksFor } from '@/lib/funds';
 import { RATES } from '@/lib/goals';

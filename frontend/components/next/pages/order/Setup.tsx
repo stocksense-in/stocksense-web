@@ -17,7 +17,7 @@ import { RupeeInput } from '../../ui/Field';
 import { Price } from '../../ui/Price';
 import { ErrorState, Loading, Skeleton } from '../../ui/State';
 import { Picker } from '../checkup/Picker';
-import { Choice, focusOn } from '../plan/parts';
+import { Choice, focusOn } from '../plan/basics';
 import { pricedAt } from '../practice/money';
 
 /** Below a rupee one tick is a large part of the price, and nothing here would look like a usual order. */
@@ -32,7 +32,7 @@ export function Setup({ onStart }: { onStart: (g: Pick<Game, 'symbol' | 'name' |
   const { list } = useWatchlist();
   const { portfolio } = usePaperPortfolio();
   // One they watch, then one they practise with, then a well-known name.
-  const wanted = [...new Set([list[0], portfolio?.positions[0]?.symbol, STARTERS[0].symbol].filter(s => s !== undefined))].join(',');
+  const wanted = [...new Set([list[0], portfolio?.positions.find(x => !x.etf)?.symbol, STARTERS[0].symbol].filter(s => s !== undefined))].join(',');
   const [first, setFirst] = useState<StockOut | null | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const [picked, setPicked] = useState<StockOut | null>(null);

@@ -7,6 +7,7 @@ import type { FundDetail } from '@/lib/mf';
 import { benchmarkSince, compareSameDay, historyRange, inPriceTime, markFunds, valueHistory, type Applied, type Close, type Portfolio, type Trade } from '@/lib/paper';
 import { usePaperPortfolio } from '@/lib/paperStore';
 import { settle, type Settled } from '@/lib/practiceActions';
+import { practiceQuotes } from '@/lib/practiceQuotes';
 
 const REFRESH_MS = 60_000;
 
@@ -24,13 +25,13 @@ export function useQuotes(symbols: string[], onPrices: (stocks: StockOut[]) => v
     if (!key) return;
     const ctl = new AbortController();
     const load = async () => {
-      const page = await api.screen({ symbols: key, page_size: 100 }, ctl.signal);
+      const page = await practiceQuotes(key, ctl.signal);
       if (ctl.signal.aborted) return;
       setOffline(page === null);
       if (!page) return;
-      const found = Object.fromEntries(page.results.map(s => [s.symbol, s]));
+      const found = Object.fromEntries(page.map(s => [s.symbol, s]));
       setQuotes(q => ({ ...q, ...Object.fromEntries(key.split(',').map(s => [s, null])), ...found }));
-      onPrices(page.results);
+      onPrices(page);
     };
     load();
     const t = setInterval(load, REFRESH_MS);

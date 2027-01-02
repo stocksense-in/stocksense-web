@@ -1,12 +1,12 @@
 'use client';
 import { useId, useState, type ReactNode } from 'react';
 import { fmtCrore, fmtNum, fmtPct } from '@/lib/api';
-import type { Check, Status } from '@/lib/checklist';
+import { notKnown, type Check, type Status } from '@/lib/checklist';
 import { doubtful, judge, type FigureId } from '@/lib/compare';
 import { METRIC_CONTENT } from '@/lib/metricContent';
 import type { MetricKey } from '@/lib/types';
 import { withoutLine, type OfProfit } from '@/lib/oneOff';
-import { noPe } from '@/lib/pe';
+import { marginShown, noPe } from '@/lib/pe';
 import { onDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { SIZE_WORDS, sizeOf } from '@/lib/screens';
@@ -54,6 +54,9 @@ const Missing = ({ c, from, children = 'Not reported' }: { c?: Company; from?: P
   <p className="cmp-missing"><span aria-hidden="true">– </span>{c && from && c.failed.includes(from) ? 'Didn’t load' : children}</p>
 );
 
+/** Worse than any figure, so it mustn't read as a gap in the data. */
+const Spent = () => <Figure sub="Losses have used up the owners’ money">No figure</Figure>;
+
 const term = (k: MetricKey, label = METRIC_CONTENT[k].name) => <>{label}<InfoTip term={METRIC_CONTENT[k].name}>{METRIC_CONTENT[k].why}</InfoTip></>;
 const fy = (y: number) => `FY${String(y).slice(-2)}`;
 const latest = <T extends { fiscal_year: number }>(ys: T[]) => [...ys].sort((a, b) => b.fiscal_year - a.fiscal_year)[0];
@@ -80,8 +83,8 @@ const SECTIONS: { id: string; title: string; sub: string; rows: Row[] }[] = [
   ] },
   { id: 'profit', title: 'Is it making money?', sub: 'A larger company makes a larger profit. The two figures under it are what can be compared.', rows: [
     { id: 'net', label: 'Profit in a year', hint: 'After every cost and tax.', cell: c => (c.side.profit ? <Figure sub={`${fy(c.side.profit.year)}${c.side.profit.value < 0 ? ', a loss' : ''}${doubtful(c.side) ? '. Many times what the company is worth: check the filing' : ''}`}>{money(c.side.profit.value)}</Figure> : <Missing c={c} from="results" />) },
-    { id: 'margin', figure: 'margin', label: term('margin'), hint: METRIC_CONTENT.margin.meaning, cell: c => (c.side.margin === null ? <Missing /> : <Figure sub={sub(c, 'margin', v => fmtPct(v))}>{fmtPct(c.side.margin)}</Figure>) },
-    { id: 'roe', figure: 'roe', label: term('roe'), hint: METRIC_CONTENT.roe.meaning, cell: c => (c.side.roe === null ? <Missing /> : <Figure sub={sub(c, 'roe', v => fmtPct(v))}>{fmtPct(c.side.roe)}</Figure>) },
+    { id: 'margin', figure: 'margin', label: term('margin'), hint: METRIC_CONTENT.margin.meaning, cell: c => (c.side.margin === null ? <Missing /> : <Figure sub={sub(c, 'margin', v => fmtPct(v))}>{marginShown(c.side.margin, v => fmtPct(v))}</Figure>) },
+    { id: 'roe', figure: 'roe', label: term('roe'), hint: METRIC_CONTENT.roe.meaning, cell: c => (c.side.roe === null ? (c.side.usedUp ? <Spent /> : <Missing />) : <Figure sub={sub(c, 'roe', v => fmtPct(v))}>{fmtPct(c.side.roe)}</Figure>) },
   ] },
   { id: 'growth', title: 'Is it growing?', sub: 'Lasting profit growth needs sales growth underneath it.', rows: [
     { id: 'cagr', figure: 'growth', label: term('cagr', 'Sales growth a year'), hint: METRIC_CONTENT.cagr.meaning,
@@ -93,7 +96,7 @@ const SECTIONS: { id: string; title: string; sub: string; rows: Row[] }[] = [
     } },
   ] },
   { id: 'debt', title: 'Does it owe much?', sub: 'Interest is due in bad years too.', rows: [
-    { id: 'de', figure: 'de', label: term('de'), hint: METRIC_CONTENT.de.meaning, cell: c => (c.side.lender ? <Missing>Not used for lenders</Missing> : c.side.de === null ? <Missing /> : <Figure sub={typical(c, 'de', v => `${v.toFixed(2)}×`)}>{c.side.de.toFixed(2)}×</Figure>) },
+    { id: 'de', figure: 'de', label: term('de'), hint: METRIC_CONTENT.de.meaning, cell: c => (c.side.lender ? <Missing>Not used for lenders</Missing> : c.side.usedUp ? <Spent /> : c.side.de === null ? <Missing /> : <Figure sub={typical(c, 'de', v => `${v.toFixed(2)}×`)}>{c.side.de.toFixed(2)}×</Figure>) },
   ] },
   { id: 'price', title: 'Is it expensive for what it earns?', sub: 'A share price says nothing alone: ₹100 can be dear and ₹5,000 cheap.', rows: [
     { id: 'pe', figure: 'pe', label: term('pe'), hint: METRIC_CONTENT.pe.meaning,
@@ -102,7 +105,7 @@ const SECTIONS: { id: string; title: string; sub: string; rows: Row[] }[] = [
   { id: 'owners', title: 'Who owns it?', sub: 'A large promoter stake says their money rides on it too. It doesn’t say the business is good.', rows: [
     { id: 'promoters', label: term('promoter', 'Promoters hold'), hint: METRIC_CONTENT.promoter.meaning, cell: c => { const p = promoters(c); return p === null ? <Missing c={c} from="shareholding" /> : p < 1 ? <Figure sub="Run by professional managers">No promoter group</Figure> : <Figure>{fmtPct(p)}</Figure>; } },
     { id: 'pledged', figure: 'pledged', label: <>Pledged by promoters<InfoTip term="Pledged shares">Shares the promoters have given lenders as security for loans. If the price falls, the lenders can sell them, which pushes it down further.</InfoTip></>, hint: 'The part of their own stake given as security for loans.',
-      cell: c => { const p = promoters(c); return p !== null && p < 1 ? <Missing>Doesn’t apply</Missing> : c.side.pledged === null ? <Missing c={c} from="shareholding" /> : <Figure>{c.side.pledged === 0 ? 'None' : fmtPct(c.side.pledged)}</Figure>; } },
+      cell: c => { const p = promoters(c); return p !== null && p < 1 ? <Missing>Doesn’t apply</Missing> : c.side.pledged === null ? <Missing c={c} from="shareholding" /> : <Figure sub={c.side.tied ? 'Pledged, or tied up in another way' : undefined}>{c.side.pledged === 0 ? 'None' : fmtPct(c.side.pledged)}</Figure>; } },
     { id: 'funds', label: 'Mutual funds hold', cell: c => { const q = quarter(c); return q?.mutual_funds_pct == null ? <Missing c={c} from="shareholding" /> : <Figure>{q.mutual_funds_pct === 0 ? 'None' : fmtPct(q.mutual_funds_pct)}</Figure>; } },
   ] },
 ];
@@ -122,8 +125,7 @@ function look(k: Check, c: Company): { label: string; tone: (typeof LOOK)[Status
   if (k.status !== 'na') return LOOK[k.status];
   const part = NEEDS[k.id];
   if (part && c.failed.includes(part)) return { ...LOOK.na, label: 'Didn’t load' };
-  const unknown = k.figure === '—' || k.id === 'score' || (k.id === 'price' && (k.figure !== 'No P/E' || c.detail.stock.pe_from !== 'loss'));
-  return unknown ? { ...LOOK.na, label: 'Not known' } : LOOK.na;
+  return notKnown(k, c.detail.stock) ? { ...LOOK.na, label: 'Not known' } : LOOK.na;
 }
 
 /** The checklist from the company page, side by side. No count of passes: one failed check can matter more than six passed. */

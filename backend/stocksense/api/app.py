@@ -36,6 +36,7 @@ from .. import delayed as late_mod
 from .. import own_data
 from .. import published
 from .. import business as business_mod
+from .. import concalls as concalls_mod
 from .. import themes as themes_mod
 from .. import etf as etf_mod
 from .. import sme as sme_mod
@@ -117,8 +118,8 @@ def _stock_out(s: Stock, cases: dict | None = None, watch: dict | None = None) -
     extra_watch.json when it is recent."""
     case = ((cases or {}).get("companies") or {}).get(s.symbol)
     if case:
-        case = {**case, "link": events_mod.full_link(case.get("link"))}
-    return schemas.StockOut(**_scored(s, cases).to_dict(), one_off_gain=one_offs.summary(s), sector_label=SECTOR_LABELS.get(s.sector, "Other"), insolvency=case,
+        case = {**case, "link": events_mod.full_link(case.get("link")), "quote": "" if insolvency_mod.letterhead(case["quote"]) else case["quote"]}
+    return schemas.StockOut(**_scored(s, cases).to_dict(), one_off_gain=one_offs.summary(s), used_up=filed.used_up(s), sector_label=SECTOR_LABELS.get(s.sector, "Other"), insolvency=case,
                             watch=watch_mod.of(watch, s.symbol))
 
 
@@ -130,6 +131,8 @@ NO_PROMOTER_NOTE = ("Its filings show no promoter group: it is owned by institut
                     "banks and widely held companies. The score still counts this figure for now.")
 NOT_APPLICABLE_NOTE = ("Promoter holding isn't scored: the company has no promoter group (it is owned by institutions and "
                        "the public), so the other metrics carry its weight.")
+NO_DEBT_RATIO_NOTE = ("Debt to equity isn't used: a bank or an insurer works with other people's money, so that figure says little "
+                      "about it, and the other metrics carry its weight.")
 
 
 def _no_promoter_group(holders: dict | None) -> bool:
@@ -142,8 +145,14 @@ def _names_of(labels: list[str]) -> str:
     return ", ".join(m if m.isupper() or m[:3].isupper() or m.startswith("P/E") else m[0].lower() + m[1:] for m in labels)
 
 
-def _coverage_note(score: int | None, missing: list[str], not_applicable: list[str] | None = None, left_open: list[str] | None = None) -> str | None:
-    """Plain words for a score built on fewer than six metrics. `left_open`: figures out of it because of a one-off gain."""
+def _coverage_note(score: int | None, missing: list[str], not_applicable: list[str] | None = None, left_open: list[str] | None = None,
+                   used_up: str | None = None) -> str | None:
+    """Plain words for a score built on fewer than six metrics. `left_open`: figures out of it because of a one-off gain.
+    `used_up`: the date of the balance sheet by which losses have used up the owners' money, so two figures can't exist."""
+    if used_up:
+        why = (f"Losses have used up the money its owners put in, by its balance sheet for {date.fromisoformat(used_up):%B %Y}, so its debt and its "
+               "return can't be measured against that money. That is a warning in itself, and worse than a weak figure.")
+        return f"{why} {'It has no score for that reason.' if score is None else 'The score is built without one or both of them, so read it with that in mind.'}"
     if left_open:
         it = "it" if len(left_open) == 1 else "them"
         why = f"Part of its profit may not come again, which makes {_names_of(left_open)} unclear"
@@ -151,17 +160,19 @@ def _coverage_note(score: int | None, missing: list[str], not_applicable: list[s
             return (f"{why}. Without {it} too few figures are left for a score" + (f" (also missing: {_names_of(missing)})." if missing else "."))
         rest = _coverage_note(score, missing, not_applicable)
         return f"{why}, so the score leaves {it} out." + (f" {rest}" if rest else "")
+    left_aside = " ".join(note for label, note in ((GUIDE["de"]["label"], NO_DEBT_RATIO_NOTE), (GUIDE["promoter"]["label"], NOT_APPLICABLE_NOTE))
+                          if label in (not_applicable or []))
     if not missing:
-        return NOT_APPLICABLE_NOTE if not_applicable else None
+        return left_aside or None
     names = _names_of(missing)
     if score is None:
         return f"Not enough data to score this company (missing: {names})."
     total = 6 - len(not_applicable or [])
-    text = (f"This score uses {total - len(missing)} of {total} metrics — {names} isn't available, so the others carry "
+    text = (f"This score uses {total - len(missing)} of {total} measures: {names} isn't known, so the others carry "
             "its weight. Treat it as a rougher guide." if len(missing) == 1 else
-            f"This score uses {total - len(missing)} of {total} metrics — missing: {names}. The others carry their weight, "
+            f"This score uses {total - len(missing)} of {total} measures (missing: {names}). The others carry their weight, "
             "so treat it as a rougher guide.")
-    return f"{text} {NOT_APPLICABLE_NOTE}" if not_applicable else text
+    return f"{text} {left_aside}" if left_aside else text
 
 
 def _now() -> str:
@@ -914,7 +925,8 @@ def create_app(
         stock = market_of(request).stock(symbol)
         then = (stock.dividend_yield, valuation_mod.day_words(stock.price_at[:10])) if late and stock and stock.price_at else (None, "")
         return {"symbol": symbol.upper(), "source": request.app.state.dividends()["source"], **entry,
-                "note": dividends_mod.note(entry, stock.price if stock else None, then if late else None)}
+                "note": dividends_mod.note(entry, stock.price if stock else None, then if late else None,
+                                         split_up=stock.split_up if stock and filed.in_a_year(stock.split_up, date.today()) else None)}
 
     @app.get("/stocks/{symbol}/trading", response_model=schemas.Trading, tags=["stocks"])
     def stock_trading(request: Request, symbol: str):
@@ -951,7 +963,7 @@ def create_app(
         entry = _concall_of(request, symbol)
         if entry is None:
             raise HTTPException(404, f"No earnings-call transcript for {symbol.upper()} yet")
-        return {"symbol": symbol.upper(), "source_note": request.app.state.concalls().get("source", ""), **entry}
+        return {"symbol": symbol.upper(), "source_note": request.app.state.concalls().get("source", ""), **concalls_mod.lettered(entry)}
 
     def _business_of(request: Request, symbol: str) -> dict | None:
         return ((request.app.state.business() or {}).get("companies") or {}).get(symbol.upper())
@@ -963,7 +975,10 @@ def create_app(
         entry = _business_of(request, symbol)
         if entry is None:
             raise HTTPException(404, f"Nothing reliable in the filings we read for {symbol.upper()}")
-        return {"symbol": symbol.upper(), "source_note": request.app.state.business().get("source", ""), **business_mod.unpack(entry)}
+        about = business_mod.unpack(entry)
+        if about.get("sales") and symbol.upper() in work_mod.BY_CUSTOMER and about["sales"]["by"] != "region":
+            about["sales"] = {**about["sales"], "by": "customer"}
+        return {"symbol": symbol.upper(), "source_note": request.app.state.business().get("source", ""), **about}
 
     @app.get("/stocks/{symbol}/events", response_model=schemas.Events, tags=["stocks"])
     def stock_events(request: Request, symbol: str):
@@ -1120,7 +1135,8 @@ def create_app(
         stage = benchmarks.stage(stock)
         financials, holders = _financials_of(request, stock.symbol), _holders_of(request, stock.symbol)
         no_group = _no_promoter_group(holders)
-        not_applicable = [GUIDE["promoter"]["label"]] if no_group and stock.promoter is None else []
+        no_debt_ratio = stock.de is None and (stock.sector == "bank" or ((stock.sources or {}).get("de") or [None])[0] == filed.NOT_USED)
+        not_applicable = [GUIDE[k]["label"] for k, so in (("de", no_debt_ratio), ("promoter", no_group and stock.promoter is None)) if so]
         missing = [GUIDE[k]["label"] for k, v in metrics.items()
                    if v is None and GUIDE[k]["label"] not in not_applicable and not (k == "pe" and known_loss)]
         breakdown = analytics.score_breakdown(stock, _benchmarks(request), request.app.state.valuation(), holders, financials)
@@ -1137,7 +1153,7 @@ def create_app(
                 missing=missing, not_applicable=not_applicable,
                 missing_notes={GUIDE[k]["label"]: why for k, v in metrics.items() if v is None and GUIDE[k]["label"] in missing
                                and (why := earnings.note(stock, no_yahoo) if k == "pe" else filed.note(k, stock, no_yahoo))},
-                coverage_note=WITHHELD_NOTE if held_back else _coverage_note(stock.score, missing, not_applicable, left_open),
+                coverage_note=WITHHELD_NOTE if held_back else _coverage_note(stock.score, missing, not_applicable, left_open, filed.used_up(stock)),
                 stage=stage, stage_text=benchmarks.STAGE_TEXT.get(stage),
                 breakdown=breakdown,
             ),
@@ -1388,12 +1404,16 @@ def create_app(
 
     @app.get("/etfs", response_model=schemas.EtfList, tags=["ETFs"])
     def etf_list(request: Request, q: str | None = Query(None, min_length=1, max_length=60, description="A symbol, or words in the name or the index"),
+                 symbols: str | None = Query(None, max_length=2000, description="Only these comma-separated symbols, today's or earlier ones: up to 100 that someone owns"),
                  limit: int = Query(1000, ge=1, le=1000)):
         """
         Exchange-traded funds on NSE, the most traded first. `gap` is the market price over the value of what a unit holds
         (NAV), on the newest day with both. Returns are of the NAV. Past figures describe what happened, not what will.
         """
         doc = request.app.state.etfs() or {}
+        if symbols is not None:
+            found, closed = etf_mod.owned(doc, symbols)
+            return {"as_of": doc.get("as_of"), "nav_to": doc.get("nav_to"), "etfs": [etf_mod.brief(e) for e in found], "closed": closed}
         found = etf_mod.search(doc, q, limit) if q else sorted(doc.get("etfs", []), key=lambda e: (-e["traded"]["typical"], e["symbol"]))[:limit]
         return {"as_of": doc.get("as_of"), "nav_to": doc.get("nav_to"), "etfs": [etf_mod.brief(e) for e in found], "closed": [] if q else doc.get("closed", [])}
 

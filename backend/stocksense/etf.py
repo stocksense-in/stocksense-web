@@ -364,8 +364,9 @@ def write(lake, output: Path = OUTPUT) -> dict:
 
 # ── for the API ─────────────────────────────────────────────────────────────
 
+MAX_OWNED = 100                  # as many as a list of holdings has (frontend/lib/holdings.ts)
 SERIES_KEYS = ("w0", "w", "gaps")
-LIST_KEYS = ("symbol", "name", "amc", "kind", "group", "follows", "pays_out", "price", "price_date")
+LIST_KEYS = ("symbol", "was", "name", "amc", "kind", "group", "follows", "pays_out", "price", "price_date", "split")
 
 
 def summary(e: dict) -> dict:
@@ -403,6 +404,13 @@ def find(doc: dict | None, symbol: str) -> dict | None:
     """An ETF by its symbol, or by one it used to have."""
     symbol, all_ = symbol.upper(), (doc or {}).get("etfs") or []
     return next((e for e in all_ if e["symbol"] == symbol), None) or next((e for e in all_ if symbol in e["was"]), None)
+
+
+def owned(doc: dict | None, symbols: str) -> tuple[list[dict], list[dict]]:
+    """(the ETFs with these symbols, by today's or an earlier one, each once; those of them that stopped trading)."""
+    wanted = list(dict.fromkeys(s.strip().upper() for s in symbols.split(",") if s.strip()))[:MAX_OWNED]
+    found = {e["symbol"]: e for s in wanted if (e := find(doc, s))}
+    return list(found.values()), [c for c in (doc or {}).get("closed") or [] if c["symbol"] in wanted]
 
 
 def enough(e: dict) -> bool:

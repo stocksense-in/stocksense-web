@@ -2,7 +2,10 @@
 // behind it. Pure functions with only type imports, so `npm test` runs them (lib/checklist.test.ts).
 // They describe the company; they never say whether to buy it.
 import type { CompanyEvents, Financials, Holders, ScoreDetail, StockOut } from './api';
+import { crore } from './inr.ts';
+import { inARow, newestFullYear, oneQuarter } from './results.ts';
 
+export { crore };
 export { MAX_PRACTICE_QTY, practiceFund, practiceFundHref, practiceHref, practiceParams, sharesFor } from './links.ts';
 
 export type Status = 'pass' | 'watch' | 'fail' | 'na';
@@ -18,7 +21,7 @@ export interface Check {
 }
 
 export interface ChecklistInput {
-  stock: Pick<StockOut, 'symbol' | 'market_cap' | 'pe' | 'pe_from' | 'de' | 'promoter'>;
+  stock: Pick<StockOut, 'symbol' | 'market_cap' | 'pe' | 'pe_from' | 'de' | 'promoter'> & Partial<Pick<StockOut, 'used_up'>>;
   score: ScoreDetail;
   fin: Financials | null;
   holders: Holders | null;
@@ -28,13 +31,6 @@ export interface ChecklistInput {
 }
 
 const RANK: Record<Status, number> = { fail: 3, watch: 2, pass: 1, na: 0 };
-
-export function crore(v: number): string {
-  const sign = v < 0 ? '-' : '';
-  const a = Math.abs(v);
-  if (a >= 100_000) return `${sign}₹${(a / 100_000).toFixed(2)} L Cr`;
-  return `${sign}₹${Math.round(a).toLocaleString('en-IN')} Cr`;
-}
 
 const fy = (y: number) => `FY${String(y).slice(-2)}`;
 const num = (v: number, digits = 1) => v.toLocaleString('en-IN', { maximumFractionDigits: digits });
@@ -68,19 +64,33 @@ export function profitCheck(fin: Financials | null): Check {
   if (ttm != null && ttm < 0) {
     return { ...base, status: 'watch', figure: `${figure} · last 4 quarters ${crore(ttm)}`, reason: `Profitable in each of the last ${years.length} years, but the last four quarters add up to a loss of ${crore(-ttm)}.` };
   }
-  const first = years[0];
-  const grew = years.length > 1 && profit(latest) > profit(first);
+  const first = years[0], whole = inARow(years), newest = newestFullYear(fin?.quarters ?? []);
+  const when = years.length === 1 ? fy(latest.fiscal_year) : whole ? `each of the last ${years.length} years` : list(years.map(y => fy(y.fiscal_year)));
+  if (newest !== null && latest.fiscal_year < newest) {
+    return { ...base, status: 'watch', figure, reason: `Made a profit in ${years.length === 1 || !whole ? when : list(years.map(y => fy(y.fiscal_year)))}, but we have no full year after ${fy(latest.fiscal_year)}. Look up what it has filed since.` };
+  }
+  const one = oneQuarter(fin, latest.fiscal_year);
+  if (one) {
+    return { ...base, status: 'watch', figure, reason: `Made a profit in ${when}, but one quarter, to ${month(one.period_end)}, made ${crore(one.amount)} of the ${crore(profit(latest))} in ${fy(latest.fiscal_year)}. Find out what it was: a single gain can do that, and may not come again.` };
+  }
+  const grew = years.length > 1 && whole && profit(latest) > profit(first);
   return {
     ...base, status: 'pass', figure,
-    reason: `Made a profit in ${years.length === 1 ? fy(latest.fiscal_year) : `each of the last ${years.length} years`}${grew ? `, and it grew from ${crore(profit(first))} to ${crore(profit(latest))}` : ''}.`,
+    reason: `Made a profit in ${when}${grew ? `, and it grew from ${crore(profit(first))} to ${crore(profit(latest))}` : ''}.${whole ? '' : ' The years between are missing from the filings we have.'}`,
   };
 }
 
 /** Is debt manageable? Debt to equity, against the sector's median. */
 export function debtCheck(i: ChecklistInput): Check {
   const base = { id: 'debt' as const, question: 'Is debt manageable?' };
+  if (i.stock.used_up) {
+    return { ...base, status: 'fail', figure: `By its balance sheet for ${month(i.stock.used_up)}`, reason: 'Losses have used up the money its owners put in, or nearly all of it, so it owes about as much as it owns, or more. Such a company depends on its lenders, or on someone putting in new money.' };
+  }
+  if (i.fin?.kind === 'insurance') {
+    return { ...base, status: 'na', figure: 'Not used for insurers', reason: 'An insurer mostly owes its customers their future claims, not lenders, so debt to equity says little here. Its results give a solvency ratio instead: the money it holds against what the rules ask for.' };
+  }
   if (i.lender) {
-    return { ...base, status: 'na', figure: 'Not used for lenders', reason: 'Banks and lenders borrow in order to lend, so debt to equity says little about their risk. For a lender, look at bad loans (NPAs) in its results instead.' };
+    return { ...base, status: 'na', figure: 'Not used for lenders', reason: 'Borrowing in order to lend is the business of a bank or a lender, so debt to equity says little about its risk. If it lends, look at bad loans (NPAs) in its results instead.' };
   }
   const de = i.stock.de;
   if (de == null) return { ...base, status: 'na', figure: '—', reason: 'Debt to equity isn\'t available for this company.' };
@@ -128,6 +138,8 @@ export function promoterCheck(holders: Holders | null, fallback: number | null):
   const encThen = encNow ? yearBefore(enc, encNow.quarter_end) : undefined;
 
   const issues: { status: Status; reason: string }[] = [];
+  // The pledge disclosure can say none while the newer pattern says all of it is tied up in other ways (Vedanta), so "none" needs both
+  const tied = (encNow?.promoter_encumbered_pct ?? 0) - (pledged ?? 0) >= 1 ? encNow.promoter_encumbered_pct as number : null;
   const pledgeText = `Promoters have pledged ${num(pledged ?? 0)}% of their shares to lenders. If the price falls, lenders can dump them on the market, which pushes it down further.`;
   if (pledged != null && pledged >= PLEDGE_HIGH) issues.push({ status: 'fail', reason: pledgeText });
   if (change != null && change <= -10) issues.push({ status: 'fail', reason: `Promoters' stake fell from ${num(yearAgo as number)}% to ${num(level)}% in a year. Find out why in Filings before anything else.` });
@@ -136,19 +148,22 @@ export function promoterCheck(holders: Holders | null, fallback: number | null):
   if (encNow && encThen && (encNow.promoter_encumbered_pct as number) - (encThen.promoter_encumbered_pct as number) >= PLEDGE_MOVE) {
     issues.push({ status: 'watch', reason: `Promoters tied up more of their stake with lenders over the past year (${num(encThen.promoter_encumbered_pct as number)}% → ${num(encNow.promoter_encumbered_pct as number)}%), which usually means they are borrowing against their shares.` });
   }
+  if (tied !== null && tied >= PLEDGE_WARN) {
+    issues.push({ status: 'watch', reason: `${num(tied)}% of the promoters' shares are pledged or tied up in another way, such as a promise to a lender not to sell them. If they can't pay that lender, the shares can change hands. Holders has how this moved.` });
+  }
   if (level < 25) issues.push({ status: 'watch', reason: `Promoters own ${num(level)}%, less than a quarter, so they have less of their own money in it than most promoters do.` });
 
   const figure = [
     `Promoters ${num(level)}%`,
     yearAgo != null ? `a year ago ${num(yearAgo)}%` : null,
-    pledged != null ? `pledged ${num(pledged)}% of their stake` : null,
+    tied !== null ? `${num(tied)}% of their stake pledged or tied up` : pledged != null ? `pledged ${num(pledged)}% of their stake` : null,
   ].filter(Boolean).join(' · ');
   if (issues.length) {
     const worst = issues.reduce((a, b) => (RANK[b.status] > RANK[a.status] ? b : a));
     return { ...base, status: worst.status, figure, reason: worst.reason };
   }
   const trend = change != null && change >= 1 ? `, up from ${num(yearAgo as number)}% a year ago` : '';
-  return { ...base, status: 'pass', figure, reason: `Promoters own ${num(level)}%${trend}${pledged === 0 ? ' and have pledged none of it' : pledged != null ? `, with only ${num(pledged)}% of it pledged` : ''}: their money rises and falls with the other shareholders'.` };
+  return { ...base, status: 'pass', figure, reason: `Promoters own ${num(level)}%${trend}${tied !== null ? `, with ${num(tied)}% of it pledged or tied up` : pledged === 0 ? ' and have pledged none of it' : pledged != null ? `, with only ${num(pledged)}% of it pledged` : ''}: their money rises and falls with the other shareholders'.` };
 }
 
 /** Any red-flag filings (defaults, fraud, insolvency, an auditor resigning…) in the past year? */
@@ -173,6 +188,9 @@ export function priceCheck(i: ChecklistInput): Check {
   const p = part(i.score, 'pe');
   if (i.stock.pe_from === 'unclear') {
     return { ...base, status: 'na', figure: 'No P/E', reason: 'The figures we have for this company don\'t agree well enough to work one out, so none is shown.' };
+  }
+  if (pe == null && i.stock.pe_from === null && !(i.score.breakdown.some(x => x.metric === 'margin' && (x.value ?? 0) < 0))) {
+    return { ...base, status: 'na', figure: 'No P/E', reason: 'We don\'t have its market value or its last four quarters, so there is no P/E to compare.' };
   }
   if (pe == null || pe <= 0) {
     return { ...base, status: 'na', figure: 'No P/E', reason: 'No meaningful P/E: without a profit, the price can\'t be compared with earnings.' };
@@ -205,7 +223,7 @@ export function sizeCheck(marketCap: number | null): Check {
   const figure = `Market cap ${crore(marketCap)} · ${band}`;
   if (marketCap >= 100_000) return { ...base, status: 'pass', figure, reason: 'One of India\'s largest companies: its shares trade easily and the price usually swings less.' };
   if (marketCap >= 30_000) return { ...base, status: 'pass', figure, reason: 'A mid-sized company: shares trade easily, though the price swings more than the largest.' };
-  if (marketCap >= 5_000) return { ...base, status: 'watch', figure, reason: 'A small company: the price can swing 30–50% in a year, and on some days few shares change hands.' };
+  if (marketCap >= 5_000) return { ...base, status: 'watch', figure, reason: 'A small company: the price can swing 30–50% in a year. The tip check shows how much of it is traded in a day.' };
   return { ...base, status: 'fail', figure, reason: 'A very small company: shares can be hard to turn back into cash at a fair price, and its price is easier to push around.' };
 }
 
@@ -233,6 +251,11 @@ export function checklist(i: ChecklistInput): Check[] {
     sizeCheck(i.stock.market_cap),
     scoreCheck(i.score),
   ];
+}
+
+/** A check without an answer: because nobody has the figure, which isn't the same as a question that doesn't apply (a bank's debt). */
+export function notKnown(c: Check, stock: Pick<StockOut, 'pe_from'>): boolean {
+  return c.status === 'na' && (c.figure === '—' || c.id === 'score' || (c.id === 'price' && (c.figure !== 'No P/E' || stock.pe_from !== 'loss')));
 }
 
 export function tally(checks: Check[]): Record<Status, number> {

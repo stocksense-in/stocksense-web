@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { api, type ScreenPage, type ScreenQuery, type SectorOption } from '@/lib/api';
-import { LENDERS } from '@/lib/profile';
+import { LENDERS } from '@/lib/profileBook';
 import type { Screen } from '@/lib/screens';
 
 export const PAGE_SIZE = 25;
@@ -54,7 +54,7 @@ export function useTypical(sector: string): Typical | null {
     api.learn(key, ctl.signal).then(d => {
       if (ctl.signal.aborted || !d) return;
       const range = (m: string) => d.metrics.find(x => x.metric === m)?.peers?.typical_range ?? undefined;
-      setGot({ key, typical: { group: sector ? d.sector_label : 'all NSE companies', pe: range('pe'), roe: range('roe'), de: LENDERS.has(sector) ? undefined : range('de') } });
+      setGot({ key, typical: { group: sector ? d.sector_label : 'companies on NSE', pe: range('pe'), roe: range('roe'), de: LENDERS.has(sector) ? undefined : range('de') } });
     });
     return () => ctl.abort();
   }, [key, sector]);

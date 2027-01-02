@@ -161,3 +161,9 @@ def test_no_start_date_when_an_earlier_filing_already_spoke_of_the_case():
     # Educomp: the lenders met from 2017, one filing read as an ending, and then the case went on.
     found = ins.decide([at("2017-11-01", "running"), at("2020-01-10", "ended"), *fresh], today)
     assert found["status"] == "in_insolvency" and found["since"] is None
+
+
+def test_a_letterhead_is_not_quoted_as_what_a_filing_says():
+    assert ins.letterhead("No. IBBI/IPA-001/IP-P00640/2017-2018/11093 Email id: x AFA valid up to 31.12.2026")
+    assert ins.letterhead("No.: IBBI/IPA-001/IP-P-02170/2020-2021/13367 Corr Add: Shop No 6")
+    assert not ins.letterhead("Appointment of a professional, having IP Registration No. IBBI/IPA-001/IP-P00590/2017-18/11029")

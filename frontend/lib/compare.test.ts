@@ -165,3 +165,13 @@ test('a figure that a one-off gain lifts is never ahead', () => {
   assert.deepEqual(x.odd, ['margin', 'pe']);
   assert.match(judge('margin', [x, infy]).note!, /^Not compared: X has an unusual figure/);
 });
+
+test('losses that used up the owners’ money are said, and nobody is ahead on a figure that can’t exist', () => {
+  const spent = side({ symbol: 'B', name: 'Setco', de: null, roe: null, usedUp: true });
+  for (const id of ['de', 'roe'] as const) {
+    const j = judge(id, [infy, spent]);
+    assert.equal(j.ahead, null);
+    assert.match(j.note ?? '', /At Setco, losses have used up the owners’ money/);
+  }
+  assert.match(difference([infy, spent]).join(' '), /At Setco, losses have used up the money/);
+});

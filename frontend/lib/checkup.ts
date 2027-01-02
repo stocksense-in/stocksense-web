@@ -1,28 +1,29 @@
 // Portfolio check-up: what someone already owns (stocks, mutual funds, cash), what it is worth now,
-// how concentrated it is, and how its mix compares with the goal planner's. What is saved is in lib/holdings.ts.
+// how concentrated it is, and how its mix compares with the goal planner's. What is saved is in lib/holdings.ts,
+// what each holding is worth in lib/worth.ts, and how a fund is judged in lib/fundVerdict.ts: other pages need those and not the findings.
 // Pure functions, so `npm test` runs them (lib/checkup.test.ts). The page passes in what the
 // other modules decide (lib/goals.ts mix(), lib/funds.ts pickFunds()) rather than this file
 // repeating their rules. Everything here describes; nothing says to buy or sell.
 import type { Item } from './bringIn';
-import type { Fund, FundQuery, Pick as FundPick } from './funds';
+import type { FundVerdict } from './fundVerdict';
 import type { Mix } from './goals';
 import type { BuyNote } from './notes';
 import type { Portfolio } from './paper';
-import { addFund, addStock, emptyHoldings, finite, isDay, MAX_RUPEES, undated } from './holdings.ts';
-import type { FundHolding, Holding, HoldingsState, StockHolding } from './holdings.ts';
-import { ordinal } from './inr.ts';
+import { gapLevel, gapWords, size, tracksOf } from './etfHeld.ts';
+import type { Ease, EtfQuote } from './etfHeld.ts';
+import { addEtf, addFund, addStock, emptyHoldings, finite, isDemat, MAX_RUPEES } from './holdings.ts';
+import type { DematHolding, FundHolding, Holding, HoldingsState } from './holdings.ts';
+import { fmtDate } from './dates.ts';
 import { rulesOn, TEXT_DAY } from './rules.ts';
-import { count, monthYear, time } from './rulesWords.ts';
+import { count, monthYear, pct as rate, time } from './rulesWords.ts';
 import type { Horizon } from './profile';
+import type { TaxKind } from './tax';
+import type { FundQuote, Row } from './worth';
 
-export { addFund, addStock, emptyHoldings, MAX_HOLDINGS, parse } from './holdings.ts';
-export type { FundHolding, Holding, HoldingsState, StockHolding } from './holdings.ts';
-
-/** The day all of a holding was bought, or null to forget it. A day that isn't one changes nothing. */
-export function setBought(s: HoldingsState, id: number, day: string | null): HoldingsState {
-  if (day !== null && !isDay(day)) return s;
-  return { ...s, holdings: s.holdings.map(h => (h.id !== id ? h : day === null ? undated(h) : { ...h, bought: day })) };
-}
+export * from './fundVerdict.ts';
+export { addEtf, addFund, addStock, emptyHoldings, isDemat, MAX_HOLDINGS, parse, setBought } from './holdings.ts';
+export type { DematHolding, EtfHolding, FundHolding, Holding, HoldingsState, StockHolding } from './holdings.ts';
+export * from './worth.ts';
 
 /** Puts right which plan of its fund a holding is. Nothing changes when the other plan is in the list already. */
 export function setPlan(s: HoldingsState, id: number, plan: 'direct' | 'regular'): HoldingsState {
@@ -55,29 +56,29 @@ export function setComplete(s: HoldingsState, complete: boolean): HoldingsState 
   return out;
 }
 
-/** Real shares in the list that bringing in the practice portfolio would replace. */
+/** Real shares and ETFs in the list that bringing in the practice portfolio would replace. */
 export function replacedByPaper(s: HoldingsState, p: Portfolio): string[] {
   const practice = new Set(p.positions.map(x => x.symbol.toUpperCase()));
-  return s.holdings.flatMap(h => (h.kind === 'stock' && h.from !== 'paper' && practice.has(h.symbol) ? [h.symbol] : []));
+  return s.holdings.flatMap(h => (isDemat(h) && h.from !== 'paper' && practice.has(h.symbol) ? [h.symbol] : []));
 }
 
 export const hasVirtual = (s: HoldingsState): boolean =>
-  s.cashFrom === 'paper' || s.holdings.some(h => h.kind === 'stock' && h.from === 'paper');
+  s.cashFrom === 'paper' || s.holdings.some(h => isDemat(h) && h.from === 'paper');
 
-/** The Paper Trading portfolio's shares and cash. Importing again updates the same stocks rather than
+/** The Paper Trading portfolio's shares, ETFs and cash. Importing again updates the same ones rather than
  *  adding them twice; funds and other stocks stay. */
 export function importPaper(s: HoldingsState, p: Portfolio): HoldingsState {
   let out = s;
   for (const pos of p.positions) {
-    const symbol = pos.symbol.toUpperCase();
-    const held = out.holdings.find((h): h is StockHolding => h.kind === 'stock' && h.symbol === symbol);
+    const symbol = pos.symbol.toUpperCase(), kind = pos.etf ? 'etf' as const : 'stock' as const;
+    const held = out.holdings.find((h): h is DematHolding => h.kind === kind && h.symbol === symbol);
     if (held) {
       // A note about real shares doesn't pass to the virtual ones that take their place.
       const note = pos.note ?? (held.from === 'paper' ? held.note : undefined);
-      const next: StockHolding = { id: held.id, kind: 'stock', symbol, qty: pos.qty, avg: round2(pos.avgCost), from: 'paper', ...(note && { note }) };
+      const next: DematHolding = { id: held.id, kind, symbol, qty: pos.qty, avg: round2(pos.avgCost), from: 'paper', ...(note && { note }) };
       out = { ...out, holdings: out.holdings.map(h => (h.id === held.id ? next : h)) };
     } else {
-      out = addStock(out, { symbol, qty: pos.qty, avg: round2(pos.avgCost), from: 'paper', note: pos.note });
+      out = (kind === 'etf' ? addEtf : addStock)(out, { symbol, qty: pos.qty, avg: round2(pos.avgCost), from: 'paper', note: pos.note });
     }
   }
   out = setCash(out, p.cash);
@@ -87,11 +88,21 @@ export function importPaper(s: HoldingsState, p: Portfolio): HoldingsState {
 // ── bringing in a whole list ────────────────────────────────────────────────
 
 const sameHolding = (h: Holding, i: Item | Holding): boolean =>
-  (h.kind === 'stock' ? i.kind === 'stock' && h.symbol === i.symbol : i.kind === 'fund' && h.code === i.code && h.plan === i.plan);
+  (h.kind === 'fund' ? i.kind === 'fund' && h.code === i.code && h.plan === i.plan : h.kind === i.kind && h.symbol === i.symbol);
+
+/** A file has an ETF by today's symbol, and the list may have it by an earlier one. It keeps the one in the list, which a goal may
+ *  follow it by, so that it isn't counted twice. */
+const asListed = (s: HoldingsState, items: Item[]): Item[] => items.map(i => {
+  const held = i.kind === 'etf' && s.holdings.find(h => h.kind === 'etf' && (h.symbol === i.symbol || i.was?.includes(h.symbol)));
+  return held && held.kind === 'etf' ? { ...i, symbol: held.symbol } : i;
+});
+const itemKey = (i: Item) => (i.kind === 'fund' ? `fund ${i.code} ${i.plan ?? ''}` : `${i.kind} ${i.symbol}`);
 
 /** Holdings already in the list that a file has too, by name. Practice shares don't count: real ones take their place. */
 export const alreadyIn = (s: HoldingsState, items: Item[]): Item[] =>
-  items.filter((i, n) => s.holdings.some(h => sameHolding(h, i) && !(h.kind === 'stock' && h.from === 'paper')) && items.findIndex(o => o.kind === i.kind && (o.kind === 'stock' ? o.symbol === (i as typeof o).symbol : o.code === (i as typeof o).code && o.plan === (i as typeof o).plan)) === n);
+  asListed(s, items).filter((i, n, all) => s.holdings.some(h => sameHolding(h, i) && !(isDemat(h) && h.from === 'paper')) && all.findIndex(o => itemKey(o) === itemKey(i)) === n);
+/** Those of the list that the file doesn't have. */
+export const notIn = (s: HoldingsState, items: Item[]): Holding[] => { const all = asListed(s, items); return s.holdings.filter(h => !all.some(i => sameHolding(h, i))); };
 
 /** `replace`: the list becomes what is in the file. `add`: the rest of the list stays, and what is in both takes the
  *  file's figures (`file`) or gets them added (`sum`). */
@@ -100,20 +111,21 @@ export type Bringing = { mode: 'replace' } | { mode: 'add'; both: 'file' | 'sum'
 /** Puts what a file held into the list. Cash stays, except practice cash when the practice shares go. A note on why a
  *  share was bought stays with it, and so does the day it was bought while the number held is the same. `left` names
  *  what couldn't go in: no room, or a fund that one side has in units and the other as a value. */
-export function bringInto(s: HoldingsState, items: Item[], how: Bringing): { state: HoldingsState; left: string[] } {
+export function bringInto(s: HoldingsState, read: Item[], how: Bringing): { state: HoldingsState; left: string[] } {
+  const items = asListed(s, read);
   const left: string[] = [];
   const put = (to: HoldingsState, i: Item): HoldingsState => {
     const held = to.holdings.find(h => sameHolding(h, i));
     // addFund() lets the newer entry win when the two are measured differently, which here would lose money silently.
     const unlike = i.kind === 'fund' && held?.kind === 'fund' && (i.units === null) !== (held.units === null);
-    const next = unlike ? to : i.kind === 'stock' ? addStock(to, { symbol: i.symbol, qty: i.qty, avg: i.avg }) : addFund(to, i);
+    const next = unlike ? to : i.kind === 'fund' ? addFund(to, i) : (i.kind === 'etf' ? addEtf : addStock)(to, { symbol: i.symbol, qty: i.qty, avg: i.avg });
     if (next === to) left.push(i.name);
     return next;
   };
   const fresh = items.reduce(put, emptyHoldings()); // the same share in two accounts is one holding
   const keep = (h: Holding, old: Holding): Holding => {
     if (h.kind === 'fund') return { ...h, id: old.id, ...(old.bought && old.kind === 'fund' && old.units === h.units && { bought: old.bought }) };
-    if (old.kind !== 'stock' || old.from === 'paper') return { ...h, id: old.id };
+    if (old.kind === 'fund' || old.from === 'paper') return { ...h, id: old.id };
     return { ...h, id: old.id, ...(old.note && { note: old.note }), ...(old.bought && old.qty === h.qty && { bought: old.bought }) };
   };
   if (how.mode === 'replace') {
@@ -128,96 +140,9 @@ export function bringInto(s: HoldingsState, items: Item[], how: Bringing): { sta
   for (const h of fresh.holdings) {
     const old = out.holdings.find(x => sameHolding(x, h));
     if (old && how.both === 'file') out = { ...out, holdings: out.holdings.map(x => (x.id === old.id ? keep(h, old) : x)) };
-    else out = put(out, h.kind === 'stock' ? { kind: 'stock', symbol: h.symbol, name: items.find(i => sameHolding(h, i))!.name, qty: h.qty, avg: h.avg } : { ...h, plan: h.plan });
+    else out = put(out, h.kind === 'fund' ? { ...h, plan: h.plan } : { kind: h.kind, symbol: h.symbol, name: items.find(i => sameHolding(h, i))!.name, qty: h.qty, avg: h.avg });
   }
   return { state: out, left };
-}
-
-// ── what the API says about each holding ────────────────────────────────────
-
-/** The fields of /stocks results the check-up reads. */
-export interface StockQuote { symbol: string; name: string | null; sector: string | null; sector_label: string | null; price: number | null }
-/** /mf/funds/{code}: a fund with its latest NAV and group. */
-export interface FundQuote extends Fund { group: string; nav: number; nav_date: string }
-
-/** Fractions of a holding's value in shares, bonds and gold. */
-export interface Split { equity: number; debt: number; gold: number }
-
-// The goal planner names Balanced Advantage among equity kinds and Arbitrage among debt kinds
-// (lib/goals.ts categories()), so they are counted the same way here. Other hybrids by SEBI's limits.
-const HYBRID: Record<string, { split: Split; note: string }> = {
-  'Balanced Advantage': { split: { equity: 1, debt: 0, gold: 0 }, note: 'Moves between shares and bonds by itself; counted with equity, as the goal planner does.' },
-  Arbitrage: { split: { equity: 0, debt: 1, gold: 0 }, note: 'Hedged share trades that earn a bond-like return; counted with debt, as the goal planner does.' },
-  'Aggressive Hybrid': { split: { equity: 0.7, debt: 0.3, gold: 0 }, note: '65–80% in shares by SEBI\'s rules: counted as 70% shares, 30% bonds.' },
-  'Balanced Hybrid': { split: { equity: 0.5, debt: 0.5, gold: 0 }, note: '40–60% in shares by SEBI\'s rules: counted as half and half.' },
-  'Conservative Hybrid': { split: { equity: 0.2, debt: 0.8, gold: 0 }, note: '10–25% in shares by SEBI\'s rules: counted as 20% shares.' },
-  'Equity Savings': { split: { equity: 0.3, debt: 0.7, gold: 0 }, note: 'Mostly hedged; usually 20–40% in shares that move with the market: counted as 30%.' },
-  'Multi Asset Allocation': { split: { equity: 0.5, debt: 0.4, gold: 0.1 }, note: 'At least three kinds of asset: counted as 50% shares, 10% gold, 40% bonds.' },
-};
-const HALF: Split = { equity: 0.5, debt: 0.5, gold: 0 };
-
-/** How a fund's value is counted in the mix, and a note when that is an approximation. */
-export function fundSplit(f: Pick<FundQuote, 'group' | 'category' | 'tracks'>): { split: Split; note: string | null } {
-  if (f.tracks === 'Gold' || f.tracks === 'Silver') {
-    return { split: { equity: 0, debt: 0, gold: 1 }, note: f.tracks === 'Silver' ? 'Silver is counted with gold, as a precious metal.' : null };
-  }
-  if (f.group === 'Equity') return { split: { equity: 1, debt: 0, gold: 0 }, note: null };
-  if (f.group === 'Debt') return { split: { equity: 0, debt: 1, gold: 0 }, note: null };
-  if (f.group === 'Index Fund') {
-    if (f.category.includes('(Equity)')) return { split: { equity: 1, debt: 0, gold: 0 }, note: null };
-    if (f.category.includes('(Debt)')) return { split: { equity: 0, debt: 1, gold: 0 }, note: null };
-  }
-  if (f.group === 'Hybrid' && HYBRID[f.category]) return HYBRID[f.category];
-  if (f.category === 'FoF Overseas') return { split: { equity: 1, debt: 0, gold: 0 }, note: 'Mostly shares of foreign companies: counted with equity.' };
-  return { split: HALF, note: 'Its mix of shares and bonds varies by scheme: counted as half and half. Its factsheet gives the real split.' };
-}
-
-// ── valuing it ──────────────────────────────────────────────────────────────
-
-export interface Row {
-  id: number;
-  kind: 'stock' | 'fund';
-  key: string;           // symbol, or the fund's AMFI code
-  label: string;
-  invested: number;
-  value: number | null;  // null: no price or NAV, so left out of the totals
-  gain: number | null;
-  gainPct: number | null;
-  weight: number | null; // share of everything (priced holdings plus cash), 0–1
-  sector: string | null; // stocks: the API's sector label
-  split: Split;
-  fromNav: boolean;      // funds: valued as units × the latest NAV
-  plan?: 'regular';      // funds: a regular plan, valued at its own NAV
-}
-
-const STOCK_SPLIT: Split = { equity: 1, debt: 0, gold: 0 };
-
-export function rows(s: HoldingsState, stocks: Record<string, StockQuote | undefined>, funds: Record<number, FundQuote | undefined>): Row[] {
-  const out: Row[] = s.holdings.map(h => {
-    if (h.kind === 'stock') {
-      const q = stocks[h.symbol];
-      const invested = h.qty * h.avg;
-      const value = q?.price != null && q.price > 0 ? h.qty * q.price : null;
-      return row(h.id, 'stock', h.symbol, q?.name ?? h.symbol, invested, value, q?.sector_label ?? null, STOCK_SPLIT, false);
-    }
-    const q = funds[h.code];
-    // Never the direct plan's NAV for a regular plan: it is higher, by years of commission.
-    const nav = h.plan === 'regular' ? q?.regular?.nav : q?.nav;
-    const fromNav = h.units != null && nav != null && nav > 0;
-    const value = fromNav ? (h.units as number) * nav : h.value;
-    const name = q?.name ?? h.name;
-    return { ...row(h.id, 'fund', String(h.code), h.plan === 'regular' ? `${name} (Regular)` : name, h.invested, value, null, q ? fundSplit(q).split : HALF, fromNav),
-             ...(h.plan && { plan: h.plan }) };
-  });
-  const whole = out.reduce((a, r) => a + (r.value ?? 0), 0) + s.cash;
-  return out.map(r => ({ ...r, weight: r.value != null && whole > 0 ? r.value / whole : null }));
-}
-
-function row(id: number, kind: Row['kind'], key: string, label: string, invested: number, value: number | null,
-             sector: string | null, split: Split, fromNav: boolean): Row {
-  const gain = value == null ? null : value - invested;
-  return { id, kind, key, label, invested, value, gain, gainPct: gain != null && invested > 0 ? (gain / invested) * 100 : null,
-           weight: null, sector, split, fromNav };
 }
 
 export interface Totals {
@@ -269,7 +194,7 @@ export interface Concentration {
   biggestStock: Row | null;
   top3Stocks: number;       // share of everything in the three largest stocks
   stocks: number;
-  funds: number;
+  funds: number;            // mutual funds and ETFs
 }
 
 const byValue = (a: Row, b: Row) => (b.value ?? 0) - (a.value ?? 0);
@@ -281,15 +206,15 @@ export function concentration(rs: Row[]): Concentration {
   return {
     biggest: priced[0] ?? null, top3: sumWeight(priced.slice(0, 3)),
     biggestStock: stocks[0] ?? null, top3Stocks: sumWeight(stocks.slice(0, 3)),
-    stocks: rs.filter(r => r.kind === 'stock').length, funds: rs.filter(r => r.kind === 'fund').length,
+    stocks: rs.filter(r => r.kind === 'stock').length, funds: rs.filter(r => r.kind !== 'stock').length,
   };
 }
 
 export interface SectorShare { sector: string; value: number; share: number; ofStocks: number; symbols: string[] }
 
-/** Direct stocks grouped by sector, largest first. `share` is of everything; `ofStocks` of the stocks only. */
+/** Direct stocks grouped by sector, largest first, with the ETFs that hold one sector. `share` is of everything; `ofStocks` of what is grouped. */
 export function sectorShares(rs: Row[], whole: number): SectorShare[] {
-  const stocks = rs.filter(r => r.kind === 'stock' && r.value != null && r.value > 0);
+  const stocks = rs.filter(r => (r.kind === 'stock' || (r.kind === 'etf' && r.sector)) && r.value != null && r.value > 0);
   const total = stocks.reduce((a, r) => a + (r.value as number), 0);
   const by = new Map<string, SectorShare>();
   for (const r of stocks) {
@@ -306,6 +231,7 @@ export function sectorShares(rs: Row[], whole: number): SectorShare[] {
 
 // ── the mix, against the goal planner's ─────────────────────────────────────
 
+/** `equityFunds` and `debtFunds` have the ETFs in them. */
 export interface AssetMix { stocks: number; equityFunds: number; debtFunds: number; gold: number; cash: number; total: number }
 
 export function assetMix(rs: Row[], cash: number): AssetMix {
@@ -350,91 +276,6 @@ export function mixGap(m: AssetMix, target: Mix): Gap[] {
   });
 }
 
-// ── funds against the planner's checks ──────────────────────────────────────
-
-/** The planner's rule a held fund is judged by: its own kind when the planner suggests it (`name`),
- *  otherwise the planner's rule for that style of fund applied to its category. Null when no
- *  like-for-like comparison exists (sector and theme funds, indices StockSense doesn't group). */
-export interface FundKind { name: string | null; query: FundQuery }
-
-export function fundKind(f: Pick<FundQuote, 'group' | 'category' | 'tracks'>, queries: Record<string, FundQuery>): FundKind | null {
-  for (const [name, q] of Object.entries(queries)) {
-    if (q.category === f.category && (q.tracks ?? null) === (f.tracks ?? null)) return { name, query: q };
-  }
-  if (f.category === 'Sectoral/Thematic') return null;
-  const style: FundQuery['style'] | null = f.tracks ? 'passive' : f.group === 'Debt' ? 'debt'
-    : f.group === 'Equity' || f.group === 'Hybrid' ? 'active' : null;
-  if (!style) return null;
-  const minAge = Object.values(queries).find(q => q.style === style)?.minAge ?? 3;
-  return { name: null, query: { category: f.category, ...(f.tracks ? { tracks: f.tracks } : {}), style, minAge } };
-}
-
-export interface FundVerdict {
-  passes: boolean;
-  rank: number | null;  // among the category's funds that pass, best first
-  of: number;
-  listed: boolean;      // one of the funds the goal planner shows for its kind
-  why: string;
-  /** Why it doesn't pass: too short a record to judge, or behind similar funds too often. */
-  miss?: 'new' | 'behind';
-}
-
-/** Whether a held fund passes, read from `ranked`: lib/funds.ts pickFunds() over its category's funds
- *  (the held one included) with no limit. `show` and `minPeriods` are that module's SHOW and MIN_PERIODS. */
-export function fundVerdict(held: Fund, kind: FundKind, ranked: FundPick[], show: number, minPeriods: number): FundVerdict {
-  const q = kind.query;
-  const idx = ranked.findIndex(p => p.fund.code === held.code);
-  const what = q.tracks ? `funds tracking ${q.tracks}` : `${q.category} funds`;
-  if (idx >= 0) {
-    const listed = kind.name != null && idx < show;
-    const head = `Passes: ${ordinal(idx + 1)} of the ${ranked.length} ${what} that pass`;
-    const tail = listed ? ', so the goal planner lists it.' : kind.name == null ? '. The goal planner doesn\'t suggest this kind of fund, so it lists none.' : '.';
-    let detail: string;
-    if (q.style === 'passive') {
-      detail = ranked[idx].byCost ? costDetail(held, ranked) : returnDetail(held, ranked);
-    } else {
-      detail = ` ${ranked[idx].reason}.`;
-    }
-    return { passes: true, rank: idx + 1, of: ranked.length, listed, why: head + tail + detail };
-  }
-  const age = held.age_years;
-  let why: string, miss: FundVerdict['miss'] = 'new';
-  if (age == null || age < q.minAge) {
-    why = `${age == null ? 'Its age isn\'t known' : `${age.toFixed(1)} years old`}: the rule wants ${q.minAge}+ years of history, so the record covers good markets and bad.`;
-  } else if (held.return_3y == null) {
-    why = 'No 3-year return yet, so there is nothing to compare.';
-  } else if (q.style !== 'passive' && ((held.rolling_3y_periods ?? 0) < minPeriods || held.rolling_3y_beat_pct == null)) {
-    why = `Only ${held.rolling_3y_periods ?? 0} rolling 3-year periods to judge, under the ${minPeriods} the rule needs so one lucky stretch can't decide.`;
-  } else if (q.style !== 'passive') {
-    miss = 'behind';
-    why = `Ahead of the typical ${q.category} fund in ${pct(held.rolling_3y_beat_pct)} of 3-year periods: the rule wants more than half.`;
-  } else {
-    why = 'It isn\'t among the funds the rule was run on.';
-  }
-  return { passes: false, rank: null, of: ranked.length, listed: false, miss, why: `Doesn't pass yet. ${why}` };
-}
-
-const MAINLY_COST = 'trackers of one index differ mainly in cost.';
-
-/** Trackers ranked by 3-year return: the held one against the highest. */
-function returnDetail(held: Fund, ranked: FundPick[]): string {
-  const top = Math.max(...ranked.map(p => p.fund.return_3y ?? -Infinity));
-  const mine = `${pct(held.return_3y, 2)} a year over 3 years`;
-  return (held.return_3y ?? -Infinity) >= top
-    ? ` Its ${mine} is the highest of them; ${MAINLY_COST}`
-    : ` ${mine} against ${pct(top, 2)} for the highest: ${MAINLY_COST}`;
-}
-
-/** Trackers ranked by yearly cost, where the first is the cheapest and may not have the highest return. */
-function costDetail(held: Fund, ranked: FundPick[]): string {
-  const back = ` It returned ${pct(held.return_3y, 2)} a year over 3 years.`;
-  if (held.expense_ratio == null) return ` Its yearly cost isn't known, so it comes after the ones with a known cost.${back}`;
-  const low = Math.min(...ranked.map(p => p.fund.expense_ratio ?? Infinity));
-  return held.expense_ratio <= low
-    ? ` It costs ${pct(held.expense_ratio, 2)} a year, the lowest known cost among them; ${MAINLY_COST}${back}`
-    : ` It costs ${pct(held.expense_ratio, 2)} a year against ${pct(low, 2)} for the lowest: ${MAINLY_COST}${back}`;
-}
-
 // ── what is worth a look ────────────────────────────────────────────────────
 
 /** One company's Before-you-buy checks (lib/checklist.ts), by the holding's id. */
@@ -444,32 +285,47 @@ export interface FundResult { id: number; miss?: FundVerdict['miss']; passes: bo
 /** A share under extra watch at NSE, in the words of lib/extraWatch.ts. `stop`: it can't be sold now, or only once a week. */
 export interface WatchResult { id: number; stop: boolean; head: string; means: string[]; why: string[] }
 
-/** Funds that do the same job: two plans of one fund, or two of one kind. `job` is null for the first. */
-export interface Overlap { ids: number[]; job: string | null; copies: boolean }
+/** An ETF: how far its price was from what it holds, how easily it sells, and when it stopped trading if it has. */
+export interface EtfResult { id: number; kind: EtfQuote['kind'] | null; gap: { pct: number; date: string } | null; ease: Ease | null; closed?: string | null }
+
+/** Funds and ETFs that do the same job: two plans of one fund, or two of one kind. `job` is null for the first. `etfs`: how many of them are. */
+export interface Overlap { ids: number[]; job: string | null; copies: boolean; etfs?: number }
 
 /** Sector funds bet on different things, and the other groups mix kinds, so those are never said to overlap. */
-export function overlaps(s: HoldingsState, funds: Record<number, FundQuote | null | undefined>): Overlap[] {
-  const by = new Map<string, { ids: number[]; codes: Set<number>; copies: boolean; job: string }>();
+export function overlaps(s: HoldingsState, funds: Record<number, FundQuote | null | undefined>, etfs: Record<string, EtfQuote | null | undefined> = {}): Overlap[] {
+  const by = new Map<string, { ids: number[]; codes: Set<number>; copies: boolean; job: string; etfs: number }>();
   for (const h of s.holdings) {
+    if (h.kind === 'etf') {
+      const index = etfs[h.symbol]?.follows, key = tracksOf(index ?? null) ?? index;
+      if (!key) continue;
+      const g = by.get(key) ?? { ids: [], codes: new Set<number>(), copies: true, job: key, etfs: 0 };
+      g.ids.push(h.id);
+      g.codes.add(-h.id); // never one fund in two plans
+      g.etfs++;
+      by.set(key, g);
+      continue;
+    }
     if (h.kind !== 'fund') continue;
     const f = funds[h.code], alike = f && (f.tracks || (['Equity', 'Debt', 'Hybrid'].includes(f.group) && f.category !== 'Sectoral/Thematic'));
     const key = alike ? f.tracks ?? f.category : `one fund ${h.code}`;
-    const g = by.get(key) ?? { ids: [], codes: new Set<number>(), copies: !!f?.tracks, job: key };
+    const g = by.get(key) ?? { ids: [], codes: new Set<number>(), copies: !!f?.tracks, job: key, etfs: 0 };
     g.ids.push(h.id);
     g.codes.add(h.code);
     by.set(key, g);
   }
-  return [...by.values()].filter(g => g.ids.length > 1).map(g => ({ ids: g.ids, job: g.codes.size === 1 ? null : g.job, copies: g.copies }));
+  return [...by.values()].filter(g => g.ids.length > 1).map(g => ({ ids: g.ids, job: g.codes.size === 1 ? null : g.job, copies: g.copies, ...(g.etfs && { etfs: g.etfs }) }));
 }
 
 /** What taking money out of a holding would cost, in words. `range` is lib/tax.ts taxRange() on its gain, and `kind` how
  *  that file says it is taxed. `day` ("23 Nov") when the price is an older one, shown late on purpose. */
-export function leavingCost(o: { holding: 'stock' | 'fund'; gain: number | null; kind: 'equity' | 'debt' | 'other' | null; range: { long: number; short: number } | null; elss?: boolean; day?: string | null }): string | null {
+export function leavingCost(o: { holding: Holding['kind']; gain: number | null; kind: TaxKind | null; range: { long: number; short: number } | null; elss?: boolean; day?: string | null }): string | null {
   if (o.gain == null) return null;
   const r = rulesOn(TEXT_DAY), parts: string[] = [];
   if (o.gain <= 0) parts.push(o.day ? `On ${o.day} it was worth no more than was paid for it, so there was no gain to tax.` : 'It is worth no more than was paid for it, so there is no gain to tax.');
   else if (o.range) parts.push(`Tax falls due only on a sale. If all of it were sold ${o.day ? `at the price of ${o.day}` : 'today'}, the gain of ${money(o.gain)} would bring ${o.range.long < 1 ? 'no tax' : `about ${money(o.range.long)} of tax`} if it was held over ${time(r.months.equity)}, or ${money(o.range.short)} if not, with no other sales this year.`);
-  else parts.push(o.kind === 'debt' ? `Tax falls due only on a sale. The gain of ${money(o.gain)} would then be taxed at the rate of your income-tax slab, if you bought it since ${monthYear(r.debtFrom)}.` : `Tax falls due only on a sale. How the gain of ${money(o.gain)} is taxed depends on what the fund holds and for how long you held it.`);
+  else if (o.kind === 'listed') parts.push(`Tax falls due only on a sale. The gain of ${money(o.gain)} would then be taxed at the rate of your income-tax slab, or at ${rate(r.longOther)} if you held it over ${time(r.monthsListed)}.`);
+  else parts.push(o.kind === 'debt' || o.kind === 'listedDebt' ? `Tax falls due only on a sale. The gain of ${money(o.gain)} would then be taxed at the rate of your income-tax slab, if you bought it since ${monthYear(r.debtFrom)}.${o.kind === 'listedDebt' ? ` On units from before that it is ${rate(r.longOther)}, once held over ${time(r.monthsListed)}.` : ''}` : `Tax falls due only on a sale. How the gain of ${money(o.gain)} is taxed depends on what ${o.holding === 'etf' ? 'it' : 'the fund'} holds and for how long you held it.`);
+  if (o.holding === 'etf') parts.push('An ETF has no exit load. Brokerage and charges come off, as with shares.');
   if (o.holding === 'fund') parts.push(o.elss ? `ELSS units can’t be taken out until ${count(r.elssYears)} years after each was bought.` : 'Some funds also keep an exit load, up to 3%, from money taken out early. The fund’s own page has its rule.');
   return parts.join(' ');
 }
@@ -515,7 +371,7 @@ export function allChecks(o: {
   rows: Row[]; whole: number; gaps: Gap[]; complete?: boolean; stocks: StockResult[]; funds: FundResult[];
   /** Rupees a year each regular plan costs (lib/regular.ts commissions()). */
   regular?: { id: number; label: string; cost: number }[];
-  watched?: WatchResult[]; overlaps?: Overlap[];
+  watched?: WatchResult[]; overlaps?: Overlap[]; etfs?: EtfResult[];
   /** What leaving a holding would cost: leavingCost(). */
   cost?: (id: number) => string | null;
 }): Finding[] {
@@ -567,7 +423,9 @@ export function allChecks(o: {
       });
     }
     // One company in a sector is the first check again, so this one waits for two.
-    const sector = sectorShares(o.rows, o.whole).find(s => s.sector !== 'Not classified' && s.symbols.length > 1);
+    // An ETF of one industry is not a company, so no check before this one has looked at it.
+    const narrow = (s: SectorShare) => o.rows.some(r => r.kind === 'etf' && r.sector === s.sector);
+    const sector = sectorShares(o.rows, o.whole).find(s => s.sector !== 'Not classified' && (s.symbols.length > 1 || narrow(s)));
     if (sector) {
       const rest = sector.share - sumWeight(heavy.filter(r => sector.symbols.includes(r.key)));
       out.push({
@@ -576,12 +434,13 @@ export function allChecks(o: {
         ...(heavy.length && level(rest, LIMITS.sector) === 'ok' && { part: 'company' }),
         title: `${near(sector.share, LIMITS.sector.ok)} is in one sector, ${sector.sector}`,
         reason: `${sector.symbols.join(', ')}. Under ${whole(LIMITS.sector.ok)} is usually comfortable.`,
-        range: `Companies in a sector tend to fall together. Under ${whole(LIMITS.sector.ok)} is usually comfortable. This counts the shares you hold directly, not what your funds hold.`,
+        range: `Companies in a sector tend to fall together. Under ${whole(LIMITS.sector.ok)} is usually comfortable. This counts the shares you hold directly${narrow(sector) ? ' and ETFs that hold one sector' : ''}, not what your ${narrow(sector) ? 'other ' : ''}funds hold.`,
         usually: 'People usually point new money at companies in other sectors, or a broad fund. Selling can mean tax and charges.',
       });
     }
   }
   watching(false);
+  for (const e of o.etfs ?? []) out.push(...etfFindings(e, o.rows.find(r => r.id === e.id), label(e.id), costs(e.id)));
   if (judgesSpread(o.rows.length, o.complete)) {
     // The part furthest from the plan; when two are level, the one that is short, since new money can go there.
     const gap = [...o.gaps].sort((a, b) => Math.abs(b.pts) - Math.abs(a.pts) || a.pts - b.pts)[0];
@@ -613,8 +472,8 @@ export function allChecks(o: {
     const n = g.ids.length, held = g.ids.map(label), both = n === 2 ? 'Both' : 'All';
     out.push({
       id: `overlap-${g.ids[0]}`, level: 'watch', holdings: g.ids,
-      title: g.job === null ? 'You hold one fund in both its plans' : `${COUNT[n] ?? n} of your funds do the same job`,
-      reason: `${names(held)}. ${g.job === null ? 'They own the same things.' : g.copies ? `${both} copy ${g.job}.` : `${both} are ${g.job} funds.`} Ideally one for each job.`,
+      title: g.job === null ? 'You hold one fund in both its plans' : `${COUNT[n] ?? n} of your ${!g.etfs ? 'funds' : g.etfs === n ? 'ETFs' : 'funds and ETFs'} do the same job`,
+      reason: `${names(held)}. ${g.job === null ? 'They own the same things.' : g.copies ? `${both} ${g.etfs && /^(Gold|Silver)$/.test(g.job) ? `follow the price of ${g.job.toLowerCase()}` : `copy ${g.job}`}.` : `${both} are ${g.job} funds.`} Ideally one for each job.`,
       range: g.job === null ? 'The regular and the direct plan of a fund own exactly the same things, so the second spreads nothing. The regular one earns less, by its commission.'
         : g.copies ? `Funds that copy ${g.job} own the same things in the same amounts, so a second one spreads nothing.`
         : `Funds of one kind choose from the same part of the market, so their biggest holdings often repeat and they tend to fall together. A second one spreads less than it seems. It does lower the risk that one manager has a bad few years.`,
@@ -656,6 +515,35 @@ export function allChecks(o: {
       reason: n ? `${s.failed[0].question.replace(/[^?.]$/, '$&.')}${n > 1 ? ` And ${n - 1} more.` : ''} Ideally none.` : 'None is what to look for.',
       range: seven,
       usually: 'People usually read up on the missed check first, and hold off adding more until they understand it.',
+    });
+  }
+  return out;
+}
+
+/** An ETF is judged by what its page warns of: a price far from what it holds, few buyers, or no market at all. */
+function etfFindings(e: EtfResult, r: Row | undefined, label: string, costs: { costs?: string }): Finding[] {
+  const out: Finding[] = [], g = e.gap;
+  if (e.closed) {
+    return [{ id: `etf-closed-${e.id}`, level: 'watch', holding: e.id, title: `${label} no longer trades on NSE`, reason: `Its last day was ${fmtDate(e.closed)}, so it has no price here and is left out of your total.`,
+      range: 'An ETF that closes pays out the value of its units. One that joins another is exchanged for units of that one.',
+      usually: 'People usually look for the fund house’s letter or email about it, check that the money or the new units arrived, and then put their list right.' }];
+  }
+  if (g && gapLevel(g.pct) === 'warn') {
+    const over = g.pct > 0, lost = r?.value != null ? r.value * (g.pct / (100 + g.pct)) : null;
+    out.push({
+      id: `etf-gap-${e.id}`, level: 'watch', holding: e.id, title: `${label} was priced ${gapWords(g.pct)} what it holds`,
+      reason: over ? `${lost === null ? 'Its price' : `About ${about(lost)} of what it is worth to you`} is that gap, not ${e.kind === 'gold' || e.kind === 'silver' ? e.kind : 'anything it owns'}. Under 2% is usual.` : 'Selling then brought less than the units hold. Under 2% is usual.',
+      range: over ? `On ${fmtDate(g.date)} buyers paid ${size(g.pct)} more than the units were worth. The gap can shrink or go at any time, and then the price falls by that much even if nothing it holds has moved.`
+        : `On ${fmtDate(g.date)} the price was ${size(g.pct)} under the value of a unit. Whoever sells while the gap is open gives that part away. It can close, and it can also stay.`,
+      usually: over ? 'People usually hold off buying more while the gap is open. Whoever buys now pays the extra, and whoever sells now is paid it.' : 'People who can wait usually look at the gap again before they sell, and use a limit order, which names the lowest price they accept.',
+      ...costs,
+    });
+  }
+  if (e.ease === 'hard') {
+    out.push({
+      id: `etf-ease-${e.id}`, level: 'watch', holding: e.id, title: `${label} is hardly traded`, reason: 'It can be slow to sell, or sell below its price here.',
+      range: 'The price of an ETF is what somebody last paid for it. When few people trade, that can be old, and the next buyer may offer much less.',
+      usually: 'People usually sell such a one in small parts with a limit order, which names the lowest price they accept, and leave themselves some days for it.',
     });
   }
   return out;

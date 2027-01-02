@@ -281,3 +281,12 @@ def test_a_pattern_counts_only_if_it_is_the_latest():
                             columns=["symbol", "quarter_end"])
     assert earnings.patterns(pledges, holdings) == {"ACME": (date(2026, 9, 30), 10.0)}
     assert earnings.patterns(None, holdings) == {}
+
+
+def test_a_loss_note_says_what_the_score_really_does():
+    from types import SimpleNamespace
+
+    stock = SimpleNamespace(pe_from="loss", pe_to="2026-09-30", sector="newage", one_offs=None, one_off=None, how=None, pe=None)
+    assert earnings.note(stock).endswith("The score leaves it out.")
+    stock.sector = "auto"
+    assert earnings.note(stock).endswith("The score gives it no points here.")

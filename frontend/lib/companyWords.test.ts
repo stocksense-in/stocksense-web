@@ -53,7 +53,7 @@ test('a loss is called a loss, and a year carried by one quarter is told', () =>
 
 test('lenders and insurers aren’t judged by their debt', () => {
   const bank = with_({ kind: 'bank' });
-  assert.match(said(bank, 'debt'), /Borrowing is a lender’s business/);
+  assert.match(said(bank, 'debt'), /Borrowing is a bank’s business/);
   assert.match(said(bank, 'profit'), /it earned .* from interest/);
   assert.ok(!facts(bank).some(f => /Borrowed/.test(f.label)) && !/borrowed/.test(companyDescription(bank)));
   assert.match(said(with_({ kind: 'insurance' }), 'debt'), /insurer/);
@@ -118,4 +118,25 @@ test('a year with a large exceptional gain in its profit says so', () => {
   const said = (c: CompanyFacts) => parts(c)[0].text.join(' ');
   assert.match(said(years(17_888)), /That profit holds ₹17,888 crore of gains, before tax, that the company files as exceptional/);
   assert.doesNotMatch(said(years(-17_888)) + said(years(null)), /That profit holds/);
+});
+
+test('used-up owners’ money, a holding company, an old last year and a year made by one quarter', () => {
+  const none = { ...INFY.results!.metrics, debt_equity: null };
+  const spent = { ...with_({ metrics: none }), usedUp: '2026-09-30' };
+  assert.match(said(spent, 'debt'), /losses have used up what its owners put in/);
+  assert.ok(facts(spent).some(f => f.value === 'Used up by losses'));
+  assert.match(companyDescription(spent), /has lost all the money its owners put in/);
+
+  const holding_ = said(with_({ kind: 'finance', metrics: { ...none, debt_equity: 0 } }), 'debt');
+  assert.match(holding_, /^Next to nothing to lenders.*Others mostly hold shares in other companies/);
+
+  const old = with_({ years: [{ fiscal_year: 2024, revenue: 1000, net_profit: 50, margin_pct: 5 }] });
+  assert.match(said(old, 'profit'), /^It was, in the last full year we have\. That is 2023-24/);
+  assert.doesNotMatch(companyDescription(old), /profit of/);
+
+  const big = with_({
+    years: [{ fiscal_year: 2026, revenue: 300000, net_profit: 82391, margin_pct: 27 }],
+    quarters: [quarter('2025-06-30', 75000, 3924), quarter('2025-09-30', 75000, 76170), quarter('2025-12-31', 75000, 1200), quarter('2026-03-31', 75000, 1097)],
+  });
+  assert.match(said(big, 'profit'), /^On paper, but one quarter made it\..*The quarter to September 2025 alone made ₹76,170 crore of that/);
 });

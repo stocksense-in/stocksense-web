@@ -8,8 +8,8 @@ import { bondTax } from '@/lib/goalMix';
 import { PATHS } from '@/lib/nav';
 import { rulesOfYear, rulesOn, TEXT_DAY } from '@/lib/rules';
 import { DEFAULT_SLAB } from '@/lib/tax';
-import { rupees } from '../plan/parts';
-import { monthOf, nice, type Followed } from './FollowSheets';
+import { rupees } from '../plan/basics';
+import { monthOf, nice, type Followed } from './words';
 
 /** What the page has worked out about the shares part, for the notes below. `known` is false when it goes by the plan. */
 export interface SharesNow { shares: number; known: boolean }

@@ -3,7 +3,7 @@ import { Link } from '../ui/Link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { fmtRupees } from '@/lib/api';
-import { practiceFund, practiceParams } from '@/lib/links';
+import { etfHref, practiceFund, practiceParams } from '@/lib/links';
 import { companyHref } from '@/lib/company';
 import { fundHref, lessonHref } from '@/lib/addresses';
 import { START_OUTLINE } from '@/lib/courseOutline';
@@ -11,8 +11,8 @@ import { due, noteStatus, ownRecord, readNote, reasonWords, review, type RecordR
 import { pricesTaken } from '@/lib/indices';
 import { fmtDate } from '@/lib/dates';
 import {
-  boughtAfter, dayOf, dividendsOf, fundsAsOf, fundWorth, habits, HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, pricedTotal, setNote, START_CASH, STARTERS, stopPrice, tradeCount,
-  tradesCsv, valuation, type DayValue, type FundPosition, type FundTrade, type Mission, type Portfolio, type Position, type Trade, type Applied,
+  boughtAfter, dividendsOf, fundsAsOf, fundWorth, habits, HOLD_DAYS, MAX_TRADES, MAX_WEIGHT, pricedTotal, setNote, START_CASH, STARTERS, stopPrice, toLookBackOn, tradeCount,
+  tradesCsv, valuation, type FundPosition, type FundTrade, type Mission, type Portfolio, type Position, type Trade, type Applied,
 } from '@/lib/paper';
 import { useGoals } from '@/lib/goalsStore';
 import { usePaperPortfolio } from '@/lib/paperStore';
@@ -26,7 +26,7 @@ import { Dialog } from '../ui/Dialog';
 import { Disclosure } from '../ui/Disclosure';
 import { Fold } from '../ui/Fold';
 import { Icon } from '../ui/Icon';
-import { LineChart } from '../ui/LineChart';
+import { laterPanel, laterSheet, useLater } from '../ui/later';
 import { ProgressBar } from '../ui/Meter';
 import { Price } from '../ui/Price';
 import { Stat, StatGrid } from '../ui/Stat';
@@ -34,19 +34,26 @@ import { EmptyState, ErrorState, Loading, Skeleton } from '../ui/State';
 import { Table } from '../ui/Table';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
-import { LookBack, lookAtHolding, lookAtSale } from './notes/LookBack';
-import { HoldingNote } from './notes/Notes';
 import { NOTES_CHECKED, useReadings, type Readings } from './notes/useReadings';
-import { FundOrderSheet, newFundDraft, type FundDraft } from './practice/FundOrderSheet';
+import { newDraft, newFundDraft, type Draft, type FundDraft } from './practice/draft';
 import { FundsLeftOut, units } from './practice/fundWords';
-import { newDraft, OrderSheet, SafetyTip, Starters, type Draft } from './practice/OrderSheet';
-import { InsolvencyNotices } from './stock/Insolvency';
-import { Gain, paise, pct, shares, signed, Virtual } from './practice/money';
+import { day, Gain, many, paise, pct, shares, signed, Virtual } from './practice/money';
+import { SafetyTip, Starters } from './practice/Starters';
 import { useFunds, useHistory, useQuotes, useSafetySales, type SafetySale } from './practice/usePractice';
-import { PracticeTaxYear } from './tax/TaxYear';
+import { InsolvencyNotices } from './stock/Insolvency';
+import './notes/notes.css'; // the links that open a note
 import './practice.css';
 
-const day = (at: string | number) => new Date(typeof at === 'number' ? at * 1000 : at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+// What opens from the page, and what only a portfolio with some days behind it shows.
+const looks = () => import('./practice/Looks'), taxYear = () => import('./tax/TaxYear');
+const OrderSheet = laterSheet(() => import('./practice/OrderSheet').then(m => m.OrderSheet));
+const FundOrderSheet = laterSheet(() => import('./practice/FundOrderSheet').then(m => m.FundOrderSheet));
+const HeldNote = laterPanel('your note', () => looks().then(m => m.HeldNote), true);
+const SaleReview = laterPanel('this sale', () => looks().then(m => m.SaleReview), true);
+const PracticeTaxYear = laterPanel('the tax this year', () => taxYear().then(m => m.PracticeTaxYear));
+const ValueChart = laterPanel('the chart', () => import('./practice/ValueChart').then(m => m.ValueChart), true, <div className="pt-chart"><Skeleton h={300} /></div>);
+const loadRest = () => Promise.all([looks(), taxYear()]);
+
 const rupees = (v: number) => fmtRupees(v, 0);
 const SHOWN = 10, TRADES_SHOWN = 15;
 /** "on 18 Dec 2026", or "from 17 Dec 2026 to 18 Dec 2026" when the funds aren't all at the same day. */
@@ -54,6 +61,7 @@ const navDays = (d: { from: string; to: string }) => d.from === d.to ? `on ${fmt
 
 export function PaperTradingPage() {
   const late = useLate();
+  useLater(loadRest);
   const params = useSearchParams();
   const { portfolio: p, update, reset, current } = usePaperPortfolio();
   const { sales, came, splitOff, check, dismiss, seen, clear } = useSafetySales();
@@ -92,14 +100,11 @@ export function PaperTradingPage() {
   const again = useCallback(() => { retry(); setHistoryTry(n => n + 1); }, [retry]);
 
   // The figures behind each note, and for the company being ordered.
-  const { readings, retry: readAgain } = useReadings([...(p?.positions ?? []).filter(x => readNote(x.note)).slice(0, NOTES_CHECKED).map(x => x.symbol), ...(order?.symbol ? [order.symbol] : []), ...(noted ? [noted.symbol] : [])]);
+  const { readings, retry: readAgain } = useReadings([...(p?.positions ?? []).filter(x => readNote(x.note)).slice(0, NOTES_CHECKED).map(x => x.symbol), ...(order?.symbol && !quotes[order.symbol]?.etf && (quotes[order.symbol] || offline) ? [order.symbol] : []), ...(noted ? [noted.symbol] : [])]);
 
   const prices = Object.fromEntries(Object.entries(quotes).map(([s, q]) => [s, q?.price ?? null]));
   const waiting = !!p && !offline && p.positions.some(x => quotes[x.symbol] === undefined);
-  const quoted = noted ? quotes[noted.symbol] : undefined;
-  const notedLook = p && noted ? lookAtHolding(p, noted, quoted?.price, dayOf(quoted?.price_at ?? quoted?.updated_at), history.nifty, readings[noted.symbol]) : null;
   const sale = p?.trades.find(t => t.id === saleOf);
-  const saleLook = p && sale ? lookAtSale(p, sale, history.nifty) : null;
   const buyMore = () => setDraft(newDraft('BUY', null));
   const buyFund = () => setFundDraft(newFundDraft('BUY', null));
   const navs = p ? fundsAsOf(p) : null;
@@ -123,7 +128,7 @@ export function PaperTradingPage() {
               <Habits p={p} prices={prices} />
             </div>
             <Holdings p={p} quotes={quotes} offline={offline} readings={readings} onNote={setNoteOf} onOrder={(side, symbol) => setDraft(newDraft(side, symbol))} onFund={(side, code) => setFundDraft(newFundDraft(side, code))} onBuy={buyMore} />
-            <Fold label="Tax this year, if it were real"><PracticeTaxYear p={p} prices={prices} waiting={waiting} /></Fold>
+            <Fold label="Tax this year, if it were real" lazy><PracticeTaxYear p={p} prices={prices} waiting={waiting} /></Fold>
             <Card>
               <Sales p={p} onLook={setSaleOf} />
               <Trades p={p} />
@@ -136,14 +141,14 @@ export function PaperTradingPage() {
       </div>
       <div className="nx-footbar pt-bar"><Button onClick={buyFund}>Buy a fund</Button><Button variant="primary" disabled={offline} onClick={buyMore}>Buy with virtual money</Button></div>
 
-      <OrderSheet draft={order} onDraft={setDraft} onClose={close} quotes={quotes} offline={offline} onRetry={again} portfolio={p} reading={order?.symbol ? readings[order.symbol] : undefined} onReadAgain={readAgain} nifty={history.nifty}
+      <OrderSheet open={!!order} draft={order} onDraft={setDraft} onClose={close} quotes={quotes} offline={offline} onRetry={again} portfolio={p} reading={order?.symbol ? readings[order.symbol] : undefined} onReadAgain={readAgain} nifty={history.nifty}
         onPlace={place => {
           const r = place(current(), new Date());
           if (!r.ok) return { error: r.error };
           update(r.portfolio);
           return { trade: r.trade };
         }} />
-      <FundOrderSheet draft={fundOrder} onDraft={setFundDraft} onClose={close} quotes={funds} onRetry={retryFunds} portfolio={p}
+      <FundOrderSheet open={!!fundOrder} draft={fundOrder} onDraft={setFundDraft} onClose={close} quotes={funds} onRetry={retryFunds} portfolio={p}
         onPlace={place => {
           const r = place(current(), new Date());
           if (!r.ok) return { error: r.error };
@@ -151,11 +156,11 @@ export function PaperTradingPage() {
           return { trade: r.trade };
         }} />
       <Dialog open={!!noted} onClose={() => { setNoteOf(null); leave(); }} kind="sheet" title={noted ? `Why I bought ${noted.name ?? noted.symbol}` : ''}>
-        {noted ? <HoldingNote key={noted.symbol} symbol={noted.symbol} note={readNote(noted.note)} reading={readings[noted.symbol]} gainPct={gainOf(noted, prices[noted.symbol])} boughtOn={noted.openedAt} onRetry={readAgain} look={notedLook ? <LookBack look={notedLook} /> : undefined}
+        {p && noted ? <HeldNote key={noted.symbol} p={p} x={noted} quote={quotes[noted.symbol]} nifty={history.nifty} reading={readings[noted.symbol]} gainPct={gainOf(noted, prices[noted.symbol])} onRetry={readAgain}
           onSave={(n, said) => { update(setNote(current(), noted.symbol, n)); toast(said); }} /> : null}
       </Dialog>
       <Dialog open={!!sale} onClose={() => setSaleOf(null)} kind="sheet" title={sale ? `Looking back: ${soldName(p!, sale)}` : ''}>
-        {sale ? <SaleReview t={sale} look={saleLook} loading={history.nifty === undefined} /> : null}
+        {p && sale ? <SaleReview p={p} t={sale} nifty={history.nifty} /> : null}
       </Dialog>
       <Dialog open={asking} onClose={() => setAsking(false)} title={`Start again with ${fmtRupees(START_CASH)}?`}
         foot={<><Button onClick={() => setAsking(false)}>Keep my portfolio</Button><Button variant="primary" onClick={() => { reset(); clear(); setAsking(false); }}>Clear and start again</Button></>}>
@@ -194,7 +199,7 @@ function SafetySaleNotice({ sale: { trade: t, name }, onClose }: { sale: SafetyS
   return (
     <Card tone="alert" role="status" className="pt-notice">
       <Icon name="alert" />
-      <p>{name} fell to your limit, so {shares(t.qty)} {t.qty === 1 ? 'was' : 'were'} sold at {fmtRupees(t.price)}: <strong className="nx-num">{signed(t.pnl ?? 0)}</strong> after charges.</p>
+      <p>{name} fell to your limit, so {many(t.qty, t.etf)} {t.qty === 1 ? 'was' : 'were'} sold at {fmtRupees(t.price)}: <strong className="nx-num">{signed(t.pnl ?? 0)}</strong> after charges.</p>
       <IconButton icon="close" label={`Dismiss the ${name} safety sale`} onClick={onClose} />
     </Card>
   );
@@ -232,7 +237,7 @@ function Total({ p, prices, waiting, history }: { p: Portfolio; prices: Record<s
         <>
           <p className="pt-total nx-num">{rupees(v.total ?? part!.total)}</p>
           {v.total !== null ? <p className="pt-since"><Gain value={v.total - p.startCash} percent={v.returnPct} /> in total since {day(p.startedAt)}</p>
-            : <p className="nx-note">{names.length === p.positions.length ? `${p.funds?.length ? 'Cash and funds' : 'Cash'} only. ${names.length === 1 ? 'Your shares in one company have' : 'Your shares have'} no price yet.` : `Without ${names.length > 3 ? `${names.length} holdings` : names.join(', ')}: no price yet.`}</p>}
+            : <p className="nx-note">{names.length === p.positions.length ? `${p.funds?.length ? 'Cash and funds' : 'Cash'} only. ${names.length === 1 ? (p.positions[0].etf ? 'Your ETF has' : 'Your shares in one company have') : 'Your shares have'} no price yet.` : `Without ${names.length > 3 ? `${names.length} holdings` : names.join(', ')}: no price yet.`}</p>}
         </>
       )}
       <Benchmark p={p} mine={v.returnPct} history={history} />
@@ -240,7 +245,7 @@ function Total({ p, prices, waiting, history }: { p: Portfolio; prices: Record<s
       <div className="pt-stats">
         <StatGrid>
           <Stat label="Cash" value={rupees(p.cash)} />
-          {p.positions.length || !p.funds?.length ? <Stat label="Shares you own" value={waiting ? <Skeleton w={80} h={22} /> : v.market === null ? 'Not all priced' : rupees(v.market - v.funds)} note={v.market !== null && p.positions.length ? <><Gain value={v.market - v.funds - paidForShares(p)} /> since you bought</> : undefined} /> : null}
+          {p.positions.length || !p.funds?.length ? <Stat label={p.positions.some(x => x.etf) ? 'Shares and ETFs you own' : 'Shares you own'} value={waiting ? <Skeleton w={80} h={22} /> : v.market === null ? 'Not all priced' : rupees(v.market - v.funds)} note={v.market !== null && p.positions.length ? <><Gain value={v.market - v.funds - paidForShares(p)} /> since you bought</> : undefined} /> : null}
           {p.funds?.length ? <Stat label="Funds you own" value={rupees(v.funds)} note={<><Gain value={v.funds - p.funds.reduce((s, f) => s + f.cost, 0)} /> since you bought</>} /> : null}
           <Stat label="Made on sales" value={[...p.trades, ...(p.fundTrades ?? [])].some(t => t.side === 'SELL') ? <Gain value={v.realised} /> : 'No sales yet'} />
           {dividendsOf(p) ? <Stat label="Dividends received" value={rupees(dividendsOf(p))} /> : null}
@@ -274,28 +279,6 @@ function Benchmark({ p, mine, history }: { p: Portfolio; mine: number | null; hi
       {history.sameDay ? <>Up to {fmtDate(history.sameDay.day)}, the last day we can value everything you own, you did {pct(history.sameDay.mine)} and NIFTY 50 did {pct(market)}.</> : <>NIFTY 50 did {pct(market)} in the same time.</>}{tip}{' '}
       {ahead === null ? null : points === '0.0' ? level : ahead > 0 ? up : down}
     </p>
-  );
-}
-
-function ValueChart({ days, funds }: { days: DayValue[]; funds: boolean }) {
-  const first = days[0], last = days[days.length - 1];
-  const nifty = days.some(d => d.nifty !== null);
-  const summary = `Your practice portfolio went from ${rupees(first.value)} on ${day(first.t)} to ${rupees(last.value)} on ${day(last.t)}, ${pct((last.value / first.value - 1) * 100)}.`
-    + (nifty && last.nifty !== null && first.nifty ? ` The same money in NIFTY 50 would be ${rupees(last.nifty)}, ${pct((last.nifty / first.nifty - 1) * 100)}.` : '');
-  return (
-    <div className="pt-chart">
-      <LineChart height={220} x={days.map(d => d.t)} formatX={v => day(v as number)} format={rupees} summary={summary}
-        series={[{ label: 'You', values: days.map(d => d.value) }, ...(nifty ? [{ label: 'Same money in NIFTY 50', values: days.map(d => d.nifty) }] : [])]} />
-      {funds ? <p className="nx-note">Funds move here once a week and at their latest value, as those are the values we keep.</p> : null}
-      <Disclosure summary="Show as table">
-        <Table caption="Value at each day’s close" phone="scroll" rows={[...days].reverse()} rowKey={d => String(d.t)} tall={days.length > 12}
-          columns={[
-            { key: 'day', label: 'Day', cell: d => d === first ? `${day(d.t)}, first trade` : day(d.t) },
-            { key: 'you', label: 'You', num: true, cell: d => rupees(d.value) },
-            { key: 'nifty', label: 'NIFTY 50', num: true, cell: d => d.nifty === null ? 'Not known' : rupees(d.nifty) },
-          ]} />
-      </Disclosure>
-    </div>
   );
 }
 
@@ -389,7 +372,7 @@ function Holdings({ p, quotes, offline, readings, onNote, onOrder, onFund, onBuy
   const late = useLate();
   const held: Held[] = [...p.positions.map(x => ({ is: 'shares' as const, x })), ...(p.funds ?? []).map(x => ({ is: 'fund' as const, x }))];
   if (!held.length) return <Card><SectionHeader title="Holdings" /><EmptyState icon="practice" title="You don’t own anything right now" actions={<Button size="sm" onClick={onBuy}>Choose a company</Button>}>Your {rupees(p.cash)} of virtual cash is ready for the next company or fund.</EmptyState></Card>;
-  const funds = !!p.funds?.length;
+  const funds = !!p.funds?.length, etfs = p.positions.some(x => x.etf);
   const price = (h: Held) => h.is === 'fund' ? h.x.nav : quotes[h.x.symbol]?.price ?? null;
   const paid = (h: Held) => h.is === 'fund' ? h.x.cost : h.x.avgCost * h.x.qty;
   const worth = (h: Held) => { const now = price(h); return h.is === 'fund' ? fundWorth(h.x) : now === null ? null : now * h.x.qty; };
@@ -404,8 +387,8 @@ function Holdings({ p, quotes, offline, readings, onNote, onOrder, onFund, onBuy
       <div className="pt-holdings">
         <Table<Held> caption="Practice holdings" flush rows={rows} rowKey={h => h.is === 'fund' ? `fund-${h.x.code}` : h.x.symbol}
           columns={[
-            { key: 'name', label: funds ? 'Company or fund' : 'Company', cell: h => <><Link href={h.is === 'fund' ? fundHref(h.x) : companyHref(h.x.symbol)} title={name(h)}><strong className="pt-two">{name(h)}</strong><small>{h.is === 'fund' ? h.x.category?.includes('Fund') ? h.x.category : ['Fund', h.x.category].filter(Boolean).join(', ') : [h.x.symbol, h.x.sector].filter(Boolean).join(', ')}</small></Link>{h.is === 'shares' ? <NoteLink x={h.x} readings={readings} price={quotes[h.x.symbol]?.price} onNote={onNote} /> : null}</> },
-            { key: 'qty', label: funds ? 'Shares or units' : 'Shares', num: true, cell: h => h.is === 'fund' ? h.x.units.toLocaleString('en-IN', { maximumFractionDigits: 3 }) : h.x.qty.toLocaleString('en-IN') },
+            { key: 'name', label: funds ? 'Company or fund' : etfs ? 'Company or ETF' : 'Company', cell: h => <><Link href={h.is === 'fund' ? fundHref(h.x) : h.x.etf ? etfHref(h.x.symbol) : companyHref(h.x.symbol)} title={name(h)}><strong className="pt-two">{name(h)}</strong><small>{h.is === 'fund' ? h.x.category?.includes('Fund') ? h.x.category : ['Fund', h.x.category].filter(Boolean).join(', ') : [h.x.symbol, h.x.etf ? 'ETF' : h.x.sector].filter(Boolean).join(', ')}</small></Link>{h.is === 'shares' && !h.x.etf ? <NoteLink x={h.x} readings={readings} price={quotes[h.x.symbol]?.price} onNote={onNote} /> : null}</> },
+            { key: 'qty', label: funds || etfs ? 'Shares or units' : 'Shares', num: true, cell: h => h.is === 'fund' ? h.x.units.toLocaleString('en-IN', { maximumFractionDigits: 3 }) : h.x.qty.toLocaleString('en-IN') },
             { key: 'paid', label: funds ? 'Paid for each' : 'Paid', num: true, cell: h => <Price value={h.is === 'fund' ? h.x.cost / h.x.units : h.x.avgCost} /> },
             { key: 'now', label: late ? (funds ? 'Price' : dated(late, 'Now', d => d, 'Price')) : 'Now', num: true, cell: h => waiting(h) ? <Skeleton w={64} /> : price(h) === null ? 'No price yet' : <><Price value={price(h)} />{h.is === 'fund' ? <small>{day(h.x.navDate)}</small> : null}</> },
             ...(funds ? [{ key: 'worth', label: 'Worth', num: true, cell: (h: Held) => worth(h) === null ? '–' : rupees(worth(h)!) }] : []),
@@ -442,10 +425,10 @@ function download(p: Portfolio) {
 /** A sale keeps only the symbol; its name is known while some of it is held, or from the starters. */
 const soldName = (p: Portfolio, t: Trade) => p.positions.find(x => x.symbol === t.symbol)?.name ?? STARTERS.find(s => s.symbol === t.symbol)?.name ?? t.symbol;
 
-/** Every sale, each opening the look back on it, and the counts once a few had a note. */
+/** Every sale of shares, each opening the look back on it, and the counts once a few had a note. */
 function Sales({ p, onLook }: { p: Portfolio; onLook: (id: number) => void }) {
   const [all, setAll] = useState(false);
-  const sold = p.trades.filter(t => t.side === 'SELL').reverse();
+  const sold = toLookBackOn(p.trades).reverse();
   if (!sold.length) return null;
   return (
     <Disclosure summary={<h2 className="pt-sum">Look back at your sales ({sold.length})</h2>}>
@@ -468,19 +451,6 @@ function Sales({ p, onLook }: { p: Portfolio; onLook: (id: number) => void }) {
         <Record p={p} />
       </div>
     </Disclosure>
-  );
-}
-
-function SaleReview({ t, look, loading }: { t: Trade; look: ReturnType<typeof lookAtSale>; loading: boolean }) {
-  const note = readNote(t.note);
-  return (
-    <div className="nx-stack">
-      <p className="nx-prose">You sold {shares(t.qty)} on {day(t.at)} at {fmtRupees(t.price)}{t.pnl === null ? '.' : <>: <Gain value={t.pnl} /> after charges.</>}</p>
-      {note?.reasons.length ? <p className="nx-prose">Your {note.reasons.length === 1 ? 'reason' : 'reasons'} for buying: {reasonWords(note.reasons)}.</p> : null}
-      {note?.words ? <blockquote className="nt-words">{note.words}</blockquote> : null}
-      {look ? <LookBack look={look} /> : loading ? <Loading what="the days in between"><Skeleton h={20} /><Skeleton w="80%" h={20} /></Loading>
-        : <p className="nx-note">Your trades no longer go back to when you bought these shares, so the two can’t be compared.</p>}
-    </div>
   );
 }
 

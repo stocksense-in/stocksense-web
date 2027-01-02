@@ -3,30 +3,18 @@
 import { useState, type ReactNode } from 'react';
 import { badMeans, futureCost, PLANNER, updateGoal, type Goal, type GoalsState, type Risk, type Track, type TrackUpdate } from '@/lib/goals';
 import { addMonths, changedElsewhere, claim, held, currentKeys, holdingKey, inTodaysMoney, latest, leads, monthsBetween, ownerOf, plannedPut, replan, start, today, verdict } from '@/lib/goalTrack';
-import { inWords } from '@/lib/inr';
 import { PATHS } from '@/lib/nav';
 import { longDay } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
-import { RULES } from '@/lib/profile';
+import { RULES } from '@/lib/profileRules';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Input, RupeeInput, Switch } from '../../ui/Field';
 import { ErrorState, SkeletonRows } from '../../ui/State';
-import { rupees, YearsField } from '../plan/parts';
+import { rupees, YearsField } from '../plan/basics';
 import type { Owned } from './useOwned';
+import { about, monthOf, MOST, nice, range, type Followed } from './words';
 
-export type Followed = Goal & { track: Track };
-export const nice = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-export const monthOf = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
-export const MOST = 1e11;
-/** A sum years away isn't known to the rupee. */
-export const about = (v: number) => (v >= 1e6 ? `₹${inWords(Math.round(v / (v >= 1e7 ? 1e5 : 1e3)) * (v >= 1e7 ? 1e5 : 1e3))}` : rupees(Math.round(v / (v >= 100_000 ? 1000 : 100)) * (v >= 100_000 ? 1000 : 100)));
-/** "₹5.3 to 5.38 lakh": short enough for a phone's table. */
-export const range = (low: number, high: number) => {
-  const [unit, word] = high >= 1e7 ? [1e7, ' crore'] : high >= 1e5 ? [1e5, ' lakh'] : [1, ''];
-  const say = (v: number) => (v / unit).toLocaleString('en-IN', { maximumFractionDigits: unit > 1 ? 2 : 0 });
-  return `₹${say(low)} to ${say(high)}${word}`;
-};
 const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v));
 
 export function Sheet({ title, action, onClose, onSave, children }: { title: string; action: string; onClose: () => void; onSave: () => void; children: ReactNode }) {
@@ -41,7 +29,7 @@ export function Sheet({ title, action, onClose, onSave, children }: { title: str
 }
 
 /** When they started, and, for a start in the past, where it stands today. */
-export function StartSheet({ goal: g, risk, onClose, onSave }: { goal: Goal; risk: Risk; onClose: () => void; onSave: (t: Track) => void }) {
+export function StartSheet({ goal: g, risk, onClose, onSave }: { /** It is on the page only while it is open. */ open: boolean; goal: Goal; risk: Risk; onClose: () => void; onSave: (t: Track) => void }) {
   const now = today();
   const [from, setFrom] = useState(now);
   const [lumpTyped, setLump] = useState<number | null | undefined>(undefined);
@@ -87,9 +75,10 @@ export function UpdateSheet({ goal: g, state, own, onClose, onSave }: { goal: Fo
   const [on, setOn] = useState(now);
   const [put, setPut] = useState<number | null>(null);
   const [typed, setTyped] = useState<number | null | undefined>(undefined);
-  const [picked, setKeys] = useState(t.holds), keys = currentKeys(picked, own.state);
+  const rest = state.goals.filter(x => x.id !== g.id);
+  const [picked, setKeys] = useState(t.holds), keys = currentKeys(picked, own.state, rest);
   const [inShares, setInShares] = useState<number | null | undefined>(undefined);
-  const others = state.goals.filter(x => x.id !== g.id).map(x => (x.track ? { ...x, track: { ...x.track, holds: currentKeys(x.track.holds, own.state) } } : x));
+  const others = rest.map(x => (x.track ? { ...x, track: { ...x.track, holds: currentKeys(x.track.holds, own.state, state.goals.filter(y => y.id !== x.id)) } } : x));
   const [tried, setTried] = useState(false);
   const mine = own.state?.holdings ?? [];
   const chosen = keys.filter(k => mine.some(h => holdingKey(h) === k));

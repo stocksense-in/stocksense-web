@@ -8,7 +8,7 @@ import type { LearnMetrics, SectorOption, StockOut } from '@/lib/api';
 import { api } from '@/lib/api';
 import { fixedScale, METRIC_CONTENT, METRIC_KEYS, metricFromHash, rangeText } from '@/lib/metricContent';
 import { pageHref } from '@/lib/nav';
-import { LENDERS } from '@/lib/profile';
+import { LENDERS } from '@/lib/profileBook';
 import type { MetricKey } from '@/lib/types';
 import { PageHeader } from '../shell/Shell';
 import { Card } from '../ui/Card';

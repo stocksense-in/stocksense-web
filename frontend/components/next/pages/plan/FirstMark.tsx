@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { firstMark, howLong, monthsToFill, type FirstMark as Mark, type Rates } from '@/lib/firstMark';
 import { INFLATION, RATES } from '@/lib/goals';
 import { EMERGENCY_MONTHS } from '@/lib/invest';
-import { ASSET, rupees } from './parts';
+import { ASSET, rupees } from './basics';
 
 export const FUND_RATES: Rates = { prices: INFLATION, earns: RATES.debt };
 const months = (n: number) => `${n} month${n === 1 ? '' : 's'}`;

@@ -3,11 +3,11 @@
 // The filings come whole (GET /stocks/work) and the searching is done here, so what someone types is never sent (lib/workStore.ts).
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { api } from '@/lib/api';
-import { crore } from '@/lib/checklist';
+import { crore } from '@/lib/inr';
 import { BUSINESS, companyHref } from '@/lib/company';
 import { pageHref } from '@/lib/nav';
 import { apartFrom, Found, GROUPS, Lists, muchWords, oneShare, sellWords, sizeWords, type Answer, type Asked, type Line, type Much, type Result } from '@/lib/work';
-import { amountGiven } from '@/lib/profile';
+import { amountGiven } from '@/lib/profileBook';
 import { useProfile } from '@/lib/profileStore';
 import { MORE, STARTS } from '@/lib/workStarts';
 import { askedFor, askFor, onAsk } from '@/lib/workStore';
