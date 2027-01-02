@@ -28,7 +28,7 @@ the worst five seconds, while this is the sum of all.
 | Check a tip | 3,142 → 1,372 | 3,142 → 1,372 | 3,142 → 2,694 | 1,462 → 643 | 0 → 0 |
 | A lesson | 1,460 → 1,388 | 1,460 → 1,388 | 2,706 → 2,705 | 710 → 631 | 0 → 0 |
 
-Bytes stay nearly the same, 313 to 523 kB in all, and up to 19 kB more on some pages, part of it from what main gained since: when the pages behind links are fetched changed, not how much. An answer to a tap, once the page is quiet, takes 70 to 130 ms now, but about 340 on Stocks (it
+Bytes stay nearly the same, 313 to 523 kB in all, and up to 19 kB more on some pages (the newer build also holds what main gained meanwhile): when the pages behind links are fetched changed, not how much. An answer to a tap, once the page is quiet, takes 70 to 130 ms now, but about 340 on Stocks (it
 opens the search) and about 460 on A goal (it draws the whole goal).
 
 ## What cost the most, and what was done
@@ -37,14 +37,14 @@ opens the search) and about 460 on A goal (it draws the whole goal).
    leaves the page out of the HTML. Their HTML now holds what a first visit sees (`components/next/Opening.tsx`). That would be wrong for somebody with something saved,
    and for a link with a question in it, so a script in `<head>` looks for both before anything is painted and shows a placeholder instead (`lib/opening.ts`). It notes only whether
    something is saved, and only on the page itself.
-2. **Check a tip froze twice.** A hundred search patterns each listed every letter of every script, twice. Making them froze the page for 1.5 seconds as it settled, and the first message read cost about as much again (timed outside the browser). They now name the 26 signs that can stand between words. 70,000 made-up messages are read the same both ways.
+2. **Check a tip froze twice.** A hundred search patterns each listed every letter of every script, twice. Making them froze the page for 1.5 seconds as it settled, and the first message read cost about as much again (timed outside the browser). They now name the 26 signs that can stand between words. 99,000 made-up messages are read the same both ways.
 3. **The header's date.** The first `toLocaleDateString` of a page loads the browser's calendar data: 140 to 157 ms in which nothing answers. Short dates are now
    written by hand (`lib/dates.ts`). Pages that write longer dates or times themselves still pay it.
 4. **Pages nobody had asked for yet.** Next fetched the page behind every link in the bars, twice each: about 20 requests and 30 to 60 kB, in the same seconds as the page's own figures. They now wait five seconds
    or for a touch, and with the phone's data saver on only for a touch.
 5. **Movement.** Practice put its notice about dividends and splits above the total once prices came. It is below the total now, and the notice of a safety sale stays on top. On What I own the card of checks shrank to one line and grew again with each answer; its placeholders now give way one by one.
 
-**What got longer.** On Funds, Stocks, A goal, What I own and Practice the longest freeze grew by 100 to 200 ms. The likely reason is that the first drawing now holds a whole page instead of a grey box; that wasn't traced page by page.
+**What got longer.** The longest freeze grew by 130 to 200 ms on Home, Funds, Stocks, A goal and Practice, and by about 50 on What I own. The likely reason is that the first drawing now holds a whole page instead of a grey box, which doesn't explain Home; it wasn't traced page by page.
 
 Not worth doing: the fonts (48 kB, one file, already asked for first) and images (there are none).
 
