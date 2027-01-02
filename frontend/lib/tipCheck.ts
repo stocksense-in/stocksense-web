@@ -82,6 +82,9 @@ export function signs(tip: Pick<Tip, 'source' | 'claims' | 'asks'>): Sign[] {
 /** Money, a login, an app or a promise: enough to stop, whatever the share turns out to be. */
 export const stops = (tip: Pick<Tip, 'claims' | 'asks'>): boolean => tip.asks.some(a => a !== 'fee' && a !== 'join') || tip.claims.includes('sure');
 
+/** It wants money, a password or something installed. That isn't a tip about a share, whatever else it says. */
+export const wants = (tip: Pick<Tip, 'asks'>): boolean => tip.asks.some(a => a === 'money' || a === 'login' || a === 'app');
+
 /** SEBI's places for these signs, once each, in the order they come up. */
 export const placesFor = (list: Sign[]): PlaceId[] => [...new Set(list.flatMap(s => s.places ?? []))];
 
@@ -478,12 +481,13 @@ const MOST_KNOWN = 8;
 
 /** `first` is what comes before everything else, such as an insolvency case. `watch` is what we know of NSE's extra-watch
  *  lists (lib/extraWatch's watchLine). */
-export function ending(tip: Tip, list: Fact[], t: Target | null, first: string[] = [], watch?: { kind: 'on' | 'none' | 'unknown'; text: string }): Ending {
+/** `nameless`: no company is named in it, so the questions are about whoever sent it and not about a share. */
+export function ending(tip: Tip, list: Fact[], t: Target | null, first: string[] = [], watch?: { kind: 'on' | 'none' | 'unknown'; text: string }, nameless = false): Ending {
   const said = signs(tip);
   const look = [
     ...first,
     ...(watch?.kind === 'on' ? [watch.text] : []),
-    ...(stops(tip) ? ['The message itself has a warning in it that no share can make up for'] : said.length && tip.asks.length + tip.claims.length ? ['The message has signs that call for care'] : []),
+    ...(stops(tip) ? [nameless ? 'The message has a warning in it, and that is reason enough to stop' : 'The message itself has a warning in it that no share can make up for'] : said.length && tip.asks.length + tip.claims.length ? ['The message has signs that call for care'] : []),
     ...list.filter(f => f.tone === 'look').map(f => f.short),
   ];
   const plain = [
@@ -493,7 +497,12 @@ export function ending(tip: Tip, list: Fact[], t: Target | null, first: string[]
   ];
   // Everything worth a closer look, then enough of the rest to keep the list short.
   const known = [...look.map(text => ({ text, look: true })), ...plain.slice(0, Math.max(t?.odds ? 2 : 1, MOST_KNOWN - look.length)).map(text => ({ text, look: false }))];
-  const open = [
+  const open = nameless ? [
+    'Who is really behind it. A name, a logo, a photo and a certificate can all be copied',
+    'What they gain if you do what it asks',
+    ...(wants(tip) ? [] : ['Which company it means. Without a name there is nothing to check']),
+    ...(tip.claims.includes('news') || tip.claims.includes('inside') ? ['Whether the news you were told is true'] : []),
+  ] : [
     ...(tip.unlisted ? ['Whether it is listed at all, and what anyone but the seller says it is worth'] : []),
     tip.source === 'news' ? 'Whether the news changes what the company will earn' : 'Who started this tip, whether they already own the share, and what they gain if you buy',
     ...(tip.claims.includes('news') || tip.claims.includes('inside') ? ['Whether the news you were told is true'] : []),

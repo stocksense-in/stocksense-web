@@ -20,6 +20,7 @@ export interface Reading {
   /** The shortest time we count that isn't shorter than the message's. Null when it names none. */ period: Period | null;
   /** It names a time longer than the longest we count, three years. */ longer: boolean;
   /** A registration number as written. We never say whether it is real. */ number: string | null;
+  /** It speaks of a new issue: an IPO, its GMP or a gain on the first day. */ ipo: boolean;
   /** The message was longer than we read. */ cut: boolean;
 }
 
@@ -197,7 +198,7 @@ const RULES: { id: Exclude<Found, 'target' | 'gain'>; say: string[]; weak?: true
   ] },
   { id: 'sure', weak: true, say: [
     'sure ?-?shots?', '100 ?% (?:sure|safe|confirm\\w*|accura\\w*|genuine|profit|pakka)', 'g[ua]+r+[ae]n?t\\w*', 'assured|assured? returns?', 'risk ?-?free', '(?:no|zero)[ -]?(?:risk|loss|tension)', '(?:without|bina)(?: any)? (?:risk|loss)',
-    '(?:fixed|confirm(?:ed)?|definite) (?:profits?|returns?|income|munafa)', 'pakk[aie]|pkk?a|pukka|pucca', '(?:can\'?t|cannot|never|not) (?:lose|fail|go wrong)|never (?:loses|fails)|always (?:wins?|profit\\w*)|all (?:were |are )?winners', '(?:gains?|profits?|returns?) (?:confirm|fix|pakka)', 'sure (?:profits?|wins?|gains?|calls?|money|income|returns?|hai)|(?:fix|confirm|sure) (?:hai|milega|return|profit)', `(?:fixed|fix|flat) ${N} ?%|${N} ?% (?:fixed|fix)`,
+    '(?:fixed|confirm(?:ed)?|definite) (?:profits?|returns?|income|munafa)', 'pakk[aie]|pkk?a|pukka|pucca', '(?:can\'?t|cannot|never|not) (?:lose|fail|go wrong)|never (?:loses|fails)|always (?:wins?|profit\\w*)|all (?:were |are )?winners', '(?:gains?|profits?|returns?) (?:confirm|fix|pakka)', '(?:sure|fix|fixed|pakka|confirm) listing', 'sure (?:profits?|wins?|gains?|calls?|money|income|returns?|hai)|(?:fix|confirm|sure) (?:hai|milega|return|profit)', `(?:fixed|fix|flat) ${N} ?%|${N} ?% (?:fixed|fix)`,
     '(?:koi )?risk (?:nahi|nahin|nhi)|loss ka (?:koi )?chance (?:nahi|nahin|nhi)|likh ?(?:ke|kar) (?:le lo|dunga|deta)|stamp paper|blindly|aankh band',  'loss nahi hoga', `${N} ?(?:%|percent|प्रतिशत) (?:sahi|sach|सही|सटीक|एक्यूरेसी)`, 'paisa (?:wapas|vapas|waapas|return)|पैसे? वापस', '(?:paisa |paise |पैसा |पैसे )?(?:doob\\w*|dub\\w*|डूब\\S*) (?:ka |का )?(?:koi |कोई )?(?:chance |sawal |darr? |चांस |सवाल |डर )?(?:hi |ही )?(?:nahi|nahin|nhi|नहीं|नही)',
     '(?:aankh|ankh|aankhe|आंख|आँख|आंखें)(?: [^ .\\n]+)? (?:band|बंद)', 'loss (?:ka |ko )?(?:recover\\w*|cover|wapas)|(?:नुकसान|घाटा) (?:की भरपाई|वापस|रिकवर)', '(?:paisa|पैसा|रकम) (?:surakshit|सुरक्षित)', '(?:mera|apna) naam badal\\w*|मेरा नाम बदल\\S*', '[6-9]\\d ?%\\+? (?:accura\\w*|success\\w*|win ?rate|strike rate)',
     '(?:principal|capital|money|paisa)(?: is| amount is| amount)?(?: \\d+ ?%)? (?:safe|protected|secure)|capital protection|money ?-?back|definitely|surely|for sure|no chance of loss|never fails?', 'loss (?:hua|hoga|ho|hone par|to) (?:[^ .\\n]+ ){0,4}(?:dunga|denge|dega|mera|hamara)', '(?:bear|cover|refund|return|recover) (?:the |your |all |any |ur )*loss(?:es)?',
@@ -298,6 +299,10 @@ function targetsIn(t: string, about: boolean, named: boolean): { price: number; 
   return out.sort((a, b) => a.from - b.from).slice(0, MOST_TARGETS);
 }
 
+const IPO = /(?:^|[^a-z])(?:ipos?|gmp|gr[ae]y market|listing (?:gain|profit)s?)(?![a-z])|आईपीओ|जीएमपी/;
+/** "Kal subah 9.15 pe buy karna": a time of day written with a dot, after a word for when. */
+const CLOCK = /^(?:9|1[0-2]|[1-3])\.[0-5]\d$/, WHEN = /(?:^|[^a-z])(?:kal|aaj|subah|morning|tomorrow|today|monday|tuesday|wednesday|thursday|friday|market|open(?:s|ing)?|sharp|कल|आज|सुबह)(?: (?:ko|at|ke|sharp|exactly|theek|ठीक|को))? $/;
+
 /** "Now at 480", "CMP 480", "buy at 480": a figure to hold against the last price. */
 const NOW = [
   words(`(?:cmp|ltp|current (?:market )?(?:price|rate)|market price)${LINK}(${N})`),
@@ -311,7 +316,7 @@ function pricesIn(t: string): { price: number; from: number }[] {
     re.lastIndex = 0;
     for (let m = re.exec(t), n = 0; m && n < 40; m = re.exec(t), n++) {
       const from = m.index + m[1].length, to = from + m[2].length, price = number(m[3]);
-      if (/^ ?(?:%|x|percent|am|pm|baje|o'?clock|:\d|k|lakhs?|crores?|cr|days?|weeks?|months?|years?|din|mahine|discount|off)(?![a-z])/.test(t.slice(to)) || /^[:%]/.test(t.slice(to)) || !(price > 0) || denied(t, from, to)) continue;
+      if (/^ ?(?:%|x|percent|am|pm|baje|o'?clock|:\d|k|lakhs?|crores?|cr|days?|weeks?|months?|years?|din|mahine|discount|off)(?![a-z])/.test(t.slice(to)) || /^[:%]/.test(t.slice(to)) || (CLOCK.test(m[3]) && WHEN.test(t.slice(Math.max(0, from - 24), from + m[2].lastIndexOf(m[3])))) || !(price > 0) || denied(t, from, to)) continue;
       if (!out.some(o => o.from === from)) out.push({ price, from });
     }
   }
@@ -413,7 +418,7 @@ const MOST_QUOTES = 2;
 /** `named`: whether a company was found in it, which makes it about shares. */
 export function readMessage(message: string | Plain, named = false): Reading {
   const p = typeof message === 'string' ? plain(message) : message, t = p.text;
-  const out: Reading = { found: {}, targets: [], now: [], gain: null, period: null, longer: false, number: null, cut: p.cut };
+  const out: Reading = { found: {}, targets: [], now: [], gain: null, period: null, longer: false, number: null, ipo: IPO.test(t), cut: p.cut };
   const note = (id: Found, list: [number, number][]) => {
     const quotes: Quote[] = [...(out.found[id] ?? [])];
     for (const [from, to] of list.sort((a, b) => a[0] - b[0])) {

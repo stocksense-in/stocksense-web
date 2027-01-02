@@ -448,7 +448,7 @@ async function shared(me) {
   await me.holds('waiting for the answer to name the share and the day', () => /^I looked at this message about Infosys on \d+ \w+ \d{4}\./.test([...document.querySelectorAll('textarea')].at(-1)?.value));
   await me.type('Your answer', 'Does anyone know where this came from?');
   await me.press('Copy the answer');
-  await me.sees(/Copied\. Paste it in the group|didn't allow copying/);
+  await me.sees(/Copied\. Paste it in the chat|didn't allow copying/);
   await me.reload();
   await me.holds('waiting for the message to be gone', () => document.querySelector('textarea')?.value === '');
   if (await me.has(/didn't reach this page/, { role: 'alert' })) throw new Error('loading the page again says that a message was lost');
