@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { Link } from '../ui/Link';
 import { DESTINATIONS, PATHS, placeOf } from '@/lib/nav';
 import type { Page } from '@/lib/types';
 import { Icon } from '../ui/Icon';

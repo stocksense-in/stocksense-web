@@ -1,6 +1,6 @@
 'use client';
 // The first two levels of /funds: what the money is for, then which kind of fund. Nothing is ranked here.
-import Link from 'next/link';
+import { Link } from '../../ui/Link';
 import { useState } from 'react';
 import { FUND_QUERIES } from '@/lib/funds';
 import { categories } from '@/lib/goals';

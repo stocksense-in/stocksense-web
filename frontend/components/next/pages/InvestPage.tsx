@@ -3,7 +3,7 @@
 // it, each with what it goes into and why. The rules are in lib/invest.ts, lib/goals.ts, lib/funds.ts and
 // lib/profile.ts. On phones the questions come one at a time and the plan after them; both are always in the
 // page, and invest.css shows the one that is wanted.
-import Link from 'next/link';
+import { Link } from '../ui/Link';
 import { useRef, useState, type ReactNode } from 'react';
 import { aimFor, badMeans, badOff, fundYears, futureCost, growthPath, heldMix, inCompanies, INFLATION, KINDS, MAX_GOALS, RATES, reaches, savePlan, SPLIT_RULES, startYears, type Goal, type PlanToSave } from '@/lib/goals';
 import { mainPart, planQuery } from '@/lib/sipStart';

@@ -1,7 +1,7 @@
 'use client';
 // "What will my goal cost, and how much do I need to put in each month?" The goals as a short list, one open
 // at a time: beside the list on a wide screen, inside it on a phone. The rules are in lib/goals.ts.
-import Link from 'next/link';
+import { Link } from '../ui/Link';
 import { useState } from 'react';
 import { addGoal, badMeans, directShare, feesNote, INFLATION, KINDS, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, type Goal, type GoalKind, type Risk } from '@/lib/goals';
 import { useFirstSip } from '@/lib/firstSipStore';

@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { Link } from '../ui/Link';
 import { useRef, useState } from 'react';
 import type { ScreenPage } from '@/lib/api';
 import { PATHS } from '@/lib/nav';

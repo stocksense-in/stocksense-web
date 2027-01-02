@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { Link } from '../ui/Link';
 import { useEffect, useRef } from 'react';
 import { PATHS, placeOf } from '@/lib/nav';
 import type { Page } from '@/lib/types';

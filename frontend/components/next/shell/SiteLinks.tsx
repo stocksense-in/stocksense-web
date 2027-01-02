@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Link } from '../ui/Link';
 import { PATHS, SITE_PAGES } from '@/lib/nav';
 import { LEGAL_LINKS, legalApproved } from '@/lib/seo';
 

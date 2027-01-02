@@ -1,7 +1,7 @@
 'use client';
 // Mutual funds, in three steps: what the money is for, the funds of one kind, one fund. The address holds
 // the view (openView in lib/mf.ts), so links, back and forward work, and links to the classic page still open.
-import Link from 'next/link';
+import { Link } from '../ui/Link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useKept, useKeptRef } from '@/components/kept';
