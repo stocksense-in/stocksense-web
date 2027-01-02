@@ -1,8 +1,7 @@
 'use client';
 // What someone already owns: what it is worth, the few things worth a look, each holding, and how it is
 // spread. Rules and wording of the findings are in lib/checkup.ts. The list stays in this browser.
-import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   allChecks, assetMix, bringInto, emptyHoldings, type Finding, findings, fundSplit, hasVirtual, type HoldingsState, HORIZON_YEARS, importPaper, judgesSpread, leavingCost, LIMITS, mixGap, removeHolding, type Row, rows, setNote,
   overlaps, sectorShares, setPlan, setComplete, SPREAD_FROM, totals, type WatchResult,
@@ -28,6 +27,7 @@ import { commissions } from '@/lib/regular';
 import { useMoney } from '@/lib/moneyStore';
 import { todayInIndia } from '@/lib/rules';
 import { fundKind as taxKind, taxRange } from '@/lib/tax';
+import { FirstVisit, useQuery, useRead } from '../Opening';
 import type { Parts } from '@/lib/whole';
 import { planned } from '@/lib/wholePlan';
 import { PageHeader } from '../shell/Shell';
@@ -82,9 +82,6 @@ function sorted(rs: Row[], by: Sort): Row[] {
 /** Fetched when there is something to note, so that the page doesn't carry it. Without a connection the step on Home stays open. */
 const markSeen = (what: Seen) => { import('@/lib/ownerStore').then(m => m.markSeen(what)).catch(() => {}); };
 
-/** False in the server's HTML, where the saved list can't be known: someone with holdings shouldn't see "add your first" flash by. */
-const useRead = () => useSyncExternalStore(() => () => {}, () => true, () => false);
-
 export function CheckupPage() {
   const read = useRead(), late = useLate();
   useLater(loadSheets);
@@ -98,14 +95,14 @@ export function CheckupPage() {
   const [brought, setBrought] = useState<Brought | null>(null);
   const saving = useSavingWorks();
   // ?why=INFY, from What changed, opens that holding. ?look=company, from Home, opens how much is in the biggest one.
-  const query = useSearchParams(), why = query?.get('why')?.toUpperCase() ?? null, look = query?.get('look') === 'company';
+  const query = useQuery(), why = query.get('why')?.toUpperCase() ?? null, look = query.get('look') === 'company';
   const linked = why ?? (look ? '?company' : null);
   const [left, setLeft] = useState<string | null>(null);
   const linkedTo = why && linked !== left ? s.holdings.find(h => h.kind !== 'fund' && h.symbol === why) : undefined;
   const close = () => { setSheet(null); if (linked) { setLeft(linked); window.history.replaceState(null, '', '/checkup'); } };
 
   const priced = useMemo(() => rows(s, nonNull(c.quotes), nonNull(c.funds), nonNull(c.etfs)), [s, c.quotes, c.funds, c.etfs]);
-  const t = totals(priced, s.cash);
+  const t = totals(priced, s.cash), put = priced.reduce((sum, r) => sum + r.invested, 0);
   // Prices didn't load: a total, shares or a mix worked out from what is left would be wrong, so none is shown.
   const blind = c.failed && t.missing.length > 0;
   // Goals and what there is to invest may be somewhere else than in this list: then they are part of the whole too, once (lib/whole.ts).
@@ -182,9 +179,9 @@ export function CheckupPage() {
 
   return (
     <>
-      <PageHeader title="What I own" sub={empty ? undefined : `${asOf ? `Share prices: ${asOf}. ` : ''}${saving ? 'Saved only in this browser.' : 'Your browser isn’t saving this, so it will be forgotten when you leave.'}`}
+      <PageHeader title="What I own" sub={empty ? read ? undefined : <span className="nx-backwords">Share prices: on their way. Saved only in this browser.</span> : `${asOf ? `Share prices: ${asOf}. ` : c.pricing ? 'Share prices: on their way. ' : ''}${saving ? 'Saved only in this browser.' : 'Your browser isn’t saving this, so it will be forgotten when you leave.'}`}
         action={empty ? undefined : <span className="cu-desk"><Button variant="primary" icon="plus" onClick={() => add()}>Add a holding</Button></span>} />
-      {!read ? <Card><SkeletonRows rows={5} what="your list" /></Card> : empty ? <Empty add={add} elsewhere={w.away} /> : (
+      {empty ? <FirstVisit meanwhile={<Card><SkeletonRows rows={5} what="your list" /></Card>}><Empty add={add} elsewhere={w.away} /></FirstVisit> : (
         <div className="nx-stack cu">
           {brought && brought.after === JSON.stringify(s) ? <BroughtIn b={brought} cash={s.cash > 0} undo={() => { update(brought.before); setBrought(null); toast('Your list is as it was'); }} done={() => setBrought(null)} /> : null}
           <InsolvencyNotices stocks={quotes} />
@@ -195,9 +192,10 @@ export function CheckupPage() {
               {c.pricing ? <Skeleton w={190} h={40} /> : <p className="cu-total nx-num">{!blind && (whole > 0 || !t.missing.length) ? rupees(whole) : '–'}</p>}
             </div>
             <div className="cu-gain">
-              {c.pricing ? <Skeleton w={170} h={20} /> : t.value > 0 && !blind ? <Gain value={t.gain} pct={t.gainPct} period="in total" /> : null}
+              {c.pricing ? <Skeleton w={170} h={28} /> : t.value > 0 && !blind ? <Gain value={t.gain} pct={t.gainPct} period="in total" /> : null}
               <p className="cu-label">
-                {c.pricing ? <Skeleton w={130} h={16} /> : <>{[t.value > 0 && !blind ? `Put in ${rupees(t.invested)}` : '', t.cash > 0 ? `${t.value > 0 && !blind ? 'plus ' : ''}${rupees(t.cash)} in cash` : '', w.away > 0 && !blind ? `${t.value > 0 || t.cash > 0 ? 'plus ' : ''}${rupees(w.away)} that isn’t in this list` : ''].filter(Boolean).join(', ')}</>}
+                {/* While prices are on their way: what went in is known, and it keeps this line's room. */}
+                {[c.pricing || (t.value > 0 && !blind) ? `Put in ${rupees(c.pricing ? put : t.invested)}` : '', t.cash > 0 ? `${c.pricing || (t.value > 0 && !blind) ? 'plus ' : ''}${rupees(t.cash)} in cash` : '', w.away > 0 && !blind && !c.pricing ? `${t.value > 0 || t.cash > 0 ? 'plus ' : ''}${rupees(w.away)} that isn’t in this list` : ''].filter(Boolean).join(', ')}
                 <InfoTip term="Gain">On paper until you sell, and taxed then. Over a year or more, compare it with a fixed deposit (about 7% a year) or the Nifty 50. Over a few months it says little.</InfoTip>
               </p>
             </div>
@@ -307,7 +305,8 @@ function Look({ c, blind, found, checks, spread, count, profile, mixKnown, ask, 
             : settled && checks.length ? <p><strong>Nothing stands out.</strong>{company ? ` ${company.title}${close ? ', and your mix is close to your plan' : ''}.` : ''}{spread ? ' Come back in a few months.' : ''}</p>
             : settled && count ? <p>There isn’t enough to check yet.</p>
             : !count ? <p>Cash only so far. Add a share, an ETF or a fund to have it checked.</p> : null}
-          {c.checking ? <p className="cu-wait">Still checking {holdings(c.checking)}…</p> : null}
+          {/* The rows that were there while prices loaded give way one by one: without them the list below jumps up, and down again with each answer. */}
+          {c.checking ? <><p className="cu-wait">Still checking {holdings(c.checking)}…</p>{found.length < 3 ? <SkeletonRows rows={TOP + 2 - 2 * found.length} what="the checks" /> : null}</> : null}
           {!spread && count ? (
             <div className="cu-more">
               <p>Add the rest to see how it’s spread. {count < SPREAD_FROM ? 'With one or two, a big share in one company says little.' : ''}</p>

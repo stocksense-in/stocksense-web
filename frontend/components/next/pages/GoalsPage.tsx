@@ -1,8 +1,7 @@
 'use client';
 // "What will my goal cost, and how much do I need to put in each month?" The goals as a short list, one open
 // at a time: beside the list on a wide screen, inside it on a phone. The rules are in lib/goals.ts.
-import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { Link } from '../ui/Link';
 import { useState } from 'react';
 import { addGoal, badMeans, directShare, feesNote, INFLATION, KINDS, MAX_GOALS, mix, monthlySip, plan, PLANNER, RATES, removeGoal, startYears, updateGoal, withLess, type Goal, type GoalKind, type Risk } from '@/lib/goals';
 import { useFirstSip } from '@/lib/firstSipStore';
@@ -14,6 +13,7 @@ import { PATHS } from '@/lib/nav';
 import { RULES } from '@/lib/profileRules';
 import type { Place } from '@/lib/whole';
 import { useProfile } from '@/lib/profileStore';
+import { FirstVisit, FirstWords, useQuery } from '../Opening';
 import { PageHeader } from '../shell/Shell';
 import { Button, ButtonLink } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -21,7 +21,7 @@ import { Dialog } from '../ui/Dialog';
 import { Disclosure } from '../ui/Disclosure';
 import { Input, RupeeInput } from '../ui/Field';
 import { Icon } from '../ui/Icon';
-import { Loading, Skeleton } from '../ui/State';
+import { Loading, Skeleton, SkeletonRows } from '../ui/State';
 import { toast } from '../ui/Toast';
 import { InfoTip } from '../ui/Tooltip';
 import { laterPanel, laterSheet, useLater } from '../ui/later';
@@ -58,7 +58,7 @@ export function GoalsPage() {
   const { state, update, current, goals, risk, day, month, whole } = money, budget = month.budget;
   const { profile } = useProfile();
   useLater(following); // the sheets come with it
-  const asked = Number(useSearchParams().get('goal'));
+  const asked = Number(useQuery().get('goal'));
   const wide = useWide();
   const [picked, setPicked] = useState<number | null | undefined>(undefined);
   const [panel, setPanel] = useState<Panel>(null);
@@ -91,15 +91,15 @@ export function GoalsPage() {
 
   return (
     <>
-      <PageHeader title="A goal" sub={goals.length ? undefined : 'Turn something you want into a monthly amount.'}
+      <PageHeader title="A goal" sub={goals.length ? undefined : <FirstWords>Turn something you want into a monthly amount.</FirstWords>}
         action={goals.length ? <Button icon="plus" className="gl-add" onClick={() => setPanel('add')}>Add a goal</Button> : undefined} />
       {!goals.length ? (
-        <Card aria-labelledby="gl-start">
+        <FirstVisit meanwhile={<Card><SkeletonRows rows={5} what="your goals" /></Card>}><Card aria-labelledby="gl-start">
           <h2 id="gl-start" className="gl-start">What are you saving for?</h2>
           <p className="nx-prose">Pick one. You’ll see what it will cost and how much to put in each month.</p>
           <KindList onPick={add} />
           <p className="nx-note gl-else">Have some money and no goal for it? <Link className="nx-text-link" href={PATHS.invest}>See how to split it</Link>.</p>
-        </Card>
+        </Card></FirstVisit>
       ) : (
         <>
         {state!.toldBad ? null : <BadChanged state={state!} risk={risk} now={day} onClose={() => { update({ ...current(), toldBad: true }); focusOn(`goal-${(open ?? goals[0]).id}`); }} />}

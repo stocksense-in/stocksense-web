@@ -7,7 +7,8 @@ import { sharing } from './flights';
 import type { EtfDetail, EtfList } from './etf';
 import type { EtfQuote } from './etfHeld';
 import type { FundCategories, FundDetail, FundList } from './mf';
-import { parseTime } from './market';
+import { monthYear } from './dates';
+import { inIndia, parseTime } from './market';
 import type { Directory } from './bringIn';
 import type { Watch } from './extraWatch';
 import type { InsolvencyCase } from './insolvency';
@@ -750,9 +751,8 @@ export function fmtCrore(v: number | null | undefined): string {
 
 /** "2026-09-30" → "Sep 2026"; fiscal year 2026 → "FY26". */
 export function fmtQuarter(isoDate: string): string {
-  const d = new Date(isoDate + 'T00:00:00');
-  if (Number.isNaN(d.getTime())) return isoDate;
-  return d.toLocaleString('en-IN', { month: 'short', year: 'numeric' });
+  const d = new Date(isoDate + 'T00:00:00Z');
+  return Number.isNaN(d.getTime()) ? isoDate : monthYear(d);
 }
 
 export const fmtFY = (y: number) => `FY${String(y).slice(-2)}`;
@@ -789,7 +789,7 @@ export function timeAgo(iso: string | null | undefined): string {
   if (hrs < 24) return `${hrs}h ago`;
   const days = Math.round(hrs / 24);
   if (days < 7) return `${days}d ago`;
-  return new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  return inIndia(new Date(t), false);
 }
 
 /** Geopolitics/news effect → pill class. */

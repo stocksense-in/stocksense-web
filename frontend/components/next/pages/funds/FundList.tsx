@@ -3,6 +3,7 @@
 import { Link } from '../../ui/Link';
 import type { ReactNode, RefObject } from 'react';
 import { fundsAddress } from '@/lib/addresses';
+import { monthYear } from '@/lib/dates';
 import {
   fmtAge, type FundCategories, type FundList as Funds, type FundSummary, isMixed, isTracker, MAX_SIDES, medianOf, openQuery, type OpenView, orderOf, PAGE_SIZE, pages, pct,
   type Sort, sortBy,
@@ -27,7 +28,7 @@ const figure = (f: FundSummary, s: Sort): ReactNode => {
 
 /** A fund that opened after the crash of 2020 hasn't been tested by one, so its small worst fall says when it starts. */
 const since = (f: FundSummary, s: Sort) => (s === 'max_drawdown' && f.max_drawdown != null && f.history_from > '2020-02-29'
-  ? <small className="fp-since">{f.launched && f.launched < '2020-01-01' ? 'held since' : 'since'} {new Date(`${f.history_from}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })}</small> : null);
+  ? <small className="fp-since">{f.launched && f.launched < '2020-01-01' ? 'held since' : 'since'} {monthYear(new Date(`${f.history_from}T00:00:00Z`))}</small> : null);
 
 /** A return that holds a gain that came once, with the return without it. */
 const once = (f: FundSummary, s: Sort) => {

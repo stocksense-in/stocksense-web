@@ -1,8 +1,8 @@
 'use client';
 // Mutual funds, in three steps: what the money is for, the funds of one kind, one fund. The address holds
 // the view (openView in lib/mf.ts), so links, back and forward work, and links to the classic page still open.
-import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Link } from '../ui/Link';
+import { usePathname, useRouter } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useKept, useKeptRef } from '@/components/kept';
 import { fundFromPath, fundHref, fundsAddress } from '@/lib/addresses';
@@ -12,12 +12,13 @@ import {
   openQuery, openView, type OpenView,
 } from '@/lib/mf';
 import { useKnown } from '../known';
+import { FirstVisit, useQuery } from '../Opening';
 import { PageHeader } from '../shell/Shell';
 import { Button, ButtonLink, IconButton } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Field';
 import { Icon } from '../ui/Icon';
-import { EmptyState, ErrorState, Loading, Skeleton } from '../ui/State';
+import { EmptyState, ErrorState, Loading, Skeleton, SkeletonRows } from '../ui/State';
 import { toast } from '../ui/Toast';
 import { laterPanel } from '../ui/later';
 import { FundList } from './funds/FundList';
@@ -49,14 +50,14 @@ async function loadFund(code: number, signal: AbortSignal): Promise<FundDetail |
 export function FundsPage() {
   const code = fundFromPath(usePathname());
   const known = useKnown();
-  if (!code) return <Funds />;
+  if (!code) return <FirstVisit meanwhile={<><PageHeader title="Funds" /><Card><SkeletonRows rows={5} what="the funds" /></Card></>}><Funds /></FirstVisit>;
   const opening = <><Back href="/funds" label="Funds" /><PageHeader title={<span className="fp-title">{known?.name ?? <Skeleton w={280} h={30} />}</span>} sub={known?.sub} /><FundSkeleton /></>;
   return <Suspense fallback={opening}><Funds code={code} /></Suspense>;
 }
 
 function Funds({ code }: { code?: number }) {
   const router = useRouter();
-  const params = useSearchParams();
+  const params = useQuery();
   const view: OpenView = { ...openView(params), code };
   const server = useKnown();
   const key = openQuery(view);
@@ -197,7 +198,7 @@ function Funds({ code }: { code?: number }) {
     : view.category ? categoryNote(view.category) ?? undefined
     : view.all ? 'Funds of different kinds don’t compare fairly. Choose a kind to compare like with like.'
     : view.kind ? undefined
-    : `Direct plans that are still open.${cats?.as_of ? ` Figures to ${fmtDate(cats.as_of)}.` : ''}`;
+    : `Direct plans that are still open.${cats?.as_of ? ` Figures to ${fmtDate(cats.as_of)}.` : cats === undefined ? ' Getting the latest day…' : ''}`;
   const up: OpenView | null = view.category && category ? { ...EMPTY_VIEW, kind: kindOf(category) } : list || view.kind ? EMPTY_VIEW : null;
   return (
     <>

@@ -12,11 +12,23 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Facts come from the prospectus's own tables:** the cover for who sells, the statement of profit and loss for losses, the table of cases for cases. A sentence is used only where the table isn't found, and must be about the company itself.
 - **A third answer, "couldn't be read",** beside a warning and nothing found. "Not found" for something we never saw is the worst thing this page could say to a beginner.
 - **A case counts against whoever would pay it.** A director's case is told, but isn't measured against the company's net worth.
+- **The latest period decides,** whichever way the table's columns run. When the heading doesn't tell which is the latest, no share of net worth is given, and a high level needs every period to be high. One odd year long past is told, not judged by.
 - **The sale has a level only when the split is known.** If it waits for the price, the page gives both parts and says so.
 - **The study of past IPOs was made again,** as its flags had changed. One of its findings changed with them: only past losses now go with a weaker first day.
 - **Other options:** a language model to read each prospectus, which can't be checked or repeated and can't run on a stranger's file within our limits; to hide the checks that are often unread, which hides what a reader should look up.
 - **Limits:** tables are laid out in many ways, so some stay unread. No SME prospectus was tested.
 - **Undo:** `rhp_tables.py` and the rules that call it; the data files go back with the commit.
+
+### 105. A page's first visit is in its HTML, and pages behind links wait their turn
+- **The problem:** on a slow phone with mobile data, six pages (Funds, Stocks, A goal, What I own, Practice and Check a tip) showed a grey box for 3 to 4 seconds. Check a tip then froze for 1.5 seconds, and What I own jumped about as its checks came in.
+- **Chosen:**
+  - **The HTML of those six holds what a new visitor sees.** A script in the page's head looks whether something is saved here or the link asks for something, and then shows a placeholder instead. Words can be read after 1.2 to 1.5 seconds.
+  - **Pages behind links are fetched after five seconds,** or at a touch. With the phone's data saver on, only at a touch.
+  - **The tip reader names the signs between words** instead of every letter of every script, and short dates are written by hand.
+  - **Practice keeps its notice of dividends and splits below the total,** so the total doesn't move when prices come.
+- **Other options:** a server that draws each page for each person, which would have to be told what is saved in the browser; the same HTML for everybody, which shows somebody with ten holdings an empty page first; never fetching ahead, which makes every tap wait.
+- **Limits:** somebody with something saved sees the title early, but their own figures hardly sooner. A tap in the first five seconds may wait for its page. What I own still moves, and its last checks come no sooner. The figures are from a slowed computer, not a phone: [ui/slow-phone-2027-01.md](ui/slow-phone-2027-01.md).
+- **Undo:** each part is a commit of its own. A page goes back to waiting when its `FirstVisit` is taken out; the five seconds are in `components/next/ui/Link.tsx`.
 
 ### 107. All of someone's money is one picture, and new money goes by it
 - **The problem:** What I own left out the money in goals, Your money left out What I own, and Money to invest split an amount as if it were all somebody had. A fund in the list and in a goal could be read as two.
