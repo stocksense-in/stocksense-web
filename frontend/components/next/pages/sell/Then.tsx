@@ -49,7 +49,7 @@ export function ThenStep({ s, onBack, onAgain }: SellStep) {
         ]} />
       ) : null}
       <ol className="fo-list">
-        {tax >= 1 ? <li><strong>Set {rs(tax)} aside for tax.</strong> Keep it in savings until you file your return for {yearOf(ask.today).label}, or until the next advance-tax date if your tax for the year is {rs(rulesOfYear(ask.today).advanceFrom)} or more.</li> : null}
+        {tax >= 1 ? <li><strong>Set {rs(tax)} aside for tax.</strong> Keep it in savings until you file your income tax return (ITR) for {yearOf(ask.today).label}, after the year ends in March. Part of it is due sooner if your tax for the year, beyond what is taken from your salary, comes to {rs(rulesOfYear(ask.today).advanceFrom)} or more.</li> : null}
         {s.why === 'need' && s.by ? <li><strong>Keep {p.need >= 1 ? rs(p.need) : 'what you need'} in savings until {fmtDate(s.by)}.</strong> Money with a date close by has no time to recover from a fall.</li> : null}
         {fund && !own ? <li><strong>Pay off dearer debt first.</strong> A card or a personal loan usually costs more than money invested can be counted on to earn.</li>
           : <li><strong>Check for dearer debt{own ? '' : ' and an emergency fund'} first.</strong> A card or a personal loan usually costs more than money invested can be counted on to earn.{own ? '' : ' Six months of what you spend, in savings, means a bad month doesn’t force another sale.'}</li>}

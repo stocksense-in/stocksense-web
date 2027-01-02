@@ -27,6 +27,8 @@
   .lp-actions { display: flex; flex-wrap: wrap; gap: var(--nx-3); margin: var(--nx-5) 0 var(--nx-3); }
   .lp-promise { min-height: 24px; color: var(--nx-ink-2); a { font-weight: 600; color: var(--nx-ink); text-decoration: underline; text-underline-offset: 3px; } }
 
+  .lp-copy { margin-top: var(--nx-3); font-size: var(--nx-t-sm); color: var(--nx-ink-2); button { min-height: 44px; border: 0; padding: 0; background: none; font: inherit; font-weight: 600; color: var(--nx-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } }
+
   .lp-doors {
     margin-top: var(--nx-4);
     &.lp-doors h2 { font-size: var(--nx-t-sm); font-weight: 600; letter-spacing: 0; color: var(--nx-ink-2); }

@@ -281,6 +281,40 @@ async function sipSteps(me) {
   await me.sees('1 of 8 done');
 }
 
+/** The fund that pays its money out, chosen by mistake, and put right from the list at the end. */
+async function sipMended(me) {
+  await me.go('/first-sip');
+  await me.type('Into this fund each month', '2000');
+  await me.press('Start the rehearsal');
+  await me.press("I've never done it", radio);
+  await me.press('Next: where to buy');
+  await me.press('The fund house itself', radio);
+  await me.press('Next: find the fund');
+  await me.press(/IDCW Payout$/, radio);
+  await me.press('Next: set up the payment');
+  await me.press('SIP', radio);
+  await me.pick("I'm paid on", 'The 1st');
+  await me.pick('Take the SIP on', 'The 5th');
+  await me.pick('Raise it each year by', 'Not at all');
+  await me.press('Twice the instalment', radio);
+  await me.press('Next: the first purchase');
+  await me.press(/11 am/, radio);
+  await me.press('Next: the years after');
+  await me.press('Have the money there next month', radio);
+  await me.press('Carry on', radio);
+  await me.press(/^After \d+ years, as planned/, radio);
+  await me.press('See what you chose');
+  await me.heading("You've been through it, and one thing is worth changing");
+  await me.sees("Do this first. Nothing can be bought until it's accepted");
+  await me.press('Change this: Plan', button);
+  await me.press(/Direct Plan - Growth$/, radio);
+  await me.press('Next: set up the payment');
+  await me.press('Next: the first purchase');
+  await me.press('Next: the years after');
+  await me.press('See what you chose');
+  await me.heading("You've been through all of it once");
+}
+
 // ── A plan and what comes of it ───────────────────────────────────────────
 
 /** ₹5,000 to a plan, saved as a goal that is followed and still there tomorrow. */
@@ -379,6 +413,7 @@ async function practice(me) {
   await me.heading('Holdings (1)');
   await me.press('Sell', button);
   await me.press('Review order');
+  await me.sees(/charges for buying and selling took ₹\d/);
   await me.press('Place practice order');
   await me.sees(/sold 5 shares|You sold/i);
   await saves(me, 'paper', 'the sale', 'v => v.positions.length === 0 && v.trades.length === 2');
@@ -404,6 +439,26 @@ async function holdings(me) {
   await me.heading('See how your investments hold together');
   await me.reload();
   await me.heading('See how your investments hold together');
+}
+
+/** A share and a fund, each typed in, and what selling the share would leave. */
+async function byHand(me) {
+  await me.go('/checkup');
+  await me.press('Add a holding');
+  await me.type('Company or ETF', 'ITC');
+  await me.press(/^ITC Limited/, { role: 'option' });
+  await me.type('How many shares', '5');
+  await me.type('Average price you paid for one', '310');
+  await me.press('Add shares');
+  await me.press('Mutual fund', radio);
+  await me.type('Mutual fund', 'navi nifty 50');
+  await me.press(/^Navi Nifty 50/, { role: 'option' });
+  await me.type('Put in altogether', '2000');
+  await me.type('Worth today', '2040');
+  await me.press('Add fund', button);
+  await me.press('Close', button);
+  await me.reload();
+  await me.heading('Holdings (2)');
 }
 
 /** Two ETFs added by hand, one by a symbol it had before, then thinking of selling one, then buying one with practice money. */
@@ -462,6 +517,22 @@ async function tip(me) {
   await me.heading('Infosys Limited');
 }
 
+/** What somebody said on the phone, then a friend's word about an IPO. Neither names a company, so what comes next isn't about a share. */
+async function call(me) {
+  await me.go('/tip-check');
+  await me.type('The message', 'A man called from my broker. He will trade for me if I give him my login and OTP');
+  await me.sees('Keep your password and OTP to yourself');
+  await me.sees('Stop here.');
+  await me.sees("Did they say they're from your broker or bank?");
+  await me.heading('Warn others who got it');
+  if (await me.has('Already bought it?')) throw new Error('a call about a password is answered as if it were about a share');
+  await me.type('The message', 'Apply in this IPO, GMP is 80%, sure listing gain');
+  await me.sees('Is it about an IPO?');
+  await me.sees('Ask which company it means, and why.');
+  await me.press('See how past IPOs did on theirs', link);
+  await me.arrives(/^\/ipo/);
+}
+
 /** What a phone does when a message is shared with the installed app: it posts a form to the address in the manifest. */
 const shareWith = (me, text) => me.tab.run(async words => {
   const to = (await (await fetch(document.querySelector('link[rel=manifest]').href)).json()).share_target;
@@ -493,7 +564,7 @@ async function shared(me) {
   await me.holds('waiting for the answer to name the share and the day', () => /^I looked at this message about Infosys on \d+ \w+ \d{4}\./.test([...document.querySelectorAll('textarea')].at(-1)?.value));
   await me.type('Your answer', 'Does anyone know where this came from?');
   await me.press('Copy the answer');
-  await me.sees(/Copied\. Paste it in the group|didn't allow copying/);
+  await me.sees(/Copied\. Paste it in the chat|didn't allow copying/);
   await me.reload();
   await me.holds('waiting for the message to be gone', () => document.querySelector('textarea')?.value === '');
   if (await me.has(/didn't reach this page/, { role: 'alert' })) throw new Error('loading the page again says that a message was lost');
@@ -693,9 +764,7 @@ async function keepCopy(me) {
     await me.arrives('/');
     await me.holds('making sure nothing is left', () => localStorage.length === 0);
 
-    await me.go('/goals');
-    await me.heading('What are you saving for?');
-    await me.press('Settings', button);
+    // The front page, which is where a new phone starts too.
     await me.press('Bring a copy in', button);
     await me.give(sample('zerodha-kite.csv'));
     await me.sees("This isn't a StockSense copy");
@@ -905,12 +974,15 @@ export const JOURNEYS = [
   { id: 'first-order', up: firstOrder },
   { id: 'sell', up: sell, down: sellDown },
   { id: 'first-sip', up: firstSip, down: sipDown },
+  { id: 'sip-mended', up: sipMended },
   { id: 'crash', up: crash },
   { id: 'spot', up: spot, down: spot },
   { id: 'tip', up: tip, down: tipDown },
+  { id: 'call', up: call },
   { id: 'shared', up: shared, down: sharedDown },
   { id: 'practice', up: practice, down: orderDown },
   { id: 'holdings', up: holdings, down: holdingsDown },
+  { id: 'by-hand', up: byHand },
   { id: 'own-etf', up: ownEtf },
   { id: 'screener', up: screener },
   { id: 'work', up: work, down: workDown },

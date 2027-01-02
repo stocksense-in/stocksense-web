@@ -5,7 +5,7 @@ import { Button } from '../ui/Button';
 import { laterSheet } from '../ui/later';
 
 export const SaveCopy = laterSheet(() => import('./copy/SaveCopy').then(m => m.SaveCopy));
-const BringCopy = laterSheet(() => import('./copy/BringCopy').then(m => m.BringCopy));
+export const BringCopy = laterSheet(() => import('./copy/BringCopy').then(m => m.BringCopy));
 
 /** A file of everything this browser keeps, to hold on to or to open on another device. */
 export function KeepCopy() {

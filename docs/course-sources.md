@@ -170,6 +170,7 @@ Act: *Income-tax Act 2025 as amended by the Finance Act 2026*, https://www.incom
 | Rebate | Doesn't cover gains taxed at special rates in the new regime, nor s. 198 in either | PIB, *No income tax up to ₹12 lakh*, PRID 2098406; s. 198 text | Search text |
 | Cess | 4% on the tax | SAI | Read |
 | Unused basic exemption | A resident's unused tax-free income can lower long-term gains | SAI | Read; not counted, and said so |
+| The same, for short-term gains | For a resident whose other income is under the amount not chargeable to tax, the gain is lowered by the shortfall and only the rest is taxed at 20% (s. 196(2)) | The section's text as two publishers print it: https://www.aubsp.com/income-tax-act-2025-section-196/ and https://www.caclubindia.com/acts/33599-tax-on-short-term-capital-gains-in-certain-cases-income-tax-act-2025.asp, 2 Jan 2027 | Read; not counted, and said so |
 
 **Our choices where the sources are silent or differ.** Long-term starts the day after the 12 or 24 months end, the careful reading of "more than". A bonus share's
 clock starts on the ex-date, a few days before allotment. Balanced advantage, multi asset, retirement, life cycle and most domestic funds of funds aren't worked out:

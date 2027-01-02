@@ -13,6 +13,7 @@ import { LAG_DAYS } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import { DisplaySettings } from '../shell/Display';
 import { Logo } from '../shell/Header';
+import { BringCopy } from '../shell/KeepCopy';
 import { SiteLinks } from '../shell/SiteLinks';
 import { Button, ButtonLink } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
@@ -32,7 +33,7 @@ const DOORS: { page: Page; label: string }[] = [
 ];
 
 export function LandingPage() {
-  const { known, now } = usePath();
+  const { known, now } = usePath(), [bring, setBring] = useState(false);
   const main = known ? { href: PATHS.dashboard, label: 'Open StockSense' } : { href: lessonHref(LESSONS[0].id), label: 'Start learning' };
   return (
     <div className="nx lp" data-shell="next">
@@ -53,6 +54,9 @@ export function LandingPage() {
               <h2 id="lp-doors">Or start from where you are</h2>
               <ul>{DOORS.map(d => <li key={d.page}><Link href={PATHS[d.page]}>{d.label}<Icon name="chevron-right" size={18} /></Link></li>)}</ul>
             </nav>
+            {/* What is saved stays in one browser, so on a new phone this page is where somebody arrives with their file. */}
+            <p className="lp-copy">Saved a copy on another phone or computer? <button type="button" aria-haspopup="dialog" onClick={() => setBring(true)}>Bring a copy in</button></p>
+            <BringCopy open={bring} onClose={() => setBring(false)} />
           </div>
         </section>
         <LiveExample />

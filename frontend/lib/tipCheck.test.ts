@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CompanyEvents, Financials, SharesAlike, Trading } from './api';
 import type { Check } from './checklist';
-import { ASKS, CLAIMS, ending, facts, groupWords, inHundred, latestQuarter, NO_TIP, ON_BSE, PERIODS, PLACES, placesFor, rupees, signs, SME_WORDS, smeFacts, statedPrice, SOURCES, stops, target, tipHref, tipSymbol, type Known, type Tip } from './tipCheck.ts';
+import { ASKS, CLAIMS, ending, facts, groupWords, inHundred, latestQuarter, NO_TIP, ON_BSE, PERIODS, PLACES, placesFor, rupees, signs, SME_WORDS, smeFacts, statedPrice, SOURCES, stops, target, tipHref, tipSymbol, wants, type Known, type Tip } from './tipCheck.ts';
 
 const tip = (part: Partial<Tip>): Tip => ({ ...NO_TIP, ...part });
 const TRADING: Trading = {
@@ -227,4 +227,12 @@ test('an SME share: insolvency only by NSE’s list, and what we don’t have is
 test('no word on an SME share calls it good, bad, cheap or a fraud', () => {
   const words = [SME_WORDS.what, SME_WORDS.next, ...ON_BSE.flatMap(b => [b.look, b.why]), ...[small(), small({ typical: 0 }), small({ typical: 9e7 }), small({}, { watch: null })].flatMap(s => smeFacts(s as never, ['news', 'inside']).flatMap(f => [f.title, f.text, f.short]))].join(' ');
   assert.doesNotMatch(words, /\b(?:strong|weak|good|bad|cheap|best|safe|risky|fraud|scam|manipulat\w+|recommend\w*|score)\b/i);
+});
+
+test('a message that names no company gets questions about its sender, and none about a share', () => {
+  const call = ending(tip({ asks: ['login'] }), [], null, [], undefined, true), words = [...call.known.map(k => k.text), ...call.open].join(' ');
+  assert.doesNotMatch(words, /share|price|sell it/);
+  assert.match(words, /Who is really behind it/);
+  assert.ok(ending(tip({ claims: ['gain'] }), [], null, [], undefined, true).open.some(o => /^Which company it means/.test(o)));
+  assert.ok(wants({ asks: ['app'] }) && !wants({ asks: ['fee', 'join'] }));
 });

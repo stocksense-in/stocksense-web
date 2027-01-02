@@ -7,7 +7,7 @@ import { companyHref } from '@/lib/company';
 import { lessonHref } from '@/lib/addresses';
 import { pageHref } from '@/lib/nav';
 import type { SmeShare } from '@/lib/api';
-import { ALSO, BSE, day, inHundred, ON_BSE, onSme, PERIODS, placesFor, PLACES, PLACES_CHECKED, SME_WORDS, stops, TOPICS, type Claim, type Ending, type Fact, type Period, type PlaceId, type Sign, type Target, type Tip } from '@/lib/tipCheck';
+import { ALSO, BSE, day, inHundred, ON_BSE, onSme, PERIODS, placesFor, PLACES, PLACES_CHECKED, SME_WORDS, stops, TOPICS, wants, type Claim, type Ending, type Fact, type Period, type PlaceId, type Sign, type Target, type Tip } from '@/lib/tipCheck';
 import { dated } from '@/lib/pricesAsOf';
 import { useLate } from '@/lib/pricesAsOfStore';
 import type { Found, Quote, Reading } from '@/lib/tipMessage';
@@ -153,7 +153,7 @@ export function TargetCard({ t, period, tooNew, kind = 'target', words, longer, 
 }
 
 /** `loud`: the message itself is reason to stop, so what comes next is the lesson and not the share. */
-export function TheEnd({ end, symbol, loud, uncovered }: { end: Ending; symbol: string | null; loud: boolean; /** A share the rest of the site doesn't know, so What I own can't hold it. */ uncovered?: boolean }) {
+export function TheEnd({ end, symbol, loud, uncovered, tip, nameless, ipo }: { end: Ending; symbol: string | null; loud: boolean; tip: Tip; /** No company is named in it. */ nameless: boolean; /** It speaks of a new issue. */ ipo: boolean; /** A share the rest of the site doesn't know, so What I own can't hold it. */ uncovered?: boolean }) {
   return (
     <Card tone="brass" aria-labelledby="tip-end">
       <SectionHeader id="tip-end" title="Where that leaves you" sub="Knowing what you don’t know is most of it. This page doesn’t say whether to buy." />
@@ -163,9 +163,13 @@ export function TheEnd({ end, symbol, loud, uncovered }: { end: Ending; symbol: 
       </div>
       <h3>What you can do next</h3>
       <ul className="tp-next">
-        <li><strong>Leave it.</strong> Doing nothing is a full answer, and another share will come along.</li>
+        {wants(tip) ? <li><strong>Stop here.</strong> Send no money, share no password or OTP, and install nothing it points to.</li> : <li><strong>Leave it.</strong> Doing nothing is a full answer, and another share will come along.</li>}
+        {tip.asks.includes('login') ? <li><strong>Did they say they’re from your broker or bank?</strong> End the call or the chat. Then ring the number in that company’s own app or on its own website, and ask.</li> : null}
+        {wants(tip) ? <li><strong>Already paid, or shared a code?</strong> Call 1930 now. It’s the government’s number for money lost online. What else to do is further down.</li> : null}
+        {nameless && !wants(tip) ? <li><strong>Ask which company it means, and why.</strong> When you know its name, add it to the message above and we’ll show its figures.</li> : null}
+        {ipo ? <li><strong>Is it about an IPO?</strong> “GMP” is a price some people say they’d pay before the shares list. Nobody checks it, and it promises nothing about the first day. <Link href={pageHref('ipo')} className="nx-text-link">See how past IPOs did on theirs</Link></li> : null}
         {symbol && !loud ? <li><strong>Read about the company.</strong> If you can’t say in two sentences how it earns money, you have a tip and not a reason.</li> : null}
-        <li><strong>Already bought it?</strong> {uncovered ? 'Write down today what would make you sell, and at what price.' : <><Link href={pageHref('checkup')} className="nx-text-link">Add it to What I own</Link> and write down what would make you sell.</>}</li>
+        {nameless ? null : <li><strong>Already bought it?</strong> {uncovered ? 'Write down today what would make you sell, and at what price.' : <><Link href={pageHref('checkup')} className="nx-text-link">Add it to What I own</Link> and write down what would make you sell.</>}</li>}
       </ul>
       <div className="nx-row tp-actions">
         {symbol && !loud ? <><ButtonLink href={companyHref(symbol)} variant="primary">Open the company’s page</ButtonLink><ButtonLink href={practiceHref(symbol, null)}>Practise it</ButtonLink></>

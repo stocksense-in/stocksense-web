@@ -32,7 +32,7 @@
   .fs-sum {
     display: grid; gap: var(--nx-3);
     > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: var(--nx-3); }
-    dt { color: var(--nx-ink-2); } dd { display: grid; overflow-wrap: anywhere; } strong { font-weight: 600; } span { font-size: var(--nx-t-sm); color: var(--nx-ink-2); }
+    dt { color: var(--nx-ink-2); } dd { display: grid; overflow-wrap: anywhere; } strong { font-weight: 600; } dd > span { font-size: var(--nx-t-sm); color: var(--nx-ink-2); } .nx-btn { justify-self: start; margin-top: var(--nx-2); }
   }
 
   @media (max-width: 1023px) {

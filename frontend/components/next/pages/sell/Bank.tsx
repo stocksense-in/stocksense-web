@@ -8,6 +8,7 @@ import { BUDGET_HREF } from '@/lib/budget';
 import { rulesNote } from '@/lib/budgetSays';
 import { rulesOfYear, rulesOn } from '@/lib/rules';
 import { count, dueDays } from '@/lib/rulesWords';
+import { taxSumWords } from '@/lib/saleSum';
 import { yearOf } from '@/lib/tax';
 import { useSlab } from '@/lib/taxStore';
 import { Disclosure } from '../../ui/Disclosure';
@@ -17,7 +18,7 @@ import { Facts } from '../../ui/Stat';
 import { ErrorState } from '../../ui/State';
 import { Gain } from '../practice/money';
 import { Ask, Step, useShut } from '../sip/parts';
-import { LotTable, Rates, rs, SlabSelect } from '../tax/parts';
+import { LotTable, LowIncome, Rates, rs, SlabSelect } from '../tax/parts';
 import { abroad, billsFor, many, qtyOf, stepOf, useAsk, type SellStep } from './parts';
 
 const span = (a: number, b: number) => (Math.round(a) === Math.round(b) ? rs(a) : `${rs(Math.min(a, b))} to ${rs(Math.max(a, b))}`);
@@ -46,6 +47,7 @@ export function BankStep({ s, set, onNext, onBack }: SellStep) {
         ]} />
         <p className="nx-note">{b.tax >= 1 || (other?.tax ?? 0) >= 1 ? 'Nobody takes the tax at the sale. The whole amount reaches you, and the tax is yours to pay later, so set it aside.' : 'There is no tax to set aside for this sale, as far as we can tell.'}{fund ? '' : ` Charges are government and exchange charges, and ${rs2(rulesOn(today).dp)} for taking shares out of your demat account. Your broker may add its own.`}</p>
         {other ? <p>{Math.round(other.tax) === Math.round(b.tax) ? 'You didn’t give the day you bought it. It makes no difference to the tax here.' : `You didn’t give the day you bought it, so this covers both cases. The tax is ${rs(other.tax)} if you’ve held it long enough to count as long-term, and ${rs(b.tax)} if not.`}</p> : null}
+        {ask.kind === 'equity' && (b.tax >= 1 || (other?.tax ?? 0) >= 1) ? <LowIncome /> : null}
       </section>
 
       {ask.kind !== 'equity' ? <SlabSelect value={slab} onChange={setSlab} day={today} /> : null}
@@ -63,9 +65,10 @@ export function BankStep({ s, set, onNext, onBack }: SellStep) {
 
       <section className="fs-ask">
         <h3>How the tax comes about</h3>
+        <p>{taxSumWords(b.parts, b.charges - b.parts.reduce((s, x) => s + x.fees, 0) + b.load)}</p>
         {bills.one ? <LotTable caption="Tax by purchase, the oldest first" rows={b.parts.map((x, i) => ({ ...x, key: String(i) }))} /> : null}
         {b.exempt.used >= 1 || other?.exempt.used ? <p>{both(x => x.exempt.used)} of this gain is inside the yearly tax-free part. Each financial year, the first {rs(rulesOfYear(today).exempt)} of long-term gains on shares and share funds is free.{bills.one ? ` After this, ${rs(b.exempt.left)} of this year’s would be left.` : ''}</p> : null}
-        {loss || b.carry >= 1 ? <p>{b.sale.tax <= -1 ? `The loss lowers the tax on your other gains this year by about ${rs(-b.sale.tax)}. ` : ''}{b.carry >= 1 ? `${rs(b.carry)} of loss is left over. It can be set against gains in the next ${count(rulesOfYear(today).carryYears)} years, if you file your tax return on time. A long-term loss counts only against long-term gains.` : ''}</p> : null}
+        {loss || b.carry >= 1 ? <p>{b.sale.tax <= -1 ? `The loss lowers the tax on your other gains this year by about ${rs(-b.sale.tax)}. ` : ''}{b.carry >= 1 ? `${rs(b.carry)} of loss is left over. It can be set against gains in the next ${count(rulesOfYear(today).carryYears)} years, if you file your income tax return (ITR) on time. It isn’t paid back to you. A long-term loss counts only against long-term gains.` : ''}</p> : null}
         {b.offset >= 1 ? <p>The other losses you typed lower this tax by about {rs(b.offset)}.</p> : null}
         <Others others={s.others} set={set} year={yearOf(today).label} months={rulesOn(today).months.equity} />
         {b.sale.waits.length || split ? (
