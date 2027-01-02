@@ -4,6 +4,7 @@ import { api, type SipHistory } from '@/lib/api';
 import { EXAMPLE_LOAD, FAILS, missed, raisedTo, limitOf, outgrows, sale, sellAfter, YEAR_ONE, type Fall, type Run, type Sell } from '@/lib/firstSip';
 import { badOff, RATES } from '@/lib/goals';
 import { addMonths } from '@/lib/goalTrack';
+import { roughly } from '@/lib/invest';
 import { rulesOn, TEXT_DAY } from '@/lib/rules';
 import { pct, time } from '@/lib/rulesWords';
 import { DEFAULT_SLAB, fundKind, yearTax } from '@/lib/tax';
@@ -14,7 +15,8 @@ import { about, Ask, less, Step, type StepProps } from './parts';
 
 /** Yearly return of a bad first year: what about 1 in 10 did worse than, for what the fund holds. */
 const badYear = (r: Run): number => (r.fund.shares === 1 ? YEAR_ONE.low : r.fund.shares === 0 && r.fund.rate === RATES.gold ? YEAR_ONE.gold : r.fund.rate - badOff(1, r.fund.shares));
-const minus = (x: number) => `${x < 0 ? '−' : ''}${Math.abs(x * 100).toFixed(1)}%`;
+/** The worst one-year SIP so far, in money: its yearly rate, −65.5%, is about twice what was lost, since most of the money was in for less than a year. */
+const worstYear = (amount: number) => sale(amount, 12, YEAR_ONE.worst, null);
 
 export function LaterStep({ run, set, onNext, onBack }: StepProps) {
   const sip = run.mode !== 'once';
@@ -49,13 +51,13 @@ function FirstFall({ run, set, sip }: Part & { sip: boolean }) {
   const [history, setHistory] = useState<SipHistory | null>(null);
   const all = run.fund.shares === 1;
   useEffect(() => { if (!all) return; const ctl = new AbortController(); api.sipHistory(ctl.signal).then(h => { if (!ctl.signal.aborted) setHistory(h); }); return () => ctl.abort(); }, [all]);
-  const rate = badYear(run), year = sale(run.amount, 12, rate, null, !sip), down = year.value < year.put;
+  const rate = badYear(run), year = sale(run.amount, 12, rate, null, !sip), down = year.value < year.put, worst = worstYear(run.amount);
   const { amount, years, fund } = run, skipped = missed(amount, 3, 12, years, fund.rate), rest = missed(amount, years * 12 - 12, 12, years, fund.rate);
   const options: { id: Fall; label: string }[] = [{ id: 'carry', label: 'Carry on' }, ...(sip ? [{ id: 'pause', label: 'Pause for three months' }, { id: 'stop', label: 'Stop the SIP' }] as const : []), { id: 'sell', label: 'Sell it all' }];
   const record = history?.periods.filter(p => p.years === 3 || p.years === 5) ?? [];
   return (
     <Ask title={down ? 'After a year, it’s worth less than you put in' : 'After a year, it has hardly grown'} value={run.fall} onChange={fall => set({ fall })} options={options}
-      sub={<>You put in {rupees(year.put)}. In a bad year it could stand at about <strong className="nx-num">{about(year.value)}</strong>. {all ? `Of ${YEAR_ONE.count} one-year SIPs in the NIFTY 50 since ${YEAR_ONE.since}, 1 in 10 did worse than ${minus(YEAR_ONE.low)} a year, and the worst ${minus(YEAR_ONE.worst)}.` : 'About 1 year in 10 has been worse, for what this fund holds.'}</>}>
+      sub={<>You put in {rupees(year.put)}. In a bad year it could stand at about <strong className="nx-num">{about(year.value)}</strong>. {all ? `Of ${YEAR_ONE.count} one-year SIPs in the NIFTY 50 since ${YEAR_ONE.since}, 1 in 10 did worse than that, and the worst ${sip ? `left about ${about(worst.value)} of the ${rupees(worst.put)}` : `lost about ${Math.round((1 - worst.value / worst.put) * 100)}% of what went in`}.` : 'About 1 year in 10 has been worse, for what this fund holds.'}</>}>
       {run.fall === 'carry' ? <>
         <h4>{sip ? 'The same amount buys more units while it’s down' : 'Nothing is lost until you sell, and nothing is promised either'}</h4>
         <p>{down ? 'A fall in the first year is ordinary. It says little about whether you chose well.' : 'A slow first year is ordinary.'} What matters is that you don’t need this money soon.</p>
@@ -69,7 +71,7 @@ function FirstFall({ run, set, sip }: Part & { sip: boolean }) {
         <p>What you’ve bought stays invested, and you can sell it or leave it. Cancel it where you set it up: stopping only at the bank counts as failed payments.</p>
         {rest > 0 ? <p>The payments from year 2 on would have come to about {about(rest)} by year {years}, if growth is as assumed. If this is for a goal, work out how else you’ll reach it before you stop.</p> : null}
       </> : run.fall === 'sell' ? <>
-        <h4>{down ? `A fall on paper becomes a loss of about ${about(year.put - year.value)}` : 'You leave with a little more than you put in'}</h4>
+        <h4>{down ? `A fall on paper becomes a loss of about ${rupees(year.put - roughly(year.value))}` : 'You leave with a little more than you put in'}</h4>
         <p>Before any exit load. Selling is right when the money is needed, or when the fund no longer fits what it’s for. A bad first year alone is neither.</p>
         {down ? <p>A loss can be set against gains on other sales in the same year, which lowers the tax on them.</p> : null}
       </> : null}
@@ -108,7 +110,7 @@ function Selling({ run, set, sip }: Part & { sip: boolean }) {
         ]} />
         <p>{!sip ? (x.load ? 'It hasn’t been there for a year, so the whole amount pays the load.' : 'It has been there for over a year, so there’s no load.')
           : x.loaded === months ? 'Every instalment is under a year old, so each one pays the load.'
-            : `Each instalment has its own clock. The last ${x.loaded} are under a year old and pay the load; the older ones don’t.`}</p>
+            : `Each instalment has its own clock. The last ${x.loaded} are under a year old and pay the load; the older ones don’t.`}{sip && run.raise && months > 12 ? ` This leaves out the ${run.raise}% you’d add each year, so both amounts would be larger.` : ''}</p>
         {kind === 'equity' ? <p>{x.long > 0 ? `Gains on units held over ${time(RULES.months.equity)} are long-term: the first ${rupees(RULES.exempt)} of them in a financial year is free of tax, and the rest is taxed at ${pct(RULES.long)}. ` : ''}{x.short > 0 ? `Gains on units held up to ${time(RULES.months.equity)} are taxed at ${pct(RULES.short)}. ` : ''}Both have {pct(RULES.cess)} cess on top.</p>
           : kind === 'debt' ? <p>Gains on a bond fund are taxed at your income tax slab rate, however long you hold it. If your slab is lower than {DEFAULT_SLAB}%, so is this.</p>
             : kind === 'other' ? <p>For a fund like this, gains are long-term after {time(RULES.months.other)}, at {pct(RULES.longOther)}. Before that they’re taxed at your slab rate.</p>

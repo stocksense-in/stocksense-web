@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { dropOut, FUND_QUERIES, type Fund, nextInLine, overMinimum, pickFunds, picksFor, rule } from './funds.ts';
+import { dropOut, FUND_QUERIES, type Fund, maxFallOf, nextInLine, overMinimum, pickFunds, picksFor, recordAge, rule } from './funds.ts';
 import { categories } from './goals.ts';
 
 const fund = (code: number, over: Partial<Fund> = {}): Fund => ({
@@ -10,6 +10,8 @@ const fund = (code: number, over: Partial<Fund> = {}): Fund => ({
   return_1y: 10, return_3y: 14, return_5y: 15, rolling_3y_beat_pct: 60, rolling_3y_periods: 200,
   volatility: 15, max_drawdown: -30, ...over,
 });
+
+const calm = (f: Fund): Fund => ({ ...f, max_drawdown: 0 }); // a bond fund that never fell
 
 test('every kind of fund the planner can suggest has a query', () => {
   const names = new Set<string>();
@@ -57,11 +59,11 @@ test('debt funds: consistency, then the steadiest', () => {
   const picks = pickFunds([
     fund(1, { rolling_3y_beat_pct: 80, volatility: 0.9 }),
     fund(2, { rolling_3y_beat_pct: 80, volatility: 0.3 }),
-  ], FUND_QUERIES['Liquid Fund']);
+  ].map(calm), FUND_QUERIES['Liquid Fund']);
   assert.deepEqual(picks.map(p => p.fund.code), [2, 1]);
   assert.match(picks[0].reason, /swings 0\.3% a year/);
   const tied = pickFunds([fund(1, { rolling_3y_beat_pct: 100, volatility: 0.2, return_3y: 6.9 }),
-    fund(2, { rolling_3y_beat_pct: 100, volatility: 0.2, return_3y: 7.0 })], FUND_QUERIES['Liquid Fund']);
+    fund(2, { rolling_3y_beat_pct: 100, volatility: 0.2, return_3y: 7.0 })].map(calm), FUND_QUERIES['Liquid Fund']);
   assert.deepEqual(tied.map(p => p.fund.code), [2, 1]); // a full tie falls to the 3-year return
   assert.match(rule(FUND_QUERIES['Liquid Fund']), /steadiest/);
   assert.match(rule(FUND_QUERIES['Index Fund (NIFTY 50)']), /mostly cost/);
@@ -121,7 +123,7 @@ test('what would remove a debt fund: consistency, then swings, then 3-year retur
     fund(2, { rolling_3y_beat_pct: 100, volatility: 0.21, return_3y: 6.96 }),
     fund(3, { rolling_3y_beat_pct: 100, volatility: 0.21, return_3y: 6.96 }),
     fund(4, { rolling_3y_beat_pct: 100, volatility: 0.21, return_3y: 6.94 }),
-  ], FUND_QUERIES['Liquid Fund']);
+  ].map(calm), FUND_QUERIES['Liquid Fund']);
   assert.deepEqual(picks.map(p => p.fund.code), [1, 2, 3]);
   assert.deepEqual(picks[0].removal.map(r => r.rule), [
     'it beats the typical Liquid fund in under 100% of its 3-year periods (now 100%)',
@@ -130,12 +132,12 @@ test('what would remove a debt fund: consistency, then swings, then 3-year retur
   assert.deepEqual(picks[2].removal.map(r => [r.metric, r.now, r.threshold]),
     [['rolling_3y_beat_pct', 100, 100], ['volatility', 0.21, 0.21], ['return_3y', 6.96, 6.94]]);
   assert.equal(dropOut(picks[0], FUND_QUERIES['Liquid Fund']), 'Would drop out if it beats the typical Liquid fund in under 100% '
-    + 'of its 3-year periods (now 100%); or if its swings grow past 0.21% a year (now 0.19%).');
+    + 'of its 3-year periods (now 100%); or if its swings grow past 0.21% a year (now 0.19%). A fall of more than 1% would take it off too.');
   assert.equal(nextInLine(picks[0].next!, FUND_QUERIES['Liquid Fund']),
     'Next in line: Fund 4, ahead of the typical fund in 100% of 3-year periods.');
   // Level with the next fund on every figure: the order between them is the data's, so any slip swaps them.
   const level = pickFunds([fund(1, { rolling_3y_beat_pct: 100, volatility: 0.21, return_3y: 6.96 }),
-    fund(2, { rolling_3y_beat_pct: 100, volatility: 0.21, return_3y: 6.96 })], FUND_QUERIES['Liquid Fund'], 1);
+    fund(2, { rolling_3y_beat_pct: 100, volatility: 0.21, return_3y: 6.96 })].map(calm), FUND_QUERIES['Liquid Fund'], 1);
   assert.equal(level[0].removal.length, 3);
   assert.match(dropOut(level[0], FUND_QUERIES['Liquid Fund']), /any slip: the next fund in line is level with it on every figure/);
 });
@@ -224,4 +226,20 @@ test('costs do not touch managed and debt funds', () => {
     const strip = (c: (n: number) => number | null) => pickFunds(funds(c), FUND_QUERIES[kind]).map(p => [p.fund.code, p.reason, p.removal]);
     assert.deepEqual(strip(c => c / 10), strip(() => null));
   }
+});
+
+test('a bond fund that once lost a borrower is left out, however often it was ahead since', () => {
+  const q = FUND_QUERIES['Short Duration Fund'];
+  const lost = fund(1, { category: 'Short Term', max_drawdown: -19.7, rolling_3y_beat_pct: 100 }), steady = fund(2, { category: 'Short Term', max_drawdown: -2, rolling_3y_beat_pct: 70 });
+  assert.deepEqual(pickFunds([lost, steady], q).map(p => p.fund.code), [2]);
+  assert.match(pickFunds([steady], q)[0].reason, /Its worst fall was 2\.0%$/);
+  assert.match(rule(q), /once fell more than 5% are left out/);
+  assert.deepEqual(['Liquid Fund', 'Arbitrage Fund', 'Corporate Bond Fund', 'Flexi Cap Fund'].map(k => maxFallOf(FUND_QUERIES[k])), [1, 2, 5, null]);
+});
+
+test('a fund is judged on the values we hold, not on the day it opened', () => {
+  const old = { age_years: 26.2, history_from: '2023-04-07', nav_date: '2026-12-31' };
+  assert.equal(recordAge(old), 3.7);
+  assert.equal(recordAge({ age_years: 26.2 }), 26.2);
+  assert.equal(pickFunds([fund(1, old)], FUND_QUERIES['Flexi Cap Fund']).length, 0); // under five years of it
 });

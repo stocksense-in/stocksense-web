@@ -44,6 +44,8 @@ export function Checked({ symbol, got, retry, tip, said, says, read, timed, befo
   const promise = one ? promiseTarget(one.price, tip, found?.trading?.alike, goal, on) : null, kept = promised(tip);
   const elsewhere = !!read?.shares && !(read.shares.sure.length + read.shares.ask.length + read.shares.sme.length + read.shares.etfs.length) && (read.shares.missing.length > 0 || !!read.shares.bse);
   const unlisted = (!symbol && (tip.unlisted || elsewhere)) || got === 'unknown';
+  // No company in it, as in a call that asks for an OTP: then what comes next isn't about a share.
+  const nameless = !symbol && !unlisted && (!read || (!!read.shares && !(read.shares.sure.length + read.shares.ask.length + read.shares.sme.length + read.shares.etfs.length)));
   const partly = !!found && (found.company.failed.length > 0 || found.trading === undefined);
   const waiting = !!symbol && got === 'loading'; // without a share there is nothing to wait for
   const begun = said.length > 0 || unlisted || !!one || !!read;
@@ -59,7 +61,7 @@ export function Checked({ symbol, got, retry, tip, said, says, read, timed, befo
       {sme ? <><SmeCard share={sme} /><WatchBanner stock={sme} /></> : null}
       {etf ? <EtfCard etf={etf} /> : null}
       {/* The answer first, then the figures behind it. */}
-      {begun && !waiting ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, [...(stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : []), ...(old ? [old] : [])], one && !etf ? watchLine((stock ?? sme)?.watch) : undefined)} symbol={found && stock ? stock.symbol : null} loud={stops(tip)} uncovered={!!sme || !!etf || unlisted} /> : null}
+      {begun && !waiting ? <TheEnd end={ending({ ...tip, unlisted }, list, goal, [...(stock && warns(stock.insolvency) ? [caseWords(stock.insolvency)!.head] : []), ...(old ? [old] : [])], one && !etf ? watchLine((stock ?? sme)?.watch) : undefined, nameless)} tip={tip} nameless={nameless} ipo={!!read?.reading.ipo} symbol={found && stock ? stock.symbol : null} loud={stops(tip)} uncovered={!!sme || !!etf || unlisted} /> : null}
       {(read || said.length > 0) && !waiting ? <Reply tip={tip} about={{ name: one?.name ?? null, on: day(todayIST()), price: old, noFiling: list.some(f => f.id === 'claim' && f.tone === 'look'), etf: traded && traded.reply }} /> : null}
       {read ? <OnPhone before={before} /> : null}
       {one ? (

@@ -1,5 +1,6 @@
 // How a fund someone holds is judged, by the goal planner's own rule for its kind. lib/checkup.ts passes this on.
 import type { Fund, FundQuery, Pick as FundPick } from './funds';
+import { fellTooFar, maxFallOf, recordAge } from './funds.ts';
 import { ordinal } from './inr.ts';
 import type { FundQuote } from './worth';
 
@@ -27,7 +28,7 @@ export interface FundVerdict {
   listed: boolean;      // one of the funds the goal planner shows for its kind
   why: string;
   /** Why it doesn't pass: too short a record to judge, or behind similar funds too often. */
-  miss?: 'new' | 'behind';
+  miss?: 'new' | 'behind' | 'fell';
 }
 
 /** Whether a held fund passes, read from `ranked`: lib/funds.ts pickFunds() over its category's funds
@@ -48,10 +49,13 @@ export function fundVerdict(held: Fund, kind: FundKind, ranked: FundPick[], show
     }
     return { passes: true, rank: idx + 1, of: ranked.length, listed, why: head + tail + detail };
   }
-  const age = held.age_years;
+  const age = recordAge(held);
   let why: string, miss: FundVerdict['miss'] = 'new';
   if (age == null || age < q.minAge) {
     why = `${age == null ? 'Its age isn\'t known' : `${age.toFixed(1)} years old`}: the rule wants ${q.minAge}+ years of history, so the record covers good markets and bad.`;
+  } else if (fellTooFar(held, q)) {
+    miss = 'fell';
+    why = `It once fell ${pct(Math.abs(held.max_drawdown!))}. A bond fund that falls more than ${maxFallOf(q)}% has usually lost money it lent, and the rule leaves it out.`;
   } else if (held.return_3y == null) {
     why = 'No 3-year return yet, so there is nothing to compare.';
   } else if (q.style !== 'passive' && ((held.rolling_3y_periods ?? 0) < minPeriods || held.rolling_3y_beat_pct == null)) {

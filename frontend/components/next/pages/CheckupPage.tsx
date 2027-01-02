@@ -262,7 +262,7 @@ function Empty({ add }: { add: (tab: AddTab) => void }) {
       <Card>
         <Disclosure summary="Where to find these numbers">
           <p><strong>Shares and ETFs.</strong> Your broker’s holdings page lists each one with its quantity and average price.</p>
-          <p><strong>Mutual funds.</strong> The statement (CAS) from CAMS or KFintech lists the units you hold and the amount you put in, across every fund company.</p>
+          <p><strong>Mutual funds.</strong> The statement (CAS) from CAMS or KFintech lists the units you hold and the amount you put in, across every fund company. Bought it in an app? The app shows both on the fund’s own page, often as “units” and “invested”.</p>
         </Disclosure>
       </Card>
     </div>

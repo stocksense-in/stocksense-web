@@ -60,6 +60,7 @@
 
   /* one fund */
   .fd-lead { margin: calc(-1 * var(--nx-3)) 0 var(--nx-5); font-size: var(--nx-t-lg); font-weight: 500; max-width: 60ch; text-wrap: pretty; }
+  .fd-once { margin: calc(-1 * var(--nx-3)) 0 var(--nx-5); max-width: 70ch; }
   .fd-grid { display: grid; grid-template: "chart side" "measures measures" "rest rest" / minmax(0, 1fr) 372px; gap: var(--nx-5); align-items: start; }
   .fd-chart { grid-area: chart; }
   .fd-side { grid-area: side; display: grid; gap: var(--nx-5); }

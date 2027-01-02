@@ -123,7 +123,7 @@ function Results({ ready, asked, got, pick, amount, setAmount }: { ready: Ready;
   const { results, relaxed, silent } = got;
   const does = doing(results).length, classed = results.filter(r => r.much === 'kind').length, deals = results.length - does - classed;
   const order: Much[] = asked.buyers ? ['deal', 'main', 'part', 'named', 'kind', 'small'] : ORDER;
-  const near = [...new Set([...(asked.unsure?.choices ?? []), ...apartFrom(asked), ...(results.length ? [] : asked.terms.flatMap(t => t.near))])].filter(c => c !== named);
+  const near = [...new Set([...(asked.unsure?.choices ?? []), ...apartFrom(asked), ...(results.length ? [] : asked.terms.flatMap(t => t.near))])].filter(c => c !== titleOf(asked, got));
   return (
     <>
       <Card aria-labelledby="wk-title" className="wk-sum">

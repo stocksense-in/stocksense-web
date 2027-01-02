@@ -7,6 +7,19 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 2 January 2027
 
+### 103. An end names what to change, and a sum on the screen adds up as it is shown
+- **The problem:** one made-up beginner walked the paths the first read didn't reach ([the list](ui/beginner-read-2-2027-01.md)). Nothing was broken, but several ends gave a verdict without a way to act on it, and several sums couldn't be checked with the figures beside them.
+- **Chosen, for every page that was walked:**
+  - An end that finds something worth changing has a button to that step.
+  - A gain or a loss is written out from the rounded figures on the screen. What is left over from rounding goes to the charges, so the sum may differ from the exact one by a rupee.
+  - A yearly rate for less than a year's money is given in rupees.
+  - A tip that names no company gets the questions and steps for a stranger, not those for a share.
+- **Unused tax-free income** is mentioned beside each tax and not worked out. A small earner was told to set aside tax they may not owe. The rebate is named in the same breath, because it doesn't help and is easily taken for the same thing.
+- **The front page can bring a copy in.** It is where a new phone starts, and it has no Settings.
+- **Other options:** ask for income on the tax pages, which is one more private thing to type for a few rupees; send a new phone to Settings through another page, which is two more taps for somebody who is already lost; point the lessons on selling and tax away from Practice, which loses the practice.
+- **Limits:** one reader, no real beginner. A time of day such as 9.15 after "today" is no longer read as a price, so a share that really costs ₹9.15 "today" loses that one comparison.
+- **Undo:** each part is a commit of its own.
+
 ### 102. A niche is filled from what companies file about their own sales, and a lumped line says "at most"
 - **Themes read the split of sales** filed with results, not only orders, annual-report tables and calls. 63 companies come into the ten themes, among them Syngene, Cohance and most cable makers, and one leaves. Each is quoted from its own filing, as before.
 - **Six new themes:** electronics makers, speciality chemicals, sugar and ethanol, hospitals and blood tests, hotels, and exchanges, fund houses and wealth managers. Only filed sales and work count there, because an order for a hospital is mostly won by a builder.
@@ -40,6 +53,18 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 - **Other options:** drop Yahoo's figures wherever a quarter is missing, which takes them from about 400 companies, most of them right; correct each company by hand; estimate growth without the part that left, which no filing gives; keep tips in the news with a warning, which still passes them on.
 - **Limits:** 17 companies have no score now, and a few of them may have earned theirs. 10 points, twice and a quarter are judgements. The tip filter goes by words and will miss some. The classic pages use the same checks and notes, so their words change with these. What was found and not fixed is in the list.
 - **Undo:** each part is a commit of its own. Without `partial` in `backend/data/earnings.json` the first rule does nothing, and the second doubts every P/E under 4.
+
+### 101. A fund is compared only with funds like it, or with none
+- **The problem:** two made-up sceptics read 33 fund pages and worked out 248 figures again from AMFI's files ([the list](ui/fund-read-2027-01.md)). The figures were right. What the site concluded was often not: a pharma fund was "ahead of similar funds 98% of the time" because the similar funds were banks.
+- **Chosen:**
+  - **Narrower kinds.** In categories that hold unlike things (sectoral, funds of funds, index funds of bonds), a fund is compared with those whose names say they hold the same, if there are five. Otherwise the page says there is nothing fair to compare it with. 479 funds lose a figure.
+  - **A record survives a change of fund company** when the old values meet the new ones within days. 51 funds get their fall of 2020 back. The page says whose work it was.
+  - **A gain that came in one week isn't a yearly return.** 14 funds, mostly written-off loans that paid back. Shown with and without, and judged without.
+  - **A bond fund that once fell more than 5% isn't suggested** (liquid 1%, arbitrage 2%), however good its record since.
+  - **A comparison says what it leaves out.** Averages can't start before July 2018 without counting survivors only. Funds that copy one index can, so theirs does.
+- **Other options:** keep AMFI's categories and add a warning, which leaves a wrong number in large type; sort funds into kinds by hand, which goes stale; show no comparison for any sectoral fund, which hides 281 fair ones; start every average in 2016, which flatters the funds that closed.
+- **Limits:** kinds and what a fund holds go by its name, as AMFI doesn't publish holdings. The limits (five funds, 5%, a jump far above every similar fund) are judgements. About nine funds that changed hands aren't matched. One fund's fall of 30% in 2019 is probably a slip in AMFI's file, and is shown as published.
+- **Undo:** `MIXED` and `narrower` in `backend/stocksense/mf_kinds.py`, `moved` in `mf_peers.py`, `one_offs` in `mf.py`, `maxFallOf` in `frontend/lib/funds.ts`; then rebuild `backend/data/mf.json`.
 
 ### 100. An ETF somebody owns is counted as what it holds, and priced at what it would sell for
 - **The gap:** the ETF pages were on their own. An ETF in a broker's list was named and left out, so the total was short, and Practice couldn't buy one.

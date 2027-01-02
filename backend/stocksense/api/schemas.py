@@ -1165,6 +1165,23 @@ class Economy(BaseModel):
     series: list[EconomySeries]
 
 
+class OneOff(BaseModel):
+    """A jump in a bond or mixed fund's value far beyond all others of its kind: usually money back from a failed loan. It won't come again."""
+    date: str = Field(description="The end of the week of the largest one in the last 5 years")
+    pct: float = Field(description="What the fund gained in that week, %")
+    count: int = Field(description="How many such weeks the last 5 years have")
+    return_1y: float | None = Field(description="The fund's return without them, %; null when this period has none")
+    return_3y: float | None
+    return_5y: float | None
+
+
+class FundMoved(BaseModel):
+    """The fund at the house that had it before another took it over. Its figures run through."""
+    was: str = Field(description="Its name there")
+    amc: str = Field(description="The fund house that had it")
+    on: str = Field(description="The first NAV held under its code of today")
+
+
 class FundMedians(BaseModel):
     return_1y: float | None = Field(description="Median 1-year return of the category's current funds, %")
     return_3y: float | None = Field(description="Median 3-year CAGR, %")
@@ -1178,6 +1195,7 @@ class FundCategory(BaseModel):
     group: str = Field(description="Equity, Hybrid, Debt, Index Fund, Solution Oriented, Fund of Funds or Life Cycle")
     category: str = Field(description="SEBI category, one name for AMFI's old and new spellings")
     funds: int = Field(description="Current direct-plan growth funds in it")
+    mixed: bool = Field(False, description="Its funds hold such different things that they have no middle fund: every median is null")
     median: FundMedians
     fall_through_2020: float | None = Field(None, description="Median worst fall of the funds already open before the crash of 2020, %; "
                                                               "the plain median also has younger funds that never went through one")
@@ -1225,11 +1243,14 @@ class FundSummary(BaseModel):
     return_1y: float | None = Field(description="Return over the last year, %")
     return_3y: float | None = Field(description="Annualised return (CAGR) over 3 years, %")
     return_5y: float | None = Field(description="Annualised return (CAGR) over 5 years, %")
-    rolling_3y_beat_pct: float | None = Field(description="Share of weekly rolling 3-year periods in which the fund beat its "
-                                                          "category median, %")
+    rolling_3y_beat_pct: float | None = Field(description="Share of weekly rolling 3-year periods in which the fund beat the "
+                                                          "median of similar funds (its category, `kin` or index), %")
     rolling_3y_periods: int = Field(description="How many rolling periods that share is over")
     volatility: float | None = Field(description="Annualised volatility of weekly returns over the last 3 years, %")
     max_drawdown: float | None = Field(description="Worst fall from a peak in the history held, % (negative)")
+    one_off: OneOff | None = Field(None, description="Set when the returns of the last 5 years hold a jump that won't come again")
+    kin: str | None = Field(None, description="In a category that mixes too much, the narrower kind the fund is compared within")
+    moved: FundMoved | None = Field(None, description="Set when another fund house had it before")
     similar_drawdown: float | None = Field(None, description="The middle worst fall of similar funds open for all of this fund's "
                                                              "history, over the same weeks, %; null with fewer than five")
     drawdown_peak: str | None
@@ -1249,8 +1270,8 @@ class NavPoint(BaseModel):
 
 class AverageFund(BaseModel):
     """Money spread evenly over every fund of a kind, closed and merged ones included, as an index from mid-2018."""
-    by: Literal["category", "tracks"]
-    name: str = Field(description="The category, or the index its funds follow")
+    by: Literal["category", "tracks", "kind"]
+    name: str = Field(description="The category, the index its funds follow, or the narrower kind inside a mixed category")
     funds: int = Field(description="Its funds that are open now")
     closed: int = Field(description="Its funds that have closed or merged since the index starts, counted until they did")
     values: list[float | None] = Field(description="The index in the same weeks as `weekly`; null before it starts")
@@ -1287,8 +1308,9 @@ class Directory(BaseModel):
 class FundDetail(FundSummary):
     average: AverageFund | None = Field(None, description="The average fund of its kind; null for kinds that mix too much")
     nifty: AverageFund | None = Field(None, description="For share funds, the average index fund that copies the NIFTY 50")
-    category_median: FundMedians | None
-    category_funds: int
+    category_median: FundMedians | None = Field(description="Of its `kin` when it has one, else of its category; empty for a mixed one")
+    category_funds: int = Field(description="Open funds in its `kin`, else in its category")
+    mixed: bool = Field(False, description="Its category mixes too much to compare within")
     weekly: list[NavPoint] = Field(description="Each week's last NAV, oldest first (for a chart)")
 
 

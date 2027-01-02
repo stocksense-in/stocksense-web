@@ -128,6 +128,8 @@ def test_face_value_changes_are_undone_but_real_falls_kept():
     ("Motilal Oswal Nifty Midcap 150 Index Fund", "Index Fund (Equity)", "NIFTY Midcap 150"),
     ("Nippon India Nifty Smallcap 250 Index Fund", "Index Fund (Equity)", "NIFTY Smallcap 250"),
     ("SBI Gold Fund", "FoF Domestic", "Gold"),
+    ("Mirae Asset Gold ETF Fund of Fund", "FoF Domestic", "Gold"),  # "Asset" is the house, not what it holds
+    ("Axis Gold and Silver Passive FOF", "FoF Domestic", None),
     ("Nippon India Silver ETF FoF", "FoF Domestic", "Silver"),
     ("ICICI Prudential Passive Multi-Asset Fund of Funds", "FoF Domestic", None),
     ("Parag Parikh Flexi Cap Fund", "Flexi Cap", None),

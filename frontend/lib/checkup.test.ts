@@ -505,3 +505,22 @@ test('what leaving costs, in words', () => {
   assert.doesNotMatch(say({ holding: 'stock' })!, /exit load/);
   assert.equal(say({ gain: null }), null);
 });
+
+test('a fund is counted by what it holds, where its name says so', () => {
+  const split = (category: string, name: string, group = 'Index Fund') => fundSplit({ group, category, tracks: null, name }).split;
+  assert.deepEqual(split('Index Fund (Hybrid)', 'DSP Nifty SDL Plus G-Sec Jun 2028 30:70 Index Fund'), { equity: 0, debt: 1, gold: 0 });
+  assert.deepEqual(split('Index Fund (Hybrid)', 'HDFC Nifty LargeMidcap250 Plus 8-13 yr G-sec 70:30 Index Fund'), { equity: 0.7, debt: 0.3, gold: 0 });
+  const fof = (name: string) => split('FoF Domestic', name, 'Fund of Funds');
+  assert.equal(fof('Groww Nifty 200 ETF FOF').equity, 1);
+  assert.equal(fof('Kotak Income Plus Arbitrage Omni FOF').debt, 1);
+  assert.equal(fof('Kotak Gold Silver Passive FOF').gold, 1);
+  assert.equal(fof('HDFC Multi-Asset Active FOF').equity, 0.5);
+  assert.equal(fof('SBI Dynamic Asset Allocation Active FoF').equity, 0.5); // can't be told: half and half, and it says so
+});
+
+test('a bond fund that once lost what it had lent doesn’t pass, and the reason is the loss', () => {
+  const kind = { name: null, query: { category: 'Credit Risk', style: 'debt' as const, minAge: 3 } };
+  const v = fundVerdict({ ...fund(1), max_drawdown: -73, rolling_3y_beat_pct: 90, rolling_3y_periods: 300, return_3y: 10 }, kind, [], 3, 52);
+  assert.equal(v.miss, 'fell');
+  assert.match(v.why, /once fell 73\.?0?%/);
+});

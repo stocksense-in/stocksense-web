@@ -165,7 +165,7 @@ function Body({ f, notes, range, setRange, onCategory, onClose }: {
           </table>
         </div>
         <div style={{ ...muted, marginTop: 8 }}>
-          The median is the middle of {f.category_funds} current {f.category} funds. {returns.find(x => x.v == null)?.r.text ?? ''}
+          {f.mixed && !f.kin ? `${f.category} funds hold very different things, so there is no median to compare with.` : `The median is the middle of ${f.category_funds} current ${f.kin ?? f.category} funds.`} {returns.find(x => x.v == null)?.r.text ?? ''}
         </div>
         <div style={{ ...muted, marginTop: 4 }}><span style={{ color: 'var(--cream-dim)' }}>What it means:</span> {notes.return_3y ?? 'Average yearly return (CAGR).'} After the fund&apos;s costs.</div>
         <div style={{ ...muted, marginTop: 4 }}><span style={{ color: 'var(--gold)' }}>Healthy:</span> {healthy('return', kind)}</div>
@@ -180,7 +180,7 @@ function Body({ f, notes, range, setRange, onCategory, onClose }: {
           reading={readVolatility(f.volatility, med?.volatility)} words={{ good: 'Steadier', fair: 'Typical', weak: 'Bumpier' }}
           meaning={notes.volatility} range={healthy('volatility', kind)} />
         <Metric title="Worst fall" value={pct(f.max_drawdown)} sub={med?.max_drawdown != null ? `category median ${pct(med.max_drawdown)}` : undefined}
-          reading={readDrawdown(f.max_drawdown, med?.max_drawdown, f.history_from)} words={{ good: 'Shallower', fair: 'Typical', weak: 'Deeper' }}
+          reading={readDrawdown(f.max_drawdown, med?.max_drawdown, f.history_from, f.launched)} words={{ good: 'Shallower', fair: 'Typical', weak: 'Deeper' }}
           meaning={notes.max_drawdown} range={healthy('max_drawdown', kind)} />
         <Metric title="Age" value={fmtAge(f.age_years)} sub={f.launched ? `launched ${fmtDate(f.launched)}` : `NAVs from ${fmtDate(f.history_from)}`}
           reading={readAge(f.age_years, need)} words={{ good: 'Long enough', fair: 'Long enough', weak: 'Short record' }}

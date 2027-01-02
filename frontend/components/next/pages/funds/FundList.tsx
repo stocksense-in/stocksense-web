@@ -4,7 +4,7 @@ import { Link } from '../../ui/Link';
 import type { ReactNode, RefObject } from 'react';
 import { fundsAddress } from '@/lib/addresses';
 import {
-  fmtAge, type FundCategories, type FundList as Funds, type FundSummary, isTracker, MAX_SIDES, medianOf, openQuery, type OpenView, orderOf, PAGE_SIZE, pages, pct,
+  fmtAge, type FundCategories, type FundList as Funds, type FundSummary, isMixed, isTracker, MAX_SIDES, medianOf, openQuery, type OpenView, orderOf, PAGE_SIZE, pages, pct,
   type Sort, sortBy,
 } from '@/lib/mf';
 import { Badge, Chip } from '../../ui/Badge';
@@ -16,8 +16,8 @@ import { EmptyState, ErrorState, SkeletonRows } from '../../ui/State';
 import { InfoTip } from '../../ui/Tooltip';
 import { type Loaded, minus, missing, SORT_CHOICES, SORT_NAMES, useSlow } from './shared';
 
-export const BEAT_MEANS = 'We look at every 3-year stretch in this fund’s history and count how often it did better than the middle fund of its kind. Over 60% is a strong record. Also called rolling 3-year consistency.';
-export const FALL_MEANS = 'The biggest drop from a high point to the next low. Ask yourself if you could have waited it out. Also called maximum drawdown.';
+export const BEAT_MEANS = 'We look at every 3-year stretch in this fund’s history and count how often it did better than the middle fund of its kind. Funds are compared only with ones that hold the same sort of thing. Over 60% is a strong record. Also called rolling 3-year consistency.';
+export const FALL_MEANS = 'The biggest drop from a high point to the next low. Ask yourself if you could have waited it out. It is measured on each week’s last value, so the lowest day was deeper: in March 2020, by 2 to 4 points for most share funds. Also called maximum drawdown.';
 
 const figure = (f: FundSummary, s: Sort): ReactNode => {
   const got = f[s];
@@ -27,7 +27,13 @@ const figure = (f: FundSummary, s: Sort): ReactNode => {
 
 /** A fund that opened after the crash of 2020 hasn't been tested by one, so its small worst fall says when it starts. */
 const since = (f: FundSummary, s: Sort) => (s === 'max_drawdown' && f.max_drawdown != null && f.history_from > '2020-02-29'
-  ? <small className="fp-since">since {new Date(`${f.history_from}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })}</small> : null);
+  ? <small className="fp-since">{f.launched && f.launched < '2020-01-01' ? 'held since' : 'since'} {new Date(`${f.history_from}T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' })}</small> : null);
+
+/** A return that holds a gain that came once, with the return without it. */
+const once = (f: FundSummary, s: Sort) => {
+  const without = s === 'return_1y' || s === 'return_3y' || s === 'return_5y' ? f.one_off?.[s] : null;
+  return without == null ? null : <small className="fp-since">{minus(pct(without))} without a one-time gain</small>;
+};
 
 const HEADS: Partial<Record<Sort, string>> = { rolling_3y_beat_pct: 'Beat similar', return_3y: '3 years, a year', return_5y: '5 years, a year', return_1y: 'Past year' };
 const head = (s: Sort) => HEADS[s] ?? SORT_NAMES[s];
@@ -73,13 +79,13 @@ export function FundList({ view, result, loading, cats, pinned, countRef, go, re
   const row = (f: FundSummary, pin?: boolean) => (
     <li key={f.code} data-pin={pin || undefined} className="fp-row">
       <div className="fp-rowhead"><div>{name(f, pin)}</div>{pin ? null : pick(f)}</div>
-      <dl style={{ gridTemplateColumns: `repeat(${phone.length}, minmax(0, 1fr))` }}>{phone.map(s => <div key={s}><dt>{head(s)}</dt><dd className="nx-num">{figure(f, s)}{since(f, s)}</dd></div>)}</dl>
+      <dl style={{ gridTemplateColumns: `repeat(${phone.length}, minmax(0, 1fr))` }}>{phone.map(s => <div key={s}><dt>{head(s)}</dt><dd className="nx-num">{figure(f, s)}{since(f, s)}{once(f, s)}</dd></div>)}</dl>
     </li>
   );
   const line = (f: FundSummary, pin?: boolean) => (
     <tr key={f.code} data-current={pin || undefined} data-link>
       <td>{name(f, pin)}</td>
-      {wide.map(s => <td key={s} className="nx-td-num">{figure(f, s)}{since(f, s)}</td>)}
+      {wide.map(s => <td key={s} className="nx-td-num">{figure(f, s)}{since(f, s)}{once(f, s)}</td>)}
       <td className="fp-pick">{pin ? null : pick(f)}</td>
     </tr>
   );
@@ -92,6 +98,10 @@ export function FundList({ view, result, loading, cats, pinned, countRef, go, re
             : typical.max_drawdown != null && typical.max_drawdown < -0.5 ? <>, worst fall <strong>{minus(pct(typical.max_drawdown, 0))}</strong></> : null}.
           <InfoTip term="Typical fund">The middle one: half the funds here did better and half did worse. Compare a fund with this, not with funds of another kind.</InfoTip>
         </p>
+      ) : null}
+      {view.category && !view.q && isMixed(view) ? (
+        <p className="fp-typicalfund">{view.category === 'Sectoral/Thematic' ? 'These funds bet on different parts of the economy. “Beat similar” compares each one only with funds of the same part, such as pharma with pharma. A high return here mostly says which part did well.'
+          : 'These funds hold very different things, so there is no typical one, and a high return mostly says what went up lately. The longest record comes first.'}</p>
       ) : null}
       <div className="fp-tools">
         <p ref={countRef} tabIndex={-1} role="status" className="fp-count">
