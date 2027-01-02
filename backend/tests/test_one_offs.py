@@ -28,7 +28,7 @@ def stock(found=None, of=None, **values):
             "promoter_holding": 55.0, "revenue_cagr_3yr": 12.0, "pe_from": "filings", "pe_to": "2026-09-30", "market_cap": 1000.0, "price": 100.0,
             "sources": {m: ["filings", "2026-09-30"] for m in ("roe", "margin")}}
     row = {**base, **values}
-    row["one_offs"] = {**found, "of": of} if of else one_offs.lasting(found, row, None, TODAY)
+    row["one_offs"] = {**found, "of": of} if of else one_offs.lasting(found, row, None, TODAY, {"before": 1e6})  # it always earned this much; test_partial.py has the others
     return stock_from_row(row)
 
 

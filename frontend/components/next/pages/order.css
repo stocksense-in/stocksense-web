@@ -5,7 +5,7 @@
   .fo-steps {
     display: flex; flex-wrap: wrap; gap: var(--nx-2) var(--nx-6); font-size: var(--nx-t-sm); color: var(--nx-ink-3);
     li { display: flex; align-items: center; gap: var(--nx-2); }
-    span { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--nx-line-strong); border-radius: 50%; font-size: var(--nx-t-xs); }
+    span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid var(--nx-line-strong); border-radius: 50%; font-size: var(--nx-t-xs); }
     [data-past] span { background: var(--nx-sunken); }
     [aria-current] { font-weight: 600; color: var(--nx-ink); span { border-color: var(--nx-ink); background: var(--nx-ink); color: var(--nx-surface); } }
   }
@@ -28,7 +28,7 @@
   .fo-pair { display: grid; gap: var(--nx-4); }
   .fo-qty {
     display: grid; grid-template-columns: minmax(0, 1fr) 46px 46px; gap: 0 var(--nx-2); align-items: start;
-    .nx-iconbtn { width: 46px; height: 46px; margin-top: 27px; border: 1px solid var(--nx-line-strong); }
+    .nx-iconbtn { width: 46px; height: 46px; margin-top: calc(1.3125rem + 6px); border: 1px solid var(--nx-line-strong); }
   }
   .fo-asides { display: grid; gap: var(--nx-3); padding: 0 var(--nx-6); .nx-more-body p + p { margin-top: var(--nx-2); } .nx-btn { margin-left: calc(-1 * var(--nx-3)); } }
   .fo-depth {

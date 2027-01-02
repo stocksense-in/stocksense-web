@@ -168,15 +168,17 @@ export function profileFilters(
 /** Ready-made ways of looking at companies. Each leaves out red flags, as a filter people can see and remove. */
 export const IDEAS: { id: string; label: string; hint: string; screen: Screen }[] = [
   { id: 'quality', label: 'Good returns, little debt', hint: 'ROE 18% or more, debt under half of equity',
-    screen: { filters: { ...EMPTY, min_roe: '18', max_de: '0.5', red_flags: 'none' }, sort: 'score' } },
+    screen: { filters: { ...EMPTY, min_roe: '18', max_de: '0.5', red_flags: 'none', watch: 'none' }, sort: 'score' } },
   { id: 'value', label: 'Lower price for its profits', hint: 'Large companies, P/E 15 or less, ROE 12% or more. Cheap can be cheap for a reason',
-    screen: { filters: { ...EMPTY, cap: 'large', max_pe: '15', min_roe: '12', red_flags: 'none' }, sort: 'score' } },
-  { id: 'healthy', label: 'Healthy across all six numbers', hint: 'Score 65 or more',
-    screen: { filters: { ...EMPTY, min_score: '65', red_flags: 'none' }, sort: 'score' } },
+    screen: { filters: { ...EMPTY, cap: 'large', max_pe: '15', min_roe: '12', red_flags: 'none', watch: 'none' }, sort: 'score' } },
+  { id: 'healthy', label: 'Good on most of six numbers', hint: 'Score 65 or more. One weak number can still hide behind five good ones',
+    screen: { filters: { ...EMPTY, min_score: '65', red_flags: 'none', watch: 'none' }, sort: 'score' } },
+  { id: 'small', label: 'Small, with good returns and little debt', hint: 'Worth under ₹30,000 crore. Many are hard to sell, so look at how much is traded before anything else',
+    screen: { filters: { ...EMPTY, cap: 'small', min_roe: '18', max_de: '0.5', red_flags: 'none', watch: 'none' }, sort: 'score' } },
   { id: 'large', label: 'Large companies', hint: 'Worth over ₹1 lakh crore, largest first',
-    screen: { filters: { ...EMPTY, cap: 'large', red_flags: 'none' }, sort: 'market_cap' } },
+    screen: { filters: { ...EMPTY, cap: 'large', red_flags: 'none', watch: 'none' }, sort: 'market_cap' } },
   { id: 'owners', label: 'Owners buying their own shares', hint: 'Large companies whose promoters and directors bought more than they sold',
-    screen: { filters: { ...EMPTY, cap: 'large', insiders: 'buying', red_flags: 'none' }, sort: 'score' } },
+    screen: { filters: { ...EMPTY, cap: 'large', insiders: 'buying', red_flags: 'none', watch: 'none' }, sort: 'score' } },
 ];
 
 /** What to show for an address. With nothing chosen that is the largest companies: an unfiltered list by

@@ -28,9 +28,11 @@ test('the figures say what they cover', () => {
 });
 
 test('exports', () => {
-  assert.equal(exportsWords(0), 'None of its sales are exports.');
-  assert.equal(exportsWords(0.02), 'Under 1% of its sales are exports.');
-  assert.equal(exportsWords(19.38), '19% of its sales are exports.');
+  assert.equal(exportsWords(0), 'None of its sales is exported.');
+  assert.equal(exportsWords(0.02), 'Under 1% of its sales is exported.');
+  assert.equal(exportsWords(19.38), '19% of its sales is exported.');
+  // Beside a split of the whole group's sales the figure is another company's, so to speak (Tata Motors)
+  assert.equal(exportsWords(0.4, true), 'Under 1% of what the Indian company itself sells is exported. What the companies it controls sell abroad isn’t in this.');
 });
 
 test('what is missing is said', () => {

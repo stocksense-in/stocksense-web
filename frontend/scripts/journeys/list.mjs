@@ -199,6 +199,8 @@ async function sell(me) {
   await me.press('Before you sell', link);
   await me.arrives(/^\/sell/);
   await me.heading('Infosys Limited');
+  await me.press('Next: why');
+  await me.sentBack('Shares', 'whole number of shares');
   await me.type('Shares', '20');
   await me.type('Paid for one share', '900');
   await me.press('Next: why');
@@ -388,20 +390,63 @@ async function holdings(me) {
   await me.go('/checkup');
   await me.press('Bring in a whole list');
   await me.give(sample('zerodha-kite.csv'));
-  await me.press('Bring in 5 holdings');
-  await me.sees('5 holdings are in your list');
+  await me.press('Bring in 6 holdings');
+  await me.sees('6 holdings are in your list');
   await me.press('Keep them');
   await me.reload();
-  await me.heading('Holdings (5)');
+  await me.heading('Holdings (6)');
   await me.press('ITC Limited', button);
   await me.press('Remove from this list');
   await me.press('Remove', button);
-  await me.heading('Holdings (4)');
+  await me.heading('Holdings (5)');
   await me.press('Remove everything');
   await me.press('Remove all');
   await me.heading('See how your investments hold together');
   await me.reload();
   await me.heading('See how your investments hold together');
+}
+
+/** Two ETFs added by hand, one by a symbol it had before, then thinking of selling one, then buying one with practice money. */
+async function ownEtf(me) {
+  await me.go('/checkup');
+  for (const [words, name, qty, paid] of [['setfgold', /^SBI Gold ETF/, '10', '80'], ['niftybees', /Nippon India ETF Nifty 50 BeES/, '100', '250']]) {
+    await me.press('Add a holding', button);
+    await me.type('Company or ETF', words);
+    await me.press(name, { role: 'option' });
+    await me.type('How many units', qty);
+    await me.type('Average price you paid for one', paid);
+    await me.press('Add units', button);
+    await me.sees(/Added/);
+    await me.press('Close', button);
+  }
+  await saves(me, 'holdings', 'both', 'v => v.holdings.length === 2 && v.holdings.every(h => h.kind === "etf")');
+  await me.reload();
+  await me.heading('Holdings (2)');
+  await me.press(/^SBI Gold ETF/, button);
+  await me.press('Before you sell', link);
+  await me.arrives(/^\/sell/);
+  await me.sees('SBI Gold ETF');
+  await me.press('Next: why');
+  await me.press(/^It has risen/, radio);
+  await me.sees('It holds gold');
+  await me.press('Next: how much');
+  await me.press('All of it', radio);
+  await me.press(/^Next: what you.d get/);
+  await me.heading('What reaches your bank');
+  await me.go('/etfs/NIFTYBEES');
+  await me.press('Try it with practice money', link);
+  await me.type('How many units?', '5');
+  await me.press('Review order');
+  await me.press('Place practice order');
+  await me.sees('You own 5 units of Nippon India ETF Nifty 50 BeES');
+  await saves(me, 'paper', 'its kind', 'v => v.positions[0].etf === "equity"');
+  await me.press('See my portfolio');
+  await me.press('Sell', button);
+  await me.type('How many units?', '2');
+  await me.press('Review order');
+  await me.press('Place practice order');
+  await me.sees('You still own 3 units');
+  await me.holds('making sure nobody is told off for a reason we never asked for', () => !document.body.innerText.includes('How you decided'));
 }
 
 // ── Looking things up ─────────────────────────────────────────────────────
@@ -669,6 +714,9 @@ async function keepCopy(me) {
     await me.press('Save a copy', button);
     await me.press('Lock it with a password', { role: 'switch' });
     await me.type('A new password, only for this file', 'mango-rickshaw-seven');
+    await me.type('The same password again', 'mango-rickshaw');
+    await me.press('Save the file', button);
+    await me.sentBack('The same password again', 'aren’t the same');
     await me.type('The same password again', 'mango-rickshaw-seven');
     await me.press('Save the file', button);
     await me.sees('Your browser is saving stocksense-copy-');
@@ -725,6 +773,8 @@ async function work(me) {
   await me.press('Find', button);
   await me.heading('Jewellery');
   await me.sees('of its sales');
+  await me.type('Money you have to invest', '500');
+  await me.sees(/more than your ₹500/);
   await me.press(/^Titan/, link);
   await me.arrives(/^\/stocks\/TITAN/);
   await me.sees('How it earns its money');
@@ -753,6 +803,40 @@ async function tryAgain(me) {
     await me.press('Try again', button);
     await me.shown(right);
   }
+}
+
+/** Sheets whose code comes after the page: pressed before it is there, on a weak signal and with none. The focus goes in, and back to the button. */
+async function lateSheets(me) {
+  await me.go('/goals');
+  await me.press('Car', button);
+  await saves(me, 'goals', 'the car', 'v => v.goals.length === 1');
+  const real = /^(?!Not here yet)./;
+  let late = 0;
+  for (const [path, press, title, first] of [
+    ['/goals', 'Say what you can put away', 'Your money'], ['/goals', 'Follow this goal', real, /^Car/], ['/goals', /^Shares .*₹/, real, /^Car/],
+    ['/checkup', 'Add a holding', 'Add a holding'], ['/paper-trading', 'Infosys', real],
+  ]) {
+    const open = async () => { await me.go(path); if (first) await me.press(first, button); await me.shown(press, button); };
+    // No signal: the sheet says so, and the same press again brings it.
+    await open();
+    await me.noConnection(true);
+    await me.press(press, button);
+    await me.focusIn(/./);
+    const without = await me.has('Try again', button);
+    await me.noConnection(false);
+    if (without) { late++; await me.press('Try again', button); await me.focusIn(title); }
+    await me.key('Escape');
+    await me.focusAt(press);
+    // A weak one: it comes late.
+    await open();
+    await me.slow(1500);
+    await me.press(press, button);
+    await me.focusIn(title);
+    await me.key('Escape');
+    await me.focusAt(press);
+    await me.slow(0);
+  }
+  if (!late) throw new Error('no sheet was pressed before its code came, so this tried nothing');
 }
 
 // ── With the API unreachable ──────────────────────────────────────────────
@@ -827,6 +911,7 @@ export const JOURNEYS = [
   { id: 'shared', up: shared, down: sharedDown },
   { id: 'practice', up: practice, down: orderDown },
   { id: 'holdings', up: holdings, down: holdingsDown },
+  { id: 'own-etf', up: ownEtf },
   { id: 'screener', up: screener },
   { id: 'work', up: work, down: workDown },
   { id: 'fund', up: fund },
@@ -837,5 +922,6 @@ export const JOURNEYS = [
   { id: 'keep-copy', up: keepCopy, down: keepCopy },
   { id: 'look-round', up: lookRound, down: lookRound },
   { id: 'try-again', up: tryAgain },
+  { id: 'late-sheets', up: lateSheets },
   { id: 'says-so', down: saysSo },
 ];

@@ -32,6 +32,7 @@ from . import filing_metrics
 from . import one_offs
 from . import own_data
 from . import own_figures
+from . import partial
 from . import profit_proof
 from . import results_reaction
 from . import share_count
@@ -304,7 +305,7 @@ def write_earnings(lake, results: pd.DataFrame, output: Path = earnings.OUTPUT) 
     companies = build_earnings(results, moves, patterns, lake)
     parts = {"counts": share_count.export(results, patterns or {}, actions, notices, listed),
              "sheets": balance.export(lake, results, filed.group_filers(results)),
-             "one_offs": gains(lake, results)}
+             "one_offs": gains(lake, results), "partial": partial.export(_sound_rows(results)[0])}
     more = own_figures.export(lake, results, {"companies": companies, **parts}, date.today(), actions, patterns, notices, listed)
     return earnings.write(companies, date.today(), output, {**parts, "listed": own_data.listed(lake, results, filed_sector.load()), **more})
 

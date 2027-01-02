@@ -72,8 +72,9 @@ function only(v: Json, fields: Record<string, Test>): Record<string, Json> | nul
   return out;
 }
 
-const POSITION = { symbol, name: or(words, nil), sector: or(words, nil), qty: count, avgCost: money, buyCharges: money, 'stopPct?': or(num(0, 100), nil), openedAt: time };
-const TRADE = { id, at: time, symbol, side: is('BUY', 'SELL'), qty: count, price: money, charges: money, 'reason?': is('order', 'stop'), 'pnl?': or(anyMoney, nil), 'priceDay?': time, 'sharesDay?': time };
+const ETF_TAG = is('equity', 'listedDebt', 'listed', 'unsure');
+const POSITION = { symbol, name: or(words, nil), sector: or(words, nil), qty: count, avgCost: money, buyCharges: money, 'stopPct?': or(num(0, 100), nil), openedAt: time, 'etf?': ETF_TAG };
+const TRADE = { id, at: time, symbol, side: is('BUY', 'SELL'), qty: count, price: money, charges: money, 'reason?': is('order', 'stop'), 'pnl?': or(anyMoney, nil), 'priceDay?': time, 'sharesDay?': time, 'etf?': ETF_TAG };
 const FUND = { code: id, name: words, category: or(words, nil), units: count, cost: money, buyCharges: money, nav: money, navDate: time, 'openedAt?': time };
 const FUND_TRADE = { id, at: time, code: id, name: words, side: is('BUY', 'SELL'), units: count, nav: money, 'navDate?': time, amount: money, charges: money, 'pnl?': or(anyMoney, nil), 'category?': or(words, nil) };
 const APPLIED = { symbol, 'name?': or(words, nil), exDate: time, before: count, 'shares?': or(count, nil), added: anyMoney, part: count, 'dividend?': or(money, nil), cash: anyMoney, 'bonus?': or(count, nil) };
@@ -98,7 +99,7 @@ function readPaper(v: Json): Json {
 function readHoldings(v: Json): Json {
   const s = parseHoldings(text(v));
   return s && { ...s, holdings: s.holdings.map(h => {
-    if (h.kind !== 'stock' || !h.note) return h;
+    if (h.kind === 'fund' || !h.note) return h;
     const note = readNote(h.note);
     return note ? { ...h, note } : drop(h, 'note');
   }) };
@@ -135,7 +136,7 @@ function joinGoals(here: GoalsState, file: GoalsState): Json {
   return parseGoals(text({ ...here, goals: [...here.goals, ...goals], monthlyBudget: here.monthlyBudget ?? file.monthlyBudget, loose })); // read again: a holding belongs to one goal
 }
 
-const sameThing = (a: Holding, b: Holding) => (a.kind === 'stock' ? b.kind === 'stock' && a.symbol === b.symbol : b.kind === 'fund' && a.code === b.code && a.plan === b.plan);
+const sameThing = (a: Holding, b: Holding) => (a.kind === 'fund' ? b.kind === 'fund' && a.code === b.code && a.plan === b.plan : b.kind === a.kind && a.symbol === b.symbol);
 function joinHoldings(here: HoldingsState, file: HoldingsState): Json {
   let next = here.nextId;
   const more = file.holdings.filter(h => !here.holdings.some(x => sameThing(x, h))).slice(0, MAX_HOLDINGS - here.holdings.length).map(h => ({ ...h, id: next++ }));
@@ -326,8 +327,8 @@ const ROWS: Row[] = [
     return list([n && many(n, 'goal'), g?.monthlyBudget != null && 'what you put away a month', !!g?.loose && 'money in no goal']);
   } },
   { label: 'What you own', mine: true, keys: ['stocksense.holdings'], says: v => {
-    const h = v['stocksense.holdings'] as HoldingsState | undefined, stocks = h?.holdings.filter(x => x.kind === 'stock').length ?? 0, funds = (h?.holdings.length ?? 0) - stocks;
-    return list([stocks && many(stocks, 'company', 'companies'), funds && many(funds, 'fund'), !!h?.cash && 'cash']);
+    const h = v['stocksense.holdings'] as HoldingsState | undefined, of = (kind: Holding['kind']) => h?.holdings.filter(x => x.kind === kind).length ?? 0, stocks = of('stock'), etfs = of('etf'), funds = of('fund');
+    return list([stocks && many(stocks, 'company', 'companies'), etfs && many(etfs, 'ETF'), funds && many(funds, 'fund'), !!h?.cash && 'cash']);
   } },
   { label: 'A sale you’re thinking through', mine: true, keys: ['stocksense.sell'], says: v => (v['stocksense.sell'] as Sale | undefined)?.what?.name ?? null },
   { label: 'Practice portfolio', mine: true, keys: ['stocksense.paper'], says: v => { const p = v['stocksense.paper'] as Portfolio | undefined; return p ? (tradeCount(p) ? many(tradeCount(p), 'practice trade') : 'begun') : null; } },
@@ -361,7 +362,7 @@ export interface PlanRow { label: string; file: string | null; here: string | nu
 export interface Plan { writes: Record<string, string | null>; rows: PlanRow[] }
 
 const STAYS: Record<string, string> = {
-  'stocksense.holdings': 'A share or fund in both keeps the figures it has here, and so does the cash.',
+  'stocksense.holdings': 'A share, ETF or fund in both keeps the figures it has here, and so does the cash.',
   'stocksense.goals': 'If you changed a goal on one of the two, it will be here twice. Remove the one you don’t want.',
   'stocksense.paper': 'Two practice portfolios can’t be joined. The one here stays.',
   'stocksense.profile': 'The one here stays.',

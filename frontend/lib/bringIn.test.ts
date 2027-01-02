@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import {
-  type Answer, askedTable, canPlace, columnsOf, type Directory, FIELDS, find, indexOf, type Line, matchLines, MAX_LINES, numberIn, type Reading, readBy, readTables, realIsin, settle,
+  type Answer, askedTable, canPlace, choiceKey, columnsOf, type Directory, FIELDS, find, indexOf, type Line, matchLines, MAX_LINES, numberIn, type Reading, readBy, readTables, realIsin, settle,
 } from './bringIn.ts';
 import { planWords } from './regular.ts';
 import { workbook } from './samples/xlsx.ts';
@@ -20,7 +20,7 @@ const read = (r: Reading) => { assert.equal(r.is, 'read', JSON.stringify(r)); re
 const match = (r: Reading): Line[] => matchLines(read(r).lines, index, planWords);
 const lines = (text: string) => match(readTables(tables(text)));
 const items = (ls: Line[], answers: Record<number, Answer> = {}) => ls.flatMap(l => settle(l, answers[l.id]).item ?? []);
-const brief = (l: Line) => { const c = l.choices[0]; return [l.status, c ? (c.kind === 'stock' ? c.symbol : `${c.code} ${c.plan}`) : null]; };
+const brief = (l: Line) => { const c = l.choices[0]; return [l.status, c ? (c.kind === 'fund' ? `${c.code} ${c.plan}` : c.symbol) : null]; };
 
 test('Zerodha: the console’s Excel file, with a sheet that repeats the others, and pledged shares asked about', async () => {
   const equity = tables(file('zerodha-console-equity.csv'))[0], funds = tables(file('zerodha-console-funds.csv'))[0];
@@ -179,13 +179,26 @@ test('what isn’t found says why', () => {
   assert.equal(canPlace(lines('Name,ISIN,Qty,Avg price\nInfosys,INE009A01021,10,1,400.50')[0]), false);
 });
 
-test('an ETF we know is named, by its ISIN or a symbol it has or had, and leads to its page', () => {
+test('an ETF is matched by its ISIN, by a symbol it has or had, or by its name, and comes in whole units', () => {
   const d = { companies: [{ symbol: 'INFY', name: 'Infosys Limited', isin: 'INE009A01021' }], funds: [], etfs: [{ symbol: 'SBIGOLD', name: 'SBI Gold ETF', isin: 'INF200KA16D8', was: ['SETFGOLD'] }] };
   for (const row of ['Some name,INF200KA16D8,,10,60', ',,SETFGOLD,10,60', ',,SBIGOLD,10,60', 'SBI GOLD ETF,,,10,60', 'setfgold,,,10,60']) {
     const l = matchLines(read(readTables(tables(`Name,ISIN,Symbol,Qty,Avg price\n${row}`))).lines, indexOf(d), planWords)[0];
-    assert.deepEqual([l.status, l.etf?.symbol], ['missing', 'SBIGOLD'], row);
-    assert.match(l.why, /This is an ETF, SBI Gold ETF/);
+    assert.deepEqual([l.status, l.choices[0]?.kind], ['matched', 'etf'], row);
+    assert.deepEqual(settle(l, undefined).item, { kind: 'etf', symbol: 'SBIGOLD', name: 'SBI Gold ETF', was: ['SETFGOLD'], qty: 10, avg: 60 }, row);
   }
+  const one = (row: string) => matchLines(read(readTables(tables(`Name,ISIN,Symbol,Qty,Avg price\n${row}`))).lines, indexOf(d), planWords)[0];
+  assert.match(one(',,SETFGOLD,10,60').why, /old symbol, SETFGOLD/);
+  assert.deepEqual([one(',,SBIGOLD,10.5,60').status, one(',,SBIGOLD,10,').status], ['missing', 'matched']);
+  assert.equal(settle(one(',,SBIGOLD,10,'), undefined).want, 'cost');
+  // After a split of its units it has another ISIN, and the old file another number: asked, never guessed.
+  const [old] = [one('SBI GOLD ETF,INF204KB14I2,,10,6000')];
+  assert.equal(old.status, 'unsure');
+  assert.match(old.why, /ISIN.*split/);
+  assert.match(one('Some Other ETF,,,10,60').why, /not one that we have/);
+  // A search in the browser's own list finds it, and a company's name doesn't bring it up.
+  assert.deepEqual(find(indexOf(d), 'gold etf', planWords).map(choiceKey), ['SBIGOLD']);
+  assert.deepEqual(find(indexOf(d), 'setfgold', planWords).map(choiceKey), ['SBIGOLD']);
+  assert.deepEqual(find(indexOf(d), 'infosys', planWords).map(choiceKey), ['INFY']);
 });
 
 test('a formula in a cell is only text', () => {

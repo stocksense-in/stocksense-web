@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { charges } from './paperBook.ts';
 import {
-  acrossYears, bill, billEitherWay, buysProblem, companyFacts, earlierOf, emptySaved, fromHash, fundMoves, fundMovesText, goalLine, lastDay, LOOK, lookFor, moneyDays, moveSince, movesText, newMoneyForPart, openDays, parseSaved, partOfAll, placeMoney, qtyForCash, qtyForPart,
+  acrossYears, bill, billEitherWay, buysProblem, buysProblemAt, companyFacts, earlierOf, emptySaved, fromHash, fundMoves, fundMovesText, goalLine, lastDay, LOOK, lookFor, moneyDays, moveSince, movesText, newMoneyForPart, openDays, parseSaved, partOfAll, placeMoney, qtyForCash, qtyForPart,
   resultsText, sellHref, sipBuys, STEPS, tradedText, unlocked, WHYS, type Ask, type Bill, type Buy, type Saved,
 } from './sell.ts';
 import { rulesOn } from './rules.ts';
@@ -43,6 +43,8 @@ const BY_HAND: [string, Partial<Ask> & Pick<Ask, 'buys' | 'qty' | 'price'>, Part
   ['a bond fund at 5%: 2,000 × 5.2%', { kind: 'debt', slab: 5, buys: [buy(1000, 10, '2024-01-10')], qty: 1000, price: 12 }, { tax: 104 }],
   ['a bond fund for someone who pays no tax', { kind: 'debt', slab: 0, buys: [buy(1000, 10, '2024-01-10')], qty: 1000, price: 12 }, { tax: 0 }],
   ['a bond fund bought the day before the rule changed: 2,000 × 13%', { kind: 'debt', buys: [buy(1000, 10, '2023-03-31')], qty: 1000, price: 12 }, { tax: 260, used: 0 }],
+  ['the same, sold within 24 months: 2,000 × 31.2%', { kind: 'debt', today: '2024-12-31', buys: [buy(1000, 10, '2023-03-31')], qty: 1000, price: 12 }, { tax: 624 }],
+  ['a bond ETF of that day, which is listed and needs 12: 2,000 × 13%', { kind: 'listedDebt', etf: 'listedDebt', today: '2024-12-31', buys: [buy(1000, 10, '2023-03-31')], qty: 1000, price: 12 }, { tax: 260, used: 0 }],
   ['gold, 25 months: 2,000 × 13%, with no free part', { kind: 'other', buys: [buy(1000, 10, '2024-12-01')], qty: 1000, price: 12 }, { tax: 260, used: 0 }],
   ['gold, 14 months, at 20%: 2,000 × 20.8%', { kind: 'other', slab: 20, buys: [buy(1000, 10, '2025-11-01')], qty: 1000, price: 12 }, { tax: 416 }],
   ['an exit load of 1% of 12,000, which also lowers the gain: 1,880 × 20.8%', { buys: [buy(1000, 10, '2026-06-01')], qty: 1000, price: 12, load: { pct: 1, days: 365 } }, { load: 120, loaded: 1000, got: 11_880, gain: 1880, tax: 391.04, keep: 11_488.96 }],
@@ -174,6 +176,11 @@ test('purchases that can’t be right are refused, and a lone one may have no da
   assert.match(buysProblem([buy(1, NaN, '2026-02-03')], 'stock', t)!, /paid/);
   assert.equal(buysProblem([buy(1, 0, '2026-02-03')], 'stock', t), null); // bonus shares
   assert.match(buysProblem([], 'stock', t)!, /one purchase/);
+  // and it says which field, so that the page can go there
+  const at = (b: Parameters<typeof buysProblemAt>[0]) => { const p = buysProblemAt(b, 'stock', t); return p && [p.i, p.field]; };
+  assert.deepEqual(at([buy(1, 1, '2026-01-01'), buy(1, NaN, '2026-02-03')]), [1, 'price']);
+  assert.deepEqual(at([buy(1, 1, '2026-01-01'), { day: null, qty: 1, price: 1 }]), [1, 'day']);
+  assert.equal(at([buy(1, 1, '2026-01-01')]), null);
 });
 
 test('a monthly SIP becomes its own purchases, at the fund’s values of those days', () => {
@@ -272,6 +279,7 @@ test('what was saved comes back, and damage costs only the damaged part', () => 
   assert.deepEqual([bad.step, bad.why, bad.load, bad.qty, bad.by], ['bank', null, null, null, null]);
   assert.equal(parseSaved(JSON.stringify({ ...s, buys: [] })).step, 'what');
   assert.equal(parseSaved(JSON.stringify({ ...s, what: { ...s.what, price: -1 } })).what, null);
+  for (const tax of ['equity', 'listedDebt', 'listed'] as const) assert.equal(parseSaved(JSON.stringify({ ...s, what: { kind: 'etf', name: 'An ETF', symbol: 'AN', price: 10, tax } })).what?.tax, tax);
   assert.equal(STEPS.length, 6);
 });
 

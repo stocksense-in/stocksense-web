@@ -7,6 +7,7 @@ import { useTheme } from '@/lib/uiStore';
 import type { Page } from '@/lib/types';
 import { BackToLesson } from '../pages/course/BackToLesson';
 import { Icon } from '../ui/Icon';
+import { KeepFocus } from '../ui/KeepFocus';
 import { Toaster } from '../ui/Toast';
 import { Header } from './Header';
 import { LateNotice } from './LateNotice';
@@ -58,6 +59,7 @@ export function Shell({ page, children }: { page?: Page; children: ReactNode }) 
       <TabBar page={page} />
       <SearchDialog open={search} onClose={close} />
       <Toaster />
+      <KeepFocus />
     </div>
   );
 }

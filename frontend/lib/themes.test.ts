@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { sizeOf } from './screens.ts';
 import { inCompanies } from './goals.ts';
 import { defaultProfile, MIN_POSITION, RULES, sizing, type Risk } from './profile.ts';
-import { byPart, countWords, fallWords, filedOn, moneyAnswer, oddsWords, oldNews, orderWords, partCounts, partOf, priceWords, shareWords, sizeGroups, themeHref, themeId } from './themes.ts';
+import { byPart, countWords, fallWords, filedOn, moneyAnswer, oddsWords, oldNews, orderWords, partCounts, partOf, priceWords, shareShort, shareWords, sizeGroups, themeHref, themeId } from './themes.ts';
 
 const ev = (kind: string, source: string) => ({ kind, source, date: '2026-05-01', quote: 'q', link: null });
 const pe = (median: number | null, counted = 20, without = 0) => ({ median, counted, without });
@@ -30,6 +30,19 @@ test('a share is given only as firmly as the filing gives it', () => {
   assert.equal(shareWords({ share: null, near: false, stock, evidence: [] }).sub, 'This may be only a part of what it does. Its industry: Conglomerates');
   assert.equal(shareWords({ share: null, near: true, stock: { industry: 'Railroads' }, evidence: [] }).sub, 'Its industry is close to this: Railroads');
   assert.equal(shareWords({ share: null, near: false, stock: { industry: null }, evidence: [] }).sub, 'This may be only a part of what it does');
+});
+
+test('a line that lumps other things is the most it can be, never the least', () => {
+  const stock = { industry: 'Electrical Equipment & Parts' };
+  const m = (share: number | null, mixed: boolean, ...evidence: ReturnType<typeof ev>[]) => ({ share, mixed, near: true, stock, evidence });
+  assert.equal(shareWords(m(89.1, true, ev('sales', 'Results for Mar 2026'))).main, 'At most 89% of sales');
+  assert.equal(shareWords(m(82.3, false, ev('sales', 'Results for Mar 2026'), ev('share', 'Earnings call, page 3'))).main, 'At least 82% of sales');
+  assert.equal(shareWords(m(100, false, ev('only', 'Results for Sep 2026'))).main, 'The one business it reports');
+  assert.equal(shareWords(m(100, true, ev('only', 'Results for Sep 2026'))).main, 'Part of the one business it reports');
+  assert.deepEqual([m(89.1, true, ev('sales', 'Results')), m(100, false, ev('only', 'Results')), m(37, false, ev('share', 'Earnings call, page 3')), m(null, false)].map(x => shareShort(x)?.main), ['At most 89%', 'All', '37%', undefined]);
+  // So it isn't counted among those that state a figure, and can't put a company in the group that is mostly this
+  assert.deepEqual([{ share: 89, near: true, mixed: true }, { share: 89, near: false, mixed: true }, { share: 6, near: true, mixed: true }].map(partOf), ['near', 'side', 'side']);
+  assert.equal(partCounts([{ share: 89, near: true, mixed: true }]).text, 'None of them states how much of its sales comes from this.');
 });
 
 test('old evidence says so', () => {

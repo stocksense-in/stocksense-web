@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import type { Work, WorkCompany, WorkLine } from './api.ts';
 import { HOLDING } from './tipCheck.ts';
-import { apart, EASY, Found, HARD, Lists, muchWords, sellWords, sizeWords, stem, tokens } from './work.ts';
-import { STARTS } from './workStarts.ts';
+import { apart, apartFrom, EASY, Found, HARD, Lists, muchWords, oneShare, sellWords, sizeWords, stem, tokens } from './work.ts';
+import { MORE, STARTS } from './workStarts.ts';
 import { askedFor, askFor, onAsk } from './workStore.ts';
 import { UNSURE, WORDS } from './workWords.ts';
 
@@ -36,6 +36,33 @@ test('a slip is read and said, and a word the filings use is never called a slip
   assert.deepEqual([a.terms[0].label, a.read], ['Cement', [['cemant', 'cement']]]);
   assert.deepEqual(lists.ask('cemant', new Set(['cemant'])).read, []);
   assert.deepEqual(lists.ask('tea').read, []); // too short to guess at
+});
+
+test('a line of work inside a wider one has its own answer, or says that nobody files it', () => {
+  const power = company('NTPC', [['only', 'Generation of solar power']]), panel = company('PANEL', [['only', 'Manufacture of solar PV Modules']]), whisky = company('WHISKY', [['only', 'Alcohol and Alcoholic Beverages']]), leather = company('HIDE', [['part', 'Industrial leather hand gloves', 66]]),
+    broker = company('BROKER', [['only', 'Broking']]), depository = company('CDSL', [['part', 'Depository Activity', 84]]), pills = company('PILLS', [['only', 'Pharmaceuticals']]), cdmo = company('CDMO', [['only', 'Contract Research and Manufacturing Services']]);
+  assert.deepEqual([order('solar panel', power, panel), order('solar', power, panel)], [['PANEL main'], ['NTPC main', 'PANEL main']]);
+  assert.deepEqual([order('beer', whisky), order('surgical gloves', leather), order('leather gloves', leather)], [[], [], ['HIDE main']]);
+  assert.deepEqual([order('stock exchange', broker, depository), order('contract drug maker', pills, cdmo)], [['CDSL main'], ['CDMO main']]);
+  assert.ok(lists.term('Surgical gloves').near.length > 1); // and then it offers what is close
+});
+
+test('a word written as two, two as one, or wrong inside a longer phrase', () => {
+  for (const [said, label] of [['foot wear', 'Shoes'], ['semi conductor', 'Chips and semiconductors'], ['datacenter', 'Data centres'], ['solarpanel', 'Solar modules and cells'], ['solar pannel', 'Solar modules and cells'], ['gold lone', 'Gold loans'], ['chai patti', 'Tea'],
+    ['bijli ki taar', 'Wires and cables'], ['pani ka pump', 'Pumps'], ['ghar ka paint', 'Paints'], ['khoon ki janch', 'Blood tests and labs'], ['mahila loan group', 'Small loans for villages'], ['naukri dene wali company', 'Staffing and jobs']] as const) assert.equal(means(said)[0], label, said);
+});
+
+test('a customer’s line doesn’t keep the makers out when one word of the question is nowhere else', () => {
+  const makes = company('MAKES', [['only', 'Hospitals']]), sells = company('SELLS', [['buyers', 'We sell to private hospitals.']]);
+  assert.deepEqual([order('private hospital', makes, sells), order('private hospital', sells)], [['MAKES main', 'SELLS deal'], ['SELLS deal']]);
+  assert.deepEqual(order('who sells to private hospitals', makes, sells), ['SELLS deal']);
+});
+
+test('of two things asked for together, each can be looked at alone', () => {
+  assert.deepEqual(apartFrom(lists.ask('sugar and ethanol')), ['Sugar', 'Ethanol and biofuel']);
+  assert.deepEqual([apartFrom(lists.ask('sugar')), apartFrom(lists.ask('purple sugar'))], [[], ['Sugar']]);
+  // "Manager" and "distributor" are never what is left of "tea manager".
+  assert.deepEqual(ask('tea distributor', company('D', [['only', 'Distributor of steel']])).results, []);
 });
 
 test('words that mean several things ask which', () => {
@@ -130,10 +157,26 @@ test('the lines for size and selling are the rest of the site’s', () => {
   assert.deepEqual([null, 100, 6000, 40_000, 200_000].map(sizeWords), ['Size not known', 'Very small', 'Small', 'Mid-sized', 'Large']);
 });
 
+test('one share is set beside the money someone has', () => {
+  assert.equal(oneShare(null, 5000), null); // an older API, or no price today
+  assert.deepEqual(oneShare(1234.5, null), { text: 'One share costs ₹1,235', care: false });
+  assert.deepEqual(oneShare(1234, 1000), { text: 'One share costs ₹1,234, more than your ₹1,000', care: true });
+  assert.deepEqual(oneShare(17.36, 5000), { text: 'One share costs ₹17.36, under 1% of your ₹5,000', care: false });
+  assert.equal(oneShare(1000, 5000)?.care, true);
+});
+
+test('each class written by hand for a company is one the list finds', () => {
+  const known = /_KNOWN = \{([\s\S]*?)\n\}/.exec(readFileSync(new URL('../../backend/stocksense/work.py', import.meta.url), 'utf8'))![1];
+  const pairs = [...known.matchAll(/"([^"]+)": "([^"]+)"/g)].map(m => [m[1], m[2]]);
+  assert.ok(pairs.length > 70);
+  const all = found(...pairs.map(([s, text]) => company(s, [['kind', text]]))), got = new Set(WORDS.flatMap(w => all.search(lists.ask(w.label)).results.map(r => r.company.symbol)));
+  assert.deepEqual(pairs.filter(([s]) => !got.has(s)), []);
+});
+
 test('the list holds together', () => {
   const labels = WORDS.map(w => w.label);
   assert.equal(new Set(labels).size, labels.length);
-  for (const l of [...STARTS.map(s => s.label), ...UNSURE.flatMap(u => [...u.choices, ...(u.take ? [u.take] : [])]), ...WORDS.flatMap(w => w.near?.split('|') ?? [])]) assert.ok(labels.includes(l), l);
+  for (const l of [...STARTS.map(s => s.label), ...MORE.flatMap(g => g.labels), ...UNSURE.flatMap(u => [...u.choices, ...(u.take ? [u.take] : [])]), ...WORDS.flatMap(w => w.near?.split('|') ?? [])]) assert.ok(labels.includes(l), l);
   for (const l of labels) assert.deepEqual(means(l).slice(0, 1), [l], l); // a chip with this label finds it
   const words = [...WORDS.flatMap(w => [w.note ?? '']), ...UNSURE.map(u => u.say), ...STARTS.map(s => s.line)].join(' ');
   assert.doesNotMatch(words, /\b(best|recommend\w*|top pick|should buy)\b/i);
