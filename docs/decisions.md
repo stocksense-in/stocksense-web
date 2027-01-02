@@ -7,6 +7,18 @@ to undo it. Newest first. Day-to-day choices stay in pull requests; milestones s
 
 ## 2 January 2027
 
+### 107. All of someone's money is one picture, and new money goes by it
+- **The problem:** What I own left out the money in goals, Your money left out What I own, and Money to invest split an amount as if it were all somebody had. A fund in the list and in a goal could be read as two.
+- **Chosen:** `frontend/lib/whole.ts` adds up the list, the goals and what there is to invest, each rupee once. What I own, A goal and Money to invest all show its total, and its split into shares, bonds, gold and cash counts the goals.
+- **When nobody has said,** money in a goal is counted as being in the list. So the total is the least it can be, the page writes "at least", and it asks. In one sheet somebody ticks which holdings are a goal's, or says it is other money. After something is added to the list, it asks again.
+- **A goal goes by today's prices** of what is ticked for it. Its page says "On track" or "Not on track yet" from that, and from what can be put away each month after the goals before it.
+- **The plan for the whole:** each goal's money by that goal's own date, the rest by the profile. Before, a house in two years was held to a ten-year plan.
+- **New money goes where the whole has less than planned.** It never has more in shares than its own years allow, and money needed within three years has none. Nothing is ever to be sold. Two lines show the sum, and one press splits the amount on its own instead. A monthly amount looks a year ahead.
+- **Checked** with 6,000 random people in `whole.test.ts`: the parts add up to the total, each rupee has one place, nothing is negative, and new money never goes over its limit. A journey compares the total on three pages.
+- **Other options:** adding everything up and warning about overlap, which can show money nobody has; guessing from equal amounts, which would be wrong without a word; one store for it all, which would have to rewrite what people saved.
+- **Limits:** a holding belongs to one goal as a whole, and so does the cash in the list. Payments to a followed goal are taken as made when planned. Money that isn't in the list is split as its goal's plan is, not as it really is. A plan saved as a goal shows the usual split for its years. The first SIP, Before you sell and the classic pages use a goal's last saved figure. No beginner has tried it.
+- **Undo:** the pages can go back one by one. Goals saved since may hold `holds`, `away` and `looseIn`, which an older version ignores.
+
 ### 102. A niche is filled from what companies file about their own sales, and a lumped line says "at most"
 - **Themes read the split of sales** filed with results, not only orders, annual-report tables and calls. 63 companies come into the ten themes, among them Syngene, Cohance and most cable makers, and one leaves. Each is quoted from its own filing, as before.
 - **Six new themes:** electronics makers, speciality chemicals, sugar and ethanol, hospitals and blood tests, hotels, and exchanges, fund houses and wealth managers. Only filed sales and work count there, because an order for a hospital is mostly won by a builder.
