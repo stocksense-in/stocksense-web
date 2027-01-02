@@ -47,7 +47,7 @@ export function KeepFocus() {
       if (++n > LOOKS) clearInterval(timer);
       const now = document.activeElement;
       if (waiting || !last || (now && now !== document.body)) return;
-      if (there(last) && !last.matches(':disabled')) return; // it is still there: they pressed beside it
+      if (there(last) && !last.matches(':disabled')) { (last as HTMLElement).focus({ preventScroll: true }); return; } // it was hidden for a moment and is back
       const open = [...document.querySelectorAll('dialog[open]')].at(-1);
       for (const el of [open ? nearest(around) ?? open : nearest(around.at(-1)?.[0].matches('dialog') ? page : around), document.getElementById('content')] as (HTMLElement | null)[]) {
         if (!el) continue;
