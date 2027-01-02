@@ -10,7 +10,7 @@ import { loadFunds } from '@/lib/fundLoader';
 import { pageHref } from '@/lib/nav';
 import { dropOut, type Fund, FUND_QUERIES, MIN_BEAT, MIN_PERIODS, nextInLine, pickFunds, SHOW } from '@/lib/funds';
 import {
-  fmtAge, fmtDate, type FundDetail, headline, inShort, isTracker, kindOf, lastYears, type Measure, medianOf, type Medians, minAge, navChange, pct, plannerKind,
+  fmtAge, fmtDate, type FundDetail, headline, inShort, isTracker, kindOf, lastYears, type Measure, medianOf, type Medians, oneOffNote, minAge, navChange, pct, plannerKind,
   RANGES, readConsistency, readDrawdown, readReturn, readVolatility, type Reading, scaleOf, verdict, yearEnds,
 } from '@/lib/mf';
 import { ButtonLink } from '../../ui/Button';
@@ -66,6 +66,8 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
   return (
     <>
       <p className="fd-lead">{headline(f, median, need)}</p>
+      {oneOffNote(f) ? <p className="nx-note fd-once">{oneOffNote(f)}</p> : null}
+      {f.moved ? <p className="nx-note fd-once">Until {month(f.moved.on, 'axis')} this was {f.moved.was}, run by {f.moved.amc}. Its record here runs through the change, so part of it is another fund company’s work.</p> : null}
       <div className="fd-grid">
         <NavCard f={f} />
         <Measures f={f} median={median} tracker={tracker} />
@@ -83,7 +85,7 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
           <Card>
             <SectionHeader title="Facts" />
             <Facts items={[
-              { label: 'Age', value: `${fmtAge(f.age_years)}${f.launched ? `, since ${fmtDate(f.launched)}` : ''}` },
+              { label: 'Age', value: `${fmtAge(f.age_years)}${f.launched && f.launched < f.history_from && f.history_from > '2017-01-31' ? `, since ${fmtDate(f.launched)}; we hold its values from ${fmtDate(f.history_from)}` : f.launched ? `, since ${fmtDate(f.launched)}` : ''}` },
               { label: 'Smallest one-time purchase', value: f.min_investment != null ? fmtRupees(f.min_investment, 0) : 'Not reported' },
               { label: <>Yearly cost <InfoTip term="Yearly cost">{f.expense_ratio == null ? 'We don’t have this fund’s yearly cost yet. The returns here are after it.' : 'What the fund takes each year, a little every day. The returns here are after it.'} Also called the expense ratio.</InfoTip></>,
                 value: f.expense_ratio != null ? `${pct(f.expense_ratio, 2)} a year` : 'Not reported' },
@@ -97,7 +99,7 @@ export function FundView({ fund: f, compareHref }: { fund: FundDetail; compareHr
           <Card>
             <Disclosure summary="How this works">
               <p>The value of one unit (NAV) comes from AMFI, once a day, for the direct plan with the growth option.{f.regular ? '' : ' We couldn’t match this fund’s regular plan for certain, or it has none, so we don’t compare the two.'}</p>
-              <p>Similar funds are the {f.category_funds} open funds AMFI lists as {f.category}{f.tracks ? `; this page compares it with the ones that also follow ${f.tracks === 'Gold' || f.tracks === 'Silver' ? f.tracks.toLowerCase() : `the ${f.tracks}`}` : ''}. The typical fund is the middle one.</p>
+              <p>{f.mixed && !f.kin && !f.tracks ? `AMFI lists it as ${f.category}, with funds that hold very different things, so this page compares it with none.` : <>Similar funds are the {f.category_funds} open {f.kin ? `${f.kin}${/funds/.test(f.kin) ? '' : ' funds'}, a narrower kind than AMFI’s ${f.category}` : `funds AMFI lists as ${f.category}`}{f.tracks ? `; this page compares it with the ones that also follow ${f.tracks === 'Gold' || f.tracks === 'Silver' ? f.tracks.toLowerCase() : `the ${f.tracks}`}` : ''}. The typical fund is the middle one.</>}</p>
               <p>History held from {fmtDate(f.history_from)}. Past returns say what happened, not what will.</p>
             </Disclosure>
           </Card>
@@ -149,10 +151,11 @@ function NavCard({ f }: { f: FundDetail }) {
 
 function Measures({ f, median, tracker }: { f: FundDetail; median: Medians | null; tracker: boolean }) {
   const list: { m: Measure; label: string; per?: string; digits: number; reading: Reading; needs: number; means: ReactNode; more?: ReactNode }[] = [
-    { m: 'return_3y', label: '3-year return', per: 'a year', digits: 1, needs: 3, reading: readReturn(f.return_3y, median?.return_3y, 3),
-      means: 'The steady yearly rate that turns the unit value of three years ago into today’s, after the fund’s cost. Compare it with funds of the same kind only.' },
+    { m: 'return_3y', label: '3-year return', per: 'a year', digits: 1, needs: 3, reading: readReturn(f.one_off?.return_3y ?? f.return_3y, median?.return_3y, 3),
+      means: 'The steady yearly rate that turns the unit value of three years ago into today’s, after the fund’s cost. Compare it with funds of the same kind only.',
+      more: f.one_off?.return_3y != null ? `${minus(pct(f.one_off.return_3y))} a year without a gain that came once. That is the figure we compare.` : null },
     { m: 'rolling_3y_beat_pct', label: 'Beat similar funds', per: 'of the time', digits: 0, needs: 3.5, reading: readConsistency(f.rolling_3y_beat_pct, f.rolling_3y_periods), means: BEAT_MEANS },
-    { m: 'max_drawdown', label: 'Worst fall', digits: 0, needs: 0.5, reading: readDrawdown(f.max_drawdown, median?.max_drawdown, f.history_from),
+    { m: 'max_drawdown', label: 'Worst fall', digits: 0, needs: 0.5, reading: readDrawdown(f.max_drawdown, median?.max_drawdown, f.history_from, f.launched),
       means: <>{FALL_MEANS}{f.similar_drawdown != null ? ' The typical fund here is the middle of similar funds that were open for all of this fund’s history, over the same weeks.' : ''}</>,
       more: f.max_drawdown != null && f.max_drawdown <= -0.5 ? <>{fmtRupees(START, 0)} would have become {fmtRupees(Math.round(START * (1 + f.max_drawdown / 100)), 0)} at the lowest point{f.drawdown_trough ? `, in ${month(f.drawdown_trough, 'axis')}` : ''}.</> : null },
     { m: 'volatility', label: 'Ups and downs', per: 'a year', digits: 1, needs: 1, reading: readVolatility(f.volatility, median?.volatility),
@@ -169,7 +172,7 @@ function Measures({ f, median, tracker }: { f: FundDetail; median: Medians | nul
             <h2>{x.label}<InfoTip term={x.label}>{x.means}{x.reading.text ? <><br /><br />{minus(x.reading.text)}</> : null}</InfoTip></h2>
             <p className="fd-value">{value == null ? missing(f, x.needs) : show(value)}{value != null && x.per ? <span> {x.per}</span> : null}</p>
             {value != null && s ? <Meter label={`${x.label}${typical === null ? '' : `, typical fund ${show(typical)}`}`} value={value} {...s} format={v => minus(pct(v, Math.abs(v) % 1 ? x.digits || 1 : 0))} /> : null}
-            <p>{inShort(x.m, x.reading.tone) ?? (value == null ? 'It needs a longer record.' : x.m === 'max_drawdown' && typical !== null ? 'Barely falls, like others of its kind' : tracker ? 'No typical figure for this index' : 'Nothing to compare it with')}{typical === null ? '' : <span className="fd-typical"> Typical fund: {show(typical)}</span>}</p>
+            <p>{inShort(x.m, x.reading.tone) ?? (value == null ? 'It needs a longer record.' : x.m === 'max_drawdown' && typical !== null ? 'Barely falls, like others of its kind' : x.m === 'rolling_3y_beat_pct' ? 'Too early to say' : tracker ? 'No typical figure for this index' : 'Nothing to compare it with')}{typical === null ? '' : <span className="fd-typical"> Typical fund: {show(typical)}</span>}</p>
             {x.more ? <p className="nx-note">{x.more}</p> : null}
           </div>
         );

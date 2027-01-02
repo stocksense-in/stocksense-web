@@ -1,9 +1,10 @@
 // A mutual fund in plain words, written by fixed rules from AMFI's figures: for the page a search or a shared link opens, its
 // title, its description and its picture. Pure, tested in lib/fundWords.test.ts.
-import type { FundDetail } from './mf';
+import { type FundDetail, oneOffNote, similarName } from './mf.ts';
 
 export type FundFacts = Pick<FundDetail, 'code' | 'name' | 'amc' | 'category' | 'tracks' | 'nav_date' | 'launched' | 'history_from' | 'return_3y' | 'return_5y' | 'rolling_3y_beat_pct' | 'rolling_3y_periods'
-  | 'max_drawdown' | 'similar_drawdown' | 'drawdown_peak' | 'drawdown_trough' | 'category_median' | 'category_funds' | 'regular'>;
+  | 'max_drawdown' | 'similar_drawdown' | 'drawdown_peak' | 'drawdown_trough' | 'category_median' | 'category_funds' | 'regular'
+  | 'kin' | 'moved' | 'one_off'>;
 export interface FundPart { id: 'kind' | 'record' | 'fall' | 'cost'; title: string; text: string[] }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -21,7 +22,9 @@ function record(f: FundFacts): string[] {
   const years = f.return_5y !== null ? 5 : f.return_3y !== null ? 3 : null;
   if (!years) return [];
   const own = (years === 5 ? f.return_5y : f.return_3y)!, middle = copies(f) ? null : years === 5 ? f.category_median?.return_5y : f.category_median?.return_3y;
-  const out = [`Over the ${years === 5 ? 'five' : 'three'} years to ${day(f.nav_date)} it ${gave(own)}${middle != null ? `. The middle ${f.category} fund ${gave(middle)}` : ''}.`];
+  const out = [`Over the ${years === 5 ? 'five' : 'three'} years to ${day(f.nav_date)} it ${gave(own)}${middle != null ? `. The middle ${f.kin ? `one of ${similarName({ by: 'kind', name: f.kin })}` : `${f.category} fund`} ${gave(middle)}` : ''}.`];
+  const once = oneOffNote(f);
+  if (once) out.push(once);
   if (!copies(f) && f.rolling_3y_beat_pct !== null && (f.rolling_3y_periods ?? 0) >= 52) {
     out.push(`One end date can flatter a fund, so we also look at every three-year stretch in its history: it did better than the middle fund of its kind in ${pct(f.rolling_3y_beat_pct, 0)} of them.`);
   }
@@ -33,10 +36,11 @@ function fall(f: FundFacts): string[] {
   if (f.max_drawdown == null || f.max_drawdown > -0.05) return [];
   const when = f.drawdown_peak && f.drawdown_trough ? `, between ${month(f.drawdown_peak)} and ${month(f.drawdown_trough)}` : '';
   const alike = f.similar_drawdown != null && !copies(f) ? ` The middle fund of its kind fell ${pct(f.similar_drawdown, 0)} over the same years.` : '';
-  const young = f.history_from > '2020-02-29' ? ' It opened after the crash of early 2020, so it hasn’t been through one like that.' : '';
+  const young = f.history_from > '2020-02-29' ? f.launched && f.launched < '2020-01-01' ? ` We hold its values only from ${month(f.history_from)}, so what it did in the crash of early 2020 isn’t here.`
+    : ' It opened after the crash of early 2020, so it hasn’t been through one like that.' : '';
   const digits = f.max_drawdown > -5 ? 1 : 0, left = Math.round(10_000 * (1 + f.max_drawdown / 100) / 10) * 10;
   return [
-    `At worst it lost ${pct(f.max_drawdown, digits)} from a high point to the next low${when}.${alike}${young}`,
+    `At worst it lost ${pct(f.max_drawdown, digits)} from a high point to the next low${when}, by each week’s last value.${alike}${young}`,
     `₹10,000 put in at that high point would have been worth about ₹${left.toLocaleString('en-IN')} at the low. Think about whether you could have left it alone.`,
   ];
 }
@@ -46,11 +50,11 @@ export function fundParts(f: FundFacts, note: string | null, lock: string | null
   const what = metal(f) ? `It follows the price of ${metal(f)}.` : f.tracks ? `It copies the ${f.tracks}: it holds what the index holds, and nobody picks.` : note ?? '';
   const gap = f.regular?.gap_5y ?? f.regular?.gap_3y ?? null;
   const all: FundPart[] = [
-    { id: 'kind', title: 'What kind of fund is it?', text: [`${f.name} is run by ${f.amc}${opened(f) ? ` and opened in ${opened(f)}` : ''}. AMFI lists it under ${f.category}. ${what}`.trim(), lock ?? ''].filter(Boolean) },
+    { id: 'kind', title: 'What kind of fund is it?', text: [`${f.name} is run by ${f.amc}${opened(f) ? ` and opened in ${opened(f)}` : ''}. AMFI lists it under ${f.category}. ${what}`.trim(), f.moved ? `Until ${month(f.moved.on)} it was ${f.moved.was}, run by ${f.moved.amc}. The figures here run through that change.` : '', lock ?? ''].filter(Boolean) },
     { id: 'record', title: 'How has it done?', text: record(f) },
     { id: 'fall', title: 'How far has it fallen?', text: fall(f) },
     { id: 'cost', title: 'Direct or regular plan?', text: ['The figures here are for the direct plan, which you buy from the fund company or an app that takes no commission.'
-      + (gap !== null && gap > 0 ? ` The regular plan holds the same things and pays whoever sold it: it gave ${pct(gap, 2)} a year less over ${f.regular?.gap_5y != null ? 'five' : 'three'} years.` : ' A regular plan of the same fund holds the same things and pays whoever sold it, so it gives a little less.')] },
+      + (gap !== null && gap > 0 ? ` The regular plan holds the same things and pays whoever sold it: it gave ${pct(gap, 2)} a year less over ${f.regular?.gap_5y != null ? 'five' : 'three'} years.` : ' If a fund also has a regular plan, that one holds the same things and pays whoever sold it, so it gives a little less.')] },
   ];
   return all.filter(p => p.text.length);
 }

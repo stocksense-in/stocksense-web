@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { FUND_QUERIES, type Fund, MIN_BEAT, MIN_PERIODS, pickFunds, SHOW } from './funds.ts';
 import {
-  categoryNote, EMPTY_VIEW, lockIn, sidesHref, similarName, type FundCategory, fmtAge, fmtDate, fromQuery, groupCategories, headline, inShort, isList, kindOf, lastYears, listQuery, medianOf,
+  categoryNote, EMPTY_VIEW, lockIn, sidesHref, similarName, type FundCategory, fmtAge, fmtDate, fromQuery, groupCategories, headline, inShort, isList, kindOf, lastYears, listQuery, medianOf, oneOffNote,
   navChange, pages, plannerKind, pts, readConsistency, readDrawdown, readReturn, readVolatility,
   openQuery, openView, scaleOf, sortBy, toQuery, verdict, yearEnds, yearsBefore,
 } from './mf.ts';
@@ -209,10 +209,10 @@ const typical = { return_1y: 5, return_3y: 12, return_5y: 13, rolling_3y_beat_pc
 test('the headline follows the readings, in order', () => {
   const say = (over: Partial<Fund>, need = 5) => headline(fund(1, over), typical, need);
   assert.equal(say({ age_years: 4, rolling_3y_beat_pct: 90 }), 'Too new to judge: it needs about 5 years of history.');
-  assert.equal(say({ age_years: 4 }, 3), 'Steady, and ahead of similar funds most of the time.');
-  assert.equal(say({ max_drawdown: -40 }), 'Often ahead of similar funds, with deeper falls on the way.');
-  assert.equal(say({ rolling_3y_beat_pct: 30 }), 'Behind similar funds more often than not.');
-  assert.equal(say({ rolling_3y_beat_pct: 50 }), 'About the same as similar funds.');
+  assert.equal(say({ age_years: 4 }, 3), 'Ahead of similar funds most of the time. It fell 30% at worst.');
+  assert.equal(say({ max_drawdown: -40 }), 'Often ahead of similar funds, with deeper falls on the way. It fell 40% at worst.');
+  assert.equal(say({ rolling_3y_beat_pct: 30 }), 'Behind similar funds more often than not. It fell 30% at worst.');
+  assert.equal(say({ rolling_3y_beat_pct: 50 }), 'Ahead of similar funds about as often as behind. It fell 30% at worst.');
   assert.equal(say({ rolling_3y_beat_pct: null }), 'There isn’t enough to compare it with similar funds yet.');
   assert.match(say({ category: 'Index Fund (Equity)', tracks: 'NIFTY 50' }), /^It copies the NIFTY 50/);
   assert.match(say({ category: 'FoF Domestic', tracks: 'Gold' }), /price of gold/);
@@ -263,4 +263,36 @@ test('similar funds are named the way a sentence needs them', () => {
   assert.equal(similarName({ by: 'tracks', name: 'Gold' }), 'gold funds');
   assert.match(lockIn('ELSS (Tax Saver)')!, /three years/);
   assert.equal(lockIn('Flexi Cap'), null);
+});
+
+test('a headline never calls a fund steady that fell hard, nor hides a gain that came once', () => {
+  const say = (over: Partial<Fund>) => headline(fund(1, over), typical, 5);
+  assert.equal(say({ max_drawdown: -45 }), 'Often ahead of similar funds, with deeper falls on the way. It fell 45% at worst.');
+  assert.equal(say({ max_drawdown: -12 }), 'Ahead of similar funds most of the time.');
+  assert.match(say({ rolling_3y_periods: 30 }), /long enough to say/);
+  const once = { date: '2022-04-08', pct: 122.3, count: 1, return_1y: null, return_3y: null, return_5y: 5.76 };
+  assert.match(say({ category: 'Credit Risk', one_off: once }), /all at once, in Apr 2022/);
+  assert.match(oneOffNote({ one_off: once, return_3y: 10, return_5y: 28.04 })!, /jumped 122%.* 5 years is 5\.8% a year, not 28\.0%\.$/);
+  assert.match(oneOffNote({ one_off: { ...once, count: 4, return_3y: 6.4, return_5y: null }, return_3y: 10.1, return_5y: null })!, /4 separate weeks.* 3 years is 6\.4% a year, not 10\.1%/);
+  assert.match(say({ category: 'Retirement', rolling_3y_beat_pct: null }), /nothing fair to compare/);
+  assert.match(headline(fund(1, { age_years: 26, history_from: '2023-04-07', nav_date: '2026-12-31' }), typical, 5), /^We hold too little of its record/);
+});
+
+test('hundredths between two liquid funds are nobody’s news', () => {
+  assert.equal(readVolatility(0.35, 0.24).tone, 'fair');
+  assert.equal(readDrawdown(-0.07, -0.02).tone, 'fair');
+  assert.equal(readDrawdown(-2.2, -1.1).tone, 'weak');
+  assert.equal(readConsistency(95, 26).tone, null);
+});
+
+test('a fund opened before the crash of 2020 is never said to have opened after it', () => {
+  assert.match(readDrawdown(-12, -30, '2022-12-02', '2014-04-22').text, /only from 2022/);
+  assert.match(readDrawdown(-12, -30, '2022-12-02', '2022-11-22').text, /starts after the 2020 crash/);
+});
+
+test('a list of funds that don’t compare opens on the longest record, never on a return', () => {
+  for (const c of ['Sectoral/Thematic', 'FoF Domestic', 'FoF Overseas', 'Index Fund (Equity)', 'Index Fund (Debt)', 'Retirement', 'Children\'s']) assert.equal(openView(`category=${c}`).sort, 'age_years', c);
+  assert.equal(similarName({ by: 'kind', name: 'Pharma and healthcare' }), 'pharma and healthcare funds');
+  assert.equal(similarName({ by: 'kind', name: 'MNC' }), 'MNC funds');
+  assert.equal(similarName({ by: 'kind', name: 'Bond index funds ending in 2027' }), 'bond index funds ending in 2027');
 });

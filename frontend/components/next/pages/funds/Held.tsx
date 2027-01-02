@@ -75,8 +75,9 @@ export function HeldCard({ f }: { f: FundDetail }) {
       <ul className="fh-points">
         {h.average && average ? <li>It did better than the average of {similar} in <strong>{outOf(h.average.ahead, h.average.of)}</strong> stretches we can compare.</li> : null}
         {h.nifty ? <li>It did better than NIFTY 50 index funds, which simply copy 50 of the largest companies, in <strong>{outOf(h.nifty.ahead, h.nifty.of)}</strong>.</li> : null}
+        {f.one_off ? <li>Every stretch that holds the week to {fmtDate(f.one_off.date)} got a gain of {pct(f.one_off.pct, 0)} that isn’t likely to come again.</li> : null}
         <li>{lowest(h.lowest, how)}</li>
-        <li>Many of these starts tell the same story, because the stretches overlap: {h.separate === 1 ? `there isn’t room in this history for two of them` : `${h.separate} fit in this history`} without sharing dates.{!holdsShares(f) ? '' : f.history_from < '2020-02-01' ? ' There is one deep market crash in it, in 2020.' : ' It starts after the crash of 2020, so it hasn’t been through a fall that deep.'}</li>
+        <li>Many of these starts tell the same story, because the stretches overlap: {h.separate === 1 ? `there isn’t room in this history for two of them` : `${h.separate} fit in this history`} without sharing dates.{!holdsShares(f) ? '' : f.history_from < '2020-02-01' ? ' There is one deep market crash in it, in 2020.' : ` ${f.launched && f.launched < '2020-01-01' ? 'We hold its values only from after the crash of 2020, so that fall isn’t in this.' : 'It starts after the crash of 2020, so it hasn’t been through a fall that deep.'}`}</li>
       </ul>
       <Disclosure summary="How we worked this out">
         {average ? <Averaged a={average} since={from(f, average)} /> : <p>We show no average for this kind, because {f.average === undefined ? 'the figures haven’t been worked out yet' : 'its funds hold such different things that an average would mislead, or too few of them follow the same index'}.</p>}

@@ -6,7 +6,7 @@ import { fundHref } from '@/lib/addresses';
 import { useMemo, useRef, useState } from 'react';
 import { api, fmtRupees } from '@/lib/api';
 import { inStep, type Side, stepWords, together } from '@/lib/held';
-import { fmtDate, type FundDetail, type FundSummary, kindOf, MAX_SIDES, pct, RANGES } from '@/lib/mf';
+import { fmtDate, type FundDetail, type FundSummary, kindOf, MAX_SIDES, oneOffNote, pct, RANGES } from '@/lib/mf';
 import { IconButton } from '../../ui/Button';
 import { Card, SectionHeader } from '../../ui/Card';
 import { Disclosure } from '../../ui/Disclosure';
@@ -108,6 +108,7 @@ function Beside({ funds }: { funds: FundDetail[] }) {
           ? `These are different kinds of fund: ${kinds.join(', ')}. The one that earned more also took a different risk, so the figures say what each did, not which to choose.`
           : `These funds have different jobs: ${kinds.join(', ')}. Read the return and the worst fall together.`}</p> : null}
         {!t.whole ? <p className="fs-fair">They share only {t.years < 1 ? 'months' : `${t.years.toFixed(1)} years`}, because {newest.name} is the newest here. {t.years < 5 ? 'That is short for judging a fund.' : ''}</p> : null}
+        {funds.filter(f => f.one_off && f.one_off.date >= t.dates[0]).map(f => <p key={f.code} className="fs-fair">{f.name}: {oneOffNote(f)}</p>)}
         <LineChart x={t.dates} series={series} height={300} format={rupees} formatAxis={v => fmtRupees(v, 0)} reference={{ value: START, label: 'Put in' }}
           formatX={(v, place) => (place === 'tip' ? fmtDate(String(v)) : month(String(v)))}
           summary={`${rupees(START)} from ${fmtDate(t.dates[0])}: ${rows.map(r => `${r.f.name} ${rupees(START * r.s.worth)}`).join(', ')}.`} />
